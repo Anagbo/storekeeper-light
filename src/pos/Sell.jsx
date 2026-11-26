@@ -59,9 +59,12 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
   const otherTilesDisabled = !hasAmount || busy;
   const splitDisabled = !canSave || busy;
 
-  // An amount that arrives from outside (not the one typed here) replaces what is on the pad.
+  // An amount that arrives from outside (not the one typed here) replaces what is on the pad. The value this
+  // screen last wrote to the params is its own echo, never outside: a key typed before that echo renders
+  // would otherwise roll the pad back (12 then 3 showed GH₵13.00).
+  const sentPesewas = useRef(null);
   useEffect(() => {
-    if (Number.isSafeInteger(params.amountPesewas) && params.amountPesewas !== (toPesewas(amount) ?? 0)) {
+    if (Number.isSafeInteger(params.amountPesewas) && params.amountPesewas !== sentPesewas.current && params.amountPesewas !== (toPesewas(amount) ?? 0)) {
       setAmount(pesewasToAmountText(params.amountPesewas));
     }
   }, [params.amountPesewas]);
@@ -75,6 +78,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
   useEffect(() => {
     const pesewas = Number.isSafeInteger(amountPesewas) && amountPesewas > 0 ? amountPesewas : 0;
     if (!onUpdateParams) return;
+    sentPesewas.current = pesewas;
     if (params.amountText === amount && params.paymentMethod === paymentMethod && params.amountPesewas === pesewas) return;
     onUpdateParams({ amountText: amount, paymentMethod, amountPesewas: pesewas });
   }, [amount, paymentMethod]);

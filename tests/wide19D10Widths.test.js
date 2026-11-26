@@ -62,10 +62,21 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       const at = `${width}x${height}`;
       await app.open("kofi", width, height);
       await app.steps(["^Sell$"]);
-      for (const d of "12345") { await key(d); await sleep(60); }
-      await sleep(300);
+      // Each digit must be on screen before the next is sent. Typed this fast, Sell used to roll the pad back
+      // on its own params echo (12 then 3 showed GH₵13.00; once a cleared pad gave GH₵2,345.00 and Owed
+      // GH₵990,045.00), so this also guards that fix.
+      const shown = `document.querySelector("main output")?.textContent`;
+      await waitFor(async () => (await app.evaluate(shown)) === "GH₵0.00", `${at}: Sell showing GH₵0.00`);
+      await sleep(200);
+      for (let i = 1; i <= 5; i += 1) {
+        const want = `GH₵${Number("12345".slice(0, i)).toLocaleString("en-US")}.00`;
+        await key("12345"[i - 1]);
+        let last;
+        await waitFor(async () => (last = await app.evaluate(shown)) === want, `${at}: Sell showing ${want}`, 5000).catch((e) => { throw new Error(`${e.message} (showing ${last})`); });
+      }
       await app.steps(["^Owe$", "Kofi Mensah", "^Next", "A little at a time"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-d10]")`), `${at}: 19 D10`);
+      await waitFor(() => app.evaluate(`document.querySelector("[data-d10-summary] [data-owed-tile] p:last-child")?.textContent === "GH₵1,000,045.00"`), `${at}: D10 showing Owed GH₵1,000,045.00`);
       await field("How much each time?", "2");
       // The longest Next cycle label: "Next cycle (Every 2 weeks)".
       await app.steps(["^Every 2 weeks$", "^Today$"]);
