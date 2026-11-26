@@ -47,7 +47,7 @@ test("39 empty: hint under the title, then Find item, + New item, + Add from sta
 });
 
 test("39 with items: no hint; Find item, + New item, the list, + Add from starter list at the end", async () => {
-  const view = await show([{ id: 1, name: "Bread", default_price: 5 }, { id: 2, name: "Water", default_price: 0 }]);
+  const view = await show([{ id: 1, name: "Bread", defaultPricePesewas: 5 }, { id: 2, name: "Water", defaultPricePesewas: 0 }]);
   assert.deepEqual(order(view.tree), ["title", "Find item", "+ New item", "item", "+ Add from starter list"]);
   assert.doesNotMatch(textOf(view.tree), /You have no items yet/);
 });

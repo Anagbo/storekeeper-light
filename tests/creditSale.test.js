@@ -27,7 +27,7 @@ test("credit sale validation checks payment methods, Ghana Cards, due dates and 
 });
 
 test("a credit sale keeps each item line's cost at the time of sale; a keypad-only sale gets none", async () => {
-  const milo = await db.products.add({ name: "Milo", default_price: 25, cost_price_pesewas: 0, active: true });
+  const milo = await db.products.add({ name: "Milo", defaultPricePesewas: 25, cost_price_pesewas: 0, active: true });
   const result = await recordCreditSale({
     amountPesewas: 5000,
     name: "Kofi",

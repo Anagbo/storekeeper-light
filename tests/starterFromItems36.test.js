@@ -163,7 +163,7 @@ test("36 from 39: search finds items in every category, whatever chip is chosen"
 });
 
 test("36 from 39: items already in My items show Added and cannot be ticked (name, case ignored)", async () => {
-  const view = await browse({ setupCategories: ["provisions"], products: [{ id: 1, name: "  rICE ", default_price: 0 }] });
+  const view = await browse({ setupCategories: ["provisions"], products: [{ id: 1, name: "  rICE ", defaultPricePesewas: 0 }] });
   assert.equal(button(view.tree, "Rice"), undefined, "Rice is not a tickable row");
   const added = addedRows(view.tree);
   assert.equal(added.length, 1);
@@ -173,7 +173,7 @@ test("36 from 39: items already in My items show Added and cannot be ticked (nam
 });
 
 test("36 from 39: no duplicates can be added; Add returns to 39", async () => {
-  await db.products.add({ name: "Rice", category: "Provisions shop", default_price: 0, active: true, updatedAt: Date.now() });
+  await db.products.add({ name: "Rice", category: "Provisions shop", defaultPricePesewas: 0, active: true, updatedAt: Date.now() });
   let backs = 0;
   const products = await db.products.toArray();
   const view = await browse({ setupCategories: ["provisions", "bakery"], products, onBack: () => { backs += 1; } });
@@ -198,7 +198,7 @@ test("36 from 39: no duplicates can be added; Add returns to 39", async () => {
 // the browse mode uses.
 test("36 from 39: no text joins two facts with \" · \"", async () => {
   const { posText } = await import("../src/pos/i18n.js");
-  const view = await browse({ setupCategories: ["provisions"], products: [{ id: 1, name: "Rice", default_price: 0 }] });
+  const view = await browse({ setupCategories: ["provisions"], products: [{ id: 1, name: "Rice", defaultPricePesewas: 0 }] });
   const strings = [];
   const collect = () => {
     for (const node of walk(view.tree)) {

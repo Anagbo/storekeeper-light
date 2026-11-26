@@ -86,7 +86,7 @@ test("starter products retain the selected category and ignore unknown items", a
   const [product] = await db.products.toArray();
   assert.equal(product.name, "MTN airtime");
   assert.equal(product.category, "Phone and airtime");
-  assert.equal(product.default_price, 0);
+  assert.equal(product.defaultPricePesewas, 0);
 });
 
 test("invalid cash and MoMo totals or item totals do not write sale transactions", async () => {

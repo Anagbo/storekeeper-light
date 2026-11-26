@@ -132,7 +132,7 @@ test("37 and 38 are dialogs over D9 (routes unchanged); Escape and a click on th
 test("37 over D9 writes the price as on the phone and adds the item", async () => {
   // An item with no price yet (a starter-list item): its tile opens 37.
   const okraRow = await createProduct({ name: "Okra", pricePesewas: 100 });
-  await db.products.update(okraRow.id, { default_price: 0 });
+  await db.products.update(okraRow.id, { defaultPricePesewas: 0 });
   const app = await open(1280);
   await app.tap(/^Sell$/);
   await app.tap(/Add items/);
@@ -143,6 +143,6 @@ test("37 over D9 writes the price as on the phone and adds the item", async () =
   await app.tap("Save price");
   assert.equal(app.route, "SellWithItems");
   const okra = (await db.products.toArray()).find((product) => product.name === "Okra");
-  assert.equal(Math.round(Number(okra.default_price) * 100), 300);
+  assert.equal(Math.round(Number(okra.defaultPricePesewas) * 100), 300);
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantity]), [["Okra", 1]]);
 });

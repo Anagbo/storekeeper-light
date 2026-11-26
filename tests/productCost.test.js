@@ -38,7 +38,7 @@ test("updateProduct: absent keeps the cost, explicit null clears it", async () =
 
   const kept = await updateProduct(product.id, { name: "Bread", price: "12" });
   assert.equal(kept.cost_price_pesewas, 700);
-  assert.equal(kept.default_price, 12);
+  assert.equal(kept.defaultPricePesewas, 12);
 
   const zero = await updateProduct(product.id, { name: "Bread", price: "12", cost: "0" });
   assert.equal(zero.cost_price_pesewas, 0);
@@ -55,7 +55,7 @@ test("the Set price path (37) sends only name and price and never wipes a cost",
   const product = await createProduct({ name: "Milo", price: "20", cost: "15" });
   // The exact call SetupScreens makes on 37.
   const updated = await updateProduct(product.id, { name: product.name, pricePesewas: 2500 });
-  assert.equal(updated.default_price, 25);
+  assert.equal(updated.defaultPricePesewas, 25);
   assert.equal(updated.cost_price_pesewas, 1500);
 });
 

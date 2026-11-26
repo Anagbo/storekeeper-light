@@ -43,8 +43,8 @@ async function show({ products, saleItems = [], query = "" }) {
   return { view, updates };
 }
 
-const BREAD = { id: 1, name: "Bread", default_price: 2 };
-const RICE = { id: 2, name: "Rice", default_price: 5 };
+const BREAD = { id: 1, name: "Bread", defaultPricePesewas: 2 };
+const RICE = { id: 2, name: "Rice", defaultPricePesewas: 5 };
 
 test("20 empty: no items and nothing typed says how to add the first one, never \"No items match\"", async () => {
   const { view } = await show({ products: [] });
@@ -155,8 +155,8 @@ test("20 new item: a newly created item appears as a tile and selects like any o
 // 17 Nov 2026: the shared AddButton, dashed 2px dark-green border, 14px corners, data-look="add").
 const classes = (node) => node.props.className.split(/\s+/);
 const SAME_LOOK = ["min-h-[72px]", "border-2", "border-dashed", "border-emerald-900", "rounded-[14px]"];
-const SUGAR = { id: 3, name: "Sugar", default_price: 5 };
-const OIL = { id: 4, name: "Oil", default_price: 30 };
+const SUGAR = { id: 3, name: "Sugar", defaultPricePesewas: 5 };
+const OIL = { id: 4, name: "Oil", defaultPricePesewas: 30 };
 
 test("20 even tile count (0, 2, 4, search with no match): + New item spans the full grid width, same height and dashed border", async () => {
   for (const [products, query] of [[[]], [[BREAD, RICE]], [[BREAD, RICE, SUGAR, OIL]], [[BREAD, RICE, SUGAR], "zzz"]]) {

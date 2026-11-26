@@ -9,10 +9,10 @@ import { loadJsx, render, setLiveQuery, walk } from "./helpers/renderJsx.js";
 // 2px dashed border (the add look since 17 Nov 2026), no horizontal overflow.
 
 const WIDTHS = [340, 360, 393];
-const BREAD = { id: 1, name: "Bread", default_price: 2 };
-const RICE = { id: 2, name: "Rice", default_price: 5 };
-const SUGAR = { id: 3, name: "Sugar", default_price: 5 };
-const OIL = { id: 4, name: "Oil", default_price: 30 };
+const BREAD = { id: 1, name: "Bread", defaultPricePesewas: 2 };
+const RICE = { id: 2, name: "Rice", defaultPricePesewas: 5 };
+const SUGAR = { id: 3, name: "Sugar", defaultPricePesewas: 5 };
+const OIL = { id: 4, name: "Oil", defaultPricePesewas: 30 };
 
 async function page(name, products, query = "") {
   const { default: SellWithItems } = await loadJsx("src/pos/SellWithItems.jsx");

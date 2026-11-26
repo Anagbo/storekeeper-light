@@ -272,7 +272,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
   const product = params.product;
   const unitPricePesewas = params.unitPricePesewas ??
-    (product ? toPesewas(product.default_price) : null);
+    (product ? toPesewas(product.defaultPricePesewas) : null);
   const isEditingExisting = params.mode === "edit" || params.setQuantity === true;
   // The count is typed on the shared keypad (whole numbers, "." does nothing); the first digit
   // replaces the starting number, Delete edits it.

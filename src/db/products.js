@@ -41,7 +41,7 @@ export function normalizeProductInput({ name, price = "", pricePesewas: givenPes
   const costPesewas = normalizeCostInput({ cost, costPricePesewas });
   return {
     name: cleanName,
-    default_price: pricePesewas / 100,
+    defaultPricePesewas: pricePesewas / 100,
     // Absent key: updateProduct keeps the saved cost (the 37 Set price path sends no cost).
     ...(costPesewas !== undefined && { cost_price_pesewas: costPesewas })
   };
@@ -137,7 +137,7 @@ export async function addStarterProducts(names) {
       .filter((product) => product.active !== false)
       .map((product) => product.name.trim().toLowerCase()));
     const newItems = [...selectedItems.values()].filter((item) => !existingNames.has(item.name.toLowerCase()));
-    const products = newItems.map(({ name, category }) => pendingProduct({ name, category, default_price: 0 }));
+    const products = newItems.map(({ name, category }) => pendingProduct({ name, category, defaultPricePesewas: 0 }));
     if (products.length) await db.products.bulkAdd(products);
     return products.length;
   });

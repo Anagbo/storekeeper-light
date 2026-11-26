@@ -88,8 +88,8 @@ function MyItems({ onBack, onNavigate }) {
                 <strong className="truncate text-lg">{item.name}</strong>
                 {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
               </span>
-              <span className={`shrink-0 font-extrabold ${item.default_price > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
-                {item.default_price > 0 ? formatGhs(toPesewas(item.default_price)) : t("items.setPrice")}
+              <span className={`shrink-0 font-extrabold ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
+                {item.defaultPricePesewas > 0 ? formatGhs(toPesewas(item.defaultPricePesewas)) : t("items.setPrice")}
               </span>
             </button>
           ))}
@@ -110,7 +110,7 @@ function keepEnterInField(event) {
 
 // The Price field's text for a saved item ("" when it has no price yet).
 function priceText(item) {
-  return item?.default_price > 0 ? item.default_price.toFixed(2) : "";
+  return item?.defaultPricePesewas > 0 ? item.defaultPricePesewas.toFixed(2) : "";
 }
 
 // The cost field's text for a saved item ("" when no cost is set; "0.00" for a real cost of 0).
@@ -714,7 +714,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
                       {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
                     </span>
                     <span className="shrink-0 text-[17px] font-bold text-[#0F172A]">
-                      {item.default_price > 0 ? formatGhs(toPesewas(item.default_price)) : t("items.setPrice")}
+                      {item.defaultPricePesewas > 0 ? formatGhs(toPesewas(item.defaultPricePesewas)) : t("items.setPrice")}
                     </span>
                   </button>
                 );
