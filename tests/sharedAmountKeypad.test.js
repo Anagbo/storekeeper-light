@@ -109,7 +109,7 @@ async function pads() {
     "26 Collect: pay part": () => render({ type: CollectPayPart, props: { params: { debtId: "d1" }, onBack() {}, onNavigate() {}, onUpdateParams() {}, onRecordCollection() {} } }),
     "53 How much do they owe?": () => render({ type: ManualDebtAmount, props: { params: { customer: { name: "Ama" } }, onBack() {}, onNavigate() {}, onUpdateParams: (next) => Object.assign(params, next), onSaveManualDebt: async () => {} } }),
     "37 How much is {item}?": () => render({ type: HowMuchIsItem, props: { params: { product: { id: 1, name: "Sugar" }, saleItems: [] }, onBack() {}, onReturnTo() {} } }),
-    "38 How many {item}?": () => render({ type: HowManyItem, props: { params: { product: { id: 1, name: "Bread", defaultPricePesewas: 2 } }, onBack() {}, onReturnTo() {} } })
+    "38 How many {item}?": () => render({ type: HowManyItem, props: { params: { product: { id: 1, name: "Bread", defaultPricePesewas: 200 } }, onBack() {}, onReturnTo() {} } })
   };
 }
 const MONEY_PADS = ["15 Sell", "26 Collect: pay part", "53 How much do they owe?", "37 How much is {item}?"];

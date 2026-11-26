@@ -88,7 +88,7 @@ async function pages() {
     { name: "30 flag on", html: await saleHtml({ VITE_ENABLE_POS_RECEIPTS: "true" }) },
     { name: "30 flag off", html: await saleHtml({}) },
     { name: "39 empty", html: await itemsHtml([]) },
-    { name: "39 items", html: await itemsHtml([{ id: 1, name: "Bread", defaultPricePesewas: 5 }, { id: 2, name: "Cooking oil 5 litre gallon, Frytol", defaultPricePesewas: 12345 }]) },
+    { name: "39 items", html: await itemsHtml([{ id: 1, name: "Bread", defaultPricePesewas: 500 }, { id: 2, name: "Cooking oil 5 litre gallon, Frytol", defaultPricePesewas: 1234500 }]) },
     { name: "24", html: await todayHtml() }
   ];
 }

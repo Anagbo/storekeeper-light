@@ -10,9 +10,9 @@ import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
 
 const WIDTHS = [340, 360, 393];
 const products = [
-  { id: 1, name: "Bread", defaultPricePesewas: 2 },
-  { id: 2, name: "Extra large imported long grain parboiled rice", defaultPricePesewas: 2000 },
-  { id: 3, name: "Sugar", defaultPricePesewas: 5 }
+  { id: 1, name: "Bread", defaultPricePesewas: 200 },
+  { id: 2, name: "Extra large imported long grain parboiled rice", defaultPricePesewas: 200000 },
+  { id: 3, name: "Sugar", defaultPricePesewas: 500 }
 ];
 const saleItems = [
   { productId: 1, name: "Bread", quantity: 1, unitPricePesewas: 200 },

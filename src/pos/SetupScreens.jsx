@@ -3,7 +3,7 @@ import { Calculator, Check, List, Search } from "lucide-react";
 import { getPreference, saveSellMode } from "../db/preferences.js";
 import { updateProduct } from "../db/products.js";
 import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searchStarterCategories, shouldGroupStarterList, STARTER_CATEGORIES } from "../db/starterItems.js";
-import { formatGhs, toPesewas } from "../lib/money.js";
+import { formatGhs } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { amountTextToPesewas, COUNT_KEYPAD, countFromKeypadText, MONEY_KEYPAD, pressAmountKey } from "./amountKeypad.js";
@@ -272,7 +272,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
   const product = params.product;
   const unitPricePesewas = params.unitPricePesewas ??
-    (product ? toPesewas(product.defaultPricePesewas) : null);
+    (product ? product.defaultPricePesewas : null);
   const isEditingExisting = params.mode === "edit" || params.setQuantity === true;
   // The count is typed on the shared keypad (whole numbers, "." does nothing); the first digit
   // replaces the starting number, Delete edits it.

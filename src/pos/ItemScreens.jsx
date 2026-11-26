@@ -5,7 +5,7 @@ import { db } from "../db/db.js";
 import { createProduct, normalizeProductInput, removeProduct, updateProduct, addStarterProducts } from "../db/products.js";
 import { getAllStarterItems, groupCoreItemsByCategory, mergeStarterItems, starterChipCategories, starterItemsForChip } from "../db/starterItems.js";
 import { loadStarterCategories } from "../db/preferences.js";
-import { formatGhs, toPesewas } from "../lib/money.js";
+import { formatGhs } from "../lib/money.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { posText as t } from "./i18n.js";
@@ -89,7 +89,7 @@ function MyItems({ onBack, onNavigate }) {
                 {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
               </span>
               <span className={`shrink-0 font-extrabold ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
-                {item.defaultPricePesewas > 0 ? formatGhs(toPesewas(item.defaultPricePesewas)) : t("items.setPrice")}
+                {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
               </span>
             </button>
           ))}
@@ -110,7 +110,7 @@ function keepEnterInField(event) {
 
 // The Price field's text for a saved item ("" when it has no price yet).
 function priceText(item) {
-  return item?.defaultPricePesewas > 0 ? item.defaultPricePesewas.toFixed(2) : "";
+  return item?.defaultPricePesewas > 0 ? formatPesewasText(item.defaultPricePesewas) : "";
 }
 
 // The cost field's text for a saved item ("" when no cost is set; "0.00" for a real cost of 0).
@@ -714,7 +714,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
                       {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
                     </span>
                     <span className="shrink-0 text-[17px] font-bold text-[#0F172A]">
-                      {item.defaultPricePesewas > 0 ? formatGhs(toPesewas(item.defaultPricePesewas)) : t("items.setPrice")}
+                      {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
                     </span>
                   </button>
                 );

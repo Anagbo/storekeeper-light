@@ -143,6 +143,6 @@ test("37 over D9 writes the price as on the phone and adds the item", async () =
   await app.tap("Save price");
   assert.equal(app.route, "SellWithItems");
   const okra = (await db.products.toArray()).find((product) => product.name === "Okra");
-  assert.equal(Math.round(Number(okra.defaultPricePesewas) * 100), 300);
+  assert.equal(okra.defaultPricePesewas, 300);
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantity]), [["Okra", 1]]);
 });

@@ -41,7 +41,8 @@ export function normalizeProductInput({ name, price = "", pricePesewas: givenPes
   const costPesewas = normalizeCostInput({ cost, costPricePesewas });
   return {
     name: cleanName,
-    defaultPricePesewas: pricePesewas / 100,
+    // Whole pesewas, never cedis: "12.50" typed is 1250, blank or "0" is 0 (no price yet).
+    defaultPricePesewas: pricePesewas,
     // Absent key: updateProduct keeps the saved cost (the 37 Set price path sends no cost).
     ...(costPesewas !== undefined && { cost_price_pesewas: costPesewas })
   };

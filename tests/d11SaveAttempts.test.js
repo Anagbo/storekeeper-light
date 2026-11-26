@@ -221,8 +221,8 @@ test("D11 messages: checking and unknown wording as approved", () => {
 
 async function costItems() {
   await db.products.clear();
-  const bread = await db.products.add({ name: "Bread", defaultPricePesewas: 10, cost_price_pesewas: 700, active: true });
-  const water = await db.products.add({ name: "Water", defaultPricePesewas: 3, active: true });
+  const bread = await db.products.add({ name: "Bread", defaultPricePesewas: 1000, cost_price_pesewas: 700, active: true });
+  const water = await db.products.add({ name: "Water", defaultPricePesewas: 300, active: true });
   return [
     { productId: bread, name: "Bread", quantity: 2, unitPricePesewas: 1000 },
     { productId: water, name: "Water", quantity: 1, unitPricePesewas: 300 },

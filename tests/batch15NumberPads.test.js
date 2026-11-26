@@ -93,7 +93,7 @@ test("37: shows the pad from the wiring file, no text field, and the amount thro
 
 test("37: Save price stores the typed pesewas and returns to 20 with the item in the sale", async () => {
   const { HowMuchIsItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const productId = await db.products.add({ name: "Sugar", defaultPricePesewas: "", active: true, createdAt: Date.now(), updatedAt: Date.now() });
+  const productId = await db.products.add({ name: "Sugar", defaultPricePesewas: 0, active: true, createdAt: Date.now(), updatedAt: Date.now() });
   const calls = [];
   const view = render({ type: HowMuchIsItem, props: {
     params: { product: { id: productId, name: "Sugar" }, saleItems: [] },
@@ -108,7 +108,7 @@ test("37: Save price stores the typed pesewas and returns to 20 with the item in
   assert.equal(route, wiring.screens["20"].component);
   assert.deepEqual(params.saleItems, [{ productId, name: "Sugar", quantity: 1, unitPricePesewas: 450 }]);
   assert.equal(params.amountPesewas, 450);
-  assert.equal((await db.products.get(productId)).defaultPricePesewas, 4.5);
+  assert.equal((await db.products.get(productId)).defaultPricePesewas, 450);
 });
 
 test("37: Save price with nothing typed shows the price message and saves nothing", async () => {
@@ -134,7 +134,7 @@ test("37: Back goes back", async () => {
 
 test("38: shows the pad from the wiring file in place of the plus and minus buttons", async () => {
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const view = render({ type: HowManyItem, props: { params: { product: { id: 1, name: "Bread", defaultPricePesewas: 2 }, quantity: 12 }, onBack() {}, onReturnTo() {} } });
+  const view = render({ type: HowManyItem, props: { params: { product: { id: 1, name: "Bread", defaultPricePesewas: 200 }, quantity: 12 }, onBack() {}, onReturnTo() {} } });
   for (const label of padLabels("38")) assert.ok(key(view.tree, label), `${label} key`);
   assert.ok(!key(view.tree, "Remove one") && !key(view.tree, "Add one"), "no plus or minus");
   assert.match(textOf(view.tree), /Number of Bread/);
@@ -146,7 +146,7 @@ test("38: typing changes the number and the button; Add puts that many in the sa
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
   const calls = [];
   const view = render({ type: HowManyItem, props: {
-    params: { product: { id: 7, name: "Bread", defaultPricePesewas: 2 }, saleItems: [] },
+    params: { product: { id: 7, name: "Bread", defaultPricePesewas: 200 }, saleItems: [] },
     onBack() {},
     onReturnTo: (...args) => calls.push(args)
   } });
@@ -166,7 +166,7 @@ test("38: typing changes the number and the button; Add puts that many in the sa
 test("38: Add with zero shows an error and adds nothing", async () => {
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
   const calls = [];
-  const view = render({ type: HowManyItem, props: { params: { product: { id: 7, name: "Bread", defaultPricePesewas: 2 }, saleItems: [] }, onBack() {}, onReturnTo: (...args) => calls.push(args) } });
+  const view = render({ type: HowManyItem, props: { params: { product: { id: 7, name: "Bread", defaultPricePesewas: 200 }, saleItems: [] }, onBack() {}, onReturnTo: (...args) => calls.push(args) } });
   press(view, "Delete");
   findButton(view.tree, "Add 0").props.onClick();
   view.rerender();
@@ -177,8 +177,8 @@ test("38: Add with zero shows an error and adds nothing", async () => {
 // ---- the price is stored from integer pesewas -------------------------------------------
 
 test("a product price can be given as whole pesewas and is stored without a text-to-number step", () => {
-  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 805 }).defaultPricePesewas, 8.05);
-  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 1 }).defaultPricePesewas, 0.01);
+  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 805 }).defaultPricePesewas, 805);
+  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 1 }).defaultPricePesewas, 1);
   assert.throws(() => normalizeProductInput({ name: "Sugar", pricePesewas: 0 }), /valid item price/);
   assert.throws(() => normalizeProductInput({ name: "Sugar", pricePesewas: 1.5 }), /valid item price/);
   assert.throws(() => normalizeProductInput({ name: "Sugar", pricePesewas: -5 }), /valid item price/);
