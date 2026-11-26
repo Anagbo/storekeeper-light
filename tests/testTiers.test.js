@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { testFiles, tierOf, tiers } from "../scripts/test-tiers.mjs";
+import { testFiles, tierOf, tiers } from "../scripts/tier-lists.mjs";
 
 // npm run test:fast / test:slow: the tier comes from each file's imports, so a new file cannot be missed.
 test("every test file under tests/ is in exactly one tier", () => {

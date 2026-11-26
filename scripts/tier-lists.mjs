@@ -2,7 +2,7 @@
 //   slow: the full-app harness (posAppHarness), a payment sweep (paymentSweeps, screenSweep),
 //         or a real browser (withEdgeApp in edgeApp.js, and browserLayout.js that it launches with).
 //   fast: every other test file under tests/.
-// Usage: node scripts/test-tiers.mjs fast|slow [--list]
+// Usage: node scripts/tier-lists.mjs fast|slow [--list]
 //   (npm run test:fast / npm run test:slow). npm test and the delta check still run everything.
 // With no tier argument it does nothing: `node --test` with no file list also picks this file up
 // (it matches test-*.mjs), and it must pass there as an empty file.
