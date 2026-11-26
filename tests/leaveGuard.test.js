@@ -254,7 +254,7 @@ test("53 manual debt: never asks (the draft is kept in the route); device Back k
   nodes(app.view.tree).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   await app.settle();
   assert.equal(app.route, "ManualDebtAmount");
-  assert.match(JSON.stringify(app.view.tree), /25/, "the typed amount comes back");
+  assert.match(textOf(app.view.tree), /GH₵25\.00/, "the typed amount comes back");
 });
 
 test("credit flow: Back inside 15 > 17 > 34 keeps the draft and never asks", async () => {

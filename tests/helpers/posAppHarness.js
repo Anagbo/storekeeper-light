@@ -44,7 +44,37 @@ function installWindow(width) {
   globalThis.document ??= { visibilityState: "visible", addEventListener() {}, removeEventListener() {} };
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
+// settle() rounds. A real 2 ms timer costs about 16 ms on Windows (timer granularity), so a round
+// is one event-loop turn (setImmediate) instead, unless a short timer is pending: then the round
+// waits a real 2 ms timer so that timer can fire, as it would have before. SK_SETTLE=legacy puts
+// back the old settle exactly (every round a real 2 ms timer, no timer tracking).
+const LEGACY_SETTLE = process.env.SK_SETTLE === "legacy";
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+const timerTick = () => new Promise((resolve) => realSetTimeout(resolve, 2));
+const turnTick = () => new Promise((resolve) => setImmediate(resolve));
+// Timers of 1 second or less that have been started and have not run or been cleared yet (the
+// 0 ms focus moves in WideDialog.jsx, the 300 ms note debounce in ManualDebtScreens.jsx). Longer
+// ones (the 15 s save timeout, the 2 s and 6 s messages) were never waited for by the old settle.
+const SHORT_TIMER_MS = 1000;
+const shortTimers = new Set();
+if (!LEGACY_SETTLE) {
+  const trackedSetTimeout = function setTimeout(callback, ms, ...args) {
+    const delay = ms === undefined ? 0 : Number(ms);
+    if (typeof callback !== "function" || !(delay <= SHORT_TIMER_MS)) return realSetTimeout(callback, ms, ...args);
+    const handle = realSetTimeout((...callArgs) => { shortTimers.delete(handle); return callback(...callArgs); }, ms, ...args);
+    shortTimers.add(handle);
+    return handle;
+  };
+  for (const key of Object.getOwnPropertySymbols(realSetTimeout)) trackedSetTimeout[key] = realSetTimeout[key];
+  globalThis.setTimeout = trackedSetTimeout;
+  globalThis.clearTimeout = function clearTimeout(handle) {
+    for (const timer of shortTimers) if (timer === handle || (typeof handle === "number" && Number(timer) === handle)) shortTimers.delete(timer);
+    return realClearTimeout(handle);
+  };
+}
+// Work still queued for the next turn (fake-indexeddb schedules each step with setImmediate).
+const turnQueued = () => process.getActiveResourcesInfo().includes("Immediate");
 
 // Phone request is on by default here so 61 still asks when the owner has to choose; pass { env: {} } for it off.
 export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" }, width } = {}) {
@@ -65,17 +95,21 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     restoreConsole() { console.error = originalError; console.warn = originalWarn; },
     // Render, run the effects, let the database and the lazy screens finish. A save in progress
     // holds the phone's back button (browserBack.js), so wait until nothing holds it and the
-    // screen has stopped changing; give up after about 20 seconds.
+    // screen has stopped changing; give up after about 20 seconds. Not legacy: a round also is not
+    // stable while a short timer is pending or other work is queued for the next turn.
     async settle(rounds = 20) {
       let stable = 0;
       let last = "";
-      for (let index = 0; index < 10_000 && stable < rounds; index += 1) {
+      const deadline = Date.now() + 20_000;
+      for (let index = 0; LEGACY_SETTLE ? index < 10_000 : Date.now() < deadline; index += 1) {
+        if (stable >= rounds) break;
         view.rerender();
         flushEffects(view, { tracked: true });
-        await tick();
+        await (LEGACY_SETTLE || shortTimers.size > 0 ? timerTick() : turnTick());
         const now = `${app.route}|${app.text()}`;
         const saving = (globalThis.__posBrowserBack?.blockers ?? 0) > 0;
-        stable = !saving && now === last ? stable + 1 : 0;
+        const busy = !LEGACY_SETTLE && (shortTimers.size > 0 || turnQueued());
+        stable = !saving && !busy && now === last ? stable + 1 : 0;
         last = now;
       }
       view.rerender();

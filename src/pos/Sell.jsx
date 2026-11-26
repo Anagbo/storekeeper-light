@@ -59,11 +59,21 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
   const otherTilesDisabled = !hasAmount || busy;
   const splitDisabled = !canSave || busy;
 
-  // An amount that arrives from outside (not the one typed here) replaces what is on the pad.
+  // An amount that arrives from outside (not the one typed here) replaces what is on the pad. Every value
+  // this screen wrote to the params and has not yet seen come back is its own echo, never outside: a key
+  // typed before an echo renders would otherwise roll the pad back (12 then 3 showed GH₵13.00), and with two
+  // writes in flight (12, then 123) the late echo of 12 must not win either. The params arrive in the order
+  // they were written, so an echo also retires every older write; an outside amount clears the queue.
+  const sentPesewas = useRef([]);
   useEffect(() => {
-    if (Number.isSafeInteger(params.amountPesewas) && params.amountPesewas !== (toPesewas(amount) ?? 0)) {
-      setAmount(pesewasToAmountText(params.amountPesewas));
+    if (!Number.isSafeInteger(params.amountPesewas)) return;
+    const echo = sentPesewas.current.indexOf(params.amountPesewas);
+    if (echo !== -1) {
+      sentPesewas.current = sentPesewas.current.slice(echo + 1);
+      return;
     }
+    sentPesewas.current = [];
+    if (params.amountPesewas !== (toPesewas(amount) ?? 0)) setAmount(pesewasToAmountText(params.amountPesewas));
   }, [params.amountPesewas]);
 
   // The amount went back to 0: MoMo goes back to Cash.
@@ -76,6 +86,8 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     const pesewas = Number.isSafeInteger(amountPesewas) && amountPesewas > 0 ? amountPesewas : 0;
     if (!onUpdateParams) return;
     if (params.amountText === amount && params.paymentMethod === paymentMethod && params.amountPesewas === pesewas) return;
+    // A value that never comes back (the params already held it) stays queued until a later echo retires it.
+    if (sentPesewas.current.at(-1) !== pesewas) sentPesewas.current.push(pesewas);
     onUpdateParams({ amountText: amount, paymentMethod, amountPesewas: pesewas });
   }, [amount, paymentMethod]);
 

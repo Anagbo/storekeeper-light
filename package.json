@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test --test-concurrency=2",
-    "test:reliability": "node --test \"tests/*.test.js\""
+    "test:fast": "node scripts/tier-lists.mjs fast",
+    "test:slow": "node scripts/tier-lists.mjs slow",
+    "test:reliability":"node --test \"tests/*.test.js\""
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

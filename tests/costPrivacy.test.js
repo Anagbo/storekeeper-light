@@ -18,6 +18,18 @@ import { flushEffects, loadJsx, render, setLiveQuery, textOf } from "./helpers/r
 // sold for GH₵95.00, so no other figure of the sale can contain it.
 const COST = /70\.00|7,?000|\b70\b/;
 const SHOP = "Ama’s Shop";
+// Checks every field, not the JSON text: the Last sale object carries the clock as `timestamp`, and a
+// clock such as 1795700082351 contains "7000" without being the cost. A number field equal to the cost
+// (7000 pesewas or 70) or any text field showing it still fails.
+function assertNoCostField(value) {
+  if (typeof value === "number") {
+    assert.ok(value !== 7000 && value !== 70, `cost as a number: ${value}`);
+  } else if (typeof value === "string") {
+    assert.doesNotMatch(value, COST);
+  } else if (value && typeof value === "object") {
+    for (const field of Object.values(value)) assertNoCostField(field);
+  }
+}
 let cashSale;
 let creditSale;
 
@@ -73,8 +85,9 @@ test("the Sell cart never shows the cost, even when a line carries a snapshot", 
 test("the Last sale box never shows the cost", async () => {
   globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
   const found = await loadLastSaleToday(db);
-  assert.doesNotMatch(JSON.stringify(found), COST);
-  assert.doesNotMatch(JSON.stringify(describeLastSale(cashSale)), COST);
+  assert.ok(found, "a sale today was found");
+  assertNoCostField(found);
+  assertNoCostField(describeLastSale(cashSale));
   const { default: LastSaleBox } = await loadJsx("src/pos/LastSaleBox.jsx");
   const view = render({ type: LastSaleBox, props: { load: async () => found } });
   flushEffects(view);
