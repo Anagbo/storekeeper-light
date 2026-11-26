@@ -4,15 +4,19 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 const shimPath = fileURLToPath(new URL("./reactShim.js", import.meta.url));
+// In-process only: one compile per (absolute path, env) for the life of this test file's process.
+// Nothing is kept on disk or between runs, so a stale compile can never hide a failing screen.
+// `env` is the only build option that changes per call, so it is part of the key.
 const cache = new Map();
 
 // `env` sets import.meta.env for the compiled screen (for example a feature flag).
 export async function loadJsx(repoPath, env = {}) {
-  const cacheKey = `${repoPath}|${JSON.stringify(env)}`;
+  const entryPath = fileURLToPath(new URL(`../../${repoPath}`, import.meta.url));
+  const cacheKey = `${entryPath}|${JSON.stringify(env)}`;
   if (!cache.has(cacheKey)) {
     cache.set(cacheKey, (async () => {
       const result = await build({
-        entryPoints: [fileURLToPath(new URL(`../../${repoPath}`, import.meta.url))],
+        entryPoints: [entryPath],
         bundle: true,
         write: false,
         format: "esm",
