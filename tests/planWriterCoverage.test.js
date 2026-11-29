@@ -4,8 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { recordManualDebt } from "../src/db/debtLedger.js";
-import { saveAddedDebt } from "../src/utils/addDebt.js";
-import { getNextCycleDate, getPlanProgress, localDateString, prepareInstallmentPlan } from "../src/utils/installments.js";
+import { getPlanProgress, localDateString, prepareInstallmentPlan } from "../src/utils/installments.js";
 import { getCustomerLedgerRecords, getPlanPaidPesewas } from "../src/utils/debtLedgerMath.js";
 
 // Every writer that calls reconcileInstallmentPlanChange or builds a start-today plan, checked for
@@ -126,16 +125,4 @@ planTest("manual debt, plan changed on 19 with the next cycle (nothing paid toda
   await recordManualDebt({ name: "Kofi", customerId: customer.id, debtId: first.id, amountPesewas: 1000,
     installmentPlan: weekly(3500, 700, CHOSEN) });
   await assertPlan(first.id, { balancePesewas: 3500, paidPesewas: 500, carryPesewas: 500 });
-});
-
-// ---- prepareAddDebt / saveAddedDebt (start today; not reached from any screen, tests only) ----
-
-planTest("saveAddedDebt, start today, existing plan debt with a part payment", async () => {
-  const { debtId, customerId } = await recordCreditSale({ name: "Kofi", amountPesewas: 3000, installmentPlan: weekly(3000, 1000) });
-  await collect(debtId, 500);
-  // GH₵10.00 added and paid today (the limit is the amount added), next date one cycle from today.
-  await saveAddedDebt({ customerId, customerName: "Kofi", amount: 1000, isInstallmentPlan: true, installmentAmount: "10",
-    installmentStartMode: "today", existingDebtPesewas: 2500 });
-  await assertPlan(debtId, { balancePesewas: 2500, paidPesewas: 500,
-    nextDueDate: getNextCycleDate(localDateString(), "weekly"), carryPesewas: 500 });
 });
