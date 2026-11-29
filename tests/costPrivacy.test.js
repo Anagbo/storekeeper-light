@@ -12,6 +12,7 @@ import { getSaleReceiptText } from "../src/pos/receiptTemplates.js";
 import { describeLastSale, loadLastSaleToday } from "../src/pos/lastSale.js";
 import { createPosTransactionRows, describeTransactionRow } from "../src/pos/transactionFeed.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Wiring COST IS PRIVATE (24 Nov 2026): the cost saved on a sale line never appears on Sell, receipts,
 // the WhatsApp receipt or any customer-facing text. The cost here is GH₵70.00 (7000 pesewas) on an item
@@ -36,7 +37,7 @@ let creditSale;
 before(async () => {
   await db.open();
   const milo = await createProduct({ name: "Milo", pricePesewas: 9500, costPricePesewas: 7000 });
-  const line = { productId: milo.id, name: "Milo", quantity: 1, unitPricePesewas: 9500 };
+  const line = saleLine({ productId: milo.id, name: "Milo", unitPricePesewas: 9500 });
   cashSale = await recordCashSale({ amountPesewas: 9500, saleItems: [line] });
   const credit = await recordCreditSale({ amountPesewas: 9500, name: "Kofi", initialPaymentPesewas: 1500, saleItems: [line] });
   creditSale = await db.transactions.get(credit.transactionId);

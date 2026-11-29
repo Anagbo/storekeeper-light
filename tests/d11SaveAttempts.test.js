@@ -14,7 +14,7 @@ import { SaveAttemptMismatchError } from "../src/db/saveAttempts.js";
 import { fingerprintSave } from "../src/lib/saveAttempt.js";
 import { posText } from "../src/pos/i18n.js";
 import { findButton, findComponent, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { product } from "./helpers/builders.js";
+import { product, saleLine } from "./helpers/builders.js";
 
 // D11 (Batch 14, part 1): a save that times out must not be recorded twice.
 after(async () => {
@@ -225,9 +225,9 @@ async function costItems() {
   const bread = await db.products.add(product({ name: "Bread", defaultPricePesewas: 1000, cost_price_pesewas: 700 }));
   const water = await db.products.add(product({ name: "Water", defaultPricePesewas: 300 }));
   return [
-    { productId: bread, name: "Bread", quantity: 2, unitPricePesewas: 1000 },
-    { productId: water, name: "Water", quantity: 1, unitPricePesewas: 300 },
-    { productId: null, name: "Other amount", subtitle: "From Sell", quantity: 1, unitPricePesewas: 200 }
+    saleLine({ productId: bread, name: "Bread", quantity: 2, unitPricePesewas: 1000 }),
+    saleLine({ productId: water, name: "Water", unitPricePesewas: 300 }),
+    saleLine({ productId: null, name: "Other amount", unitPricePesewas: 200 })
   ];
 }
 const savedCosts = (transaction) => JSON.parse(transaction.items_json).map((line) => line.cost_at_sale_pesewas);

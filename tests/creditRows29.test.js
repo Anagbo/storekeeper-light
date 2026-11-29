@@ -9,7 +9,7 @@ import { getSignature, signCreditEvent } from "../src/db/signatures.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // 29 and 43 (rules_global.customer_proof, 16 Nov 2026): a reason line under every credit row ("No
 // reason written" when empty), "Signed ✓" / "Not signed" tags, and Get signature on unsigned entries at
@@ -40,7 +40,7 @@ beforeEach(async () => {
   liveResults = new Map();
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.signatures].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
-  const rice = await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: NOW - 5 * DAY });
+  const rice = await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: 6000 })], now: NOW - 5 * DAY });
   await signCreditEvent({ transactionId: rice.transactionId, strokes: [[[1, 1]]], now: NOW - 5 * DAY });
   const keypad = await recordCreditSale({ customerId: rice.customerId, name: "Kofi", amountPesewas: 5000, now: NOW - 4 * DAY });
   const small = await recordManualDebt({ customerId: rice.customerId, name: "Kofi", amountPesewas: 4999, note: "School fees", now: NOW - 3 * DAY });

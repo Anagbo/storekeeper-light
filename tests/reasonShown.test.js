@@ -8,7 +8,7 @@ import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { proofPages } from "./helpers/proofPages.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
 import { toHtml } from "./helpers/browserLayout.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // rules_global.credit_reason (16 Nov 2026): 29, 43, 72 and 73 show the real reason of each credit,
 // from events saved by the real writers: the reason typed on 18 (keypad sale, split), the items, the
@@ -22,7 +22,7 @@ after(async () => {
 const strip = (html) => html.replace(/<[^>]+>/g, "");
 const DAY = 86_400_000;
 const NOW = Date.now();
-const OTHER_AMOUNT = { productId: null, name: "Other amount", subtitle: "From Sell", quantity: 1, unitPricePesewas: 700 };
+const OTHER_AMOUNT = saleLine({ productId: null, name: "Other amount", unitPricePesewas: 700 });
 
 // Oldest first; the pages list newest first.
 const SAVED = [
@@ -31,7 +31,7 @@ const SAVED = [
   ["keypad, no reason", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1200, now: NOW - 7 * DAY }), "No reason written"],
   ["the word Sale typed", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1300, creditReason: "Sale", now: NOW - 6 * DAY }), "No reason written"],
   ["Other amount cart, no reason", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 700, note: "Other amount", saleItems: [OTHER_AMOUNT], now: NOW - 5 * DAY }), "No reason written"],
-  ["items", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1300, saleItems: [{ productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500 }, { productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100 }], now: NOW - 4 * DAY }), "Rice × 2, Water × 3"],
+  ["items", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1300, saleItems: [saleLine({ productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500 }), saleLine({ productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100 })], now: NOW - 4 * DAY }), "Rice × 2, Water × 3"],
   ["split with a reason", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 2000, initialPaymentPesewas: 500, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 500 }], creditReason: "Gas refill", now: NOW - 3 * DAY }), "Gas refill"],
   ["53 with a note", (customerId) => recordManualDebt({ customerId, name: "Kofi", amountPesewas: 1500, note: "Old fridge", now: NOW - 2 * DAY }), "Old fridge"],
   ["53 with no note", (customerId) => recordManualDebt({ customerId, name: "Kofi", amountPesewas: 1600, note: "", now: NOW - DAY }), "No reason written"]

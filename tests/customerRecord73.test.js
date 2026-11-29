@@ -11,7 +11,7 @@ import { formatGhs } from "../src/lib/formatGhs.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Wiring 73 "Show {Name} the record" (rules_global.customer_proof, 16 Nov 2026): look-only, opened from
 // 29 and 43. "You owe", then What happened newest first: Paid, Took on credit (what for, Signed ✓ or
@@ -46,7 +46,7 @@ beforeEach(async () => {
   await recordCreditSale({ name: "Ama Serwaa", phone: "0201112222", amountPesewas: 99900, now: T0 });
   // Kofi: a signed sale of Rice, a debt added by hand with a reason, one with none, a payment in two
   // parts, and a correction made after the signature.
-  const sale = await recordCreditSale({ name: "Kofi", phone: "0241234567", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: T0 + DAY });
+  const sale = await recordCreditSale({ name: "Kofi", phone: "0241234567", amountPesewas: 6000, saleItems: [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: 6000 })], now: T0 + DAY });
   await signCreditEvent({ transactionId: sale.transactionId, strokes: [[[1, 1], [2, 2]]], now: T0 + DAY + 1000 });
   await recordManualDebt({ customerId: sale.customerId, name: "Kofi", amountPesewas: 3000, note: "School fees", now: T0 + 2 * DAY });
   await recordManualDebt({ customerId: sale.customerId, name: "Kofi", amountPesewas: 1000, note: "", now: T0 + 3 * DAY });
