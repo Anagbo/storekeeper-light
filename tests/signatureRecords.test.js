@@ -6,7 +6,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { recordManualDebt } from "../src/db/debtLedger.js";
 import { attachSignature, getSignature, signCreditEvent } from "../src/db/signatures.js";
 import { needsSignature } from "../src/config/features.js";
-import { BackupVersionError, buildBackup, importDatabaseFromJson, OLDER_BACKUP_MESSAGE } from "../src/utils/backup.js";
+import { BACKUP_FORMAT_VERSION, BackupVersionError, buildBackup, importDatabaseFromJson, OLDER_BACKUP_MESSAGE } from "../src/utils/backup.js";
 import { checkLedgerConsistency } from "../src/utils/consistency.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 
@@ -120,7 +120,7 @@ test("backup round trip: signatures go out in their own table and come back; an 
   const sale = await recordCreditSale({ name: "Ama", amountPesewas: 6000, now: 1000 });
   await signCreditEvent({ transactionId: sale.transactionId, strokes: STROKES, now: 2000 });
   const backup = await buildBackup();
-  assert.equal(backup.formatVersion, 3);
+  assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
   const saved = await db.signatures.toArray();
   assert.deepEqual(backup.data.signatures, saved);
 

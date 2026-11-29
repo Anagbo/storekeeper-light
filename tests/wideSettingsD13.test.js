@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
+import { BACKUP_FORMAT_VERSION } from "../src/utils/backup.js";
 
 // Wide Settings (D13, wide_layout.screens["47 Settings"]): list with detail on the Settings route. Four
 // rows (My plan only with the subscription flag), Shop selected first, 63, 64 and 71 drawn in the right
@@ -164,7 +165,7 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
 
 const backupFile = () => new File([JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 3,
+  formatVersion: BACKUP_FORMAT_VERSION,
   shop: TEST_SHOP,
   exportedAt: "2026-11-09T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [] }

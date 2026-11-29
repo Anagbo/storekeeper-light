@@ -9,7 +9,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { recordReminderSent } from "../src/db/reminders.js";
 import { createProduct } from "../src/db/products.js";
 import { recordExpense } from "../src/db/suppliers.js";
-import { BackupShopError, BackupVersionError, buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
+import { BACKUP_FORMAT_VERSION, BackupShopError, BackupVersionError, buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
 import { posText as t } from "../src/pos/i18n.js";
 
 const TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders"];
@@ -40,7 +40,7 @@ test("backup v2: formatVersion 2 with a shop header (shopId, localOwnerActorId, 
   const meta = await getMeta();
   await seed();
   const backup = await buildBackup();
-  assert.equal(backup.formatVersion, 3);
+  assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
   assert.deepEqual(backup.shop, { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId });
   assert.equal(JSON.stringify(backup.shop).includes(meta.deviceId), false);
   assert.equal(backup.data.transactions[0].shopId, meta.shopId, "whole records travel with their envelope");
@@ -92,7 +92,7 @@ test("backup v2: refuses version 1 and 3 before writing anything", async () => {
   const backup = await buildBackup();
   await freshDevice();
   const meta = await getMeta();
-  for (const formatVersion of [1, 2, 4]) {
+  for (const formatVersion of [1, 2, 3, BACKUP_FORMAT_VERSION + 1]) {
     await assert.rejects(importDatabaseFromJson(file({ ...backup, formatVersion })), BackupVersionError);
   }
   for (const name of TABLES) assert.equal(await db.table(name).count(), 0, name);

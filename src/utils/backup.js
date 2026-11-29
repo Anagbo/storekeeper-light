@@ -8,8 +8,9 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 
 // Format v3 (data model 1D): whole records with their envelope fields, plus a shop header
 // (shopId, localOwnerActorId; never deviceId), and the signatures table (v2 had signatures as fields
-// on the transactions). Restore reads ONLY v3.
-export const BACKUP_FORMAT_VERSION = 3;
+// on the transactions). Format v4 (data model 1E): sale lines hold quantityMilli and unit instead of a
+// whole-number quantity. Restore reads ONLY v4; an older file gets OLDER_BACKUP_MESSAGE.
+export const BACKUP_FORMAT_VERSION = 4;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
 export const OLDER_BACKUP_MESSAGE = "This backup was made by an older version of the app and can’t be restored. Make a new backup on the phone that has the shop’s records.";

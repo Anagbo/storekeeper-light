@@ -3,6 +3,7 @@ import { TEST_SHOP } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { product, productIdFor } from "./helpers/builders.js";
 import {
+  BACKUP_FORMAT_VERSION,
   BackupVersionError,
   shouldRestoreBackupRecord,
   validateBackupData
@@ -11,7 +12,7 @@ import {
 function makeBackup() {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 3,
+    formatVersion: BACKUP_FORMAT_VERSION,
     shop: TEST_SHOP,
     exportedAt: "2026-10-22T00:00:00.000Z",
     data: {
@@ -85,7 +86,7 @@ test("preserves debt adjustment relationships and correction metadata", () => {
 
 test("rejects unsupported or incomplete backup files", () => {
   assert.throws(() => validateBackupData({ ...makeBackup(), app: "Other" }), /supported/);
-  for (const formatVersion of [1, 2, 4, undefined, "3"]) {
+  for (const formatVersion of [1, 2, 3, BACKUP_FORMAT_VERSION + 1, undefined, String(BACKUP_FORMAT_VERSION)]) {
     assert.throws(() => validateBackupData({ ...makeBackup(), formatVersion }), BackupVersionError, String(formatVersion));
   }
   const noShop = makeBackup();

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts, saveHideAmounts } from "../src/db/preferences.js";
-import { buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
+import { BACKUP_FORMAT_VERSION, buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
 
 // rules_global.hide_amounts: one shared setting, amounts shown by default, remembered on this phone
 // (Dexie settings table, no version bump) and carried in backup and restore as an optional
@@ -23,7 +23,7 @@ beforeEach(async () => {
 function backupWith(extra = {}) {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 3,
+    formatVersion: BACKUP_FORMAT_VERSION,
     shop: TEST_SHOP,
     exportedAt: "2026-11-16T00:00:00.000Z",
     data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [] },
@@ -55,7 +55,7 @@ test("hide_amounts: only true hides; a damaged stored value reads as shown", asy
 test("hide_amounts: a backup carries settings.hideAmounts in format version 1", async () => {
   await saveHideAmounts(true);
   const backup = await buildBackup(new Date("2026-11-16T10:00:00Z"));
-  assert.equal(backup.formatVersion, 3);
+  assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
   assert.deepEqual(backup.settings, { hideAmounts: true });
   await saveHideAmounts(false);
   assert.deepEqual((await buildBackup()).settings, { hideAmounts: false });

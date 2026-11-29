@@ -5,7 +5,7 @@ import { db } from "../src/db/db.js";
 import { writeCache } from "../src/db/envelope.js";
 import { recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
 import { correctDebtBalance, recomputeDebtCache } from "../src/db/debtLedger.js";
-import { importDatabaseFromJson } from "../src/utils/backup.js";
+import { BACKUP_FORMAT_VERSION, importDatabaseFromJson } from "../src/utils/backup.js";
 import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import { debt, openingCredit, person } from "./helpers/builders.js";
 
@@ -21,7 +21,7 @@ beforeEach(async () => {
 
 const file = (data) => ({ text: async () => JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 3,
+  formatVersion: BACKUP_FORMAT_VERSION,
   shop: TEST_SHOP,
   exportedAt: "2026-11-29T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...data }
