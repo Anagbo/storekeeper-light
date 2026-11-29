@@ -4,7 +4,7 @@ import { beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf } from "./helpers/renderJsx.js";
-import { sale } from "./helpers/builders.js";
+import { sale, supplier } from "./helpers/builders.js";
 
 // Task A: pressing "This month" on My money (33) must load. Realistic data: sales (cash, MoMo, a
 // credit sale with a part paid), spent money with categories, stock bought on credit from a
@@ -13,7 +13,7 @@ const DAY = 86400000;
 
 async function seed(now) {
   const at = (days) => now.getTime() - days * DAY;
-  await db.suppliers.put({ id: "sup1", name: "Yaw Wholesale", nameLower: "yaw wholesale", phone: "", createdAt: at(30), updatedAt: at(30) });
+  await db.suppliers.put(supplier({ id: "sup1", name: "Yaw Wholesale", createdAt: at(30), updatedAt: at(30) }));
   const rows = [
     sale({ id: "t1", amountPesewas: 5000, createdAt: at(0.2) }),
     sale({ id: "t2", amountPesewas: 3000, paymentType: "momo", createdAt: at(1) }),

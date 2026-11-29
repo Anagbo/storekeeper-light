@@ -73,6 +73,22 @@ export function person(overrides = {}) {
   };
 }
 
+// Data model 1D: a supplier is found by id only, as a person is (1C). Two suppliers may share a name;
+// nameLower follows the name unless the test sets it.
+export function supplier(overrides = {}) {
+  const now = Date.now();
+  const name = overrides.name ?? "Yaw Wholesale";
+  return {
+    id: createId(),
+    name,
+    nameLower: name.trim().toLowerCase(),
+    phone: "",
+    createdAt: now,
+    updatedAt: now,
+    ...overrides
+  };
+}
+
 // The fields a record about a person copies from that person: the id, and the name and phone as
 // display copies (what they were when the record was saved).
 function personFields(who) {

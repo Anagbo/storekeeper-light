@@ -41,23 +41,20 @@ export async function recordExpense({
   const owedAmountPesewas = amountPesewas - paidAmountPesewas;
   return runTransactionWithTimeout(db, [db.suppliers, db.transactions], async () => {
     let linkedSupplierId = supplierId;
+    // Data model 1D: a supplier is found by id only, the same rule as people (1C). A new supplier is
+    // always a new record, even when one with the same name exists; 45 asks first
+    // (rules_global.duplicate_person) and "use this supplier" passes its supplierId instead.
     if (newSupplier) {
       const cleanName = newSupplier.name.trim();
-      const nameLower = cleanName.toLowerCase();
-      const existing = await db.suppliers.where("nameLower").equals(nameLower).first();
-      if (existing) {
-        linkedSupplierId = existing.id;
-      } else {
-        linkedSupplierId = createId();
-        await addThing(db.suppliers, {
-          id: linkedSupplierId,
-          name: cleanName,
-          nameLower,
-          phone: newSupplier.phone?.trim() ?? "",
-          createdAt: now,
-          updatedAt: now
-        });
-      }
+      linkedSupplierId = createId();
+      await addThing(db.suppliers, {
+        id: linkedSupplierId,
+        name: cleanName,
+        nameLower: cleanName.toLowerCase(),
+        phone: newSupplier.phone?.trim() ?? "",
+        createdAt: now,
+        updatedAt: now
+      });
     }
     if (owedAmountPesewas > 0 && linkedSupplierId && !await db.suppliers.get(linkedSupplierId)) {
       throw new Error("The selected supplier could not be found.");

@@ -8,7 +8,7 @@ import { formatGhs } from "../src/lib/money.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { hostShape, moneyPieces } from "./helpers/hiddenAmountScan.js";
-import { sale } from "./helpers/builders.js";
+import { sale, supplier } from "./helpers/builders.js";
 
 // Wiring 33 "Hide amounts" and rules_global.hide_amounts: the eye button (48px) beside the title
 // "My money" hides every shop figure on the screen behind "GH₵ ••••". Sentences keep their words; the
@@ -52,7 +52,7 @@ async function seed() {
     { id: "e1", type: "expense", category: "stock", amountPesewas: 6000, paidAmountPesewas: 6000, payment_method: "cash", createdAt: now, timestamp: now },
     { id: "e2", type: "expense", category: "transport", amountPesewas: 2500, paidAmountPesewas: 2500, payment_method: "momo", createdAt: now, timestamp: now }
   ]);
-  await db.suppliers.add({ id: "sup-1", name: "Kofi Supplies", balancePesewas: 3300 });
+  await db.suppliers.add(supplier({ id: "sup-1", name: "Kofi Supplies", balancePesewas: 3300 }));
   await recordCreditSale({ name: "Ama Owes", amountPesewas: 7700, now: now - 3 * DAY });
 }
 

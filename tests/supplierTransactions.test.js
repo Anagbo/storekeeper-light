@@ -4,6 +4,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordExpense, recordSupplierPayment } from "../src/db/suppliers.js";
 import { getSupplierBalances } from "../src/utils/suppliers.js";
+import { supplier } from "./helpers/builders.js";
 
 const tables = [db.suppliers, db.transactions];
 
@@ -21,16 +22,29 @@ after(async () => {
 });
 
 async function addSupplier() {
-  await db.suppliers.add({
-    id: "supplier-1",
-    name: "Market Wholesale",
-    nameLower: "market wholesale",
-    phone: "",
-    createdAt: 1,
-    updatedAt: 1
-  });
+  await db.suppliers.add(supplier({ id: "supplier-1", name: "Market Wholesale", createdAt: 1, updatedAt: 1 }));
   return "supplier-1";
 }
+
+// Data model 1D: a supplier is found by id only. Two suppliers may share a name; a new supplier on 45 is
+// always a new record, and each balance stays with its own id.
+test("two suppliers with the same name stay two suppliers, each with its own balance", async () => {
+  const first = await recordExpense({ amountPesewas: 10000, paidAmountPesewas: 0, category: "stock", newSupplier: { name: "Market Wholesale" }, payBy: "2099-01-01", now: 1 });
+  const second = await recordExpense({ amountPesewas: 3000, paidAmountPesewas: 0, category: "stock", newSupplier: { name: "market wholesale " }, payBy: "2099-01-02", now: 2 });
+  assert.notEqual(first.supplierId, second.supplierId, "a new supplier is never matched by name");
+  assert.equal(await db.suppliers.count(), 2);
+
+  // Paying one by id leaves the other untouched.
+  await recordSupplierPayment({ supplierId: first.supplierId, amountPesewas: 4000, now: 3 });
+  const balances = getSupplierBalances(await db.transactions.toArray(), await db.suppliers.toArray());
+  const byId = Object.fromEntries(balances.map((row) => [row.id, row.balancePesewas]));
+  assert.deepEqual(byId, { [first.supplierId]: 6000, [second.supplierId]: 3000 });
+
+  // Picking an existing one passes its id: the expense goes to that supplier only.
+  const third = await recordExpense({ amountPesewas: 500, paidAmountPesewas: 0, category: "stock", supplierId: second.supplierId, now: 4 });
+  assert.equal(third.supplierId, second.supplierId);
+  assert.equal(await db.suppliers.count(), 2);
+});
 
 test("concurrent supplier payments cannot exceed the payable balance", async () => {
   const supplierId = await addSupplier();
