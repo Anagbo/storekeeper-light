@@ -8,6 +8,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { posText } from "../src/pos/i18n.js";
 import { addDueCycles, localDateString } from "../src/utils/installments.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { debt } from "./helpers/builders.js";
 
 // Cleanup: 19 names what is wrong when a valid-looking plan cannot be saved, 34 warns about an
 // existing debtor, and today is not accepted as the installment next payment date.
@@ -162,7 +163,7 @@ async function newPersonView(params, navigated = []) {
 // (owes 0) is now asked about too.
 test("34: the name of someone who already owes asks the duplicate question; paid-off names too; others do not", async () => {
   await older(3000);
-  await db.debts.add({ id: "paid-one", customerName: "Kofi", customer_name: "Kofi", status: "paid", amountPesewas: 0, total_owed: 0, createdAt: 1 });
+  await db.debts.add(debt({ id: "paid-one", customerName: "Kofi", customer_name: "Kofi", status: "paid", amountPesewas: 0, total_owed: 0, createdAt: 1 }));
   const view = await newPersonView({ amountPesewas: 5000 });
   assert.doesNotMatch(textOf(view.tree), /already exists/);
   await typeName(view, "  ama ");

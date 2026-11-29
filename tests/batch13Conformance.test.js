@@ -7,7 +7,7 @@ import { POS_LINKS, POS_ROUTES } from "../src/pos/routes.js";
 import { localDateString } from "../src/utils/installments.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { findButton, findComponent, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { product, productIdFor } from "./helpers/builders.js";
+import { payment, product, productIdFor } from "./helpers/builders.js";
 
 after(async () => {
   setLiveQuery(null);
@@ -123,7 +123,7 @@ test("53: a backdated debt orders by its Taken on date in history and shows a da
   const { recordManualDebt } = await import("../src/db/debtLedger.js");
   const { loadCustomerHistory } = await import("../src/utils/loadCustomerDebtHistory.js");
   const first = await recordManualDebt({ name: "Ama", amountPesewas: 5000, now: daysAgo(4).getTime() });
-  await db.payments.add({ id: "p1", customerId: first.customer.id, debtId: first.debt.id, amountPesewas: 1000, paymentMethod: "cash", createdAt: daysAgo(3).getTime() });
+  await db.payments.add(payment({ id: "p1", customerId: first.customer.id, debtId: first.debt.id, amountPesewas: 1000, paymentMethod: "cash", createdAt: daysAgo(3).getTime() }));
   const takenOn = localDateString(daysAgo(6));
   await recordManualDebt({ name: "Ama", customerId: first.customer.id, amountPesewas: 2000, takenOn, now: Date.now() });
   const { events } = await loadCustomerHistory(first.customer.id, "Ama");
