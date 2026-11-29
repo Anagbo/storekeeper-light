@@ -10,7 +10,7 @@ import {
 import * as debtLedger from "../src/db/debtLedger.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions, summarizePosMoney } from "../src/utils/financials.js";
-import { debt, openingCredit, payment, person } from "./helpers/builders.js";
+import { debt, openingCredit, payment, person, sale } from "./helpers/builders.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -123,7 +123,7 @@ test("supports a downward correction without recording cash or income", async ()
   const debt = await addDebt({ amountPesewas: 2500, total_owed: 2500 });
   await recomputeDebtCache("customer-1");
   await db.transactions.bulkAdd([
-    { id: "cash-sale", type: "sale", paymentType: "cash", amountPesewas: 5000 },
+    sale({ id: "cash-sale", amountPesewas: 5000 }),
     { id: "paid-expense", type: "expense", amountPesewas: 1000, paidAmountPesewas: 1000 },
     { id: "debt-payment", type: "debt_payment", amountPesewas: 500, payment_method: "cash" }
   ]);

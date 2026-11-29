@@ -17,7 +17,7 @@ import { getSignature } from "../src/db/signatures.js";
 import { buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { posText as t } from "../src/pos/i18n.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, sale } from "./helpers/builders.js";
 
 // rules_global.customer_proof (16 Nov 2026): the customer's drawn signature on one credit event. Data
 // model 1D: its own record in the signatures table (strokes, a snapshot of the amount and the reason),
@@ -98,7 +98,7 @@ test("signing adds a signatures record, leaves the credit event as it was, and i
 });
 
 test("a signature is refused on anything that is not a credit event", async () => {
-  await db.transactions.add({ id: "cash1", type: "sale", paymentType: "cash", amountPesewas: 9000, createdAt: 1, updatedAt: 1 });
+  await db.transactions.add(sale({ id: "cash1", amountPesewas: 9000, createdAt: 1 }));
   await assert.rejects(signCreditEvent({ transactionId: "cash1", strokes: STROKES }), /could not be found/);
   await assert.rejects(signCreditEvent({ transactionId: "missing", strokes: STROKES }), /could not be found/);
 });

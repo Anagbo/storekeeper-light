@@ -7,6 +7,7 @@ import { loadHideAmounts, saveHideAmounts, setPreference } from "../src/db/prefe
 import { formatGhs } from "../src/lib/money.js";
 import { hostShape, moneyPieces } from "./helpers/hiddenAmountScan.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { sale } from "./helpers/builders.js";
 
 // Wiring 22 "Hide amounts" and rules_global.hide_amounts: an eye button (48px) on the title row of the
 // green Money left today block hides every shop figure on Home (Money left today, Money in, Money
@@ -43,7 +44,7 @@ const hiddenNodes = (tree) => [...walk(tree)].filter((node) => node.props?.["dat
 const eyeButton = (tree) => [...walk(tree)].find((node) => node.type === "button" && node.props?.["data-hide-amounts"] !== undefined);
 
 async function seed() {
-  await db.transactions.add({ id: "sale-1", type: "sale", amountPesewas: 123456, total_amount: 123456, payment_method: "cash", cashReceivedPesewas: 123456, momoReceivedPesewas: 0, createdAt: Date.now(), timestamp: Date.now() });
+  await db.transactions.add(sale({ id: "sale-1", amountPesewas: 123456 }));
   await db.transactions.add({ id: "exp-1", type: "expense", category: "transport", amountPesewas: 2500, paidAmountPesewas: 2500, payment_method: "cash", createdAt: Date.now(), timestamp: Date.now() });
   await recordCreditSale({ name: "Ama Owes", amountPesewas: 7700, now: Date.now() - 3 * DAY });
 }

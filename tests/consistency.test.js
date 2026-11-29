@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { checkLedgerConsistency } from "../src/utils/consistency.js";
-import { debt, openingCredit, payment, person } from "./helpers/builders.js";
+import { debt, openingCredit, payment, person, sale } from "./helpers/builders.js";
 
 // Data model 1D: every cache (a person's total, a debt's balance and status) is compared with the sum
 // of the signed records it is derived from.
@@ -31,7 +31,7 @@ test("consistency checker reports a clean ledger without changing records", asyn
   await db.debts.add(owed);
   await db.transactions.bulkAdd([
     openingCredit(owed),
-    { id: "sale-1", type: "sale", amountPesewas: 5000, paymentType: "cash" }
+    sale({ id: "sale-1", amountPesewas: 5000 })
   ]);
   const before = {
     customers: await db.customers.toArray(),
@@ -50,15 +50,8 @@ test("consistency checker reports a clean ledger without changing records", asyn
 test("consistency checker reports broken references and balances without auto-fixing", async () => {
   await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 1000 }));
   await db.debts.add(debt({ id: "debt-1", customerId: "missing-customer", customerName: "Ama", status: "unpaid", amountPesewas: 2000 }));
-  await db.transactions.add({
-    id: "bad-sale",
-    type: "sale",
-    amountPesewas: 1000,
-    customerId: "missing-customer",
-    debtId: "debt-1",
-    cashReceivedPesewas: 900,
-    momoReceivedPesewas: 200
-  });
+  // Parts that do not add up: GH₵9.00 cash + GH₵2.00 MoMo for a GH₵10.00 sale.
+  await db.transactions.add(sale({ id: "bad-sale", amountPesewas: 1000, customerId: "missing-customer", debtId: "debt-1", cashReceivedPesewas: 900, momoReceivedPesewas: 200 }));
 
   const before = await db.debts.toArray();
   const report = await checkLedgerConsistency();

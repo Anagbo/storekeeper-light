@@ -5,7 +5,7 @@ import { db } from "../src/db/db.js";
 import { getPreference, saveSellMode, setPreference, shouldShowPosSetup } from "../src/db/preferences.js";
 import { addStarterProducts } from "../src/db/products.js";
 import { recordCashSale } from "../src/db/sales.js";
-import { product, productIdFor } from "./helpers/builders.js";
+import { product, productIdFor, sale } from "./helpers/builders.js";
 
 const tables = [
   db.products,
@@ -38,7 +38,7 @@ test("first-run setup is offered only for a new shop that has not completed setu
   await db.products.add(product({ name: "Rice" }));
   assert.equal(await shouldShowPosSetup(), false);
   await db.products.clear();
-  await db.transactions.add({ id: "existing-sale", type: "sale" });
+  await db.transactions.add(sale({ id: "existing-sale" }));
   assert.equal(await shouldShowPosSetup(), false);
   assert.equal(await getPreference("missing", "fallback"), "fallback");
 });

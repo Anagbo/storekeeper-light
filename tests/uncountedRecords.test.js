@@ -6,6 +6,7 @@ import { getFinancialSummary, summarizeFinancialTransactions, summarizeFinancial
 import { posText } from "../src/pos/i18n.js";
 import { loadMyMoneyReport, summarizeMyMoney } from "../src/pos/myMoneyReport.js";
 import { loadJsx, render, setLiveQuery, textOf } from "./helpers/renderJsx.js";
+import { sale } from "./helpers/builders.js";
 
 // One inconsistent record must never stop a money screen. The real case: a credit sale of GH₵120.00
 // written by an older version of the app, with GH₵100.00 stored as credit and no cash part
@@ -24,7 +25,7 @@ function badCreditSale(createdAt = Date.now() - DAY) {
   };
 }
 function normal(id, createdAt, extra = {}) {
-  return { id, type: "sale", amountPesewas: 5000, total_amount: 5000, paymentType: "cash", cashReceivedPesewas: 5000, momoReceivedPesewas: 0, createdAt, timestamp: createdAt, updatedAt: createdAt, items_json: "[]", ...extra };
+  return sale({ id, amountPesewas: 5000, createdAt, ...extra });
 }
 
 function captureWarnings() {

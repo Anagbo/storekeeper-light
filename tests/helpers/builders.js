@@ -25,6 +25,36 @@ export function product(overrides = {}) {
   };
 }
 
+// Data model 1D: a sale as recordCashSale writes it: a keypad sale paid in cash unless the test says
+// otherwise. The money fields follow the method: paymentType or payment_method "momo" is all MoMo,
+// "credit" is neither cash nor MoMo (a credit sale also needs its debtId, customerId and
+// signedAmountPesewas from the test). `items` is the sale lines as stored in items_json (passed through
+// as is; the saleLine() builder comes in 1E). createdAt sets timestamp and updatedAt unless given.
+export function sale(overrides = {}) {
+  const { items, ...rest } = overrides;
+  const now = rest.createdAt ?? Date.now();
+  const amountPesewas = rest.amountPesewas ?? 1000;
+  const method = rest.paymentType ?? rest.payment_method ?? "cash";
+  return {
+    id: createId(),
+    type: "sale",
+    amountPesewas,
+    total_amount: amountPesewas,
+    payment_method: method === "credit" ? null : method,
+    paymentType: method,
+    cashReceivedPesewas: method === "cash" ? amountPesewas : 0,
+    momoReceivedPesewas: method === "momo" ? amountPesewas : 0,
+    customer_name: "",
+    customer_phone: "",
+    items_json: JSON.stringify(items ?? []),
+    note: "",
+    createdAt: now,
+    timestamp: now,
+    updatedAt: now,
+    ...rest
+  };
+}
+
 // Data model 1C: a person is found by id only. Two people may share a name; nameLower is a search
 // aid, never a key. nameLower follows the name unless the test sets it.
 export function person(overrides = {}) {

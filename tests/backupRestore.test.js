@@ -5,7 +5,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { readFileSync } from "node:fs";
 import * as backupModule from "../src/utils/backup.js";
-import { debt as debtRow, openingCredit, payment as paymentRow, person } from "./helpers/builders.js";
+import { debt as debtRow, openingCredit, payment as paymentRow, person, sale as saleRow } from "./helpers/builders.js";
 
 const { importDatabaseFromJson, validateBackupData } = backupModule;
 
@@ -19,7 +19,7 @@ beforeEach(async () => {
   await Promise.all(["transactions", "payments", "debts", "customers", "products", "suppliers", "settings"].map((name) => db.table(name).clear()));
 });
 
-const sale = { id: "sale-1", type: "sale", amountPesewas: 1000, total_amount: 1000, payment_method: "cash", cashReceivedPesewas: 1000, momoReceivedPesewas: 0, createdAt: 100, timestamp: 100, updatedAt: 100 };
+const sale = saleRow({ id: "sale-1", amountPesewas: 1000, createdAt: 100 });
 const debt = debtRow({ id: "debt-1", amountPesewas: 5000, createdAt: 100, updatedAt: 100 }, { id: "customer-1", name: "Ama" });
 const payment = paymentRow({ id: "payment-1", amountPesewas: 2000, createdAt: 100, updatedAt: 100 }, debt);
 

@@ -8,6 +8,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { POS_LINKS, POS_ROUTES, backRoute, createRouteState, pushRoute } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
+import { sale as saleRow } from "./helpers/builders.js";
 
 // Brief 3.13, wiring screens 47 (Settings) and 71 (Backup and restore): layout only. Four groups,
 // switches, a My plan row, and Backup and restore as a normal route screen with a confirmation.
@@ -198,7 +199,7 @@ function validBackup(records = {}) {
     data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...records }
   };
 }
-const sale = { id: "sale-1", type: "sale", amountPesewas: 1000, total_amount: 1000, payment_method: "cash", cashReceivedPesewas: 1000, momoReceivedPesewas: 0, createdAt: 100, timestamp: 100, updatedAt: 100 };
+const sale = saleRow({ id: "sale-1", amountPesewas: 1000, createdAt: 100 });
 const fileOf = (contents) => new File([typeof contents === "string" ? contents : JSON.stringify(contents)], "backup.json", { type: "application/json" });
 
 async function mountBackup() {
