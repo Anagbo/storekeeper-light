@@ -100,7 +100,7 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
 
   bread.props.onClick();
   view.rerender();
-  assert.deepEqual(updates.at(-1).saleItems.map((item) => [item.name, item.quantity]), [["Bread", 2]], "a tap adds one");
+  assert.deepEqual(updates.at(-1).saleItems.map((item) => [item.name, item.quantityMilli / 1000]), [["Bread", 2]], "a tap adds one");
   bread = tile(view.tree, "Bread");
   assert.equal(textOf(badge()), "×2", "the badge follows");
   assert.equal(bread.props["aria-label"], "Bread, GH₵2.00, 2 in the sale");

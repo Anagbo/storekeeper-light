@@ -43,7 +43,7 @@ async function open() {
   return app;
 }
 
-const cart = (app) => (app.params.saleItems ?? []).map((item) => [item.name, item.quantity]);
+const cart = (app) => (app.params.saleItems ?? []).map((item) => [item.name, item.quantityMilli / 1000]);
 const routes = (app) => [...app.state.history.map((entry) => entry.current), app.route];
 const count20 = (app) => routes(app).filter((route) => route === "SellWithItems").length;
 

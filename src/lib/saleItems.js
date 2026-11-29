@@ -1,6 +1,10 @@
 import { cleanItemName } from "./itemName.js";
 import { isRecordId } from "./ids.js";
+import { QUANTITY_SCALE, isQuantityMilli, lineTotalPesewas } from "./quantity.js";
+import { DEFAULT_UNIT, normalizeUnit } from "./units.js";
 
+// Data model 1E: a sale line holds quantityMilli (1000 = 1 unit) and the unit it was sold in, never a
+// whole-number quantity. Its total is lineTotalPesewas (the one rounding rule).
 export function normalizeSaleItems(items) {
   if (!Array.isArray(items)) throw new TypeError("Sale items must be a list.");
 
@@ -8,32 +12,36 @@ export function normalizeSaleItems(items) {
     const name = cleanItemName(item?.name);
     const productId = item?.productId;
     const isOtherAmount = productId === null;
-    const quantity = item?.quantity;
+    const quantityMilli = item?.quantityMilli;
     const unitPricePesewas = item?.unitPricePesewas;
     if (!name || name.length > 80 || (!isOtherAmount && !isRecordId(productId))) {
       throw new TypeError("Choose a valid item for this sale.");
     }
-    if (isOtherAmount && (name !== "Other amount" || item?.subtitle !== "From Sell" || quantity !== 1)) {
+    let unit;
+    try {
+      unit = normalizeUnit(item?.unit);
+    } catch {
+      throw new TypeError("Choose a valid item for this sale.");
+    }
+    if (isOtherAmount && (name !== "Other amount" || item?.subtitle !== "From Sell" ||
+      quantityMilli !== QUANTITY_SCALE || unit !== DEFAULT_UNIT)) {
       throw new TypeError("The carried sale amount is invalid.");
     }
-    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
-      throw new TypeError("Item quantities must be positive whole numbers.");
+    if (!isQuantityMilli(quantityMilli)) {
+      throw new TypeError("Item quantities must be positive amounts.");
     }
     if (!Number.isSafeInteger(unitPricePesewas) || unitPricePesewas <= 0) {
       throw new TypeError("Item prices must be positive amounts.");
     }
 
-    const total_amount = quantity * unitPricePesewas;
-    if (!Number.isSafeInteger(total_amount)) {
-      throw new RangeError("The item total is too large.");
-    }
+    const total_amount = lineTotalPesewas(unitPricePesewas, quantityMilli);
     // The cost snapshot (wiring COST IS PRIVATE) is passed through when present: integer pesewas or null.
     const cost = item?.cost_at_sale_pesewas;
     if (cost !== undefined && cost !== null && (!Number.isSafeInteger(cost) || cost < 0)) {
       throw new TypeError("The item cost snapshot is invalid.");
     }
     return {
-      productId, name, ...(isOtherAmount ? { subtitle: item.subtitle } : {}), quantity, unitPricePesewas, total_amount,
+      productId, name, ...(isOtherAmount ? { subtitle: item.subtitle } : {}), quantityMilli, unit, unitPricePesewas, total_amount,
       ...(cost !== undefined && { cost_at_sale_pesewas: cost })
     };
   });

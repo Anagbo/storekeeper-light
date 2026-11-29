@@ -43,7 +43,7 @@ async function open() {
   return app;
 }
 
-const cart = (app) => (app.params.saleItems ?? []).map((item) => [item.name, item.quantity]);
+const cart = (app) => (app.params.saleItems ?? []).map((item) => [item.name, item.quantityMilli / 1000]);
 
 // 15 > Add items > 20 > Bread > 38 Add 2 > back on 20 with Bread × 2.
 async function to20WithBread(app) {

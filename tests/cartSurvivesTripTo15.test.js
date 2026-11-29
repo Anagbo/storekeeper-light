@@ -53,7 +53,7 @@ function shown20(app) {
     .filter((node) => node.type === "button" && node.props?.["data-item-tile"])
     .filter((node) => [...walk(node)].some((child) => child.props?.["data-count-badge"] !== undefined))
     .map((node) => node.props["data-item-tile"]);
-  const lines = (app.params.saleItems ?? []).map((item) => [item.name, item.quantity]);
+  const lines = (app.params.saleItems ?? []).map((item) => [item.name, item.quantityMilli / 1000]);
   return { tiles, lines };
 }
 const nextLabel = (app) => app.text().match(/Next · GH₵[\d.,]+/)?.[0];

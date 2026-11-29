@@ -10,6 +10,7 @@ import { getSaleReceiptDetails } from "./saleReceipt.js";
 import { getSaleReceiptText, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { getMomoDisplayLabel } from "./momoMapping.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
+import { formatQuantity } from "../lib/quantity.js";
 import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
 
 // The receipt details and text, or null when the record cannot give them. 30 opens only after the
@@ -100,7 +101,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         {details.items.length ? details.items.map((item, index) => (
           <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">
-              <span className="block truncate">{item.name} × {item.quantity}</span>
+              <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
               {item.subtitle && <span className={`block ${wide ? "text-[17px]" : "text-sm"} text-slate-700`}>{item.subtitle}</span>}
             </span>
             <strong className="shrink-0">{formatGhs(item.amountPesewas)}</strong>

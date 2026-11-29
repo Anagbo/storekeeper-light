@@ -11,6 +11,8 @@ import { isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatGhs } from "../lib/money.js";
 import { needsSignature } from "../config/features.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { QUANTITY_SCALE, isQuantityMilli } from "../lib/quantity.js";
+import { DEFAULT_UNIT, normalizeUnit } from "../lib/units.js";
 import { cleanCreditReason as cleanCreditReasonText } from "../lib/creditReason.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import {
@@ -288,7 +290,8 @@ export async function recordCreditSale({
   paymentMethod = "cash",
   note = "Sale",
   itemDescription = note,
-  quantity = 1,
+  quantityMilli = QUANTITY_SCALE,
+  unit = DEFAULT_UNIT,
   transactionNote = "",
   saleItems = [],
   creditReason = "",
@@ -312,9 +315,11 @@ export async function recordCreditSale({
   if (cleanSaleItems.length && totalSaleItemsPesewas(cleanSaleItems) !== amountPesewas) {
     throw new TypeError("Item totals must match the sale amount.");
   }
-  if (!Number.isFinite(quantity) || quantity <= 0) {
+  // Data model 1E: the sale's own quantity has the sale line's shape (quantityMilli and a unit).
+  if (!isQuantityMilli(quantityMilli)) {
     throw new TypeError("Sale quantity must be greater than zero.");
   }
+  const cleanUnit = normalizeUnit(unit);
   if (!Number.isSafeInteger(initialPaymentPesewas) || initialPaymentPesewas < 0) {
     throw new TypeError("Initial payment must be a non-negative whole-pesewa amount.");
   }
@@ -351,7 +356,7 @@ export async function recordCreditSale({
   const attemptContent = {
     amountPesewas, customerId: customerId ?? "", name: cleanName, phone: cleanPhone, ghanaCardNumber: cleanGhanaCardNumber, dueDate, installmentPlan,
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
-    quantity, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
+    quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
   };
   return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products], attemptId, content: attemptContent, now }, async () => {
     // The person first (the transaction rolls a new person back if a check below fails).
@@ -581,10 +586,11 @@ export async function recordCreditSale({
       // Each item line keeps the item's cost at the time of sale (read in this same transaction).
       items_json: JSON.stringify(cleanSaleItems.length
         ? await withCostAtSale(cleanSaleItems)
-        : [{ name: cleanItemDescription, quantity, total_amount: amountPesewas }]),
+        : [{ name: cleanItemDescription, quantityMilli, unit: cleanUnit, total_amount: amountPesewas }]),
       itemDescription: cleanItemDescription,
       ...(cleanCreditReason && { creditReason: cleanCreditReason }),
-      quantity,
+      quantityMilli,
+      unit: cleanUnit,
       pricePesewas: amountPesewas,
       note: cleanTransactionNote,
       ...(dueDate && !installmentPlan && { dueDate }),

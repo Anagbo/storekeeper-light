@@ -1,4 +1,5 @@
 import { cleanCreditReason } from "../lib/creditReason.js";
+import { nameWithQuantity } from "../lib/quantity.js";
 
 // Wiring 18 "Reason on 18" (16 Nov 2026): what the credit is for, in the draft (route params).
 // Three cases:
@@ -10,7 +11,7 @@ const realItems = (params) => (Array.isArray(params.saleItems) ? params.saleItem
   .filter((item) => item && item.productId !== null && typeof item.name === "string" && item.name.trim());
 
 export function formatItemsReason(items) {
-  return items.map((item) => (Number.isSafeInteger(item.quantity) && item.quantity > 1 ? `${item.name.trim()} × ${item.quantity}` : item.name.trim())).join(", ");
+  return items.map((item) => nameWithQuantity(item.name, item.quantityMilli, item.unit)).join(", ");
 }
 
 export function getCreditReasonCase(params = {}) {

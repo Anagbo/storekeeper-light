@@ -1,4 +1,5 @@
 import { createId } from "../../src/lib/ids.js";
+import { lineTotalPesewas } from "../../src/lib/quantity.js";
 
 // Data model 1B builders: valid records in the v15 shape, so a test names only what it is about.
 // The id is a fresh UUID v7 each time; pass { id } to keep one across a test.
@@ -57,19 +58,22 @@ export function sale(overrides = {}) {
 }
 
 // Data model 1E: a sale line, the only way tests make one. Three kinds, as the app writes them:
-// - an item line (the default): productId, name, quantity, unitPricePesewas, and cost_at_sale_pesewas
-//   when the test passes `cost` (a number or null);
+// - an item line (the default): productId, name, quantityMilli, unit, unitPricePesewas, and
+//   cost_at_sale_pesewas when the test passes `cost` (a number or null);
 // - the "Other amount" line carried from Sell: productId null (subtitle "From Sell" is added);
 // - a keypad line (a sale typed on the keypad, no item): pass `totalPesewas` and no unit price; it has
-//   no productId, only name, quantity and total_amount.
+//   no productId, only name, quantityMilli, unit and total_amount.
+// The quantity is a whole count (`quantity: 2` is quantityMilli 2000) unless the test passes
+// quantityMilli itself (1500 with unit "kg" is 1.5 kg). The unit is "piece" unless given.
 // Without { saved: true } an item line is the cart shape (what the screens hold and pass to
 // recordCashSale); with it, the stored shape in items_json, which adds total_amount.
 export function saleLine(fields = {}, { saved = false } = {}) {
-  const { cost, totalPesewas, ...rest } = fields;
+  const { cost, totalPesewas, quantity, ...rest } = fields;
   const name = rest.name ?? "Bread";
-  const quantity = rest.quantity ?? 1;
+  const quantityMilli = rest.quantityMilli ?? (quantity ?? 1) * 1000;
+  const unit = rest.unit ?? "piece";
   if (totalPesewas !== undefined && rest.unitPricePesewas === undefined) {
-    return { name, quantity, total_amount: totalPesewas, ...rest };
+    return { name, quantityMilli, unit, total_amount: totalPesewas, ...rest };
   }
   const productId = rest.productId === undefined ? productIdFor(1) : rest.productId;
   const unitPricePesewas = rest.unitPricePesewas ?? 500;
@@ -77,9 +81,10 @@ export function saleLine(fields = {}, { saved = false } = {}) {
     productId,
     name,
     ...(productId === null && name === "Other amount" ? { subtitle: "From Sell" } : {}),
-    quantity,
+    quantityMilli,
+    unit,
     unitPricePesewas,
-    ...(saved ? { total_amount: unitPricePesewas * quantity } : {}),
+    ...(saved ? { total_amount: lineTotalPesewas(unitPricePesewas, quantityMilli) } : {}),
     ...(cost !== undefined ? { cost_at_sale_pesewas: cost } : {}),
     ...rest
   };

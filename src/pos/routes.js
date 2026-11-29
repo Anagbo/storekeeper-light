@@ -2,6 +2,8 @@ import { applyMomoPick, getCarriedPaymentParts, getInitialPaymentParts } from ".
 import { toPesewas } from "../lib/money.js";
 import { isLockedMomoRow } from "./splitTender.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { QUANTITY_SCALE } from "../lib/quantity.js";
+import { DEFAULT_UNIT } from "../lib/units.js";
 
 export const POS_ROUTES = Object.freeze({
   Sell: "Sell",
@@ -350,7 +352,7 @@ function taskKeyFor(route, params = {}) {
   return (DRAFT_TASK_KEYS[route] ?? draftTaskKey)(params);
 }
 
-const OTHER_AMOUNT_LINE = Object.freeze({ productId: null, name: "Other amount", subtitle: "From Sell", quantity: 1 });
+const OTHER_AMOUNT_LINE = Object.freeze({ productId: null, name: "Other amount", subtitle: "From Sell", quantityMilli: QUANTITY_SCALE, unit: DEFAULT_UNIT });
 
 // Reopening 20 from 15: the kept item lines come back and the "Other amount" line follows 15's
 // CURRENT amount (changed, cleared or unchanged). A cart 15 already hands over wins.

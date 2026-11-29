@@ -1,5 +1,6 @@
 import { isSaleRecord } from "../utils/financials.js";
 import { isRecordId } from "./ids.js";
+import { isQuantityMilli, lineTotalPesewas } from "./quantity.js";
 
 // Wiring 33 PROFIT VIEW: profit from the cost saved on each sale line (cost_at_sale_pesewas).
 // It counts sale LINES, not quantities: a line with a known cost is counted (N); a line with no
@@ -15,14 +16,16 @@ function saleLines(sale) {
   }
 }
 
+// Data model 1E: the line total and the line cost use the same rule (lineTotalPesewas), so profit on
+// 1.5 kg is the rounded sale line less the rounded cost, and agrees with the saved total_amount.
 function lineProfit(line) {
   const cost = line?.cost_at_sale_pesewas;
   const price = line?.unitPricePesewas;
-  const quantity = line?.quantity;
+  const quantityMilli = line?.quantityMilli;
   if (!isRecordId(line?.productId)) return null;
   if (!Number.isSafeInteger(cost) || cost < 0) return null;
-  if (!Number.isSafeInteger(price) || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
-  return (price - cost) * quantity;
+  if (!Number.isSafeInteger(price) || price < 0 || !isQuantityMilli(quantityMilli)) return null;
+  return lineTotalPesewas(price, quantityMilli) - lineTotalPesewas(cost, quantityMilli);
 }
 
 export function getItemProfit(transactions = []) {

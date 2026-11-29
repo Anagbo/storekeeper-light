@@ -131,7 +131,7 @@ test("D9 Other amount tile: opens 15 as Back on phone 20 does; Add items brings 
   await app.tap("5");
   await app.tap(/Add items/);
   assert.equal(app.route, "SellWithItems");
-  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantity]), [["Other amount", 1], ["Cabbage", 2]]);
+  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Other amount", 1], ["Cabbage", 2]]);
   assert.match(app.text(), /TotalGH₵9\.00/);
 });
 
@@ -167,11 +167,11 @@ test("Widened while 55 is open: 55 becomes 20 (no identical entry behind Back), 
   assert.equal(app.state.history.at(-1).current, "Sell", "no identical entry below");
   assert.ok(isD9(app), "D9 on the 20 route");
   await app.tap("More Cabbage");
-  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantity]), [["Cabbage", 2]]);
+  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Cabbage", 2]]);
   await app.tap("Back");
   assert.equal(app.route, "Sell");
   await app.tap(/Add items/);
-  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantity]), [["Cabbage", 2]]);
+  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Cabbage", 2]]);
 });
 
 test("Narrowed back to the phone on D9: phone 20 shows the same cart", async () => {

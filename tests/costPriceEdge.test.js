@@ -14,17 +14,17 @@ const SEEDS = {
   // One item with no cost, sold once; window.__sellBread sells it again after the cost is added on Items.
   fresh: `await setPreference("posSetupCompleted", true);
   const bread = await createProduct({ name: "Bread", pricePesewas: 500 });
-  window.__sellBread = () => recordCashSale({ amountPesewas: 500, saleItems: [{ productId: bread.id, name: "Bread", quantity: 1, unitPricePesewas: 500 }] }).then(() => true);
+  window.__sellBread = () => recordCashSale({ amountPesewas: 500, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 1000, unit: "piece", unitPricePesewas: 500 }] }).then(() => true);
   await window.__sellBread();`,
   // One sold line with a cost and one without: Profit counts 1 of 2 items sold.
   mixed: `await setPreference("posSetupCompleted", true);
   const bread = await createProduct({ name: "Bread", pricePesewas: 500, costPricePesewas: 300 });
   const sugar = await createProduct({ name: "Sugar", pricePesewas: 800 });
-  await recordCashSale({ amountPesewas: 1800, saleItems: [{ productId: bread.id, name: "Bread", quantity: 2, unitPricePesewas: 500 }, { productId: sugar.id, name: "Sugar", quantity: 1, unitPricePesewas: 800 }] });`,
+  await recordCashSale({ amountPesewas: 1800, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 2000, unit: "piece", unitPricePesewas: 500 }, { productId: sugar.id, name: "Sugar", quantityMilli: 1000, unit: "piece", unitPricePesewas: 800 }] });`,
   // Every sold line has a cost.
   all: `await setPreference("posSetupCompleted", true);
   const bread = await createProduct({ name: "Bread", pricePesewas: 500, costPricePesewas: 300 });
-  await recordCashSale({ amountPesewas: 500, saleItems: [{ productId: bread.id, name: "Bread", quantity: 1, unitPricePesewas: 500 }] });`
+  await recordCashSale({ amountPesewas: 500, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 1000, unit: "piece", unitPricePesewas: 500 }] });`
 };
 
 const COST_INPUT = `document.querySelector("[data-cost-field] input")`;

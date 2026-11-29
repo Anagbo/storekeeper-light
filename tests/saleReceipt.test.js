@@ -22,8 +22,8 @@ test("sale receipt details preserve item quantities, totals, payment method and 
     cashReceivedPesewas: 1300,
     momoReceivedPesewas: 0,
     items: [
-      { name: "Bread", quantity: 2, amountPesewas: 1000 },
-      { name: "Water", quantity: 1, amountPesewas: 300 }
+      { name: "Bread", quantityMilli: 2000, unit: "piece", amountPesewas: 1000 },
+      { name: "Water", quantityMilli: 1000, unit: "piece", amountPesewas: 300 }
     ]
   });
   const message = buildSaleReceiptMessage(transaction, "Ama's Shop");
@@ -56,7 +56,7 @@ test("credit split sale receipts reconcile paid Cash and MoMo against the owed r
     paymentMethod: "split",
     cashReceivedPesewas: 2000,
     momoReceivedPesewas: 3000,
-    items: [{ name: "Sale", quantity: 1, amountPesewas: 10000 }]
+    items: [{ name: "Sale", quantityMilli: 1000, unit: "piece", amountPesewas: 10000 }]
   });
   assert.throws(() => getSaleReceiptDetails({ ...creditSplit, creditExtendedPesewas: 4000 }), /payment method/);
 });

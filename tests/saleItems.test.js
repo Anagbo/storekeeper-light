@@ -20,7 +20,8 @@ test("carried Sell amount is a valid line without a product id", () => {
     productId: null,
     name: "Other amount",
     subtitle: "From Sell",
-    quantity: 1,
+    quantityMilli: 1000,
+    unit: "piece",
     unitPricePesewas: 500,
     total_amount: 500
   });
@@ -33,7 +34,10 @@ test("carried Sell amount is a valid line without a product id", () => {
 test("item sale validation rejects invalid quantities, prices and overflowing totals", () => {
   assert.throws(() => normalizeSaleItems([saleLine({ quantity: 0, unitPricePesewas: 100 })]), TypeError);
   assert.throws(() => normalizeSaleItems([saleLine({ quantity: 1, unitPricePesewas: 0 })]), TypeError);
-  assert.throws(() => normalizeSaleItems([saleLine({ quantity: Number.MAX_SAFE_INTEGER, unitPricePesewas: 2 })]), RangeError);
+  assert.throws(() => normalizeSaleItems([saleLine({ quantityMilli: Number.MAX_SAFE_INTEGER, unitPricePesewas: 2000 })]), RangeError);
+  assert.throws(() => normalizeSaleItems([saleLine({ quantityMilli: 1.5 })]), TypeError, "quantityMilli is an integer");
+  assert.throws(() => normalizeSaleItems([{ productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 100 }]), TypeError, "a whole-number quantity is not a sale line");
+  assert.throws(() => normalizeSaleItems([saleLine({ unit: "unit" })]), TypeError, "only units from src/lib/units.js");
   assert.throws(() => totalSaleItemsPesewas([
     saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: Number.MAX_SAFE_INTEGER }),
     saleLine({ productId: productIdFor(2), name: "Water", unitPricePesewas: 1 })

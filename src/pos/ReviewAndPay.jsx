@@ -4,6 +4,7 @@ import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
+import { formatQuantity } from "../lib/quantity.js";
 
 const paymentChoices = [
   { value: "cash", label: "sell.cash", icon: Banknote },
@@ -27,7 +28,7 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
         {saleItems.map((item) => (
           <div key={item.productId === null ? "other-amount" : item.productId} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-extrabold">{item.name} × {item.quantity}</span>
+              <span className="block truncate font-extrabold">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
               {item.subtitle && <span className="block text-sm text-slate-700">{item.subtitle}</span>}
             </span>
             {/* Wiring 55 "Amounts on Review and pay" (16 Nov 2026): every line amount keeps GH₵. */}
