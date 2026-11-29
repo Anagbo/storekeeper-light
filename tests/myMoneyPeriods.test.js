@@ -4,6 +4,7 @@ import { beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf } from "./helpers/renderJsx.js";
+import { sale } from "./helpers/builders.js";
 
 // Task A: pressing "This month" on My money (33) must load. Realistic data: sales (cash, MoMo, a
 // credit sale with a part paid), spent money with categories, stock bought on credit from a
@@ -14,15 +15,15 @@ async function seed(now) {
   const at = (days) => now.getTime() - days * DAY;
   await db.suppliers.put({ id: "sup1", name: "Yaw Wholesale", nameLower: "yaw wholesale", phone: "", createdAt: at(30), updatedAt: at(30) });
   const rows = [
-    { id: "t1", type: "sale", amountPesewas: 5000, paymentType: "cash", createdAt: at(0.2) },
-    { id: "t2", type: "sale", amountPesewas: 3000, payment_method: "momo", createdAt: at(1) },
-    { id: "t3", type: "sale", amountPesewas: 8000, paymentType: "credit", cashReceivedPesewas: 2000, creditExtendedPesewas: 6000, createdAt: at(2) },
+    sale({ id: "t1", amountPesewas: 5000, createdAt: at(0.2) }),
+    sale({ id: "t2", amountPesewas: 3000, paymentType: "momo", createdAt: at(1) }),
+    sale({ id: "t3", amountPesewas: 8000, paymentType: "credit", cashReceivedPesewas: 2000, creditExtendedPesewas: 6000, createdAt: at(2) }),
     { id: "t4", type: "expense", category: "stock", amountPesewas: 6000, paidAmountPesewas: 1000, owedAmountPesewas: 5000, supplierId: "sup1", payBy: "", createdAt: at(3) },
     { id: "t5", type: "expense", category: "transport", amountPesewas: 1500, paidAmountPesewas: 1500, createdAt: at(4) },
     { id: "t6", type: "supplier_payment", supplierId: "sup1", amountPesewas: 2000, createdAt: at(5) },
-    { id: "t7", type: "sale", amountPesewas: 4000, paymentType: "cash", createdAt: at(12) },
+    sale({ id: "t7", amountPesewas: 4000, createdAt: at(12) }),
     { id: "t8", type: "expense", category: "rent", amountPesewas: 2500, paidAmountPesewas: 2500, createdAt: at(20) },
-    { id: "t9", type: "sale", amountPesewas: 9000, paymentType: "cash", createdAt: at(80) }
+    sale({ id: "t9", amountPesewas: 9000, createdAt: at(80) })
   ];
   await db.transactions.bulkPut(rows.map((row) => ({ ...row, total_amount: row.amountPesewas, timestamp: row.createdAt, updatedAt: row.createdAt, items_json: "[]" })));
 }
@@ -67,7 +68,7 @@ test("A: an empty month (and week) loads with zeros", async () => {
 
 test("A: a month with only an older record and nothing this month loads", async () => {
   const now = new Date();
-  await db.transactions.put({ id: "old", type: "sale", amountPesewas: 9000, total_amount: 9000, paymentType: "cash", createdAt: now.getTime() - 200 * DAY, timestamp: now.getTime() - 200 * DAY, updatedAt: now.getTime() });
+  await db.transactions.put(sale({ id: "old", amountPesewas: 9000, createdAt: now.getTime() - 200 * DAY, updatedAt: now.getTime() }));
   for (const period of ["week", "month"]) {
     const report = await loadMyMoneyReport({ period, now });
     assert.equal(report.summary.moneyLeft, 0);
@@ -112,9 +113,10 @@ test("A: the month before this month is the previous calendar month, even from J
   await db.transactions.clear();
   const jan = new Date("2027-01-15T12:00:00");
   await db.transactions.bulkPut([
-    { id: "dec", type: "sale", amountPesewas: 7000, total_amount: 7000, paymentType: "cash", createdAt: new Date("2026-12-20T10:00:00").getTime(), timestamp: 1, updatedAt: 1 },
-    { id: "jan", type: "sale", amountPesewas: 10000, total_amount: 10000, paymentType: "cash", createdAt: new Date("2027-01-10T10:00:00").getTime(), timestamp: 1, updatedAt: 1 },
-    { id: "nov", type: "sale", amountPesewas: 99000, total_amount: 99000, paymentType: "cash", createdAt: new Date("2026-11-20T10:00:00").getTime(), timestamp: 1, updatedAt: 1 }
+    // timestamp 1: the period is read from createdAt.
+    sale({ id: "dec", amountPesewas: 7000, createdAt: new Date("2026-12-20T10:00:00").getTime(), timestamp: 1, updatedAt: 1 }),
+    sale({ id: "jan", amountPesewas: 10000, createdAt: new Date("2027-01-10T10:00:00").getTime(), timestamp: 1, updatedAt: 1 }),
+    sale({ id: "nov", amountPesewas: 99000, createdAt: new Date("2026-11-20T10:00:00").getTime(), timestamp: 1, updatedAt: 1 })
   ]);
   const report = await loadMyMoneyReport({ period: "month", now: jan });
   assert.equal(report.summary.moneyLeft, 10000);

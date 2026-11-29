@@ -15,6 +15,7 @@ import {
 } from "../src/pos/myMoneyReport.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
+import { sale } from "./helpers/builders.js";
 
 // Brief 3.11 and wiring screen 33: a calmer My money with Money left, Money in / Money spent with
 // breakdowns, an Estimated profit card (Sales − stock − other costs), two white debt tiles.
@@ -94,9 +95,7 @@ function weekRange() {
   return { start: at(10, 9, 0), end: at(10, 16, 0) };
 }
 async function addWeeklySales(days) {
-  await db.transactions.bulkAdd(days.map(([month, day], index) => ({
-    id: `w${index}`, type: "sale", amountPesewas: 10000, paymentType: "cash", createdAt: at(month, day), timestamp: at(month, day)
-  })));
+  await db.transactions.bulkAdd(days.map(([month, day], index) => sale({ id: `w${index}`, amountPesewas: 10000, createdAt: at(month, day) })));
 }
 
 test("3.11: the average of the last 4 weeks shows only with at least 4 weeks of data", async () => {
@@ -114,9 +113,9 @@ test("3.11: with fewer than 4 weeks of data there is no average", async () => {
 
 test("3.11: a quiet week inside the span counts as zero, and the stock and other costs are taken off", async () => {
   await db.transactions.bulkAdd([
-    { id: "a", type: "sale", amountPesewas: 20000, paymentType: "cash", createdAt: at(9, 12), timestamp: at(9, 12) },
+    sale({ id: "a", amountPesewas: 20000, createdAt: at(9, 12) }),
     { id: "b", type: "expense", category: "stock", amountPesewas: 4000, paidAmountPesewas: 4000, createdAt: at(9, 13), timestamp: at(9, 13) },
-    { id: "c", type: "sale", amountPesewas: 8000, paymentType: "cash", createdAt: at(10, 4), timestamp: at(10, 4) }
+    sale({ id: "c", amountPesewas: 8000, createdAt: at(10, 4) })
   ]);
   // Weeks: 12 Oct 16000, 19 Oct 0, 26 Oct 0, 2 Nov 8000 → 24000 / 4.
   assert.equal(await loadAverageWeeklyProfit(weekRange()), 6000);

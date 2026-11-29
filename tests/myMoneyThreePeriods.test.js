@@ -6,7 +6,7 @@ import { formatGhs, getFinancialTransactions, summarizeFinancialTransactionsSafe
 import { loadMyMoneyReport, summarizeMyMoney } from "../src/pos/myMoneyReport.js";
 import { getMoneyPeriodRange } from "../src/pos/money.js";
 import { getLayout } from "../src/pos/layout.js";
-import { debt } from "./helpers/builders.js";
+import { debt, sale } from "./helpers/builders.js";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
@@ -30,8 +30,8 @@ const NOW = new Date(2026, 10, 18, 15, 0);
 const at = (day, hour = 10, month = 10) => new Date(2026, month, day, hour).getTime();
 const row = (id, createdAt, fields) => ({ id, createdAt, timestamp: createdAt, updatedAt: createdAt, ...fields });
 
-const cashSale = (id, when, amount) => row(id, when, { type: "sale", amountPesewas: amount, total_amount: amount, payment_method: "cash", cashReceivedPesewas: amount, momoReceivedPesewas: 0 });
-const splitSale = (id, when, cash, momo) => row(id, when, { type: "sale", amountPesewas: cash + momo, total_amount: cash + momo, payment_method: "split", cashReceivedPesewas: cash, momoReceivedPesewas: momo });
+const cashSale = (id, when, amount) => sale({ id, createdAt: when, amountPesewas: amount });
+const splitSale = (id, when, cash, momo) => sale({ id, createdAt: when, amountPesewas: cash + momo, paymentType: "split", cashReceivedPesewas: cash, momoReceivedPesewas: momo });
 const partPaidCreditSale = (id, when, cash, momo, owed) => row(id, when, { type: "installment_sale", paymentType: "credit", amountPesewas: cash + momo + owed, total_amount: cash + momo + owed, payment_method: "split", cashReceivedPesewas: cash, momoReceivedPesewas: momo, installmentPaymentPesewas: cash + momo, creditExtendedPesewas: owed });
 const collection = (id, when, amount, method) => row(id, when, { type: "income", collectionType: "debt_collection", amountPesewas: amount, total_amount: amount, payment_method: method, note: "Debt payment from Ama" });
 const correction = (id, when, amount) => row(id, when, { type: "debt_adjustment", amountPesewas: amount, total_amount: amount, payment_method: null });
