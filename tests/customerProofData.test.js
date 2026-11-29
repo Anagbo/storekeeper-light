@@ -41,8 +41,8 @@ async function creditEvent(type = "sale") {
   return rows.find((row) => (type === "manual_debt" ? row.type === "manual_debt" : row.paymentType === "credit"));
 }
 
-test("no Dexie version bump for customer proof: the database stays at the 1B clean-slate version 15", () => {
-  assert.equal(db.verno, 15);
+test("no Dexie version bump for customer proof: the database stays at version 16 (1B meta table)", () => {
+  assert.equal(db.verno, 16);
 });
 
 test("what for: items, the reason typed on 53, and generated words read as no reason", () => {

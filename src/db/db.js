@@ -36,6 +36,11 @@ export const SCHEMA_V15 = Object.freeze({
 
 db.version(15).stores(SCHEMA_V15);
 
+// v16 only adds the device-local meta table (one record, src/db/meta.js) and keeps all data.
+export const SCHEMA_V16 = Object.freeze({ ...SCHEMA_V15, meta: "key" });
+
+db.version(16).stores(SCHEMA_V16);
+
 export const storagePersistPromise =
   typeof navigator !== "undefined" && navigator.storage?.persist
     ? navigator.storage.persist().catch((error) => {
