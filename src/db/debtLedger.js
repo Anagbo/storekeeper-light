@@ -1,5 +1,5 @@
 import { db } from "./db.js";
-import { addEvent, assertPersonLink, updateThing } from "./envelope.js";
+import { addEvent, addThing, putThing, updateThing, writeCache } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
@@ -98,7 +98,8 @@ export async function writeStoredPlanTotal(debtId, database = db) {
   if (!debt?.isInstallmentPlan) return debt;
   const totalInstallments = await getStoredPlanTotal(debt, database);
   if (debt.totalInstallments !== totalInstallments) {
-    await database.debts.update(debtId, { totalInstallments });
+    // cache: worked out from the ledger, so updatedAt stays.
+    await writeCache(database.debts, debtId, { totalInstallments });
   }
   return { ...debt, totalInstallments };
 }
@@ -182,8 +183,7 @@ export async function resolveCustomer({
 }
 
 export async function recalculateCustomerDebtBalance({
-  customerId,
-  now = Date.now()
+  customerId
 }, database = db) {
   const customer = await findCustomer({ customerId }, database);
   if (!customer) throw new Error("The customer could not be found.");
@@ -201,8 +201,12 @@ export async function recalculateCustomerDebtBalance({
       return total + balance;
     }, 0);
 
-  await updateThing(database.customers, customer.id, { totalDebtPesewas, updatedAt: now });
-  return { ...customer, totalDebtPesewas, updatedAt: now };
+  // cache: totalDebtPesewas is worked out from the debts, so updatedAt stays (a recompute after a
+  // sale, a collection or a restore is never a newer edit of the person).
+  if (customer.totalDebtPesewas !== totalDebtPesewas) {
+    await writeCache(database.customers, customer.id, { totalDebtPesewas });
+  }
+  return { ...customer, totalDebtPesewas };
 }
 
 function assertManualDebtPlan(plan, balancePesewas) {
@@ -522,12 +526,12 @@ export async function recordManualDebt({
       const installmentUpdates = otherDebt.isInstallmentPlan
         ? reconcileInstallmentPayment({ ...otherDebt, amountPesewas: balancePesewas }, paidPesewas, remainingPesewas)
         : {};
-      await db.debts.update(otherDebt.id, {
+      // cache: this entry only receives a payment (balance, status, plan progress); updatedAt stays.
+      await writeCache(db.debts, otherDebt.id, {
         amountPesewas: remainingPesewas,
         total_owed: remainingPesewas,
         ...(remainingPesewas === 0 ? { status: "paid", dueDate: "" } : {}),
         ...installmentUpdates,
-        updatedAt: now,
         synced: false,
         syncStatus: "pending"
       });
@@ -556,9 +560,9 @@ export async function recordManualDebt({
       syncStatus: "pending"
     };
 
-    assertPersonLink("debts", debt);
-    if (existingDebt) await db.debts.put(debt);
-    else await db.debts.add(debt);
+    // The debt is a thing: stamped when made, its updatedAt moved by this real edit (Add to debt).
+    if (existingDebt) await putThing(db.debts, debt);
+    else await addThing(db.debts, debt);
     await addEvent(db.transactions, event);
     const savedDebt = await writeStoredPlanTotal(debt.id);
     const updatedCustomer = await recalculateCustomerDebtBalance({
@@ -620,7 +624,7 @@ export async function updateCustomerProfile({
     // payments, corrections, reminders) keep the name they were saved with.
     const matchingDebts = (await db.debts.where("customerId").equals(customer.id).toArray())
       .filter((debt) => debt.status === "unpaid");
-    await Promise.all(matchingDebts.map((debt) => db.debts.update(debt.id, {
+    await Promise.all(matchingDebts.map((debt) => updateThing(db.debts, debt.id, {
       customerName: cleanName,
       customer_name: cleanName,
       ...(cleanPhone !== undefined && { phone: normalizedPhone, customer_phone: normalizedPhone }),
@@ -736,7 +740,8 @@ export async function correctDebtBalance({
       expectedBalancePesewas: customerBalanceBefore + deltaPesewas,
       database: db
     });
-    await db.debts.update(debtId, debtUpdates);
+    // A correction is an edit by the owner: updatedAt moves.
+    await updateThing(db.debts, debtId, debtUpdates);
     const updatedCustomer = await recalculateCustomerDebtBalance({
       customerId: customer.id,
       now

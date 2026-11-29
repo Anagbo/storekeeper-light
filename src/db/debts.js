@@ -1,5 +1,5 @@
 import { db } from "./db.js";
-import { addEvent, assertPersonLink } from "./envelope.js";
+import { addEvent, addThing, updateThing, writeCache } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
 import { recalculateCustomerDebtBalance, writeStoredPlanTotal } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
@@ -217,7 +217,8 @@ export async function addDebtToCustomer({
       synced: false,
       syncStatus: "pending"
     };
-    await db.debts.update(existingDebt.id, updatedDebt);
+    // A credit added to an open debt edits it (amount, note, plan): updatedAt moves.
+    await updateThing(db.debts, existingDebt.id, updatedDebt);
     updatedDebt.totalInstallments = (await writeStoredPlanTotal(existingDebt.id)).totalInstallments;
     await refreshCustomerDebtBalance(await db.customers.get(customerId), now);
     return { ...existingDebt, ...updatedDebt, isAddon: true };
@@ -263,8 +264,8 @@ export async function addDebtToCustomer({
     synced: false,
     syncStatus: "pending"
   };
-  assertPersonLink("debts", newDebt);
-  await db.debts.add(newDebt);
+  // The debt is a thing: stamped with the envelope when made.
+  await addThing(db.debts, newDebt);
   await refreshCustomerDebtBalance(await db.customers.get(customerId), now);
   return { ...newDebt, isAddon: false };
 }
@@ -468,15 +469,18 @@ export async function recordCreditSale({
       } else if (paidPesewas > 0 && debt.isInstallmentPlan) {
         installmentUpdates = reconcileInstallmentPayment(debt, paidPesewas, remainingAmountPesewas);
       }
-      await db.debts.update(debt.id, {
+      const paidUpdates = {
         amountPesewas: remainingAmountPesewas,
         total_owed: remainingAmountPesewas,
         ...(remainingAmountPesewas === 0 ? { status: "paid", dueDate: "" } : {}),
         ...installmentUpdates,
-        updatedAt: now,
         synced: false,
         syncStatus: "pending"
-      });
+      };
+      // The sale's own debt is edited by this sale (its plan can change): updatedAt moves. Another
+      // open entry only receives a payment: a cache write, updatedAt stays.
+      if (debt.id === debtResult.id) await updateThing(db.debts, debt.id, { ...paidUpdates, updatedAt: now });
+      else await writeCache(db.debts, debt.id, paidUpdates);
 
       for (const part of saleAllocations) {
         await addEvent(db.payments, {
@@ -660,10 +664,10 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
       ...installmentUpdates
     };
 
-    await db.debts.update(debtId, {
+    // cache: a collection only changes what is worked out from the payments (balance, status, plan
+    // progress), so the debt's updatedAt stays.
+    await writeCache(db.debts, debtId, {
       ...debtAfter,
-      customerId,
-      updatedAt: now,
       synced: false,
       syncStatus: "pending"
     });
@@ -785,9 +789,9 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
 
     const customer = await getDebtCustomer(currentDebt);
     const customerId = customer.id;
-    await db.debts.update(debtId, {
+    // cache: undo puts back what the payment changed; the debt's updatedAt stays.
+    await writeCache(db.debts, debtId, {
       ...debtBefore,
-      updatedAt: now,
       synced: false,
       syncStatus: "pending"
     });

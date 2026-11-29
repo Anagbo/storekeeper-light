@@ -131,9 +131,11 @@ test("split credit sale and later collection preserve one consistent ledger", as
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amountPesewas, 0), 2500);
 
+  // A collection is a cache write: the debt keeps the sale's updatedAt (data model 1C).
+  assert.equal(debt.updatedAt, 100);
   await correctDebtBalance({
     debtId: sale.debtId,
-    expectedUpdatedAt: 101,
+    expectedUpdatedAt: debt.updatedAt,
     newBalancePesewas: 0,
     reasonCode: "customer_dispute",
     now: 102

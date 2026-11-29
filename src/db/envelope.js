@@ -4,8 +4,9 @@ import { getMeta } from "./meta.js";
 
 // Envelope fields (target-data-model.md section 2). Each one is filled only when it is missing
 // (undefined or null); a value already on the record is never overwritten. Events: transactions,
-// payments, reminders. Things: products, customers, suppliers. Not stamped: draftSales, saveAttempts,
-// settings, planPayments (server-owned), meta, debts.
+// payments, reminders. Things: products, customers, suppliers, debts (the agreement; its balance and
+// status are caches, see writeCache). Not stamped: draftSales, saveAttempts, settings, planPayments
+// (server-owned), meta.
 const RECORD_VERSION = 1;
 
 // Data model 1C: a person is found by id only (target-data-model.md section 4, "Name is not an
@@ -89,4 +90,23 @@ export async function bulkAddThings(table, records) {
 
 export function updateThing(table, id, changes) {
   return table.update(id, touchThing(changes));
+}
+
+// A whole saved thing written back (table.put) after a real edit: updatedAt is the time of this
+// change (a value the caller set is kept), the rest of the envelope stays as saved.
+export function putThing(table, record) {
+  assertPersonLink(table.name, record);
+  return table.put(touchThing(record));
+}
+
+// Cache-only write (target-data-model.md section 5): a value worked out again from other records,
+// never an edit by the owner. Used for customers.totalDebtPesewas, and for a debt's balance, status
+// and plan progress after a payment, an undo or a restore. It never changes updatedAt (nor any other
+// envelope field), so a recompute never looks like a newer edit under last write wins.
+const ENVELOPE_FIELDS = ["id", "shopId", "deviceId", "actorId", "createdAt", "v", "updatedAt", "deletedAt"];
+
+export function writeCache(table, id, changes) {
+  const touched = ENVELOPE_FIELDS.filter((field) => field in changes);
+  if (touched.length) throw new TypeError(`A cache-only write cannot change ${touched.join(", ")}.`);
+  return table.update(id, changes);
 }
