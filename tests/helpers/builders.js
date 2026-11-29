@@ -24,3 +24,85 @@ export function product(overrides = {}) {
     ...overrides
   };
 }
+
+// Data model 1C: a person is found by id only. Two people may share a name; nameLower is a search
+// aid, never a key. nameLower follows the name unless the test sets it.
+export function person(overrides = {}) {
+  const now = Date.now();
+  const name = overrides.name ?? "Ama";
+  return {
+    id: createId(),
+    name,
+    nameLower: name.trim().toLowerCase(),
+    phone: "",
+    ghanaCardNumber: "",
+    totalDebtPesewas: 0,
+    createdAt: now,
+    updatedAt: now,
+    ...overrides
+  };
+}
+
+// The fields a record about a person copies from that person: the id, and the name and phone as
+// display copies (what they were when the record was saved).
+function personFields(who) {
+  if (!who) return {};
+  return {
+    customerId: who.id,
+    customerName: who.name,
+    customer_name: who.name,
+    phone: who.phone ?? "",
+    customer_phone: who.phone ?? ""
+  };
+}
+
+// A debt (the agreement) always carries customerId. Pass the person as the second argument to take
+// the id, name and phone from them; without one the debt gets a fresh customerId (a person the test
+// does not need to see). total_owed follows amountPesewas unless the test sets it.
+export function debt(overrides = {}, who = null) {
+  const now = Date.now();
+  const amountPesewas = overrides.amountPesewas ?? 1000;
+  const record = {
+    id: createId(),
+    customerId: createId(),
+    customerName: "Ama",
+    customer_name: overrides.customerName ?? "Ama",
+    phone: "",
+    customer_phone: "",
+    ghanaCardNumber: "",
+    status: "unpaid",
+    amountPesewas,
+    total_owed: amountPesewas,
+    note: "",
+    dueDate: "",
+    isInstallmentPlan: false,
+    installmentAmount: 0,
+    frequency: "",
+    nextDueDate: "",
+    installmentsRemaining: 0,
+    totalInstallments: 0,
+    installmentPaymentCarryPesewas: 0,
+    createdAt: now,
+    updatedAt: now,
+    ...personFields(who),
+    ...overrides
+  };
+  if (overrides.customerName !== undefined && overrides.customer_name === undefined) record.customer_name = overrides.customerName;
+  return record;
+}
+
+// A payment against a debt: debtId and customerId from the debt unless the test sets them.
+export function payment(overrides = {}, onDebt = null) {
+  const now = Date.now();
+  return {
+    id: createId(),
+    customerId: onDebt?.customerId ?? createId(),
+    debtId: onDebt?.id ?? createId(),
+    amountPesewas: 500,
+    paymentMethod: "cash",
+    customer_name: onDebt?.customerName ?? "Ama",
+    createdAt: now,
+    updatedAt: now,
+    ...overrides
+  };
+}
