@@ -1,6 +1,7 @@
 import { createId } from "../lib/ids.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { db } from "./db.js";
+import { addEvent, addThing } from "./envelope.js";
 import { getSupplierBalances, validateSupplierExpense } from "../utils/suppliers.js";
 import { isValidDateString } from "../utils/installments.js";
 
@@ -48,7 +49,7 @@ export async function recordExpense({
         linkedSupplierId = existing.id;
       } else {
         linkedSupplierId = createId();
-        await db.suppliers.add({
+        await addThing(db.suppliers, {
           id: linkedSupplierId,
           name: cleanName,
           nameLower,
@@ -83,7 +84,7 @@ export async function recordExpense({
       synced: false,
       syncStatus: "pending"
     };
-    await db.transactions.add(transaction);
+    await addEvent(db.transactions, transaction);
     return transaction;
   });
 }
@@ -122,7 +123,7 @@ export async function recordSupplierPayment({ supplierId, amountPesewas, paidWit
       synced: false,
       syncStatus: "pending"
     };
-    await db.transactions.add(transaction);
+    await addEvent(db.transactions, transaction);
     return transaction;
   });
 }

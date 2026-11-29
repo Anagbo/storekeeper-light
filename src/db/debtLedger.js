@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { addEvent, updateThing } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
@@ -210,7 +211,7 @@ export async function recalculateCustomerDebtBalance({
       return total + balance;
     }, 0);
 
-  await database.customers.update(customer.id, { totalDebtPesewas, updatedAt: now });
+  await updateThing(database.customers, customer.id, { totalDebtPesewas, updatedAt: now });
   return { ...customer, totalDebtPesewas, updatedAt: now };
 }
 
@@ -426,7 +427,7 @@ export async function recordManualDebt({
         const incomeTxId = methodParts.length === 1 && addedParts.length === 1
           ? initialIncomeTransactionId
           : createId();
-        await db.transactions.add({
+        await addEvent(db.transactions, {
           id: incomeTxId,
           ...(customer?.id && { customerId: customer.id }),
           debtId: debt.id,
@@ -446,7 +447,7 @@ export async function recordManualDebt({
           syncStatus: "pending"
         });
         for (const part of methodParts) {
-          await db.payments.add({
+          await addEvent(db.payments, {
             id: createId(),
             ...(customer?.id && { customerId: customer.id }),
             debtId: debt.id,
@@ -488,7 +489,7 @@ export async function recordManualDebt({
         const methodTotal = methodAllocations.reduce((sum, allocation) => sum + allocation.amountPesewas, 0);
         if (methodTotal === 0) continue;
         const extraTxId = createId();
-        await db.transactions.add({
+        await addEvent(db.transactions, {
           id: extraTxId,
           ...(customer?.id && { customerId: customer.id }),
           debtId: methodAllocations[0].debtId,
@@ -511,7 +512,7 @@ export async function recordManualDebt({
           syncStatus: "pending"
         });
         for (const allocation of methodAllocations) {
-          await db.payments.add({
+          await addEvent(db.payments, {
             id: createId(),
             ...(customer?.id && { customerId: customer.id }),
             debtId: allocation.debtId,
@@ -570,7 +571,7 @@ export async function recordManualDebt({
 
     if (existingDebt) await db.debts.put(debt);
     else await db.debts.add(debt);
-    await db.transactions.add(event);
+    await addEvent(db.transactions, event);
     const savedDebt = await writeStoredPlanTotal(debt.id);
     const updatedCustomer = await recalculateCustomerDebtBalance({
       customerId: customer.id,
@@ -624,7 +625,7 @@ export async function updateCustomerProfile({
       ...(cleanGhanaCardNumber !== undefined && { ghanaCardNumber: cleanGhanaCardNumber }),
       updatedAt: now
     };
-    await db.customers.update(customer.id, customerUpdates);
+    await updateThing(db.customers, customer.id, customerUpdates);
 
     const debts = await db.debts.toArray();
     const matchingDebts = debts.filter((debt) => (
@@ -654,7 +655,7 @@ export async function correctDebtBalance({
   newBalancePesewas,
   reasonCode,
   reasonNote = "",
-  actorId = null,
+  actorId,
   now = Date.now()
 }) {
   assertPesewasAmount(newBalancePesewas, "The corrected balance");
@@ -729,7 +730,8 @@ export async function correctDebtBalance({
       deltaPesewas,
       reasonCode,
       reasonNote: reasonNote.trim(),
-      actorId: typeof actorId === "string" && actorId.trim() ? actorId.trim() : null,
+      // Without a given actor the envelope stamp supplies the local owner (meta.localOwnerActorId).
+      ...(typeof actorId === "string" && actorId.trim() && { actorId: actorId.trim() }),
       debtBefore,
       debtAfter,
       customer_name: customerName,
@@ -745,7 +747,7 @@ export async function correctDebtBalance({
       syncStatus: "pending"
     };
 
-    await db.transactions.add(adjustment);
+    await addEvent(db.transactions, adjustment);
     const allDebts = await db.debts.toArray();
     const customerBalanceBefore = allDebts
       .filter((item) => item.status === "unpaid" && (

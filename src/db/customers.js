@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { addThing, updateThing } from "./envelope.js";
 import { createId } from "../lib/ids.js";
 
 export function normalizeCustomerName(name) {
@@ -30,7 +31,7 @@ export async function upsertCustomer({
       totalDebtPesewas: Math.max(0, (customer.totalDebtPesewas ?? 0) + debtDeltaPesewas),
       updatedAt: now
     };
-    await db.customers.update(customer.id, updatedCustomer);
+    await updateThing(db.customers, customer.id, updatedCustomer);
     return { ...customer, ...updatedCustomer };
   }
 
@@ -44,6 +45,6 @@ export async function upsertCustomer({
     createdAt: now,
     updatedAt: now
   };
-  await db.customers.add(newCustomer);
+  await addThing(db.customers, newCustomer);
   return newCustomer;
 }

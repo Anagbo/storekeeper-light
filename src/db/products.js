@@ -1,4 +1,5 @@
 ﻿import { db } from "./db.js";
+import { addThing, bulkAddThings, updateThing } from "./envelope.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
@@ -93,7 +94,7 @@ export async function createProduct(input) {
   const details = normalizeProductInput(input);
   return runTransactionWithTimeout(db, [db.products], async () => {
     await assertUniqueProductName(details.name);
-    const id = await db.products.add(pendingProduct(details));
+    const id = await addThing(db.products, pendingProduct(details));
     return db.products.get(id);
   });
 }
@@ -105,7 +106,7 @@ export async function updateProduct(productId, input) {
     const current = await db.products.get(productId);
     if (!current || current.active === false) throw new TypeError("This item is no longer available.");
     await assertUniqueProductName(details.name, productId);
-    await db.products.update(productId, pendingProduct(details, current));
+    await updateThing(db.products, productId, pendingProduct(details, current));
     return db.products.get(productId);
   });
 }
@@ -115,7 +116,7 @@ export async function removeProduct(productId) {
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
     if (!current || current.active === false) throw new TypeError("This item is no longer available.");
-    await db.products.update(productId, {
+    await updateThing(db.products, productId, {
       active: false,
       updatedAt: Date.now(),
       synced: false,
@@ -143,7 +144,7 @@ export async function addStarterProducts(names) {
       .map((product) => product.name.trim().toLowerCase()));
     const newItems = [...selectedItems.values()].filter((item) => !existingNames.has(item.name.toLowerCase()));
     const products = newItems.map(({ name, category }) => pendingProduct({ name, category, defaultPricePesewas: 0 }));
-    if (products.length) await db.products.bulkAdd(products);
+    if (products.length) await bulkAddThings(db.products, products);
     return products.length;
   });
 }

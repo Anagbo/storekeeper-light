@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { addEvent } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
 import { recalculateCustomerDebtBalance, writeStoredPlanTotal } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
@@ -482,7 +483,7 @@ export async function recordCreditSale({
       });
 
       for (const part of saleAllocations) {
-        await db.payments.add({
+        await addEvent(db.payments, {
           id: createId(),
           ...(customer?.id && { customerId: customer.id }),
           debtId: debt.id,
@@ -507,7 +508,7 @@ export async function recordCreditSale({
       if (methodTotalPesewas === 0) continue;
       const excessPaymentTransactionId = createId();
       const firstDebt = unpaidDebts.find((debt) => debt.id === methodParts[0].debtId);
-      await db.transactions.add({
+      await addEvent(db.transactions, {
         id: excessPaymentTransactionId,
         ...(customer?.id && { customerId: customer.id }),
         ...(firstDebt?.id && { debtId: firstDebt.id }),
@@ -530,7 +531,7 @@ export async function recordCreditSale({
         syncStatus: "pending"
       });
       for (const part of methodParts) {
-        await db.payments.add({
+        await addEvent(db.payments, {
           id: createId(),
           ...(customer?.id && { customerId: customer.id }),
           debtId: part.debtId,
@@ -589,7 +590,7 @@ export async function recordCreditSale({
       synced: false,
       syncStatus: "pending"
     };
-    await db.transactions.add(transaction);
+    await addEvent(db.transactions, transaction);
     // The plan's stored total, once every payment row of this sale is written.
     if (debtResult?.id) await writeStoredPlanTotal(debtResult.id);
     const updatedCustomer = await refreshCustomerDebtBalance(customer, cleanName, now);
@@ -684,7 +685,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
       const paymentId = createId();
       const transactionId = createId();
       transactionIds.push(transactionId);
-      await db.payments.add({
+      await addEvent(db.payments, {
         id: paymentId,
         ...(customerId && { customerId }),
         debtId,
@@ -698,7 +699,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         updatedAt: now,
         transactionId
       });
-      await db.transactions.add({
+      await addEvent(db.transactions, {
         id: transactionId,
         ...(customerId && { customerId }),
         paymentId,
@@ -811,7 +812,7 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
 
     for (const transaction of transactions) {
       const amountPesewas = transaction.amountPesewas ?? transaction.total_amount;
-      await db.transactions.add({
+      await addEvent(db.transactions, {
         id: createId(),
         ...(customerId && { customerId }),
         debtId,
