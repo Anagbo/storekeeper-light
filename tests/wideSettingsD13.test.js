@@ -164,7 +164,7 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
 
 const backupFile = () => new File([JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 2,
+  formatVersion: 3,
   shop: TEST_SHOP,
   exportedAt: "2026-11-09T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [] }

@@ -6,6 +6,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { supplier } from "./helpers/builders.js";
 
 // draft_survives_trip_away (12 Nov 2026), 44 Spent money and 45 Stock on credit: the amount,
 // category and note on 44 survive 45 and Back; on 45 Paid now, the supplier (chosen, or the typed new
@@ -97,7 +98,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
 }
 
 test("45: a chosen existing supplier survives Back to 44 and No again", async () => {
-  await db.suppliers.add({ id: "s1", name: "Ama farms", nameLower: "ama farms", phone: "", createdAt: 1, updatedAt: 1 });
+  await db.suppliers.add(supplier({ id: "s1", name: "Ama farms", createdAt: 1, updatedAt: 1 }));
   const app = await open();
   await to44(app);
   await app.tap("No");

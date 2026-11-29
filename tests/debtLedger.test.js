@@ -4,13 +4,13 @@ import { after, before, beforeEach, test } from "node:test";
 import {
   correctDebtBalance,
   DEBT_ADJUSTMENT_REASON_CODES,
-  recalculateCustomerDebtBalance,
+  recomputeDebtCache,
   updateCustomerProfile
 } from "../src/db/debtLedger.js";
 import * as debtLedger from "../src/db/debtLedger.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions, summarizePosMoney } from "../src/utils/financials.js";
-import { debt, payment, person } from "./helpers/builders.js";
+import { debt, openingCredit, payment, person, sale } from "./helpers/builders.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -45,7 +45,9 @@ async function addCustomer(overrides = {}) {
   return customer;
 }
 
-async function addDebt(overrides = {}) {
+// Data model 1D: a seeded unpaid debt comes with its opening event (openingCredit), unless the test
+// writes the debt's events itself.
+async function addDebt(overrides = {}, { opening } = {}) {
   const record = debt({
     id: "debt-1",
     createdAt: 1,
@@ -56,6 +58,7 @@ async function addDebt(overrides = {}) {
     ...overrides
   }, AMA);
   await db.debts.add(record);
+  if (opening ?? record.status !== "paid") await db.transactions.add(openingCredit(record, { createdAt: 1 }));
   return record;
 }
 
@@ -65,7 +68,7 @@ test("recalculates customer balance from all unpaid debts", async () => {
   await addDebt({ id: "debt-2", amountPesewas: 2500, total_owed: 2500 });
   await addDebt({ id: "paid-debt", amountPesewas: 9000, status: "paid", updatedAt: 1 });
 
-  const customer = await recalculateCustomerDebtBalance({ customerId: "customer-1", now: 20 });
+  const { customer } = await recomputeDebtCache("customer-1");
   assert.equal(customer.totalDebtPesewas, 3500);
   assert.equal((await db.customers.get("customer-1")).totalDebtPesewas, 3500);
 });
@@ -94,7 +97,7 @@ test("updates and explicitly clears customer profile fields and active debt snap
 test("corrects a balance atomically and creates a non-cash adjustment", async () => {
   await addCustomer();
   const debt = await addDebt();
-  await recalculateCustomerDebtBalance({ customerId: "customer-1", now: 2 });
+  await recomputeDebtCache("customer-1");
 
   const result = await correctDebtBalance({
     debtId: debt.id,
@@ -118,9 +121,9 @@ test("corrects a balance atomically and creates a non-cash adjustment", async ()
 test("supports a downward correction without recording cash or income", async () => {
   await addCustomer();
   const debt = await addDebt({ amountPesewas: 2500, total_owed: 2500 });
-  await recalculateCustomerDebtBalance({ customerId: "customer-1", now: 2 });
+  await recomputeDebtCache("customer-1");
   await db.transactions.bulkAdd([
-    { id: "cash-sale", type: "sale", paymentType: "cash", amountPesewas: 5000 },
+    sale({ id: "cash-sale", amountPesewas: 5000 }),
     { id: "paid-expense", type: "expense", amountPesewas: 1000, paidAmountPesewas: 1000 },
     { id: "debt-payment", type: "debt_payment", amountPesewas: 500, payment_method: "cash" }
   ]);
@@ -150,7 +153,7 @@ test("supports a downward correction without recording cash or income", async ()
 test("rejects a correction that increases the balance", async () => {
   await addCustomer();
   const debt = await addDebt();
-  await recalculateCustomerDebtBalance({ customerId: "customer-1", now: 2 });
+  await recomputeDebtCache("customer-1");
 
   await assert.rejects(
     correctDebtBalance({
@@ -164,7 +167,7 @@ test("rejects a correction that increases the balance", async () => {
   );
 
   assert.equal((await db.debts.get(debt.id)).amountPesewas, 1000);
-  assert.equal((await db.transactions.toArray()).length, 0);
+  assert.equal(await db.transactions.where("type").equals("debt_adjustment").count(), 0);
 });
 
 for (const reasonCode of DEBT_ADJUSTMENT_REASON_CODES) {
@@ -200,14 +203,14 @@ for (const invalidBalance of [-1, 1000.5, Number.NaN, Number.POSITIVE_INFINITY])
       }),
       /corrected balance/
     );
-    assert.equal(await db.transactions.count(), 0);
+    assert.equal(await db.transactions.where("type").equals("debt_adjustment").count(), 0);
   });
 }
 
 test("allows a zero balance for a forgiven debt without recording cash", async () => {
   await addCustomer();
   const debt = await addDebt();
-  await recalculateCustomerDebtBalance({ customerId: "customer-1", now: 2 });
+  await recomputeDebtCache("customer-1");
   const before = summarizeFinancialTransactions(await db.transactions.toArray());
 
   const result = await correctDebtBalance({
@@ -227,17 +230,18 @@ test("allows a zero balance for a forgiven debt without recording cash", async (
 
 test("allows zero forgiveness after a consistent payment and prior correction history", async () => {
   await addCustomer();
-  const debt = await addDebt({ amountPesewas: 1000, total_owed: 1000 });
+  const debt = await addDebt({ amountPesewas: 1000, total_owed: 1000 }, { opening: false });
   await db.transactions.add({
     id: "original-credit",
     type: "manual_debt",
     debtId: debt.id,
     customerId: "customer-1",
     creditExtendedPesewas: 1500,
+    signedAmountPesewas: 1500,
     amountPesewas: 0,
     createdAt: 1
   });
-  await db.payments.add(payment({ id: "payment-1", amountPesewas: 500, createdAt: 2 }, debt));
+  await db.payments.add(payment({ id: "payment-1", amountPesewas: 500, signedAmountPesewas: -500, createdAt: 2 }, debt));
 
   const firstCorrection = await correctDebtBalance({
     debtId: debt.id,
@@ -261,17 +265,18 @@ test("allows zero forgiveness after a consistent payment and prior correction hi
 
 test("rejects zero forgiveness when recorded payments leave an unreconciled balance", async () => {
   await addCustomer();
-  const debt = await addDebt({ amountPesewas: 1000, total_owed: 1000 });
+  const debt = await addDebt({ amountPesewas: 1000, total_owed: 1000 }, { opening: false });
   await db.transactions.add({
     id: "original-credit",
     type: "manual_debt",
     debtId: debt.id,
     customerId: "customer-1",
     creditExtendedPesewas: 1000,
+    signedAmountPesewas: 1000,
     amountPesewas: 0,
     createdAt: 1
   });
-  await db.payments.add(payment({ id: "overstated-payment", amountPesewas: 100, createdAt: 2 }, debt));
+  await db.payments.add(payment({ id: "overstated-payment", amountPesewas: 100, signedAmountPesewas: -100, createdAt: 2 }, debt));
 
   await assert.rejects(
     correctDebtBalance({
@@ -330,13 +335,14 @@ test("closes an event-backed installment plan at zero after reconciliation", asy
     installmentsRemaining: 4,
     totalInstallments: 4,
     installmentPaymentCarryPesewas: 0
-  });
+  }, { opening: false });
   await db.transactions.add({
     id: "installment-credit",
     type: "manual_debt",
     debtId: debt.id,
     customerId: "customer-1",
     creditExtendedPesewas: 10000,
+    signedAmountPesewas: 10000,
     amountPesewas: 0,
     createdAt: 1
   });
@@ -358,13 +364,14 @@ test("closes an event-backed installment plan at zero after reconciliation", asy
 
 test("stores correction actor metadata and reconciles event-backed balances", async () => {
   await addCustomer();
-  const debt = await addDebt();
+  const debt = await addDebt({}, { opening: false });
   await db.transactions.add({
     id: "credit-event",
     type: "manual_debt",
     debtId: debt.id,
     customerId: "customer-1",
     creditExtendedPesewas: 1000,
+    signedAmountPesewas: 1000,
     amountPesewas: 0,
     createdAt: 1
   });
@@ -384,15 +391,16 @@ test("stores correction actor metadata and reconciles event-backed balances", as
 
 test("reconciles a correction across customer events allocated to different debts", async () => {
   const customer = await addCustomer({ totalDebtPesewas: 9000 });
-  const firstDebt = await addDebt({ id: "debt-1", amountPesewas: 6000, total_owed: 6000 });
-  await addDebt({ id: "debt-2", amountPesewas: 3000, total_owed: 3000 });
+  const firstDebt = await addDebt({ id: "debt-1", amountPesewas: 6000, total_owed: 6000 }, { opening: false });
+  await addDebt({ id: "debt-2", amountPesewas: 3000, total_owed: 3000 }, { opening: false });
   await db.transactions.bulkAdd([
     {
       id: "sale-1",
       type: "credit_sale",
       amountPesewas: 10000,
       creditSaleGrossPesewas: 10000,
-      creditExtendedPesewas: 10000,
+      creditExtendedPesewas: 8000,
+      signedAmountPesewas: 8000,
       debtId: firstDebt.id,
       customerId: customer.id
     },
@@ -401,14 +409,15 @@ test("reconciles a correction across customer events allocated to different debt
       type: "credit_sale",
       amountPesewas: 5000,
       creditSaleGrossPesewas: 5000,
-      creditExtendedPesewas: 5000,
+      creditExtendedPesewas: 7000,
+      signedAmountPesewas: 7000,
       debtId: "debt-2",
       customerId: customer.id
     }
   ]);
   await db.payments.bulkAdd([
-    payment({ id: "payment-1", debtId: "debt-2", customerId: customer.id, amountPesewas: 4000, transactionId: "sale-1" }),
-    payment({ id: "payment-2", debtId: firstDebt.id, customerId: customer.id, amountPesewas: 2000, transactionId: "sale-2" })
+    payment({ id: "payment-1", debtId: "debt-2", customerId: customer.id, amountPesewas: 4000, signedAmountPesewas: -4000, collectionId: "c1" }),
+    payment({ id: "payment-2", debtId: firstDebt.id, customerId: customer.id, amountPesewas: 2000, signedAmountPesewas: -2000, collectionId: "c2" })
   ]);
 
   const result = await correctDebtBalance({
@@ -434,13 +443,14 @@ test("correction failures at each database write boundary roll back all affected
   for (const [index, failure] of cases.entries()) {
     await Promise.all(tables.map((table) => table.clear()));
     await addCustomer({ totalDebtPesewas: 1000 });
-    const debt = await addDebt();
+    const debt = await addDebt({}, { opening: false });
     await db.transactions.add({
       id: "credit-event",
       type: "manual_debt",
       debtId: debt.id,
       customerId: "customer-1",
       creditExtendedPesewas: 1000,
+      signedAmountPesewas: 1000,
       amountPesewas: 0,
       createdAt: 1
     });
@@ -468,13 +478,14 @@ test("correction failures at each database write boundary roll back all affected
 
 test("rejects a correction when linked events do not reconcile", async () => {
   await addCustomer();
-  const debt = await addDebt();
+  const debt = await addDebt({}, { opening: false });
   await db.transactions.add({
     id: "inconsistent-credit-event",
     type: "manual_debt",
     debtId: debt.id,
     customerId: "customer-1",
     creditExtendedPesewas: 1200,
+    signedAmountPesewas: 1200,
     amountPesewas: 0,
     createdAt: 1
   });
@@ -577,7 +588,7 @@ test("rejects a non-zero correction below the recorded partial-installment carry
   );
 
   assert.equal((await db.debts.get(debt.id)).amountPesewas, 8000);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await db.transactions.where("type").equals("debt_adjustment").count(), 0);
 });
 
 test("rejects an installment correction with an invalid schedule", async () => {
@@ -602,7 +613,7 @@ test("rejects an installment correction with an invalid schedule", async () => {
     /invalid schedule/
   );
   assert.equal((await db.debts.get(debt.id)).amountPesewas, 1000);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await db.transactions.where("type").equals("debt_adjustment").count(), 0);
 });
 
 test("rejects stale corrections and leaves all records unchanged", async () => {
@@ -620,7 +631,7 @@ test("rejects stale corrections and leaves all records unchanged", async () => {
     /changed before/
   );
   assert.equal((await db.debts.get(debt.id)).amountPesewas, 1000);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await db.transactions.where("type").equals("debt_adjustment").count(), 0);
 });
 
 test("rejects a correction that does not change the balance", async () => {
@@ -637,7 +648,7 @@ test("rejects a correction that does not change the balance", async () => {
     /different from the current balance/
   );
   assert.equal((await db.debts.get(debt.id)).amountPesewas, 1000);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await db.transactions.where("type").equals("debt_adjustment").count(), 0);
 });
 
 test("rejects Other corrections without a note before opening a transaction", async () => {
@@ -654,5 +665,5 @@ test("rejects Other corrections without a note before opening a transaction", as
     /note/
   );
   assert.equal((await db.debts.get(debt.id)).amountPesewas, 1000);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await db.transactions.where("type").equals("debt_adjustment").count(), 0);
 });

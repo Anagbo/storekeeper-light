@@ -1,4 +1,3 @@
-import { recordCreditSale } from "../db/debts.js";
 import { normalizeGhanaCardNumber, isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import {
@@ -71,8 +70,4 @@ export function prepareAddDebt({
     transactionNote: `${cleanNote} · ${cleanCustomerName}`,
     now
   };
-}
-
-export async function saveAddedDebt(input) {
-  return recordCreditSale(prepareAddDebt(input));
 }

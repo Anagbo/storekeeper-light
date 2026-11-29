@@ -1,12 +1,9 @@
 import { db as defaultDb } from "../db/db.js";
 import { summarizeFinancialTransactions, summarizePosMoney } from "./financials.js";
 import { getSupplierBalances } from "./suppliers.js";
-import {
-  calculateLedgerEventBalance,
-  getCustomerLedgerRecords,
-  getCreditEventAmount,
-  matchSaleTimePayments
-} from "./debtLedgerMath.js";
+import { deriveBalances, hasSignedAmount } from "./derivedBalances.js";
+import { isCreditEvent } from "../lib/creditReason.js";
+import { findSignature, signaturesByTarget } from "../lib/signature.js";
 
 function isPesewaAmount(value) {
   return Number.isSafeInteger(value) && value >= 0;
@@ -61,43 +58,27 @@ function checkSplitPayment(issues, record) {
   }
 }
 
-function checkDebtLedger(issues, debt, debts, transactions, payments, checkedCustomers) {
-  // One ledger per person id (data model 1C); a debt without one has no ledger to check here (it is
-  // reported as a missing reference).
-  const customerKey = debt.customerId;
-  if (!customerKey || checkedCustomers.has(customerKey)) return;
-  checkedCustomers.add(customerKey);
+// Data model 1D: the records that change what a person owes must carry signedAmountPesewas. A payment
+// row of money paid at a credit sale is part of the sale and carries none.
+const LEDGER_TRANSACTION_TYPES = new Set(["manual_debt", "debt_adjustment", "income_reversal"]);
 
-  const ledgerRecords = getCustomerLedgerRecords({
-    customerId: debt.customerId,
-    debts,
-    transactions,
-    payments
-  });
-  const saleTimePayments = matchSaleTimePayments(ledgerRecords.transactions, ledgerRecords.payments);
-  const linkedCredits = ledgerRecords.transactions.filter((record) => (
-    getCreditEventAmount(record, saleTimePayments) > 0 ||
-    ["sale", "credit_sale", "installment_sale", "installment_addon"].includes(record.type)
-  ));
-  const linkedAdjustments = ledgerRecords.transactions.filter((record) => record.type === "debt_adjustment");
-  if (!linkedCredits.length && !linkedAdjustments.length) return;
-
-  for (const record of linkedAdjustments) {
-    if (!Number.isSafeInteger(record.deltaPesewas)) {
-      addIssue(issues, "invalid_adjustment", `Debt adjustment ${record.id} has an invalid delta.`, record.id);
-    }
+function needsSignedAmount(tableName, record, transactionsById) {
+  if (tableName === "payments") {
+    const parent = transactionsById.get(record.transactionId);
+    return !(parent && isCreditEvent(parent) && parent.type !== "manual_debt");
   }
+  if (record.type === "income_reversal") return Boolean(record.debtId);
+  return LEDGER_TRANSACTION_TYPES.has(record.type) || isCreditEvent(record);
+}
 
-  const { balancePesewas: expectedBalance } = calculateLedgerEventBalance(
-    ledgerRecords.transactions,
-    ledgerRecords.payments
-  );
-  const balance = debts
-    .filter((item) => item.status === "unpaid" && item.customerId === customerKey)
-    .reduce((total, item) => total + (item.amountPesewas ?? item.total_owed ?? 0), 0);
-  if (!isPesewaAmount(expectedBalance) || expectedBalance !== balance) {
-    addIssue(issues, "debt_balance_mismatch", `Customer ledger for ${customerKey} does not equal credits minus collections plus adjustments.`, debt.id);
+function groupByCustomer(records) {
+  const groups = new Map();
+  for (const record of records) {
+    if (!record.customerId) continue;
+    if (!groups.has(record.customerId)) groups.set(record.customerId, []);
+    groups.get(record.customerId).push(record);
   }
+  return groups;
 }
 
 /**
@@ -105,12 +86,13 @@ function checkDebtLedger(issues, debt, debts, transactions, payments, checkedCus
  * The returned report is suitable for diagnostics and migration/sync checks.
  */
 export async function checkLedgerConsistency(database = defaultDb) {
-  const [transactions, debts, payments, customers, suppliers] = await Promise.all([
+  const [transactions, debts, payments, customers, suppliers, signatureRecords] = await Promise.all([
     database.transactions.toArray(),
     database.debts.toArray(),
     database.payments.toArray(),
     database.customers.toArray(),
-    database.suppliers.toArray()
+    database.suppliers.toArray(),
+    database.signatures.toArray()
   ]);
   const issues = [];
   const transactionIds = new Set(transactions.map((record) => record.id));
@@ -141,8 +123,34 @@ export async function checkLedgerConsistency(database = defaultDb) {
     checkReference(issues, transactionIds, payment, "transactionId", "Transaction");
   }
 
-  const unpaidByCustomer = new Map();
-  const checkedLedgerCustomers = new Set();
+  // Data model 1D: every cache equals the sum of the person's signed records.
+  const transactionsById = new Map(transactions.map((record) => [record.id, record]));
+  for (const [tableName, records] of [["transactions", transactions], ["payments", payments]]) {
+    for (const record of records) {
+      if (needsSignedAmount(tableName, record, transactionsById) && !hasSignedAmount(record)) {
+        addIssue(issues, "missing_signed_amount", `${tableName} record ${record.id ?? "(unknown)"} changes what a person owes but has no signed amount.`, record.id);
+      }
+      if (record.type === "debt_adjustment" && !Number.isSafeInteger(record.deltaPesewas)) {
+        addIssue(issues, "invalid_adjustment", `Debt adjustment ${record.id} has an invalid delta.`, record.id);
+      }
+    }
+  }
+  const transactionsByCustomer = groupByCustomer(transactions);
+  const paymentsByCustomer = groupByCustomer(payments);
+  const derivedByCustomer = new Map();
+  const derivedFor = (customerId) => {
+    if (!derivedByCustomer.has(customerId)) {
+      let derived = null;
+      try {
+        derived = deriveBalances({ transactions: transactionsByCustomer.get(customerId) ?? [], payments: paymentsByCustomer.get(customerId) ?? [] });
+      } catch (error) {
+        addIssue(issues, "customer_balance_mismatch", error.message, customerId);
+      }
+      derivedByCustomer.set(customerId, derived);
+    }
+    return derivedByCustomer.get(customerId);
+  };
+
   for (const debt of debts) {
     const balance = debt.amountPesewas ?? debt.total_owed;
     if (!isPesewaAmount(balance)) {
@@ -151,17 +159,23 @@ export async function checkLedgerConsistency(database = defaultDb) {
     checkReference(issues, customerIds, debt, "customerId", "Customer");
     if (!debt.customerId) addIssue(issues, "missing_reference", `Debt ${debt.id} has no customer.`, debt.id);
     checkInstallment(issues, debt);
-    checkDebtLedger(issues, debt, debts, transactions, payments, checkedLedgerCustomers);
-    if (debt.status === "unpaid") {
-      const key = debt.customerId;
-      if (key) unpaidByCustomer.set(key, (unpaidByCustomer.get(key) ?? 0) + (balance || 0));
+    const derived = debt.customerId ? derivedFor(debt.customerId) : null;
+    if (derived) {
+      const expected = derived.byDebt.get(debt.id) ?? 0;
+      if (balance !== expected) {
+        addIssue(issues, "debt_balance_mismatch", `Debt ${debt.id} balance ${balance} does not equal the sum of its events (${expected}).`, debt.id);
+      }
+      if (debt.status !== (expected > 0 ? "unpaid" : "paid")) {
+        addIssue(issues, "debt_status_mismatch", `Debt ${debt.id} status does not follow its balance from events.`, debt.id);
+      }
     }
   }
 
   for (const customer of customers) {
-    const expected = unpaidByCustomer.get(customer.id) ?? 0;
-    if (!isPesewaAmount(customer.totalDebtPesewas) || customer.totalDebtPesewas !== expected) {
-      addIssue(issues, "customer_balance_mismatch", `Customer ${customer.id} total debt does not match unpaid debts.`, customer.id);
+    const derived = derivedFor(customer.id);
+    if (!derived) continue;
+    if (!isPesewaAmount(customer.totalDebtPesewas) || customer.totalDebtPesewas !== derived.totalPesewas) {
+      addIssue(issues, "customer_balance_mismatch", `Customer ${customer.id} total debt does not equal the sum of their events (${derived.totalPesewas}).`, customer.id);
     }
   }
 
@@ -189,9 +203,21 @@ export async function checkLedgerConsistency(database = defaultDb) {
     addIssue(issues, "supplier_balance_invalid", error.message);
   }
 
+  // Data model 1D: a credit that needed a signature when it was saved (signatureRequired) and has no
+  // signatures record. Not an error in the data (Skip for now is always allowed), so it is a flag and
+  // never changes `ok`. A credit below the threshold is never flagged, whatever the threshold is now.
+  const signatures = signaturesByTarget(signatureRecords);
+  const flags = [];
+  for (const record of transactions) {
+    if (isCreditEvent(record) && record.signatureRequired === true && !findSignature(signatures, "transaction", record.id)) {
+      flags.push({ code: "signature_missing", message: `Credit ${record.id} on debt ${record.debtId ?? "(none)"} needed a signature and has none.`, recordId: record.id, debtId: record.debtId ?? "" });
+    }
+  }
+
   return {
     ok: issues.length === 0,
     issues,
+    flags,
     checked: {
       transactions: transactions.length,
       debts: debts.length,

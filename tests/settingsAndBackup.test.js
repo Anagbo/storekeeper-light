@@ -8,6 +8,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { POS_LINKS, POS_ROUTES, backRoute, createRouteState, pushRoute } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
+import { sale as saleRow } from "./helpers/builders.js";
 
 // Brief 3.13, wiring screens 47 (Settings) and 71 (Backup and restore): layout only. Four groups,
 // switches, a My plan row, and Backup and restore as a normal route screen with a confirmation.
@@ -192,13 +193,13 @@ test("71: PosApp renders BackupRestore for the route and no longer opens the old
 function validBackup(records = {}) {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 2,
+    formatVersion: 3,
     shop: TEST_SHOP,
     exportedAt: "2026-11-09T00:00:00.000Z",
     data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...records }
   };
 }
-const sale = { id: "sale-1", type: "sale", amountPesewas: 1000, total_amount: 1000, payment_method: "cash", cashReceivedPesewas: 1000, momoReceivedPesewas: 0, createdAt: 100, timestamp: 100, updatedAt: 100 };
+const sale = saleRow({ id: "sale-1", amountPesewas: 1000, createdAt: 100 });
 const fileOf = (contents) => new File([typeof contents === "string" ? contents : JSON.stringify(contents)], "backup.json", { type: "application/json" });
 
 async function mountBackup() {
@@ -320,7 +321,7 @@ test("71: a bad file shows the safe message and changes nothing (never raw error
   const bad = [
     "this is not json {",
     { app: "Some other app", formatVersion: 1, data: {} },
-    { app: "StoreKeeper Light", formatVersion: 2, shop: TEST_SHOP, data: { transactions: "nope" } },
+    { app: "StoreKeeper Light", formatVersion: 3, shop: TEST_SHOP, data: { transactions: "nope" } },
     validBackup({ transactions: [{ id: "x", type: "wizard", amountPesewas: 5 }] }),
     validBackup({ transactions: [sale, sale] })
   ];
@@ -338,7 +339,7 @@ test("71: a bad file shows the safe message and changes nothing (never raw error
 
 test("71: a backup of another format version (1 or 3) shows the version message in the same alert and changes nothing", async () => {
   await db.transactions.add(sale);
-  for (const formatVersion of [1, 3]) {
+  for (const formatVersion of [1, 2, 4]) {
     const { view } = await mountBackup();
     await fileInput(view.tree).props.onChange({ target: { files: [fileOf({ ...validBackup(), formatVersion })], value: "x" } });
     await waitFor(() => { view.rerender(); return /different version/.test(textOf(view.tree)); }, "the version message");

@@ -5,7 +5,9 @@ import { loadJsx, render, setLiveQuery } from "./renderJsx.js";
 
 export const PROOF_T = new Date(2026, 10, 12, 16, 40).getTime();
 
-export const creditRow = (id, amountPesewas, reason = "", signed = false) => ({ id, type: "credit", timestamp: PROOF_T, amountPesewas, reason, signed, transactionId: `t-${id}` });
+// signatureRequired is decided when the credit is saved (data model 1D): by default its amount and the
+// default threshold, GH₵50.00. A signed credit needed a signature when it was saved, whatever it is now.
+export const creditRow = (id, amountPesewas, reason = "", signed = false, signatureRequired = signed || amountPesewas >= 5000) => ({ id, type: "credit", timestamp: PROOF_T, amountPesewas, reason, signed, signatureRequired, transactionId: `t-${id}` });
 export const paidRow = (id, amountPesewas) => ({ id, type: "payment", timestamp: PROOF_T, amountPesewas, method: "Cash" });
 export const correctionRow = (id, previous, next, note = "Wrong amount typed") => ({ id, type: "adjustment", timestamp: PROOF_T, previousBalancePesewas: previous, newBalancePesewas: next, deltaPesewas: next - previous, amountPesewas: previous - next, reasonCode: "other", reasonNote: note, reasonLabel: "Other" });
 

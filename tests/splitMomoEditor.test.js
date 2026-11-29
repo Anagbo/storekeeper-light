@@ -286,7 +286,7 @@ test("a credit sale and a manual debt with a lowered MoMo first payment record t
 
 test("a backup with a bad momoConfirmedPesewas is refused", () => {
   const backup = (value) => ({
-    app: "StoreKeeper Light", formatVersion: 2, shop: TEST_SHOP, exportedAt: "2026-10-22T00:00:00.000Z",
+    app: "StoreKeeper Light", formatVersion: 3, shop: TEST_SHOP, exportedAt: "2026-10-22T00:00:00.000Z",
     data: { transactions: [{ id: "t1", amountPesewas: 400, total_amount: 400, momoConfirmedPesewas: value }], customers: [], debts: [], products: [], payments: [], suppliers: [] }
   });
   assert.ok(validateBackupData(backup(800)));

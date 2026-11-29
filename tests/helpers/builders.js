@@ -25,6 +25,36 @@ export function product(overrides = {}) {
   };
 }
 
+// Data model 1D: a sale as recordCashSale writes it: a keypad sale paid in cash unless the test says
+// otherwise. The money fields follow the method: paymentType or payment_method "momo" is all MoMo,
+// "credit" is neither cash nor MoMo (a credit sale also needs its debtId, customerId and
+// signedAmountPesewas from the test). `items` is the sale lines as stored in items_json (passed through
+// as is; the saleLine() builder comes in 1E). createdAt sets timestamp and updatedAt unless given.
+export function sale(overrides = {}) {
+  const { items, ...rest } = overrides;
+  const now = rest.createdAt ?? Date.now();
+  const amountPesewas = rest.amountPesewas ?? 1000;
+  const method = rest.paymentType ?? rest.payment_method ?? "cash";
+  return {
+    id: createId(),
+    type: "sale",
+    amountPesewas,
+    total_amount: amountPesewas,
+    payment_method: method === "credit" ? null : method,
+    paymentType: method,
+    cashReceivedPesewas: method === "cash" ? amountPesewas : 0,
+    momoReceivedPesewas: method === "momo" ? amountPesewas : 0,
+    customer_name: "",
+    customer_phone: "",
+    items_json: JSON.stringify(items ?? []),
+    note: "",
+    createdAt: now,
+    timestamp: now,
+    updatedAt: now,
+    ...rest
+  };
+}
+
 // Data model 1C: a person is found by id only. Two people may share a name; nameLower is a search
 // aid, never a key. nameLower follows the name unless the test sets it.
 export function person(overrides = {}) {
@@ -37,6 +67,22 @@ export function person(overrides = {}) {
     phone: "",
     ghanaCardNumber: "",
     totalDebtPesewas: 0,
+    createdAt: now,
+    updatedAt: now,
+    ...overrides
+  };
+}
+
+// Data model 1D: a supplier is found by id only, as a person is (1C). Two suppliers may share a name;
+// nameLower follows the name unless the test sets it.
+export function supplier(overrides = {}) {
+  const now = Date.now();
+  const name = overrides.name ?? "Yaw Wholesale";
+  return {
+    id: createId(),
+    name,
+    nameLower: name.trim().toLowerCase(),
+    phone: "",
     createdAt: now,
     updatedAt: now,
     ...overrides
@@ -82,6 +128,7 @@ export function debt(overrides = {}, who = null) {
     installmentsRemaining: 0,
     totalInstallments: 0,
     installmentPaymentCarryPesewas: 0,
+    signatureRequired: false,
     createdAt: now,
     updatedAt: now,
     ...personFields(who),
@@ -89,6 +136,31 @@ export function debt(overrides = {}, who = null) {
   };
   if (overrides.customerName !== undefined && overrides.customer_name === undefined) record.customer_name = overrides.customerName;
   return record;
+}
+
+// Data model 1D: a debt's balance is derived from events. A test that seeds a debt record adds this
+// event too: an Add to debt for the debt's amount, so recomputeDebtCache and the consistency check give
+// the same balance as the seeded cache.
+export function openingCredit(onDebt, overrides = {}) {
+  const amountPesewas = overrides.signedAmountPesewas ?? onDebt.amountPesewas ?? onDebt.total_owed ?? 0;
+  return {
+    id: createId(),
+    type: "manual_debt",
+    customerId: onDebt.customerId,
+    debtId: onDebt.id,
+    customer_name: onDebt.customerName ?? onDebt.customer_name ?? "Ama",
+    amountPesewas: 0,
+    total_amount: 0,
+    creditExtendedPesewas: amountPesewas,
+    signedAmountPesewas: amountPesewas,
+    signatureRequired: false,
+    note: onDebt.note ?? "",
+    items_json: "[]",
+    createdAt: onDebt.createdAt ?? Date.now(),
+    timestamp: onDebt.createdAt ?? Date.now(),
+    updatedAt: onDebt.createdAt ?? Date.now(),
+    ...overrides
+  };
 }
 
 // A payment against a debt: debtId and customerId from the debt unless the test sets them.

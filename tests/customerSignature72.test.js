@@ -6,7 +6,7 @@ import { db } from "../src/db/db.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { setPreference } from "../src/db/preferences.js";
 import { formatDate } from "../src/lib/formatDate.js";
-import { isSignedEvent } from "../src/lib/signature.js";
+import { getSignature } from "../src/db/signatures.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
@@ -34,7 +34,7 @@ after(async () => {
 beforeEach(async () => {
   resetBrowserBack();
   liveResults = new Map();
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.signatures].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
 });
@@ -98,7 +98,7 @@ test("threshold on: GH₵50.00 is saved BEFORE 72 opens; 72 starts a fresh stack
   const event = await newest();
   assert.equal(event.creditExtendedPesewas, 5000, "the credit is already saved");
   assert.equal(app.params.transactionId, event.id);
-  assert.equal(isSignedEvent(event), false);
+  assert.equal(await getSignature("transaction", event.id), null);
   const text = shown(app);
   assert.match(text, /Please sign/);
   assert.match(text, /Juju owes My shop/);
@@ -126,7 +126,7 @@ for (const [name, leave] of [
     assert.match(shown(app), /Saved as credit/);
     const event = await newest();
     assert.equal(event.creditExtendedPesewas, 6000);
-    assert.equal(isSignedEvent(event), false);
+    assert.equal(await getSignature("transaction", event.id), null);
     const unpaid = (await db.debts.toArray()).filter((debt) => debt.status === "unpaid");
     assert.equal(unpaid.reduce((sum, debt) => sum + debt.amountPesewas, 0), 7000, "the credit stays saved");
     await app.phoneBack();
@@ -149,10 +149,11 @@ test("Done is disabled until there is ink; Clear erases it; Done saves the signa
   assert.equal(app.route, "CreditSaved");
   assert.deepEqual(app.state.history, []);
   const event = await newest();
-  assert.equal(isSignedEvent(event), true);
-  assert.equal(event.signedAmountPesewas, 5000);
-  assert.equal(event.signedReason, "");
-  assert.deepEqual(event.signature[0][0], [100, 211], "points scaled to 0..1000");
+  const signature = await getSignature("transaction", event.id);
+  assert.ok(signature, "a signatures record");
+  assert.equal(signature.amountPesewas, 5000);
+  assert.equal(signature.reason, "");
+  assert.deepEqual(signature.strokes[0][0], [100, 211], "points scaled to 0..1000");
 });
 
 test("19 Save plan (sale) at the threshold: 72, then 31", async () => {
@@ -242,8 +243,9 @@ test("Add debt 53 > 18: 72 shows the amount added and the reason, then ManualDeb
   assert.equal(app.route, "ManualDebtSaved");
   const event = await newest();
   assert.equal(event.type, "manual_debt");
-  assert.equal(event.signedAmountPesewas, 7000);
-  assert.equal(event.signedReason, "Cement");
+  const signature = await getSignature("transaction", event.id);
+  assert.equal(signature.amountPesewas, 7000);
+  assert.equal(signature.reason, "Cement");
 });
 
 test("53 inherited-terms save: the same signature step", async () => {

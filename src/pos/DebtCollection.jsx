@@ -40,7 +40,6 @@ import { DueTag } from "./PartyCard.jsx";
 import { useFormErrors } from "./formErrors.js";
 import AmountTextInput from "./AmountTextInput.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
-import { needsSignature } from "../config/features.js";
 import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
 
@@ -1084,7 +1083,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                     key={event.id}
                     event={event}
                     creditTitle={event.type === "addon" ? t("collect.creditAdded") : t("collect.creditTaken")}
-                    signatureAction={!event.signed && event.transactionId && needsSignature(event.amountPesewas) ? (
+                    signatureAction={!event.signed && event.transactionId && event.signatureRequired ? (
                       <AddButton plus={false} onClick={() => onNavigate("CustomerSignature", { transactionId: event.transactionId })}>
                         {t("creditRow.getSignature")}
                       </AddButton>

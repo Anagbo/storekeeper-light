@@ -4,7 +4,7 @@ import { getMeta } from "./meta.js";
 
 // Envelope fields (target-data-model.md section 2). Each one is filled only when it is missing
 // (undefined or null); a value already on the record is never overwritten. Events: transactions,
-// payments, reminders. Things: products, customers, suppliers, debts (the agreement; its balance and
+// payments, reminders, signatures. Things: products, customers, suppliers, debts (the agreement; its balance and
 // status are caches, see writeCache). Not stamped: draftSales, saveAttempts, settings, planPayments
 // (server-owned), meta.
 const RECORD_VERSION = 1;
@@ -17,7 +17,7 @@ const PERSON_TRANSACTION_TYPES = new Set([
 ]);
 
 export function isAboutPerson(tableName, record) {
-  if (tableName === "debts" || tableName === "payments" || tableName === "reminders") return true;
+  if (["debts", "payments", "reminders", "signatures"].includes(tableName)) return true;
   if (tableName !== "transactions") return false;
   return PERSON_TRANSACTION_TYPES.has(record.type) ||
     record.paymentType === "credit" ||

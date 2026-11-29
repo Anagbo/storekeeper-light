@@ -4,10 +4,10 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { writeCache } from "../src/db/envelope.js";
 import { recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
-import { correctDebtBalance, recalculateCustomerDebtBalance } from "../src/db/debtLedger.js";
+import { correctDebtBalance, recomputeDebtCache } from "../src/db/debtLedger.js";
 import { importDatabaseFromJson } from "../src/utils/backup.js";
 import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
-import { debt, person } from "./helpers/builders.js";
+import { debt, openingCredit, person } from "./helpers/builders.js";
 
 // Data model 1C step 4 (target-data-model.md section 5): a write that only works a cache out again
 // (customers.totalDebtPesewas, a debt's balance and status after a collection, an undo or a restore)
@@ -21,7 +21,7 @@ beforeEach(async () => {
 
 const file = (data) => ({ text: async () => JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 2,
+  formatVersion: 3,
   shop: TEST_SHOP,
   exportedAt: "2026-11-29T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...data }
@@ -31,9 +31,11 @@ test("a restore leaves every customer's updatedAt as in the file (the total owed
   const ama = person({ name: "Ama", totalDebtPesewas: 999_999, createdAt: 100, updatedAt: 111 });
   const kofi = person({ name: "Kofi", totalDebtPesewas: 0, createdAt: 100, updatedAt: 222 });
   const esi = person({ name: "Esi", totalDebtPesewas: 0, createdAt: 100, updatedAt: 333 });
+  const debts = [debt({ amountPesewas: 3000, updatedAt: 50 }, ama), debt({ amountPesewas: 1200, updatedAt: 60 }, kofi)];
   await importDatabaseFromJson(file({
     customers: [ama, kofi, esi],
-    debts: [debt({ amountPesewas: 3000, updatedAt: 50 }, ama), debt({ amountPesewas: 1200, updatedAt: 60 }, kofi)]
+    debts,
+    transactions: debts.map((item) => openingCredit(item))
   }));
   const stored = Object.fromEntries((await db.customers.toArray()).map((row) => [row.name, row]));
   assert.deepEqual(
@@ -85,9 +87,11 @@ test("a credit added to an open debt is an edit: the debt's updatedAt moves", as
 test("recalculating a person's total is a cache write; writeCache refuses envelope fields", async () => {
   const ama = person({ name: "Ama", totalDebtPesewas: 1, updatedAt: 77 });
   await db.customers.add(ama);
-  await db.debts.add(debt({ amountPesewas: 2500 }, ama));
-  const result = await recalculateCustomerDebtBalance({ customerId: ama.id });
-  assert.equal(result.totalDebtPesewas, 2500);
+  const owed = debt({ amountPesewas: 2500 }, ama);
+  await db.debts.add(owed);
+  await db.transactions.add(openingCredit(owed));
+  const result = await recomputeDebtCache(ama.id);
+  assert.equal(result.customer.totalDebtPesewas, 2500);
   assert.deepEqual([(await db.customers.get(ama.id)).totalDebtPesewas, (await db.customers.get(ama.id)).updatedAt], [2500, 77]);
   assert.throws(() => writeCache(db.customers, ama.id, { totalDebtPesewas: 1, updatedAt: 99 }), /cannot change updatedAt/);
   assert.throws(() => writeCache(db.debts, "x", { status: "paid", deletedAt: 1 }), /cannot change deletedAt/);

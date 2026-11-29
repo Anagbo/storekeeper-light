@@ -6,7 +6,7 @@ import { formatGhs, getFinancialTransactions, summarizeFinancialTransactionsSafe
 import { loadMyMoneyReport, summarizeMyMoney } from "../src/pos/myMoneyReport.js";
 import { getMoneyPeriodRange } from "../src/pos/money.js";
 import { getLayout } from "../src/pos/layout.js";
-import { debt } from "./helpers/builders.js";
+import { debt, sale, supplier } from "./helpers/builders.js";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
@@ -30,8 +30,8 @@ const NOW = new Date(2026, 10, 18, 15, 0);
 const at = (day, hour = 10, month = 10) => new Date(2026, month, day, hour).getTime();
 const row = (id, createdAt, fields) => ({ id, createdAt, timestamp: createdAt, updatedAt: createdAt, ...fields });
 
-const cashSale = (id, when, amount) => row(id, when, { type: "sale", amountPesewas: amount, total_amount: amount, payment_method: "cash", cashReceivedPesewas: amount, momoReceivedPesewas: 0 });
-const splitSale = (id, when, cash, momo) => row(id, when, { type: "sale", amountPesewas: cash + momo, total_amount: cash + momo, payment_method: "split", cashReceivedPesewas: cash, momoReceivedPesewas: momo });
+const cashSale = (id, when, amount) => sale({ id, createdAt: when, amountPesewas: amount });
+const splitSale = (id, when, cash, momo) => sale({ id, createdAt: when, amountPesewas: cash + momo, paymentType: "split", cashReceivedPesewas: cash, momoReceivedPesewas: momo });
 const partPaidCreditSale = (id, when, cash, momo, owed) => row(id, when, { type: "installment_sale", paymentType: "credit", amountPesewas: cash + momo + owed, total_amount: cash + momo + owed, payment_method: "split", cashReceivedPesewas: cash, momoReceivedPesewas: momo, installmentPaymentPesewas: cash + momo, creditExtendedPesewas: owed });
 const collection = (id, when, amount, method) => row(id, when, { type: "income", collectionType: "debt_collection", amountPesewas: amount, total_amount: amount, payment_method: method, note: "Debt payment from Ama" });
 const correction = (id, when, amount) => row(id, when, { type: "debt_adjustment", amountPesewas: amount, total_amount: amount, payment_method: null });
@@ -60,7 +60,7 @@ test("Owed to you and You owe suppliers are the balance now, the same for every 
     debt({ id: "d1", amountPesewas: 9300, createdAt: at(1, 10, 8) }),
     debt({ id: "d2", status: "paid", amountPesewas: 0, createdAt: at(18) })
   ]);
-  await db.suppliers.add({ id: "s1", name: "Kofi", nameLower: "kofi", phone: "" });
+  await db.suppliers.add(supplier({ id: "s1", name: "Kofi" }));
   await db.transactions.add(row("stock", at(2, 10, 8), { type: "expense", category: "stock", supplierId: "s1", amountPesewas: 28000, total_amount: 28000, paidAmountPesewas: 0, owedAmountPesewas: 28000, payment_method: "cash" }));
   for (const period of ["day", "week", "month"]) {
     const result = await report(period);

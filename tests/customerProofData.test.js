@@ -7,22 +7,21 @@ import { correctDebtBalance, recordManualDebt } from "../src/db/debtLedger.js";
 import { signCreditEvent } from "../src/db/signatures.js";
 import { getCreditEventAmountPesewas, getCreditReason } from "../src/lib/creditReason.js";
 import {
-  SIGNATURE_FIELDS,
   SIGNATURE_MAX_BYTES,
   SIGNATURE_MAX_POINTS,
   countSignaturePoints,
-  isSignedEvent,
   isValidSignature,
   thinSignature
 } from "../src/lib/signature.js";
-import { createSyncPayload } from "../src/lib/syncPayload.js";
+import { getSignature } from "../src/db/signatures.js";
 import { buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { posText as t } from "../src/pos/i18n.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, sale } from "./helpers/builders.js";
 
-// rules_global.customer_proof (16 Nov 2026): signature, signedAt, signedAmountPesewas and signedReason
-// on the credit event's transactions row. No Dexie version bump; in backup and restore; never synced.
+// rules_global.customer_proof (16 Nov 2026): the customer's drawn signature on one credit event. Data
+// model 1D: its own record in the signatures table (strokes, a snapshot of the amount and the reason),
+// never fields on the transaction. In backup and restore; never synced.
 
 const STROKES = [[[100, 200], [150, 260], [220, 300]], [[400, 400], [500, 450]]];
 const file = (backup) => ({ text: async () => JSON.stringify(backup) });
@@ -33,7 +32,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.signatures].filter(Boolean).map((table) => table.clear()));
 });
 
 async function creditEvent(type = "sale") {
@@ -41,8 +40,8 @@ async function creditEvent(type = "sale") {
   return rows.find((row) => (type === "manual_debt" ? row.type === "manual_debt" : row.paymentType === "credit"));
 }
 
-test("no Dexie version bump for customer proof: the database stays at version 16 (1B meta table)", () => {
-  assert.equal(db.verno, 16);
+test("signatures have their own table: the database is at version 17", () => {
+  assert.equal(db.verno, 17);
 });
 
 test("what for: items, the reason typed on 53, and generated words read as no reason", () => {
@@ -70,8 +69,7 @@ test("the signed amount is ONE credit event: the Owe part of a sale, the amount 
 test("old events read as Not signed", async () => {
   await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }] });
   const event = await creditEvent();
-  assert.equal(isSignedEvent(event), false);
-  for (const field of SIGNATURE_FIELDS) assert.equal(event[field], undefined);
+  assert.equal(await getSignature("transaction", event.id), null);
   const history = await loadCustomerHistory(event.customerId, "Kofi");
   const row = history.events.find((item) => item.type === "credit");
   assert.equal(row.signed, false);
@@ -79,29 +77,28 @@ test("old events read as Not signed", async () => {
   assert.equal(row.transactionId, event.id);
 });
 
-test("signing stores the four fields, keeps updatedAt and sync state, and is written once", async () => {
+test("signing adds a signatures record, leaves the credit event as it was, and is written once", async () => {
   await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: 5000 });
   const before = await creditEvent();
   await signCreditEvent({ transactionId: before.id, strokes: STROKES, now: 9000 });
-  const after = await db.transactions.get(before.id);
-  assert.deepEqual(after.signature, STROKES);
-  assert.equal(after.signedAt, 9000);
-  assert.equal(after.signedAmountPesewas, 6000);
-  assert.equal(after.signedReason, "Rice");
-  assert.equal(after.updatedAt, before.updatedAt, "signing never changes updatedAt");
-  assert.equal(after.syncStatus, before.syncStatus);
-  assert.equal(after.synced, before.synced);
-  assert.deepEqual({ ...after, signature: undefined, signedAt: undefined, signedAmountPesewas: undefined, signedReason: undefined }, { ...before, signature: undefined, signedAt: undefined, signedAmountPesewas: undefined, signedReason: undefined });
-  assert.equal(isSignedEvent(after), true);
+  assert.deepEqual(await db.transactions.get(before.id), before, "the credit event is never edited");
+  const signature = await getSignature("transaction", before.id);
+  assert.deepEqual(signature.strokes, STROKES);
+  assert.equal(signature.createdAt, 9000);
+  assert.equal(signature.amountPesewas, 6000);
+  assert.equal(signature.reason, "Rice");
+  assert.equal(signature.customerId, before.customerId);
+  assert.deepEqual([signature.targetType, signature.method, signature.source], ["transaction", "drawn", "device"]);
   // Never replaced.
   await assert.rejects(signCreditEvent({ transactionId: before.id, strokes: [[[1, 1]]], now: 9999 }), /already signed/);
-  assert.deepEqual((await db.transactions.get(before.id)).signature, STROKES);
+  assert.equal(await db.signatures.count(), 1);
+  assert.deepEqual((await getSignature("transaction", before.id)).strokes, STROKES);
   // No ink, no signature.
   await assert.rejects(signCreditEvent({ transactionId: before.id, strokes: [] }), /Draw a signature/);
 });
 
 test("a signature is refused on anything that is not a credit event", async () => {
-  await db.transactions.add({ id: "cash1", type: "sale", paymentType: "cash", amountPesewas: 9000, createdAt: 1, updatedAt: 1 });
+  await db.transactions.add(sale({ id: "cash1", amountPesewas: 9000, createdAt: 1 }));
   await assert.rejects(signCreditEvent({ transactionId: "cash1", strokes: STROKES }), /could not be found/);
   await assert.rejects(signCreditEvent({ transactionId: "missing", strokes: STROKES }), /could not be found/);
 });
@@ -142,15 +139,15 @@ test("the snapshot keeps the signed amount after a later correction; the correct
   await signCreditEvent({ transactionId: event.id, strokes: STROKES, now: 2000 });
   const current = await db.debts.get(debt.id);
   await correctDebtBalance({ debtId: debt.id, expectedUpdatedAt: current.updatedAt, newBalancePesewas: 4000, reasonCode: "other", reasonNote: "Wrong amount typed", now: 3000 });
-  const signed = await db.transactions.get(event.id);
-  assert.equal(signed.signedAmountPesewas, 6000);
-  assert.equal(signed.signedReason, "Cement");
-  assert.equal(signed.creditExtendedPesewas, 6000, "the credit event itself is not edited");
+  const signature = await getSignature("transaction", event.id);
+  assert.equal(signature.amountPesewas, 6000);
+  assert.equal(signature.reason, "Cement");
+  assert.equal((await db.transactions.get(event.id)).creditExtendedPesewas, 6000, "the credit event itself is not edited");
   const history = await loadCustomerHistory(debt.customerId, "Yaw");
   const credit = history.events.find((row) => row.type === "manual_debt");
   const correction = history.events.find((row) => row.type === "adjustment");
   assert.equal(credit.signed, true);
-  assert.equal(credit.signedAmountPesewas, 6000);
+  assert.equal(credit.signature.amountPesewas, 6000);
   assert.deepEqual([correction.previousBalancePesewas, correction.newBalancePesewas, correction.reasonNote], [6000, 4000, "Wrong amount typed"]);
 });
 
@@ -159,56 +156,49 @@ test("backup carries the signature and restore brings it back", async () => {
   const event = await creditEvent();
   await signCreditEvent({ transactionId: event.id, strokes: STROKES, now: 7000 });
   const backup = await buildBackup();
-  const saved = backup.data.transactions.find((row) => row.id === event.id);
-  assert.deepEqual(saved.signature, STROKES);
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments].map((table) => table.clear()));
+  assert.equal(backup.data.signatures.length, 1);
+  assert.deepEqual(backup.data.signatures[0].strokes, STROKES);
+  assert.equal(backup.data.transactions.find((row) => row.id === event.id).signature, undefined);
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.signatures].map((table) => table.clear()));
   const result = await importDatabaseFromJson(file(backup));
   assert.equal(result.signaturesLeftOut, 0);
-  const restored = await db.transactions.get(event.id);
-  assert.deepEqual(restored.signature, STROKES);
-  assert.equal(restored.signedAt, 7000);
-  assert.equal(restored.signedAmountPesewas, 6000);
+  assert.deepEqual(await getSignature("transaction", event.id), backup.data.signatures[0]);
 });
 
-test("restore onto the same event unsigned adds ONLY the signature fields and never replaces one", async () => {
+test("restore onto the same event unsigned adds the signature and never replaces one", async () => {
   await recordCreditSale({ name: "Kofi", amountPesewas: 6000 });
   const event = await creditEvent();
   const unsigned = await db.transactions.get(event.id);
+  await signCreditEvent({ transactionId: event.id, strokes: STROKES, now: 7000 });
   const backup = await buildBackup();
-  const row = backup.data.transactions.find((item) => item.id === event.id);
-  Object.assign(row, { signature: STROKES, signedAt: 7000, signedAmountPesewas: 6000, signedReason: "", note: "changed in the file", amountPesewas: 1 });
+  await db.signatures.clear();
   await importDatabaseFromJson(file(backup));
-  const merged = await db.transactions.get(event.id);
-  assert.deepEqual(merged.signature, STROKES);
-  assert.equal(merged.signedAt, 7000);
-  assert.equal(merged.note, unsigned.note, "nothing else from the file");
-  assert.equal(merged.amountPesewas, unsigned.amountPesewas);
-  assert.equal(merged.updatedAt, unsigned.updatedAt);
-  // A second backup with another signature does not replace it.
-  row.signature = [[[9, 9]]];
-  row.signedAt = 8000;
+  assert.deepEqual((await getSignature("transaction", event.id)).strokes, STROKES);
+  assert.deepEqual(await db.transactions.get(event.id), unsigned, "the credit event is not changed");
+  // A second backup with another signature for the same credit does not replace it.
+  backup.data.signatures[0] = { ...backup.data.signatures[0], id: "another-signature", strokes: [[[9, 9]]], createdAt: 8000 };
   await importDatabaseFromJson(file(backup));
-  const kept = await db.transactions.get(event.id);
-  assert.deepEqual(kept.signature, STROKES);
-  assert.equal(kept.signedAt, 7000);
+  assert.equal(await db.signatures.count(), 1);
+  assert.equal((await getSignature("transaction", event.id)).createdAt, 7000);
 });
 
 test("an oversized or malformed signature is left out; the event restores as Not signed and the rest restores", async () => {
   await recordCreditSale({ name: "Kofi", amountPesewas: 6000 });
   await recordCreditSale({ name: "Ama", amountPesewas: 7000 });
+  const [first, second] = (await db.transactions.toArray()).filter((row) => row.paymentType === "credit");
+  await signCreditEvent({ transactionId: first.id, strokes: STROKES });
+  await signCreditEvent({ transactionId: second.id, strokes: STROKES });
   const backup = await buildBackup();
-  const [first, second] = backup.data.transactions.filter((row) => row.paymentType === "credit");
-  Object.assign(first, { signature: [Array.from({ length: 2000 }, () => [500, 500])], signedAt: 1, signedAmountPesewas: 6000, signedReason: "" });
-  Object.assign(second, { signature: [[[1001, 5]]], signedAt: 1, signedAmountPesewas: 7000, signedReason: "" });
-  assert.ok(JSON.stringify(first.signature).length > SIGNATURE_MAX_BYTES, "the first one is oversized");
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments].map((table) => table.clear()));
+  const [one, two] = backup.data.signatures;
+  one.strokes = [Array.from({ length: 2000 }, () => [500, 500])];
+  two.strokes = [[[1001, 5]]];
+  assert.ok(JSON.stringify(one.strokes).length > SIGNATURE_MAX_BYTES, "the first one is oversized");
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.signatures].map((table) => table.clear()));
   const result = await importDatabaseFromJson(file(backup));
   assert.equal(result.signaturesLeftOut, 2);
   for (const id of [first.id, second.id]) {
-    const restored = await db.transactions.get(id);
-    assert.ok(restored, "the event itself restores");
-    assert.equal(isSignedEvent(restored), false);
-    for (const field of SIGNATURE_FIELDS) assert.equal(restored[field], undefined);
+    assert.ok(await db.transactions.get(id), "the event itself restores");
+    assert.equal(await getSignature("transaction", id), null);
   }
   assert.equal(await db.debts.count(), backup.data.debts.length, "the rest of the file restores");
   assert.equal(await db.customers.count(), backup.data.customers.length);
@@ -219,10 +209,3 @@ test("the restore screen's sentence for signatures left out (wiring 71)", () => 
   assert.equal(t("backup.signaturesLeftOutMany", { count: 3 }), "3 signatures in the file could not be read and were left out.");
 });
 
-test("signature fields are stripped from the sync payload", () => {
-  const signed = { id: "t1", type: "sale", paymentType: "credit", signature: STROKES, signedAt: 1, signedAmountPesewas: 6000, signedReason: "Rice", updatedAt: 2 };
-  const { body, serializedBody } = createSyncPayload({ transactions: [signed], debts: [], products: [] });
-  assert.deepEqual(body.records.transactions, [{ id: "t1", type: "sale", paymentType: "credit", updatedAt: 2 }]);
-  assert.doesNotMatch(serializedBody, /signature|signedAt|signedAmount|signedReason/);
-  assert.deepEqual(signed.signature, STROKES, "the stored record is not changed");
-});

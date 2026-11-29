@@ -7,6 +7,7 @@ import { recordExpense } from "../src/db/suppliers.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { supplier } from "./helpers/builders.js";
 
 // wide_layout.page_types.dialog: the 46 Pay sheet and the large-amount confirm are WideDialogs when the
 // mode is not phone, with the phone content and names. Escape and the scrim are Cancel (46) and Change
@@ -33,7 +34,7 @@ beforeEach(async () => {
   liveResults = new Map();
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.suppliers].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
-  await db.suppliers.add({ id: "s1", name: "Kofi", nameLower: "kofi", phone: "" });
+  await db.suppliers.add(supplier({ id: "s1", name: "Kofi" }));
   await recordExpense({ amountPesewas: 1_234_500, paidAmountPesewas: 0, category: "stock", supplierId: "s1" });
 });
 

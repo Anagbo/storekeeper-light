@@ -6,6 +6,7 @@ import { db } from "../src/db/db.js";
 import { recordExpense, recordSupplierPayment } from "../src/db/suppliers.js";
 import { importDatabaseFromJson } from "../src/utils/backup.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { supplier } from "./helpers/builders.js";
 
 // Wiring 44/45/46 "Paid with": Cash or MoMo (default Cash) under Paid all now? on 44 and stored with
 // the expense; on 45 when Paid now is above zero; at Pay on 46. Stored as paidWith; older records have
@@ -38,7 +39,7 @@ test("an expense paid now stores paidWith (Cash or MoMo)", async () => {
 });
 
 test("stock bought fully on credit (nothing paid now) stores no method; part paid now stores it", async () => {
-  await db.suppliers.add({ id: "s1", name: "Kofi", nameLower: "kofi", phone: "" });
+  await db.suppliers.add(supplier({ id: "s1", name: "Kofi" }));
   const owed = await recordExpense({ amountPesewas: 1000, paidAmountPesewas: 0, category: "stock", supplierId: "s1", paidWith: "momo" });
   assert.equal("paidWith" in (await db.transactions.get(owed.id)), false);
   const part = await recordExpense({ amountPesewas: 1000, paidAmountPesewas: 400, category: "stock", supplierId: "s1", paidWith: "momo" });
@@ -46,7 +47,7 @@ test("stock bought fully on credit (nothing paid now) stores no method; part pai
 });
 
 test("a supplier payment stores paidWith", async () => {
-  await db.suppliers.add({ id: "s1", name: "Kofi", nameLower: "kofi", phone: "" });
+  await db.suppliers.add(supplier({ id: "s1", name: "Kofi" }));
   await recordExpense({ amountPesewas: 1000, paidAmountPesewas: 0, category: "stock", supplierId: "s1" });
   const payment = await recordSupplierPayment({ supplierId: "s1", amountPesewas: 600, paidWith: "momo" });
   assert.equal((await db.transactions.get(payment.id)).paidWith, "momo");
@@ -54,7 +55,7 @@ test("a supplier payment stores paidWith", async () => {
 
 test("an unknown method is refused and writes nothing", async () => {
   await assert.rejects(recordExpense({ amountPesewas: 500, paidAmountPesewas: 500, category: "other", paidWith: "bank" }), /Cash or MoMo/);
-  await db.suppliers.add({ id: "s1", name: "Kofi", nameLower: "kofi", phone: "" });
+  await db.suppliers.add(supplier({ id: "s1", name: "Kofi" }));
   await assert.rejects(recordSupplierPayment({ supplierId: "s1", amountPesewas: 100, paidWith: "card" }), /Cash or MoMo/);
   assert.equal(await db.transactions.count(), 0);
 });
@@ -68,7 +69,7 @@ test("old records: an expense or supplier payment saved without a method keeps n
 });
 
 test("backup: paidWith is restored, an old backup without it restores, an unknown value is refused", async () => {
-  const backup = (transactions) => ({ text: async () => JSON.stringify({ app: "StoreKeeper Light", formatVersion: 2, shop: TEST_SHOP, exportedAt: "", data: { transactions, customers: [], debts: [], products: [], payments: [], suppliers: [] } }) });
+  const backup = (transactions) => ({ text: async () => JSON.stringify({ app: "StoreKeeper Light", formatVersion: 3, shop: TEST_SHOP, exportedAt: "", data: { transactions, customers: [], debts: [], products: [], payments: [], suppliers: [] } }) });
   const row = (id, extra = {}) => ({ id, type: "expense", category: "rent", amountPesewas: 100, total_amount: 100, paidAmountPesewas: 100, payment_method: "cash", createdAt: 5, timestamp: 5, updatedAt: 5, ...extra });
   await importDatabaseFromJson(backup([row("e1", { paidWith: "momo" }), row("e2")]));
   assert.equal((await db.transactions.get("e1")).paidWith, "momo");

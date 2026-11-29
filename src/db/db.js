@@ -40,6 +40,16 @@ export const SCHEMA_V16 = Object.freeze({ ...SCHEMA_V15, meta: "key" });
 
 db.version(16).stores(SCHEMA_V16);
 
+// v17 adds signatures (data model 1D, target-data-model.md section 6): an event table, one drawn
+// signature per credit event or debt. The unique [targetType+targetId] index makes attach-once a rule
+// of the database too. Keeps all data.
+export const SCHEMA_V17 = Object.freeze({
+  ...SCHEMA_V16,
+  signatures: "id, &[targetType+targetId], customerId, createdAt"
+});
+
+db.version(17).stores(SCHEMA_V17);
+
 export const storagePersistPromise =
   typeof navigator !== "undefined" && navigator.storage?.persist
     ? navigator.storage.persist().catch((error) => {

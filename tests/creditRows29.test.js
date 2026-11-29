@@ -5,8 +5,7 @@ import { db } from "../src/db/db.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { recordManualDebt } from "../src/db/debtLedger.js";
 import { setPreference } from "../src/db/preferences.js";
-import { signCreditEvent } from "../src/db/signatures.js";
-import { isSignedEvent } from "../src/lib/signature.js";
+import { getSignature, signCreditEvent } from "../src/db/signatures.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
@@ -39,7 +38,7 @@ let ids;
 beforeEach(async () => {
   resetBrowserBack();
   liveResults = new Map();
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.signatures].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
   const rice = await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: NOW - 5 * DAY });
   await signCreditEvent({ transactionId: rice.transactionId, strokes: [[[1, 1]]], now: NOW - 5 * DAY });
@@ -115,7 +114,7 @@ test("Get signature opens 72 for that entry with its amount and reason; Skip and
   await app.settle();
   await app.phoneBack();
   assert.equal(app.route, "DebtorDetail");
-  assert.equal(isSignedEvent(await db.transactions.get(ids.noNote)), false);
+  assert.equal(await getSignature("transaction", ids.noNote), null);
 });
 
 test("Done on 72 from Get signature signs that entry and returns to 29, which then shows Signed ✓", async () => {
@@ -131,9 +130,9 @@ test("Done on 72 from Get signature signs that entry and returns to 29, which th
   await app.settle(2);
   await app.tap("Done");
   assert.equal(app.route, "DebtorDetail");
-  const signed = await db.transactions.get(ids.keypad);
-  assert.equal(isSignedEvent(signed), true);
-  assert.equal(signed.signedAmountPesewas, 5000);
+  const signed = await getSignature("transaction", ids.keypad);
+  assert.ok(signed, "a signatures record for that entry");
+  assert.equal(signed.amountPesewas, 5000);
   liveResults = new Map();
   await app.settle();
   const rows = creditRows(app);

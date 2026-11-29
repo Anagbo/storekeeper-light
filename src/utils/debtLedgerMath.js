@@ -1,3 +1,5 @@
+import { deriveBalances } from "./derivedBalances.js";
+
 const CREDIT_EVENT_TYPES = new Set([
   "sale",
   "credit_sale",
@@ -83,35 +85,18 @@ export function getCustomerLedgerRecords({
   };
 }
 
-// Returns { balancePesewas, paidPesewas }: paidPesewas is the debt payments counted against
-// the balance (sale-time rows and undone payments left out).
+// Returns { balancePesewas, paidPesewas } for a list of records (data model 1D, the one rule in
+// derivedBalances.js): the sum of their signed amounts, and the debt payments counted against the
+// balance (undone payments left out; money paid at a sale carries no signed amount).
 export function calculateLedgerEventBalance(transactions, payments) {
-  const saleTimePayments = matchSaleTimePayments(transactions, payments);
-  const creditTotal = transactions.reduce((total, record) => (
-    total + getCreditEventAmount(record, saleTimePayments)
-  ), 0);
-  // Undo appends an income_reversal pointing at the payment's income transaction
-  // and keeps the payment row (append-only), so a reversed payment no longer counts (D15).
-  const reversedTransactionIds = new Set(transactions
-    .filter((record) => record.type === "income_reversal" && record.reversalOfTransactionId)
-    .map((record) => record.reversalOfTransactionId));
-  const paymentTotal = payments.reduce((total, payment) => (
-    reversedTransactionIds.has(payment.transactionId) || saleTimePayments.paymentIds.has(payment.id)
-      ? total
-      : total + (payment.amountPesewas ?? 0)
-  ), 0);
-  const adjustmentTotal = transactions
-    .filter((record) => record.type === "debt_adjustment")
-    .reduce((total, record) => total + (record.deltaPesewas ?? 0), 0);
-  return { balancePesewas: creditTotal - paymentTotal + adjustmentTotal, paidPesewas: paymentTotal };
+  const derived = deriveBalances({ transactions, payments });
+  let paidPesewas = 0;
+  for (const paid of derived.paidByDebt.values()) paidPesewas += paid;
+  return { balancePesewas: derived.totalPesewas, paidPesewas };
 }
 
-// Money paid against one debt (the plan card on 43): the customer's records, with only the
-// payments linked to that debt, so a sale's own payment and undone payments stay out.
+// Money paid against one debt (the plan card on 43, and the plan total recomputeDebtCache writes).
 export function getPlanPaidPesewas(ledgerRecords, debtId) {
   if (!debtId) return 0;
-  return calculateLedgerEventBalance(
-    ledgerRecords.transactions,
-    ledgerRecords.payments.filter((payment) => payment.debtId === debtId)
-  ).paidPesewas;
+  return deriveBalances(ledgerRecords).paidByDebt.get(debtId) ?? 0;
 }

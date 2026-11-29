@@ -11,7 +11,7 @@ import {
 function makeBackup() {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 2,
+    formatVersion: 3,
     shop: TEST_SHOP,
     exportedAt: "2026-10-22T00:00:00.000Z",
     data: {
@@ -85,7 +85,7 @@ test("preserves debt adjustment relationships and correction metadata", () => {
 
 test("rejects unsupported or incomplete backup files", () => {
   assert.throws(() => validateBackupData({ ...makeBackup(), app: "Other" }), /supported/);
-  for (const formatVersion of [1, 3, undefined, "2"]) {
+  for (const formatVersion of [1, 2, 4, undefined, "3"]) {
     assert.throws(() => validateBackupData({ ...makeBackup(), formatVersion }), BackupVersionError, String(formatVersion));
   }
   const noShop = makeBackup();
