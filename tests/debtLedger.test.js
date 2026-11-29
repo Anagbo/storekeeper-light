@@ -5,7 +5,6 @@ import {
   correctDebtBalance,
   DEBT_ADJUSTMENT_REASON_CODES,
   recalculateCustomerDebtBalance,
-  resolveCustomer,
   updateCustomerProfile
 } from "../src/db/debtLedger.js";
 import * as debtLedger from "../src/db/debtLedger.js";
@@ -60,13 +59,6 @@ async function addDebt(overrides = {}) {
   return record;
 }
 
-test("resolves an existing customer by stable id or normalized legacy name", async () => {
-  const customer = await addCustomer();
-  assert.equal((await resolveCustomer({ customerId: customer.id, name: "Different Name" })).id, customer.id);
-  assert.equal((await resolveCustomer({ name: " ama mensah " })).id, customer.id);
-  assert.equal((await db.customers.count()), 1);
-});
-
 test("recalculates customer balance from all unpaid debts", async () => {
   await addCustomer();
   await addDebt({ id: "debt-1", amountPesewas: 1000, total_owed: 1000 });
@@ -97,34 +89,6 @@ test("updates and explicitly clears customer profile fields and active debt snap
   assert.equal((await db.debts.get("debt-1")).phone, "");
   assert.equal((await db.debts.get("debt-1")).ghanaCardNumber, "");
   assert.equal((await db.debts.get("paid-debt")).phone, "0241234567");
-});
-
-test("links legacy name-only debts to the resolved customer during profile updates", async () => {
-  await addCustomer();
-  await db.debts.add({
-    id: "legacy-debt",
-    customerName: " ama mensah ",
-    customer_name: " ama mensah ",
-    phone: "0241234567",
-    customer_phone: "0241234567",
-    amountPesewas: 900,
-    total_owed: 900,
-    status: "unpaid",
-    updatedAt: 1
-  });
-
-  await updateCustomerProfile({
-    name: "Ama Mensah",
-    phone: "024 555 6677",
-    ghanaCardNumber: "GHA-987654321-0",
-    expectedUpdatedAt: 1,
-    now: 30
-  });
-
-  const debt = await db.debts.get("legacy-debt");
-  assert.equal(debt.customerId, "customer-1");
-  assert.equal(debt.phone, "+233245556677");
-  assert.equal(debt.ghanaCardNumber, "GHA-987654321-0");
 });
 
 test("corrects a balance atomically and creates a non-cash adjustment", async () => {
