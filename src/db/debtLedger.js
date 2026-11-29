@@ -8,6 +8,7 @@ import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 import { INVALID_PHONE_MESSAGE, isValidPhone } from "../lib/phoneNumber.js";
+import { needsSignature } from "../config/features.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import {
   isValidDateString,
@@ -358,6 +359,7 @@ export async function recordManualDebt({
               : {}),
           ...(!appliedPlan && !existingDebt.isInstallmentPlan && dueDate ? { dueDate } : {}),
           note: cleanNote || existingDebt.note || "",
+          signatureRequired: existingDebt.signatureRequired === true || needsSignature(amountPesewas),
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -387,6 +389,7 @@ export async function recordManualDebt({
           amountPesewas: newBalancePesewas,
           total_owed: newBalancePesewas,
           note: cleanNote,
+          signatureRequired: needsSignature(amountPesewas),
           ...(takenOn && { takenOn }),
           status: newBalancePesewas === 0 ? "paid" : "unpaid",
           createdAt: now,
@@ -545,6 +548,8 @@ export async function recordManualDebt({
       amountPesewas: 0,
       total_amount: 0,
       creditExtendedPesewas: amountPesewas,
+      // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
+      signatureRequired: needsSignature(amountPesewas),
       previousBalancePesewas,
       newBalancePesewas,
       note: cleanNote,

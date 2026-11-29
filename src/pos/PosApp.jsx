@@ -3,8 +3,7 @@ import { recordCashSale } from "../db/sales.js";
 import { saveStarterCategories, setPreference, shouldShowPosSetup } from "../db/preferences.js";
 import { useSync } from "../hooks/useSync.js";
 import { useSubscription } from "../hooks/useSubscription.js";
-import { FEATURE_FLAGS, needsSignature } from "../config/features.js";
-import { getCreditEventAmountPesewas } from "../lib/creditReason.js";
+import { FEATURE_FLAGS } from "../config/features.js";
 import { getSaleCreditReason } from "./creditDraft.js";
 import { formatGhs } from "../lib/money.js";
 import { requestBackgroundSync } from "../lib/syncRegistration.js";
@@ -423,11 +422,12 @@ export default function PosApp() {
     return customer;
   }
 
-  // SAVECREDIT / SAVE19 signature step (16 Nov 2026): the credit is already saved. When the amount of
-  // THAT credit event is at or above the threshold, 72 opens first (a fresh stack), then SIGNED goes on
+  // SAVECREDIT / SAVE19 signature step (16 Nov 2026): the credit is already saved. When THAT credit
+  // event needed a signature when it was saved (signatureRequired, decided by its own amount and the
+  // threshold), 72 opens first (a fresh stack), then SIGNED goes on
   // to `route`. Below the threshold, straight to `route`.
   function continueAfterCredit(event, route, params) {
-    if (event?.id && needsSignature(getCreditEventAmountPesewas(event))) {
+    if (event?.id && event.signatureRequired === true) {
       navigate(POS_ROUTES.CustomerSignature, { transactionId: event.id, next: { route, params } });
       return;
     }

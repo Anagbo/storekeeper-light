@@ -22,7 +22,7 @@ beforeEach(async () => {
 const file = (backup) => ({ text: async () => JSON.stringify(backup) });
 const backupWith = (data) => ({
   app: "StoreKeeper Light",
-  formatVersion: 2,
+  formatVersion: 3,
   shop: TEST_SHOP,
   exportedAt: "2026-11-15T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...data }

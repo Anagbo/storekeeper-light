@@ -1,8 +1,12 @@
 // rules_global.customer_proof (decided 16 Nov 2026): the customer's finger signature on ONE credit
-// event, stored on its transactions row as four fields. Points are whole numbers 0..1000 (the box is
-// scaled to 1000 x 1000), at most 1,500 points, under 20 KB as JSON. Written once, never replaced.
-// Local only: stripped from every sync payload, and signing never marks the event pending.
-export const SIGNATURE_FIELDS = Object.freeze(["signature", "signedAt", "signedAmountPesewas", "signedReason"]);
+// event. Points are whole numbers 0..1000 (the box is scaled to 1000 x 1000), at most 1,500 points,
+// under 20 KB as JSON. Written once, never replaced.
+// Data model 1D (target-data-model.md section 6): a signature is its own record in the signatures
+// table (src/db/signatures.js), never fields on the transaction. Local only: not in the sync payload.
+export const SIGNATURE_TARGET_TYPES = new Set(["debt", "transaction"]);
+// "drawn" now; "qr" and "whatsapp" come later. "device" now; "server" later.
+export const SIGNATURE_METHODS = new Set(["drawn"]);
+export const SIGNATURE_SOURCES = new Set(["device"]);
 export const SIGNATURE_SCALE = 1000;
 export const SIGNATURE_MAX_POINTS = 1500;
 export const SIGNATURE_MAX_BYTES = 20_000;
@@ -51,30 +55,37 @@ export function thinSignature(strokes) {
   }
 }
 
-// The four fields of a signed event, all present and well formed.
+// A signatures record, whole and well formed: the strokes, what it signs, how it was made, and a
+// snapshot of the amount and the reason as they were when the customer signed.
 export function isValidSignatureRecord(record) {
-  return isValidSignature(record?.signature) &&
-    Number.isSafeInteger(record.signedAt) && record.signedAt > 0 &&
-    Number.isSafeInteger(record.signedAmountPesewas) && record.signedAmountPesewas >= 0 &&
-    typeof record.signedReason === "string" && record.signedReason.length <= SIGNED_REASON_MAX_LENGTH;
+  return Boolean(record) && typeof record === "object" &&
+    typeof record.id === "string" && record.id !== "" &&
+    SIGNATURE_TARGET_TYPES.has(record.targetType) &&
+    typeof record.targetId === "string" && record.targetId !== "" &&
+    SIGNATURE_METHODS.has(record.method) &&
+    SIGNATURE_SOURCES.has(record.source) &&
+    isValidSignature(record.strokes) &&
+    Number.isSafeInteger(record.createdAt) && record.createdAt > 0 &&
+    Number.isSafeInteger(record.amountPesewas) && record.amountPesewas >= 0 &&
+    typeof record.reason === "string" && record.reason.length <= SIGNED_REASON_MAX_LENGTH;
 }
 
-export function hasSignatureFields(record) {
-  return SIGNATURE_FIELDS.some((field) => record?.[field] !== undefined);
+export function signatureKey(targetType, targetId) {
+  return `${targetType}:${targetId}`;
 }
 
-// Old events have none of the fields and read as Not signed; so does anything malformed.
-export function isSignedEvent(record) {
-  return isValidSignatureRecord(record);
+// The one way screens read a signature: from the signatures records, the one for this target
+// (or null). `signatures` is a list or a Map from signaturesByTarget.
+export function signaturesByTarget(signatures = []) {
+  if (signatures instanceof Map) return signatures;
+  const byTarget = new Map();
+  for (const record of signatures) {
+    if (isValidSignatureRecord(record)) byTarget.set(signatureKey(record.targetType, record.targetId), record);
+  }
+  return byTarget;
 }
 
-export function withoutSignatureFields(record) {
-  if (!hasSignatureFields(record)) return record;
-  const copy = { ...record };
-  for (const field of SIGNATURE_FIELDS) delete copy[field];
-  return copy;
-}
-
-export function pickSignatureFields(record) {
-  return Object.fromEntries(SIGNATURE_FIELDS.map((field) => [field, record[field]]));
+export function findSignature(signatures, targetType, targetId) {
+  if (!targetId) return null;
+  return signaturesByTarget(signatures).get(signatureKey(targetType, targetId)) ?? null;
 }

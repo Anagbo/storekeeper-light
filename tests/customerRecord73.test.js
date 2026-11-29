@@ -5,7 +5,7 @@ import { db } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { correctDebtBalance, recordManualDebt } from "../src/db/debtLedger.js";
 import { saveHideAmounts, setPreference } from "../src/db/preferences.js";
-import { signCreditEvent } from "../src/db/signatures.js";
+import { getSignature, signCreditEvent } from "../src/db/signatures.js";
 import { formatDate, formatTime } from "../src/lib/formatDate.js";
 import { formatGhs } from "../src/lib/formatGhs.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
@@ -40,7 +40,7 @@ let kofi;
 beforeEach(async () => {
   resetBrowserBack();
   liveResults = new Map();
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.signatures].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
   // Another customer with a phone: nothing of theirs may show on Kofi's record.
   await recordCreditSale({ name: "Ama Serwaa", phone: "0201112222", amountPesewas: 99900, now: T0 });
@@ -92,7 +92,7 @@ test("73 shows You owe, then every event newest first with its own card", async 
 
 test("the signed amount stays GH₵60.00 after a later correction, and 73 shows the correction", async () => {
   const sale = (await db.transactions.toArray()).find((row) => row.customerName === "Kofi" && row.paymentType === "credit");
-  assert.equal(sale.signedAmountPesewas, 6000);
+  assert.equal((await getSignature("transaction", sale.id)).amountPesewas, 6000);
   const { text } = await renderRecord();
   assert.match(text, /ReasonRiceSignatureSigned ✓/);
   assert.match(text, /Balance corrected/);

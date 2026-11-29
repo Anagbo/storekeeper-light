@@ -7,6 +7,8 @@ import {
   getCreditEventAmount,
   matchSaleTimePayments
 } from "./debtLedgerMath.js";
+import { isCreditEvent } from "../lib/creditReason.js";
+import { findSignature, signaturesByTarget } from "../lib/signature.js";
 
 function isPesewaAmount(value) {
   return Number.isSafeInteger(value) && value >= 0;
@@ -105,12 +107,13 @@ function checkDebtLedger(issues, debt, debts, transactions, payments, checkedCus
  * The returned report is suitable for diagnostics and migration/sync checks.
  */
 export async function checkLedgerConsistency(database = defaultDb) {
-  const [transactions, debts, payments, customers, suppliers] = await Promise.all([
+  const [transactions, debts, payments, customers, suppliers, signatureRecords] = await Promise.all([
     database.transactions.toArray(),
     database.debts.toArray(),
     database.payments.toArray(),
     database.customers.toArray(),
-    database.suppliers.toArray()
+    database.suppliers.toArray(),
+    database.signatures.toArray()
   ]);
   const issues = [];
   const transactionIds = new Set(transactions.map((record) => record.id));
@@ -189,9 +192,21 @@ export async function checkLedgerConsistency(database = defaultDb) {
     addIssue(issues, "supplier_balance_invalid", error.message);
   }
 
+  // Data model 1D: a credit that needed a signature when it was saved (signatureRequired) and has no
+  // signatures record. Not an error in the data (Skip for now is always allowed), so it is a flag and
+  // never changes `ok`. A credit below the threshold is never flagged, whatever the threshold is now.
+  const signatures = signaturesByTarget(signatureRecords);
+  const flags = [];
+  for (const record of transactions) {
+    if (isCreditEvent(record) && record.signatureRequired === true && !findSignature(signatures, "transaction", record.id)) {
+      flags.push({ code: "signature_missing", message: `Credit ${record.id} on debt ${record.debtId ?? "(none)"} needed a signature and has none.`, recordId: record.id, debtId: record.debtId ?? "" });
+    }
+  }
+
   return {
     ok: issues.length === 0,
     issues,
+    flags,
     checked: {
       transactions: transactions.length,
       debts: debts.length,

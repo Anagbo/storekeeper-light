@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
-import { db, SCHEMA_V15, SCHEMA_V16 } from "../src/db/db.js";
+import { db, SCHEMA_V15, SCHEMA_V16, SCHEMA_V17 } from "../src/db/db.js";
 import { forgetMetaCache, getMeta, META_KEY } from "../src/db/meta.js";
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -19,6 +19,7 @@ function secondTab() {
   other.version(14.5).stores(Object.fromEntries(Object.keys(SCHEMA_V15).map((name) => [name, null])));
   other.version(15).stores(SCHEMA_V15);
   other.version(16).stores(SCHEMA_V16);
+  other.version(17).stores(SCHEMA_V17);
   return other;
 }
 
@@ -30,7 +31,7 @@ test("getMeta makes the one meta record at first use, with UUID v7 ids and the s
   for (const field of ["deviceId", "installId", "localOwnerActorId", "shopId"]) {
     assert.match(meta[field], UUID_V7, field);
   }
-  assert.equal(meta.schemaVersion, 16);
+  assert.equal(meta.schemaVersion, 17);
   assert.equal(meta.key, META_KEY);
   assert.equal(await db.meta.count(), 1);
   assert.deepEqual(await db.meta.get(META_KEY), meta);

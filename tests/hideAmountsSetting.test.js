@@ -23,7 +23,7 @@ beforeEach(async () => {
 function backupWith(extra = {}) {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 2,
+    formatVersion: 3,
     shop: TEST_SHOP,
     exportedAt: "2026-11-16T00:00:00.000Z",
     data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [] },
@@ -55,7 +55,7 @@ test("hide_amounts: only true hides; a damaged stored value reads as shown", asy
 test("hide_amounts: a backup carries settings.hideAmounts in format version 1", async () => {
   await saveHideAmounts(true);
   const backup = await buildBackup(new Date("2026-11-16T10:00:00Z"));
-  assert.equal(backup.formatVersion, 2);
+  assert.equal(backup.formatVersion, 3);
   assert.deepEqual(backup.settings, { hideAmounts: true });
   await saveHideAmounts(false);
   assert.deepEqual((await buildBackup()).settings, { hideAmounts: false });

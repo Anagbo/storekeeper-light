@@ -1,4 +1,3 @@
-import { needsSignature } from "../config/features.js";
 import { formatGhs } from "../lib/money.js";
 import { CREDIT_ROW_TYPES, correctionReason, paidPartLines, rowReason, rowTime } from "./historyRows.js";
 import { posText as t } from "./i18n.js";
@@ -104,9 +103,9 @@ export default function EventRows({ event, creditTitle, signatureAction = null }
           <EventDetail label={t("event.time")} name="time" valueProps={{ "data-when": "" }}>{rowTime(event)}</EventDetail>
           <EventDetail label={t("event.reason")} name="reason" valueProps={{ "data-reason": "" }}>{rowReason(event)}</EventDetail>
           {/* rules_global.customer_proof.threshold_scope (17 Nov 2026): the Signature row only when the event
-              is signed or its own amount is at or above the threshold; a small unsigned credit has Time and
-              Reason only, and no Get signature. */}
-          {(event.signed || needsSignature(event.amountPesewas)) && (
+              is signed or its own amount was at or above the threshold when it was saved (signatureRequired, data
+              model 1D); a small unsigned credit has Time and Reason only, and no Get signature. */}
+          {(event.signed || event.signatureRequired) && (
             <EventDetail label={t("event.signature")} name="signature">
               <SignedTag signed={event.signed} />
             </EventDetail>

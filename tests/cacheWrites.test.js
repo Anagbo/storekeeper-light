@@ -21,7 +21,7 @@ beforeEach(async () => {
 
 const file = (data) => ({ text: async () => JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 2,
+  formatVersion: 3,
   shop: TEST_SHOP,
   exportedAt: "2026-11-29T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...data }

@@ -1,5 +1,3 @@
-import { withoutSignatureFields } from "./signature.js";
-
 const TABLES = ["products", "transactions", "debts"];
 export const SYNC_REQUEST_TIMEOUT_MS = 30_000;
 
@@ -7,9 +5,9 @@ export function createSyncPayload(records) {
   const normalizedRecords = Object.fromEntries(
     TABLES.map((tableName) => [
       tableName,
-      // rules_global.customer_proof.sync: a signature stays on this phone and in backup files only.
-      (records[tableName] || [])
-        .map((record) => (tableName === "transactions" ? withoutSignatureFields(record) : record))
+      // rules_global.customer_proof.sync: a signature stays on this phone and in backup files only. It is
+      // its own record in the signatures table (data model 1D), which is not one of these tables.
+      [...(records[tableName] || [])]
         .sort((left, right) => String(left.id).localeCompare(String(right.id)))
     ])
   );

@@ -4,16 +4,20 @@ import { recalculateCustomerDebtBalance } from "../db/debtLedger.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts } from "../db/preferences.js";
 import { REMINDER_CHANNELS } from "../db/reminders.js";
 import { isCreditEvent } from "../lib/creditReason.js";
-import { hasSignatureFields, isValidSignatureRecord, pickSignatureFields, withoutSignatureFields } from "../lib/signature.js";
+import { isValidSignatureRecord } from "../lib/signature.js";
 
-// Format v2 (data model 1B): whole records with their envelope fields, plus a shop header
-// (shopId, localOwnerActorId; never deviceId). Restore reads ONLY v2.
-export const BACKUP_FORMAT_VERSION = 2;
+// Format v3 (data model 1D): whole records with their envelope fields, plus a shop header
+// (shopId, localOwnerActorId; never deviceId), and the signatures table (v2 had signatures as fields
+// on the transactions). Restore reads ONLY v3.
+export const BACKUP_FORMAT_VERSION = 3;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
+export const OLDER_BACKUP_MESSAGE = "This backup was made by an older version of the app and can’t be restored. Make a new backup on the phone that has the shop’s records.";
+export const OTHER_BACKUP_MESSAGE = "This backup was made by a different version of the app and can’t be restored.";
+
 export class BackupVersionError extends TypeError {
-  constructor() {
-    super("This backup was made by a different version of the app and cannot be restored.");
+  constructor(formatVersion) {
+    super(Number.isSafeInteger(formatVersion) && formatVersion < BACKUP_FORMAT_VERSION ? OLDER_BACKUP_MESSAGE : OTHER_BACKUP_MESSAGE);
     this.name = "BackupVersionError";
   }
 }
@@ -25,7 +29,8 @@ export class BackupShopError extends Error {
     this.name = "BackupShopError";
   }
 }
-const BACKUP_TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders"];
+// signatures last: a signature is restored only once the credit it signs is on this phone.
+const BACKUP_TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders", "signatures"];
 const PRIMARY_KEYS = {
   transactions: "id",
   customers: "id",
@@ -33,15 +38,16 @@ const PRIMARY_KEYS = {
   products: "id",
   payments: "id",
   suppliers: "id",
-  reminders: "id"
+  reminders: "id",
+  signatures: "id"
 };
 // Tables an older backup may not have: they restore as empty lists.
-const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders"]);
+const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "signatures"]);
 
 // The ledger is append-only: a restore may add missing rows but never change a saved one (D4).
 // Debts are included so a backup cannot change a stored debt balance (Batch 6b). Reminder events
-// are appended only, never edited (rules_global.reminders).
-const LEDGER_TABLES = new Set(["transactions", "payments", "debts", "reminders"]);
+// are appended only, never edited (rules_global.reminders); so are signatures (attach-once).
+const LEDGER_TABLES = new Set(["transactions", "payments", "debts", "reminders", "signatures"]);
 const TRANSACTION_TYPES = new Set([
   "sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon",
   "income", "income_reversal", "debt_payment", "expense", "supplier_payment",
@@ -116,7 +122,7 @@ export function validateBackupData(backup) {
   if (!backup || typeof backup !== "object" || backup.app !== "StoreKeeper Light") {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
   }
-  if (backup.formatVersion !== BACKUP_FORMAT_VERSION) throw new BackupVersionError();
+  if (backup.formatVersion !== BACKUP_FORMAT_VERSION) throw new BackupVersionError(backup.formatVersion);
   if (!backup.data || typeof backup.data !== "object" ||
     !backup.shop || typeof backup.shop !== "object" ||
     !isIdText(backup.shop.shopId) || !isIdText(backup.shop.localOwnerActorId)) {
@@ -167,30 +173,43 @@ export function validateBackupData(backup) {
       throw new TypeError(`The backup contains a payment with an unknown debt ID.`);
     }
   }
-  // Amounts, types, methods and statuses are checked after IDs and relationships.
-  for (const tableName of BACKUP_TABLES) {
+  // Amounts, types, methods and statuses are checked after IDs and relationships. Signatures are
+  // checked one by one on restore (a bad one is left out, sanitizeBackupSignatures).
+  for (const tableName of BACKUP_TABLES.filter((name) => name !== "signatures")) {
     for (const record of backup.data[tableName] ?? []) validateRecordValues(tableName, record);
   }
   return { ...backup.data, payments: backup.data.payments ?? [], suppliers: backup.data.suppliers ?? [] };
 }
 
-// Every table as a list: a backup made before reminder events existed restores none.
+// Every table as a list: a backup with no reminder events or no signatures restores none.
 function withOptionalTables(data) {
-  return { ...data, reminders: data.reminders ?? [] };
+  return { ...data, reminders: data.reminders ?? [], signatures: data.signatures ?? [] };
 }
 
-// Wiring 71 (16 Nov 2026): a signature that cannot be read (wrong shape, too many points, too large,
-// or on a row that is not a credit) is left out; that event restores as Not signed and the rest of
-// the file restores. Returns the cleaned transactions and how many signatures were left out.
-export function sanitizeBackupSignatures(transactions) {
+// Wiring 71 (16 Nov 2026): a signature that cannot be read (wrong shape, too many points, too large),
+// that signs something that is not a credit needing a signature, or a second signature for the same
+// credit, is left out; that credit restores as Not signed (or keeps the signature already here) and
+// the rest of the file restores. `findTarget(targetType, targetId)` returns the credit event or debt
+// as it is on this phone after the restore; `hasSignature(targetType, targetId)` says whether this
+// phone already holds a signature for it. Returns the signatures to add and how many were left out.
+export async function sanitizeBackupSignatures(signatures, { findTarget, hasSignature }) {
   let leftOut = 0;
-  const cleaned = transactions.map((record) => {
-    if (!hasSignatureFields(record)) return record;
-    if (isCreditEvent(record) && isValidSignatureRecord(record)) return record;
-    leftOut += 1;
-    return withoutSignatureFields(record);
-  });
-  return { transactions: cleaned, signaturesLeftOut: leftOut };
+  const kept = [];
+  const keptTargets = new Set();
+  for (const record of signatures) {
+    const key = `${record?.targetType}:${record?.targetId}`;
+    const target = isValidSignatureRecord(record) ? await findTarget(record.targetType, record.targetId) : null;
+    const targetOk = target && target.signatureRequired === true &&
+      (record.targetType === "debt" || isCreditEvent(target));
+    if (!targetOk || keptTargets.has(key)) {
+      leftOut += 1;
+      continue;
+    }
+    keptTargets.add(key);
+    // Attach-once: a signature already on this phone is never replaced.
+    if (!(await hasSignature(record.targetType, record.targetId))) kept.push(record);
+  }
+  return { signatures: kept, signaturesLeftOut: leftOut };
 }
 
 // The backup object: the shop header, every table (whole records, envelope fields included), plus
@@ -244,14 +263,10 @@ export async function importDatabaseFromJson(jsonFile) {
   } catch {
     throw new TypeError("The selected file is not valid JSON.");
   }
-  const validated = withOptionalTables(validateBackupData(backup));
-  const { transactions: cleanTransactions, signaturesLeftOut } = sanitizeBackupSignatures(validated.transactions);
-  const data = { ...validated, transactions: cleanTransactions };
+  const data = withOptionalTables(validateBackupData(backup));
   const added = Object.fromEntries(BACKUP_TABLES.map((tableName) => [tableName, 0]));
   let skippedLedgerRows = 0;
-  // An event already on this phone without a signature takes ONLY the four signature fields from the
-  // backup; nothing else on it changes, and an existing signature is never replaced.
-  const signaturesToAdd = [];
+  let signaturesLeftOut = 0;
   // Makes this device's meta record first if it has none (its own deviceId and installId).
   const meta = await getMeta(db);
 
@@ -266,6 +281,16 @@ export async function importDatabaseFromJson(jsonFile) {
     }
     await setShopIdentity(backup.shop, db);
     for (const tableName of BACKUP_TABLES) {
+      if (tableName === "signatures") {
+        const cleaned = await sanitizeBackupSignatures(data.signatures.filter((record) => record?.id), {
+          findTarget: (targetType, targetId) => (targetType === "transaction" ? db.transactions : db.debts).get(targetId),
+          hasSignature: async (targetType, targetId) => Boolean(
+            await db.signatures.where("[targetType+targetId]").equals([targetType, targetId]).first()
+          )
+        });
+        signaturesLeftOut = cleaned.signaturesLeftOut;
+        data.signatures = cleaned.signatures;
+      }
       if (data[tableName].length) {
         const incomingRecords = ["customers", "debts"].includes(tableName)
           ? data[tableName].map((record) => ({
@@ -279,11 +304,7 @@ export async function importDatabaseFromJson(jsonFile) {
         const records = incomingRecords.filter((record, index) => {
           if (isLedger && existingRecords[index]) {
             // The restore message names sales, payments and debts; a reminder already here is just kept.
-            if (tableName !== "reminders") skippedLedgerRows += 1;
-            if (tableName === "transactions" && isValidSignatureRecord(record) &&
-              !hasSignatureFields(existingRecords[index]) && isCreditEvent(existingRecords[index])) {
-              signaturesToAdd.push({ id: record.id, fields: pickSignatureFields(record) });
-            }
+            if (tableName !== "reminders" && tableName !== "signatures") skippedLedgerRows += 1;
             return false;
           }
           return shouldRestoreBackupRecord(existingRecords[index], record);
@@ -294,7 +315,6 @@ export async function importDatabaseFromJson(jsonFile) {
         added[tableName] = records.length;
       }
     }
-    for (const { id, fields } of signaturesToAdd) await db.transactions.update(id, fields);
     // A customer's total owed is derived from the debts on this phone, never taken
     // from the backup file (Batch 6b).
     const customerIds = new Set([

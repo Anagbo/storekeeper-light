@@ -68,7 +68,7 @@ test("old records: an expense or supplier payment saved without a method keeps n
 });
 
 test("backup: paidWith is restored, an old backup without it restores, an unknown value is refused", async () => {
-  const backup = (transactions) => ({ text: async () => JSON.stringify({ app: "StoreKeeper Light", formatVersion: 2, shop: TEST_SHOP, exportedAt: "", data: { transactions, customers: [], debts: [], products: [], payments: [], suppliers: [] } }) });
+  const backup = (transactions) => ({ text: async () => JSON.stringify({ app: "StoreKeeper Light", formatVersion: 3, shop: TEST_SHOP, exportedAt: "", data: { transactions, customers: [], debts: [], products: [], payments: [], suppliers: [] } }) });
   const row = (id, extra = {}) => ({ id, type: "expense", category: "rent", amountPesewas: 100, total_amount: 100, paidAmountPesewas: 100, payment_method: "cash", createdAt: 5, timestamp: 5, updatedAt: 5, ...extra });
   await importDatabaseFromJson(backup([row("e1", { paidWith: "momo" }), row("e2")]));
   assert.equal((await db.transactions.get("e1")).paidWith, "momo");

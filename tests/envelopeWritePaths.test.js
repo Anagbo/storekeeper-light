@@ -65,6 +65,12 @@ const CASES = [
     run: async () => { const { debtId } = await creditSale(); await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: 400 }] }); },
     find: () => true },
   { name: "reminder", table: "reminders", kind: "event", run: async () => { const { customerId } = await creditSale(); await recordReminderSent({ customerId, customerName: "Ama" }); }, find: () => true },
+  { name: "signature", table: "signatures", kind: "event",
+    run: async () => {
+      const { transactionId } = await creditSale({ name: "Abena", amountPesewas: 6000 });
+      await signCreditEvent({ transactionId, strokes: STROKES });
+    },
+    find: () => true },
   { name: "product", table: "products", kind: "thing", run: () => createProduct({ name: "Milo", price: "12.50" }), find: () => true },
   { name: "starter products", table: "products", kind: "thing", run: () => addStarterProducts(["Bread"]), find: () => true },
   { name: "customer", table: "customers", kind: "thing", run: () => upsertCustomer({ name: "Ama" }), find: () => true },
@@ -89,7 +95,7 @@ test("envelope: every record in every event and thing table is stamped after a f
   const meta = await getMeta();
   for (const { run } of CASES) await run();
   // Data model 1C: debts are things too. Not stamped: settings, draft sales.
-  for (const [table, kind] of [["transactions", "event"], ["payments", "event"], ["reminders", "event"], ["products", "thing"], ["customers", "thing"], ["suppliers", "thing"], ["debts", "thing"]]) {
+  for (const [table, kind] of [["transactions", "event"], ["payments", "event"], ["reminders", "event"], ["signatures", "event"], ["products", "thing"], ["customers", "thing"], ["suppliers", "thing"], ["debts", "thing"]]) {
     for (const record of await db.table(table).toArray()) expectEnvelope(record, meta, kind, `${table} ${record.id}`);
   }
 });
@@ -125,14 +131,15 @@ test("envelope: an update to a thing changes updatedAt only (products, customers
   assert.equal(renamed.updatedAt, 300);
 });
 
-test("envelope: signing a credit event does not change its envelope fields", async () => {
-  await creditSale();
+test("envelope: a signature is an event record of its own; the credit event is not changed", async () => {
+  const meta = await getMeta();
+  await creditSale({ amountPesewas: 6000 });
   const credit = (await db.transactions.toArray()).find((r) => r.paymentType === "credit");
   await signCreditEvent({ transactionId: credit.id, strokes: STROKES });
-  const signed = await db.transactions.get(credit.id);
-  assert.ok(signed.signature);
-  assert.deepEqual(envelopeOf(signed), envelopeOf(credit));
-  assert.equal(signed.updatedAt, credit.updatedAt);
+  assert.deepEqual(await db.transactions.get(credit.id), credit);
+  const [signature] = await db.signatures.toArray();
+  expectEnvelope(signature, meta, "event", "signature");
+  assert.equal(signature.customerId, credit.customerId);
 });
 
 test("envelope: a value already set is never overwritten (a given actor on a correction)", async () => {

@@ -2,7 +2,7 @@ import { db } from "../db/db.js";
 import { isValidDateString, localDateString } from "./installments.js";
 import { matchSaleTimePayments } from "./debtLedgerMath.js";
 import { getCreditReason } from "../lib/creditReason.js";
-import { isSignedEvent } from "../lib/signature.js";
+import { findSignature, signaturesByTarget } from "../lib/signature.js";
 import {
   getDebtAdjustmentReasonLabel,
   getHistoryCreditAmount,
@@ -11,14 +11,16 @@ import {
 } from "./customerDebtHistory.js";
 
 // rules_global.customer_proof: every credit row knows its event, what it was for ("" = no reason
-// written) and whether the customer signed it.
-function creditSignedFields(transaction) {
-  const signed = isSignedEvent(transaction);
+// written), whether it needed a signature when it was saved, and whether the customer signed it (its
+// signatures record, data model 1D).
+function creditSignedFields(transaction, signatures) {
+  const signature = findSignature(signatures, "transaction", transaction.id);
   return {
     transactionId: transaction.id,
     reason: getCreditReason(transaction),
-    signed,
-    ...(signed && { signedAt: transaction.signedAt, signedAmountPesewas: transaction.signedAmountPesewas, signedReason: transaction.signedReason })
+    signatureRequired: transaction.signatureRequired === true,
+    signed: Boolean(signature),
+    ...(signature && { signature })
   };
 }
 
@@ -30,13 +32,15 @@ function getTransactionTimestamp(transaction) {
 // The name on a record is a display copy; another person with the same name is never included.
 export async function loadCustomerHistory(customerId) {
   if (!customerId) return summarizeCustomerHistory([], 0);
-  const [indexedDebts, indexedPayments, indexedTransactions, allPayments, allTransactions] = await Promise.all([
+  const [indexedDebts, indexedPayments, indexedTransactions, allPayments, allTransactions, signatureRecords] = await Promise.all([
     db.debts.where("customerId").equals(customerId).toArray(),
     db.payments.where("customerId").equals(customerId).toArray(),
     db.transactions.where("customerId").equals(customerId).toArray(),
     db.payments.toArray(),
-    db.transactions.toArray()
+    db.transactions.toArray(),
+    db.signatures.where("customerId").equals(customerId).toArray()
   ]);
+  const signatures = signaturesByTarget(signatureRecords);
 
   const debts = new Map(indexedDebts.map((debt) => [debt.id, debt]));
   const debtIds = new Set(debts.keys());
@@ -105,7 +109,7 @@ export async function loadCustomerHistory(customerId) {
           amountPesewas: creditAmount,
           detail: "Added to debt",
           note: transaction.note?.trim() || "",
-          ...creditSignedFields(transaction)
+          ...creditSignedFields(transaction, signatures)
         });
       }
       continue;
@@ -140,7 +144,7 @@ export async function loadCustomerHistory(customerId) {
           detail: transaction.itemDescription?.trim() ||
             transaction.note?.split(" · ")[0]?.trim() ||
             (transaction.type === "installment_addon" ? "Debt add-on" : "Credit extended"),
-          ...creditSignedFields(transaction)
+          ...creditSignedFields(transaction, signatures)
         });
       }
 
@@ -172,7 +176,7 @@ export async function loadCustomerHistory(customerId) {
           timestamp,
           amountPesewas: creditAmount,
           detail: transaction.itemDescription?.trim() || transaction.note?.split(" · ")[0]?.trim() || "Credit extended",
-          ...creditSignedFields(transaction)
+          ...creditSignedFields(transaction, signatures)
         });
       }
       continue;

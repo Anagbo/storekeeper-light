@@ -9,6 +9,7 @@ import { createId } from "../lib/ids.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatGhs } from "../lib/money.js";
+import { needsSignature } from "../config/features.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { cleanCreditReason as cleanCreditReasonText } from "../lib/creditReason.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
@@ -138,6 +139,7 @@ export async function addDebtToCustomer({
   installmentPlan = null,
   dueDate = "",
   transactionId,
+  signatureRequired = false,
   now = Date.now()
 }) {
   const customerName = name.trim();
@@ -213,6 +215,8 @@ export async function addDebtToCustomer({
       ...(!existingDebt.isInstallmentPlan && !installmentPlan && dueDate ? { dueDate } : {}),
       ...updatedInstallmentData,
       note: combinedNote,
+      // Decided when each credit is saved (rules_global.customer_proof.threshold_scope); never undone.
+      signatureRequired: existingDebt.signatureRequired === true || signatureRequired,
       updatedAt: now,
       synced: false,
       syncStatus: "pending"
@@ -256,6 +260,7 @@ export async function addDebtToCustomer({
     amountPesewas,
     total_owed: amountPesewas,
     note: note.trim(),
+    signatureRequired,
     status: "unpaid",
     createdAt: now,
     created_at: now,
@@ -399,6 +404,7 @@ export async function recordCreditSale({
       note: cleanCreditReason || cleanNote,
       dueDate,
       transactionId,
+      signatureRequired: needsSignature(amountPesewas - Math.min(initialPaymentPesewas, amountPesewas)),
       now
     });
     const salePaymentPesewas = Math.min(initialPaymentPesewas, amountPesewas);
@@ -584,6 +590,8 @@ export async function recordCreditSale({
       ...(salePaymentPesewas < amountPesewas && debtResult?.isAddon && { addonAmountPesewas: amountPesewas }),
       creditSaleGrossPesewas: amountPesewas,
       creditExtendedPesewas: amountPesewas - salePaymentPesewas,
+      // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
+      signatureRequired: needsSignature(amountPesewas - salePaymentPesewas),
       createdAt: now,
       timestamp: now,
       updatedAt: now,

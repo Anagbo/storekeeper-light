@@ -82,6 +82,7 @@ export function debt(overrides = {}, who = null) {
     installmentsRemaining: 0,
     totalInstallments: 0,
     installmentPaymentCarryPesewas: 0,
+    signatureRequired: false,
     createdAt: now,
     updatedAt: now,
     ...personFields(who),
