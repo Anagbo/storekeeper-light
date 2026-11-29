@@ -1,6 +1,6 @@
 import { db } from "../db/db.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
-import { recalculateCustomerDebtBalance } from "../db/debtLedger.js";
+import { recomputeDebtCache } from "../db/debtLedger.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts } from "../db/preferences.js";
 import { REMINDER_CHANNELS } from "../db/reminders.js";
 import { isCreditEvent } from "../lib/creditReason.js";
@@ -315,16 +315,15 @@ export async function importDatabaseFromJson(jsonFile) {
         added[tableName] = records.length;
       }
     }
-    // A customer's total owed is derived from the debts on this phone, never taken
-    // from the backup file (Batch 6b).
+    // What each person owes, and each debt's balance, status and plan counts, are worked out again
+    // from the events on this phone (data model 1D), never taken from the backup file (Batch 6b).
     const customerIds = new Set([
       ...data.customers.map((record) => record.id),
-      ...data.debts.map((record) => record.customerId).filter((id) => typeof id === "string" && id)
+      ...[...data.debts, ...data.transactions, ...data.payments]
+        .map((record) => record.customerId).filter((id) => typeof id === "string" && id)
     ]);
     for (const customerId of customerIds) {
-      if (await db.customers.get(customerId)) {
-        await recalculateCustomerDebtBalance({ customerId }, db);
-      }
+      if (await db.customers.get(customerId)) await recomputeDebtCache(customerId, db);
     }
     // The setting replaces the current one only when the backup carries it.
     if (typeof backup.settings?.hideAmounts === "boolean") {

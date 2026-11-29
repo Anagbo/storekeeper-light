@@ -195,5 +195,9 @@ test("old records keep their reading", async () => {
   // Today's output for these records, pinned: the legacy sale shows its deposit as a Paid row,
   // the unlinked gross sale shows gross credit and its Paid row.
   assert.deepEqual(summary(history.events), ["credit:800", "credit:800", "payment:200", "payment:600"]);
-  assert.equal(await ledgerBalance("c-old", "Old Esi"), 1000);
+  // Data model 1D: records without signedAmountPesewas add nothing to the balance, and the
+  // consistency check names each one (no production data holds such records).
+  assert.equal(await ledgerBalance("c-old", "Old Esi"), 0);
+  const missing = (await checkLedgerConsistency()).issues.filter((issue) => issue.code === "missing_signed_amount").map((issue) => issue.recordId).sort();
+  assert.deepEqual(missing, ["p-old", "t-old-1", "t-old-2"]);
 });

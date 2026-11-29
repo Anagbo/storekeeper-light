@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { addEvent, addThing } from "../src/db/envelope.js";
-import { addDebtToCustomer, recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
+import { recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
 import { correctDebtBalance, recordManualDebt, updateCustomerProfile } from "../src/db/debtLedger.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { recordReminderSent } from "../src/db/reminders.js";
@@ -120,7 +120,6 @@ test("a debt, a payment, a reminder or a transaction about a person without cust
     await assert.rejects(addEvent(db.transactions, { ...record, amountPesewas: 100 }), /customerId/, record.type);
   }
   await assert.rejects(recordReminderSent({ customerName: "Ama" }), /person/);
-  await assert.rejects(addDebtToCustomer({ name: "Ama", amountPesewas: 100 }), /customerId/);
   await assert.rejects(updateCustomerProfile({ name: "Ama" }), /customer is required/);
   assert.equal(await db.debts.count() + await db.payments.count() + await db.transactions.count() + await db.reminders.count(), 0);
 

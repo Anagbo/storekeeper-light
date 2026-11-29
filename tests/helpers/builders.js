@@ -92,6 +92,31 @@ export function debt(overrides = {}, who = null) {
   return record;
 }
 
+// Data model 1D: a debt's balance is derived from events. A test that seeds a debt record adds this
+// event too: an Add to debt for the debt's amount, so recomputeDebtCache and the consistency check give
+// the same balance as the seeded cache.
+export function openingCredit(onDebt, overrides = {}) {
+  const amountPesewas = overrides.signedAmountPesewas ?? onDebt.amountPesewas ?? onDebt.total_owed ?? 0;
+  return {
+    id: createId(),
+    type: "manual_debt",
+    customerId: onDebt.customerId,
+    debtId: onDebt.id,
+    customer_name: onDebt.customerName ?? onDebt.customer_name ?? "Ama",
+    amountPesewas: 0,
+    total_amount: 0,
+    creditExtendedPesewas: amountPesewas,
+    signedAmountPesewas: amountPesewas,
+    signatureRequired: false,
+    note: onDebt.note ?? "",
+    items_json: "[]",
+    createdAt: onDebt.createdAt ?? Date.now(),
+    timestamp: onDebt.createdAt ?? Date.now(),
+    updatedAt: onDebt.createdAt ?? Date.now(),
+    ...overrides
+  };
+}
+
 // A payment against a debt: debtId and customerId from the debt unless the test sets them.
 export function payment(overrides = {}, onDebt = null) {
   const now = Date.now();

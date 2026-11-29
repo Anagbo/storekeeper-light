@@ -1,12 +1,12 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { addDebtToCustomer, recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
+import { recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
 import { correctDebtBalance } from "../src/db/debtLedger.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { prepareInstallmentPlan } from "../src/utils/installments.js";
-import { debt, person } from "./helpers/builders.js";
+import { debt, openingCredit, person } from "./helpers/builders.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -39,7 +39,8 @@ async function addDebt({
   nextDueDate = "2026-05-01",
   installmentPaymentCarryPesewas = 0
 } = {}) {
-  await db.debts.add(debt({
+  // Data model 1D: the debt's balance comes from its opening event.
+  const record = debt({
     id,
     amountPesewas,
     isInstallmentPlan,
@@ -54,7 +55,14 @@ async function addDebt({
     updatedAt: 1,
     synced: false,
     syncStatus: "pending"
-  }, { id: customerId, name, phone: "0241234567" }));
+  }, { id: customerId, name, phone: "0241234567" });
+  await db.debts.add(record);
+  await db.transactions.add(openingCredit(record, { id: `opening-${id}`, createdAt: 1 }));
+}
+
+// The transactions a test's writes made: the seeded debts' opening events left out.
+async function countWrites() {
+  return db.transactions.filter((record) => !String(record.id).startsWith("opening-")).count();
 }
 
 function installmentPlan(balancePesewas, installmentAmount) {
@@ -281,7 +289,7 @@ test("concurrent credit sales serialize into one customer's balance without lost
   assert.equal(await db.debts.count(), 1);
   assert.equal((await db.debts.get(results[0].debtId)).amountPesewas, 2500);
   assert.equal((await db.customers.get(results[0].customerId)).totalDebtPesewas, 2500);
-  assert.equal(await db.transactions.count(), 2);
+  assert.equal(await countWrites(), 2);
 });
 
 test("credit add-ons use persisted debt, preserve the merged balance, and repair stale customer totals", async () => {
@@ -305,30 +313,6 @@ test("credit add-ons use persisted debt, preserve the merged balance, and repair
   assert.equal(customer.totalDebtPesewas, 1500);
 });
 
-test("direct add-on writes reject installments above the merged debt and repair customer totals", async () => {
-  const customerId = await addCustomer({ totalDebtPesewas: 0 });
-  await addDebt({ customerId, amountPesewas: 1000 });
-
-  await assert.rejects(addDebtToCustomer({
-    name: "Ama Mensah",
-    customerId,
-    amountPesewas: 400,
-    installmentPlan: installmentPlan(1400, 1401),
-    now: 250
-  }), /does not fit/);
-  assert.equal((await db.debts.get("debt-1")).amountPesewas, 1000);
-
-  await addDebtToCustomer({
-    name: "Ama Mensah",
-    customerId,
-    amountPesewas: 400,
-    installmentPlan: installmentPlan(1400, 1000),
-    now: 251
-  });
-  assert.equal((await db.debts.get("debt-1")).amountPesewas, 1400);
-  assert.equal((await db.customers.get(customerId)).totalDebtPesewas, 1400);
-});
-
 test("installment cap includes the initial payment and rejects without partial writes", async () => {
   const customerId = await addCustomer({ totalDebtPesewas: 1000 });
   await addDebt({ customerId, amountPesewas: 1000 });
@@ -344,7 +328,7 @@ test("installment cap includes the initial payment and rejects without partial w
 
   assert.equal((await db.debts.get("debt-1")).amountPesewas, 1000);
   assert.equal((await db.customers.get(customerId)).totalDebtPesewas, 1000);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await countWrites(), 0);
   assert.equal(await db.payments.count(), 0);
 });
 
@@ -600,7 +584,7 @@ test("Start Today rejects payments above the existing debt plus the current sale
 
   assert.equal((await db.debts.get("debt-1")).amountPesewas, 92000);
   assert.equal((await db.customers.get(customerId)).totalDebtPesewas, 92000);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await countWrites(), 0);
   assert.equal(await db.payments.count(), 0);
 });
 
@@ -617,7 +601,7 @@ test("split initial-payment parts must reconcile exactly before any writes", asy
   }), /add up to the initial payment amount/);
 
   assert.equal(await db.debts.count(), 0);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await countWrites(), 0);
   assert.equal(await db.payments.count(), 0);
 });
 
@@ -637,7 +621,7 @@ test("a failed initial-payment write rolls back the entire credit sale", async (
 
   assert.equal(await db.debts.count(), 0);
   assert.equal(await db.customers.count(), 0);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await countWrites(), 0);
   assert.equal(await db.payments.count(), 0);
 });
 
@@ -771,7 +755,7 @@ test("concurrent collections cannot overpay a debt or double-subtract its balanc
   assert.equal((await db.debts.get("debt-1")).amountPesewas, 400);
   assert.equal((await db.customers.get(customerId)).totalDebtPesewas, 400);
   assert.equal(await db.payments.count(), 1);
-  assert.equal(await db.transactions.count(), 1);
+  assert.equal(await countWrites(), 1);
 });
 
 test("a concurrent credit sale and collection preserve debt, customer, payment, and transaction totals", async () => {
@@ -814,7 +798,7 @@ test("a concurrent credit sale and collection preserve debt, customer, payment, 
     const [debt] = await db.debts.toArray();
     const customer = await db.customers.get(customerId);
     const payments = await db.payments.toArray();
-    const transactions = await db.transactions.toArray();
+    const transactions = (await db.transactions.toArray()).filter((record) => !record.id.startsWith("opening-"));
     const paymentTotal = payments.reduce((sum, payment) => sum + payment.amountPesewas, 0);
     const saleAmount = saleResult.status === "fulfilled" ? 2000 : 0;
     const expectedBalance = 10000 + saleAmount - paymentTotal;
@@ -843,7 +827,7 @@ test("credit sale failures at each database write boundary roll back all affecte
     { table: db.debts, method: "add", failOnCall: 1, useExistingDebt: false },
     { table: db.payments, method: "add", failOnCall: 1, useExistingDebt: false },
     { table: db.transactions, method: "add", failOnCall: 1, useExistingDebt: false },
-    { table: db.customers, method: "update", failOnCall: 2, useExistingDebt: false },
+    { table: db.customers, method: "update", failOnCall: 1, useExistingDebt: false },
     { table: db.debts, method: "update", failOnCall: 2, useExistingDebt: true }
   ];
 
@@ -926,7 +910,7 @@ test("a failed collection transaction rolls back debt, payments, and customer to
   assert.equal((await db.debts.get("debt-1")).amountPesewas, 1000);
   assert.equal((await db.customers.get(customerId)).totalDebtPesewas, 1000);
   assert.equal(await db.payments.count(), 0);
-  assert.equal(await db.transactions.count(), 0);
+  assert.equal(await countWrites(), 0);
 });
 
 test("collection undo restores debt and customer balance once, only inside its time window", async () => {

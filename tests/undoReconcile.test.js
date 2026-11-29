@@ -11,19 +11,20 @@ after(async () => {
   await db.delete();
 });
 
-const credit = { id: "sale-1", type: "credit_sale", amountPesewas: 5000, creditExtendedPesewas: 5000 };
-const income = { id: "inc-1", type: "income", amountPesewas: 2000 };
-const paymentRow = { id: "pay-1", amountPesewas: 2000, transactionId: "inc-1" };
+// Data model 1D: the payment row carries the minus, the reversal carries the plus (reversalOf).
+const credit = { id: "sale-1", type: "credit_sale", debtId: "d1", amountPesewas: 5000, creditExtendedPesewas: 5000, signedAmountPesewas: 5000 };
+const income = { id: "inc-1", type: "income", debtId: "d1", amountPesewas: 2000 };
+const paymentRow = { id: "pay-1", debtId: "d1", amountPesewas: 2000, signedAmountPesewas: -2000, transactionId: "inc-1" };
 
 test("D15: a payment whose income was reversed by Undo no longer counts in the ledger balance", () => {
   assert.equal(calculateLedgerEventBalance([credit, income], [paymentRow]).balancePesewas, 3000);
-  const reversal = { id: "rev-1", type: "income_reversal", amountPesewas: 2000, reversalOfTransactionId: "inc-1" };
+  const reversal = { id: "rev-1", type: "income_reversal", debtId: "d1", amountPesewas: 2000, signedAmountPesewas: 2000, reversalOf: "pay-1", reversalOfTransactionId: "inc-1" };
   assert.equal(calculateLedgerEventBalance([credit, income, reversal], [paymentRow]).balancePesewas, 5000);
 });
 
-test("D15: a reversal of a different payment does not hide this one", () => {
-  const otherReversal = { id: "rev-2", type: "income_reversal", amountPesewas: 2000, reversalOfTransactionId: "inc-other" };
-  assert.equal(calculateLedgerEventBalance([credit, income, otherReversal], [paymentRow]).balancePesewas, 3000);
+test("D15: the reversal record undoes exactly the payment row it points at", () => {
+  const reversal = { id: "rev-1", type: "income_reversal", debtId: "d1", amountPesewas: 2000, signedAmountPesewas: 2000, reversalOf: "pay-1" };
+  assert.deepEqual(calculateLedgerEventBalance([credit, income, reversal], [paymentRow]), { balancePesewas: 5000, paidPesewas: 0 });
 });
 
 test("D15: after collect then Undo, the balance can still be corrected (events reconcile)", async () => {

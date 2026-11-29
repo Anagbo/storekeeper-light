@@ -1,7 +1,7 @@
 import { db } from "./db.js";
 import { addEvent, addThing, updateThing, writeCache } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
-import { recalculateCustomerDebtBalance, writeStoredPlanTotal } from "./debtLedger.js";
+import { recomputeDebtCache, withoutDebtCacheFields } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
 import { withCostAtSale } from "./products.js";
@@ -97,12 +97,10 @@ async function getUnpaidCustomerBalance(customerId) {
   }, 0);
 }
 
-export async function refreshCustomerDebtBalance(customer, now = Date.now()) {
+// The person's caches worked out again from their events (recomputeDebtCache); returns the person.
+export async function refreshCustomerDebtBalance(customer) {
   if (!customer?.id) return customer;
-  return recalculateCustomerDebtBalance({
-    customerId: customer.id,
-    now
-  }, db);
+  return (await recomputeDebtCache(customer.id, db)).customer;
 }
 
 function isSameDebtState(left, right) {
@@ -129,7 +127,11 @@ export function normalizeCollectionParts(parts) {
   return { normalizedParts, totalPesewas };
 }
 
-export async function addDebtToCustomer({
+// The agreement side of a credit sale: the open debt the credit goes on (its note, plan and due date),
+// or a new one. It writes no balance: the sale event recordCreditSale writes next carries the amount,
+// and recomputeDebtCache works the balance out from it. The debt it returns carries the balance this
+// credit will give (amountPesewas), for the sale's own arithmetic.
+async function addDebtToCustomer({
   name,
   phone = "",
   ghanaCardNumber = "",
@@ -203,15 +205,13 @@ export async function addDebtToCustomer({
         totalInstallments: (existingDebt.totalInstallments ?? previousRemaining) + nextRemaining - previousRemaining
       };
     }
-    const updatedDebt = {
+    const updatedDebt = withoutDebtCacheFields({
       customerName: existingDebt.customerName ?? existingDebt.customer_name ?? customerName,
       customer_name: existingDebt.customer_name ?? existingDebt.customerName ?? customerName,
       customerId,
       phone: phone.trim() || existingDebt.phone || existingDebt.customer_phone || "",
       customer_phone: phone.trim() || existingDebt.customer_phone || existingDebt.phone || "",
       ghanaCardNumber: cleanGhanaCardNumber || existingDebt.ghanaCardNumber || "",
-      amountPesewas: combinedAmount,
-      total_owed: combinedAmount,
       ...(!existingDebt.isInstallmentPlan && !installmentPlan && dueDate ? { dueDate } : {}),
       ...updatedInstallmentData,
       note: combinedNote,
@@ -220,12 +220,10 @@ export async function addDebtToCustomer({
       updatedAt: now,
       synced: false,
       syncStatus: "pending"
-    };
-    // A credit added to an open debt edits it (amount, note, plan): updatedAt moves.
+    });
+    // A credit added to an open debt edits it (note, plan): updatedAt moves.
     await updateThing(db.debts, existingDebt.id, updatedDebt);
-    updatedDebt.totalInstallments = (await writeStoredPlanTotal(existingDebt.id)).totalInstallments;
-    await refreshCustomerDebtBalance(await db.customers.get(customerId), now);
-    return { ...existingDebt, ...updatedDebt, isAddon: true };
+    return { ...existingDebt, ...updatedDebt, amountPesewas: combinedAmount, total_owed: combinedAmount, isAddon: true };
   }
 
   if (amountPesewas === 0) return null;
@@ -257,8 +255,9 @@ export async function addDebtToCustomer({
       installmentPaymentCarryPesewas: 0
     }),
     dueDate: installmentPlan ? "" : dueDate,
-    amountPesewas,
-    total_owed: amountPesewas,
+    // Caches: recomputeDebtCache works them out from the sale event.
+    amountPesewas: 0,
+    total_owed: 0,
     note: note.trim(),
     signatureRequired,
     status: "unpaid",
@@ -271,8 +270,7 @@ export async function addDebtToCustomer({
   };
   // The debt is a thing: stamped with the envelope when made.
   await addThing(db.debts, newDebt);
-  await refreshCustomerDebtBalance(await db.customers.get(customerId), now);
-  return { ...newDebt, isAddon: false };
+  return { ...newDebt, amountPesewas, total_owed: amountPesewas, isAddon: false };
 }
 
 // customerId: the person picked on 17 or "Use this person" on 34. Without one, the sale is for a new
@@ -420,7 +418,8 @@ export async function recordCreditSale({
       (left.createdAt ?? 0) - (right.createdAt ?? 0)
     );
     for (const debt of unpaidDebts) {
-      const currentAmount = debt.amountPesewas ?? debt.total_owed;
+      // The sale's own debt owes this credit too (its event is written below).
+      const currentAmount = (debt.amountPesewas ?? debt.total_owed) + (debt.id === debtResult.id ? amountPesewas : 0);
       if (!Number.isSafeInteger(currentAmount) || currentAmount < 0) {
         throw new RangeError("The customer's current debt has an invalid amount.");
       }
@@ -473,13 +472,13 @@ export async function recordCreditSale({
           };
         }
       } else if (paidPesewas > 0 && debt.isInstallmentPlan) {
-        installmentUpdates = reconcileInstallmentPayment(debt, paidPesewas, remainingAmountPesewas);
+        installmentUpdates = reconcileInstallmentPayment({ ...debt, amountPesewas: currentAmount }, paidPesewas, remainingAmountPesewas);
       }
+      // The balance, status and counts are recomputeDebtCache's; the plan's carry and next date follow
+      // the payment here.
       const paidUpdates = {
-        amountPesewas: remainingAmountPesewas,
-        total_owed: remainingAmountPesewas,
-        ...(remainingAmountPesewas === 0 ? { status: "paid", dueDate: "" } : {}),
-        ...installmentUpdates,
+        ...(remainingAmountPesewas === 0 ? { dueDate: "" } : {}),
+        ...withoutDebtCacheFields(installmentUpdates),
         synced: false,
         syncStatus: "pending"
       };
@@ -542,6 +541,8 @@ export async function recordCreditSale({
           ...(customer?.id && { customerId: customer.id }),
           debtId: part.debtId,
           amountPesewas: part.amountPesewas,
+          // Data model 1D: money paid toward older debt lowers what the person owes.
+          signedAmountPesewas: -part.amountPesewas,
           paymentMethod: method,
           ...(method === "momo" && getMomoDetails(momoVerification)),
           customer_name: customer.name,
@@ -590,6 +591,9 @@ export async function recordCreditSale({
       ...(salePaymentPesewas < amountPesewas && debtResult?.isAddon && { addonAmountPesewas: amountPesewas }),
       creditSaleGrossPesewas: amountPesewas,
       creditExtendedPesewas: amountPesewas - salePaymentPesewas,
+      // Data model 1D: the Owe part is what this sale adds to what the person owes (the money paid at
+      // the sale is part of the sale; its payment rows carry no signed amount).
+      signedAmountPesewas: amountPesewas - salePaymentPesewas,
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
       signatureRequired: needsSignature(amountPesewas - salePaymentPesewas),
       createdAt: now,
@@ -599,9 +603,8 @@ export async function recordCreditSale({
       syncStatus: "pending"
     };
     await addEvent(db.transactions, transaction);
-    // The plan's stored total, once every payment row of this sale is written.
-    if (debtResult?.id) await writeStoredPlanTotal(debtResult.id);
-    const updatedCustomer = await refreshCustomerDebtBalance(customer, now);
+    // The balances, statuses and plan counts, once every record of this sale is written.
+    const updatedCustomer = await refreshCustomerDebtBalance(customer);
     const remainingCustomerDebts = await getUnpaidCustomerDebts(customer.id);
     const activeInstallmentDebt = remainingCustomerDebts
       .filter((debt) => debt.isInstallmentPlan && debt.nextDueDate)
@@ -663,33 +666,17 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
     const customerName = customer.name ?? currentDebt.customerName ?? currentDebt.customer_name ?? "";
     const phone = currentDebt.phone || currentDebt.customer_phone || customer.phone || "";
     const debtBefore = getDebtState(currentDebt);
-    const debtAfter = {
-      ...debtBefore,
-      amountPesewas: remainingPesewas,
-      total_owed: remainingPesewas,
-      ...(remainingPesewas === 0 ? { dueDate: "" } : {}),
-      ...(remainingPesewas === 0 ? { status: "paid" } : {}),
-      ...installmentUpdates
-    };
 
-    // cache: a collection only changes what is worked out from the payments (balance, status, plan
-    // progress), so the debt's updatedAt stays.
-    await writeCache(db.debts, debtId, {
-      ...debtAfter,
-      synced: false,
-      syncStatus: "pending"
-    });
-
-    const transactionIds = [];
-    for (const [partIndex, part] of normalizedParts.entries()) {
-      const paymentId = createId();
-      const transactionId = createId();
-      transactionIds.push(transactionId);
+    // One payment row per part: each lowers what the person owes (data model 1D).
+    const partRows = normalizedParts.map((part) => ({ part, paymentId: createId(), transactionId: createId() }));
+    const transactionIds = partRows.map(({ transactionId }) => transactionId);
+    for (const [partIndex, { part, paymentId, transactionId }] of partRows.entries()) {
       await addEvent(db.payments, {
         id: paymentId,
         customerId,
         debtId,
         amountPesewas: part.amountPesewas,
+        signedAmountPesewas: -part.amountPesewas,
         paymentMethod: part.paymentMethod,
         ...(part.paymentMethod === "momo" && getMomoDetails(momoVerification, confirmedByPart[partIndex])),
         customer_name: customerName,
@@ -699,6 +686,21 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         updatedAt: now,
         transactionId
       });
+    }
+
+    // cache: a collection only changes what is worked out from the payments, so the debt's updatedAt
+    // stays. The plan's carry and next date follow the payment here; the balance, status and counts
+    // are recomputeDebtCache's.
+    await writeCache(db.debts, debtId, {
+      ...(remainingPesewas === 0 ? { dueDate: "" } : {}),
+      ...withoutDebtCacheFields(installmentUpdates),
+      synced: false,
+      syncStatus: "pending"
+    });
+    const recomputed = await recomputeDebtCache(customerId);
+    const debtAfter = getDebtState(recomputed.debts.find((item) => item.id === debtId));
+
+    for (const [partIndex, { part, paymentId, transactionId }] of partRows.entries()) {
       await addEvent(db.transactions, {
         id: transactionId,
         customerId,
@@ -724,7 +726,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         syncStatus: "pending"
       });
     }
-    const updatedCustomer = await refreshCustomerDebtBalance(customer, now);
+    const updatedCustomer = recomputed.customer;
     return {
       collectionId,
       debtId,
@@ -797,9 +799,10 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
 
     const customer = await getDebtCustomer(currentDebt);
     const customerId = customer.id;
-    // cache: undo puts back what the payment changed; the debt's updatedAt stays.
+    // cache: undo puts back the plan's carry and dates as they were; the balance, status and counts
+    // follow from the reversal records (recomputeDebtCache). The debt's updatedAt stays.
     await writeCache(db.debts, debtId, {
-      ...debtBefore,
+      ...withoutDebtCacheFields(debtBefore),
       synced: false,
       syncStatus: "pending"
     });
@@ -814,6 +817,9 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
         collectionType: "debt_collection_reversal",
         reversalOfCollectionId: collectionId,
         reversalOfTransactionId: transaction.id,
+        // Data model 1D: a reversal is a new record with the opposite sign of the payment row it undoes.
+        reversalOf: transaction.paymentId,
+        signedAmountPesewas: amountPesewas,
         type: "income_reversal",
         amountPesewas,
         total_amount: amountPesewas,
@@ -829,7 +835,7 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
         syncStatus: "pending"
       });
     }
-    const updatedCustomer = await refreshCustomerDebtBalance(customer, now);
+    const updatedCustomer = await refreshCustomerDebtBalance(customer);
     return {
       collectionId,
       debtId,

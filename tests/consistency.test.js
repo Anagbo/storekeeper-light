@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { checkLedgerConsistency } from "../src/utils/consistency.js";
-import { debt, payment, person } from "./helpers/builders.js";
+import { debt, openingCredit, payment, person } from "./helpers/builders.js";
 
-const tables = [db.transactions, db.debts, db.payments, db.customers, db.suppliers];
+// Data model 1D: every cache (a person's total, a debt's balance and status) is compared with the sum
+// of the signed records it is derived from.
+
+const tables = [db.transactions, db.debts, db.payments, db.customers, db.suppliers, db.signatures];
 
 before(async () => {
   await db.open();
@@ -20,10 +23,16 @@ after(async () => {
   await db.delete();
 });
 
+const codes = (report) => report.issues.map((issue) => issue.code).sort();
+
 test("consistency checker reports a clean ledger without changing records", async () => {
   await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 3000 }));
-  await db.debts.add(debt({ id: "debt-1", customerId: "customer-1", customerName: "Ama", status: "unpaid", amountPesewas: 3000, isInstallmentPlan: false, installmentsRemaining: 0, totalInstallments: 0 }));
-  await db.transactions.add({ id: "sale-1", type: "sale", amountPesewas: 5000, paymentType: "cash" });
+  const owed = debt({ id: "debt-1", customerId: "customer-1", customerName: "Ama", status: "unpaid", amountPesewas: 3000 });
+  await db.debts.add(owed);
+  await db.transactions.bulkAdd([
+    openingCredit(owed),
+    { id: "sale-1", type: "sale", amountPesewas: 5000, paymentType: "cash" }
+  ]);
   const before = {
     customers: await db.customers.toArray(),
     debts: await db.debts.toArray(),
@@ -40,16 +49,7 @@ test("consistency checker reports a clean ledger without changing records", asyn
 
 test("consistency checker reports broken references and balances without auto-fixing", async () => {
   await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 1000 }));
-  await db.debts.add(debt({
-    id: "debt-1",
-    customerId: "missing-customer",
-    customerName: "Ama",
-    status: "unpaid",
-    amountPesewas: 2000,
-    isInstallmentPlan: false,
-    installmentsRemaining: 0,
-    totalInstallments: 0
-  }));
+  await db.debts.add(debt({ id: "debt-1", customerId: "missing-customer", customerName: "Ama", status: "unpaid", amountPesewas: 2000 }));
   await db.transactions.add({
     id: "bad-sale",
     type: "sale",
@@ -64,102 +64,78 @@ test("consistency checker reports broken references and balances without auto-fi
   const report = await checkLedgerConsistency();
   assert.equal(report.ok, false);
   assert.ok(report.issues.some((issue) => issue.code === "missing_reference"));
-  assert.ok(report.issues.some((issue) => issue.code === "customer_balance_mismatch"));
+  assert.ok(report.issues.some((issue) => issue.code === "customer_balance_mismatch"), "GH₵10.00 cached, no events");
   assert.ok(report.issues.some((issue) => issue.code === "split_payment_mismatch"));
-  assert.ok(report.issues.some((issue) => issue.code === "debt_balance_mismatch"));
+  assert.ok(report.issues.some((issue) => issue.code === "debt_balance_mismatch"), "GH₵20.00 cached, no events");
   assert.deepEqual(await db.debts.toArray(), before);
 });
 
-test("consistency checker includes debt adjustment deltas in debt balances", async () => {
+test("a credit, a payment and a correction: the caches equal credit minus payment plus the delta", async () => {
   await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 1000 }));
-  await db.debts.add(debt({
-    id: "debt-1",
-    customerId: "customer-1",
-    customerName: "Ama",
-    status: "unpaid",
-    amountPesewas: 1000,
-    isInstallmentPlan: false,
-    installmentsRemaining: 0,
-    totalInstallments: 0
-  }));
+  await db.debts.add(debt({ id: "debt-1", customerId: "customer-1", customerName: "Ama", status: "unpaid", amountPesewas: 1000 }));
   await db.transactions.bulkAdd([
-    { id: "sale-1", type: "credit_sale", amountPesewas: 1000, creditExtendedPesewas: 1000, debtId: "debt-1", customerId: "customer-1" },
-    { id: "adjustment-1", type: "debt_adjustment", amountPesewas: 0, deltaPesewas: 500, debtId: "debt-1", customerId: "customer-1" }
+    { id: "sale-1", type: "credit_sale", paymentType: "credit", amountPesewas: 2000, creditExtendedPesewas: 2000, signedAmountPesewas: 2000, debtId: "debt-1", customerId: "customer-1" },
+    { id: "adjustment-1", type: "debt_adjustment", amountPesewas: 0, deltaPesewas: -500, signedAmountPesewas: -500, intendedBalancePesewas: 1000, debtId: "debt-1", customerId: "customer-1" }
   ]);
-  await db.payments.add(payment({ id: "payment-1", debtId: "debt-1", customerId: "customer-1", amountPesewas: 500 }));
+  await db.payments.add(payment({ id: "payment-1", debtId: "debt-1", customerId: "customer-1", amountPesewas: 500, signedAmountPesewas: -500 }));
 
   const report = await checkLedgerConsistency();
-  assert.equal(report.ok, true);
   assert.deepEqual(report.issues, []);
+  assert.equal(report.ok, true);
 });
 
-test("consistency checker uses gross credit events when initial payments are recorded separately", async () => {
+test("money paid at a credit sale is part of the sale: its payment row carries no signed amount", async () => {
   await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 3000 }));
-  await db.debts.add(debt({
-    id: "debt-1",
-    customerId: "customer-1",
-    customerName: "Ama",
-    status: "unpaid",
-    amountPesewas: 3000,
-    isInstallmentPlan: false,
-    installmentsRemaining: 0,
-    totalInstallments: 0
-  }));
+  await db.debts.add(debt({ id: "debt-1", customerId: "customer-1", customerName: "Ama", status: "unpaid", amountPesewas: 3000 }));
   await db.transactions.add({
     id: "sale-1",
     type: "installment_sale",
+    paymentType: "credit",
     amountPesewas: 10000,
     creditSaleGrossPesewas: 10000,
     creditExtendedPesewas: 3000,
+    signedAmountPesewas: 3000,
     installmentPaymentPesewas: 7000,
     debtId: "debt-1",
     customerId: "customer-1",
     cashReceivedPesewas: 7000,
     momoReceivedPesewas: 0
   });
-  await db.payments.bulkAdd([
-    payment({ id: "initial-payment", debtId: "debt-1", customerId: "customer-1", amountPesewas: 7000 }),
-  ]);
+  await db.payments.add(payment({ id: "initial-payment", debtId: "debt-1", customerId: "customer-1", amountPesewas: 7000, transactionId: "sale-1" }));
 
   const report = await checkLedgerConsistency();
-  assert.equal(report.ok, true);
   assert.deepEqual(report.issues, []);
 });
 
-test("consistency checker reconciles customer events allocated across debts", async () => {
+test("two debts of one person: each debt is its own sum; the person is the sum of both", async () => {
   await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 9000 }));
   await db.debts.bulkAdd([
-    debt({
-      id: "debt-1",
-      customerId: "customer-1",
-      customerName: "Ama",
-      status: "unpaid",
-      amountPesewas: 6000,
-      isInstallmentPlan: false,
-      installmentsRemaining: 0,
-      totalInstallments: 0
-    }),
-    debt({
-      id: "debt-2",
-      customerId: "customer-1",
-      customerName: "Ama",
-      status: "unpaid",
-      amountPesewas: 3000,
-      isInstallmentPlan: false,
-      installmentsRemaining: 0,
-      totalInstallments: 0
-    })
+    debt({ id: "debt-1", customerId: "customer-1", customerName: "Ama", amountPesewas: 6000 }),
+    debt({ id: "debt-2", customerId: "customer-1", customerName: "Ama", amountPesewas: 3000 })
   ]);
   await db.transactions.bulkAdd([
-    { id: "sale-1", type: "credit_sale", amountPesewas: 10000, creditSaleGrossPesewas: 10000, debtId: "debt-1", customerId: "customer-1" },
-    { id: "sale-2", type: "credit_sale", amountPesewas: 5000, creditSaleGrossPesewas: 5000, debtId: "debt-2", customerId: "customer-1" }
+    { id: "sale-1", type: "credit_sale", paymentType: "credit", amountPesewas: 8000, creditExtendedPesewas: 8000, signedAmountPesewas: 8000, debtId: "debt-1", customerId: "customer-1" },
+    { id: "sale-2", type: "credit_sale", paymentType: "credit", amountPesewas: 3000, creditExtendedPesewas: 3000, signedAmountPesewas: 3000, debtId: "debt-2", customerId: "customer-1" }
   ]);
-  await db.payments.bulkAdd([
-    payment({ id: "payment-1", debtId: "debt-2", customerId: "customer-1", amountPesewas: 4000, transactionId: "sale-1" }),
-    payment({ id: "payment-2", debtId: "debt-1", customerId: "customer-1", amountPesewas: 2000, transactionId: "sale-2" })
-  ]);
+  await db.payments.add(payment({ id: "payment-1", debtId: "debt-1", customerId: "customer-1", amountPesewas: 2000, signedAmountPesewas: -2000, collectionId: "c1" }));
 
+  assert.deepEqual((await checkLedgerConsistency()).issues, []);
+
+  // The person's total right, one debt wrong by the same amount the other is wrong the other way.
+  await db.debts.update("debt-1", { amountPesewas: 5000, total_owed: 5000 });
+  await db.debts.update("debt-2", { amountPesewas: 4000, total_owed: 4000 });
   const report = await checkLedgerConsistency();
-  assert.equal(report.ok, true);
-  assert.deepEqual(report.issues, []);
+  assert.deepEqual(codes(report), ["debt_balance_mismatch", "debt_balance_mismatch"]);
+});
+
+test("a debt paid down to zero must read paid; a record about a person without a signed amount is reported", async () => {
+  await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 0 }));
+  await db.debts.add(debt({ id: "debt-1", customerId: "customer-1", customerName: "Ama", status: "unpaid", amountPesewas: 0 }));
+  await db.transactions.add({ id: "manual-1", type: "manual_debt", amountPesewas: 0, creditExtendedPesewas: 1000, signedAmountPesewas: 1000, debtId: "debt-1", customerId: "customer-1" });
+  await db.payments.add(payment({ id: "payment-1", debtId: "debt-1", customerId: "customer-1", amountPesewas: 1000, signedAmountPesewas: -1000, collectionId: "c1" }));
+  assert.deepEqual(codes(await checkLedgerConsistency()), ["debt_status_mismatch"]);
+
+  await db.debts.update("debt-1", { status: "paid" });
+  await db.payments.add(payment({ id: "payment-2", debtId: "debt-1", customerId: "customer-1", amountPesewas: 100, collectionId: "c2" }));
+  assert.deepEqual(codes(await checkLedgerConsistency()), ["missing_signed_amount"]);
 });

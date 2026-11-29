@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
-import { recalculateCustomerDebtBalance } from "../src/db/debtLedger.js";
+import { recomputeDebtCache } from "../src/db/debtLedger.js";
 import { setPreference } from "../src/db/preferences.js";
 import { recordReminderSent } from "../src/db/reminders.js";
 import { summarizePosMoney } from "../src/lib/money.js";
@@ -166,9 +166,9 @@ test("54 one entry among several corrected to 0: that entry is settled, the rest
   // A second open entry with its own credit sale behind it (as older or synced data can hold).
   const sale = (await db.transactions.toArray()).find((record) => record.debtId === debtId);
   const at = Date.now() - 86_400_000;
-  await db.transactions.add({ ...sale, id: "second-sale", debtId: "second-entry", amountPesewas: 5000, total_amount: 5000, pricePesewas: 5000, creditSaleGrossPesewas: 5000, creditExtendedPesewas: 5000, items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 5000 }]), createdAt: at, timestamp: at, updatedAt: at });
+  await db.transactions.add({ ...sale, id: "second-sale", debtId: "second-entry", amountPesewas: 5000, total_amount: 5000, pricePesewas: 5000, creditSaleGrossPesewas: 5000, creditExtendedPesewas: 5000, signedAmountPesewas: 5000, items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 5000 }]), createdAt: at, timestamp: at, updatedAt: at });
   await db.debts.add({ ...first, id: "second-entry", transactionId: "second-sale", amountPesewas: 5000, total_owed: 5000, note: "Second entry", createdAt: at, created_at: at, updatedAt: at });
-  await recalculateCustomerDebtBalance({ customerId: first.customerId });
+  await recomputeDebtCache(first.customerId);
   const moneyBefore = await money();
 
   const app = await openPosApp();

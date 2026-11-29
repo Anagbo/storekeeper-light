@@ -1,5 +1,5 @@
 import { db } from "./db.js";
-import { addEvent, addThing, putThing, updateThing, writeCache } from "./envelope.js";
+import { addEvent, addThing, updateThing, writeCache } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
@@ -19,13 +19,7 @@ import {
   reconcileInstallmentPayment,
   reconcileInstallmentPlanChange
 } from "../utils/installments.js";
-import {
-  calculateLedgerEventBalance,
-  getCustomerLedgerRecords,
-  getCreditEventAmount,
-  getPlanPaidPesewas,
-  matchSaleTimePayments
-} from "../utils/debtLedgerMath.js";
+import { deriveBalances } from "../utils/derivedBalances.js";
 
 function normalizeInitialPaymentParts(parts, totalPesewas, defaultMethod) {
   const paymentParts = parts ?? (totalPesewas > 0
@@ -71,38 +65,71 @@ function getDebtBalance(debt) {
   return debt?.amountPesewas ?? debt?.total_owed;
 }
 
-// Stored plan total (owner rule, 11 Nov 2026): getPlanProgress paid + left, paid from the money
-// paid against this debt in the ledger, left from the balance. Every writer of totalInstallments
-// stores this value instead of its own count, once the payment rows are written.
-export async function getStoredPlanTotal(debt, database = db) {
-  const [debts, transactions, payments] = await Promise.all([
-    database.debts.toArray(),
-    database.transactions.toArray(),
-    database.payments.toArray()
-  ]);
-  const ledgerRecords = getCustomerLedgerRecords({
-    customerId: debt.customerId,
-    debts,
-    transactions,
-    payments
-  });
-  return getPlanProgress({
-    balancePesewas: getDebtBalance(debt),
-    installmentAmountPesewas: debt.installmentAmount,
-    paidPesewas: getPlanPaidPesewas(ledgerRecords, debt.id)
-  }).total;
+// The fields of a debt that are caches (target-data-model.md section 5): written only by
+// recomputeDebtCache, through writeCache. A writer never puts them in an edit of the debt.
+export const DEBT_CACHE_FIELDS = Object.freeze(["amountPesewas", "total_owed", "status", "installmentsRemaining", "totalInstallments"]);
+
+export function withoutDebtCacheFields(changes) {
+  const copy = { ...changes };
+  for (const field of DEBT_CACHE_FIELDS) delete copy[field];
+  return copy;
 }
 
-// Writes the stored plan total on a debt that has a plan; returns the debt as saved.
-export async function writeStoredPlanTotal(debtId, database = db) {
-  const debt = await database.debts.get(debtId);
-  if (!debt?.isInstallmentPlan) return debt;
-  const totalInstallments = await getStoredPlanTotal(debt, database);
-  if (debt.totalInstallments !== totalInstallments) {
-    // cache: worked out from the ledger, so updatedAt stays.
-    await writeCache(database.debts, debtId, { totalInstallments });
+// The one rule (data model 1D): sums the person's records that carry signedAmountPesewas and writes,
+// only through writeCache, customers.totalDebtPesewas and each of their debts' balance (amountPesewas,
+// total_owed), status (paid at zero) and plan progress (installmentsRemaining = balance ÷ installment
+// rounded up; totalInstallments = getPlanProgress paid + left, owner rule 11 Nov 2026). Every write
+// that changes what a person owes ends with this call, and so do restore and the undo of a payment.
+// Not derived, kept by the writers: the plan's carry toward the next installment and its next due
+// date (they follow the order of the payments), and the plan and due date themselves (the agreement).
+// Returns the person and their debts as saved.
+export async function recomputeDebtCache(customerId, database = db) {
+  const customer = await findCustomer({ customerId }, database);
+  if (!customer) throw new Error("The customer could not be found.");
+  const [debts, transactions, payments] = await Promise.all([
+    database.debts.where("customerId").equals(customer.id).toArray(),
+    database.transactions.where("customerId").equals(customer.id).toArray(),
+    database.payments.where("customerId").equals(customer.id).toArray()
+  ]);
+  const derived = deriveBalances({ transactions, payments });
+  const savedDebts = [];
+  for (const debt of debts) {
+    const balancePesewas = derived.byDebt.get(debt.id) ?? 0;
+    if (balancePesewas < 0) throw new RangeError(`Debt ${debt.id} would be paid more than it owes.`);
+    const changes = { amountPesewas: balancePesewas, total_owed: balancePesewas, status: balancePesewas > 0 ? "unpaid" : "paid" };
+    if (debt.isInstallmentPlan && Number.isSafeInteger(debt.installmentAmount) && debt.installmentAmount > 0) {
+      const progress = getPlanProgress({
+        balancePesewas,
+        installmentAmountPesewas: debt.installmentAmount,
+        paidPesewas: derived.paidByDebt.get(debt.id) ?? 0
+      });
+      changes.installmentsRemaining = progress.left;
+      changes.totalInstallments = progress.total;
+    } else {
+      // No plan (or a plan closed when the debt was paid): no counts.
+      changes.installmentsRemaining = 0;
+      changes.totalInstallments = 0;
+    }
+    const changed = Object.fromEntries(Object.entries(changes).filter(([field, value]) => debt[field] !== value));
+    // cache: worked out from the events, so updatedAt stays.
+    if (Object.keys(changed).length) await writeCache(database.debts, debt.id, changed);
+    savedDebts.push({ ...debt, ...changes });
   }
-  return { ...debt, totalInstallments };
+  const totalDebtPesewas = derived.totalPesewas;
+  if (totalDebtPesewas < 0) throw new RangeError("The customer would be paid more than they owe.");
+  if (customer.totalDebtPesewas !== totalDebtPesewas) {
+    await writeCache(database.customers, customer.id, { totalDebtPesewas });
+  }
+  return { customer: { ...customer, totalDebtPesewas }, debts: savedDebts };
+}
+
+// A debt's derived balance, from the person's events (the same sum recomputeDebtCache writes).
+async function getDerivedDebtBalance(debt, database = db) {
+  const [transactions, payments] = await Promise.all([
+    database.transactions.where("customerId").equals(debt.customerId).toArray(),
+    database.payments.where("customerId").equals(debt.customerId).toArray()
+  ]);
+  return deriveBalances({ transactions, payments }).byDebt.get(debt.id) ?? 0;
 }
 
 function assertPesewasAmount(value, label) {
@@ -117,39 +144,6 @@ function assertCorrectionReason(reasonCode, reasonNote) {
   }
   if (reasonCode === "other" && !reasonNote?.trim()) {
     throw new TypeError("Add a note when the correction reason is Other.");
-  }
-}
-
-async function assertDebtBalanceMatchesEvents({
-  customerId,
-  expectedBalancePesewas,
-  database = db
-}) {
-  const [debts, transactions, payments] = await Promise.all([
-    database.debts.toArray(),
-    database.transactions.toArray(),
-    database.payments.toArray()
-  ]);
-  const ledgerRecords = getCustomerLedgerRecords({
-    customerId,
-    debts,
-    transactions,
-    payments
-  });
-  const saleTimePayments = matchSaleTimePayments(ledgerRecords.transactions, ledgerRecords.payments);
-  const creditEvents = ledgerRecords.transactions.filter((record) => getCreditEventAmount(record, saleTimePayments) > 0);
-
-  // Legacy debts may have no source credit event. They remain valid until
-  // migrated, but there is no event-based baseline to reconcile yet.
-  if (!creditEvents.length && !ledgerRecords.payments.length) return;
-
-  const { balancePesewas: eventBalancePesewas } = calculateLedgerEventBalance(
-    ledgerRecords.transactions,
-    ledgerRecords.payments
-  );
-
-  if (!Number.isSafeInteger(eventBalancePesewas) || eventBalancePesewas !== expectedBalancePesewas) {
-    throw new Error("The debt events do not reconcile with the corrected balance.");
   }
 }
 
@@ -181,33 +175,6 @@ export async function resolveCustomer({
     ghanaCardNumber,
     now
   }, database);
-}
-
-export async function recalculateCustomerDebtBalance({
-  customerId
-}, database = db) {
-  const customer = await findCustomer({ customerId }, database);
-  if (!customer) throw new Error("The customer could not be found.");
-
-  const debts = await database.debts.where("customerId").equals(customer.id).toArray();
-  const totalDebtPesewas = debts
-    .filter((debt) => debt.status === "unpaid")
-    .reduce((total, debt) => {
-      const balance = getDebtBalance(debt);
-      assertPesewasAmount(balance, `Debt ${debt.id} balance`);
-      if (!Number.isSafeInteger(total + balance)) {
-        throw new RangeError("The customer debt exceeds the supported amount.");
-      }
-
-      return total + balance;
-    }, 0);
-
-  // cache: totalDebtPesewas is worked out from the debts, so updatedAt stays (a recompute after a
-  // sale, a collection or a restore is never a newer edit of the person).
-  if (customer.totalDebtPesewas !== totalDebtPesewas) {
-    await writeCache(database.customers, customer.id, { totalDebtPesewas });
-  }
-  return { ...customer, totalDebtPesewas };
 }
 
 function assertManualDebtPlan(plan, balancePesewas) {
@@ -348,9 +315,7 @@ export async function recordManualDebt({
           phone: phone.trim() || existingDebt.phone || customer.phone || "",
           customer_phone: phone.trim() || existingDebt.customer_phone || customer.phone || "",
           ghanaCardNumber: cleanGhanaCardNumber || existingDebt.ghanaCardNumber || customer.ghanaCardNumber || "",
-          amountPesewas: newBalancePesewas,
-          total_owed: newBalancePesewas,
-          ...(newBalancePesewas === 0 ? { status: "paid", dueDate: "" } : {}),
+          ...(newBalancePesewas === 0 ? { dueDate: "" } : {}),
           // A debt with no plan before gets the same reconcile (no earlier plan, so no earlier carry).
           ...(appliedPlan
             ? reconcileInstallmentPlanChange(existingDebt, newBalancePesewas, appliedPlan, planProgressPesewas)
@@ -386,12 +351,13 @@ export async function recordManualDebt({
               installmentPaymentCarryPesewas: 0
             }),
           dueDate: appliedPlan ? "" : dueDate,
-          amountPesewas: newBalancePesewas,
-          total_owed: newBalancePesewas,
+          // Caches: recomputeDebtCache works them out from the events below.
+          amountPesewas: 0,
+          total_owed: 0,
           note: cleanNote,
           signatureRequired: needsSignature(amountPesewas),
           ...(takenOn && { takenOn }),
-          status: newBalancePesewas === 0 ? "paid" : "unpaid",
+          status: "unpaid",
           createdAt: now,
           created_at: now,
           last_reminder_date: null,
@@ -446,6 +412,7 @@ export async function recordManualDebt({
             ...(customer?.id && { customerId: customer.id }),
             debtId: debt.id,
             amountPesewas: part.amountPesewas,
+            signedAmountPesewas: -part.amountPesewas,
             paymentMethod: method,
             ...(method === "momo" && getMomoDetails(momoVerification)),
             customer_name: customer.name,
@@ -511,6 +478,7 @@ export async function recordManualDebt({
             ...(customer?.id && { customerId: customer.id }),
             debtId: allocation.debtId,
             amountPesewas: allocation.amountPesewas,
+            signedAmountPesewas: -allocation.amountPesewas,
             paymentMethod: method,
             ...(method === "momo" && getMomoDetails(momoVerification)),
             customer_name: customer.name,
@@ -529,12 +497,11 @@ export async function recordManualDebt({
       const installmentUpdates = otherDebt.isInstallmentPlan
         ? reconcileInstallmentPayment({ ...otherDebt, amountPesewas: balancePesewas }, paidPesewas, remainingPesewas)
         : {};
-      // cache: this entry only receives a payment (balance, status, plan progress); updatedAt stays.
+      // cache: this entry only receives a payment; the plan's carry and next date follow it (its
+      // balance, status and counts are recomputeDebtCache's); updatedAt stays.
       await writeCache(db.debts, otherDebt.id, {
-        amountPesewas: remainingPesewas,
-        total_owed: remainingPesewas,
-        ...(remainingPesewas === 0 ? { status: "paid", dueDate: "" } : {}),
-        ...installmentUpdates,
+        ...(remainingPesewas === 0 ? { dueDate: "" } : {}),
+        ...withoutDebtCacheFields(installmentUpdates),
         synced: false,
         syncStatus: "pending"
       });
@@ -548,6 +515,8 @@ export async function recordManualDebt({
       amountPesewas: 0,
       total_amount: 0,
       creditExtendedPesewas: amountPesewas,
+      // Data model 1D: Add to debt increases what the person owes by the amount added.
+      signedAmountPesewas: amountPesewas,
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
       signatureRequired: needsSignature(amountPesewas),
       previousBalancePesewas,
@@ -566,17 +535,15 @@ export async function recordManualDebt({
     };
 
     // The debt is a thing: stamped when made, its updatedAt moved by this real edit (Add to debt).
-    if (existingDebt) await putThing(db.debts, debt);
-    else await addThing(db.debts, debt);
+    if (existingDebt) {
+      const { id: _id, ...debtChanges } = withoutDebtCacheFields(debt);
+      await updateThing(db.debts, debt.id, debtChanges);
+    } else await addThing(db.debts, debt);
     await addEvent(db.transactions, event);
-    const savedDebt = await writeStoredPlanTotal(debt.id);
-    const updatedCustomer = await recalculateCustomerDebtBalance({
-      customerId: customer.id,
-      now
-    }, db);
+    const recomputed = await recomputeDebtCache(customer.id);
     return {
-      debt: savedDebt,
-      customer: updatedCustomer,
+      debt: recomputed.debts.find((item) => item.id === debt.id),
+      customer: recomputed.customer,
       event,
       initialPaymentPesewas,
       initialPaymentParts: normalizedPaymentParts
@@ -677,18 +644,33 @@ export async function correctDebtBalance({
     const customerName = getCustomerName(debt);
     if (!debt.customerId) throw new Error("The debt has no customer.");
     const customer = await resolveCustomer({ customerId: debt.customerId, now });
+    // Data model 1D: the correction is a delta from the balance the events give; the cache must agree.
+    const [personTransactions, personPayments] = await Promise.all([
+      db.transactions.where("customerId").equals(customer.id).toArray(),
+      db.payments.where("customerId").equals(customer.id).toArray()
+    ]);
+    const derived = deriveBalances({ transactions: personTransactions, payments: personPayments });
+    if ((derived.byDebt.get(debtId) ?? 0) !== previousBalancePesewas) {
+      throw new Error("The debt events do not reconcile with the corrected balance.");
+    }
     const deltaPesewas = newBalancePesewas - previousBalancePesewas;
     const installmentUpdates = reconcileInstallmentBalanceCorrection(debt, newBalancePesewas);
     if (installmentUpdates.isInstallmentPlan) {
-      // A correction adds no payment, so the ledger before it gives the money paid.
-      installmentUpdates.totalInstallments = await getStoredPlanTotal({ ...debt, customerId: customer.id, amountPesewas: newBalancePesewas });
+      // A correction adds no payment, so the money paid stays (the same rule as recomputeDebtCache).
+      installmentUpdates.totalInstallments = getPlanProgress({
+        balancePesewas: newBalancePesewas,
+        installmentAmountPesewas: debt.installmentAmount,
+        paidPesewas: derived.paidByDebt.get(debtId) ?? 0
+      }).total;
     }
+    // What the debt looks like after the correction (the snapshot on the event). The balance, status
+    // and counts in it are what recomputeDebtCache will write; the edit itself never writes them.
     const debtUpdates = {
       customerId: customer.id,
       amountPesewas: newBalancePesewas,
       total_owed: newBalancePesewas,
       // A correction to zero settles the debt exactly like a full payment (14 Nov 2026), so every
-      // view agrees. New corrections only; older zero-balance unpaid records are left as they are.
+      // view agrees.
       ...(newBalancePesewas === 0 ? { status: "paid", dueDate: "" } : {}),
       ...installmentUpdates,
       updatedAt: now,
@@ -717,6 +699,9 @@ export async function correctDebtBalance({
       previousBalancePesewas,
       newBalancePesewas,
       deltaPesewas,
+      // Data model 1D: a correction is a delta record, plus the balance it meant to set.
+      signedAmountPesewas: deltaPesewas,
+      intendedBalancePesewas: newBalancePesewas,
       reasonCode,
       reasonNote: reasonNote.trim(),
       // Without a given actor the envelope stamp supplies the local owner (meta.localOwnerActorId).
@@ -737,24 +722,13 @@ export async function correctDebtBalance({
     };
 
     await addEvent(db.transactions, adjustment);
-    const customerBalanceBefore = (await db.debts.where("customerId").equals(customer.id).toArray())
-      .filter((item) => item.status === "unpaid")
-      .reduce((total, item) => total + getDebtBalance(item), 0);
-    await assertDebtBalanceMatchesEvents({
-      customerId: customer.id,
-      expectedBalancePesewas: customerBalanceBefore + deltaPesewas,
-      database: db
-    });
     // A correction is an edit by the owner: updatedAt moves.
-    await updateThing(db.debts, debtId, debtUpdates);
-    const updatedCustomer = await recalculateCustomerDebtBalance({
-      customerId: customer.id,
-      now
-    }, db);
+    await updateThing(db.debts, debtId, withoutDebtCacheFields(debtUpdates));
+    const recomputed = await recomputeDebtCache(customer.id);
 
     return {
-      debt: { ...debt, ...debtUpdates },
-      customer: updatedCustomer,
+      debt: recomputed.debts.find((item) => item.id === debtId),
+      customer: recomputed.customer,
       adjustment
     };
   });

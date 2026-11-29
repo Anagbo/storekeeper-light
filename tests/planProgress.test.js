@@ -64,9 +64,9 @@ test("getPlanProgress: invalid installment gives zeros", () => {
 // ---- the ledger's paid total -------------------------------------------------------------------------------------
 
 test("calculateLedgerEventBalance returns the payment total next to the balance", () => {
-  const credit = { id: "t1", type: "credit_sale", customerId: "c1", amountPesewas: 5000, creditExtendedPesewas: 5000 };
+  const credit = { id: "t1", type: "credit_sale", customerId: "c1", debtId: "d1", amountPesewas: 5000, creditExtendedPesewas: 5000, signedAmountPesewas: 5000 };
   const income = { id: "t2", type: "income", customerId: "c1", amountPesewas: 2000 };
-  const payment = { id: "p1", customerId: "c1", debtId: "d1", transactionId: "t2", amountPesewas: 2000 };
+  const payment = { id: "p1", customerId: "c1", debtId: "d1", transactionId: "t2", amountPesewas: 2000, signedAmountPesewas: -2000 };
   assert.deepEqual(calculateLedgerEventBalance([credit, income], [payment]), { balancePesewas: 3000, paidPesewas: 2000 });
 });
 
