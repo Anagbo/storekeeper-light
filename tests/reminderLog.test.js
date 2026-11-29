@@ -101,7 +101,10 @@ test("a backup with a broken reminder event is refused and writes nothing", asyn
   for (const bad of [
     { id: "r1", customerId: "c1", nameLower: "ama", channel: "sms", createdAt: 5 },
     { id: "r1", customerId: "c1", nameLower: "ama", channel: "whatsapp", createdAt: "5" },
-    { id: "r1", customerId: "", nameLower: "", channel: "whatsapp", createdAt: 5 }
+    { id: "r1", customerId: "", nameLower: "", channel: "whatsapp", createdAt: 5 },
+    // Data model 1D: a name alone is not a person; without customerId the reminder is refused.
+    { id: "r1", nameLower: "ama", channel: "whatsapp", createdAt: 5 },
+    { id: "r1", customerId: "", nameLower: "ama", channel: "whatsapp", createdAt: 5 }
   ]) {
     await assert.rejects(importDatabaseFromJson(file(backupWith({ reminders: [bad] }))), /invalid reminder/);
   }

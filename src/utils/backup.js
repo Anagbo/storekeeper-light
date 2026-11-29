@@ -91,7 +91,8 @@ function validateRecordValues(tableName, record) {
   if (tableName === "reminders" && (
     !REMINDER_CHANNELS.has(record.channel) ||
     !Number.isSafeInteger(record.createdAt) || record.createdAt <= 0 ||
-    !((typeof record.customerId === "string" && record.customerId) || (typeof record.nameLower === "string" && record.nameLower))
+    // Data model 1C/1D: a reminder is about one person, by id only (nameLower is a search aid).
+    !(typeof record.customerId === "string" && record.customerId)
   )) {
     throw new TypeError("The backup contains an invalid reminder record.");
   }
