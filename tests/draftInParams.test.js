@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { POS_ROUTES, backRoute, createRouteState, pushRoute, replaceRoute } from "../src/pos/routes.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Typed values on 19 (amount paid today and how it is paid), 53 (amount and note) and 55 (the
 // Cash/MoMo/Owe choice) live in the route params, like the split parts on 16 and 27, so Menu >
@@ -144,7 +144,7 @@ async function mount55(app) {
     params: app.state.params, onBack: app.back, onNavigate: app.navigate, onUpdateParams: app.updateParams, onSaveSale: async () => {}
   } });
 }
-const cart = [{ productId: productIdFor(1), name: "Sugar", quantity: 2, unitPricePesewas: 500 }];
+const cart = [saleLine({ productId: productIdFor(1), name: "Sugar", quantity: 2, unitPricePesewas: 500 })];
 
 test("55: the Cash choice is kept in the route params and restored after Menu > Settings > Back", async () => {
   const app = makeApp(POS_ROUTES.ReviewAndPay, { saleItems: cart });

@@ -9,7 +9,7 @@ import { AMOUNT_KEYPAD_KEYS, amountTextToPesewas, COUNT_KEYPAD, pressAmountKey }
 import { posText } from "../src/pos/i18n.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { product, productIdFor } from "./helpers/builders.js";
+import { product, productIdFor, saleLine } from "./helpers/builders.js";
 
 // Batch 15: number pads on 37 and 38 as the wiring file and prototype show them.
 after(async () => {
@@ -107,7 +107,7 @@ test("37: Save price stores the typed pesewas and returns to 20 with the item in
   assert.equal(calls.length, 1);
   const [route, params] = calls[0];
   assert.equal(route, wiring.screens["20"].component);
-  assert.deepEqual(params.saleItems, [{ productId, name: "Sugar", quantity: 1, unitPricePesewas: 450 }]);
+  assert.deepEqual(params.saleItems, [saleLine({ productId, name: "Sugar", unitPricePesewas: 450 })]);
   assert.equal(params.amountPesewas, 450);
   assert.equal((await db.products.get(productId)).defaultPricePesewas, 450);
 });
@@ -161,7 +161,7 @@ test("38: typing changes the number and the button; Add puts that many in the sa
   assert.equal(calls.length, 1);
   const [route, params] = calls[0];
   assert.equal(route, wiring.screens["20"].component);
-  assert.deepEqual(params.saleItems, [{ productId: productIdFor(7), name: "Bread", quantity: 15, unitPricePesewas: 200 }]);
+  assert.deepEqual(params.saleItems, [saleLine({ productId: productIdFor(7), name: "Bread", quantity: 15, unitPricePesewas: 200 })]);
 });
 
 test("38: Add with zero shows an error and adds nothing", async () => {

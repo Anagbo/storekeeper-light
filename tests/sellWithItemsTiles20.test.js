@@ -7,7 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { product, productIdFor } from "./helpers/builders.js";
+import { product, productIdFor, saleLine } from "./helpers/builders.js";
 
 // Wiring 20 "Empty and search states" and "Item tiles" (decided 16 Nov 2026).
 // No items and nothing typed: "You have no items yet. Tap + New item to add your first one."
@@ -82,7 +82,7 @@ test("20 search: \"No items match that search.\" only when something is typed an
 });
 
 test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×n badge that follows each tap", async () => {
-  const { view, updates } = await show({ products: [BREAD, RICE], saleItems: [{ productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 200 }] });
+  const { view, updates } = await show({ products: [BREAD, RICE], saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: 200 })] });
   const rice = tile(view.tree, "Rice");
   assert.match(textOf(rice), /GH₵5\.00/, "price with the cedi sign");
   assert.equal(rice.props["aria-label"], "Rice, GH₵5.00");
