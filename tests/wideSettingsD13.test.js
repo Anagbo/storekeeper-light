@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
@@ -20,6 +21,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
+  await useTestShop();
   resetBrowserBack();
   await Promise.all([db.settings, db.transactions].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
@@ -162,7 +164,8 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
 
 const backupFile = () => new File([JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 1,
+  formatVersion: 2,
+  shop: TEST_SHOP,
   exportedAt: "2026-11-09T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [] }
 })], "backup.json", { type: "application/json" });

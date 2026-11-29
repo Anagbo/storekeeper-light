@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
@@ -13,6 +14,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
+  await useTestShop();
   await Promise.all(["transactions", "payments", "debts", "customers", "products", "suppliers", "settings"].map((name) => db.table(name).clear()));
 });
 
@@ -23,7 +25,8 @@ const payment = { id: "payment-1", debtId: "debt-1", amountPesewas: 2000, paymen
 function backupWith(data) {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 1,
+    formatVersion: 2,
+    shop: TEST_SHOP,
     exportedAt: "2026-11-09T00:00:00.000Z",
     data: { transactions: [], customers: [{ id: "customer-1" }], debts: [debt], products: [], payments: [], suppliers: [], ...data }
   };

@@ -1,11 +1,30 @@
 import { db } from "../db/db.js";
+import { getMeta, setShopIdentity } from "../db/meta.js";
 import { recalculateCustomerDebtBalance } from "../db/debtLedger.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts } from "../db/preferences.js";
 import { REMINDER_CHANNELS } from "../db/reminders.js";
 import { isCreditEvent } from "../lib/creditReason.js";
 import { hasSignatureFields, isValidSignatureRecord, pickSignatureFields, withoutSignatureFields } from "../lib/signature.js";
 
-const BACKUP_FORMAT_VERSION = 1;
+// Format v2 (data model 1B): whole records with their envelope fields, plus a shop header
+// (shopId, localOwnerActorId; never deviceId). Restore reads ONLY v2.
+export const BACKUP_FORMAT_VERSION = 2;
+
+// A StoreKeeper backup of another format version: refused before anything is written.
+export class BackupVersionError extends TypeError {
+  constructor() {
+    super("This backup was made by a different version of the app and cannot be restored.");
+    this.name = "BackupVersionError";
+  }
+}
+
+// This phone already holds data for another shop: refused before anything is written.
+export class BackupShopError extends Error {
+  constructor() {
+    super("This backup belongs to a different shop.");
+    this.name = "BackupShopError";
+  }
+}
 const BACKUP_TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders"];
 const PRIMARY_KEYS = {
   transactions: "id",
@@ -89,15 +108,18 @@ function localTimestamp(date) {
   ].join("") + `-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
+function isIdText(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+
 export function validateBackupData(backup) {
-  if (
-    !backup ||
-    typeof backup !== "object" ||
-    backup.app !== "StoreKeeper Light" ||
-    backup.formatVersion !== BACKUP_FORMAT_VERSION ||
-    !backup.data ||
-    typeof backup.data !== "object"
-  ) {
+  if (!backup || typeof backup !== "object" || backup.app !== "StoreKeeper Light") {
+    throw new TypeError("This is not a supported StoreKeeper Light backup file.");
+  }
+  if (backup.formatVersion !== BACKUP_FORMAT_VERSION) throw new BackupVersionError();
+  if (!backup.data || typeof backup.data !== "object" ||
+    !backup.shop || typeof backup.shop !== "object" ||
+    !isIdText(backup.shop.shopId) || !isIdText(backup.shop.localOwnerActorId)) {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
   }
   // Optional settings section (rules_global.hide_amounts). A backup made before it existed has none.
@@ -171,9 +193,10 @@ export function sanitizeBackupSignatures(transactions) {
   return { transactions: cleaned, signaturesLeftOut: leftOut };
 }
 
-// The backup object: every table, plus the settings section. Format version stays 1 (the settings
-// section is optional on restore).
+// The backup object: the shop header, every table (whole records, envelope fields included), plus
+// the settings section (optional on restore).
 export async function buildBackup(now = new Date()) {
+  const meta = await getMeta(db);
   const data = {};
   await db.transaction("r", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), async () => {
     for (const tableName of BACKUP_TABLES) {
@@ -185,6 +208,7 @@ export async function buildBackup(now = new Date()) {
     app: "StoreKeeper Light",
     formatVersion: BACKUP_FORMAT_VERSION,
     exportedAt: now.toISOString(),
+    shop: { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId },
     data,
     settings: { hideAmounts: await loadHideAmounts() }
   };
@@ -228,8 +252,19 @@ export async function importDatabaseFromJson(jsonFile) {
   // An event already on this phone without a signature takes ONLY the four signature fields from the
   // backup; nothing else on it changes, and an existing signature is never replaced.
   const signaturesToAdd = [];
+  // Makes this device's meta record first if it has none (its own deviceId and installId).
+  const meta = await getMeta(db);
 
-  await db.transaction("rw", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), db.settings, async () => {
+  await db.transaction("rw", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), db.settings, db.meta, async () => {
+    // A phone that already holds data for a different shop refuses before anything is written. An
+    // empty phone, or the same shop, restores and takes the shop and owner from the file; the
+    // phone keeps its own deviceId and installId (the same shop and owner, a new device).
+    if (meta.shopId !== backup.shop.shopId) {
+      for (const tableName of BACKUP_TABLES) {
+        if (await db.table(tableName).count() > 0) throw new BackupShopError();
+      }
+    }
+    await setShopIdentity(backup.shop, db);
     for (const tableName of BACKUP_TABLES) {
       if (data[tableName].length) {
         const incomingRecords = ["customers", "debts"].includes(tableName)
