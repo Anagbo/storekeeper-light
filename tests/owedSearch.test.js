@@ -6,6 +6,7 @@ import { db } from "../src/db/db.js";
 import { loadAllUnpaidDebts, loadUnpaidDebtPage } from "../src/pos/owed.js";
 import { posText } from "../src/pos/i18n.js";
 import { localDateString } from "../src/utils/installments.js";
+import { debt, person } from "./helpers/builders.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // 32 (People who owe you): a "Search by name or phone" field above the list, the same field as on 17.
@@ -40,9 +41,9 @@ const PEOPLE = [
   ["Efua Far", "0262222222", 1800, day(30)]
 ];
 async function seed() {
-  await db.debts.bulkAdd(PEOPLE.map(([customerName, phone, amountPesewas, dueDate], index) => ({
-    id: `debt-${String(index).padStart(2, "0")}`, customerName, phone, status: "unpaid", amountPesewas, total_owed: amountPesewas, dueDate, isInstallmentPlan: false
-  })));
+  await db.debts.bulkAdd(PEOPLE.map(([name, phone, amountPesewas, dueDate], index) => (
+    debt({ id: `debt-${String(index).padStart(2, "0")}`, amountPesewas, dueDate }, person({ name, phone }))
+  )));
 }
 
 async function openOwed() {

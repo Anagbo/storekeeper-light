@@ -6,6 +6,7 @@ import { formatGhs, getFinancialTransactions, summarizeFinancialTransactionsSafe
 import { loadMyMoneyReport, summarizeMyMoney } from "../src/pos/myMoneyReport.js";
 import { getMoneyPeriodRange } from "../src/pos/money.js";
 import { getLayout } from "../src/pos/layout.js";
+import { debt } from "./helpers/builders.js";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
@@ -56,8 +57,8 @@ test("each period counts only its own rows: Today, This week (from Monday) and T
 
 test("Owed to you and You owe suppliers are the balance now, the same for every period", async () => {
   await db.debts.bulkAdd([
-    { id: "d1", status: "unpaid", amountPesewas: 9300, total_owed: 9300, createdAt: at(1, 10, 8) },
-    { id: "d2", status: "paid", amountPesewas: 0, total_owed: 0, createdAt: at(18) }
+    debt({ id: "d1", amountPesewas: 9300, createdAt: at(1, 10, 8) }),
+    debt({ id: "d2", status: "paid", amountPesewas: 0, createdAt: at(18) })
   ]);
   await db.suppliers.add({ id: "s1", name: "Kofi", nameLower: "kofi", phone: "" });
   await db.transactions.add(row("stock", at(2, 10, 8), { type: "expense", category: "stock", supplierId: "s1", amountPesewas: 28000, total_amount: 28000, paidAmountPesewas: 0, owedAmountPesewas: 28000, payment_method: "cash" }));

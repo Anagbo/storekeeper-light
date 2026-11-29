@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadUnpaidDebtPage } from "../src/pos/owed.js";
+import { debt, person } from "./helpers/builders.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // Phone review item 6 (25 Nov 2026), Owed list 32: with Late or Due soon on, the tile above the list
@@ -22,8 +23,8 @@ const tile = (tree) => textOf([...walk(tree)].find((node) => node.props?.["data-
 const filterButton = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && textOf(node).trim() === label);
 
 async function owedList() {
-  const debt = (id, name, amountPesewas, days) => ({ id, customerId: `c-${id}`, customerName: name, status: "unpaid", amountPesewas, total_owed: amountPesewas, dueDate: dayOffset(days), isInstallmentPlan: false });
-  await db.debts.bulkPut([debt("d1", "Ama", 8000, -3), debt("d2", "Kofi", 3000, 1), debt("d3", "Esi", 5000, 20)]);
+  const owing = (id, name, amountPesewas, days) => debt({ id, amountPesewas, dueDate: dayOffset(days) }, person({ id: `c-${id}`, name }));
+  await db.debts.bulkPut([owing("d1", "Ama", 8000, -3), owing("d2", "Kofi", 3000, 1), owing("d3", "Esi", 5000, 20)]);
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
   const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
   const customerResult = { status: "ready", customers: [], reminderEvents: [] };

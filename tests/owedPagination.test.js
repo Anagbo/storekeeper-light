@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getOwedCursor, loadUnpaidDebtPage } from "../src/pos/owed.js";
+import { debt, person } from "./helpers/builders.js";
 
 before(async () => {
   await db.open();
@@ -19,10 +20,10 @@ after(async () => {
 
 test("loads unpaid debts in bounded descending pages with a stable cursor", async () => {
   await db.debts.bulkAdd([
-    { id: "debt-1", status: "unpaid", amountPesewas: 3000, customerName: "Ama" },
-    { id: "debt-2", status: "unpaid", amountPesewas: 2000, customerName: "Kofi" },
-    { id: "debt-3", status: "unpaid", amountPesewas: 1000, customerName: "Yaw" },
-    { id: "paid", status: "paid", amountPesewas: 9000, customerName: "Paid" }
+    debt({ id: "debt-1", amountPesewas: 3000 }, person({ name: "Ama" })),
+    debt({ id: "debt-2", amountPesewas: 2000 }, person({ name: "Kofi" })),
+    debt({ id: "debt-3", amountPesewas: 1000 }, person({ name: "Yaw" })),
+    debt({ id: "paid", status: "paid", amountPesewas: 9000 }, person({ name: "Paid" }))
   ]);
 
   const first = await loadUnpaidDebtPage({ pageSize: 2 });
