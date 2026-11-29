@@ -50,14 +50,14 @@ test("reconcileInstallmentPlanChange with no payment today keeps the plan's own 
 // one whole installment and moved the chosen date a week, to 25/11.
 async function replayAmosOn07Nov() {
   const first = prepareInstallmentPlan({ amountPesewas: 85500, installmentAmountPesewas: 2000, frequency: "weekly", nextDueDate: "2026-11-12" });
-  const { debtId } = await recordCreditSale({ name: "amos", amountPesewas: 85500, installmentPlan: first.plan });
+  const { debtId, customerId } = await recordCreditSale({ name: "amos", amountPesewas: 85500, installmentPlan: first.plan });
   await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: 600 }] });
   const prepared = prepareInstallmentPlan({
     amountPesewas: 85400, installmentAmountPesewas: 2000, frequency: "weekly",
     nextDueDate: "2026-11-07", startToday: true, initialPaymentLimitPesewas: 2000
   });
   await recordCreditSale({
-    name: "amos", amountPesewas: 500,
+    customerId, name: "amos", amountPesewas: 500,
     installmentPlan: { ...prepared.plan, nextDueDate: "2026-11-18" },
     initialPaymentPesewas: prepared.initialPaymentPesewas,
     initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: prepared.initialPaymentPesewas }]

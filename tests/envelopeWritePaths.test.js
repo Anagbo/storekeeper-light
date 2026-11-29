@@ -64,7 +64,7 @@ const CASES = [
   { name: "payment", table: "payments", kind: "event",
     run: async () => { const { debtId } = await creditSale(); await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: 400 }] }); },
     find: () => true },
-  { name: "reminder", table: "reminders", kind: "event", run: () => recordReminderSent({ customerName: "Ama" }), find: () => true },
+  { name: "reminder", table: "reminders", kind: "event", run: async () => { const { customerId } = await creditSale(); await recordReminderSent({ customerId, customerName: "Ama" }); }, find: () => true },
   { name: "product", table: "products", kind: "thing", run: () => createProduct({ name: "Milo", price: "12.50" }), find: () => true },
   { name: "starter products", table: "products", kind: "thing", run: () => addStarterProducts(["Bread"]), find: () => true },
   { name: "customer", table: "customers", kind: "thing", run: () => upsertCustomer({ name: "Ama" }), find: () => true },
@@ -114,7 +114,7 @@ test("envelope: an update to a thing changes updatedAt only (products, customers
   assert.ok(removed.updatedAt > edited.updatedAt);
 
   const ama = await upsertCustomer({ name: "Ama", now: 100 });
-  await upsertCustomer({ name: "Ama", phone: "0241234567", now: 200 });
+  await upsertCustomer({ customerId: ama.id, phone: "0241234567", now: 200 });
   const updated = await db.customers.get(ama.id);
   assert.deepEqual(envelopeOf(updated), envelopeOf(ama));
   assert.equal(updated.updatedAt, 200);

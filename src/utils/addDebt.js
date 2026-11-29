@@ -9,6 +9,7 @@ import {
 } from "./installments.js";
 
 export function prepareAddDebt({
+  customerId,
   customerName,
   amount,
   phone = "",
@@ -57,6 +58,8 @@ export function prepareAddDebt({
   const cleanNote = note.trim() || "Debt added";
   return {
     amountPesewas,
+    // The saved person (by id); without one the debt is for a new person (data model 1C).
+    ...(customerId && { customerId }),
     name: cleanCustomerName,
     phone: phone.trim(),
     ghanaCardNumber: normalizeGhanaCardNumber(ghanaCardNumber),

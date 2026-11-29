@@ -45,7 +45,7 @@ async function posSave(details) {
     });
   }
   return recordCreditSale({
-    amountPesewas: details.amountPesewas, name: details.customer?.name ?? "", phone: details.customer?.phone ?? "",
+    amountPesewas: details.amountPesewas, customerId: details.customer?.id || undefined, name: details.customer?.name ?? "", phone: details.customer?.phone ?? "",
     ghanaCardNumber: details.customer?.ghanaCardNumber ?? "", dueDate: details.dueDate ?? "", installmentPlan: details.installmentPlan ?? null,
     initialPaymentPesewas: details.initialPaymentPesewas ?? 0, initialPaymentParts: details.initialPaymentParts ?? null,
     paymentMethod: details.paymentMethod ?? "cash", note: "Sale", saleItems: [], attemptId: details.attemptId
@@ -125,8 +125,8 @@ test("a payment that is more than the customer's debt allows says The payment to
 });
 
 test("a leftover mismatch (the customer owes more than 19 was told) says the debt changed", async () => {
-  await older(3000);
-  const result = await save19({ amountPesewas: 5000, customer: { name: "Ama", totalDebtPesewas: 0 }, ...nextCycle(20) });
+  const first = await older(3000);
+  const result = await save19({ amountPesewas: 5000, customer: { id: first.customer.id, name: "Ama", totalDebtPesewas: 0 }, ...nextCycle(20) });
   assert.equal(result.wasOff, false);
   assert.deepEqual([result.saved, result.alerts], [false, [DEBT_CHANGED]]);
   assert.equal((await db.debts.toArray())[0].amountPesewas, 3000, "nothing was written");

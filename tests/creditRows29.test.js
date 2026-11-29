@@ -43,9 +43,9 @@ beforeEach(async () => {
   await setPreference("posSetupCompleted", true);
   const rice = await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: NOW - 5 * DAY });
   await signCreditEvent({ transactionId: rice.transactionId, strokes: [[[1, 1]]], now: NOW - 5 * DAY });
-  const keypad = await recordCreditSale({ name: "Kofi", amountPesewas: 5000, now: NOW - 4 * DAY });
-  const small = await recordManualDebt({ name: "Kofi", amountPesewas: 4999, note: "School fees", now: NOW - 3 * DAY });
-  const noNote = await recordManualDebt({ name: "Kofi", amountPesewas: 7000, note: "", now: NOW - 2 * DAY });
+  const keypad = await recordCreditSale({ customerId: rice.customerId, name: "Kofi", amountPesewas: 5000, now: NOW - 4 * DAY });
+  const small = await recordManualDebt({ customerId: rice.customerId, name: "Kofi", amountPesewas: 4999, note: "School fees", now: NOW - 3 * DAY });
+  const noNote = await recordManualDebt({ customerId: rice.customerId, name: "Kofi", amountPesewas: 7000, note: "", now: NOW - 2 * DAY });
   ids = { rice: rice.transactionId, keypad: keypad.transactionId, small: small.event.id, noNote: noNote.event.id };
 });
 

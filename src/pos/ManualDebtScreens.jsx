@@ -241,10 +241,9 @@ export function ManualDebtSaved({ params, onDone, onNavigate, onSaveCustomerCont
   // (SavedCreditReceiptActions). Send receipt is always there; the dashed add-phone button only without a phone.
   const reminderCustomerId = result?.customer?.id ?? params.customer?.id ?? "";
   const reminderName = params.customer?.name ?? "";
-  const storedCustomer = useLiveQuery(async () => {
-    if (reminderCustomerId) return db.customers.get(reminderCustomerId);
-    return reminderName.trim() ? db.customers.where("nameLower").equals(reminderName.trim().toLowerCase()).first() : null;
-  }, ["manualDebtSavedCustomer", reminderCustomerId, reminderName], null);
+  const storedCustomer = useLiveQuery(async () => (
+    reminderCustomerId ? db.customers.get(reminderCustomerId) : null
+  ), ["manualDebtSavedCustomer", reminderCustomerId], null);
   const stored = storedCustomer && typeof storedCustomer === "object" ? storedCustomer : null;
   const { phone, hasPhone, setAddedContact } = useSavedCreditPhone(stored?.phone || params.customer?.phone || "");
   const wide = Boolean(useTaskColumn());

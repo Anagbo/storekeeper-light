@@ -27,17 +27,18 @@ export function findDuplicatePerson(people, { name = "", phone = "" } = {}) {
   return null;
 }
 
-// Every customer the app knows: the customers table and every debt's name (paid ones too), with what
-// they owe now (unpaid debts only) and their largest unpaid debt, the same shape 17 passes on.
+// Every customer the app knows: the customers table and every debt's person (paid ones too), one
+// entry per person id (data model 1C: two people with the same name are two entries; the question
+// above names the first), with what they owe now (unpaid debts only) and their largest unpaid debt,
+// the same shape 17 passes on.
 export async function loadKnownCustomers() {
   const [customers, debts] = await Promise.all([db.customers.toArray(), db.debts.toArray()]);
-  const byName = new Map(customers.map((customer) => [personNameKey(customer.name), { ...customer, totalDebtPesewas: 0 }]));
+  const byId = new Map(customers.map((customer) => [customer.id, { ...customer, totalDebtPesewas: 0 }]));
   for (const debt of debts) {
     const name = (debt.customerName ?? debt.customer_name ?? "").trim();
-    const key = personNameKey(name);
-    if (!key) continue;
-    const person = byName.get(key) ?? {
-      id: debt.customerId ?? "",
+    if (!debt.customerId || !personNameKey(name)) continue;
+    const person = byId.get(debt.customerId) ?? {
+      id: debt.customerId,
       name,
       nameLower: name.toLowerCase(),
       phone: debt.phone ?? debt.customer_phone ?? "",
@@ -49,9 +50,9 @@ export async function loadKnownCustomers() {
       person.totalDebtPesewas += amount;
       if (!person.debt || amount > (person.debt.amountPesewas ?? 0)) person.debt = debt;
     }
-    byName.set(key, person);
+    byId.set(debt.customerId, person);
   }
-  return [...byName.values()];
+  return [...byId.values()];
 }
 
 // Every supplier, with what the owner owes them now (0 when nothing is open).

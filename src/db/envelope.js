@@ -8,6 +8,28 @@ import { getMeta } from "./meta.js";
 // settings, planPayments (server-owned), meta, debts.
 const RECORD_VERSION = 1;
 
+// Data model 1C: a person is found by id only (target-data-model.md section 4, "Name is not an
+// identity"). A debt, a payment, a reminder and every transaction about a person carry customerId;
+// writing one without it throws. customerName and customer_name stay as display copies only.
+const PERSON_TRANSACTION_TYPES = new Set([
+  "manual_debt", "debt_adjustment", "income_reversal", "credit_sale", "installment_sale", "installment_addon"
+]);
+
+export function isAboutPerson(tableName, record) {
+  if (tableName === "debts" || tableName === "payments" || tableName === "reminders") return true;
+  if (tableName !== "transactions") return false;
+  return PERSON_TRANSACTION_TYPES.has(record.type) ||
+    record.paymentType === "credit" ||
+    (record.type === "income" && Boolean(record.debtId));
+}
+
+export function assertPersonLink(tableName, record) {
+  if (!isAboutPerson(tableName, record)) return;
+  if (typeof record.customerId !== "string" || !record.customerId) {
+    throw new TypeError(`A ${tableName} record about a person needs a customerId.`);
+  }
+}
+
 function isMissing(value) {
   return value === undefined || value === null;
 }
@@ -51,10 +73,12 @@ export function touchThing(changes, now = Date.now()) {
 
 // Write helpers: the same call as table.add / bulkAdd / update, with the envelope filled.
 export async function addEvent(table, record) {
+  assertPersonLink(table.name, record);
   return table.add(await stampEvent(record, table.db));
 }
 
 export async function addThing(table, record) {
+  assertPersonLink(table.name, record);
   return table.add(await stampThing(record, table.db));
 }
 

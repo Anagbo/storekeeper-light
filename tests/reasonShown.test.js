@@ -26,26 +26,28 @@ const OTHER_AMOUNT = { productId: null, name: "Other amount", subtitle: "From Se
 
 // Oldest first; the pages list newest first.
 const SAVED = [
-  ["keypad with a reason", () => recordCreditSale({ name: "Kofi", amountPesewas: 1000, creditReason: "School fees", now: NOW - 9 * DAY }), "School fees"],
-  ["reason with · in it", () => recordCreditSale({ name: "Kofi", amountPesewas: 1100, creditReason: "Rice · beans", now: NOW - 8 * DAY }), "Rice · beans"],
-  ["keypad, no reason", () => recordCreditSale({ name: "Kofi", amountPesewas: 1200, now: NOW - 7 * DAY }), "No reason written"],
-  ["the word Sale typed", () => recordCreditSale({ name: "Kofi", amountPesewas: 1300, creditReason: "Sale", now: NOW - 6 * DAY }), "No reason written"],
-  ["Other amount cart, no reason", () => recordCreditSale({ name: "Kofi", amountPesewas: 700, note: "Other amount", saleItems: [OTHER_AMOUNT], now: NOW - 5 * DAY }), "No reason written"],
-  ["items", () => recordCreditSale({ name: "Kofi", amountPesewas: 1300, saleItems: [{ productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500 }, { productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100 }], now: NOW - 4 * DAY }), "Rice × 2, Water × 3"],
-  ["split with a reason", () => recordCreditSale({ name: "Kofi", amountPesewas: 2000, initialPaymentPesewas: 500, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 500 }], creditReason: "Gas refill", now: NOW - 3 * DAY }), "Gas refill"],
-  ["53 with a note", () => recordManualDebt({ name: "Kofi", amountPesewas: 1500, note: "Old fridge", now: NOW - 2 * DAY }), "Old fridge"],
-  ["53 with no note", () => recordManualDebt({ name: "Kofi", amountPesewas: 1600, note: "", now: NOW - DAY }), "No reason written"]
+  ["keypad with a reason", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1000, creditReason: "School fees", now: NOW - 9 * DAY }), "School fees"],
+  ["reason with · in it", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1100, creditReason: "Rice · beans", now: NOW - 8 * DAY }), "Rice · beans"],
+  ["keypad, no reason", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1200, now: NOW - 7 * DAY }), "No reason written"],
+  ["the word Sale typed", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1300, creditReason: "Sale", now: NOW - 6 * DAY }), "No reason written"],
+  ["Other amount cart, no reason", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 700, note: "Other amount", saleItems: [OTHER_AMOUNT], now: NOW - 5 * DAY }), "No reason written"],
+  ["items", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1300, saleItems: [{ productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500 }, { productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100 }], now: NOW - 4 * DAY }), "Rice × 2, Water × 3"],
+  ["split with a reason", (customerId) => recordCreditSale({ customerId, name: "Kofi", amountPesewas: 2000, initialPaymentPesewas: 500, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 500 }], creditReason: "Gas refill", now: NOW - 3 * DAY }), "Gas refill"],
+  ["53 with a note", (customerId) => recordManualDebt({ customerId, name: "Kofi", amountPesewas: 1500, note: "Old fridge", now: NOW - 2 * DAY }), "Old fridge"],
+  ["53 with no note", (customerId) => recordManualDebt({ customerId, name: "Kofi", amountPesewas: 1600, note: "", now: NOW - DAY }), "No reason written"]
 ];
 
 async function savedHistory() {
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
   const ids = [];
+  // Every save is for the same Kofi: the first one makes the person, the rest pass that id.
+  let customerId;
   for (const [, save] of SAVED) {
-    const result = await save();
+    const result = await save(customerId);
+    customerId ??= result.customerId ?? result.customer?.id;
     ids.push(result.saleTransaction?.id ?? result.transactionId ?? result.event?.id);
   }
-  const customer = await db.customers.where("nameLower").equals("kofi").first();
-  const { events } = await loadCustomerHistory(customer.id, "Kofi");
+  const { events } = await loadCustomerHistory(customerId, "Kofi");
   return { ids, credits: events.filter((event) => ["credit", "addon", "manual_debt"].includes(event.type)) };
 }
 

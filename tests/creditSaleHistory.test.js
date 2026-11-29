@@ -134,9 +134,9 @@ test("pure Owe sale: Added to debt is the whole sale (unchanged)", async () => {
 });
 
 test("customer who already owed: the split sale adds only its Owe part", async () => {
-  await recordCreditSale({ amountPesewas: 500, name: "Ama Addon" });
+  const { customerId: amaId } = await recordCreditSale({ amountPesewas: 500, name: "Ama Addon" });
   const sale = await recordCreditSale({
-    amountPesewas: 800, name: "Ama Addon", initialPaymentPesewas: 600, initialPaymentParts: splitParts, paymentMethod: "momo"
+    customerId: amaId, amountPesewas: 800, name: "Ama Addon", initialPaymentPesewas: 600, initialPaymentParts: splitParts, paymentMethod: "momo"
   });
   const history = await loadCustomerHistory(sale.customerId, "Ama Addon");
   assert.deepEqual(summary(history.events), ["addon:200", "credit:500"]);
@@ -147,8 +147,8 @@ test("customer who already owed: the split sale adds only its Owe part", async (
 });
 
 test("sale fully paid on 19 that also pays older debt: only the extra collection shows", async () => {
-  await recordCreditSale({ amountPesewas: 500, name: "Akua Over" });
-  const sale = await recordCreditSale({ amountPesewas: 800, name: "Akua Over", initialPaymentPesewas: 1000, paymentMethod: "cash" });
+  const { customerId: akuaId } = await recordCreditSale({ amountPesewas: 500, name: "Akua Over" });
+  const sale = await recordCreditSale({ customerId: akuaId, amountPesewas: 800, name: "Akua Over", initialPaymentPesewas: 1000, paymentMethod: "cash" });
   const history = await loadCustomerHistory(sale.customerId, "Akua Over");
   assert.deepEqual(summary(history.events), ["credit:500", "payment:200"]);
   assert.equal(history.currentBalancePesewas, 300);

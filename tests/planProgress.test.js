@@ -117,14 +117,14 @@ async function assertMoney(debtId, step, { paidPesewas, owedPesewas }) {
 }
 
 test("start today on an existing plan after a part payment", async () => {
-  const { debtId } = await recordCreditSale({ name: "Ama", amountPesewas: 3000, installmentPlan: plan(3000, 1000) });
+  const { debtId, customerId } = await recordCreditSale({ name: "Ama", amountPesewas: 3000, installmentPlan: plan(3000, 1000) });
   await collect(debtId, 500);
   const prepared = prepareInstallmentPlan({
     amountPesewas: 3500, installmentAmountPesewas: 1000, frequency: "weekly",
     nextDueDate: inDays(0), startToday: true, initialPaymentLimitPesewas: 1000
   });
   await recordCreditSale({
-    name: "Ama", amountPesewas: 1000, installmentPlan: { ...prepared.plan, nextDueDate: inDays(7) },
+    customerId, name: "Ama", amountPesewas: 1000, installmentPlan: { ...prepared.plan, nextDueDate: inDays(7) },
     initialPaymentPesewas: 1000, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 1000 }]
   });
   // GH₵10.00 today pays the GH₵10.00 sale, which never becomes debt; only the GH₵5.00
@@ -135,14 +135,14 @@ test("start today on an existing plan after a part payment", async () => {
 });
 
 test("start today on an existing plan after a part payment, paying more than the sale", async () => {
-  const { debtId } = await recordCreditSale({ name: "Ama", amountPesewas: 3000, installmentPlan: plan(3000, 1000) });
+  const { debtId, customerId } = await recordCreditSale({ name: "Ama", amountPesewas: 3000, installmentPlan: plan(3000, 1000) });
   await collect(debtId, 500);
   const prepared = prepareInstallmentPlan({
     amountPesewas: 2700, installmentAmountPesewas: 1000, frequency: "weekly",
     nextDueDate: inDays(0), startToday: true, initialPaymentLimitPesewas: 1000
   });
   await recordCreditSale({
-    name: "Ama", amountPesewas: 200, installmentPlan: { ...prepared.plan, nextDueDate: inDays(7) },
+    customerId, name: "Ama", amountPesewas: 200, installmentPlan: { ...prepared.plan, nextDueDate: inDays(7) },
     initialPaymentPesewas: 1000, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 1000 }]
   });
   // GH₵2.00 pays the sale, GH₵8.00 pays the old debt: GH₵13.00 paid, GH₵17.00 left.

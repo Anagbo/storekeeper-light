@@ -43,7 +43,7 @@ export function useReminderCheck({ record = recordReminderSent, now = () => Date
   // query has re-read the log.
   const busy = useRef(false);
   const recordedHere = useRef(new Map());
-  const personKey = (person) => person?.customerId || `name:${(person?.name ?? "").trim().toLowerCase()}`;
+  const personKey = (person) => person?.customerId ?? "";
 
   async function save(person) {
     try {

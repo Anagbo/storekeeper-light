@@ -1,5 +1,5 @@
 import { db } from "./db.js";
-import { addEvent } from "./envelope.js";
+import { addEvent, assertPersonLink } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
 import { recalculateCustomerDebtBalance, writeStoredPlanTotal } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
@@ -69,13 +69,24 @@ function normalizeInitialPaymentParts(parts, totalPesewas, defaultMethod) {
     .map((paymentMethod) => ({ paymentMethod, amountPesewas: amounts[paymentMethod] }));
 }
 
-async function getUnpaidCustomerBalance(name) {
-  const normalizedName = name.trim().toLowerCase();
-  const debts = await db.debts
-    .where("status")
-    .equals("unpaid")
-    .and((debt) => (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === normalizedName)
-    .toArray();
+// The person a saved debt belongs to. Every debt carries customerId; a debt without one, or whose
+// person is not saved, is an error (never a lookup by name).
+async function getDebtCustomer(debt) {
+  if (!debt?.customerId) throw new Error("The debt has no customer.");
+  const customer = await db.customers.get(debt.customerId);
+  if (!customer) throw new Error("The customer could not be found.");
+  return customer;
+}
+
+// A person's open debts, by id only (data model 1C: never by name), oldest id first.
+async function getUnpaidCustomerDebts(customerId) {
+  if (!customerId) return [];
+  return (await db.debts.where("customerId").equals(customerId).toArray())
+    .filter((debt) => debt.status === "unpaid");
+}
+
+async function getUnpaidCustomerBalance(customerId) {
+  const debts = await getUnpaidCustomerDebts(customerId);
   return debts.reduce((total, debt) => {
     const amount = debt.amountPesewas ?? debt.total_owed;
     if (!Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(total + amount)) {
@@ -85,11 +96,10 @@ async function getUnpaidCustomerBalance(name) {
   }, 0);
 }
 
-export async function refreshCustomerDebtBalance(customer, name, now = Date.now()) {
+export async function refreshCustomerDebtBalance(customer, now = Date.now()) {
   if (!customer?.id) return customer;
   return recalculateCustomerDebtBalance({
     customerId: customer.id,
-    name,
     now
   }, db);
 }
@@ -131,18 +141,14 @@ export async function addDebtToCustomer({
   now = Date.now()
 }) {
   const customerName = name.trim();
-  const normalizedName = customerName.toLowerCase();
   const cleanGhanaCardNumber = ghanaCardNumber.trim().toUpperCase();
-  if (!normalizedName) throw new TypeError("A customer name is required to record debt.");
+  if (!customerName) throw new TypeError("A customer name is required to record debt.");
+  if (!customerId) throw new TypeError("A debt needs a customerId.");
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas < 0) {
     throw new TypeError("Debt amount must be a non-negative integer number of pesewas.");
   }
 
-  const existingDebts = await db.debts
-    .where("status")
-    .equals("unpaid")
-    .and((debt) => (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === normalizedName)
-    .toArray();
+  const existingDebts = await getUnpaidCustomerDebts(customerId);
 
   const existingDebt = existingDebts[0];
   if (existingDebt) {
@@ -198,7 +204,7 @@ export async function addDebtToCustomer({
     const updatedDebt = {
       customerName: existingDebt.customerName ?? existingDebt.customer_name ?? customerName,
       customer_name: existingDebt.customer_name ?? existingDebt.customerName ?? customerName,
-      ...(customerId && { customerId }),
+      customerId,
       phone: phone.trim() || existingDebt.phone || existingDebt.customer_phone || "",
       customer_phone: phone.trim() || existingDebt.customer_phone || existingDebt.phone || "",
       ghanaCardNumber: cleanGhanaCardNumber || existingDebt.ghanaCardNumber || "",
@@ -213,10 +219,7 @@ export async function addDebtToCustomer({
     };
     await db.debts.update(existingDebt.id, updatedDebt);
     updatedDebt.totalInstallments = (await writeStoredPlanTotal(existingDebt.id)).totalInstallments;
-    const customer = customerId
-      ? await db.customers.get(customerId)
-      : await db.customers.where("nameLower").equals(normalizedName).first();
-    await refreshCustomerDebtBalance(customer, customerName, now);
+    await refreshCustomerDebtBalance(await db.customers.get(customerId), now);
     return { ...existingDebt, ...updatedDebt, isAddon: true };
   }
 
@@ -233,7 +236,7 @@ export async function addDebtToCustomer({
   const newDebt = {
     id: createId(),
     ...(transactionId && { transactionId }),
-    ...(customerId && { customerId }),
+    customerId,
     customerName,
     customer_name: customerName,
     phone: phone.trim(),
@@ -260,16 +263,17 @@ export async function addDebtToCustomer({
     synced: false,
     syncStatus: "pending"
   };
+  assertPersonLink("debts", newDebt);
   await db.debts.add(newDebt);
-  const customer = customerId
-    ? await db.customers.get(customerId)
-    : await db.customers.where("nameLower").equals(normalizedName).first();
-  await refreshCustomerDebtBalance(customer, customerName, now);
+  await refreshCustomerDebtBalance(await db.customers.get(customerId), now);
   return { ...newDebt, isAddon: false };
 }
 
+// customerId: the person picked on 17 or "Use this person" on 34. Without one, the sale is for a new
+// person (34 Next or "Save as a new person"), even when someone with the same name exists.
 export async function recordCreditSale({
   amountPesewas,
+  customerId,
   name,
   phone = "",
   ghanaCardNumber = "",
@@ -341,18 +345,21 @@ export async function recordCreditSale({
 
   // D11: the same attemptId with the same details returns the first save, never a second one.
   const attemptContent = {
-    amountPesewas, name: cleanName, phone: cleanPhone, ghanaCardNumber: cleanGhanaCardNumber, dueDate, installmentPlan,
+    amountPesewas, customerId: customerId ?? "", name: cleanName, phone: cleanPhone, ghanaCardNumber: cleanGhanaCardNumber, dueDate, installmentPlan,
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
     quantity, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
   };
   return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products], attemptId, content: attemptContent, now }, async () => {
-    const previousDebtPesewas = await getUnpaidCustomerBalance(cleanName);
-    const existingDebtsBeforeSale = await db.debts
-      .where("status")
-      .equals("unpaid")
-      .and((debt) => (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === cleanName.toLowerCase())
-      .toArray();
-    const existingDebtBeforeSale = existingDebtsBeforeSale[0] ?? null;
+    // The person first (the transaction rolls a new person back if a check below fails).
+    const customer = await upsertCustomer({
+      customerId,
+      name: cleanName,
+      phone: cleanPhone,
+      ghanaCardNumber: cleanGhanaCardNumber,
+      now
+    });
+    const previousDebtPesewas = await getUnpaidCustomerBalance(customer.id);
+    const existingDebtBeforeSale = (await getUnpaidCustomerDebts(customer.id))[0] ?? null;
     const maximumCreditPesewas = getCreditBalanceAfterSale(previousDebtPesewas, amountPesewas);
     if (initialPaymentPesewas > maximumCreditPesewas) {
       throw planError(PLAN_ERROR.paymentTooHigh, "Initial payment cannot exceed the customer's total credit balance.", { maximumPesewas: maximumCreditPesewas });
@@ -382,18 +389,11 @@ export async function recordCreditSale({
         throw planError(PLAN_ERROR.debtChanged, "The installment schedule does not match the remaining credit balance.");
       }
     }
-    const customer = await upsertCustomer({
-      name: cleanName,
-      phone: cleanPhone,
-      ghanaCardNumber: cleanGhanaCardNumber,
-      debtDeltaPesewas: 0,
-      now
-    });
     const debtResult = await addDebtToCustomer({
-      name: cleanName,
+      name: customer.name,
       phone: cleanPhone,
       ghanaCardNumber: cleanGhanaCardNumber,
-      customerId: customer?.id,
+      customerId: customer.id,
       amountPesewas,
       note: cleanCreditReason || cleanNote,
       dueDate,
@@ -407,11 +407,7 @@ export async function recordCreditSale({
     const salePaymentByMethod = { cash: 0, momo: 0 };
     const excessPaymentParts = [];
     let paymentAppliedToExistingDebtPesewas = 0;
-    const unpaidDebts = await db.debts
-      .where("status")
-      .equals("unpaid")
-      .and((debt) => (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === cleanName.toLowerCase())
-      .toArray();
+    const unpaidDebts = await getUnpaidCustomerDebts(customer.id);
     unpaidDebts.sort((left, right) =>
       Number(right.id === debtResult.id) - Number(left.id === debtResult.id) ||
       (left.createdAt ?? 0) - (right.createdAt ?? 0)
@@ -490,7 +486,7 @@ export async function recordCreditSale({
           amountPesewas: part.amountPesewas,
           paymentMethod: part.paymentMethod,
           ...(part.paymentMethod === "momo" && getMomoDetails(momoVerification)),
-          customer_name: cleanName,
+          customer_name: customer.name,
           createdAt: now,
           updatedAt: now,
           transactionId
@@ -520,10 +516,10 @@ export async function recordCreditSale({
         payment_method: method,
         // The confirmed amount is on the sale record when that holds the MoMo money, otherwise here.
         ...(method === "momo" && getMomoDetails(momoVerification, salePaymentByMethod.momo > 0 ? undefined : momoConfirmedPesewas)),
-        customer_name: cleanName,
+        customer_name: customer.name,
         customer_phone: cleanPhone,
         items_json: "[]",
-        note: `Debt payment from ${cleanName}`,
+        note: `Debt payment from ${customer.name}`,
         createdAt: now,
         timestamp: now,
         updatedAt: now,
@@ -538,7 +534,7 @@ export async function recordCreditSale({
           amountPesewas: part.amountPesewas,
           paymentMethod: method,
           ...(method === "momo" && getMomoDetails(momoVerification)),
-          customer_name: cleanName,
+          customer_name: customer.name,
           collectionId: excessPaymentCollectionId,
           collectionType: "debt_collection",
           createdAt: now,
@@ -566,10 +562,10 @@ export async function recordCreditSale({
       ...(salePaymentByMethod.momo > 0 && getMomoDetails(momoVerification, momoConfirmedPesewas)),
       ...(salePaymentPesewas > 0 && { installmentPaymentPesewas: salePaymentPesewas }),
       paymentType: "credit",
-      customer_name: cleanName,
+      customer_name: customer.name,
       customer_phone: cleanPhone,
       ghanaCardNumber: cleanGhanaCardNumber,
-      customerName: cleanName,
+      customerName: customer.name,
       phone: cleanPhone,
       // Each item line keeps the item's cost at the time of sale (read in this same transaction).
       items_json: JSON.stringify(cleanSaleItems.length
@@ -593,12 +589,8 @@ export async function recordCreditSale({
     await addEvent(db.transactions, transaction);
     // The plan's stored total, once every payment row of this sale is written.
     if (debtResult?.id) await writeStoredPlanTotal(debtResult.id);
-    const updatedCustomer = await refreshCustomerDebtBalance(customer, cleanName, now);
-    const remainingCustomerDebts = await db.debts
-      .where("status")
-      .equals("unpaid")
-      .and((debt) => (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === cleanName.toLowerCase())
-      .toArray();
+    const updatedCustomer = await refreshCustomerDebtBalance(customer, now);
+    const remainingCustomerDebts = await getUnpaidCustomerDebts(customer.id);
     const activeInstallmentDebt = remainingCustomerDebts
       .filter((debt) => debt.isInstallmentPlan && debt.nextDueDate)
       .sort((left, right) => left.nextDueDate.localeCompare(right.nextDueDate))[0];
@@ -653,15 +645,11 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
       totalPesewas,
       remainingPesewas
     );
-    const customerName = currentDebt.customerName ?? currentDebt.customer_name ?? "";
-    const linkedCustomer = currentDebt.customerId
-      ? await db.customers.get(currentDebt.customerId)
-      : null;
-    const namedCustomer = linkedCustomer ??
-      await db.customers.where("nameLower").equals(customerName.trim().toLowerCase()).first();
-    const phone = currentDebt.phone || currentDebt.customer_phone || namedCustomer?.phone || "";
-    const customer = namedCustomer ?? await upsertCustomer({ name: customerName, phone, now });
-    const customerId = currentDebt.customerId ?? customer?.id;
+    // The debt's person, by id only (data model 1C).
+    const customer = await getDebtCustomer(currentDebt);
+    const customerId = customer.id;
+    const customerName = customer.name ?? currentDebt.customerName ?? currentDebt.customer_name ?? "";
+    const phone = currentDebt.phone || currentDebt.customer_phone || customer.phone || "";
     const debtBefore = getDebtState(currentDebt);
     const debtAfter = {
       ...debtBefore,
@@ -674,7 +662,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
 
     await db.debts.update(debtId, {
       ...debtAfter,
-      ...(customerId && { customerId }),
+      customerId,
       updatedAt: now,
       synced: false,
       syncStatus: "pending"
@@ -687,7 +675,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
       transactionIds.push(transactionId);
       await addEvent(db.payments, {
         id: paymentId,
-        ...(customerId && { customerId }),
+        customerId,
         debtId,
         amountPesewas: part.amountPesewas,
         paymentMethod: part.paymentMethod,
@@ -701,7 +689,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
       });
       await addEvent(db.transactions, {
         id: transactionId,
-        ...(customerId && { customerId }),
+        customerId,
         paymentId,
         debtId,
         collectionId,
@@ -724,7 +712,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         syncStatus: "pending"
       });
     }
-    const updatedCustomer = await refreshCustomerDebtBalance(customer, customerName, now);
+    const updatedCustomer = await refreshCustomerDebtBalance(customer, now);
     return {
       collectionId,
       debtId,
@@ -795,16 +783,10 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
       throw new Error("The debt changed after this payment; it cannot be undone safely.");
     }
 
-    const linkedCustomer = currentDebt.customerId
-      ? await db.customers.get(currentDebt.customerId)
-      : null;
-    const customer = linkedCustomer ??
-      await db.customers.where("nameLower").equals(customerName.trim().toLowerCase()).first() ??
-      await upsertCustomer({ name: customerName, phone, now });
-    const customerId = currentDebt.customerId ?? customer?.id;
+    const customer = await getDebtCustomer(currentDebt);
+    const customerId = customer.id;
     await db.debts.update(debtId, {
       ...debtBefore,
-      ...(customerId && { customerId }),
       updatedAt: now,
       synced: false,
       syncStatus: "pending"
@@ -814,7 +796,7 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
       const amountPesewas = transaction.amountPesewas ?? transaction.total_amount;
       await addEvent(db.transactions, {
         id: createId(),
-        ...(customerId && { customerId }),
+        customerId,
         debtId,
         collectionId: createId(),
         collectionType: "debt_collection_reversal",
@@ -835,7 +817,7 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
         syncStatus: "pending"
       });
     }
-    const updatedCustomer = await refreshCustomerDebtBalance(customer, customerName, now);
+    const updatedCustomer = await refreshCustomerDebtBalance(customer, now);
     return {
       collectionId,
       debtId,

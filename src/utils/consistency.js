@@ -62,13 +62,14 @@ function checkSplitPayment(issues, record) {
 }
 
 function checkDebtLedger(issues, debt, debts, transactions, payments, checkedCustomers) {
-  const customerKey = debt.customerId ?? (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase();
-  if (checkedCustomers.has(customerKey)) return;
+  // One ledger per person id (data model 1C); a debt without one has no ledger to check here (it is
+  // reported as a missing reference).
+  const customerKey = debt.customerId;
+  if (!customerKey || checkedCustomers.has(customerKey)) return;
   checkedCustomers.add(customerKey);
 
   const ledgerRecords = getCustomerLedgerRecords({
     customerId: debt.customerId,
-    customerName: debt.customer_name ?? debt.customerName ?? "",
     debts,
     transactions,
     payments
@@ -92,11 +93,7 @@ function checkDebtLedger(issues, debt, debts, transactions, payments, checkedCus
     ledgerRecords.payments
   );
   const balance = debts
-    .filter((item) => item.status === "unpaid" && (
-      (debt.customerId && item.customerId === debt.customerId) ||
-      (!item.customerId &&
-        (item.customer_name ?? item.customerName ?? "").trim().toLowerCase() === customerKey)
-    ))
+    .filter((item) => item.status === "unpaid" && item.customerId === customerKey)
     .reduce((total, item) => total + (item.amountPesewas ?? item.total_owed ?? 0), 0);
   if (!isPesewaAmount(expectedBalance) || expectedBalance !== balance) {
     addIssue(issues, "debt_balance_mismatch", `Customer ledger for ${customerKey} does not equal credits minus collections plus adjustments.`, debt.id);
@@ -152,17 +149,17 @@ export async function checkLedgerConsistency(database = defaultDb) {
       addIssue(issues, "negative_or_invalid_balance", `Debt ${debt.id} has an invalid balance.`, debt.id);
     }
     checkReference(issues, customerIds, debt, "customerId", "Customer");
+    if (!debt.customerId) addIssue(issues, "missing_reference", `Debt ${debt.id} has no customer.`, debt.id);
     checkInstallment(issues, debt);
     checkDebtLedger(issues, debt, debts, transactions, payments, checkedLedgerCustomers);
     if (debt.status === "unpaid") {
-      const key = debt.customerId ?? (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase();
-      unpaidByCustomer.set(key, (unpaidByCustomer.get(key) ?? 0) + (balance || 0));
+      const key = debt.customerId;
+      if (key) unpaidByCustomer.set(key, (unpaidByCustomer.get(key) ?? 0) + (balance || 0));
     }
   }
 
   for (const customer of customers) {
-    const key = customer.id;
-    const expected = unpaidByCustomer.get(key) ?? unpaidByCustomer.get((customer.name ?? "").trim().toLowerCase()) ?? 0;
+    const expected = unpaidByCustomer.get(customer.id) ?? 0;
     if (!isPesewaAmount(customer.totalDebtPesewas) || customer.totalDebtPesewas !== expected) {
       addIssue(issues, "customer_balance_mismatch", `Customer ${customer.id} total debt does not match unpaid debts.`, customer.id);
     }

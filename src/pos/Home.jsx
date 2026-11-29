@@ -297,7 +297,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
     const [urgentDebt = null, ...more] = getUrgentCustomerDebts(debts).slice(0, wide ? COLLECT_FIRST_WIDE : COLLECT_FIRST_PHONE);
     // The person key for the reminder log (stored values, as before; the sheet shows it through displayName).
     const personOf = (debt) => ({
-      customerId: debts.find((row) => row.id === debt.debtId)?.customerId ?? "",
+      customerId: debt.customerId || (debts.find((row) => row.id === debt.debtId)?.customerId ?? ""),
       name: debt.customerName
     });
     const lastReminder = (person) => latestReminderAt(reminderEvents, { customerId: person.customerId, customerName: person.name });

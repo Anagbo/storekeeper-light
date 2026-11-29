@@ -19,8 +19,7 @@ db.version(14.5).stores(Object.fromEntries(WIPED_TABLES.map((name) => [name, nul
 
 // The v14 tables and indexes, except products: string id (UUID v7) and defaultPricePesewas.
 // reminders (rules_global.reminders): one "reminder sent" event per tap on a WhatsApp reminder
-// button. Local only, appended, never edited. A person is matched by customerId, or by name when
-// either side has none.
+// button. Local only, appended, never edited. A person is matched by customerId only (data model 1C).
 export const SCHEMA_V15 = Object.freeze({
   products: "id, name, category, defaultPricePesewas, updatedAt, syncStatus, synced, [name+updatedAt], [syncStatus+updatedAt], [category+name]",
   transactions: "id, type, customerId, supplierId, createdAt, timestamp, updatedAt, syncStatus, synced, [type+createdAt], [syncStatus+createdAt], [createdAt+id], [type+timestamp], [synced+timestamp], [supplierId+createdAt]",

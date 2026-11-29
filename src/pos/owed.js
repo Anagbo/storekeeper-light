@@ -112,8 +112,8 @@ export function groupUnpaidDebts(debts, customers = []) {
   for (const debt of debts) {
     if (getDebtBalance(debt) <= 0) continue;
     const name = getDebtName(debt);
-    const normalizedName = name.toLowerCase();
-    const key = debt.customerId || normalizedName || `unnamed:${debt.id}`;
+    // One row per person id (data model 1C): two people with the same name are two rows.
+    const key = debt.customerId || `unnamed:${debt.id}`;
     const customer = debt.customerId ? customersById.get(debt.customerId) : null;
     const existing = grouped.get(key);
     if (existing) {

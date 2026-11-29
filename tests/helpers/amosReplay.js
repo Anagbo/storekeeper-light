@@ -9,7 +9,7 @@ export async function replayAmos() {
   const first = prepareInstallmentPlan({
     amountPesewas: 85500, installmentAmountPesewas: 2000, frequency: "weekly", nextDueDate: "2026-11-12"
   });
-  const { debtId } = await recordCreditSale({ name: "amos", amountPesewas: 85500, installmentPlan: first.plan });
+  const { debtId, customerId } = await recordCreditSale({ name: "amos", amountPesewas: 85500, installmentPlan: first.plan });
   await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: 600 }] });
   // 19 for the GH₵5.00 sale: owed 849 + 5 = 854, Today, GH₵20.00 paid today, next date a week on.
   const chosenNext = addDueCycles("2026-11-11", "weekly", 1);
@@ -18,7 +18,7 @@ export async function replayAmos() {
     nextDueDate: "2026-11-11", startToday: true, initialPaymentLimitPesewas: 2000
   });
   await recordCreditSale({
-    name: "amos", amountPesewas: 500,
+    customerId, name: "amos", amountPesewas: 500,
     installmentPlan: { ...prepared.plan, nextDueDate: chosenNext },
     initialPaymentPesewas: prepared.initialPaymentPesewas,
     initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: prepared.initialPaymentPesewas }]

@@ -467,6 +467,7 @@ export default function PosApp() {
     const { recordCreditSale } = await import("../db/debts.js");
     const creditResult = await recordCreditSale({
       amountPesewas: details.amountPesewas,
+      customerId: details.customer?.id || undefined,
       name: details.customer?.name ?? "",
       phone: details.customer?.phone ?? "",
       ghanaCardNumber: details.customer?.ghanaCardNumber ?? "",
@@ -493,6 +494,7 @@ export default function PosApp() {
       const { recordCreditSale } = await import("../db/debts.js");
       const creditResult = await recordCreditSale({
         amountPesewas: details.amountPesewas,
+        customerId: details.customer?.id || undefined,
         name: details.customer?.name ?? "",
         phone: details.customer?.phone ?? "",
         ghanaCardNumber: details.customer?.ghanaCardNumber ?? "",

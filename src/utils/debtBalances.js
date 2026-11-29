@@ -5,8 +5,8 @@ export function getLargestUnpaidBalances(debts) {
 
   for (const debt of debts) {
     const customerName = (debt.customerName ?? debt.customer_name ?? "").trim();
-    const normalizedName = customerName.toLowerCase();
-    const key = normalizedName || `unnamed:${debt.id}`;
+    // Grouped by person id, never by name (data model 1C).
+    const key = debt.customerId || `unnamed:${debt.id}`;
     const balance = balancesByCustomer.get(key);
 
     if (balance) {

@@ -14,20 +14,16 @@ import { SOFT_TILE } from "./softTile.js";
 // (what for, Signed ✓ or Not signed) and every balance correction from 54 as its own dashed card (old →
 // new, reason). No edit, collect, correct, reminder or delete controls; no profit, cost, other
 // customers, totals or phone numbers. Amounts are never hidden by Hide amounts (this is one person).
+// The person is found by id only (data model 1C); customerName is the name to show when no person
+// record is saved under that id.
 export async function loadCustomerRecord({ customerId, customerName }) {
-  const name = customerName ?? "";
-  const customer = customerId
-    ? await db.customers.get(customerId)
-    : name.trim() ? await db.customers.where("nameLower").equals(name.trim().toLowerCase()).first() : null;
-  const shownName = customer?.name ?? name;
+  if (!customerId) return null;
+  const customer = await db.customers.get(customerId);
+  const shownName = customer?.name ?? customerName ?? "";
   if (!shownName.trim()) return null;
-  const id = customer?.id ?? customerId ?? "";
-  const normalizedName = shownName.trim().toLowerCase();
-  const debts = (await db.debts.toArray()).filter((debt) => (
-    (id && debt.customerId === id) ||
-    (!debt.customerId && (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === normalizedName)
-  ));
-  const history = await loadCustomerHistory(id, shownName);
+  const id = customerId;
+  const debts = await db.debts.where("customerId").equals(id).toArray();
+  const history = await loadCustomerHistory(id);
   return {
     name: shownName,
     balancePesewas: getOutstandingDebtPesewas(debts),

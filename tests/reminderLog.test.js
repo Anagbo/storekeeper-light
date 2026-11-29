@@ -57,17 +57,17 @@ test("the latest reminder is read per person", async () => {
   await recordReminderSent({ customerId: "c1", customerName: "Ama", now: 1_000 });
   await recordReminderSent({ customerId: "c1", customerName: "Ama", now: 3_000 });
   await recordReminderSent({ customerId: "c2", customerName: "Kofi", now: 5_000 });
-  await recordReminderSent({ customerName: "Esi", now: 4_000 });
+  await assert.rejects(recordReminderSent({ customerName: "Esi", now: 4_000 }), /person/, "a reminder needs a customerId");
   assert.equal(await getLatestReminderAt({ customerId: "c1", customerName: "Ama" }), 3_000);
   assert.equal(await getLatestReminderAt({ customerId: "c2", customerName: "Kofi" }), 5_000);
-  assert.equal(await getLatestReminderAt({ customerName: "esi " }), 4_000, "no customerId: matched by name");
+  assert.equal(await getLatestReminderAt({ customerName: "Ama" }), 0, "no customerId: never matched by name");
   assert.equal(await getLatestReminderAt({ customerId: "c9", customerName: "Yaw" }), 0, "none recorded");
 });
 
 test("two people with the same name but different ids are kept apart", () => {
   const events = [{ customerId: "c1", nameLower: "ama", createdAt: 9_000 }];
   assert.equal(latestReminderAt(events, { customerId: "c2", customerName: "Ama" }), 0);
-  assert.equal(isReminderFor(events[0], { customerName: "Ama" }), true, "a person with no id matches by name");
+  assert.equal(isReminderFor(events[0], { customerName: "Ama" }), false, "a person with no id never matches by name");
 });
 
 test("backup round trip: reminder events are exported and restored", async () => {
