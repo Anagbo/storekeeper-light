@@ -10,6 +10,7 @@ import { summarizePosMoney } from "../src/utils/financials.js";
 import { createPosTransactionRows } from "../src/pos/transactionFeed.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { localDateString } from "../src/utils/installments.js";
+import { debt, payment, person } from "./helpers/builders.js";
 
 // Owner rule (2026-11-10): a credit sale adds only its Owe part to the account history.
 // Money paid at the sale is part of the sale, not a debt payment. One shared rule
@@ -177,10 +178,10 @@ test("collect then Undo after a split sale still reconciles (D15)", async () => 
 });
 
 test("old records keep their reading", async () => {
-  await db.customers.add({ id: "c-old", name: "Old Esi", nameLower: "old esi", totalDebtPesewas: 1000 });
+  await db.customers.add(person({ id: "c-old", name: "Old Esi", nameLower: "old esi", totalDebtPesewas: 1000 }));
   await db.debts.bulkAdd([
-    { id: "d-old-1", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 800 },
-    { id: "d-old-2", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 200 }
+    debt({ id: "d-old-1", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 800 }),
+    debt({ id: "d-old-2", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 200 })
   ]);
   await db.transactions.bulkAdd([
     // No creditSaleGrossPesewas: the older reading (amount minus the deposit) is unchanged.
@@ -188,7 +189,7 @@ test("old records keep their reading", async () => {
     // Gross sale whose paid-at-sale rows are not linked to it: still read as gross credit plus Paid rows.
     { id: "t-old-2", type: "installment_sale", customerId: "c-old", customer_name: "Old Esi", amountPesewas: 800, creditSaleGrossPesewas: 800, creditExtendedPesewas: 200, installmentPaymentPesewas: 600, cashReceivedPesewas: 600, momoReceivedPesewas: 0, createdAt: 20 }
   ]);
-  await db.payments.add({ id: "p-old", customerId: "c-old", debtId: "d-old-2", amountPesewas: 600, paymentMethod: "cash", createdAt: 20 });
+  await db.payments.add(payment({ id: "p-old", customerId: "c-old", debtId: "d-old-2", amountPesewas: 600, paymentMethod: "cash", createdAt: 20 }));
 
   const history = await loadCustomerHistory("c-old", "Old Esi");
   // Today's output for these records, pinned: the legacy sale shows its deposit as a Paid row,

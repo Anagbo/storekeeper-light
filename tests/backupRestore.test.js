@@ -5,6 +5,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { readFileSync } from "node:fs";
 import * as backupModule from "../src/utils/backup.js";
+import { debt as debtRow, payment as paymentRow, person } from "./helpers/builders.js";
 
 const { importDatabaseFromJson, validateBackupData } = backupModule;
 
@@ -19,8 +20,8 @@ beforeEach(async () => {
 });
 
 const sale = { id: "sale-1", type: "sale", amountPesewas: 1000, total_amount: 1000, payment_method: "cash", cashReceivedPesewas: 1000, momoReceivedPesewas: 0, createdAt: 100, timestamp: 100, updatedAt: 100 };
-const debt = { id: "debt-1", customerId: "customer-1", status: "unpaid", amountPesewas: 5000, total_owed: 5000, updatedAt: 100 };
-const payment = { id: "payment-1", debtId: "debt-1", amountPesewas: 2000, paymentMethod: "cash", createdAt: 100, updatedAt: 100 };
+const debt = debtRow({ id: "debt-1", amountPesewas: 5000, createdAt: 100, updatedAt: 100 }, { id: "customer-1", name: "Ama" });
+const payment = paymentRow({ id: "payment-1", amountPesewas: 2000, createdAt: 100, updatedAt: 100 }, debt);
 
 function backupWith(data) {
   return {
@@ -42,7 +43,7 @@ test("D4: restore never overwrites an existing sale, even with a newer updatedAt
 });
 
 test("D4: restore never overwrites an existing payment row", async () => {
-  await db.customers.add({ id: "customer-1" });
+  await db.customers.add(person({ id: "customer-1" }));
   await db.debts.add(debt);
   await db.payments.add(payment);
   await importDatabaseFromJson(file(backupWith({ payments: [{ ...payment, amountPesewas: 4900, updatedAt: 999 }] })));
@@ -94,7 +95,7 @@ test("D4: restore records a local log entry with what was added and skipped", as
 test("D4 follow-up: restore returns how many saved rows were kept, and the message tells the merchant", async () => {
   assert.equal(typeof backupModule.describeRestoreResult, "function", "backup.js must export describeRestoreResult");
   await db.transactions.add(sale);
-  await db.customers.add({ id: "customer-1" });
+  await db.customers.add(person({ id: "customer-1" }));
   await db.debts.add(debt);
   await db.payments.add(payment);
   const result = await importDatabaseFromJson(file(backupWith({
@@ -116,7 +117,7 @@ test("D4 follow-up: restore returns how many saved rows were kept, and the messa
 });
 
 test("6b: restore never changes a stored debt balance, even with a newer updatedAt", async () => {
-  await db.customers.add({ id: "customer-1", name: "Ama", nameLower: "ama", totalDebtPesewas: 5000 });
+  await db.customers.add(person({ id: "customer-1", name: "Ama", nameLower: "ama", totalDebtPesewas: 5000 }));
   await db.debts.add(debt);
   await importDatabaseFromJson(file(backupWith({
     debts: [{ ...debt, amountPesewas: 100, total_owed: 100, status: "paid", updatedAt: 999 }]
@@ -132,7 +133,7 @@ test("6b: restore still adds debts the phone does not have", async () => {
 });
 
 test("6b: a customer's total owed is recalculated from debts, not taken from the backup; contact details still merge", async () => {
-  await db.customers.add({ id: "customer-1", name: "Ama", nameLower: "ama", phone: "", totalDebtPesewas: 5000, updatedAt: 100 });
+  await db.customers.add(person({ id: "customer-1", name: "Ama", nameLower: "ama", phone: "", totalDebtPesewas: 5000, updatedAt: 100 }));
   await db.debts.add(debt);
   await importDatabaseFromJson(file(backupWith({
     customers: [{ id: "customer-1", name: "Ama", nameLower: "ama", phone: "0241234567", totalDebtPesewas: 0, updatedAt: 999 }]

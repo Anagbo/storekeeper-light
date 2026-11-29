@@ -6,6 +6,7 @@ import { correctDebtBalance } from "../src/db/debtLedger.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { prepareInstallmentPlan } from "../src/utils/installments.js";
+import { debt, person } from "./helpers/builders.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -23,16 +24,7 @@ after(async () => {
 });
 
 async function addCustomer({ id = "customer-1", name = "Ama Mensah", totalDebtPesewas = 0 } = {}) {
-  await db.customers.add({
-    id,
-    name,
-    nameLower: name.trim().toLowerCase(),
-    phone: "0241234567",
-    ghanaCardNumber: "",
-    totalDebtPesewas,
-    createdAt: 1,
-    updatedAt: 1
-  });
+  await db.customers.add(person({ id, name, phone: "0241234567", totalDebtPesewas, createdAt: 1, updatedAt: 1 }));
   return id;
 }
 
@@ -47,16 +39,9 @@ async function addDebt({
   nextDueDate = "2026-05-01",
   installmentPaymentCarryPesewas = 0
 } = {}) {
-  await db.debts.add({
+  await db.debts.add(debt({
     id,
-    customerId,
-    customerName: name,
-    customer_name: name,
-    phone: "0241234567",
-    customer_phone: "0241234567",
     amountPesewas,
-    total_owed: amountPesewas,
-    status: "unpaid",
     isInstallmentPlan,
     installmentAmount,
     frequency: isInstallmentPlan ? "weekly" : "",
@@ -69,7 +54,7 @@ async function addDebt({
     updatedAt: 1,
     synced: false,
     syncStatus: "pending"
-  });
+  }, { id: customerId, name, phone: "0241234567" }));
 }
 
 function installmentPlan(balancePesewas, installmentAmount) {
