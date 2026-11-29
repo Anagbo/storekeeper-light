@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../src/lib/saleItems.js";
+import { productIdFor } from "./helpers/builders.js";
 
 test("item sale totals reconcile quantity and unit price in whole pesewas", () => {
   const items = normalizeSaleItems([
-    { productId: 1, name: "Bread", quantity: 2, unitPricePesewas: 500 },
-    { productId: 2, name: "Water", quantity: 1, unitPricePesewas: 300 }
+    { productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 500 },
+    { productId: productIdFor(2), name: "Water", quantity: 1, unitPricePesewas: 300 }
   ]);
 
   assert.deepEqual(items.map(({ total_amount }) => total_amount), [1000, 300]);
@@ -40,21 +41,21 @@ test("carried Sell amount is a valid line without a product id", () => {
 });
 
 test("item sale validation rejects invalid quantities, prices and overflowing totals", () => {
-  assert.throws(() => normalizeSaleItems([{ productId: 1, name: "Bread", quantity: 0, unitPricePesewas: 100 }]), TypeError);
-  assert.throws(() => normalizeSaleItems([{ productId: 1, name: "Bread", quantity: 1, unitPricePesewas: 0 }]), TypeError);
-  assert.throws(() => normalizeSaleItems([{ productId: 1, name: "Bread", quantity: Number.MAX_SAFE_INTEGER, unitPricePesewas: 2 }]), RangeError);
+  assert.throws(() => normalizeSaleItems([{ productId: productIdFor(1), name: "Bread", quantity: 0, unitPricePesewas: 100 }]), TypeError);
+  assert.throws(() => normalizeSaleItems([{ productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 0 }]), TypeError);
+  assert.throws(() => normalizeSaleItems([{ productId: productIdFor(1), name: "Bread", quantity: Number.MAX_SAFE_INTEGER, unitPricePesewas: 2 }]), RangeError);
   assert.throws(() => totalSaleItemsPesewas([
-    { productId: 1, name: "Bread", quantity: 1, unitPricePesewas: Number.MAX_SAFE_INTEGER },
-    { productId: 2, name: "Water", quantity: 1, unitPricePesewas: 1 }
+    { productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: Number.MAX_SAFE_INTEGER },
+    { productId: productIdFor(2), name: "Water", quantity: 1, unitPricePesewas: 1 }
   ]), RangeError);
 });
 
 test("the cost snapshot is passed through, never dropped (wiring COST IS PRIVATE)", () => {
   const items = normalizeSaleItems([
-    { productId: 1, name: "Bread", quantity: 2, unitPricePesewas: 1000, cost_at_sale_pesewas: 700 },
-    { productId: 2, name: "Water", quantity: 1, unitPricePesewas: 300, cost_at_sale_pesewas: 0 },
-    { productId: 3, name: "Milo", quantity: 1, unitPricePesewas: 300, cost_at_sale_pesewas: null },
-    { productId: 4, name: "Soap", quantity: 1, unitPricePesewas: 300 }
+    { productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 1000, cost_at_sale_pesewas: 700 },
+    { productId: productIdFor(2), name: "Water", quantity: 1, unitPricePesewas: 300, cost_at_sale_pesewas: 0 },
+    { productId: productIdFor(3), name: "Milo", quantity: 1, unitPricePesewas: 300, cost_at_sale_pesewas: null },
+    { productId: productIdFor(4), name: "Soap", quantity: 1, unitPricePesewas: 300 }
   ]);
   assert.equal(items[0].cost_at_sale_pesewas, 700);
   assert.equal(items[1].cost_at_sale_pesewas, 0);
@@ -62,6 +63,6 @@ test("the cost snapshot is passed through, never dropped (wiring COST IS PRIVATE
   assert.equal(Object.hasOwn(items[2], "cost_at_sale_pesewas"), true, "null is kept as null");
   assert.equal(Object.hasOwn(items[3], "cost_at_sale_pesewas"), false, "an absent snapshot is not invented");
   assert.throws(() => normalizeSaleItems([
-    { productId: 1, name: "Bread", quantity: 1, unitPricePesewas: 1000, cost_at_sale_pesewas: -5 }
+    { productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 1000, cost_at_sale_pesewas: -5 }
   ]), /cost snapshot/);
 });

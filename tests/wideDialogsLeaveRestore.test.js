@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
@@ -19,6 +20,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
+  await useTestShop();
   resetBrowserBack();
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
@@ -110,7 +112,8 @@ test("leave question on wide (768, 1280): WideDialog with the phone content; Esc
 
 const backupFile = () => new File([JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 1,
+  formatVersion: 2,
+  shop: TEST_SHOP,
   exportedAt: "2026-11-09T00:00:00.000Z",
   data: { transactions: [{ id: "sale-1", type: "sale", amountPesewas: 1_234_500, total_amount: 1_234_500, payment_method: "cash", cashReceivedPesewas: 1_234_500, momoReceivedPesewas: 0, createdAt: 100, timestamp: 100, updatedAt: 100 }], customers: [], debts: [], products: [], payments: [], suppliers: [] }
 })], "backup.json", { type: "application/json" });

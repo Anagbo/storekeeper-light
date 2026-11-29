@@ -153,7 +153,7 @@ test("D8 Save: the saved row stays selected with the new price, and the pane sho
   await save(app);
   assert.equal(app.route, "MyItems");
   const sugar = (await db.products.toArray()).find((item) => item.name === "Sugar");
-  assert.equal(sugar.default_price, 9.5);
+  assert.equal(sugar.defaultPricePesewas, 950);
   assert.equal(app.params.itemsSelected, sugar.id, "still selected");
   assert.equal(rowFor(app, "Sugar").props["aria-current"], "true");
   assert.match(textOf(rowFor(app, "Sugar")), /GH₵9\.50/, "the row shows the new price");

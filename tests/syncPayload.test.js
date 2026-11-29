@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createIdempotencyKey, createSyncPayload } from "../src/lib/syncPayload.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 test("sync payload preserves records while making batch order deterministic", () => {
+  const a = product({ id: productIdFor(1), name: "A" });
+  const b = product({ id: productIdFor(2), name: "B" });
   const first = createSyncPayload({
-    products: [{ id: 2, name: "B" }, { id: 1, name: "A" }],
+    products: [b, a],
     transactions: [],
     debts: []
   });
   const second = createSyncPayload({
-    products: [{ id: 1, name: "A" }, { id: 2, name: "B" }],
+    products: [a, b],
     transactions: [],
     debts: []
   });
 
-  assert.deepEqual(first.body.records.products, [
-    { id: 1, name: "A" },
-    { id: 2, name: "B" }
-  ]);
+  assert.deepEqual(first.body.records.products, [a, b]);
   assert.equal(first.serializedBody, second.serializedBody);
 });
 

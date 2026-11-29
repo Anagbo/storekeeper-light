@@ -14,6 +14,7 @@ import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayou
 import { sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { SEEDS } from "./helpers/lookChecks.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Chunk B, item 5, real browser at 340, 360 and 393px: 16 (status rows: an Owe plan row, an Owe due-date row,
 // a MoMo row, a long name), 30 (the owe row; buttons stacked, flag on and off, offline line; fits without
@@ -88,7 +89,7 @@ async function pages() {
     { name: "30 flag on", html: await saleHtml({ VITE_ENABLE_POS_RECEIPTS: "true" }) },
     { name: "30 flag off", html: await saleHtml({}) },
     { name: "39 empty", html: await itemsHtml([]) },
-    { name: "39 items", html: await itemsHtml([{ id: 1, name: "Bread", default_price: 5 }, { id: 2, name: "Cooking oil 5 litre gallon, Frytol", default_price: 12345 }]) },
+    { name: "39 items", html: await itemsHtml([product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 500 }), product({ id: productIdFor(2), name: "Cooking oil 5 litre gallon, Frytol", defaultPricePesewas: 1234500 })]) },
     { name: "24", html: await todayHtml() }
   ];
 }

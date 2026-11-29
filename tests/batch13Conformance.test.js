@@ -7,6 +7,7 @@ import { POS_LINKS, POS_ROUTES } from "../src/pos/routes.js";
 import { localDateString } from "../src/utils/installments.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { findButton, findComponent, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 after(async () => {
   setLiveQuery(null);
@@ -30,7 +31,7 @@ const findByLabel = (tree, label) => [...walk(tree)].find((node) => node.props?.
 // ---- 37 Save price goes to 20 ----
 test("37: Save price returns to 20 with the item in the sale, not to 38", async () => {
   const { HowMuchIsItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const productId = await db.products.add({ name: "Sugar", default_price: "", active: true, createdAt: Date.now(), updatedAt: Date.now() });
+  const productId = await db.products.add(product({ name: "Sugar", defaultPricePesewas: 0 }));
   const calls = [];
   const view = render({ type: HowMuchIsItem, props: {
     params: { product: { id: productId, name: "Sugar" }, saleItems: [] },
@@ -56,7 +57,7 @@ test("37: Save price returns to 20 with the item in the sale, not to 38", async 
 // ---- 38 "Add {quantity}" ----
 test("38: the button reads Add {quantity}", async () => {
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const view = render({ type: HowManyItem, props: { params: { product: { id: 1, name: "Bread", default_price: "2.00" }, quantity: 12 }, onBack() {}, onReturnTo() {} } });
+  const view = render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }), quantity: 12 }, onBack() {}, onReturnTo() {} } });
   assert.ok(findButton(view.tree, "Add 12"), "Add 12");
   assert.doesNotMatch(textOf(view.tree), /Add to sale/);
   assert.match(wiring.screens["38"].rules[0], /Add \{quantity\}/);

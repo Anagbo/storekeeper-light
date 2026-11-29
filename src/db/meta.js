@@ -1,0 +1,74 @@
+import Dexie from "dexie";
+import { createId } from "../lib/ids.js";
+import { db as defaultDb } from "./db.js";
+
+// Local-only identity (target-data-model.md 4b): one record on this device, made at first use and
+// never changed. shopId is ALWAYS present (made here, registered with the server later). Never synced,
+// never stamped. A restore sets shopId and localOwnerActorId from the backup and keeps deviceId and
+// installId (the same shop and owner on a new device).
+export const META_KEY = "local";
+
+// One read per database; cleared when the database closes (a reload or a deleted test database).
+const cache = new WeakMap();
+const watched = new WeakSet();
+
+function watchClose(database) {
+  if (watched.has(database)) return;
+  watched.add(database);
+  database.on("close", () => cache.delete(database));
+}
+
+function newMeta(database) {
+  return {
+    key: META_KEY,
+    deviceId: createId(),
+    installId: createId(),
+    localOwnerActorId: createId(),
+    shopId: createId(),
+    schemaVersion: database.verno
+  };
+}
+
+// Reads the record, or makes it when missing, in its own read-write transaction. IndexedDB runs
+// read-write transactions on the same table one after another, so two tabs asking at the same moment
+// still make one record: the second finds the first one's record.
+function readOrCreate(database) {
+  return Dexie.ignoreTransaction(() => database.transaction("rw", database.meta, async () => {
+    const stored = await database.meta.get(META_KEY);
+    if (stored) return stored;
+    const made = newMeta(database);
+    await database.meta.add(made);
+    return made;
+  }));
+}
+
+export function getMeta(database = defaultDb) {
+  watchClose(database);
+  let pending = cache.get(database);
+  if (!pending) {
+    pending = readOrCreate(database).catch((error) => {
+      cache.delete(database);
+      throw error;
+    });
+    cache.set(database, pending);
+  }
+  // Called inside another save's transaction (one that does not include meta): keep that one alive
+  // while the meta record is read in its own transaction.
+  return Dexie.currentTransaction ? Dexie.waitFor(pending) : pending;
+}
+
+// Restore: the shop and owner come from the backup; deviceId and installId stay this device's.
+// Runs inside the restore transaction (which includes meta); the cache is dropped so the next
+// getMeta reads the record as committed.
+export async function setShopIdentity({ shopId, localOwnerActorId }, database = defaultDb) {
+  const current = (await database.meta.get(META_KEY)) ?? newMeta(database);
+  const next = { ...current, shopId, localOwnerActorId };
+  await database.meta.put(next);
+  cache.delete(database);
+  return next;
+}
+
+// Tests only: forget the cached record (as a reload would).
+export function forgetMetaCache(database = defaultDb) {
+  cache.delete(database);
+}

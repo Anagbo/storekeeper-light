@@ -9,6 +9,7 @@ import { AMOUNT_KEYPAD_KEYS, amountTextToPesewas, COUNT_KEYPAD, pressAmountKey }
 import { posText } from "../src/pos/i18n.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Batch 15: number pads on 37 and 38 as the wiring file and prototype show them.
 after(async () => {
@@ -78,7 +79,7 @@ test("pad: money entry does no floating-point arithmetic (37 and the pad logic);
 
 test("37: shows the pad from the wiring file, no text field, and the amount through the formatter", async () => {
   const { HowMuchIsItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const view = render({ type: HowMuchIsItem, props: { params: { product: { id: 1, name: "Sugar" }, saleItems: [] }, onBack() {}, onReturnTo() {} } });
+  const view = render({ type: HowMuchIsItem, props: { params: { product: product({ id: productIdFor(1), name: "Sugar" }), saleItems: [] }, onBack() {}, onReturnTo() {} } });
   assert.equal([...walk(view.tree)].filter((node) => node.type === "input").length, 0, "no text field");
   for (const label of padLabels("37")) assert.ok(key(view.tree, label), `${label} key`);
   assert.match(textOf(view.tree), /Price for one/);
@@ -93,7 +94,7 @@ test("37: shows the pad from the wiring file, no text field, and the amount thro
 
 test("37: Save price stores the typed pesewas and returns to 20 with the item in the sale", async () => {
   const { HowMuchIsItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const productId = await db.products.add({ name: "Sugar", default_price: "", active: true, createdAt: Date.now(), updatedAt: Date.now() });
+  const productId = await db.products.add(product({ name: "Sugar", defaultPricePesewas: 0 }));
   const calls = [];
   const view = render({ type: HowMuchIsItem, props: {
     params: { product: { id: productId, name: "Sugar" }, saleItems: [] },
@@ -108,13 +109,13 @@ test("37: Save price stores the typed pesewas and returns to 20 with the item in
   assert.equal(route, wiring.screens["20"].component);
   assert.deepEqual(params.saleItems, [{ productId, name: "Sugar", quantity: 1, unitPricePesewas: 450 }]);
   assert.equal(params.amountPesewas, 450);
-  assert.equal((await db.products.get(productId)).default_price, 4.5);
+  assert.equal((await db.products.get(productId)).defaultPricePesewas, 450);
 });
 
 test("37: Save price with nothing typed shows the price message and saves nothing", async () => {
   const { HowMuchIsItem } = await loadJsx("src/pos/SetupScreens.jsx");
   const calls = [];
-  const view = render({ type: HowMuchIsItem, props: { params: { product: { id: 1, name: "Sugar" }, saleItems: [] }, onBack() {}, onReturnTo: (...args) => calls.push(args) } });
+  const view = render({ type: HowMuchIsItem, props: { params: { product: product({ id: productIdFor(1), name: "Sugar" }), saleItems: [] }, onBack() {}, onReturnTo: (...args) => calls.push(args) } });
   findButton(view.tree, "Save price").props.onClick();
   for (let index = 0; index < 5; index += 1) await settle();
   view.rerender();
@@ -125,7 +126,7 @@ test("37: Save price with nothing typed shows the price message and saves nothin
 test("37: Back goes back", async () => {
   const { HowMuchIsItem } = await loadJsx("src/pos/SetupScreens.jsx");
   let backs = 0;
-  const view = render({ type: HowMuchIsItem, props: { params: { product: { id: 1, name: "Sugar" } }, onBack: () => { backs += 1; }, onReturnTo() {} } });
+  const view = render({ type: HowMuchIsItem, props: { params: { product: product({ id: productIdFor(1), name: "Sugar" }) }, onBack: () => { backs += 1; }, onReturnTo() {} } });
   findButton(view.tree, "Back").props.onClick();
   assert.equal(backs, 1);
 });
@@ -134,7 +135,7 @@ test("37: Back goes back", async () => {
 
 test("38: shows the pad from the wiring file in place of the plus and minus buttons", async () => {
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const view = render({ type: HowManyItem, props: { params: { product: { id: 1, name: "Bread", default_price: 2 }, quantity: 12 }, onBack() {}, onReturnTo() {} } });
+  const view = render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }), quantity: 12 }, onBack() {}, onReturnTo() {} } });
   for (const label of padLabels("38")) assert.ok(key(view.tree, label), `${label} key`);
   assert.ok(!key(view.tree, "Remove one") && !key(view.tree, "Add one"), "no plus or minus");
   assert.match(textOf(view.tree), /Number of Bread/);
@@ -146,7 +147,7 @@ test("38: typing changes the number and the button; Add puts that many in the sa
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
   const calls = [];
   const view = render({ type: HowManyItem, props: {
-    params: { product: { id: 7, name: "Bread", default_price: 2 }, saleItems: [] },
+    params: { product: product({ id: productIdFor(7), name: "Bread", defaultPricePesewas: 200 }), saleItems: [] },
     onBack() {},
     onReturnTo: (...args) => calls.push(args)
   } });
@@ -160,13 +161,13 @@ test("38: typing changes the number and the button; Add puts that many in the sa
   assert.equal(calls.length, 1);
   const [route, params] = calls[0];
   assert.equal(route, wiring.screens["20"].component);
-  assert.deepEqual(params.saleItems, [{ productId: 7, name: "Bread", quantity: 15, unitPricePesewas: 200 }]);
+  assert.deepEqual(params.saleItems, [{ productId: productIdFor(7), name: "Bread", quantity: 15, unitPricePesewas: 200 }]);
 });
 
 test("38: Add with zero shows an error and adds nothing", async () => {
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
   const calls = [];
-  const view = render({ type: HowManyItem, props: { params: { product: { id: 7, name: "Bread", default_price: 2 }, saleItems: [] }, onBack() {}, onReturnTo: (...args) => calls.push(args) } });
+  const view = render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(7), name: "Bread", defaultPricePesewas: 200 }), saleItems: [] }, onBack() {}, onReturnTo: (...args) => calls.push(args) } });
   press(view, "Delete");
   findButton(view.tree, "Add 0").props.onClick();
   view.rerender();
@@ -177,8 +178,8 @@ test("38: Add with zero shows an error and adds nothing", async () => {
 // ---- the price is stored from integer pesewas -------------------------------------------
 
 test("a product price can be given as whole pesewas and is stored without a text-to-number step", () => {
-  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 805 }).default_price, 8.05);
-  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 1 }).default_price, 0.01);
+  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 805 }).defaultPricePesewas, 805);
+  assert.equal(normalizeProductInput({ name: "Sugar", pricePesewas: 1 }).defaultPricePesewas, 1);
   assert.throws(() => normalizeProductInput({ name: "Sugar", pricePesewas: 0 }), /valid item price/);
   assert.throws(() => normalizeProductInput({ name: "Sugar", pricePesewas: 1.5 }), /valid item price/);
   assert.throws(() => normalizeProductInput({ name: "Sugar", pricePesewas: -5 }), /valid item price/);

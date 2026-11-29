@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
@@ -18,6 +19,7 @@ after(async () => {
   await db.delete();
 });
 beforeEach(async () => {
+  await useTestShop();
   await Promise.all(["transactions", "payments", "debts", "customers", "products", "suppliers", "settings"].map((name) => db.table(name).clear()));
 });
 
@@ -190,7 +192,8 @@ test("71: PosApp renders BackupRestore for the route and no longer opens the old
 function validBackup(records = {}) {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 1,
+    formatVersion: 2,
+    shop: TEST_SHOP,
     exportedAt: "2026-11-09T00:00:00.000Z",
     data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...records }
   };
@@ -317,7 +320,7 @@ test("71: a bad file shows the safe message and changes nothing (never raw error
   const bad = [
     "this is not json {",
     { app: "Some other app", formatVersion: 1, data: {} },
-    { app: "StoreKeeper Light", formatVersion: 1, data: { transactions: "nope" } },
+    { app: "StoreKeeper Light", formatVersion: 2, shop: TEST_SHOP, data: { transactions: "nope" } },
     validBackup({ transactions: [{ id: "x", type: "wizard", amountPesewas: 5 }] }),
     validBackup({ transactions: [sale, sale] })
   ];
@@ -331,6 +334,31 @@ test("71: a bad file shows the safe message and changes nothing (never raw error
     assert.equal(button(view.tree, "Restore"), undefined);
     assert.equal(await db.transactions.count(), 1);
   }
+});
+
+test("71: a backup of another format version (1 or 3) shows the version message in the same alert and changes nothing", async () => {
+  await db.transactions.add(sale);
+  for (const formatVersion of [1, 3]) {
+    const { view } = await mountBackup();
+    await fileInput(view.tree).props.onChange({ target: { files: [fileOf({ ...validBackup(), formatVersion })], value: "x" } });
+    await waitFor(() => { view.rerender(); return /different version/.test(textOf(view.tree)); }, "the version message");
+    const alert = nodes(view.tree, (node) => node.props?.role === "alert")[0];
+    assert.equal(textOf(alert), "This backup was made by a different version of the app and cannot be restored. Nothing was changed.");
+    assert.match(alert.props.className, /text-base/);
+    assert.equal(button(view.tree, "Restore"), undefined);
+    assert.equal(await db.transactions.count(), 1);
+  }
+});
+
+test("71: Restore of a backup from a different shop shows the shop message and changes nothing", async () => {
+  await db.transactions.add(sale);
+  const { view } = await mountBackup();
+  const other = { ...validBackup({ transactions: [{ ...sale, id: "sale-9" }] }), shop: { shopId: "other-shop", localOwnerActorId: "other-owner" } };
+  await chooseFile(view, fileOf(other));
+  button(view.tree, "Restore").props.onClick();
+  await waitFor(() => { view.rerender(); return /different shop/.test(textOf(view.tree)); }, "different shop");
+  assert.ok(textOf(view.tree).includes("This backup belongs to a different shop and cannot be restored on this phone. Nothing was changed."));
+  assert.equal(await db.transactions.count(), 1);
 });
 
 test("71: a file that cannot be read shows the safe message", async () => {

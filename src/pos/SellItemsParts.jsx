@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
-import { formatGhs, toPesewas } from "../lib/money.js";
+import { formatGhs } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { AddButton } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
@@ -77,7 +77,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
   }
 
   function chooseProduct(product) {
-    const unitPricePesewas = toPesewas(product.default_price);
+    const unitPricePesewas = product.defaultPricePesewas;
     if (cart.some((line) => line.productId === product.id)) {
       addProduct(product, unitPricePesewas);
       return;
@@ -91,7 +91,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
 
   function openQuantity(line) {
     onNavigate("HowManyItem", {
-      product: { id: line.productId, name: line.name, default_price: line.unitPricePesewas / 100 },
+      product: { id: line.productId, name: line.name, defaultPricePesewas: line.unitPricePesewas },
       quantity: line.quantity,
       saleItems: cart,
       mode: "edit"
@@ -120,7 +120,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
   return (
     <div className={gridClassName ?? "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
       {products.map((product) => {
-        const unitPrice = toPesewas(product.default_price);
+        const unitPrice = product.defaultPricePesewas;
         const hasPrice = Number.isSafeInteger(unitPrice) && unitPrice > 0;
         const priceText = hasPrice ? formatGhs(unitPrice) : t("items.setPrice");
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px

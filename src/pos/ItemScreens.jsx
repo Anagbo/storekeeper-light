@@ -5,7 +5,8 @@ import { db } from "../db/db.js";
 import { createProduct, normalizeProductInput, removeProduct, updateProduct, addStarterProducts } from "../db/products.js";
 import { getAllStarterItems, groupCoreItemsByCategory, mergeStarterItems, starterChipCategories, starterItemsForChip } from "../db/starterItems.js";
 import { loadStarterCategories } from "../db/preferences.js";
-import { formatGhs, toPesewas } from "../lib/money.js";
+import { formatGhs } from "../lib/money.js";
+import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { posText as t } from "./i18n.js";
@@ -88,8 +89,8 @@ function MyItems({ onBack, onNavigate }) {
                 <strong className="truncate text-lg">{item.name}</strong>
                 {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
               </span>
-              <span className={`shrink-0 font-extrabold ${item.default_price > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
-                {item.default_price > 0 ? formatGhs(toPesewas(item.default_price)) : t("items.setPrice")}
+              <span className={`shrink-0 font-extrabold ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
+                {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
               </span>
             </button>
           ))}
@@ -110,7 +111,7 @@ function keepEnterInField(event) {
 
 // The Price field's text for a saved item ("" when it has no price yet).
 function priceText(item) {
-  return item?.default_price > 0 ? item.default_price.toFixed(2) : "";
+  return item?.defaultPricePesewas > 0 ? formatPesewasText(item.defaultPricePesewas) : "";
 }
 
 // The cost field's text for a saved item ("" when no cost is set; "0.00" for a real cost of 0).
@@ -714,7 +715,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
                       {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
                     </span>
                     <span className="shrink-0 text-[17px] font-bold text-[#0F172A]">
-                      {item.default_price > 0 ? formatGhs(toPesewas(item.default_price)) : t("items.setPrice")}
+                      {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
                     </span>
                   </button>
                 );
@@ -727,7 +728,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
         <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (
             <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} />
-          ) : Number.isSafeInteger(selected) ? (
+          ) : isRecordId(selected) ? (
             <EditItem key={selected} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} />
           ) : (
             // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner.
@@ -771,7 +772,7 @@ export default function ItemScreens({ route, params = {}, onBack, onNavigate, on
 }
 
 function EditItem({ itemId, onBack, onNavigate, pane = false, onSaved, onDelete, onDirtyChange, savedNotice = false }) {
-  const item = useLiveQuery(() => Number.isSafeInteger(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
+  const item = useLiveQuery(() => isRecordId(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
   if (pane) {
     if (item === undefined) return <p role="status" className="text-[17px]">{t("items.loading")}</p>;
     if (!item || item.active === false) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{t("items.notFound")}</p>;

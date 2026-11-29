@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { addEvent } from "./envelope.js";
 import { createId } from "../lib/ids.js";
 
 // rules_global.reminders: a local "reminder sent" event (person, time, channel). Appended only:
@@ -27,7 +28,7 @@ export function makeReminderEvent({ customerId = "", customerName = "", channel 
 
 export async function recordReminderSent(person, database = db) {
   const event = makeReminderEvent(person);
-  await database.reminders.add(event);
+  await addEvent(database.reminders, event);
   return event;
 }
 

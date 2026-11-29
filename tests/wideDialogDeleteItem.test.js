@@ -55,7 +55,7 @@ async function toEditSugar(app, wide = false) {
   await app.tap(/^Sugar/);
   if (wide) {
     assert.equal(app.route, "MyItems", "wide: one page");
-    assert.ok(Number.isSafeInteger(app.params.itemsSelected), "wide: Sugar selected in the pane");
+    assert.ok(typeof app.params.itemsSelected === "string" && app.params.itemsSelected !== "new", "wide: Sugar selected in the pane");
   } else {
     assert.equal(app.route, "EditItem");
   }

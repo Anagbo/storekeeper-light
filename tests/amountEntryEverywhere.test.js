@@ -197,11 +197,10 @@ test("suppliers: paying a supplier ignores 1e2 and 0x10", async () => {
 
 // ---- setup (items) ---------------------------------------------------------------------------------------------
 
-test("setup: an item price refuses 1e2 and 0x10; stored cedis prices read exactly", () => {
+test("setup: an item price refuses 1e2 and 0x10; typed cedis are stored as whole pesewas", () => {
   for (const typed of ["1e2", "0x10"]) assert.throws(() => normalizeProductInput({ name: "Rice", price: typed }), /valid item price/, typed);
-  assert.equal(normalizeProductInput({ name: "Rice", price: "12.5" }).default_price, 12.5);
-  assert.equal(normalizeProductInput({ name: "Rice", price: "4.35" }).default_price, 4.35);
-  assert.equal(toPesewas(normalizeProductInput({ name: "Rice", price: "4.35" }).default_price), 435);
+  assert.equal(normalizeProductInput({ name: "Rice", price: "12.5" }).defaultPricePesewas, 1250);
+  assert.equal(normalizeProductInput({ name: "Rice", price: "4.35" }).defaultPricePesewas, 435);
 });
 
 // ---- legacy add-debt helper ---------------------------------------------------------------------------------

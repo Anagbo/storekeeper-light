@@ -1,7 +1,9 @@
 ﻿import { db } from "./db.js";
+import { addThing, bulkAddThings, updateThing } from "./envelope.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
+import { createId, isRecordId } from "../lib/ids.js";
 
 import { findStarterItem, STARTER_CATEGORIES } from "./starterItems.js";
 
@@ -41,7 +43,8 @@ export function normalizeProductInput({ name, price = "", pricePesewas: givenPes
   const costPesewas = normalizeCostInput({ cost, costPricePesewas });
   return {
     name: cleanName,
-    default_price: pricePesewas / 100,
+    // Whole pesewas, never cedis: "12.50" typed is 1250, blank or "0" is 0 (no price yet).
+    defaultPricePesewas: pricePesewas,
     // Absent key: updateProduct keeps the saved cost (the 37 Set price path sends no cost).
     ...(costPesewas !== undefined && { cost_price_pesewas: costPesewas })
   };
@@ -53,7 +56,7 @@ export function normalizeProductInput({ name, price = "", pricePesewas: givenPes
 export async function withCostAtSale(items) {
   const lines = [];
   for (const item of items) {
-    const product = Number.isSafeInteger(item.productId) ? await db.products.get(item.productId) : null;
+    const product = isRecordId(item.productId) ? await db.products.get(item.productId) : null;
     const cost = product?.cost_price_pesewas;
     lines.push({ ...item, cost_at_sale_pesewas: Number.isSafeInteger(cost) && cost >= 0 ? cost : null });
   }
@@ -70,14 +73,17 @@ async function assertUniqueProductName(name, excludedId) {
   if (duplicate) throw new TypeError("An item with this name already exists.");
 }
 
+// A new item gets its UUID v7 id and createdAt here; an edit keeps both.
 function pendingProduct(details, current = {}) {
   const now = Date.now();
   return {
     ...current,
     ...details,
+    id: current.id ?? createId(),
     category: current.category ?? details.category ?? "Other",
     unit: current.unit ?? "unit",
     active: true,
+    createdAt: current.createdAt ?? now,
     updatedAt: now,
     synced: false,
     syncStatus: "pending"
@@ -88,29 +94,29 @@ export async function createProduct(input) {
   const details = normalizeProductInput(input);
   return runTransactionWithTimeout(db, [db.products], async () => {
     await assertUniqueProductName(details.name);
-    const id = await db.products.add(pendingProduct(details));
+    const id = await addThing(db.products, pendingProduct(details));
     return db.products.get(id);
   });
 }
 
 export async function updateProduct(productId, input) {
-  if (!Number.isSafeInteger(productId)) throw new TypeError("Choose a valid item.");
+  if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   const details = normalizeProductInput(input);
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
     if (!current || current.active === false) throw new TypeError("This item is no longer available.");
     await assertUniqueProductName(details.name, productId);
-    await db.products.update(productId, pendingProduct(details, current));
+    await updateThing(db.products, productId, pendingProduct(details, current));
     return db.products.get(productId);
   });
 }
 
 export async function removeProduct(productId) {
-  if (!Number.isSafeInteger(productId)) throw new TypeError("Choose a valid item.");
+  if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
     if (!current || current.active === false) throw new TypeError("This item is no longer available.");
-    await db.products.update(productId, {
+    await updateThing(db.products, productId, {
       active: false,
       updatedAt: Date.now(),
       synced: false,
@@ -137,8 +143,8 @@ export async function addStarterProducts(names) {
       .filter((product) => product.active !== false)
       .map((product) => product.name.trim().toLowerCase()));
     const newItems = [...selectedItems.values()].filter((item) => !existingNames.has(item.name.toLowerCase()));
-    const products = newItems.map(({ name, category }) => pendingProduct({ name, category, default_price: 0 }));
-    if (products.length) await db.products.bulkAdd(products);
+    const products = newItems.map(({ name, category }) => pendingProduct({ name, category, defaultPricePesewas: 0 }));
+    if (products.length) await bulkAddThings(db.products, products);
     return products.length;
   });
 }

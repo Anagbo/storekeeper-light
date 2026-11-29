@@ -5,6 +5,7 @@ import { beforeEach, test } from "node:test";
 import { createBrowserBack, hasOpenSheet, holdBack, registerBackHandler, resetBrowserBack, backIsHeld } from "../src/pos/browserBack.js";
 import { createRouteState, navigateState, phoneBackState, backRoute } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { productIdFor } from "./helpers/builders.js";
 
 // The phone's back button / swipe back, simulated: a fake window.history and popstate.
 // pressBack() is what the phone does: leave the page when on the first browser entry, otherwise
@@ -251,7 +252,7 @@ test("drafts on 15, 16, 19, 27, 53 and 55 come back exactly after phone back", (
     SplitPayment: { amountPesewas: 12500, splitParts: [{ paymentMethod: "cash", amountPesewas: 5000 }] },
     ALittleAtATime: { amountPesewas: 12500, planDraft: { every: "week", amountPesewas: 2500 } },
     ManualDebtAmount: { amountText: "40", customer: { name: "Ama" } },
-    ReviewAndPay: { amountPesewas: 1000, saleItems: [{ productId: 1, name: "Rice", quantity: 2, unitPricePesewas: 500 }] }
+    ReviewAndPay: { amountPesewas: 1000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 2, unitPricePesewas: 500 }] }
   };
   drafts["SplitPayment (27)"] = { installmentSplit: true, debtId: "d1", splitParts: [{ paymentMethod: "momo", amountPesewas: 300 }] };
   for (const [key, params] of Object.entries(drafts)) {

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { POS_LINKS, POS_ROUTES, backRoute, createRouteState, pushRoute, replaceRoute, combinedSaleOn20 } from "../src/pos/routes.js";
 import { posText } from "../src/pos/i18n.js";
 import { builtRoutes } from "./helpers/builtRoutes.js";
+import { productIdFor } from "./helpers/builders.js";
 
 test("every declared route is reachable from Home or first-run setup", () => {
   const knownRoutes = new Set(Object.values(POS_ROUTES));
@@ -277,7 +278,7 @@ test("Home and My money summary labels resolve", () => {
 });
 
 test("wide D9: 55 opened on a wide window becomes 20, and Back never lands on an identical screen", () => {
-  const sale = { amountPesewas: 500, saleItems: [{ productId: 1, quantity: 1 }] };
+  const sale = { amountPesewas: 500, saleItems: [{ productId: productIdFor(1), quantity: 1 }] };
   const from20 = pushRoute(pushRoute(createRouteState(), POS_ROUTES.Sell), POS_ROUTES.SellWithItems, { kept: true });
   const on55 = pushRoute(from20, POS_ROUTES.ReviewAndPay, sale);
   const folded = combinedSaleOn20(on55);

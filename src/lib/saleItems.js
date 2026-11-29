@@ -1,4 +1,5 @@
 import { cleanItemName } from "./itemName.js";
+import { isRecordId } from "./ids.js";
 
 export function normalizeSaleItems(items) {
   if (!Array.isArray(items)) throw new TypeError("Sale items must be a list.");
@@ -9,7 +10,7 @@ export function normalizeSaleItems(items) {
     const isOtherAmount = productId === null;
     const quantity = item?.quantity;
     const unitPricePesewas = item?.unitPricePesewas;
-    if (!name || name.length > 80 || (!isOtherAmount && (!Number.isSafeInteger(productId) || productId <= 0))) {
+    if (!name || name.length > 80 || (!isOtherAmount && !isRecordId(productId))) {
       throw new TypeError("Choose a valid item for this sale.");
     }
     if (isOtherAmount && (name !== "Other amount" || item?.subtitle !== "From Sell" || quantity !== 1)) {

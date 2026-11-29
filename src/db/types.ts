@@ -11,7 +11,7 @@ export type SyncStatus = "pending" | "synced";
 export interface Product {
   id?: number;
   name: string;
-  default_price: number;
+  defaultPricePesewas: number;
   unit: string;
   category: string;
   synced: boolean;

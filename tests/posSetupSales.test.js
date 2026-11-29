@@ -5,6 +5,7 @@ import { db } from "../src/db/db.js";
 import { getPreference, saveSellMode, setPreference, shouldShowPosSetup } from "../src/db/preferences.js";
 import { addStarterProducts } from "../src/db/products.js";
 import { recordCashSale } from "../src/db/sales.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 const tables = [
   db.products,
@@ -34,7 +35,7 @@ test("first-run setup is offered only for a new shop that has not completed setu
   assert.equal(await shouldShowPosSetup(), false);
 
   await db.settings.clear();
-  await db.products.add({ name: "Rice", active: true });
+  await db.products.add(product({ name: "Rice" }));
   assert.equal(await shouldShowPosSetup(), false);
   await db.products.clear();
   await db.transactions.add({ id: "existing-sale", type: "sale" });
@@ -56,7 +57,7 @@ test("cash and MoMo sale persistence records split tender and item detail atomic
     cashReceivedPesewas: 1000,
     momoReceivedPesewas: 500,
     saleItems: [{
-      productId: 1,
+      productId: productIdFor(1),
       name: "Rice",
       quantity: 3,
       unitPricePesewas: 500
@@ -68,7 +69,7 @@ test("cash and MoMo sale persistence records split tender and item detail atomic
   assert.equal(transaction.cashReceivedPesewas, 1000);
   assert.equal(transaction.momoReceivedPesewas, 500);
   assert.deepEqual(JSON.parse(transaction.items_json), [{
-    productId: 1,
+    productId: productIdFor(1),
     name: "Rice",
     quantity: 3,
     unitPricePesewas: 500,
@@ -86,7 +87,7 @@ test("starter products retain the selected category and ignore unknown items", a
   const [product] = await db.products.toArray();
   assert.equal(product.name, "MTN airtime");
   assert.equal(product.category, "Phone and airtime");
-  assert.equal(product.default_price, 0);
+  assert.equal(product.defaultPricePesewas, 0);
 });
 
 test("invalid cash and MoMo totals or item totals do not write sale transactions", async () => {
@@ -98,7 +99,7 @@ test("invalid cash and MoMo totals or item totals do not write sale transactions
   await assert.rejects(recordCashSale({
     amountPesewas: 1000,
     saleItems: [{
-      productId: 1,
+      productId: productIdFor(1),
       name: "Rice",
       quantity: 1,
       unitPricePesewas: 500

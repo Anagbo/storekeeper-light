@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Wiring 20 "Empty and search states" and "Item tiles" (decided 16 Nov 2026).
 // No items and nothing typed: "You have no items yet. Tap + New item to add your first one."
@@ -43,8 +44,8 @@ async function show({ products, saleItems = [], query = "" }) {
   return { view, updates };
 }
 
-const BREAD = { id: 1, name: "Bread", default_price: 2 };
-const RICE = { id: 2, name: "Rice", default_price: 5 };
+const BREAD = product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 });
+const RICE = product({ id: productIdFor(2), name: "Rice", defaultPricePesewas: 500 });
 
 test("20 empty: no items and nothing typed says how to add the first one, never \"No items match\"", async () => {
   const { view } = await show({ products: [] });
@@ -81,7 +82,7 @@ test("20 search: \"No items match that search.\" only when something is typed an
 });
 
 test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×n badge that follows each tap", async () => {
-  const { view, updates } = await show({ products: [BREAD, RICE], saleItems: [{ productId: 1, name: "Bread", quantity: 1, unitPricePesewas: 200 }] });
+  const { view, updates } = await show({ products: [BREAD, RICE], saleItems: [{ productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 200 }] });
   const rice = tile(view.tree, "Rice");
   assert.match(textOf(rice), /GH₵5\.00/, "price with the cedi sign");
   assert.equal(rice.props["aria-label"], "Rice, GH₵5.00");
@@ -155,8 +156,8 @@ test("20 new item: a newly created item appears as a tile and selects like any o
 // 17 Nov 2026: the shared AddButton, dashed 2px dark-green border, 14px corners, data-look="add").
 const classes = (node) => node.props.className.split(/\s+/);
 const SAME_LOOK = ["min-h-[72px]", "border-2", "border-dashed", "border-emerald-900", "rounded-[14px]"];
-const SUGAR = { id: 3, name: "Sugar", default_price: 5 };
-const OIL = { id: 4, name: "Oil", default_price: 30 };
+const SUGAR = product({ id: productIdFor(3), name: "Sugar", defaultPricePesewas: 500 });
+const OIL = product({ id: productIdFor(4), name: "Oil", defaultPricePesewas: 3000 });
 
 test("20 even tile count (0, 2, 4, search with no match): + New item spans the full grid width, same height and dashed border", async () => {
   for (const [products, query] of [[[]], [[BREAD, RICE]], [[BREAD, RICE, SUGAR, OIL]], [[BREAD, RICE, SUGAR], "zzz"]]) {

@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { recordCreditSale } from "../src/db/debts.js";
 import { db } from "../src/db/db.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 test("credit sale validation rejects missing names and invalid amounts before writing", async () => {
   await assert.rejects(recordCreditSale({ amountPesewas: 500, name: " " }), /customer name/);
@@ -11,7 +12,7 @@ test("credit sale validation rejects missing names and invalid amounts before wr
   await assert.rejects(recordCreditSale({
     amountPesewas: 500,
     name: "Ama",
-    saleItems: [{ productId: 1, name: "Bread", quantity: 2, unitPricePesewas: 300 }]
+    saleItems: [{ productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 300 }]
   }), /Item totals/);
 });
 
@@ -27,7 +28,7 @@ test("credit sale validation checks payment methods, Ghana Cards, due dates and 
 });
 
 test("a credit sale keeps each item line's cost at the time of sale; a keypad-only sale gets none", async () => {
-  const milo = await db.products.add({ name: "Milo", default_price: 25, cost_price_pesewas: 0, active: true });
+  const milo = await db.products.add(product({ name: "Milo", defaultPricePesewas: 2500, cost_price_pesewas: 0 }));
   const result = await recordCreditSale({
     amountPesewas: 5000,
     name: "Kofi",

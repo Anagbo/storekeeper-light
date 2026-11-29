@@ -1,6 +1,9 @@
 import test from "node:test";
+import { TEST_SHOP } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
+import { product, productIdFor } from "./helpers/builders.js";
 import {
+  BackupVersionError,
   shouldRestoreBackupRecord,
   validateBackupData
 } from "../src/utils/backup.js";
@@ -8,7 +11,8 @@ import {
 function makeBackup() {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 1,
+    formatVersion: 2,
+    shop: TEST_SHOP,
     exportedAt: "2026-10-22T00:00:00.000Z",
     data: {
       transactions: [{ id: "transaction-1" }],
@@ -23,7 +27,7 @@ function makeBackup() {
         installmentsRemaining: 4,
         totalInstallments: 8
       }],
-      products: [{ id: 1 }],
+      products: [product({ id: productIdFor(1), createdAt: 100, updatedAt: 100 })],
       payments: [],
       suppliers: [{ id: "supplier-1", name: "Market Wholesale", nameLower: "market wholesale", phone: "" }]
     }
@@ -80,7 +84,13 @@ test("preserves debt adjustment relationships and correction metadata", () => {
 });
 
 test("rejects unsupported or incomplete backup files", () => {
-  assert.throws(() => validateBackupData({ ...makeBackup(), formatVersion: 2 }), /supported/);
+  assert.throws(() => validateBackupData({ ...makeBackup(), app: "Other" }), /supported/);
+  for (const formatVersion of [1, 3, undefined, "2"]) {
+    assert.throws(() => validateBackupData({ ...makeBackup(), formatVersion }), BackupVersionError, String(formatVersion));
+  }
+  const noShop = makeBackup();
+  delete noShop.shop;
+  assert.throws(() => validateBackupData(noShop), /supported/);
   const incomplete = makeBackup();
   delete incomplete.data.customers;
   assert.throws(() => validateBackupData(incomplete), /customers/);
@@ -92,13 +102,13 @@ test("rejects records without IDs and product IDs of the wrong type", () => {
   assert.throws(() => validateBackupData(missingId), /invalid record in debts/);
 
   const invalidProductId = makeBackup();
-  invalidProductId.data.products = [{ id: "1" }];
+  invalidProductId.data.products = [{ id: 1 }];
   assert.throws(() => validateBackupData(invalidProductId), /product with an invalid ID/);
 });
 
 test("rejects duplicate IDs and broken backup relationships", () => {
   const duplicate = makeBackup();
-  duplicate.data.products = [{ id: 1 }, { id: 1 }];
+  duplicate.data.products = [product({ id: productIdFor(1) }), product({ id: productIdFor(1) })];
   assert.throws(() => validateBackupData(duplicate), /duplicate IDs/);
 
   const brokenPayment = makeBackup();
