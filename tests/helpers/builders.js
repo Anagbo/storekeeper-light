@@ -18,6 +18,7 @@ export function product(overrides = {}) {
     id: createId(),
     name: "Bread",
     defaultPricePesewas: 0,
+    unit: "piece",
     active: true,
     createdAt: now,
     updatedAt: now,
