@@ -10,6 +10,7 @@ import {
   isReceiptTemplatesEnabled
 } from "../src/pos/receiptTemplates.js";
 import { FEATURE_FLAGS } from "../src/config/features.js";
+import { saleLine } from "./helpers/builders.js";
 
 const PRIVATE_DETAILS = /0241234567|233241234567|024 123 4567|GHA-123456789-0|Ghana Card/i;
 const timestamp = Date.parse("2026-11-02T09:30:00");
@@ -23,8 +24,8 @@ const cashSale = {
   momoReceivedPesewas: 0,
   customer_phone: "0241234567",
   items_json: JSON.stringify([
-    { name: "Bread", quantity: 2, total_amount: 1000 },
-    { name: "Water", quantity: 1, total_amount: 300 }
+    saleLine({ name: "Bread", quantity: 2, totalPesewas: 1000 }),
+    saleLine({ name: "Water", totalPesewas: 300 })
   ])
 };
 
@@ -41,7 +42,7 @@ const splitCreditSale = {
   customer_phone: "0241234567",
   phone: "0241234567",
   ghanaCardNumber: "GHA-123456789-0",
-  items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 8000 }])
+  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 8000 })])
 };
 
 const collection = {

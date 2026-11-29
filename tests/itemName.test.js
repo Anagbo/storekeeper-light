@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cleanItemName } from "../src/lib/itemName.js";
 import { normalizeProductInput } from "../src/db/products.js";
 import { normalizeSaleItems } from "../src/lib/saleItems.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 test("a lowercase first word gets a capital; other names stay as typed", () => {
   assert.equal(cleanItemName("coffee"), "Coffee");
@@ -17,6 +17,6 @@ test("a lowercase first word gets a capital; other names stay as typed", () => {
 
 test("saving a product and building a sale line use it", () => {
   assert.equal(normalizeProductInput({ name: "coffee", price: "5" }).name, "Coffee");
-  const [line] = normalizeSaleItems([{ productId: productIdFor(1), name: "red bag", quantity: 1, unitPricePesewas: 100 }]);
+  const [line] = normalizeSaleItems([saleLine({ productId: productIdFor(1), name: "red bag", unitPricePesewas: 100 })]);
   assert.equal(line.name, "Red bag");
 });

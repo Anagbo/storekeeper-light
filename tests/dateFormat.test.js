@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { splitPartRows } from "../src/pos/splitTender.js";
 import { findButton, loadJsx, render, textOf } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Cleanup batch, commit 1 (b): every date a person reads is day/month/year (16/11/2026, as on 53),
 // written by one shared formatter (src/lib/formatDate.js). The screens keep dates as ISO text
@@ -55,7 +56,7 @@ test("Sale recorded shows an older sale's date as day/month/year", async () => {
   const when = new Date(2026, 10, 2, 9, 30).getTime();
   const transaction = {
     id: "t1", type: "sale", amountPesewas: 1000, total_amount: 1000, payment_method: "cash", cashReceivedPesewas: 1000, momoReceivedPesewas: 0,
-    items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 1000 }]), timestamp: when, createdAt: when
+    items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 1000 })]), timestamp: when, createdAt: when
   };
   const view = render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } });
   assert.match(textOf(view.tree), /02\/11\/2026 · /);

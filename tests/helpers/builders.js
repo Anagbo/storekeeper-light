@@ -55,6 +55,35 @@ export function sale(overrides = {}) {
   };
 }
 
+// Data model 1E: a sale line, the only way tests make one. Three kinds, as the app writes them:
+// - an item line (the default): productId, name, quantity, unitPricePesewas, and cost_at_sale_pesewas
+//   when the test passes `cost` (a number or null);
+// - the "Other amount" line carried from Sell: productId null (subtitle "From Sell" is added);
+// - a keypad line (a sale typed on the keypad, no item): pass `totalPesewas` and no unit price; it has
+//   no productId, only name, quantity and total_amount.
+// Without { saved: true } an item line is the cart shape (what the screens hold and pass to
+// recordCashSale); with it, the stored shape in items_json, which adds total_amount.
+export function saleLine(fields = {}, { saved = false } = {}) {
+  const { cost, totalPesewas, ...rest } = fields;
+  const name = rest.name ?? "Bread";
+  const quantity = rest.quantity ?? 1;
+  if (totalPesewas !== undefined && rest.unitPricePesewas === undefined) {
+    return { name, quantity, total_amount: totalPesewas, ...rest };
+  }
+  const productId = rest.productId === undefined ? productIdFor(1) : rest.productId;
+  const unitPricePesewas = rest.unitPricePesewas ?? 500;
+  return {
+    productId,
+    name,
+    ...(productId === null && name === "Other amount" ? { subtitle: "From Sell" } : {}),
+    quantity,
+    unitPricePesewas,
+    ...(saved ? { total_amount: unitPricePesewas * quantity } : {}),
+    ...(cost !== undefined ? { cost_at_sale_pesewas: cost } : {}),
+    ...rest
+  };
+}
+
 // Data model 1C: a person is found by id only. Two people may share a name; nameLower is a search
 // aid, never a key. nameLower follows the name unless the test sets it.
 export function person(overrides = {}) {

@@ -9,7 +9,7 @@ import { getCreditReason } from "../src/lib/creditReason.js";
 import { buildBackup } from "../src/utils/backup.js";
 import { getCreditReasonCase, getSaleCreditReason } from "../src/pos/creditDraft.js";
 import { backRoute, createRouteState, POS_ROUTES, pushRoute } from "../src/pos/routes.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // rules_global.credit_reason (16 Nov 2026): the reason typed on 18 is saved in its own field
 // creditReason on the credit event; the transaction note reads "{reason} · {Name}", the debt note is the
@@ -73,8 +73,8 @@ test("a split with an Owe part saves the reason with the credit", async () => {
 });
 
 test("older events without creditReason still read their note or items; the word Sale is empty", () => {
-  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Sale", note: "Sale · Kofi", items_json: JSON.stringify([{ name: "Sale", quantity: 1 }]) }), "");
-  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Rice", note: "Rice · Kofi", items_json: JSON.stringify([{ name: "Rice", quantity: 2 }]) }), "Rice × 2");
+  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Sale", note: "Sale · Kofi", items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 100 })]) }), "");
+  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Rice", note: "Rice · Kofi", items_json: JSON.stringify([saleLine({ name: "Rice", quantity: 2 }, { saved: true })]) }), "Rice × 2");
   assert.equal(getCreditReason({ type: "manual_debt", note: "Old fridge" }), "Old fridge");
   assert.equal(getCreditReason({ type: "sale", paymentType: "credit", creditReason: "Sale", itemDescription: "Sale", items_json: "[]" }), "");
 });
@@ -91,7 +91,7 @@ test("recent reasons: typed ones only, last 30 days, newest first, distinct igno
   await recordCreditSale({ name: "A", amountPesewas: 100, creditReason: "Too old", now: now - 31 * day });
   await recordCreditSale({ name: "B", amountPesewas: 100, creditReason: "Rice", now: now - 5 * day });
   await recordCreditSale({ name: "C", amountPesewas: 100, now: now - 4 * day });
-  await recordCreditSale({ name: "D", amountPesewas: 300, saleItems: [{ productId: productIdFor(1), name: "Water", quantity: 3, unitPricePesewas: 100 }], now: now - 3 * day });
+  await recordCreditSale({ name: "D", amountPesewas: 300, saleItems: [saleLine({ productId: productIdFor(1), name: "Water", quantity: 3, unitPricePesewas: 100 })], now: now - 3 * day });
   await recordManualDebt({ name: "E", amountPesewas: 100, note: "School fees", now: now - 2 * day });
   await recordCreditSale({ name: "F", amountPesewas: 100, creditReason: "rice", now: now - day });
   await recordCreditSale({ name: "G", amountPesewas: 100, creditReason: "Bread", now: now - 3_600_000 });
@@ -106,14 +106,14 @@ test("recent reasons: none gives an empty list", async () => {
 
 test("the three cases on 18: field for a keypad sale or an Other amount cart, items, the note from 53", () => {
   assert.deepEqual(getCreditReasonCase({ creditReason: " Rice " }), { kind: "field", text: "Rice" });
-  assert.equal(getCreditReasonCase({ saleItems: [{ productId: null, name: "Other amount", subtitle: "From Sell", quantity: 1, unitPricePesewas: 500 }] }).kind, "field");
+  assert.equal(getCreditReasonCase({ saleItems: [saleLine({ productId: null, name: "Other amount" })] }).kind, "field");
   assert.deepEqual(getCreditReasonCase({ saleItems: [
-    { productId: null, name: "Other amount", subtitle: "From Sell", quantity: 1, unitPricePesewas: 500 },
-    { productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500 },
-    { productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100 }
+    saleLine({ productId: null, name: "Other amount" }),
+    saleLine({ productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500 }),
+    saleLine({ productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100 })
   ] }), { kind: "items", text: "Rice × 2, Water × 3" });
   assert.deepEqual(getCreditReasonCase({ manualDebt: true, note: "Old fridge", creditReason: "x" }), { kind: "note", text: "Old fridge" });
-  assert.equal(getSaleCreditReason({ creditReason: "x", saleItems: [{ productId: productIdFor(3), name: "Rice", quantity: 1, unitPricePesewas: 5 }] }), "");
+  assert.equal(getSaleCreditReason({ creditReason: "x", saleItems: [saleLine({ productId: productIdFor(3), name: "Rice", unitPricePesewas: 5 })] }), "");
 });
 
 test("Back from 18, 17 and 16 carries the reason to the screen below", () => {

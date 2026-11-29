@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Wiring 72 layout (16 Nov 2026), real browser at 340, 360 and 393px: Back (PosBackButton) and the title
 // "Please sign" on the top row; Done, then Clear, both full width and 60px; then Skip for now, a
@@ -14,7 +15,12 @@ async function signatureHtml() {
   const event = {
     id: "t1", type: "sale", paymentType: "credit", customer_name: "Nana Akosua Frimpomaa", creditExtendedPesewas: 1234567,
     createdAt: new Date(2026, 10, 16, 10, 0).getTime(), dueDate: "2026-11-23",
-    items_json: JSON.stringify([{ name: "Bread", quantity: 2 }, { name: "Sugar", quantity: 1 }, { name: "Cooking oil 5L", quantity: 1 }, { name: "Milo tin", quantity: 3 }])
+    items_json: JSON.stringify([
+      saleLine({ productId: productIdFor(1), name: "Bread", quantity: 2 }, { saved: true }),
+      saleLine({ productId: productIdFor(2), name: "Sugar" }, { saved: true }),
+      saleLine({ productId: productIdFor(3), name: "Cooking oil 5L" }, { saved: true }),
+      saleLine({ productId: productIdFor(4), name: "Milo tin", quantity: 3 }, { saved: true })
+    ])
   };
   setLiveQuery(() => ({ event, debt: null }));
   try {

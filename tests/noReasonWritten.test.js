@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { creditRow, proofPages } from "./helpers/proofPages.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
 import { toHtml } from "./helpers/browserLayout.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Polish 16 Nov 2026: a credit with no reason shows only "No reason written" on 29, 43 and 73 (no "For:",
 // no "Reason:", nothing else on that line). On 72 it is the value of the "For" label-value row.
@@ -19,7 +20,7 @@ test("29, 43 and 73: the reason line of a credit with no reason is only \"No rea
 
 test("72: with no reason, For is a label-value row whose value is \"No reason written\"", async () => {
   const { default: CustomerSignature } = await loadJsx("src/pos/CustomerSignature.jsx");
-  const event = { id: "t1", type: "sale", paymentType: "credit", customer_name: "Juju", creditExtendedPesewas: 5000, createdAt: Date.now(), items_json: JSON.stringify([{ name: "Sale", quantity: 1 }]) };
+  const event = { id: "t1", type: "sale", paymentType: "credit", customer_name: "Juju", creditExtendedPesewas: 5000, createdAt: Date.now(), items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 5000 })]) };
   setLiveQuery(() => ({ event, debt: null }));
   let html;
   try {

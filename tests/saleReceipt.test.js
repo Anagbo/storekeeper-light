@@ -2,14 +2,15 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildSaleReceiptMessage, getSaleReceiptDetails } from "../src/pos/saleReceipt.js";
+import { saleLine } from "./helpers/builders.js";
 
 const transaction = {
   amountPesewas: 1300,
   payment_method: "cash",
   timestamp: Date.parse("2026-11-02T09:30:00"),
   items_json: JSON.stringify([
-    { name: "Bread", quantity: 2, total_amount: 1000 },
-    { name: "Water", quantity: 1, total_amount: 300 }
+    saleLine({ name: "Bread", quantity: 2, totalPesewas: 1000 }),
+    saleLine({ name: "Water", totalPesewas: 300 })
   ])
 };
 
@@ -46,7 +47,7 @@ test("credit split sale receipts reconcile paid Cash and MoMo against the owed r
     cashReceivedPesewas: 2000,
     momoReceivedPesewas: 3000,
     creditExtendedPesewas: 5000,
-    items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 10000 }])
+    items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 10000 })])
   };
 
   assert.deepEqual(getSaleReceiptDetails(creditSplit), {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Wiring 30 (decided 21 Nov 2026), chunk H item 4h (b): when the customer had an earlier balance, a
 // key-value row "Total owed" (label left, bold amount right, the card's dashed divider above it) sits under
@@ -18,7 +19,7 @@ async function saleHtml(env, creditResult, extra = {}) {
   const transaction = {
     id: "s1", amountPesewas: 1534500, total_amount: 1534500, payment_method: "split", cashReceivedPesewas: 200000, momoReceivedPesewas: 100000,
     paymentType: "credit", customer_name: LONG_NAME, customerName: LONG_NAME, creditExtendedPesewas: 1234500, momoVerification: "merchant_confirmed",
-    items_json: JSON.stringify([{ name: "Rice 50kg bag", quantity: 1, total_amount: 1534500 }]), timestamp: Date.now(), ...extra
+    items_json: JSON.stringify([saleLine({ name: "Rice 50kg bag", totalPesewas: 1534500 })]), timestamp: Date.now(), ...extra
   };
   return toHtml(render({ type: SaleRecorded, props: { transaction, creditResult, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
 }

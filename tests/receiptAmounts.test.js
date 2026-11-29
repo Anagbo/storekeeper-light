@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, textOf } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Wiring 30 "Receipts offline": the Sale line and every amount in the panel use formatGhs (GH₵5.00).
 
@@ -18,7 +19,7 @@ test("30 the Sale line reads GH₵5.00, not 5.00", async () => {
 });
 
 test("30 item rows read GH₵ too", async () => {
-  const text = await show({ ...base, amountPesewas: 750, cashReceivedPesewas: 750, items_json: JSON.stringify([{ name: "Rice", quantity: 3, total_amount: 750 }]) });
+  const text = await show({ ...base, amountPesewas: 750, cashReceivedPesewas: 750, items_json: JSON.stringify([saleLine({ name: "Rice", quantity: 3, totalPesewas: 750 })]) });
   assert.match(text, /Rice × 3GH₵7\.50/);
 });
 
