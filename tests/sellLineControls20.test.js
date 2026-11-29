@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, setLiveQuery, walk, textOf } from "./helpers/renderJsx.js";
+import { productIdFor } from "./helpers/builders.js";
 
 // Wiring 20 "Line controls and amounts" (14 Nov 2026). Every amount is written in full through
 // formatGhs (GH₵10.00). PHONE: an item line has two rows: row 1 the name (wraps) and the amount on
@@ -11,8 +12,8 @@ import { loadJsx, render, setLiveQuery, walk, textOf } from "./helpers/renderJsx
 const LONG = "Extra large imported long grain parboiled rice in a sack";
 const SALE_ITEMS = [
   { productId: null, name: "Other amount", subtitle: "From Sell", quantity: 1, unitPricePesewas: 300 },
-  { productId: 1, name: "Bread", quantity: 1, unitPricePesewas: 500 },
-  { productId: 2, name: LONG, quantity: 2, unitPricePesewas: 6000 } // 6000 x 2 = GH₵120.00 the line
+  { productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 500 },
+  { productId: productIdFor(2), name: LONG, quantity: 2, unitPricePesewas: 6000 } // 6000 x 2 = GH₵120.00 the line
 ];
 
 async function show(updates = []) {

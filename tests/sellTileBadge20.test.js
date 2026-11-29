@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Wiring 20 "Item tiles" in a real browser at 340, 360 and 393px (fix of 16 Nov 2026: the price ran
 // under the ×n badge). The badge sits on the tile's top-right corner, over the edge; the name and the
@@ -10,13 +11,13 @@ import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
 
 const WIDTHS = [340, 360, 393];
 const products = [
-  { id: 1, name: "Bread", defaultPricePesewas: 200 },
-  { id: 2, name: "Extra large imported long grain parboiled rice", defaultPricePesewas: 200000 },
-  { id: 3, name: "Sugar", defaultPricePesewas: 500 }
+  product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }),
+  product({ id: productIdFor(2), name: "Extra large imported long grain parboiled rice", defaultPricePesewas: 200000 }),
+  product({ id: productIdFor(3), name: "Sugar", defaultPricePesewas: 500 })
 ];
 const saleItems = [
-  { productId: 1, name: "Bread", quantity: 1, unitPricePesewas: 200 },
-  { productId: 2, name: "Extra large imported long grain parboiled rice", quantity: 12, unitPricePesewas: 200000 }
+  { productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 200 },
+  { productId: productIdFor(2), name: "Extra large imported long grain parboiled rice", quantity: 12, unitPricePesewas: 200000 }
 ];
 
 test("20 selected tiles: the price and the ×n badge never meet, at 340, 360 and 393px", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {

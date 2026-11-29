@@ -8,6 +8,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { productIdFor } from "./helpers/builders.js";
 
 // Wiring 18 "Reason on 18" (16 Nov 2026), real PosApp: the "What for? (optional)" field with recent
 // chips for a keypad sale and the Owe part of a split, saved on Save (18) or on Done (16), kept through
@@ -203,8 +204,8 @@ test("sale with items: no field on 18; a read-only For row with the items", asyn
       amountPesewas: 1300,
       customer: { name: "Kofi", nameLower: "kofi" },
       saleItems: [
-        { productId: 3, name: "Rice", quantity: 2, unitPricePesewas: 500, total_amount: 1000 },
-        { productId: 4, name: "Water", quantity: 3, unitPricePesewas: 100, total_amount: 300 }
+        { productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500, total_amount: 1000 },
+        { productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100, total_amount: 300 }
       ]
     },
     onBack() {}, onNavigate() {}, onUpdateParams() {}, onReturnToSplit() {}, onSaveCredit() {}

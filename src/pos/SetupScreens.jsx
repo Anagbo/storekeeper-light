@@ -4,6 +4,7 @@ import { getPreference, saveSellMode } from "../db/preferences.js";
 import { updateProduct } from "../db/products.js";
 import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searchStarterCategories, shouldGroupStarterList, STARTER_CATEGORIES } from "../db/starterItems.js";
 import { formatGhs } from "../lib/money.js";
+import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { amountTextToPesewas, COUNT_KEYPAD, countFromKeypadText, MONEY_KEYPAD, pressAmountKey } from "./amountKeypad.js";
@@ -288,7 +289,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   }));
 
   function addToSale() {
-    if (!product || !Number.isSafeInteger(product.id) ||
+    if (!product || !isRecordId(product.id) ||
       !Number.isSafeInteger(unitPricePesewas) || unitPricePesewas <= 0 ||
       !Number.isSafeInteger(quantity) || quantity <= 0) {
       setError(t("sellItems.updateFailed"));

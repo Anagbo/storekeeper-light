@@ -19,6 +19,7 @@ import { createSyncPayload } from "../src/lib/syncPayload.js";
 import { buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { posText as t } from "../src/pos/i18n.js";
+import { productIdFor } from "./helpers/builders.js";
 
 // rules_global.customer_proof (16 Nov 2026): signature, signedAt, signedAmountPesewas and signedReason
 // on the credit event's transactions row. No Dexie version bump; in backup and restore; never synced.
@@ -40,8 +41,8 @@ async function creditEvent(type = "sale") {
   return rows.find((row) => (type === "manual_debt" ? row.type === "manual_debt" : row.paymentType === "credit"));
 }
 
-test("no Dexie version bump: the database stays at version 14", () => {
-  assert.equal(db.verno, 14);
+test("no Dexie version bump for customer proof: the database stays at the 1B clean-slate version 15", () => {
+  assert.equal(db.verno, 15);
 });
 
 test("what for: items, the reason typed on 53, and generated words read as no reason", () => {
@@ -67,7 +68,7 @@ test("the signed amount is ONE credit event: the Owe part of a sale, the amount 
 });
 
 test("old events read as Not signed", async () => {
-  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: 1, name: "Rice", quantity: 1, unitPricePesewas: 6000 }] });
+  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }] });
   const event = await creditEvent();
   assert.equal(isSignedEvent(event), false);
   for (const field of SIGNATURE_FIELDS) assert.equal(event[field], undefined);
@@ -79,7 +80,7 @@ test("old events read as Not signed", async () => {
 });
 
 test("signing stores the four fields, keeps updatedAt and sync state, and is written once", async () => {
-  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: 1, name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: 5000 });
+  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: 5000 });
   const before = await creditEvent();
   await signCreditEvent({ transactionId: before.id, strokes: STROKES, now: 9000 });
   const after = await db.transactions.get(before.id);

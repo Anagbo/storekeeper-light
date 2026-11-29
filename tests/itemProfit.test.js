@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getItemProfit } from "../src/lib/itemProfit.js";
+import { productIdFor } from "./helpers/builders.js";
 
 const sale = (id, lines, extra = {}) => ({ id, type: "sale", amountPesewas: 1, items_json: JSON.stringify(lines), ...extra });
-const line = (productId, unitPricePesewas, quantity, cost) => ({
-  productId, name: `Item ${productId}`, quantity, unitPricePesewas, total_amount: unitPricePesewas * quantity,
+// n is the item number; the line carries its fixed string id (data model 1B).
+const line = (n, unitPricePesewas, quantity, cost) => ({
+  productId: productIdFor(n), name: `Item ${n}`, quantity, unitPricePesewas, total_amount: unitPricePesewas * quantity,
   ...(cost !== undefined && { cost_at_sale_pesewas: cost })
 });
 const other = { productId: null, name: "Other amount", subtitle: "From Sell", quantity: 1, unitPricePesewas: 500, total_amount: 500, cost_at_sale_pesewas: null };

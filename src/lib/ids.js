@@ -14,6 +14,11 @@ function randomBytes(length) {
   return cryptoObj.getRandomValues(new Uint8Array(length));
 }
 
+// A record id as createId makes it, or any other non-empty text (ids are never numbers since v15).
+export function isRecordId(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+
 export function createId() {
   const bytes = randomBytes(16);
   let ms = Date.now();

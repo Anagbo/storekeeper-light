@@ -17,6 +17,7 @@ import { posText } from "../src/pos/i18n.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // One shared amount keypad (wiring rules_global.amount_entry, decided 15 Nov 2026).
 after(async () => {
@@ -108,8 +109,8 @@ async function pads() {
     "15 Sell": () => render({ type: Sell, props: { params: {}, onNavigate() {}, onUpdateParams() {} } }),
     "26 Collect: pay part": () => render({ type: CollectPayPart, props: { params: { debtId: "d1" }, onBack() {}, onNavigate() {}, onUpdateParams() {}, onRecordCollection() {} } }),
     "53 How much do they owe?": () => render({ type: ManualDebtAmount, props: { params: { customer: { name: "Ama" } }, onBack() {}, onNavigate() {}, onUpdateParams: (next) => Object.assign(params, next), onSaveManualDebt: async () => {} } }),
-    "37 How much is {item}?": () => render({ type: HowMuchIsItem, props: { params: { product: { id: 1, name: "Sugar" }, saleItems: [] }, onBack() {}, onReturnTo() {} } }),
-    "38 How many {item}?": () => render({ type: HowManyItem, props: { params: { product: { id: 1, name: "Bread", defaultPricePesewas: 200 } }, onBack() {}, onReturnTo() {} } })
+    "37 How much is {item}?": () => render({ type: HowMuchIsItem, props: { params: { product: product({ id: productIdFor(1), name: "Sugar" }), saleItems: [] }, onBack() {}, onReturnTo() {} } }),
+    "38 How many {item}?": () => render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }) }, onBack() {}, onReturnTo() {} } })
   };
 }
 const MONEY_PADS = ["15 Sell", "26 Collect: pay part", "53 How much do they owe?", "37 How much is {item}?"];

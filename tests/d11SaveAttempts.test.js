@@ -14,6 +14,7 @@ import { SaveAttemptMismatchError } from "../src/db/saveAttempts.js";
 import { fingerprintSave } from "../src/lib/saveAttempt.js";
 import { posText } from "../src/pos/i18n.js";
 import { findButton, findComponent, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product } from "./helpers/builders.js";
 
 // D11 (Batch 14, part 1): a save that times out must not be recorded twice.
 after(async () => {
@@ -221,8 +222,8 @@ test("D11 messages: checking and unknown wording as approved", () => {
 
 async function costItems() {
   await db.products.clear();
-  const bread = await db.products.add({ name: "Bread", defaultPricePesewas: 1000, cost_price_pesewas: 700, active: true });
-  const water = await db.products.add({ name: "Water", defaultPricePesewas: 300, active: true });
+  const bread = await db.products.add(product({ name: "Bread", defaultPricePesewas: 1000, cost_price_pesewas: 700 }));
+  const water = await db.products.add(product({ name: "Water", defaultPricePesewas: 300 }));
   return [
     { productId: bread, name: "Bread", quantity: 2, unitPricePesewas: 1000 },
     { productId: water, name: "Water", quantity: 1, unitPricePesewas: 300 },

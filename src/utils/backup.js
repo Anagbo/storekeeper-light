@@ -124,10 +124,11 @@ export function validateBackupData(backup) {
         throw new TypeError(`The backup contains duplicate IDs in ${tableName}.`);
       }
       ids.add(id);
-      if (tableName === "products" && typeof id !== "number") {
+      // Since v15 every id is a string, products too (UUID v7; they were numbers before).
+      if (tableName === "products" && typeof id !== "string") {
         throw new TypeError("The backup contains a product with an invalid ID.");
       }
-      if (tableName !== "products" && typeof id !== "string") {
+      if (typeof id !== "string") {
         throw new TypeError(`The backup contains a ${tableName} record with an invalid ID.`);
       }
     }

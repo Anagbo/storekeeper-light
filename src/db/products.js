@@ -2,6 +2,7 @@
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
+import { createId, isRecordId } from "../lib/ids.js";
 
 import { findStarterItem, STARTER_CATEGORIES } from "./starterItems.js";
 
@@ -54,7 +55,7 @@ export function normalizeProductInput({ name, price = "", pricePesewas: givenPes
 export async function withCostAtSale(items) {
   const lines = [];
   for (const item of items) {
-    const product = Number.isSafeInteger(item.productId) ? await db.products.get(item.productId) : null;
+    const product = isRecordId(item.productId) ? await db.products.get(item.productId) : null;
     const cost = product?.cost_price_pesewas;
     lines.push({ ...item, cost_at_sale_pesewas: Number.isSafeInteger(cost) && cost >= 0 ? cost : null });
   }
@@ -71,14 +72,17 @@ async function assertUniqueProductName(name, excludedId) {
   if (duplicate) throw new TypeError("An item with this name already exists.");
 }
 
+// A new item gets its UUID v7 id and createdAt here; an edit keeps both.
 function pendingProduct(details, current = {}) {
   const now = Date.now();
   return {
     ...current,
     ...details,
+    id: current.id ?? createId(),
     category: current.category ?? details.category ?? "Other",
     unit: current.unit ?? "unit",
     active: true,
+    createdAt: current.createdAt ?? now,
     updatedAt: now,
     synced: false,
     syncStatus: "pending"
@@ -95,7 +99,7 @@ export async function createProduct(input) {
 }
 
 export async function updateProduct(productId, input) {
-  if (!Number.isSafeInteger(productId)) throw new TypeError("Choose a valid item.");
+  if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   const details = normalizeProductInput(input);
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
@@ -107,7 +111,7 @@ export async function updateProduct(productId, input) {
 }
 
 export async function removeProduct(productId) {
-  if (!Number.isSafeInteger(productId)) throw new TypeError("Choose a valid item.");
+  if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
     if (!current || current.active === false) throw new TypeError("This item is no longer available.");

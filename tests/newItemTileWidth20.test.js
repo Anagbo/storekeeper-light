@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Wiring 20 (16 Nov 2026) in a real browser at 340, 360 and 393px: "+ New item" never sits alone in a
 // half-width row. One rule on the number of item tiles: even (zero included, or a search that matches
@@ -9,10 +10,10 @@ import { loadJsx, render, setLiveQuery, walk } from "./helpers/renderJsx.js";
 // 2px dashed border (the add look since 17 Nov 2026), no horizontal overflow.
 
 const WIDTHS = [340, 360, 393];
-const BREAD = { id: 1, name: "Bread", defaultPricePesewas: 200 };
-const RICE = { id: 2, name: "Rice", defaultPricePesewas: 500 };
-const SUGAR = { id: 3, name: "Sugar", defaultPricePesewas: 500 };
-const OIL = { id: 4, name: "Oil", defaultPricePesewas: 3000 };
+const BREAD = product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 });
+const RICE = product({ id: productIdFor(2), name: "Rice", defaultPricePesewas: 500 });
+const SUGAR = product({ id: productIdFor(3), name: "Sugar", defaultPricePesewas: 500 });
+const OIL = product({ id: productIdFor(4), name: "Oil", defaultPricePesewas: 3000 });
 
 async function page(name, products, query = "") {
   const { default: SellWithItems } = await loadJsx("src/pos/SellWithItems.jsx");

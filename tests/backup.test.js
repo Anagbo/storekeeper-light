@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { product, productIdFor } from "./helpers/builders.js";
 import {
   shouldRestoreBackupRecord,
   validateBackupData
@@ -23,7 +24,7 @@ function makeBackup() {
         installmentsRemaining: 4,
         totalInstallments: 8
       }],
-      products: [{ id: 1 }],
+      products: [product({ id: productIdFor(1), createdAt: 100, updatedAt: 100 })],
       payments: [],
       suppliers: [{ id: "supplier-1", name: "Market Wholesale", nameLower: "market wholesale", phone: "" }]
     }
@@ -92,13 +93,13 @@ test("rejects records without IDs and product IDs of the wrong type", () => {
   assert.throws(() => validateBackupData(missingId), /invalid record in debts/);
 
   const invalidProductId = makeBackup();
-  invalidProductId.data.products = [{ id: "1" }];
+  invalidProductId.data.products = [{ id: 1 }];
   assert.throws(() => validateBackupData(invalidProductId), /product with an invalid ID/);
 });
 
 test("rejects duplicate IDs and broken backup relationships", () => {
   const duplicate = makeBackup();
-  duplicate.data.products = [{ id: 1 }, { id: 1 }];
+  duplicate.data.products = [product({ id: productIdFor(1) }), product({ id: productIdFor(1) })];
   assert.throws(() => validateBackupData(duplicate), /duplicate IDs/);
 
   const brokenPayment = makeBackup();

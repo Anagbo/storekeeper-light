@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Wiring 39, "Empty list on 39" (decided 17 Nov 2026): with no items the hint "You have no items yet. Add one
 // or choose from the starter list." is plain text (17px, no box) directly under the Back and "My items" row,
@@ -47,7 +48,7 @@ test("39 empty: hint under the title, then Find item, + New item, + Add from sta
 });
 
 test("39 with items: no hint; Find item, + New item, the list, + Add from starter list at the end", async () => {
-  const view = await show([{ id: 1, name: "Bread", defaultPricePesewas: 500 }, { id: 2, name: "Water", defaultPricePesewas: 0 }]);
+  const view = await show([product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 500 }), product({ id: productIdFor(2), name: "Water", defaultPricePesewas: 0 })]);
   assert.deepEqual(order(view.tree), ["title", "Find item", "+ New item", "item", "+ Add from starter list"]);
   assert.doesNotMatch(textOf(view.tree), /You have no items yet/);
 });

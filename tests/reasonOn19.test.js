@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { productIdFor } from "./helpers/builders.js";
 
 // Wiring 18 "Reason on 18" (16 Nov 2026): 19 (A little at a time) shows the reason carried from 18 as
 // a read-only "For" row, in a plain credit sale and in a split; no row when there is no reason.
@@ -27,7 +28,7 @@ test("19: the typed reason is a read-only For row (keypad sale and split)", () =
 });
 
 test("19: items and the 53 note show as the For row too", () => {
-  assert.equal(render19({ saleItems: [{ productId: 3, name: "Rice", quantity: 2, unitPricePesewas: 400, total_amount: 800 }] }).row, "ForRice × 2");
+  assert.equal(render19({ saleItems: [{ productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 400, total_amount: 800 }] }).row, "ForRice × 2");
   assert.equal(render19({ manualDebt: true, note: "Old fridge" }).row, "ForOld fridge");
 });
 

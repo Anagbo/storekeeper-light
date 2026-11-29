@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { shortSaveName } from "../src/pos/saveLabel.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Screens 29, 40, 42: a long name must never push the title past two lines at 360px.
 const LONG = "Nana Akosua Frimpomaa-Boateng Asantewaa Special Groundnut Paste Large";
@@ -11,7 +12,7 @@ const has = (node, cls) => (node.props?.className ?? "").split(/\s+/).includes(c
 
 test("42 Delete item: the title beside Back is limited to two lines with an ellipsis", async () => {
   const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
-  const view = render({ type: ItemScreens, props: { route: "DeleteItem", params: { itemId: 1, itemName: LONG }, onBack() {}, onNavigate() {}, onReturnToItems() {} } });
+  const view = render({ type: ItemScreens, props: { route: "DeleteItem", params: { itemId: productIdFor(1), itemName: LONG }, onBack() {}, onNavigate() {}, onReturnToItems() {} } });
   const nodes = [...walk(view.tree)];
   const title = nodes.find((node) => node.type === "h1");
   assert.ok(title, "title");
@@ -20,7 +21,7 @@ test("42 Delete item: the title beside Back is limited to two lines with an elli
 
 test("42 Delete item: the Keep button uses the short name, so it stays within two lines", async () => {
   const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
-  const view = render({ type: ItemScreens, props: { route: "DeleteItem", params: { itemId: 1, itemName: LONG }, onBack() {}, onNavigate() {}, onReturnToItems() {} } });
+  const view = render({ type: ItemScreens, props: { route: "DeleteItem", params: { itemId: productIdFor(1), itemName: LONG }, onBack() {}, onNavigate() {}, onReturnToItems() {} } });
   const keep = [...walk(view.tree)].find((node) => node.type === "button" && /^Keep /.test(textOf(node)));
   assert.ok(keep, "Keep button");
   assert.equal(textOf(keep), `Keep ${shortSaveName(LONG)}`);
@@ -31,9 +32,9 @@ test("42 Delete item: the Keep button uses the short name, so it stays within tw
 
 test("40 Edit item: the title is limited to two lines and the full name stays in the Name field", async () => {
   const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
-  setLiveQuery(() => ({ id: 1, name: LONG, priceInPesewas: 500, price: 5, active: true }));
+  setLiveQuery(() => product({ id: productIdFor(1), name: LONG, defaultPricePesewas: 500 }));
   try {
-    const view = render({ type: ItemScreens, props: { route: "EditItem", params: { itemId: 1 }, onBack() {}, onNavigate() {} } });
+    const view = render({ type: ItemScreens, props: { route: "EditItem", params: { itemId: productIdFor(1) }, onBack() {}, onNavigate() {} } });
     const nodes = [...walk(view.tree)];
     const title = nodes.find((node) => node.type === "h1");
     assert.ok(title && has(title, "line-clamp-2") && has(title, "break-words"));

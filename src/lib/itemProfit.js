@@ -1,4 +1,5 @@
 import { isSaleRecord } from "../utils/financials.js";
+import { isRecordId } from "./ids.js";
 
 // Wiring 33 PROFIT VIEW: profit from the cost saved on each sale line (cost_at_sale_pesewas).
 // It counts sale LINES, not quantities: a line with a known cost is counted (N); a line with no
@@ -18,7 +19,7 @@ function lineProfit(line) {
   const cost = line?.cost_at_sale_pesewas;
   const price = line?.unitPricePesewas;
   const quantity = line?.quantity;
-  if (!Number.isSafeInteger(line?.productId) || line.productId <= 0) return null;
+  if (!isRecordId(line?.productId)) return null;
   if (!Number.isSafeInteger(cost) || cost < 0) return null;
   if (!Number.isSafeInteger(price) || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
   return (price - cost) * quantity;

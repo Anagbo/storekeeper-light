@@ -6,6 +6,7 @@ import { db } from "../src/db/db.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { pushRoute, POS_ROUTES, createRouteState, backRoute } from "../src/pos/routes.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { productIdFor } from "./helpers/builders.js";
 
 const sourcePaths = {
   sell: new URL("../src/pos/Sell.jsx", import.meta.url),
@@ -98,7 +99,7 @@ test("journey C carries the typed amount through the cart and review into screen
     total_amount: 500
   };
   const bread = {
-    productId: 1,
+    productId: productIdFor(1),
     name: "Bread",
     quantity: 2,
     unitPricePesewas: 400,

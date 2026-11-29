@@ -8,6 +8,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { firstProblem, shownMessage } from "../src/pos/formErrors.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { product, productIdFor } from "./helpers/builders.js";
 
 // Wiring rules_global.form_errors (decided 16 Nov 2026) and 34 "Error on 34": on every form with an
 // error box a message appears only after the main button is tapped with a problem, names only what
@@ -192,7 +193,7 @@ test("MoMo settings: a bad MoMo number stays named while bad, goes once it is a 
 
 test("37 How much is {item}?: \"Enter a valid price\" after Save price, gone once a price is above zero", async () => {
   const { HowMuchIsItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const view = render({ type: HowMuchIsItem, props: { params: { product: { id: 1, name: "Bread" } }, onBack() {}, onReturnTo() {} } });
+  const view = render({ type: HowMuchIsItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread" }) }, onBack() {}, onReturnTo() {} } });
   assert.deepEqual(alerts(view.tree), []);
   tap(view, "Save price");
   assert.deepEqual(alerts(view.tree), ["Enter a valid price greater than GH₵0.00."]);

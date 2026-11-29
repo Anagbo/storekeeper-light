@@ -6,6 +6,7 @@ import { createProduct, normalizeProductInput, removeProduct, updateProduct, add
 import { getAllStarterItems, groupCoreItemsByCategory, mergeStarterItems, starterChipCategories, starterItemsForChip } from "../db/starterItems.js";
 import { loadStarterCategories } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
+import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { posText as t } from "./i18n.js";
@@ -727,7 +728,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
         <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (
             <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} />
-          ) : Number.isSafeInteger(selected) ? (
+          ) : isRecordId(selected) ? (
             <EditItem key={selected} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} />
           ) : (
             // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner.
@@ -771,7 +772,7 @@ export default function ItemScreens({ route, params = {}, onBack, onNavigate, on
 }
 
 function EditItem({ itemId, onBack, onNavigate, pane = false, onSaved, onDelete, onDirtyChange, savedNotice = false }) {
-  const item = useLiveQuery(() => Number.isSafeInteger(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
+  const item = useLiveQuery(() => isRecordId(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
   if (pane) {
     if (item === undefined) return <p role="status" className="text-[17px]">{t("items.loading")}</p>;
     if (!item || item.active === false) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{t("items.notFound")}</p>;
