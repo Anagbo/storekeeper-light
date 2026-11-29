@@ -24,8 +24,8 @@ async function freshDevice() {
 async function seed() {
   await createProduct({ name: "Milo", price: "12.50" });
   await recordCashSale({ amountPesewas: 1500 });
-  await recordCreditSale({ name: "Ama", amountPesewas: 1000, initialPaymentPesewas: 300 });
-  await recordReminderSent({ customerName: "Ama" });
+  const { customerId } = await recordCreditSale({ name: "Ama", amountPesewas: 1000, initialPaymentPesewas: 300 });
+  await recordReminderSent({ customerId, customerName: "Ama" });
   await recordExpense({ amountPesewas: 800, paidAmountPesewas: 0, category: "stock", newSupplier: { name: "Market" }, payBy: "2099-01-01" });
 }
 

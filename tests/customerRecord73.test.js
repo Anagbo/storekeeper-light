@@ -48,13 +48,13 @@ beforeEach(async () => {
   // parts, and a correction made after the signature.
   const sale = await recordCreditSale({ name: "Kofi", phone: "0241234567", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: T0 + DAY });
   await signCreditEvent({ transactionId: sale.transactionId, strokes: [[[1, 1], [2, 2]]], now: T0 + DAY + 1000 });
-  await recordManualDebt({ name: "Kofi", amountPesewas: 3000, note: "School fees", now: T0 + 2 * DAY });
-  await recordManualDebt({ name: "Kofi", amountPesewas: 1000, note: "", now: T0 + 3 * DAY });
+  await recordManualDebt({ customerId: sale.customerId, name: "Kofi", amountPesewas: 3000, note: "School fees", now: T0 + 2 * DAY });
+  await recordManualDebt({ customerId: sale.customerId, name: "Kofi", amountPesewas: 1000, note: "", now: T0 + 3 * DAY });
   const debt = (await db.debts.toArray()).find((row) => row.customerName === "Kofi" && row.status === "unpaid");
   await recordDebtCollection({ debtId: debt.id, parts: [{ paymentMethod: "cash", amountPesewas: 600 }, { paymentMethod: "momo", amountPesewas: 400 }], now: T0 + 4 * DAY });
   const current = await db.debts.get(debt.id);
   await correctDebtBalance({ debtId: debt.id, expectedUpdatedAt: current.updatedAt, newBalancePesewas: 8000, reasonCode: "other", reasonNote: "Wrong amount typed", now: T0 + 5 * DAY });
-  kofi = await db.customers.where("nameLower").equals("kofi").first();
+  kofi = await db.customers.get(sale.customerId);
 });
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 2));

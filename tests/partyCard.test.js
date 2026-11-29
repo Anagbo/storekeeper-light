@@ -227,16 +227,18 @@ test("22 quiet line (real query): a bad sale today is counted, one from yesterda
   assert.deepEqual((await load()).uncounted, { sales: 1, other: 0 });
 });
 
-test("people count: grouped by name, late = due before today", () => {
+test("people count: grouped by person id, late = due before today", () => {
   const today = new Date("2026-03-15T12:00:00");
   const debts = [
-    { id: 1, status: "unpaid", customerName: "Ama", amountPesewas: 100, dueDate: "2026-03-10" },
-    { id: 2, status: "unpaid", customerName: "ama ", amountPesewas: 100, dueDate: "2026-03-20" },
-    { id: 3, status: "unpaid", customerName: "Kofi", amountPesewas: 100, dueDate: "2026-03-15" },
-    { id: 4, status: "unpaid", customerName: "Esi", amountPesewas: 100, isInstallmentPlan: true, nextDueDate: "2026-03-14" },
-    { id: 5, status: "paid", customerName: "Yaw", amountPesewas: 100, dueDate: "2026-03-01" }
+    { id: 1, customerId: "ama", status: "unpaid", customerName: "Ama", amountPesewas: 100, dueDate: "2026-03-10" },
+    { id: 2, customerId: "ama", status: "unpaid", customerName: "ama ", amountPesewas: 100, dueDate: "2026-03-20" },
+    { id: 3, customerId: "kofi", status: "unpaid", customerName: "Kofi", amountPesewas: 100, dueDate: "2026-03-15" },
+    { id: 4, customerId: "esi", status: "unpaid", customerName: "Esi", amountPesewas: 100, isInstallmentPlan: true, nextDueDate: "2026-03-14" },
+    { id: 5, customerId: "yaw", status: "paid", customerName: "Yaw", amountPesewas: 100, dueDate: "2026-03-01" }
   ];
   assert.deepEqual(summarizeOwedPeople(debts, today), { people: 3, late: 2 });
+  // Two different people with the same name are two people.
+  assert.deepEqual(summarizeOwedPeople([...debts, { id: 6, customerId: "ama-2", status: "unpaid", customerName: "Ama", amountPesewas: 100, dueDate: "" }], today), { people: 4, late: 2 });
 });
 
 // ---- one pattern, no third copy -----------------------------------------------------------------------------------

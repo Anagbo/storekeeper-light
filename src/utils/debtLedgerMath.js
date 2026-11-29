@@ -60,28 +60,21 @@ export function getCreditEventAmount(record, saleTimePayments = null) {
   );
 }
 
-function customerNameOf(record) {
-  return (record?.customerName ?? record?.customer_name ?? "").trim().toLowerCase();
-}
-
+// One person's records, by id only (data model 1C): their customerId, or a debt of theirs. The name
+// on a record is a display copy and never decides whose record it is.
 export function getCustomerLedgerRecords({
   customerId,
-  customerName,
   debts,
   transactions,
   payments
 }) {
-  const normalizedName = customerName.trim().toLowerCase();
+  if (!customerId) return { transactions: [], payments: [] };
   const debtIds = new Set(debts
-    .filter((debt) => (
-      (customerId && debt.customerId === customerId) ||
-      customerNameOf(debt) === normalizedName
-    ))
+    .filter((debt) => debt.customerId === customerId)
     .map((debt) => debt.id));
   const matchesCustomer = (record) => (
-    (customerId && record.customerId === customerId) ||
-    debtIds.has(record.debtId) ||
-    customerNameOf(record) === normalizedName
+    record.customerId === customerId ||
+    debtIds.has(record.debtId)
   );
 
   return {

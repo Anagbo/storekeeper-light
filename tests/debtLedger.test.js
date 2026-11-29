@@ -5,12 +5,12 @@ import {
   correctDebtBalance,
   DEBT_ADJUSTMENT_REASON_CODES,
   recalculateCustomerDebtBalance,
-  resolveCustomer,
   updateCustomerProfile
 } from "../src/db/debtLedger.js";
 import * as debtLedger from "../src/db/debtLedger.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions, summarizePosMoney } from "../src/utils/financials.js";
+import { debt, payment, person } from "./helpers/builders.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -31,65 +31,39 @@ after(async () => {
   await db.delete();
 });
 
+const AMA = { id: "customer-1", name: "Ama Mensah", phone: "0241234567" };
+
 async function addCustomer(overrides = {}) {
-  const customer = {
-    id: "customer-1",
-    name: "Ama Mensah",
-    nameLower: "ama mensah",
-    phone: "0241234567",
+  const customer = person({
+    ...AMA,
     ghanaCardNumber: "GHA-123456789-0",
-    totalDebtPesewas: 0,
     createdAt: 1,
     updatedAt: 1,
     ...overrides
-  };
+  });
   await db.customers.add(customer);
   return customer;
 }
 
 async function addDebt(overrides = {}) {
-  const debt = {
+  const record = debt({
     id: "debt-1",
-    customerId: "customer-1",
-    customerName: "Ama Mensah",
-    customer_name: "Ama Mensah",
-    phone: "0241234567",
-    customer_phone: "0241234567",
-    amountPesewas: 1000,
-    total_owed: 1000,
-    status: "unpaid",
     createdAt: 1,
     created_at: 1,
     updatedAt: 10,
     synced: false,
     syncStatus: "pending",
     ...overrides
-  };
-  await db.debts.add(debt);
-  return debt;
+  }, AMA);
+  await db.debts.add(record);
+  return record;
 }
-
-test("resolves an existing customer by stable id or normalized legacy name", async () => {
-  const customer = await addCustomer();
-  assert.equal((await resolveCustomer({ customerId: customer.id, name: "Different Name" })).id, customer.id);
-  assert.equal((await resolveCustomer({ name: " ama mensah " })).id, customer.id);
-  assert.equal((await db.customers.count()), 1);
-});
 
 test("recalculates customer balance from all unpaid debts", async () => {
   await addCustomer();
   await addDebt({ id: "debt-1", amountPesewas: 1000, total_owed: 1000 });
   await addDebt({ id: "debt-2", amountPesewas: 2500, total_owed: 2500 });
-  await db.debts.add({
-    id: "paid-debt",
-    customerId: "customer-1",
-    customerName: "Ama Mensah",
-    customer_name: "Ama Mensah",
-    amountPesewas: 9000,
-    total_owed: 9000,
-    status: "paid",
-    updatedAt: 1
-  });
+  await addDebt({ id: "paid-debt", amountPesewas: 9000, status: "paid", updatedAt: 1 });
 
   const customer = await recalculateCustomerDebtBalance({ customerId: "customer-1", now: 20 });
   assert.equal(customer.totalDebtPesewas, 3500);
@@ -99,18 +73,7 @@ test("recalculates customer balance from all unpaid debts", async () => {
 test("updates and explicitly clears customer profile fields and active debt snapshots", async () => {
   await addCustomer();
   await addDebt();
-  await db.debts.add({
-    id: "paid-debt",
-    customerId: "customer-1",
-    customerName: "Ama Mensah",
-    customer_name: "Ama Mensah",
-    phone: "0241234567",
-    customer_phone: "0241234567",
-    amountPesewas: 500,
-    total_owed: 500,
-    status: "paid",
-    updatedAt: 1
-  });
+  await addDebt({ id: "paid-debt", amountPesewas: 500, status: "paid", updatedAt: 1 });
 
   await updateCustomerProfile({
     customerId: "customer-1",
@@ -126,34 +89,6 @@ test("updates and explicitly clears customer profile fields and active debt snap
   assert.equal((await db.debts.get("debt-1")).phone, "");
   assert.equal((await db.debts.get("debt-1")).ghanaCardNumber, "");
   assert.equal((await db.debts.get("paid-debt")).phone, "0241234567");
-});
-
-test("links legacy name-only debts to the resolved customer during profile updates", async () => {
-  await addCustomer();
-  await db.debts.add({
-    id: "legacy-debt",
-    customerName: " ama mensah ",
-    customer_name: " ama mensah ",
-    phone: "0241234567",
-    customer_phone: "0241234567",
-    amountPesewas: 900,
-    total_owed: 900,
-    status: "unpaid",
-    updatedAt: 1
-  });
-
-  await updateCustomerProfile({
-    name: "Ama Mensah",
-    phone: "024 555 6677",
-    ghanaCardNumber: "GHA-987654321-0",
-    expectedUpdatedAt: 1,
-    now: 30
-  });
-
-  const debt = await db.debts.get("legacy-debt");
-  assert.equal(debt.customerId, "customer-1");
-  assert.equal(debt.phone, "+233245556677");
-  assert.equal(debt.ghanaCardNumber, "GHA-987654321-0");
 });
 
 test("corrects a balance atomically and creates a non-cash adjustment", async () => {
@@ -302,14 +237,7 @@ test("allows zero forgiveness after a consistent payment and prior correction hi
     amountPesewas: 0,
     createdAt: 1
   });
-  await db.payments.add({
-    id: "payment-1",
-    debtId: debt.id,
-    customerId: "customer-1",
-    amountPesewas: 500,
-    paymentMethod: "cash",
-    createdAt: 2
-  });
+  await db.payments.add(payment({ id: "payment-1", amountPesewas: 500, createdAt: 2 }, debt));
 
   const firstCorrection = await correctDebtBalance({
     debtId: debt.id,
@@ -343,14 +271,7 @@ test("rejects zero forgiveness when recorded payments leave an unreconciled bala
     amountPesewas: 0,
     createdAt: 1
   });
-  await db.payments.add({
-    id: "overstated-payment",
-    debtId: debt.id,
-    customerId: "customer-1",
-    amountPesewas: 100,
-    paymentMethod: "cash",
-    createdAt: 2
-  });
+  await db.payments.add(payment({ id: "overstated-payment", amountPesewas: 100, createdAt: 2 }, debt));
 
   await assert.rejects(
     correctDebtBalance({
@@ -486,8 +407,8 @@ test("reconciles a correction across customer events allocated to different debt
     }
   ]);
   await db.payments.bulkAdd([
-    { id: "payment-1", debtId: "debt-2", customerId: customer.id, amountPesewas: 4000, transactionId: "sale-1" },
-    { id: "payment-2", debtId: firstDebt.id, customerId: customer.id, amountPesewas: 2000, transactionId: "sale-2" }
+    payment({ id: "payment-1", debtId: "debt-2", customerId: customer.id, amountPesewas: 4000, transactionId: "sale-1" }),
+    payment({ id: "payment-2", debtId: firstDebt.id, customerId: customer.id, amountPesewas: 2000, transactionId: "sale-2" })
   ]);
 
   const result = await correctDebtBalance({

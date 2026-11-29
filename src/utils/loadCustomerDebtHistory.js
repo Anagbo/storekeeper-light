@@ -26,31 +26,23 @@ function getTransactionTimestamp(transaction) {
   return transaction.createdAt ?? transaction.timestamp ?? 0;
 }
 
-export async function loadCustomerHistory(customerId, customerName) {
-  const normalizedName = customerName.trim().toLowerCase();
-  const [indexedDebts, indexedPayments, indexedTransactions, allDebts, allPayments, allTransactions] = await Promise.all([
-    customerId ? db.debts.where("customerId").equals(customerId).toArray() : [],
-    customerId ? db.payments.where("customerId").equals(customerId).toArray() : [],
-    customerId ? db.transactions.where("customerId").equals(customerId).toArray() : [],
-    db.debts.toArray(),
+// One person's history, by id only (data model 1C): their records and the records of their debts.
+// The name on a record is a display copy; another person with the same name is never included.
+export async function loadCustomerHistory(customerId) {
+  if (!customerId) return summarizeCustomerHistory([], 0);
+  const [indexedDebts, indexedPayments, indexedTransactions, allPayments, allTransactions] = await Promise.all([
+    db.debts.where("customerId").equals(customerId).toArray(),
+    db.payments.where("customerId").equals(customerId).toArray(),
+    db.transactions.where("customerId").equals(customerId).toArray(),
     db.payments.toArray(),
     db.transactions.toArray()
   ]);
 
   const debts = new Map(indexedDebts.map((debt) => [debt.id, debt]));
-  for (const debt of allDebts) {
-    if ((debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === normalizedName) {
-      debts.set(debt.id, debt);
-    }
-  }
   const debtIds = new Set(debts.keys());
   const payments = new Map(indexedPayments.map((payment) => [payment.id, payment]));
   for (const payment of allPayments) {
-    if (
-      payment.customerId === customerId ||
-      debtIds.has(payment.debtId) ||
-      (payment.customer_name ?? "").trim().toLowerCase() === normalizedName
-    ) payments.set(payment.id, payment);
+    if (debtIds.has(payment.debtId)) payments.set(payment.id, payment);
   }
   const transactions = new Map(indexedTransactions.map((transaction) => [transaction.id, transaction]));
   const referencedTransactionIds = new Set([
@@ -59,10 +51,8 @@ export async function loadCustomerHistory(customerId, customerName) {
   ].filter(Boolean));
   const paymentIds = new Set([...payments.values()].map((payment) => payment.id));
   for (const transaction of allTransactions) {
-    const name = transaction.customer_name ?? transaction.customerName ?? "";
     if (
       transaction.customerId === customerId ||
-      name.trim().toLowerCase() === normalizedName ||
       referencedTransactionIds.has(transaction.id) ||
       paymentIds.has(transaction.paymentId)
     ) {

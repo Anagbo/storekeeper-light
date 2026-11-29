@@ -137,7 +137,7 @@ test("credit saved (31) has no reminder or contact editor and reads the saved nu
   assert.match(source, /<SavedCreditReceiptActions/);
   assert.match(readFileSync(new URL("../src/pos/SavedCreditReceiptActions.jsx", import.meta.url), "utf8"), /<SendReceiptButton/);
   assert.match(source, /useLiveQuery\(async \(\) =>/);
-  assert.match(source, /db\.customers\.where\("nameLower"\)/);
+  assert.match(source, /db\.customers\.get\(customerId\)/);
 });
 
 test("screen 19 split payment keeps split as the selected payment method", () => {

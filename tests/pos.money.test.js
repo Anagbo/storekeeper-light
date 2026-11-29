@@ -131,8 +131,8 @@ test("most urgent debt prefers overdue dates and due labels are date-derived", (
 
 test("the urgent customer entry retains its earliest-due debt for collection", () => {
   const urgent = getMostUrgentCustomerDebt([
-    { id: "later-debt", status: "unpaid", customerName: "Ama", amountPesewas: 9000, dueDate: "2026-05-12" },
-    { id: "earlier-debt", status: "unpaid", customerName: "Ama", amountPesewas: 1200, dueDate: "2026-05-09" }
+    { id: "later-debt", customerId: "ama", status: "unpaid", customerName: "Ama", amountPesewas: 9000, dueDate: "2026-05-12" },
+    { id: "earlier-debt", customerId: "ama", status: "unpaid", customerName: "Ama", amountPesewas: 1200, dueDate: "2026-05-09" }
   ], new Date(2026, 4, 10, 12));
 
   assert.equal(urgent.customerName, "Ama");

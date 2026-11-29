@@ -6,6 +6,7 @@ import { correctDebtBalance } from "../src/db/debtLedger.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { prepareInstallmentPlan } from "../src/utils/installments.js";
+import { debt, person } from "./helpers/builders.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -23,16 +24,7 @@ after(async () => {
 });
 
 async function addCustomer({ id = "customer-1", name = "Ama Mensah", totalDebtPesewas = 0 } = {}) {
-  await db.customers.add({
-    id,
-    name,
-    nameLower: name.trim().toLowerCase(),
-    phone: "0241234567",
-    ghanaCardNumber: "",
-    totalDebtPesewas,
-    createdAt: 1,
-    updatedAt: 1
-  });
+  await db.customers.add(person({ id, name, phone: "0241234567", totalDebtPesewas, createdAt: 1, updatedAt: 1 }));
   return id;
 }
 
@@ -47,16 +39,9 @@ async function addDebt({
   nextDueDate = "2026-05-01",
   installmentPaymentCarryPesewas = 0
 } = {}) {
-  await db.debts.add({
+  await db.debts.add(debt({
     id,
-    customerId,
-    customerName: name,
-    customer_name: name,
-    phone: "0241234567",
-    customer_phone: "0241234567",
     amountPesewas,
-    total_owed: amountPesewas,
-    status: "unpaid",
     isInstallmentPlan,
     installmentAmount,
     frequency: isInstallmentPlan ? "weekly" : "",
@@ -69,7 +54,7 @@ async function addDebt({
     updatedAt: 1,
     synced: false,
     syncStatus: "pending"
-  });
+  }, { id: customerId, name, phone: "0241234567" }));
 }
 
 function installmentPlan(balancePesewas, installmentAmount) {
@@ -113,6 +98,7 @@ test("split credit sale and later collection preserve one consistent ledger", as
   const customerId = await addCustomer();
 
   const sale = await recordCreditSale({
+    customerId,
     amountPesewas: 10000,
     initialPaymentPesewas: 7000,
     initialPaymentParts: [
@@ -145,9 +131,11 @@ test("split credit sale and later collection preserve one consistent ledger", as
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amountPesewas, 0), 2500);
 
+  // A collection is a cache write: the debt keeps the sale's updatedAt (data model 1C).
+  assert.equal(debt.updatedAt, 100);
   await correctDebtBalance({
     debtId: sale.debtId,
-    expectedUpdatedAt: 101,
+    expectedUpdatedAt: debt.updatedAt,
     newBalancePesewas: 0,
     reasonCode: "customer_dispute",
     now: 102
@@ -197,6 +185,7 @@ test("credit sale returns the final active installment schedule after several cy
   });
 
   const result = await recordCreditSale({
+    customerId,
     amountPesewas: 8000,
     initialPaymentPesewas: 20000,
     initialPaymentParts: [
@@ -256,6 +245,7 @@ test("Debt Ledger credit entries use the shared sale transaction for existing de
   });
   const plan = installmentPlan(1000, 500);
   await recordCreditSale({
+    customerId,
     amountPesewas: 500,
     initialPaymentPesewas: 500,
     installmentPlan: plan,
@@ -281,9 +271,10 @@ test("Debt Ledger credit entries use the shared sale transaction for existing de
 });
 
 test("concurrent credit sales serialize into one customer's balance without lost updates", async () => {
+  const customerId = await addCustomer();
   const results = await Promise.all([
-    recordCreditSale({ amountPesewas: 1000, name: "Ama Mensah", now: 101 }),
-    recordCreditSale({ amountPesewas: 1500, name: " ama mensah ", now: 102 })
+    recordCreditSale({ customerId, amountPesewas: 1000, name: "Ama Mensah", now: 101 }),
+    recordCreditSale({ customerId, amountPesewas: 1500, name: "Ama Mensah", now: 102 })
   ]);
 
   assert.equal(await db.customers.count(), 1);
@@ -298,6 +289,7 @@ test("credit add-ons use persisted debt, preserve the merged balance, and repair
   await addDebt({ customerId, amountPesewas: 1000 });
 
   const result = await recordCreditSale({
+    customerId,
     amountPesewas: 500,
     name: " ama mensah ",
     installmentPlan: installmentPlan(1500, 750),
@@ -342,6 +334,7 @@ test("installment cap includes the initial payment and rejects without partial w
   await addDebt({ customerId, amountPesewas: 1000 });
 
   await assert.rejects(recordCreditSale({
+    customerId,
     amountPesewas: 500,
     initialPaymentPesewas: 200,
     name: "Ama Mensah",
@@ -360,6 +353,7 @@ test("a sale paid in full today can still schedule the customer's existing balan
   await addDebt({ customerId, amountPesewas: 10000 });
 
   const result = await recordCreditSale({
+    customerId,
     amountPesewas: 5000,
     initialPaymentPesewas: 5000,
     installmentPlan: installmentPlan(10000, 10000),
@@ -395,6 +389,7 @@ test("Start Today applies the full installment to existing debt and the new sale
   });
 
   const result = await recordCreditSale({
+    customerId,
     amountPesewas: 1000,
     initialPaymentPesewas: prepared.initialPaymentPesewas,
     installmentPlan: prepared.plan,
@@ -443,6 +438,7 @@ test("credit sale payment applied to an existing installment advances its schedu
   assert.equal(prepared.initialPaymentPesewas, 3000);
 
   await recordCreditSale({
+    customerId,
     amountPesewas: 2000,
     initialPaymentPesewas: prepared.initialPaymentPesewas,
     initialPaymentParts: [
@@ -494,6 +490,7 @@ test("credit sale payment below an existing installment carries forward without 
   });
 
   await recordCreditSale({
+    customerId,
     amountPesewas: 2000,
     initialPaymentPesewas: prepared.initialPaymentPesewas,
     installmentPlan: { ...prepared.plan, nextDueDate: "2026-11-09" },
@@ -528,6 +525,7 @@ test("credit sale reconfiguration applies payment progress to the new installmen
   });
 
   await recordCreditSale({
+    customerId,
     amountPesewas: 2000,
     initialPaymentPesewas: prepared.initialPaymentPesewas,
     installmentPlan: { ...prepared.plan, nextDueDate: "2026-11-09" },
@@ -559,6 +557,7 @@ test("Start Today records cash and MoMo portions separately across sale and exis
   });
 
   await recordCreditSale({
+    customerId,
     amountPesewas: 1000,
     initialPaymentPesewas: prepared.initialPaymentPesewas,
     initialPaymentParts: [
@@ -592,6 +591,7 @@ test("Start Today rejects payments above the existing debt plus the current sale
   await addDebt({ customerId, amountPesewas: 92000 });
 
   await assert.rejects(recordCreditSale({
+    customerId,
     amountPesewas: 1000,
     initialPaymentPesewas: 93001,
     name: "Ama Mensah",
@@ -650,6 +650,7 @@ test("browser storage quota errors roll back credit entry and preserve the origi
   db.transactions.add = async () => { throw quotaError; };
   try {
     await assert.rejects(recordCreditSale({
+      customerId,
       amountPesewas: 500,
       initialPaymentPesewas: 100,
       name: "Ama Mensah",
@@ -786,6 +787,7 @@ test("a concurrent credit sale and collection preserve debt, customer, payment, 
     });
 
     const sale = () => recordCreditSale({
+      customerId,
       amountPesewas: 2000,
       initialPaymentPesewas: 6000,
       installmentPlan: installmentPlan(6000, 3000),
@@ -847,8 +849,9 @@ test("credit sale failures at each database write boundary roll back all affecte
 
   for (const [index, failure] of cases.entries()) {
     await Promise.all(tables.map((table) => table.clear()));
+    let customerId;
     if (failure.useExistingDebt) {
-      const customerId = await addCustomer({ totalDebtPesewas: 1000 });
+      customerId = await addCustomer({ totalDebtPesewas: 1000 });
       await addDebt({ customerId, amountPesewas: 1000 });
     }
     const before = await Promise.all(tables.map((table) => table.toArray()));
@@ -861,6 +864,7 @@ test("credit sale failures at each database write boundary roll back all affecte
     };
     try {
       await assert.rejects(recordCreditSale({
+        customerId,
         amountPesewas: 500,
         initialPaymentPesewas: 100,
         name: "Ama Mensah",
@@ -961,6 +965,7 @@ test("balance correction succeeds after multiple credit sales with initial payme
   // 1. Initial credit sale of 100 GHS with 20 GHS initial cash payment (debt balance = 80 GHS)
   const firstSale = await recordCreditSale({
     customerId,
+    customerId,
     name: "TEST6",
     amountPesewas: 10000,
     initialPaymentPesewas: 2000,
@@ -978,6 +983,7 @@ test("balance correction succeeds after multiple credit sales with initial payme
 
   // 2. Second credit sale (addon) of 50 GHS with 10 GHS initial payment
   await recordCreditSale({
+    customerId,
     customerId,
     name: "TEST6",
     amountPesewas: 5000,

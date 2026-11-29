@@ -6,6 +6,7 @@ import { db } from "../src/db/db.js";
 import { loadUnpaidDebtPage } from "../src/pos/owed.js";
 import { needsReminderCheck, REMINDER_REPEAT_WINDOW_MS, reminderAgainText } from "../src/pos/reminderLabel.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { debt } from "./helpers/builders.js";
 
 // rules_global.reminders "check" and wiring 22/32/29/43: one shared 7-day check for every reminder
 // button. Within 7 days of the person's last reminder, "Send another reminder?" opens first: Send
@@ -85,7 +86,7 @@ const SCREENS = {
     return { view, find: () => [...walk(view.tree)].find((node) => node.type === "button" && node.props["aria-label"] === "WhatsApp Ama") };
   },
   "32 Owed row": async ({ lastReminderAt }) => {
-    await db.debts.put({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, total_owed: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false });
+    await db.debts.put(debt({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, total_owed: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false }));
     const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
     const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
     const reminderEvents = lastReminderAt ? [{ id: "r0", customerId: "c1", nameLower: "ama", channel: "whatsapp", createdAt: lastReminderAt }] : [];

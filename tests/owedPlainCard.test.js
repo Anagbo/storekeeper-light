@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadAllUnpaidDebts, loadUnpaidDebtPage } from "../src/pos/owed.js";
+import { debt, person } from "./helpers/builders.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // 32 (Layout, decided 22 Nov 2026): no pink block. A plain white summary card (2px #CBD5E1 border, 20px
@@ -13,9 +14,9 @@ beforeEach(async () => { await Promise.all([db.debts, db.customers].map((table) 
 
 const cls = (node) => String(node.props?.className ?? "");
 async function open() {
-  await db.debts.bulkAdd([["Ama Mensah", "0241234567", 3000], ["Kofi Boateng", "0551112222", 2500]].map(([customerName, phone, amountPesewas], index) => ({
-    id: `d${index}`, customerName, phone, status: "unpaid", amountPesewas, total_owed: amountPesewas, dueDate: "", isInstallmentPlan: false
-  })));
+  await db.debts.bulkAdd([["Ama Mensah", "0241234567", 3000], ["Kofi Boateng", "0551112222", 2500]].map(([name, phone, amountPesewas], index) => (
+    debt({ id: `d${index}`, amountPesewas }, person({ name, phone }))
+  )));
   const { default: Owed } = await loadJsx("src/pos/OwedScreens.jsx");
   const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
   const customerResult = { status: "ready", customers: [] };

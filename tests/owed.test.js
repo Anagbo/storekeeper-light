@@ -18,17 +18,6 @@ test("groups unpaid debts by stable customer id and sorts by total balance", () 
   assert.equal(grouped[1].phone, "+233241234567");
 });
 
-test("keeps legacy name-only debts grouped case-insensitively", () => {
-  const [customer] = groupUnpaidDebts([
-    { id: "debt-1", customer_name: "Ama", total_owed: 1000, status: "unpaid" },
-    { id: "debt-2", customerName: " ama ", amountPesewas: 2000, status: "unpaid" }
-  ]);
-
-  assert.equal(customer.customerName, "Ama");
-  assert.equal(customer.balancePesewas, 3000);
-  assert.deepEqual(customer.debtIds, ["debt-1", "debt-2"]);
-});
-
 test("classifies regular and installment debts for owed filters", () => {
   const today = new Date("2026-11-05T12:00:00");
   assert.equal(isDebtLate({ dueDate: "2026-11-04" }, today), true);

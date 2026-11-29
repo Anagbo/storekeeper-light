@@ -6,6 +6,7 @@ import { db } from "../src/db/db.js";
 import { loadUnpaidDebtPage } from "../src/pos/owed.js";
 import { ANDROID_UA, withPhone } from "./helpers/fakePhone.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { debt } from "./helpers/builders.js";
 
 // rules_global.reminders (record it): a tap on any WhatsApp reminder button (Home Collect first 22,
 // Owed rows 32, debtor detail 29/43) that hands over to WhatsApp records a reminder for that person,
@@ -64,7 +65,7 @@ async function homeView() {
 }
 
 async function owedView(reminderEvents = []) {
-  await db.debts.add({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, total_owed: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false });
+  await db.debts.add(debt({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, total_owed: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false }));
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
   const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
   const customerResult = { status: "ready", customers: [{ id: "c1", name: "Ama", nameLower: "ama", phone: PHONE }], reminderEvents };

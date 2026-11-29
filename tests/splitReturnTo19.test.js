@@ -32,7 +32,7 @@ const { MoMoChoice, MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
 
 async function posSave(details) {
   return recordCreditSale({
-    amountPesewas: details.amountPesewas, name: details.customer?.name ?? "", phone: details.customer?.phone ?? "",
+    amountPesewas: details.amountPesewas, customerId: details.customer?.id || undefined, name: details.customer?.name ?? "", phone: details.customer?.phone ?? "",
     ghanaCardNumber: details.customer?.ghanaCardNumber ?? "", dueDate: details.dueDate ?? "", installmentPlan: details.installmentPlan ?? null,
     initialPaymentPesewas: details.initialPaymentPesewas ?? 0, initialPaymentParts: details.initialPaymentParts ?? null,
     paymentMethod: details.paymentMethod ?? "cash", note: "Sale", saleItems: [], attemptId: details.attemptId

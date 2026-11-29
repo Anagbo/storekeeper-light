@@ -369,7 +369,8 @@ function restoreKeptCart(params, draft) {
 // The same task: the same amount and customer, the same kind of flow. A different customer or
 // amount starts the screen empty, as 16 does when the total changed.
 function draftTaskKey(params = {}) {
-  const customer = params.customer?.nameLower ?? params.customer?.name?.trim().toLowerCase() ?? null;
+  // A saved person by id; a new person (34, no id yet) by what was typed.
+  const customer = params.customer?.id || (params.customer?.nameLower ?? params.customer?.name?.trim().toLowerCase() ?? null);
   return JSON.stringify([params.amountPesewas ?? null, customer, params.flow ?? null, Boolean(params.manualDebt), params.initialPaymentPesewas ?? null]);
 }
 

@@ -11,14 +11,15 @@ function nameKey(name) {
   return typeof name === "string" ? name.trim().toLowerCase() : "";
 }
 
+// The person is the customerId (data model 1C); customerName and nameLower are display copies.
 export function makeReminderEvent({ customerId = "", customerName = "", channel = "whatsapp", now = Date.now() }) {
   const nameLower = nameKey(customerName);
-  if (!customerId && !nameLower) throw new TypeError("A reminder needs a person.");
+  if (typeof customerId !== "string" || !customerId) throw new TypeError("A reminder needs a person.");
   if (!REMINDER_CHANNELS.has(channel)) throw new TypeError("Unknown reminder channel.");
   if (!Number.isSafeInteger(now) || now <= 0) throw new TypeError("A reminder needs a time.");
   return {
     id: createId(),
-    customerId: typeof customerId === "string" ? customerId : "",
+    customerId,
     customerName: typeof customerName === "string" ? customerName.trim() : "",
     nameLower,
     channel,
@@ -36,12 +37,10 @@ export async function loadReminderEvents(database = db) {
   return database.reminders.toArray();
 }
 
-// The same person: the same customerId when both have one, otherwise the same name.
-export function isReminderFor(event, { customerId = "", customerName = "" } = {}) {
-  if (!event) return false;
-  if (customerId && event.customerId) return event.customerId === customerId;
-  const name = nameKey(customerName);
-  return Boolean(name) && event.nameLower === name;
+// The same person: the same customerId (never the same name: two people may share one).
+export function isReminderFor(event, { customerId = "" } = {}) {
+  if (!event || !customerId) return false;
+  return event.customerId === customerId;
 }
 
 // The latest reminder time for a person, or 0 when none was recorded.

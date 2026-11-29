@@ -10,6 +10,7 @@ import { summarizePosMoney } from "../src/utils/financials.js";
 import { createPosTransactionRows } from "../src/pos/transactionFeed.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { localDateString } from "../src/utils/installments.js";
+import { debt, payment, person } from "./helpers/builders.js";
 
 // Owner rule (2026-11-10): a credit sale adds only its Owe part to the account history.
 // Money paid at the sale is part of the sale, not a debt payment. One shared rule
@@ -133,9 +134,9 @@ test("pure Owe sale: Added to debt is the whole sale (unchanged)", async () => {
 });
 
 test("customer who already owed: the split sale adds only its Owe part", async () => {
-  await recordCreditSale({ amountPesewas: 500, name: "Ama Addon" });
+  const { customerId: amaId } = await recordCreditSale({ amountPesewas: 500, name: "Ama Addon" });
   const sale = await recordCreditSale({
-    amountPesewas: 800, name: "Ama Addon", initialPaymentPesewas: 600, initialPaymentParts: splitParts, paymentMethod: "momo"
+    customerId: amaId, amountPesewas: 800, name: "Ama Addon", initialPaymentPesewas: 600, initialPaymentParts: splitParts, paymentMethod: "momo"
   });
   const history = await loadCustomerHistory(sale.customerId, "Ama Addon");
   assert.deepEqual(summary(history.events), ["addon:200", "credit:500"]);
@@ -146,8 +147,8 @@ test("customer who already owed: the split sale adds only its Owe part", async (
 });
 
 test("sale fully paid on 19 that also pays older debt: only the extra collection shows", async () => {
-  await recordCreditSale({ amountPesewas: 500, name: "Akua Over" });
-  const sale = await recordCreditSale({ amountPesewas: 800, name: "Akua Over", initialPaymentPesewas: 1000, paymentMethod: "cash" });
+  const { customerId: akuaId } = await recordCreditSale({ amountPesewas: 500, name: "Akua Over" });
+  const sale = await recordCreditSale({ customerId: akuaId, amountPesewas: 800, name: "Akua Over", initialPaymentPesewas: 1000, paymentMethod: "cash" });
   const history = await loadCustomerHistory(sale.customerId, "Akua Over");
   assert.deepEqual(summary(history.events), ["credit:500", "payment:200"]);
   assert.equal(history.currentBalancePesewas, 300);
@@ -177,10 +178,10 @@ test("collect then Undo after a split sale still reconciles (D15)", async () => 
 });
 
 test("old records keep their reading", async () => {
-  await db.customers.add({ id: "c-old", name: "Old Esi", nameLower: "old esi", totalDebtPesewas: 1000 });
+  await db.customers.add(person({ id: "c-old", name: "Old Esi", nameLower: "old esi", totalDebtPesewas: 1000 }));
   await db.debts.bulkAdd([
-    { id: "d-old-1", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 800 },
-    { id: "d-old-2", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 200 }
+    debt({ id: "d-old-1", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 800 }),
+    debt({ id: "d-old-2", customerId: "c-old", customerName: "Old Esi", status: "unpaid", amountPesewas: 200 })
   ]);
   await db.transactions.bulkAdd([
     // No creditSaleGrossPesewas: the older reading (amount minus the deposit) is unchanged.
@@ -188,7 +189,7 @@ test("old records keep their reading", async () => {
     // Gross sale whose paid-at-sale rows are not linked to it: still read as gross credit plus Paid rows.
     { id: "t-old-2", type: "installment_sale", customerId: "c-old", customer_name: "Old Esi", amountPesewas: 800, creditSaleGrossPesewas: 800, creditExtendedPesewas: 200, installmentPaymentPesewas: 600, cashReceivedPesewas: 600, momoReceivedPesewas: 0, createdAt: 20 }
   ]);
-  await db.payments.add({ id: "p-old", customerId: "c-old", debtId: "d-old-2", amountPesewas: 600, paymentMethod: "cash", createdAt: 20 });
+  await db.payments.add(payment({ id: "p-old", customerId: "c-old", debtId: "d-old-2", amountPesewas: 600, paymentMethod: "cash", createdAt: 20 }));
 
   const history = await loadCustomerHistory("c-old", "Old Esi");
   // Today's output for these records, pinned: the legacy sale shows its deposit as a Paid row,

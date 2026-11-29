@@ -4,6 +4,7 @@ import { after, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { localDateString } from "../src/utils/installments.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { debt } from "./helpers/builders.js";
 
 // rules_global.person_row (chunk C, item 1f, 21 Nov 2026): Home 22 "Collect first" is the reference; the
 // Owed list 32 draws the same PersonRow. The top row (name, tag, amount and the space between) opens the
@@ -45,7 +46,7 @@ async function renderOwed(people) {
   await db.debts.clear();
   for (const [index, person] of people.entries()) {
     for (const [debtIndex, amount] of (person.debts ?? [person.amountPesewas]).entries()) {
-      await db.debts.put({ id: `d${index}-${debtIndex}`, customerId: `c${index}`, customerName: person.name, phone: person.phone, status: "unpaid", amountPesewas: amount, total_owed: amount, dueDate: person.dueDate ?? "", isInstallmentPlan: false, createdAt: 1000 + index * 10 + debtIndex });
+      await db.debts.put(debt({ id: `d${index}-${debtIndex}`, customerId: `c${index}`, customerName: person.name, phone: person.phone, status: "unpaid", amountPesewas: amount, total_owed: amount, dueDate: person.dueDate ?? "", isInstallmentPlan: false, createdAt: 1000 + index * 10 + debtIndex }));
     }
   }
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");

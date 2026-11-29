@@ -64,10 +64,12 @@ const CASES = [
   { name: "payment", table: "payments", kind: "event",
     run: async () => { const { debtId } = await creditSale(); await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: 400 }] }); },
     find: () => true },
-  { name: "reminder", table: "reminders", kind: "event", run: () => recordReminderSent({ customerName: "Ama" }), find: () => true },
+  { name: "reminder", table: "reminders", kind: "event", run: async () => { const { customerId } = await creditSale(); await recordReminderSent({ customerId, customerName: "Ama" }); }, find: () => true },
   { name: "product", table: "products", kind: "thing", run: () => createProduct({ name: "Milo", price: "12.50" }), find: () => true },
   { name: "starter products", table: "products", kind: "thing", run: () => addStarterProducts(["Bread"]), find: () => true },
   { name: "customer", table: "customers", kind: "thing", run: () => upsertCustomer({ name: "Ama" }), find: () => true },
+  { name: "debt (credit sale)", table: "debts", kind: "thing", run: () => creditSale(), find: () => true },
+  { name: "debt (manual debt)", table: "debts", kind: "thing", run: () => recordManualDebt({ name: "Yaw", amountPesewas: 5000 }), find: () => true },
   { name: "supplier", table: "suppliers", kind: "thing",
     run: () => recordExpense({ amountPesewas: 800, paidAmountPesewas: 0, category: "stock", newSupplier: { name: "Market" }, payBy: "2099-01-01" }),
     find: () => true }
@@ -86,11 +88,10 @@ for (const { name, table, kind, run, find } of CASES) {
 test("envelope: every record in every event and thing table is stamped after a full day of writes", async () => {
   const meta = await getMeta();
   for (const { run } of CASES) await run();
-  for (const [table, kind] of [["transactions", "event"], ["payments", "event"], ["reminders", "event"], ["products", "thing"], ["customers", "thing"], ["suppliers", "thing"]]) {
+  // Data model 1C: debts are things too. Not stamped: settings, draft sales.
+  for (const [table, kind] of [["transactions", "event"], ["payments", "event"], ["reminders", "event"], ["products", "thing"], ["customers", "thing"], ["suppliers", "thing"], ["debts", "thing"]]) {
     for (const record of await db.table(table).toArray()) expectEnvelope(record, meta, kind, `${table} ${record.id}`);
   }
-  // Not stamped: debts, settings, draft sales.
-  for (const debt of await db.debts.toArray()) assert.equal(debt.shopId, undefined);
 });
 
 function envelopeOf(record) {
@@ -114,7 +115,7 @@ test("envelope: an update to a thing changes updatedAt only (products, customers
   assert.ok(removed.updatedAt > edited.updatedAt);
 
   const ama = await upsertCustomer({ name: "Ama", now: 100 });
-  await upsertCustomer({ name: "Ama", phone: "0241234567", now: 200 });
+  await upsertCustomer({ customerId: ama.id, phone: "0241234567", now: 200 });
   const updated = await db.customers.get(ama.id);
   assert.deepEqual(envelopeOf(updated), envelopeOf(ama));
   assert.equal(updated.updatedAt, 200);

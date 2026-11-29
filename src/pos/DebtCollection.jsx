@@ -85,23 +85,15 @@ function latestPaymentReceiptOrNull(details) {
   }
 }
 
+// The debt being collected is found by its id; its person by the debt's customerId (data model 1C:
+// never by name). customerName is only the name to show when the debt has none.
 function useCollectionDebt(debtId, customerName) {
   return useLiveQuery(async () => {
-    let debt = debtId ? await db.debts.get(debtId) : null;
-    if (!debt && customerName) {
-      const normalizedName = customerName.trim().toLowerCase();
-      const matchingDebts = await db.debts.where("status").equals("unpaid").filter((record) => (
-        (record.customer_name ?? record.customerName ?? "").trim().toLowerCase() === normalizedName
-      )).toArray();
-      matchingDebts.sort((left, right) => (right.amountPesewas ?? right.total_owed ?? 0) - (left.amountPesewas ?? left.total_owed ?? 0));
-      debt = matchingDebts[0] ?? null;
-    }
+    const debt = debtId ? await db.debts.get(debtId) : null;
     if (!debt) return null;
 
     const name = debt.customerName ?? debt.customer_name ?? customerName ?? "";
-    const customer = debt.customerId
-      ? await db.customers.get(debt.customerId)
-      : await db.customers.where("nameLower").equals(name.trim().toLowerCase()).first();
+    const customer = debt.customerId ? await db.customers.get(debt.customerId) : null;
     return {
       ...debt,
       customerName: name,
@@ -528,12 +520,9 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
     phone: result.phone ?? "",
     ghanaCardNumber: result.ghanaCardNumber ?? ""
   });
-  const savedCustomer = useLiveQuery(async () => {
-    if (result.customerId) return db.customers.get(result.customerId);
-    const customerName = result.customerName ?? "";
-    if (!customerName.trim()) return null;
-    return db.customers.where("nameLower").equals(customerName.trim().toLowerCase()).first();
-  }, [result.customerId, result.customerName], null);
+  const savedCustomer = useLiveQuery(async () => (
+    result.customerId ? db.customers.get(result.customerId) : null
+  ), [result.customerId], null);
   const [contactEditorOpen, setContactEditorOpen] = useState(false);
   const totalCash = result.parts.filter((part) => part.paymentMethod === "cash").reduce((sum, part) => sum + part.amountPesewas, 0);
   const totalMomo = result.parts.filter((part) => part.paymentMethod === "momo").reduce((sum, part) => sum + part.amountPesewas, 0);
@@ -698,17 +687,14 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     const name = selectedDebt?.customerName ?? selectedDebt?.customer_name ?? params?.customerName ?? "";
     const customerId = selectedDebt?.customerId ?? params?.customerId ?? "";
     if (!name) return null;
-    const normalizedName = name.trim().toLowerCase();
+    // The person's debts by id only (data model 1C): someone else with the same name is never here.
     const debts = await db.debts.toArray();
-    const customerDebts = debts.filter((debt) => (
-      (customerId && debt.customerId === customerId) ||
-      (!customerId && (debt.customer_name ?? debt.customerName ?? "").trim().toLowerCase() === normalizedName)
-    ));
+    const customerDebts = customerId
+      ? debts.filter((debt) => debt.customerId === customerId)
+      : selectedDebt ? [selectedDebt] : [];
     const debtIds = new Set(customerDebts.map((debt) => debt.id));
-    const customer = customerId
-      ? await db.customers.get(customerId)
-      : await db.customers.where("nameLower").equals(normalizedName).first();
-    const history = await loadCustomerHistory(customer?.id, name);
+    const customer = customerId ? await db.customers.get(customerId) : null;
+    const history = await loadCustomerHistory(customer?.id ?? customerId);
     // rules_global.reminders: the latest reminder recorded for this person (any screen).
     const lastReminderAt = latestReminderAt(await loadReminderEvents(), { customerId: customer?.id ?? customerId, customerName: name });
     const historyRows = groupCollectionHistory(history.events);
@@ -719,7 +705,6 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     const planPaidPesewas = shownDebt?.isInstallmentPlan
       ? getPlanPaidPesewas(getCustomerLedgerRecords({
           customerId: customer?.id ?? customerId,
-          customerName: name,
           debts,
           transactions: await db.transactions.toArray(),
           payments: await db.payments.toArray()

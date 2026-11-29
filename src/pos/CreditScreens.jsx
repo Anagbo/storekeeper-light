@@ -122,18 +122,18 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
           db.customers.toArray(),
           db.debts.where("status").equals("unpaid").toArray()
         ]);
-        const byName = new Map(customerRows.map((customer) => [
-          customer.nameLower ?? customer.name.trim().toLowerCase(),
+        // One entry per person id (data model 1C): two people with the same name are two entries.
+        const byId = new Map(customerRows.map((customer) => [
+          customer.id,
           { ...customer, totalDebtPesewas: 0 }
         ]));
         for (const debt of unpaidDebts) {
           const name = (debt.customerName ?? debt.customer_name ?? "").trim();
-          const nameLower = name.toLowerCase();
-          if (!nameLower) continue;
-          const customer = byName.get(nameLower) ?? {
-            id: debt.customerId ?? "",
+          if (!debt.customerId || !name) continue;
+          const customer = byId.get(debt.customerId) ?? {
+            id: debt.customerId,
             name,
-            nameLower,
+            nameLower: name.toLowerCase(),
             phone: debt.phone ?? debt.customer_phone ?? "",
             ghanaCardNumber: debt.ghanaCardNumber ?? "",
             totalDebtPesewas: 0
@@ -142,9 +142,9 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
           if (!customer.debt || (debt.amountPesewas ?? debt.total_owed ?? 0) > (customer.debt.amountPesewas ?? 0)) {
             customer.debt = debt;
           }
-          byName.set(nameLower, customer);
+          byId.set(debt.customerId, customer);
         }
-        if (active) setCustomers([...byName.values()].sort((left, right) =>
+        if (active) setCustomers([...byId.values()].sort((left, right) =>
           right.totalDebtPesewas - left.totalDebtPesewas || left.name.localeCompare(right.name)
         ));
       } catch (loadError) {
@@ -181,9 +181,9 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
         <div className="flex flex-col gap-2">
           {filteredCustomers.map((customer) => (
             <CustomerChoice
-              key={customer.id || customer.nameLower}
+              key={customer.id}
               customer={customer}
-              selected={selectedCustomer?.nameLower === customer.nameLower}
+              selected={selectedCustomer?.id === customer.id}
               onSelect={() => { setSelectedCustomer(customer); onUpdateParams?.({ selectedCustomer: customer }); }}
             />
           ))}
@@ -216,7 +216,9 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
   // rules_global.duplicate_person: someone already known by this name or phone (owing 0 too) is asked
   // about under the field: Use this person (goes on as if picked on 17, so 19 sizes the plan on the whole
   // balance) or Save as a new person. Next waits for that answer. A phone match saved as new is a
-  // different name, so a new person; a name match must be renamed (the writers keep people by name).
+  // different name, so a new person; a name match must be renamed (wiring AS BUILT, kept as it is). Use
+  // this person passes that person's id; a new person has no id and the writer makes a new one (data
+  // model 1C: never merged by name).
   const [duplicate, setDuplicate] = useState(null);
   const [keptAsNew, setKeptAsNew] = useState("");
   const useThisPerson = useRef(null);
@@ -1063,11 +1065,8 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
   const result = params.creditResult;
   const savedCustomer = useLiveQuery(async () => {
     const customerId = result?.customerId ?? params.customer?.id;
-    if (customerId) return db.customers.get(customerId);
-    const customerName = result?.customerName ?? params.customer?.name ?? "";
-    if (!customerName.trim()) return null;
-    return db.customers.where("nameLower").equals(customerName.trim().toLowerCase()).first();
-  }, [result?.customerId, params.customer?.id, result?.customerName, params.customer?.name], null);
+    return customerId ? db.customers.get(customerId) : null;
+  }, [result?.customerId, params.customer?.id], null);
   const { phone, hasPhone, setAddedContact } = useSavedCreditPhone(savedCustomer?.phone ?? result?.phone ?? params.customer?.phone ?? "");
   const customerName = result?.customerName ?? params.customer?.name ?? "";
   const customerId = savedCustomer?.id ?? result?.customerId ?? params.customer?.id ?? "";

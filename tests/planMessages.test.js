@@ -8,6 +8,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { posText } from "../src/pos/i18n.js";
 import { addDueCycles, localDateString } from "../src/utils/installments.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { debt } from "./helpers/builders.js";
 
 // Cleanup: 19 names what is wrong when a valid-looking plan cannot be saved, 34 warns about an
 // existing debtor, and today is not accepted as the installment next payment date.
@@ -44,7 +45,7 @@ async function posSave(details) {
     });
   }
   return recordCreditSale({
-    amountPesewas: details.amountPesewas, name: details.customer?.name ?? "", phone: details.customer?.phone ?? "",
+    amountPesewas: details.amountPesewas, customerId: details.customer?.id || undefined, name: details.customer?.name ?? "", phone: details.customer?.phone ?? "",
     ghanaCardNumber: details.customer?.ghanaCardNumber ?? "", dueDate: details.dueDate ?? "", installmentPlan: details.installmentPlan ?? null,
     initialPaymentPesewas: details.initialPaymentPesewas ?? 0, initialPaymentParts: details.initialPaymentParts ?? null,
     paymentMethod: details.paymentMethod ?? "cash", note: "Sale", saleItems: [], attemptId: details.attemptId
@@ -124,8 +125,8 @@ test("a payment that is more than the customer's debt allows says The payment to
 });
 
 test("a leftover mismatch (the customer owes more than 19 was told) says the debt changed", async () => {
-  await older(3000);
-  const result = await save19({ amountPesewas: 5000, customer: { name: "Ama", totalDebtPesewas: 0 }, ...nextCycle(20) });
+  const first = await older(3000);
+  const result = await save19({ amountPesewas: 5000, customer: { id: first.customer.id, name: "Ama", totalDebtPesewas: 0 }, ...nextCycle(20) });
   assert.equal(result.wasOff, false);
   assert.deepEqual([result.saved, result.alerts], [false, [DEBT_CHANGED]]);
   assert.equal((await db.debts.toArray())[0].amountPesewas, 3000, "nothing was written");
@@ -162,7 +163,7 @@ async function newPersonView(params, navigated = []) {
 // (owes 0) is now asked about too.
 test("34: the name of someone who already owes asks the duplicate question; paid-off names too; others do not", async () => {
   await older(3000);
-  await db.debts.add({ id: "paid-one", customerName: "Kofi", customer_name: "Kofi", status: "paid", amountPesewas: 0, total_owed: 0, createdAt: 1 });
+  await db.debts.add(debt({ id: "paid-one", customerName: "Kofi", customer_name: "Kofi", status: "paid", amountPesewas: 0, total_owed: 0, createdAt: 1 }));
   const view = await newPersonView({ amountPesewas: 5000 });
   assert.doesNotMatch(textOf(view.tree), /already exists/);
   await typeName(view, "  ama ");

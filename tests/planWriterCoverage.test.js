@@ -79,18 +79,18 @@ planTest("credit sale, start today, new customer", async () => {
 });
 
 planTest("credit sale, start today, existing plan debt with a part payment, paying no more than the sale", async () => {
-  const { debtId } = await recordCreditSale({ name: "Kofi", amountPesewas: 3000, installmentPlan: weekly(3000, 1000) });
+  const { debtId, customerId } = await recordCreditSale({ name: "Kofi", amountPesewas: 3000, installmentPlan: weekly(3000, 1000) });
   await collect(debtId, 500);
   // GH₵10.00 sale paid in full today; the plan's GH₵5.00 carry stays.
-  await recordCreditSale({ name: "Kofi", amountPesewas: 1000, ...startToday(3500, 1000, 1000) });
+  await recordCreditSale({ customerId, name: "Kofi", amountPesewas: 1000, ...startToday(3500, 1000, 1000) });
   await assertPlan(debtId, { balancePesewas: 2500, paidPesewas: 500, carryPesewas: 500 });
 });
 
 planTest("credit sale, start today, existing debt with no plan and a part payment, paying more than the sale", async () => {
-  const { debtId } = await recordCreditSale({ name: "Kofi", amountPesewas: 3000 });
+  const { debtId, customerId } = await recordCreditSale({ name: "Kofi", amountPesewas: 3000 });
   await collect(debtId, 500);
   // GH₵2.00 sale, GH₵10.00 today: GH₵8.00 pays the old debt. Money paid before the plan is not in the carry.
-  await recordCreditSale({ name: "Kofi", amountPesewas: 200, ...startToday(2700, 1000, 1000) });
+  await recordCreditSale({ customerId, name: "Kofi", amountPesewas: 200, ...startToday(2700, 1000, 1000) });
   await assertPlan(debtId, { balancePesewas: 1700, paidPesewas: 1300, carryPesewas: 800 });
 });
 
@@ -131,10 +131,10 @@ planTest("manual debt, plan changed on 19 with the next cycle (nothing paid toda
 // ---- prepareAddDebt / saveAddedDebt (start today; not reached from any screen, tests only) ----
 
 planTest("saveAddedDebt, start today, existing plan debt with a part payment", async () => {
-  const { debtId } = await recordCreditSale({ name: "Kofi", amountPesewas: 3000, installmentPlan: weekly(3000, 1000) });
+  const { debtId, customerId } = await recordCreditSale({ name: "Kofi", amountPesewas: 3000, installmentPlan: weekly(3000, 1000) });
   await collect(debtId, 500);
   // GH₵10.00 added and paid today (the limit is the amount added), next date one cycle from today.
-  await saveAddedDebt({ customerName: "Kofi", amount: 1000, isInstallmentPlan: true, installmentAmount: "10",
+  await saveAddedDebt({ customerId, customerName: "Kofi", amount: 1000, isInstallmentPlan: true, installmentAmount: "10",
     installmentStartMode: "today", existingDebtPesewas: 2500 });
   await assertPlan(debtId, { balancePesewas: 2500, paidPesewas: 500,
     nextDueDate: getNextCycleDate(localDateString(), "weekly"), carryPesewas: 500 });

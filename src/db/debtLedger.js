@@ -1,5 +1,5 @@
 import { db } from "./db.js";
-import { addEvent, updateThing } from "./envelope.js";
+import { addEvent, addThing, putThing, updateThing, writeCache } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
@@ -81,7 +81,6 @@ export async function getStoredPlanTotal(debt, database = db) {
   ]);
   const ledgerRecords = getCustomerLedgerRecords({
     customerId: debt.customerId,
-    customerName: getCustomerName(debt),
     debts,
     transactions,
     payments
@@ -99,7 +98,8 @@ export async function writeStoredPlanTotal(debtId, database = db) {
   if (!debt?.isInstallmentPlan) return debt;
   const totalInstallments = await getStoredPlanTotal(debt, database);
   if (debt.totalInstallments !== totalInstallments) {
-    await database.debts.update(debtId, { totalInstallments });
+    // cache: worked out from the ledger, so updatedAt stays.
+    await writeCache(database.debts, debtId, { totalInstallments });
   }
   return { ...debt, totalInstallments };
 }
@@ -121,7 +121,6 @@ function assertCorrectionReason(reasonCode, reasonNote) {
 
 async function assertDebtBalanceMatchesEvents({
   customerId,
-  customerName,
   expectedBalancePesewas,
   database = db
 }) {
@@ -132,7 +131,6 @@ async function assertDebtBalanceMatchesEvents({
   ]);
   const ledgerRecords = getCustomerLedgerRecords({
     customerId,
-    customerName,
     debts,
     transactions,
     payments
@@ -154,53 +152,45 @@ async function assertDebtBalanceMatchesEvents({
   }
 }
 
-async function findCustomer({ customerId, name }, database = db) {
-  if (customerId) {
-    const linkedCustomer = await database.customers.get(customerId);
-    if (linkedCustomer) return linkedCustomer;
-  }
-  const normalizedName = (name ?? "").trim().toLowerCase();
-  if (!normalizedName) return null;
-  return database.customers.where("nameLower").equals(normalizedName).first();
+// Data model 1C: a person is found by id only, never by name (two people may share one).
+async function findCustomer({ customerId }, database = db) {
+  if (!customerId) return null;
+  return (await database.customers.get(customerId)) ?? null;
 }
 
+// The person a write is about: the saved person with this id, or, with no id, a new person (the
+// app has already asked about a same-name or same-phone match, rules_global.duplicate_person).
 export async function resolveCustomer({
   customerId,
-  name,
+  name = "",
   phone = "",
   ghanaCardNumber = "",
   now = Date.now()
 }, database = db) {
+  if (customerId) {
+    const existingCustomer = await findCustomer({ customerId }, database);
+    if (!existingCustomer) throw new Error("The customer could not be found.");
+    return existingCustomer;
+  }
   const cleanName = name.trim();
   if (!cleanName) throw new TypeError("A customer name is required.");
-
-  const existingCustomer = await findCustomer({ customerId, name: cleanName }, database);
-  if (existingCustomer) return existingCustomer;
-
   return upsertCustomer({
     name: cleanName,
     phone,
     ghanaCardNumber,
     now
-  });
+  }, database);
 }
 
 export async function recalculateCustomerDebtBalance({
-  customerId,
-  name,
-  now = Date.now()
+  customerId
 }, database = db) {
-  const customer = await findCustomer({ customerId, name }, database);
+  const customer = await findCustomer({ customerId }, database);
   if (!customer) throw new Error("The customer could not be found.");
 
-  // A restored customer may have no name; match such a customer by id only.
-  const normalizedName = customer.nameLower ?? (typeof customer.name === "string" ? customer.name.trim().toLowerCase() : "");
-  const debts = await database.debts.toArray();
+  const debts = await database.debts.where("customerId").equals(customer.id).toArray();
   const totalDebtPesewas = debts
-    .filter((debt) => debt.status === "unpaid" && (
-      (customer.id && debt.customerId === customer.id) ||
-      (normalizedName && !debt.customerId && getCustomerName(debt).toLowerCase() === normalizedName)
-    ))
+    .filter((debt) => debt.status === "unpaid")
     .reduce((total, debt) => {
       const balance = getDebtBalance(debt);
       assertPesewasAmount(balance, `Debt ${debt.id} balance`);
@@ -211,8 +201,12 @@ export async function recalculateCustomerDebtBalance({
       return total + balance;
     }, 0);
 
-  await updateThing(database.customers, customer.id, { totalDebtPesewas, updatedAt: now });
-  return { ...customer, totalDebtPesewas, updatedAt: now };
+  // cache: totalDebtPesewas is worked out from the debts, so updatedAt stays (a recompute after a
+  // sale, a collection or a restore is never a newer edit of the person).
+  if (customer.totalDebtPesewas !== totalDebtPesewas) {
+    await writeCache(database.customers, customer.id, { totalDebtPesewas });
+  }
+  return { ...customer, totalDebtPesewas };
 }
 
 function assertManualDebtPlan(plan, balancePesewas) {
@@ -294,11 +288,8 @@ export async function recordManualDebt({
       ghanaCardNumber: cleanGhanaCardNumber,
       now
     });
-    const debts = await db.debts.where("status").equals("unpaid").toArray();
-    const matchingDebts = debts.filter((debt) => (
-      (customer.id && debt.customerId === customer.id) ||
-      (!debt.customerId && getCustomerName(debt).toLowerCase() === customer.nameLower)
-    ));
+    const matchingDebts = (await db.debts.where("customerId").equals(customer.id).toArray())
+      .filter((debt) => debt.status === "unpaid");
     const existingDebt = debtId
       ? matchingDebts.find((debt) => debt.id === debtId)
       : matchingDebts[0];
@@ -535,12 +526,12 @@ export async function recordManualDebt({
       const installmentUpdates = otherDebt.isInstallmentPlan
         ? reconcileInstallmentPayment({ ...otherDebt, amountPesewas: balancePesewas }, paidPesewas, remainingPesewas)
         : {};
-      await db.debts.update(otherDebt.id, {
+      // cache: this entry only receives a payment (balance, status, plan progress); updatedAt stays.
+      await writeCache(db.debts, otherDebt.id, {
         amountPesewas: remainingPesewas,
         total_owed: remainingPesewas,
         ...(remainingPesewas === 0 ? { status: "paid", dueDate: "" } : {}),
         ...installmentUpdates,
-        updatedAt: now,
         synced: false,
         syncStatus: "pending"
       });
@@ -569,8 +560,9 @@ export async function recordManualDebt({
       syncStatus: "pending"
     };
 
-    if (existingDebt) await db.debts.put(debt);
-    else await db.debts.add(debt);
+    // The debt is a thing: stamped when made, its updatedAt moved by this real edit (Add to debt).
+    if (existingDebt) await putThing(db.debts, debt);
+    else await addThing(db.debts, debt);
     await addEvent(db.transactions, event);
     const savedDebt = await writeStoredPlanTotal(debt.id);
     const updatedCustomer = await recalculateCustomerDebtBalance({
@@ -612,8 +604,9 @@ export async function updateCustomerProfile({
     ? undefined
     : normalizeWhatsAppPhone(cleanPhone) || "";
 
+  if (!customerId) throw new TypeError("A customer is required to update a profile.");
   return runTransactionWithTimeout(db, [db.customers, db.debts], async () => {
-    const customer = await resolveCustomer({ customerId, name: cleanName, now });
+    const customer = await resolveCustomer({ customerId, now });
     if (expectedUpdatedAt !== undefined && customer.updatedAt !== expectedUpdatedAt) {
       throw new Error("The customer changed before the profile could be updated.");
     }
@@ -627,15 +620,11 @@ export async function updateCustomerProfile({
     };
     await updateThing(db.customers, customer.id, customerUpdates);
 
-    const debts = await db.debts.toArray();
-    const matchingDebts = debts.filter((debt) => (
-      debt.status === "unpaid" && (
-        debt.customerId === customer.id ||
-        (!debt.customerId && getCustomerName(debt).toLowerCase() === customer.nameLower)
-      )
-    ));
-    await Promise.all(matchingDebts.map((debt) => db.debts.update(debt.id, {
-      customerId: customer.id,
+    // The person's open debts (things) follow the new details. Events already saved (sales,
+    // payments, corrections, reminders) keep the name they were saved with.
+    const matchingDebts = (await db.debts.where("customerId").equals(customer.id).toArray())
+      .filter((debt) => debt.status === "unpaid");
+    await Promise.all(matchingDebts.map((debt) => updateThing(db.debts, debt.id, {
       customerName: cleanName,
       customer_name: cleanName,
       ...(cleanPhone !== undefined && { phone: normalizedPhone, customer_phone: normalizedPhone }),
@@ -681,13 +670,8 @@ export async function correctDebtBalance({
     }
 
     const customerName = getCustomerName(debt);
-    const customer = await resolveCustomer({
-      customerId: debt.customerId,
-      name: customerName,
-      phone: debt.phone ?? debt.customer_phone ?? "",
-      ghanaCardNumber: debt.ghanaCardNumber ?? "",
-      now
-    });
+    if (!debt.customerId) throw new Error("The debt has no customer.");
+    const customer = await resolveCustomer({ customerId: debt.customerId, now });
     const deltaPesewas = newBalancePesewas - previousBalancePesewas;
     const installmentUpdates = reconcileInstallmentBalanceCorrection(debt, newBalancePesewas);
     if (installmentUpdates.isInstallmentPlan) {
@@ -748,20 +732,16 @@ export async function correctDebtBalance({
     };
 
     await addEvent(db.transactions, adjustment);
-    const allDebts = await db.debts.toArray();
-    const customerBalanceBefore = allDebts
-      .filter((item) => item.status === "unpaid" && (
-        item.customerId === customer.id ||
-        (!item.customerId && getCustomerName(item).toLowerCase() === customer.nameLower)
-      ))
+    const customerBalanceBefore = (await db.debts.where("customerId").equals(customer.id).toArray())
+      .filter((item) => item.status === "unpaid")
       .reduce((total, item) => total + getDebtBalance(item), 0);
     await assertDebtBalanceMatchesEvents({
       customerId: customer.id,
-      customerName: customer.name,
       expectedBalancePesewas: customerBalanceBefore + deltaPesewas,
       database: db
     });
-    await db.debts.update(debtId, debtUpdates);
+    // A correction is an edit by the owner: updatedAt moves.
+    await updateThing(db.debts, debtId, debtUpdates);
     const updatedCustomer = await recalculateCustomerDebtBalance({
       customerId: customer.id,
       now
@@ -786,8 +766,8 @@ export async function updateCustomerPhone({
   const normalizedPhone = normalizeWhatsAppPhone(phone);
   if (!normalizedPhone) throw new TypeError(INVALID_PHONE_MESSAGE);
   if (updateAllMatching) {
-    const customerName = getCustomerName(debt);
-    const customer = await resolveCustomer({ customerId: debt.customerId, name: customerName, now });
+    if (!debt.customerId) throw new Error("The debt has no customer.");
+    const customer = await resolveCustomer({ customerId: debt.customerId, now });
     return updateCustomerProfile({
       customerId: customer.id,
       name: customer.name,

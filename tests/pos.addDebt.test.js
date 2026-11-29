@@ -109,20 +109,21 @@ test("rejects invalid POS add-debt input before writing records", async () => {
   assert.equal(await db.transactions.count(), 0);
 });
 
-test("reuses one customer when POS debt is added again with a normalized name", async () => {
-  await saveAddedDebt({
+test("reuses one customer when POS debt is added again for the same person (by id)", async () => {
+  const { customerId } = await saveAddedDebt({
     customerName: "Ama Mensah",
     amount: "12.50",
     ghanaCardNumber: "GHA-123456789-0"
   });
   await saveAddedDebt({
-    customerName: " ama mensah ",
+    customerId,
+    customerName: "Ama Mensah",
     amount: "7.50",
     ghanaCardNumber: "GHA-123456789-0"
   });
 
   assert.equal(await db.customers.count(), 1);
   assert.equal(await db.debts.count(), 1);
-  const customer = await db.customers.where("nameLower").equals("ama mensah").first();
+  const customer = await db.customers.get(customerId);
   assert.equal(customer.totalDebtPesewas, 2000);
 });

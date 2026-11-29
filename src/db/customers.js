@@ -2,49 +2,53 @@ import { db } from "./db.js";
 import { addThing, updateThing } from "./envelope.js";
 import { createId } from "../lib/ids.js";
 
+// nameLower is a search aid only (target-data-model.md section 4): never a key. Two people may share
+// a name; a person is always found by id.
 export function normalizeCustomerName(name) {
   return name.trim().toLowerCase();
 }
 
+// The person a record is about. With a customerId: that person (an error when no such person is
+// saved). Without one: a new person, always, even when someone with the same name exists; the app
+// asks first (rules_global.duplicate_person) and the answer decides which id is passed here.
+// An existing person keeps their name (renaming is updateCustomerProfile); a phone or Ghana Card
+// number given here is saved on them when it is new.
 export async function upsertCustomer({
-  name,
+  customerId,
+  name = "",
   phone = "",
   ghanaCardNumber = "",
   replaceGhanaCardNumber = false,
-  debtDeltaPesewas = 0,
   now = Date.now()
-}) {
-  const cleanName = name.trim();
-  const nameLower = normalizeCustomerName(cleanName);
-  if (!nameLower) return null;
+}, database = db) {
+  const cleanPhone = phone.trim();
   const cleanGhanaCardNumber = ghanaCardNumber.trim().toUpperCase();
 
-  const customer = await db.customers.where("nameLower").equals(nameLower).first();
-  if (customer) {
-    const updatedCustomer = {
-      name: cleanName,
-      nameLower,
-      phone: phone.trim() || customer.phone || "",
-      ghanaCardNumber: replaceGhanaCardNumber
-        ? cleanGhanaCardNumber
-        : cleanGhanaCardNumber || customer.ghanaCardNumber || "",
-      totalDebtPesewas: Math.max(0, (customer.totalDebtPesewas ?? 0) + debtDeltaPesewas),
-      updatedAt: now
-    };
-    await updateThing(db.customers, customer.id, updatedCustomer);
-    return { ...customer, ...updatedCustomer };
+  if (customerId) {
+    const customer = await database.customers.get(customerId);
+    if (!customer) throw new Error("The customer could not be found.");
+    const changes = {};
+    if (cleanPhone && cleanPhone !== (customer.phone ?? "")) changes.phone = cleanPhone;
+    const nextCard = replaceGhanaCardNumber ? cleanGhanaCardNumber : cleanGhanaCardNumber || customer.ghanaCardNumber || "";
+    if (nextCard !== (customer.ghanaCardNumber ?? "")) changes.ghanaCardNumber = nextCard;
+    if (!Object.keys(changes).length) return customer;
+    changes.updatedAt = now;
+    await updateThing(database.customers, customer.id, changes);
+    return { ...customer, ...changes };
   }
 
+  const cleanName = name.trim();
+  if (!cleanName) return null;
   const newCustomer = {
     id: createId(),
     name: cleanName,
-    nameLower,
-    phone: phone.trim(),
+    nameLower: normalizeCustomerName(cleanName),
+    phone: cleanPhone,
     ghanaCardNumber: cleanGhanaCardNumber,
-    totalDebtPesewas: Math.max(0, debtDeltaPesewas),
+    totalDebtPesewas: 0,
     createdAt: now,
     updatedAt: now
   };
-  await addThing(db.customers, newCustomer);
+  await addThing(database.customers, newCustomer);
   return newCustomer;
 }
