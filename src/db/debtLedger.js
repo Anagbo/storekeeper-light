@@ -359,7 +359,6 @@ export async function recordManualDebt({
           ...(takenOn && { takenOn }),
           status: "unpaid",
           createdAt: now,
-          last_reminder_date: null,
           updatedAt: now,
           synced: false,
           syncStatus: "pending"

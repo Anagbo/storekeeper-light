@@ -93,7 +93,6 @@ export interface Debt {
   customer_name: string;
   customer_phone: string;
   status: DebtStatus;
-  last_reminder_date: number | null;
   synced: boolean;
   updatedAt: number;
   syncStatus: SyncStatus;

@@ -263,7 +263,6 @@ async function addDebtToCustomer({
     signatureRequired,
     status: "unpaid",
     createdAt: now,
-    last_reminder_date: null,
     updatedAt: now,
     synced: false,
     syncStatus: "pending"
