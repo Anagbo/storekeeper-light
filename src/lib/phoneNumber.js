@@ -23,6 +23,13 @@ export function isValidPhone(value, country = currentShopCountry()) {
   return normalizeWhatsAppPhone(value, country) !== null;
 }
 
+// The international form (+233…) of a number that passes the rule, else null. The sign-in endpoints
+// take only this form; the shop's own records keep the local form typed.
+export function toInternationalPhone(value, country = currentShopCountry()) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return normalizeWhatsAppPhone(value, country);
+}
+
 // A saved number that passes the rule (not empty, not a bad old number).
 export function hasUsablePhone(value, country = currentShopCountry()) {
   return typeof value === "string" && Boolean(value.trim()) && isValidPhone(value, country);

@@ -215,7 +215,7 @@ test("engine: startShopSync runs at start, on a save, coming online, every 5 min
   await appDb.meta.clear();
   resetAuthMemory();
   await setApiUrl("http://sync.test");
-  setAuthFetch(async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ accessToken: "a.b.c", refreshToken: "r", role: "owner", shopIds: [SHOP] }) }));
+  setAuthFetch(async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ accessToken: "a.b.c", accessExpiresAt: Date.now() + 900_000, refreshToken: "r", refreshExpiresAt: Date.now() + 86_400_000, userId: "u-1", role: "owner", shopIds: [SHOP], deviceId: "d-1", needsRecoveryCode: false }) }));
   signedIn = true;
   await login({ phone: "0241234567", pin: "123456" });
   await settle();

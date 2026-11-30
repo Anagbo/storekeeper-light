@@ -4,9 +4,16 @@
 // id (getDevice). Every refresh and logout sends the deviceId (the server's 2-minute grace window
 // needs it). A refresh answered with 401 means the sign-in is over: the state becomes signedOut,
 // sync pauses, selling goes on offline. needsRecoveryCode from owner session replies is kept in state.
+// Request and reply shapes are exactly the server's contract (tests/fixtures/contract/auth/). Phone
+// numbers go to the server only in the international form (+233…), made from the local form with the
+// shop's country; a number that cannot be converted is refused here (invalid_phone) and never sent.
 import { appDb, getDevice } from "../db/appDb.js";
+import { currentShopCountry } from "../db/shopState.js";
+import { toInternationalPhone } from "../lib/phoneNumber.js";
 
 const AUTH_KEY = "auth";
+// The server needs 1 to 100 characters; used when the caller has no name for this phone.
+export const DEFAULT_DEVICE_NAME = "StoreKeeper phone";
 // An address typed in on this device beats the build's VITE_API_URL.
 export const API_URL_SETTING_KEY = "syncApiUrl";
 // Refresh a little before the 15-minute access token ends.
@@ -92,24 +99,41 @@ export async function setApiUrl(url) {
   else await appDb.settings.delete(API_URL_SETTING_KEY);
 }
 
-// --- Requests ---
+// --- Errors ---
 
-function base64UrlJson(part) {
-  const text = part.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = text + "=".repeat((4 - (text.length % 4)) % 4);
-  const decoded = typeof atob === "function" ? atob(padded) : Buffer.from(padded, "base64").toString("binary");
-  return JSON.parse(decodeURIComponent(escape(decoded)));
+// What an auth error means for the person, from the server's codes (docs/handoff/auth.md). A locked
+// user and a wrong PIN are the same answer on purpose (wrongPhoneOrPin: "or too many tries, wait 15
+// minutes"). Any refresh 401 is signedOut. owner_only and a 403 without a body count as forbidden.
+export function authErrorKind(error) {
+  if (!(error instanceof ApiError)) return "offline";
+  const { code, status } = error;
+  if (code === "no_server_address") return "noServer";
+  if (code === "invalid_credentials") return "wrongPhoneOrPin";
+  if (code === "too_many_attempts") return "tooManyAttempts";
+  if (code === "device_revoked") return "deviceRevoked";
+  if (code === "pin_change_required") return "pinChangeRequired";
+  if (code === "invalid_refresh" || code === "signed_out") return "signedOut";
+  if (code === "registration_failed" || code === "shop_exists" || code === "phone_in_use") return "alreadyExists";
+  if (code === "shop_not_registered") return "shopNotRegistered";
+  if (code.startsWith("invalid_")) return "invalidField";
+  if (code === "forbidden" || code === "owner_only" || status === 403) return "forbidden";
+  if (code === "unauthorized" || status === 401) return "unauthorized";
+  if (code === "not_found" || status === 404) return "notFound";
+  return "serverError";
 }
 
-// The access token's end (its JWT exp), or 15 minutes from now when it cannot be read.
-function expiryOf(token, now = Date.now()) {
-  try {
-    const exp = base64UrlJson(String(token).split(".")[1]).exp;
-    if (Number.isFinite(exp)) return exp * 1000;
-  } catch {
-    // Not a readable JWT.
-  }
-  return now + 15 * 60_000;
+// --- Requests ---
+
+// The international number the server takes, or a local refusal (nothing is sent).
+function authPhone(phone, country) {
+  const international = toInternationalPhone(phone, country ?? currentShopCountry());
+  if (!international) throw new ApiError(0, "invalid_phone");
+  return international;
+}
+
+function deviceNameOf(deviceName) {
+  const name = typeof deviceName === "string" ? deviceName.trim() : "";
+  return (name || DEFAULT_DEVICE_NAME).slice(0, 100);
 }
 
 async function request(path, { method = "POST", body, token, signal } = {}) {
@@ -131,29 +155,38 @@ async function request(path, { method = "POST", body, token, signal } = {}) {
   } catch {
     json = null;
   }
-  if (!response.ok) throw new ApiError(response.status, json?.error, json);
+  if (!response.ok) throw new ApiError(response.status, typeof json?.error === "string" ? json.error : "", json);
   return json;
 }
 
-const pick = (reply, camel, snake) => reply?.[camel] ?? reply?.[snake];
+// A Session reply as the contract has it: tokens and their ends, userId, role, shopIds.
+function isSession(reply) {
+  return (
+    typeof reply?.accessToken === "string" && reply.accessToken !== "" &&
+    typeof reply.refreshToken === "string" && reply.refreshToken !== "" &&
+    Number.isSafeInteger(reply.accessExpiresAt) &&
+    Number.isSafeInteger(reply.refreshExpiresAt) &&
+    typeof reply.userId === "string" &&
+    (reply.role === "owner" || reply.role === "salesperson") &&
+    Array.isArray(reply.shopIds)
+  );
+}
 
 // A session reply (register, login, refresh, recover, change-pin): keeps the tokens and the session
-// details. needsRecoveryCode is read from every owner session reply.
+// details. needsRecoveryCode comes with owner replies only (absent for a salesperson).
 async function saveSession(reply, extra = {}) {
-  const refreshToken = pick(reply, "refreshToken", "refresh_token");
-  const token = pick(reply, "accessToken", "access_token");
-  if (!token || !refreshToken) throw new ApiError(200, "no_tokens", reply);
-  accessToken = token;
-  accessExpiresAt = expiryOf(token);
+  if (!isSession(reply)) throw new ApiError(200, "no_tokens", reply);
+  accessToken = reply.accessToken;
+  accessExpiresAt = reply.accessExpiresAt;
   const stored = (await appDb.meta.get(AUTH_KEY)) ?? {};
-  const role = reply.role ?? reply.user?.role ?? stored.role ?? null;
   const next = {
     key: AUTH_KEY,
-    refreshToken,
-    userId: reply.userId ?? reply.user?.id ?? stored.userId ?? null,
-    role,
-    shopIds: reply.shopIds ?? reply.user?.shopIds ?? stored.shopIds ?? [],
-    needsRecoveryCode: role === "owner" ? Boolean(reply.needsRecoveryCode ?? stored.needsRecoveryCode) : false,
+    refreshToken: reply.refreshToken,
+    refreshExpiresAt: reply.refreshExpiresAt,
+    userId: reply.userId,
+    role: reply.role,
+    shopIds: reply.shopIds,
+    needsRecoveryCode: reply.role === "owner" && reply.needsRecoveryCode === true,
     phone: extra.phone ?? stored.phone ?? ""
   };
   await appDb.meta.put(next);
@@ -181,18 +214,25 @@ async function deviceBody() {
 // --- Endpoints ---
 
 // POST /auth/register-shop: the user, the shop (its id made on this device), the owner membership and
-// this device. Returns the reply (with the recovery code, shown once).
-export async function registerShop({ shopId, shopName, ownerName, phone, pin, deviceName = "" }) {
+// this device. name is the owner's name; country the shop's (default: the open shop's). Returns the
+// reply (201, with the recovery code, shown once).
+export async function registerShop({ name, shopId, shopName, phone, pin, country = currentShopCountry(), deviceName }) {
+  const international = authPhone(phone, country);
+  const { deviceId } = await deviceBody();
   const reply = await request("/auth/register-shop", {
-    body: { shopId, shopName, ownerName, phone, pin, deviceName, ...(await deviceBody()) }
+    body: { phone: international, pin, name, shopId, shopName, country, deviceId, deviceName: deviceNameOf(deviceName) }
   });
-  await saveSession(reply, { phone });
+  await saveSession(reply, { phone: international });
   return reply;
 }
 
-export async function login({ phone, pin, deviceName = "" }) {
-  const reply = await request("/auth/login", { body: { phone, pin, deviceName, ...(await deviceBody()) } });
-  await saveSession(reply, { phone });
+// POST /auth/login. 401 invalid_credentials (also a locked user), 403 pin_change_required (call
+// changePin), 403 device_revoked, 429 too_many_attempts: see authErrorKind.
+export async function login({ phone, pin, country, deviceName }) {
+  const international = authPhone(phone, country);
+  const { deviceId } = await deviceBody();
+  const reply = await request("/auth/login", { body: { phone: international, pin, deviceId, deviceName: deviceNameOf(deviceName) } });
+  await saveSession(reply, { phone: international });
   return reply;
 }
 
@@ -227,16 +267,25 @@ export async function logout() {
   }
 }
 
-export async function recoverOwnerPin({ phone, recoveryCode, newPin, deviceName = "" }) {
-  const reply = await request("/auth/recover-owner-pin", { body: { phone, recoveryCode, newPin, deviceName, ...(await deviceBody()) } });
-  await saveSession(reply, { phone });
+// Returns a Session with a new recoveryCode (shown once). Works while the PIN is locked.
+export async function recoverOwnerPin({ phone, recoveryCode, newPin, country, deviceName }) {
+  const international = authPhone(phone, country);
+  const { deviceId } = await deviceBody();
+  const reply = await request("/auth/recover-owner-pin", {
+    body: { phone: international, recoveryCode, newPin, deviceId, deviceName: deviceNameOf(deviceName) }
+  });
+  await saveSession(reply, { phone: international });
   return reply;
 }
 
-// Ends the user's other sessions; when the reply carries tokens, this device is signed in with them.
-export async function changePin({ phone, pin, newPin, deviceName = "" }) {
-  const reply = await request("/auth/change-pin", { body: { phone, pin, newPin, deviceName, ...(await deviceBody()) } });
-  if (pick(reply, "accessToken", "access_token")) await saveSession(reply, { phone });
+// Ends the user's other sessions; this device is signed in with the Session it returns.
+export async function changePin({ phone, pin, newPin, country, deviceName }) {
+  const international = authPhone(phone, country);
+  const { deviceId } = await deviceBody();
+  const reply = await request("/auth/change-pin", {
+    body: { phone: international, pin, newPin, deviceId, deviceName: deviceNameOf(deviceName) }
+  });
+  await saveSession(reply, { phone: international });
   return reply;
 }
 
@@ -272,17 +321,25 @@ export function listDevices() {
   return authorizedRequest("/devices", { method: "GET" });
 }
 
-// 200 with { endedSessionsFor, deviceBlocked }.
+// No request body; 200 with { endedSessionsFor, deviceBlocked }.
 export function revokeDevice(deviceId) {
-  return authorizedRequest(`/devices/${encodeURIComponent(deviceId)}/revoke`, { body: {} });
+  return authorizedRequest(`/devices/${encodeURIComponent(deviceId)}/revoke`);
 }
 
-export function addShop({ shopId, name }) {
-  return authorizedRequest("/shops", { body: { shopId, name } });
+// 201 with { shopId }; the shop appears in shopIds at the next refresh.
+export function addShop({ shopId, shopName, country = currentShopCountry() }) {
+  return authorizedRequest("/shops", { body: { shopId, shopName, country } });
 }
 
-export function addStaff(shopId, { name, phone, tempPin }) {
-  return authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff`, { body: { name, phone, tempPin } });
+// 201 with { userId }. The salesperson's phone is sent in the international form.
+export async function addStaff(shopId, { name, phone, tempPin, country }) {
+  const international = authPhone(phone, country);
+  return authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff`, { body: { name, phone: international, tempPin } });
+}
+
+// 204, no body. Ends the salesperson's sessions.
+export async function resetStaffPin(shopId, userId, { tempPin }) {
+  await authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff/${encodeURIComponent(userId)}/reset-pin`, { body: { tempPin } });
 }
 
 // The transports push and pull take (src/sync/push.js send, src/sync/pull.js fetchPage).
