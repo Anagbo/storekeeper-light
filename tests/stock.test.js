@@ -7,6 +7,8 @@ import { createProduct, updateProduct } from "../src/db/products.js";
 import { STOCK_ADJUST_REASONS, STOCK_EVENT_KINDS, stockEventProblem } from "../src/utils/derivedStock.js";
 import { recomputeOnHand, recordStockAdjust, recordStockCount, recordStockIn, reverseStockEvent, setTrackStock } from "../src/db/stock.js";
 import { checkLedgerConsistency } from "../src/utils/consistency.js";
+import { recordCashSale } from "../src/db/sales.js";
+import { recordCreditSale } from "../src/db/debts.js";
 import { getMeta } from "../src/db/meta.js";
 import { product, sale, saleLine, stockEvent } from "./helpers/builders.js";
 import { expectEnvelope } from "./helpers/envelope.js";
@@ -161,4 +163,66 @@ test("the consistency check finds a cache that does not equal the derived sum, a
   await db.stockEvents.add(stockEvent({ productId: "no-such-item" }));
   const codes = (await checkLedgerConsistency()).issues.map((issue) => issue.code).sort();
   assert.deepEqual(codes, ["missing_reference", "stock_on_hand_mismatch", "untracked_stock"]);
+});
+
+function savedLines(transaction) {
+  return JSON.parse(transaction.items_json);
+}
+
+test("a sale of a tracked item keeps the stock it saw; a sale below zero is saved and flagged, never blocked", async () => {
+  const rice = await trackedItem("Rice", { defaultPricePesewas: 500 });
+  const bread = product({ name: "Bread", defaultPricePesewas: 300 });
+  await db.products.add(bread);
+  await recordStockIn({ productId: rice.id, quantityMilli: 3_000 });
+
+  const first = await recordCashSale({
+    amountPesewas: 1_300,
+    saleItems: [
+      saleLine({ productId: rice.id, name: "Rice", quantity: 2, unitPricePesewas: 500 }),
+      saleLine({ productId: bread.id, name: "Bread", quantity: 1, unitPricePesewas: 300 })
+    ]
+  });
+  const [riceLine, breadLine] = savedLines(first);
+  assert.equal(riceLine.stockBeforeMilli, 3_000);
+  assert.equal(riceLine.soldBelowZero, false);
+  assert.equal("stockBeforeMilli" in breadLine, false, "an item that is not tracked gets no stock fields");
+  assert.equal("soldBelowZero" in breadLine, false);
+  assert.equal(await onHand(rice.id), 1_000);
+
+  // Two more with only one left: saved as asked, flagged, and the on-hand goes below zero.
+  const second = await recordCashSale({ amountPesewas: 1_000, saleItems: [saleLine({ productId: rice.id, name: "Rice", quantity: 2, unitPricePesewas: 500 })] });
+  const [belowZero] = savedLines(second);
+  assert.equal(belowZero.quantityMilli, 2_000);
+  assert.equal(belowZero.stockBeforeMilli, 1_000);
+  assert.equal(belowZero.soldBelowZero, true);
+  assert.equal(second.amountPesewas, 1_000);
+  assert.equal(await onHand(rice.id), -1_000);
+  assert.equal((await db.products.get(rice.id)).updatedAt, 100);
+  await expectConsistent();
+});
+
+test("a credit sale of a tracked item does the same; two lines of one item see what the first left", async () => {
+  const rice = await trackedItem("Rice", { defaultPricePesewas: 500 });
+  await recordStockIn({ productId: rice.id, quantityMilli: 3_000 });
+  const { saleTransaction } = await recordCreditSale({
+    name: "Ama",
+    amountPesewas: 2_500,
+    saleItems: [
+      saleLine({ productId: rice.id, name: "Rice", quantity: 2, unitPricePesewas: 500 }),
+      saleLine({ productId: rice.id, name: "Rice", quantity: 3, unitPricePesewas: 500 })
+    ]
+  });
+  const lines = savedLines(saleTransaction);
+  assert.deepEqual(lines.map((line) => [line.stockBeforeMilli, line.soldBelowZero]), [[3_000, false], [1_000, true]]);
+  assert.equal(await onHand(rice.id), -2_000);
+  await expectConsistent();
+});
+
+test("a sale with no tracked item is saved exactly as before (no stock fields)", async () => {
+  const bread = await createProduct({ name: "Bread", pricePesewas: 300 });
+  const saved = await recordCashSale({ amountPesewas: 600, saleItems: [saleLine({ productId: bread.id, name: "Bread", quantity: 2, unitPricePesewas: 300 })] });
+  const [line] = savedLines(saved);
+  assert.equal("stockBeforeMilli" in line, false);
+  assert.equal("soldBelowZero" in line, false);
+  assert.equal("onHandMilli" in await db.products.get(bread.id), false);
 });

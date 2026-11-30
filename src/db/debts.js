@@ -5,6 +5,7 @@ import { recomputeDebtCache, withoutDebtCacheFields } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
 import { withCostAtSale } from "./products.js";
+import { productIdsOfLines, recomputeOnHand, withStockAtSale } from "./stock.js";
 import { createId } from "../lib/ids.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
@@ -358,7 +359,7 @@ export async function recordCreditSale({
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
     quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
   };
-  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products], attemptId, content: attemptContent, now }, async () => {
+  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents], attemptId, content: attemptContent, now }, async () => {
     // The person first (the transaction rolls a new person back if a check below fails).
     const customer = await upsertCustomer({
       customerId,
@@ -583,9 +584,10 @@ export async function recordCreditSale({
       ghanaCardNumber: cleanGhanaCardNumber,
       customerName: customer.name,
       phone: cleanPhone,
-      // Each item line keeps the item's cost at the time of sale (read in this same transaction).
+      // Each item line keeps the item's cost at the time of sale and, for a tracked item, the stock it
+      // saw (read in this same transaction). Stock never blocks or changes the sale.
       items_json: JSON.stringify(cleanSaleItems.length
-        ? await withCostAtSale(cleanSaleItems)
+        ? await withStockAtSale(await withCostAtSale(cleanSaleItems))
         : [{ name: cleanItemDescription, quantityMilli, unit: cleanUnit, total_amount: amountPesewas }]),
       itemDescription: cleanItemDescription,
       ...(cleanCreditReason && { creditReason: cleanCreditReason }),
@@ -609,6 +611,7 @@ export async function recordCreditSale({
       syncStatus: "pending"
     };
     await addEvent(db.transactions, transaction);
+    await recomputeOnHand(productIdsOfLines(cleanSaleItems));
     // The balances, statuses and plan counts, once every record of this sale is written.
     const updatedCustomer = await refreshCustomerDebtBalance(customer);
     const remainingCustomerDebts = await getUnpaidCustomerDebts(customer.id);
