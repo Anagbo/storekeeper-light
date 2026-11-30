@@ -28,8 +28,12 @@ import {
   VIA_SIDEBAR,
   backFromCombinedSale,
   combinedSaleOn20,
-  updateCombinedSaleParams
+  updateCombinedSaleParams,
+  AUTH_FLOW_ROUTES,
+  leaveAuthFlowState
 } from "./routes.js";
+import { takeStartRoute } from "../sync/signInFlow.js";
+import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
@@ -132,7 +136,9 @@ const CONFIRM_RETURNS = {
 };
 
 export default function PosApp() {
-  const [routeState, setRouteState] = useState(() => createRouteState());
+  // A remount after sign-in opened a joined shop starts on the screen the flow asked for (signInFlow.js).
+  const [startRoute] = useState(() => takeStartRoute());
+  const [routeState, setRouteState] = useState(() => createRouteState(startRoute ?? POS_ROUTES.Home));
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
   // as it did when it came back from 61, so it shows the new part.
   const [pickRemount, setPickRemount] = useState(0);
@@ -192,6 +198,10 @@ export default function PosApp() {
 
   useEffect(() => {
     let active = true;
+    if (startRoute) {
+      setSetupReady(true);
+      return () => { active = false; };
+    }
     shouldShowPosSetup()
       .then((showSetup) => {
         if (active && showSetup) commit(createRouteState(POS_ROUTES.HowDoYouWantToSell));
@@ -308,6 +318,12 @@ export default function PosApp() {
 
   function navigateBack() {
     backFromScreen(backRoute);
+  }
+
+  // Signed in (74, 78) or Done on 76: back to the screen that opened the sign-in screens, or Home.
+  function leaveAuthFlow() {
+    commit(leaveAuthFlowState);
+    setNotice("");
   }
 
   function returnToItemList() {
@@ -727,6 +743,12 @@ export default function PosApp() {
     <PlanPayPhone onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.PlanPaymentResult ? (
     <PlanPaymentResult params={routeState.params} onNavigate={navigate} />
+  ) : route === POS_ROUTES.SignIn ? (
+    <SignIn params={routeState.params} onBack={routeState.history.length ? navigateBack : undefined} onNavigate={navigate} onSignedIn={leaveAuthFlow} />
+  ) : route === POS_ROUTES.ForgotPin ? (
+    <ForgotPin params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
+  ) : route === POS_ROUTES.ChoosePin ? (
+    <ChoosePin params={routeState.params} onSignedIn={leaveAuthFlow} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}
@@ -920,7 +942,7 @@ export default function PosApp() {
           onMenu={openMenu}
           menuOpen={menuOpen}
           menuButtonRef={menuButtonRef}
-          hideMenu={isFocusedCollectionScreen || isSetupFlow || isCustomerScreen || route === POS_ROUTES.PeopleWhoOweYou}
+          hideMenu={isFocusedCollectionScreen || isSetupFlow || isCustomerScreen || AUTH_FLOW_ROUTES.has(route) || route === POS_ROUTES.PeopleWhoOweYou}
         />
       )}
       <div className="flex min-h-0 flex-1">

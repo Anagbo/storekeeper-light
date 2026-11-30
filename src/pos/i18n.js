@@ -810,7 +810,32 @@ const ENGLISH = Object.freeze({
   "record.nothingYet": "Nothing recorded yet.",
   "record.notFound": "This record could not be found.",
   // Sign-in screens 74 to 79 (sign-in mock, 30 Nov 2026). No PIN or code is ever part of a string.
-  "auth.show": "Show"
+  "auth.show": "Show",
+  "auth.yourPhone": "Your phone number",
+  "auth.wrongPhoneOrPin": "Check the number and PIN, or try again in 15 minutes.",
+  "auth.offline": "Could not reach the server. Try again when you are online.",
+  "auth.signInTitle": "Sign in",
+  "auth.signInIntroStrong": "Use your shop on this phone.",
+  "auth.signInIntroAfter": "Sign in to copy your shop here. You can sell without signing in.",
+  "auth.yourPin": "Your PIN (6 digits)",
+  "auth.signIn": "Sign in",
+  "auth.forgotPin": "Forgot your PIN?",
+  "auth.noInternetHelper": "No internet? Selling still works. Sign in when you are online.",
+  "auth.forgotTitle": "Forgot your PIN",
+  "auth.forgotIntroBefore": "Use your",
+  "auth.forgotIntroStrong": "recovery code",
+  "auth.forgotIntroAfter": "to set a new PIN. You get a new recovery code afterwards.",
+  "auth.recoveryCode": "Recovery code",
+  "auth.newPin": "New PIN (6 digits)",
+  "auth.newPinAgain": "Type the new PIN again",
+  "auth.setNewPin": "Set new PIN",
+  "auth.choosePinTitle": "Choose your own PIN",
+  "auth.choosePinIntroBefore": "Your owner gave you a",
+  "auth.choosePinIntroStrong": "temporary PIN.",
+  "auth.choosePinIntroAfter": "Choose your own PIN to continue.",
+  "auth.temporaryPin": "Temporary PIN",
+  "auth.saveMyPin": "Save my PIN",
+  "auth.choosePinNote": "Only you should know this PIN. Your owner can reset it if you forget it."
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of

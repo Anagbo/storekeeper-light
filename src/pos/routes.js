@@ -58,6 +58,9 @@ export const POS_ROUTES = Object.freeze({
   ,PlanPaymentResult: "PlanPaymentResult"
   ,CustomerSignature: "CustomerSignature"
   ,CustomerRecordView: "CustomerRecordView"
+  ,SignIn: "SignIn"
+  ,ForgotPin: "ForgotPin"
+  ,ChoosePin: "ChoosePin"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -234,8 +237,28 @@ export const POS_LINKS = Object.freeze([
   { from: "CustomerSignature", action: "signed", to: "DebtorDetail", via: "history" },
   // Wiring 73: "Show {Name} the record" on 29/43; Back and Back to shop return there.
   { from: "DebtorDetail", action: "showRecord", to: "CustomerRecordView" },
-  { from: "CustomerRecordView", action: "back", to: "DebtorDetail", via: "history" }
+  { from: "CustomerRecordView", action: "back", to: "DebtorDetail", via: "history" },
+  // Sign-in (74, 77, 78; sign-in mock 30 Nov 2026). via: "flow" = out of the sign-in screens, back to
+  // the screen that opened them (leaveAuthFlowState); Home when nothing is behind them.
+  { from: "SignIn", action: "back", to: "Home", via: "history" },
+  { from: "SignIn", action: "forgotPin", to: "ForgotPin" },
+  { from: "SignIn", action: "pinChangeRequired", to: "ChoosePin" },
+  { from: "SignIn", action: "signedIn", to: "Home", via: "flow" },
+  { from: "ForgotPin", action: "back", to: "SignIn", via: "history" },
+  { from: "ChoosePin", action: "saved", to: "Home", via: "flow" }
 ]);
+
+// The sign-in screens (74 to 78). Leaving the flow (signed in, Done on 76) returns to the screen
+// below the first of them, or Home.
+export const AUTH_FLOW_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin]);
+
+export function leaveAuthFlowState(state) {
+  const all = [...state.history, { current: state.current, params: state.params }];
+  for (let index = all.length - 1; index >= 0; index -= 1) {
+    if (!AUTH_FLOW_ROUTES.has(all[index].current)) return { ...all[index], history: state.history.slice(0, index) };
+  }
+  return createRouteState(POS_ROUTES.Home);
+}
 
 export function createRouteState(route = POS_ROUTES.Home, params = {}) {
   return { current: route, params, history: [] };

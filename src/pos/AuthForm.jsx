@@ -26,12 +26,12 @@ export function AuthPage({ title, onBack, children }) {
   );
 }
 
-// The soft intro tile: an optional bold lead, then the rest of the sentence.
-export function IntroTile({ lead = "", children }) {
+// The soft intro tile: text with one bold part (as in the mock), before and after it.
+export function IntroTile({ before = "", strong = "", after = "" }) {
   return (
-    <div data-auth-intro="" className={`${SOFT_TILE} px-5 py-4 text-[17px] leading-snug text-[#0F172A]`}>
-      {lead && <strong className="font-bold">{lead}</strong>}{lead && " "}{children}
-    </div>
+    <p data-auth-intro="" className={`${SOFT_TILE} px-5 py-4 text-[17px] leading-snug text-[#0F172A]`}>
+      {before}{before && strong && " "}{strong && <strong className="font-bold">{strong}</strong>}{(before || strong) && after && " "}{after}
+    </p>
   );
 }
 

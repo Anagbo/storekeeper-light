@@ -87,9 +87,13 @@ function functionBody(source, name) {
   return ends.length ? rest.slice(0, Math.min(...ends)) : rest;
 }
 
+// The contract gives these no way out on purpose (wiring 78, 30 Nov 2026: right after a sign-in that
+// needs a new PIN, "No Back"); the header stays, so the app is never trapped.
+const NO_EXIT_BY_CONTRACT = new Set(["78"]);
+
 test("every screen without the bar has a contract exit (Back, Done, Cancel, Close or Home)", () => {
   const withoutExit = Object.entries(wiring.screens)
-    .filter(([, screen]) => !screen.bottom_bar && !hasContractExit(screen))
+    .filter(([id, screen]) => !screen.bottom_bar && !hasContractExit(screen) && !NO_EXIT_BY_CONTRACT.has(id))
     .map(([id]) => id)
     .sort();
   assert.deepEqual(withoutExit, Object.keys(EXIT_IN_CODE_ONLY).sort(),
