@@ -9,7 +9,8 @@ import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCa
 import { currentShopCountry } from "./shopState.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 import { INVALID_PHONE_MESSAGE, isValidPhone } from "../lib/phoneNumber.js";
-import { needsSignature } from "../config/features.js";
+import { needsSignature, signatureThresholdOf } from "../config/features.js";
+import { getShopRecord } from "./shops.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import {
   derivePlanProgress,
@@ -261,6 +262,9 @@ export async function recordManualDebt({
     momoConfirmedPesewas, customerId, name: cleanName, phone, ghanaCardNumber: cleanGhanaCardNumber, debtId, amountPesewas, initialPaymentPesewas,
     initialPaymentParts: normalizedPaymentParts, paymentMethod, note: cleanNote, dueDate, installmentPlan, takenOn
   };
+  // The shop's signature threshold now (1H-2: a shop setting), read before the save; this credit event
+  // keeps the answer in its own signatureRequired.
+  const signatureThreshold = signatureThresholdOf(await getShopRecord());
   return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments], attemptId, content: attemptContent, now }, async () => {
     const customer = await resolveCustomer({
       customerId,
@@ -336,7 +340,7 @@ export async function recordManualDebt({
               : {}),
           ...(!appliedPlan && !existingDebt.isInstallmentPlan && dueDate ? { dueDate } : {}),
           note: cleanNote || existingDebt.note || "",
-          signatureRequired: existingDebt.signatureRequired === true || needsSignature(amountPesewas),
+          signatureRequired: existingDebt.signatureRequired === true || needsSignature(amountPesewas, signatureThreshold),
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -366,7 +370,7 @@ export async function recordManualDebt({
           // Caches: recomputeDebtCache works them out from the events below.
           amountPesewas: 0,
           note: cleanNote,
-          signatureRequired: needsSignature(amountPesewas),
+          signatureRequired: needsSignature(amountPesewas, signatureThreshold),
           ...(takenOn && { takenOn }),
           status: "unpaid",
           createdAt: now,
@@ -516,7 +520,7 @@ export async function recordManualDebt({
       // Data model 1D: Add to debt increases what the person owes by the amount added.
       signedAmountPesewas: amountPesewas,
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
-      signatureRequired: needsSignature(amountPesewas),
+      signatureRequired: needsSignature(amountPesewas, signatureThreshold),
       previousBalancePesewas,
       newBalancePesewas,
       note: cleanNote,

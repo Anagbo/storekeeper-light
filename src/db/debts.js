@@ -10,7 +10,8 @@ import { createId } from "../lib/ids.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatGhs } from "../lib/money.js";
-import { needsSignature } from "../config/features.js";
+import { needsSignature, signatureThresholdOf } from "../config/features.js";
+import { getShopRecord } from "./shops.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, isQuantityMilli } from "../lib/quantity.js";
 import { DEFAULT_UNIT, normalizeUnit } from "../lib/units.js";
@@ -355,6 +356,9 @@ export async function recordCreditSale({
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
     quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
   };
+  // The shop's signature threshold now (1H-2: a shop setting), read before the save; this credit event
+  // keeps the answer in its own signatureRequired.
+  const signatureThreshold = signatureThresholdOf(await getShopRecord());
   return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents], attemptId, content: attemptContent, now }, async () => {
     // The person first (the transaction rolls a new person back if a check below fails).
     const customer = await upsertCustomer({
@@ -404,7 +408,7 @@ export async function recordCreditSale({
       note: cleanCreditReason || cleanNote,
       dueDate,
       transactionId,
-      signatureRequired: needsSignature(amountPesewas - Math.min(initialPaymentPesewas, amountPesewas)),
+      signatureRequired: needsSignature(amountPesewas - Math.min(initialPaymentPesewas, amountPesewas), signatureThreshold),
       now
     });
     const salePaymentPesewas = Math.min(initialPaymentPesewas, amountPesewas);
@@ -596,7 +600,7 @@ export async function recordCreditSale({
       // the sale is part of the sale; its payment rows carry no signed amount).
       signedAmountPesewas: amountPesewas - salePaymentPesewas,
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
-      signatureRequired: needsSignature(amountPesewas - salePaymentPesewas),
+      signatureRequired: needsSignature(amountPesewas - salePaymentPesewas, signatureThreshold),
       createdAt: now,
       updatedAt: now,
       synced: false,

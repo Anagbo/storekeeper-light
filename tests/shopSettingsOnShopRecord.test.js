@@ -23,7 +23,7 @@ beforeEach(async () => {
 test("the shop settings are the agreed keys", () => {
   assert.deepEqual([...SHOP_SETTING_KEYS].sort(), [
     "momoReceivingNetwork", "momoReceivingNumber", "paystackPayoutNetwork", "paystackPayoutNumber",
-    "posSetupCompleted", "sellMode", "showEstimatedProfit", "starterCategories"
+    "largeAmountLimitPesewas", "posSetupCompleted", "sellMode", "showEstimatedProfit", "signatureThresholdPesewas", "starterCategories"
   ].sort());
   assert.equal(isShopSettingKey("hideAmounts"), false);
   assert.equal(isShopSettingKey("momoLastUsed"), false);

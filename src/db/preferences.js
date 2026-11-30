@@ -14,7 +14,10 @@ export const SHOP_SETTING_KEYS = Object.freeze([
   "sellMode",
   "posSetupCompleted",
   "starterCategories",
-  "showEstimatedProfit"
+  "showEstimatedProfit",
+  // Whole pesewas; without a value the build's default is used (signatureThresholdOf, largeAmountLimitOf).
+  "signatureThresholdPesewas",
+  "largeAmountLimitPesewas"
 ]);
 const SHOP_KEYS = new Set(SHOP_SETTING_KEYS);
 
