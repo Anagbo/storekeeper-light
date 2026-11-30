@@ -189,8 +189,55 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
     return { id, shopId: held.shopId, kind: held.kind, data, fieldClock: structuredClone(held.clock), updatedAt, deletedAt, seq: held.seq };
   }
 
+  // What a salesperson's pull leaves out (README, Pull; OwnerOnly.java on the server).
+  function hideOwnerOnly(kindOrType, record, isThing) {
+    const copy = structuredClone(record);
+    const strip = (target, fields) => fields.forEach((field) => {
+      delete target[field];
+      if (isThing) delete copy.fieldClock[field];
+    });
+    if (isThing && kindOrType === "product") strip(copy.data, ["cost_price_pesewas", "costPricePesewas"]);
+    if (isThing && kindOrType === "shop") strip(copy.data, ["paystackPayoutNumber", "paystackPayoutNetwork"]);
+    if (!isThing && kindOrType === "stockEvent") strip(copy.payload, ["unitCostPesewas"]);
+    if (!isThing && kindOrType === "transaction" && typeof copy.payload.items_json === "string") {
+      const lines = JSON.parse(copy.payload.items_json);
+      if (lines.some((line) => "cost_at_sale_pesewas" in line)) {
+        copy.payload.items_json = JSON.stringify(lines.map(({ cost_at_sale_pesewas: _cost, ...line }) => line));
+      }
+    }
+    return copy;
+  }
+
+  // GET /v1/sync/pull?shopId=&since=&limit=: events and things with a seq after `since`, in seq
+  // order (a thing once, at its latest seq), tombstones included. A salesperson gets no owner-only
+  // data and no attentionAck (the cursor still moves past it).
+  function pull({ shopId, since = 0, limit = 500, role = "owner" }) {
+    if (!registered.has(shopId)) throw new FakeServerError(404, { error: "shop_not_registered" });
+    const rows = [
+      ...[...events.values()].filter((held) => held.event.shopId === shopId && held.seq > since)
+        .map((held) => ({ seq: held.seq, event: held })),
+      ...[...things.values()].filter((held) => held.shopId === shopId && held.seq > since)
+        .map((held) => ({ seq: held.seq, thing: held }))
+    ].sort((left, right) => left.seq - right.seq);
+    const page = rows.slice(0, limit);
+    const reply = { events: [], things: [], cursor: page.at(-1)?.seq ?? since, hasMore: rows.length > page.length };
+    for (const row of page) {
+      if (row.event) {
+        const { event, seq, receivedAt } = row.event;
+        if (role !== "owner" && event.type === "attentionAck") continue;
+        const wire = { ...structuredClone(event), receivedAt, seq };
+        reply.events.push(role === "owner" ? wire : hideOwnerOnly(event.type, wire, false));
+      } else {
+        const wire = thing(row.thing.id);
+        reply.things.push(role === "owner" ? wire : hideOwnerOnly(wire.kind, wire, true));
+      }
+    }
+    return reply;
+  }
+
   return {
     push,
+    pull,
     thing,
     event: (id) => events.get(id)?.event ?? null,
     eventCount: () => events.size,
@@ -199,6 +246,9 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
     registerShop: (shopId) => registered.add(shopId),
     metrics,
     // The `send` pushOnce takes: the same answer a real server gives, as a promise.
-    send: async (body) => push(structuredClone(body))
+    send: async (body) => push(structuredClone(body)),
+    // The `fetchPage` pullOnce takes, for an owner or (fetchPageAs("salesperson")) a salesperson.
+    fetchPage: async (query) => structuredClone(pull(query)),
+    fetchPageAs: (role) => async (query) => structuredClone(pull({ ...query, role }))
   };
 }

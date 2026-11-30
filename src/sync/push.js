@@ -56,13 +56,21 @@ function withTimeout(send, body, timeoutMs) {
     .finally(() => clearTimeout(timer));
 }
 
-const byteLength = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
+// One request through an injected transport (push's send, pull's fetchPage) with the timeout of the
+// moment; a reply marks the server awake, so later requests wait 30 seconds instead of 90.
+export async function callServer(call, argument) {
+  const reply = await withTimeout(call, argument, requestTimeoutMs());
+  serverAwake = true;
+  return reply;
+}
+
+const byteLength =(value) => new TextEncoder().encode(JSON.stringify(value)).length;
 
 export async function readSyncState(database = currentShopDatabase()) {
   return (await database.syncState.get(SYNC_STATE_KEY)) ?? { key: SYNC_STATE_KEY, cursor: 0, lastPushAt: null, lastPullAt: null, status: "idle", lastError: "" };
 }
 
-async function saveSyncState(database, changes) {
+export async function saveSyncState(database, changes) {
   const current = await readSyncState(database);
   await database.syncState.put({ ...current, ...changes, key: SYNC_STATE_KEY });
 }
@@ -145,7 +153,7 @@ export async function pushOnce(shopId, { send, database = currentShopDatabase(),
   await saveSyncState(database, { status: "pushing" });
   let reply;
   try {
-    reply = await withTimeout(send, body, requestTimeoutMs());
+    reply = await callServer(send, body);
     if (!reply || !Array.isArray(reply.acceptedIds) || !Array.isArray(reply.rejected)) {
       throw new Error("The server reply has no acceptedIds or rejected list.");
     }
@@ -160,7 +168,6 @@ export async function pushOnce(shopId, { send, database = currentShopDatabase(),
     });
     return { sent: included.length, accepted: 0, rejected: unsendable.length, remaining: await database.outbox.count(), error };
   }
-  serverAwake = true;
   const accepted = new Set(reply.acceptedIds);
   const rejected = new Map(reply.rejected.map((entry) => [entry.id, String(entry.reason ?? "rejected")]));
   const at = now();

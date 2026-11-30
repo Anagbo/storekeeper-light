@@ -111,6 +111,75 @@ export function thingFromWire(change) {
   return { table, record };
 }
 
+// A thing as a pull returns it ({ id, shopId, kind, data, fieldClock, updatedAt, deletedAt, seq }) ->
+// { table, record }: the record with its merged fields, deletedAt, and the server's clock for each of
+// them (a field without a clock entry gets the thing's updatedAt). Caches and local-only fields are
+// dropped. deviceId is the one that made the record (createdAt's clock), when known.
+export function pulledThingFromWire(thing) {
+  const table = tableOfThingKind(thing.kind);
+  if (!table) throw new TypeError(`Unknown thing kind ${thing.kind}.`);
+  const values = { ...(thing.data ?? {}) };
+  if ("deletedAt" in thing) values.deletedAt = thing.deletedAt ?? null;
+  const record = { id: thing.id, shopId: thing.shopId };
+  const fieldClock = {};
+  for (const [field, value] of Object.entries(values)) {
+    if (!isClockedField(table, field)) continue;
+    record[field] = value;
+    const entry = thing.fieldClock?.[field];
+    fieldClock[field] = { t: entry?.t ?? thing.updatedAt, d: entry?.d ?? "" };
+  }
+  const creator = thing.fieldClock?.createdAt?.d;
+  if (creator) record.deviceId = creator;
+  record.v = 1;
+  record.updatedAt = thing.updatedAt;
+  record.fieldClock = fieldClock;
+  if (NAME_AIDS.has(table) && typeof record.name === "string") record.nameLower = lowerName(record.name);
+  return { table, record };
+}
+
+// A stable text of a JSON value (keys sorted): "identical content" and the merge's tie-break.
+export function canonicalJson(value) {
+  if (value === undefined) return "null";
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+// Owner-only data a salesperson's pull leaves out (README, Pull): used so a salesperson's own sale,
+// returned without its cost, still counts as the same event.
+const OWNER_ONLY_PAYLOAD = { stockEvent: ["unitCostPesewas"] };
+function withoutOwnerOnly(wire) {
+  const payload = { ...wire.payload };
+  for (const field of OWNER_ONLY_PAYLOAD[wire.type] ?? []) delete payload[field];
+  if (wire.type === "transaction" && typeof payload.items_json === "string") {
+    try {
+      const lines = JSON.parse(payload.items_json);
+      if (Array.isArray(lines)) {
+        // Parsed, so a server that writes the keys in another order still matches.
+        payload.items_json = lines.map((line) => {
+          if (!line || typeof line !== "object") return line;
+          const { cost_at_sale_pesewas: _cost, ...rest } = line;
+          return rest;
+        });
+      }
+    } catch {
+      // Not JSON: compared as it is.
+    }
+  }
+  return { ...wire, payload };
+}
+
+// true when a pulled wire event holds the same content as the stored event (pull's seq and
+// receivedAt are not content). A copy without owner-only data counts as the same.
+export function sameEventContent(tableName, stored, pulled) {
+  const { seq: _seq, receivedAt: _received, ...incoming } = pulled;
+  const local = eventToWire(tableName, stored);
+  if (canonicalJson(local) === canonicalJson(incoming)) return true;
+  return canonicalJson(withoutOwnerOnly(local)) === canonicalJson(withoutOwnerOnly(incoming));
+}
+
 // --- Either kind ---
 
 // A stored record of a synced table -> the wire records for it (one for an event, one per clock
