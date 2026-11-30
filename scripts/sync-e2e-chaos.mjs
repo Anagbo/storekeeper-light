@@ -18,6 +18,7 @@ import { recordCashSale } from "../src/db/sales.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
+import { deriveSyncStatus, readSyncCounts } from "../src/sync/status.js";
 import { BASE, COUNTRY, balances, check, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
 
 const OWNER_PIN = "482916";
@@ -115,9 +116,51 @@ async function repeatedBatch(ctx) {
   check("2 Esi still owes 25 on both", (await a.database.debts.get(debtId))?.amountPesewas === 2500 && (await c.database.debts.get(debtId))?.amountPesewas === 2500);
 }
 
+const DAY_MS = 86_400_000;
+
+// The phone's clock for the length of `work`: every Date.now() the app makes reads `clock(real)`.
+async function withClock(clock, work) {
+  const real = Date.now;
+  Date.now = () => clock(real());
+  try {
+    return await work();
+  } finally {
+    Date.now = real;
+  }
+}
+
+// 3. A phone whose clock is 7 days ahead, and one set before 2020, each make a sale next to a normal
+// one. The server refuses the two (future_time, invalid); they land in syncRejected, the status
+// shows them, the outbox is not stuck, and the normal sale reaches the owner.
+async function wrongClock(ctx) {
+  const { a } = ctx;
+  const d = await ownerDevice(ctx, "D-clock");
+  ctx.devices.push(d);
+  await sync(d, ctx.shopId, d.transport, { quiet: true });
+  const ids = await on(d, async () => ({
+    normal: (await recordCashSale({ amountPesewas: 500 })).id,
+    ahead: (await withClock((now) => now + 7 * DAY_MS, () => recordCashSale({ amountPesewas: 600 }))).id,
+    before2020: (await withClock(() => Date.UTC(2019, 5, 1), () => recordCashSale({ amountPesewas: 650 }))).id
+  }));
+  await sync(d, ctx.shopId, d.transport, { quiet: true });
+  const rejected = await d.database.syncRejected.toArray();
+  const reasonOf = (id) => rejected.find((row) => row.recordId === id)?.reason ?? "";
+  check("3 the sale 7 days ahead is rejected as future_time", reasonOf(ids.ahead) === "future_time", `reason=${reasonOf(ids.ahead) || "none"}`);
+  check("3 the sale before 2020 is rejected as invalid", reasonOf(ids.before2020) === "invalid", `reason=${reasonOf(ids.before2020) || "none"}`);
+  check("3 the normal sale is not rejected", !reasonOf(ids.normal));
+  const counts3 = await readSyncCounts(d.database);
+  const status = deriveSyncStatus({ auth: { state: "signedIn" }, counts: counts3 });
+  check("3 the status shows 2 rejected and nothing stuck pending", status.rejected === 2 && status.pending === 0, `pending=${status.pending} rejected=${status.rejected}`);
+  check("3 the phone keeps all three sales", Boolean(await d.database.transactions.get(ids.ahead)) && Boolean(await d.database.transactions.get(ids.before2020)) && Boolean(await d.database.transactions.get(ids.normal)));
+  await sync(a, ctx.shopId, a.transport, { quiet: true });
+  check("3 the owner's phone has the normal sale", Boolean(await a.database.transactions.get(ids.normal)));
+  check("3 the owner's phone has neither refused sale", !(await a.database.transactions.get(ids.ahead)) && !(await a.database.transactions.get(ids.before2020)));
+}
+
 const SCENARIOS = [
   ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
-  ["2 repeated batch", repeatedBatch]
+  ["2 repeated batch", repeatedBatch],
+  ["3 clock a week ahead, clock before 2020", wrongClock]
 ];
 
 async function main() {
