@@ -1,0 +1,188 @@
+// Client sync 1, step 5: one push of the outbox to POST /v1/sync/push (tests/fixtures/contract/README.md).
+// The transport is injected (`send`), so tests use a fake server and the real fetch comes with sign-in
+// (client sync 2). Nothing here moves the pull cursor: the push reply's cursor is kept for information
+// only, because moving the pull cursor to it would skip what other phones pushed in between.
+import { createId } from "../lib/ids.js";
+import { currentShopDatabase } from "../db/db.js";
+import { getMeta } from "../db/meta.js";
+import { toWire } from "./wire.js";
+
+export const PUSH_MAX_RECORDS = 200;
+export const PUSH_MAX_BYTES = 256 * 1024;
+// A free server sleeps; its first answer can take about a minute. Later requests are quick.
+export const FIRST_REQUEST_TIMEOUT_MS = 90_000;
+export const REQUEST_TIMEOUT_MS = 30_000;
+export const BACKOFF_BASE_MS = 5_000;
+export const BACKOFF_MAX_MS = 15 * 60_000;
+export const SYNC_STATE_KEY = "sync";
+
+// Wait before the next try after `tries` failures in a row: 5 s, 10 s, 20 s … up to 15 minutes.
+// `random` (0..1) spreads phones that failed together; 1 gives the full delay.
+export function backoffDelayMs(tries, random = 1) {
+  if (!Number.isSafeInteger(tries) || tries <= 0) return 0;
+  const full = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** Math.min(tries - 1, 30));
+  return Math.round(full * (0.5 + random / 2));
+}
+
+let serverAwake = false;
+
+// The timeout of the next request: long until the server answered once in this app session.
+export function requestTimeoutMs() {
+  return serverAwake ? REQUEST_TIMEOUT_MS : FIRST_REQUEST_TIMEOUT_MS;
+}
+
+// Tests only: as after a reload (the server may be asleep again).
+export function resetServerAwake() {
+  serverAwake = false;
+}
+
+export class SyncTimeoutError extends Error {
+  constructor(ms) {
+    super(`The server did not answer within ${Math.round(ms / 1000)} seconds.`);
+    this.name = "SyncTimeoutError";
+  }
+}
+
+function withTimeout(send, body, timeoutMs) {
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new SyncTimeoutError(timeoutMs));
+    }, timeoutMs);
+  });
+  return Promise.race([Promise.resolve().then(() => send(body, { signal: controller.signal, timeoutMs })), timeout])
+    .finally(() => clearTimeout(timer));
+}
+
+const byteLength = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
+
+export async function readSyncState(database = currentShopDatabase()) {
+  return (await database.syncState.get(SYNC_STATE_KEY)) ?? { key: SYNC_STATE_KEY, cursor: 0, lastPushAt: null, lastPullAt: null, status: "idle", lastError: "" };
+}
+
+async function saveSyncState(database, changes) {
+  const current = await readSyncState(database);
+  await database.syncState.put({ ...current, ...changes, key: SYNC_STATE_KEY });
+}
+
+// The next batch: outbox rows in the order they were made, as wire records, up to 200 records and
+// 256 KB (measured before gzip, so always within the server's limit). Rows of one thing are sent as
+// one set of changes. A record that alone is too big, or that is gone, is set aside with its reason.
+async function buildBatch(database, shopId, deviceId) {
+  const rows = await database.outbox.orderBy("opId").toArray();
+  const events = [];
+  const things = [];
+  const included = [];
+  const unsendable = [];
+  const thingRows = new Map();
+  let bytes = byteLength({ deviceId, batchId: createId(), shopId, events: [], things: [] });
+  for (const row of rows) {
+    const record = await database.table(row.table).get(row.recordId);
+    if (!record) {
+      unsendable.push({ row, reason: "missing_record" });
+      continue;
+    }
+    let fields = null;
+    if (row.kind === "thing") {
+      const earlier = thingRows.get(row.recordId);
+      fields = [...new Set([...(earlier?.fields ?? []), ...(row.fields ?? [])])];
+      if (earlier) {
+        // Already in this batch: send the union of the fields once.
+        const before = things.filter((change) => change.id === row.recordId);
+        const after = toWire(row.table, record, fields);
+        const extraBytes = byteLength(after) - byteLength(before);
+        if (things.length - before.length + after.length + events.length > PUSH_MAX_RECORDS || bytes + extraBytes > PUSH_MAX_BYTES) break;
+        things.splice(0, things.length, ...things.filter((change) => change.id !== row.recordId), ...after);
+        bytes += extraBytes;
+        earlier.fields = fields;
+        included.push(row);
+        continue;
+      }
+    }
+    const wire = toWire(row.table, record, fields);
+    const size = byteLength(wire) + wire.length;
+    if (size > PUSH_MAX_BYTES / 2) {
+      unsendable.push({ row, reason: "too_large" });
+      continue;
+    }
+    if (events.length + things.length + wire.length > PUSH_MAX_RECORDS || bytes + size > PUSH_MAX_BYTES) break;
+    if (row.kind === "event") events.push(...wire);
+    else {
+      things.push(...wire);
+      thingRows.set(row.recordId, { fields });
+    }
+    bytes += size;
+    included.push(row);
+  }
+  return { events, things, included, unsendable };
+}
+
+async function setAside(database, entries, now) {
+  for (const { row, reason } of entries) {
+    await database.syncRejected.add({ recordId: row.recordId, table: row.table, reason, at: now });
+    await database.outbox.delete(row.opId);
+  }
+}
+
+// One push. Returns { sent, accepted, rejected, remaining, error? }. Accepted rows are removed;
+// rejected ones are recorded in syncRejected with the server's reason and removed (never dropped
+// silently, never retried forever); on a failure every row sent keeps its place with tries + 1 and
+// the error. Sending the same batch again is harmless: the server keeps events by id and merges things.
+export async function pushOnce(shopId, { send, database = currentShopDatabase(), now = () => Date.now() } = {}) {
+  if (typeof send !== "function") throw new TypeError("pushOnce needs a send function.");
+  const meta = await getMeta(database);
+  if (meta.shopId !== shopId) throw new TypeError("This shop is not the one open on this phone.");
+  const { events, things, included, unsendable } = await buildBatch(database, shopId, meta.deviceId);
+  if (unsendable.length) {
+    await database.transaction("rw", database.outbox, database.syncRejected, () => setAside(database, unsendable, now()));
+  }
+  if (!included.length) {
+    return { sent: 0, accepted: 0, rejected: unsendable.length, remaining: await database.outbox.count() };
+  }
+  const body = { deviceId: meta.deviceId, batchId: createId(), shopId, events, things };
+  await saveSyncState(database, { status: "pushing" });
+  let reply;
+  try {
+    reply = await withTimeout(send, body, requestTimeoutMs());
+    if (!reply || !Array.isArray(reply.acceptedIds) || !Array.isArray(reply.rejected)) {
+      throw new Error("The server reply has no acceptedIds or rejected list.");
+    }
+  } catch (error) {
+    const message = String(error?.message ?? error);
+    await database.transaction("rw", database.outbox, database.syncState, async () => {
+      for (const row of included) {
+        const current = await database.outbox.get(row.opId);
+        if (current) await database.outbox.update(row.opId, { tries: (current.tries ?? 0) + 1, lastError: message });
+      }
+      await saveSyncState(database, { status: "error", lastError: message });
+    });
+    return { sent: included.length, accepted: 0, rejected: unsendable.length, remaining: await database.outbox.count(), error };
+  }
+  serverAwake = true;
+  const accepted = new Set(reply.acceptedIds);
+  const rejected = new Map(reply.rejected.map((entry) => [entry.id, String(entry.reason ?? "rejected")]));
+  const at = now();
+  let rejectedCount = unsendable.length;
+  await database.transaction("rw", database.outbox, database.syncRejected, database.syncState, async () => {
+    const noted = new Set();
+    for (const row of included) {
+      if (rejected.has(row.recordId)) {
+        if (!noted.has(row.recordId)) {
+          noted.add(row.recordId);
+          rejectedCount += 1;
+          await database.syncRejected.add({ recordId: row.recordId, table: row.table, reason: rejected.get(row.recordId), at });
+        }
+        await database.outbox.delete(row.opId);
+      } else if (accepted.has(row.recordId)) {
+        await database.outbox.delete(row.opId);
+      } else {
+        await database.outbox.update(row.opId, { tries: (row.tries ?? 0) + 1, lastError: "not_acknowledged" });
+      }
+    }
+    // The push cursor is information only; `cursor` (the pull cursor) is never set from it.
+    await saveSyncState(database, { status: "idle", lastError: "", lastPushAt: at, lastPushCursor: reply.cursor ?? null });
+  });
+  return { sent: included.length, accepted: [...accepted].length, rejected: rejectedCount, remaining: await database.outbox.count() };
+}
