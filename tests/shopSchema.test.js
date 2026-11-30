@@ -29,12 +29,12 @@ test("with no shop opened, tests reach the default test shop database", () => {
   assert.equal(NAME, "storekeeper-shop-test");
 });
 
-test("a shop database has every table of v18 plus the shop record, at version 2", async () => {
+test("a shop database has every table of v18 plus the shop record and the sync tables, at version 3", async () => {
   await db.open();
-  assert.equal(SHOP_SCHEMA_VERSION, 2);
-  assert.equal(db.verno, 2);
+  assert.equal(SHOP_SCHEMA_VERSION, 3);
+  assert.equal(db.verno, 3);
   assert.deepEqual(new Set(db.tables.map((table) => table.name)), new Set(Object.keys(SHOP_SCHEMA)));
-  assert.deepEqual(Object.keys(SHOP_SCHEMA).filter((name) => !(name in SCHEMA_V18)), ["shop"]);
+  assert.deepEqual(Object.keys(SHOP_SCHEMA).filter((name) => !(name in SCHEMA_V18)), ["shop", "outbox", "syncState", "syncRejected"]);
   assert.deepEqual(Object.keys(SCHEMA_V16).filter((name) => !(name in SCHEMA_V15)), ["meta"]);
   assert.deepEqual(Object.keys(SCHEMA_V17).filter((name) => !(name in SCHEMA_V16)), ["signatures"]);
   assert.deepEqual(Object.keys(SCHEMA_V18).filter((name) => !(name in SCHEMA_V17)), ["stockEvents"]);
@@ -72,7 +72,7 @@ test("GUARD: opening a shop database again keeps its data", async () => {
   assert.deepEqual(await db.settings.get("sellMode"), { key: "sellMode", value: "items" });
 });
 
-test("1H-1 GUARD: a version 1 shop database opens at version 2 and keeps its records", async () => {
+test("1H-1 GUARD: a version 1 shop database opens at the current version and keeps its records", async () => {
   const first = new Dexie(NAME);
   first.version(1).stores({ ...SCHEMA_V18, shop: "id" });
   await first.open();
@@ -81,7 +81,7 @@ test("1H-1 GUARD: a version 1 shop database opens at version 2 and keeps its rec
   first.close();
 
   await db.open();
-  assert.equal(db.verno, 2);
+  assert.equal(db.verno, SHOP_SCHEMA_VERSION);
   assert.equal((await db.debts.get("debt-1")).amountPesewas, 500);
   assert.equal(await db.transactions.count(), 1);
   assert.equal(db.debts.schema.indexes.some((index) => index.name.includes("created_at")), false);

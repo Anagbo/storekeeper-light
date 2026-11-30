@@ -4,7 +4,7 @@ import { createId } from "../lib/ids.js";
 import { appDb, getDevice } from "./appDb.js";
 import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase } from "./db.js";
 import { getMeta } from "./meta.js";
-import { updateThing } from "./envelope.js";
+import { putThing, updateThing } from "./envelope.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
 
 export { shopGeneration, subscribeShop };
@@ -77,7 +77,7 @@ export async function createShop(name = "", { now = Date.now(), id = createId(),
   const database = withDevice(createShopDatabase(id), device);
   try {
     await database.open();
-    await database.shop.put(record);
+    await putThing(database.shop, record);
   } finally {
     database.close();
   }
@@ -95,7 +95,7 @@ export async function openShop(shopId) {
   let record = await database.shop.get(shopId);
   if (!record) {
     record = newShopRecord(shopId, row.name ?? "", Date.now(), database.deviceId);
-    await database.shop.put(record);
+    await putThing(database.shop, record);
   }
   const previous = openedDatabase;
   openedDatabase = database;
@@ -149,7 +149,7 @@ export async function loadShopName() {
 export async function updateShopFields(changes, { now = Date.now(), database = currentShopDatabase() } = {}) {
   const { shopId, deviceId } = await getMeta(database);
   await database.transaction("rw", database.shop, async () => {
-    if (!(await database.shop.get(shopId))) await database.shop.put(newShopRecord(shopId, "", now, deviceId));
+    if (!(await database.shop.get(shopId))) await putThing(database.shop, newShopRecord(shopId, "", now, deviceId));
     await updateThing(database.shop, shopId, { ...changes, updatedAt: now });
   });
 }
@@ -162,7 +162,7 @@ export async function saveShopName(name, { now = Date.now() } = {}) {
   await database.transaction("rw", database.shop, async () => {
     const stored = withShopEnvelope(withShopCountryDefaults(await database.shop.get(shopId)), deviceId);
     // An edit moves updatedAt only; v is the record schema version, as on other things.
-    await database.shop.put(stored
+    await putThing(database.shop, stored
       ? { ...stored, name: cleanName, updatedAt: now }
       : newShopRecord(shopId, cleanName, now, deviceId));
   });
