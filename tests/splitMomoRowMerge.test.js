@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { setPreference } from "../src/db/preferences.js";
 import { POS_ROUTES, backRoute, createRouteState, pushRoute, replaceRoute, returnFromMomoPickState } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
@@ -17,8 +18,8 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.settings.clear();
-  await db.settings.put({ key: "momoReceivingNumber", value: "0241234567" });
-  await db.settings.put({ key: "momoReceivingNetwork", value: "MTN" });
+  await setPreference("momoReceivingNumber", "0241234567");
+  await setPreference("momoReceivingNetwork", "MTN");
 });
 
 const settle = async () => { for (let index = 0; index < 8; index += 1) await new Promise((resolve) => setImmediate(resolve)); };

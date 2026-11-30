@@ -88,9 +88,16 @@ export interface Debt {
   customerId?: string;
   amountPesewas?: number;
   dueDate?: string;
+  // Cache (delta fix 11, recomputeDebtCache): plan terms (installmentAmount > 0) and a balance above zero.
   isInstallmentPlan?: boolean;
   installmentAmount?: number;
   frequency?: string;
+  // Plan start (1H-2): with the terms above, all the plan progress is derived from.
+  planStartDueDate?: string;
+  planStartCarryPesewas?: number;
+  planStartedAt?: number;
+  planStartAfterId?: string;
+  // Caches (derivePlanProgress via recomputeDebtCache).
   nextDueDate?: string;
   installmentsRemaining?: number;
   totalInstallments?: number;

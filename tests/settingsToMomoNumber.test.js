@@ -17,6 +17,8 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.settings.clear();
+  // 1H-2: the number and network are fields of the shop record.
+  await db.shop.clear();
 });
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));

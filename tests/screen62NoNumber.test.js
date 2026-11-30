@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordCreditSale } from "../src/db/debts.js";
-import { setPreference } from "../src/db/preferences.js";
+import { getPreference, setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, walk } from "./helpers/renderJsx.js";
@@ -35,7 +35,7 @@ after(async () => {
 beforeEach(async () => {
   resetBrowserBack();
   liveResults = new Map();
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.shop, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
 });
@@ -196,7 +196,7 @@ test("62 with no number: Back on 63 without saving returns to 62, still not set 
   await app.tap("Back");
   assertNotSetUp(app, FLOWS["a MoMo sale (15)"], "after Back from 63");
   assert.deepEqual(app.params, draft);
-  assert.equal(await db.settings.get("momoReceivingNumber"), undefined, "Back stored nothing");
+  assert.equal(await getPreference("momoReceivingNumber"), null, "Back stored nothing");
 });
 
 test("62 with no number: a number typed on 63 and left with Back is not saved; 62 is still not set up", async () => {

@@ -1,6 +1,7 @@
 import { db as defaultDb } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { HIDE_AMOUNTS_PREFERENCE } from "../db/preferences.js";
+import { getShopRecord } from "../db/shops.js";
 import { getFinancialTransactions, isSaleRecord, splitCountableTransactions, summarizeFinancialTransactions, summarizePosMoney } from "../lib/money.js";
 import { getMoneyPeriodRange, getOutstandingDebtPesewas } from "./money.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
@@ -131,7 +132,8 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     database.debts.where("status").equals("unpaid").toArray(),
     database.transactions.toArray(),
     database.suppliers.toArray(),
-    database.settings.get(SHOW_PROFIT_PREFERENCE),
+    // A shop setting (1H-2): a field of the shop record.
+    getShopRecord(database).then((shop) => ({ value: shop?.[SHOW_PROFIT_PREFERENCE] })),
     // A device setting (1G-1): the same for every shop.
     appDb.settings.get(HIDE_AMOUNTS_PREFERENCE)
   ]);

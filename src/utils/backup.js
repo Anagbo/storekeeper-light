@@ -25,8 +25,12 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // envelope of a thing (shopId equal to its id, deviceId, v, deletedAt null); a removed thing carries
 // its tombstone `deletedAt` (epoch ms, null while it is in use); an item's `active` only hides it
 // from Sell; debts carry no total_owed, created_at or last_reminder_date and transactions no
-// timestamp (src/db/removedFields.js), and a record that does is refused. Restore reads ONLY v7.
-export const BACKUP_FORMAT_VERSION = 7;
+// timestamp (src/db/removedFields.js), and a record that does is refused. Format v8 (data model 1H-2):
+// the shop record carries the shop settings (MoMo and payout numbers and networks, sell mode, setup
+// flag, starter categories, show estimated profit, signature threshold, large-amount limit), and a
+// debt with an instalment plan carries its plan start (planStartDueDate, planStartCarryPesewas,
+// planStartedAt, planStartAfterId). Restore reads ONLY v8.
+export const BACKUP_FORMAT_VERSION = 8;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
 export const OLDER_BACKUP_MESSAGE = "This backup was made by an older version of the app and can’t be restored. Make a new backup on the phone that has the shop’s records.";
@@ -157,12 +161,31 @@ function isIdText(value) {
   return typeof value === "string" && value.trim() !== "";
 }
 
+// v8 (data model 1H-2): the shop settings on the shop record. Each one is optional (a shop that never
+// saved it uses the app's default); one of the wrong kind is refused.
+const SHOP_SETTING_CHECKS = Object.freeze({
+  momoReceivingNumber: (value) => typeof value === "string",
+  momoReceivingNetwork: (value) => typeof value === "string",
+  paystackPayoutNumber: (value) => typeof value === "string",
+  paystackPayoutNetwork: (value) => typeof value === "string",
+  sellMode: (value) => value === "numbers" || value === "items",
+  posSetupCompleted: (value) => typeof value === "boolean",
+  starterCategories: (value) => Array.isArray(value) && value.every((id) => typeof id === "string"),
+  showEstimatedProfit: (value) => typeof value === "boolean",
+  signatureThresholdPesewas: (value) => Number.isSafeInteger(value) && value > 0,
+  largeAmountLimitPesewas: (value) => Number.isSafeInteger(value) && value > 0
+});
+
+function hasValidShopSettings(record) {
+  return Object.entries(SHOP_SETTING_CHECKS).every(([field, check]) => record[field] === undefined || check(record[field]));
+}
+
 function isShopRecord(record, shopId) {
   return Boolean(record) && typeof record === "object" && !Array.isArray(record) &&
     record.id === shopId && record.shopId === shopId && isIdText(record.deviceId) && record.deletedAt === null &&
     typeof record.name === "string" &&
     Number.isFinite(record.createdAt) && Number.isFinite(record.updatedAt) && Number.isSafeInteger(record.v) &&
-    isShopCountryFields(withShopCountryDefaults(record));
+    isShopCountryFields(withShopCountryDefaults(record)) && hasValidShopSettings(record);
 }
 
 export function validateBackupData(backup) {

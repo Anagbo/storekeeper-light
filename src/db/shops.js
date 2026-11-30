@@ -4,6 +4,7 @@ import { createId } from "../lib/ids.js";
 import { appDb, getDevice } from "./appDb.js";
 import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase } from "./db.js";
 import { getMeta } from "./meta.js";
+import { updateThing } from "./envelope.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
 
 export { shopGeneration, subscribeShop };
@@ -140,6 +141,17 @@ export async function loadShopName() {
   const name = (await getShopRecord())?.name ?? "";
   if (name !== getShopState().name) emit({ name });
   return name;
+}
+
+// Data model 1H-2: a change to fields of the shop record (the shop settings): an edit of a thing, so
+// only the changed fields and updatedAt are written and two phones changing different fields both
+// keep their change. A missing record (a database no shop was opened in) is made first.
+export async function updateShopFields(changes, { now = Date.now(), database = currentShopDatabase() } = {}) {
+  const { shopId, deviceId } = await getMeta(database);
+  await database.transaction("rw", database.shop, async () => {
+    if (!(await database.shop.get(shopId))) await database.shop.put(newShopRecord(shopId, "", now, deviceId));
+    await updateThing(database.shop, shopId, { ...changes, updatedAt: now });
+  });
 }
 
 // Settings 34: the shop name is written to the shop record (and the device's list of shops).

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
-import { isLargeAmount } from "./largeAmount.js";
+import { getLargeAmountLimitPesewas, isLargeAmount, largeAmountLimitOf } from "./largeAmount.js";
+import { getShopRecord } from "../db/shops.js";
 import { useBackHandler } from "./browserBack.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -15,6 +16,15 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // screen keeps everything; Yes, save runs the continuation once.
 export function useLargeAmountConfirm() {
   const [pending, setPending] = useState(null);
+  // The shop's limit (1H-2: a field of the shop record); the build value until it is read.
+  const [limitPesewas, setLimitPesewas] = useState(getLargeAmountLimitPesewas);
+  useEffect(() => {
+    let active = true;
+    getShopRecord()
+      .then((shop) => { if (active) setLimitPesewas(largeAmountLimitOf(shop)); })
+      .catch((error) => console.error("Could not load the large-amount limit.", error));
+    return () => { active = false; };
+  }, []);
   // A ref as well as the state, so a second tap in the same frame sees the first one.
   const pendingRef = useRef(null);
 
@@ -22,7 +32,7 @@ export function useLargeAmountConfirm() {
   useBackHandler(pending !== null, () => change());
 
   function guard(totalPesewas, proceed, { momo = false } = {}) {
-    if (!isLargeAmount(totalPesewas)) return false;
+    if (!isLargeAmount(totalPesewas, limitPesewas)) return false;
     if (pendingRef.current) return true;
     pendingRef.current = { totalPesewas, proceed, momo };
     setPending(pendingRef.current);

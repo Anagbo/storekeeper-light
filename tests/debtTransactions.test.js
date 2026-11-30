@@ -50,6 +50,8 @@ async function addDebt({
     installmentsRemaining,
     totalInstallments: installmentsRemaining,
     installmentPaymentCarryPesewas,
+    // Data model 1H-2: a plan's start (the carry and next date are derived from it and the payments).
+    ...(isInstallmentPlan && { planStartDueDate: nextDueDate, planStartCarryPesewas: installmentPaymentCarryPesewas, planStartedAt: 1, planStartAfterId: "" }),
     createdAt: 1,
     updatedAt: 1,
     synced: false,

@@ -3,7 +3,7 @@ import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
-import { setPreference } from "../src/db/preferences.js";
+import { getPreference, setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
@@ -24,7 +24,7 @@ after(async () => {
 beforeEach(async () => {
   await useTestShop();
   resetBrowserBack();
-  await Promise.all([db.settings, db.transactions].filter(Boolean).map((table) => table.clear()));
+  await Promise.all([db.settings, db.shop, db.transactions].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
 });
 
@@ -105,6 +105,7 @@ const footer = (app) => nodes(app.view.tree).find((node) => node.props["data-set
 test("D13b MoMo pane: Save pinned in the pane footer; a changed number asks in a WideDialog with the phone words; Save stays on Settings", async () => {
   for (const width of [768, 1280]) {
     await db.settings.clear();
+  await db.shop.clear();
     await setPreference("posSetupCompleted", true);
     const app = await open(width);
     await app.side("SettingsProfitTools");
@@ -126,7 +127,7 @@ test("D13b MoMo pane: Save pinned in the pane footer; a changed number asks in a
     assert.equal(app.route, "SettingsProfitTools", `${width}: Save stays on Settings`);
     assert.equal(pane(app).props["data-settings-pane"], "momo");
     assert.equal(app.params.momoSettingsDraft, undefined, `${width}: the draft is dropped after Save`);
-    assert.equal((await db.settings.get("momoReceivingNumber"))?.value, "0241234567");
+    assert.equal(await getPreference("momoReceivingNumber"), "0241234567");
     assert.match(textOf(rows(app)[1]), /Set up$/, `${width}: the row says Set up`);
   }
 });
@@ -221,6 +222,6 @@ test("D13 drafts: an unsaved Shop name and MoMo number survive switching section
     await app.side("SettingsProfitTools");
     assert.equal(pane(app).props["data-settings-pane"], "shop", `${width}: Settings opens on Shop again`);
     assert.notEqual(app.input("settings-shop-name").props.value, "Ama Provisions", `${width}: leaving Settings drops the draft (phone rules)`);
-    assert.equal((await db.settings.get("momoReceivingNumber"))?.value ?? "", "", "nothing saved");
+    assert.equal(await getPreference("momoReceivingNumber", ""), "", "nothing saved");
   }
 });

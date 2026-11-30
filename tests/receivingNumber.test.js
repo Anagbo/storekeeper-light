@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import * as momoConfig from "../src/pos/momoConfig.js";
+import { getPreference } from "../src/db/preferences.js";
 
 after(async () => {
   db.close();
@@ -12,6 +13,8 @@ after(async () => {
 
 beforeEach(async () => {
   await db.settings.clear();
+  // 1H-2: the number and network are fields of the shop record.
+  await db.shop.clear();
 });
 
 const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
@@ -45,14 +48,14 @@ test("5b: the confirmation shows the number masked", () => {
 test("5b: saving rejects an invalid number or network and writes nothing", async () => {
   await assert.rejects(momoConfig.saveReceivingNumber({ enabled: true, number: "12345", network: "MTN" }), /Ghana mobile number/);
   await assert.rejects(momoConfig.saveReceivingNumber({ enabled: true, number: "0241234567", network: "Vodafone" }), /network/);
-  assert.equal(await db.settings.get("momoReceivingNumber"), undefined);
+  assert.equal(await getPreference("momoReceivingNumber"), null);
   assert.deepEqual(await log(), []);
 });
 
 test("5b: each change is recorded with old number, new number and time; an unchanged save adds nothing", async () => {
   await momoConfig.saveReceivingNumber({ enabled: true, number: "024 123 4567", network: "MTN" });
-  assert.equal((await db.settings.get("momoReceivingNumber")).value, "0241234567");
-  assert.equal((await db.settings.get("momoReceivingNetwork")).value, "MTN");
+  assert.equal(await getPreference("momoReceivingNumber"), "0241234567");
+  assert.equal(await getPreference("momoReceivingNetwork"), "MTN");
   await momoConfig.saveReceivingNumber({ enabled: true, number: "0241234567", network: "MTN" });
   await momoConfig.saveReceivingNumber({ enabled: true, number: "0551234567", network: "Telecel" });
   await momoConfig.saveReceivingNumber({ enabled: false, number: "", network: "Telecel" });
@@ -64,7 +67,7 @@ test("5b: each change is recorded with old number, new number and time; an uncha
     { oldNumber: "0551234567", newNumber: "", oldNetwork: "Telecel", newNetwork: "Telecel" }
   ]);
   assert.ok(entries.every((entry) => Number.isFinite(Date.parse(entry.changedAt))));
-  assert.equal((await db.settings.get("momoReceivingNumber")).value, "");
+  assert.equal(await getPreference("momoReceivingNumber"), "");
 });
 
 test("5b: screen 63 has the My MoMo number input and the Network selector from the contract", () => {

@@ -1,5 +1,5 @@
 import { db } from "../db/db.js";
-import { getPreference, setPreference } from "../db/preferences.js";
+import { getPreference, setPreference, setShopSettings } from "../db/preferences.js";
 import { runTransactionWithTimeout } from "../db/runTransactionWithTimeout.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { currentShopCountry } from "../db/shopState.js";
@@ -108,11 +108,12 @@ export async function saveReceivingNumber({ enabled, number, network }) {
   const newNumber = enabled ? normalizeReceivingNumber(number) : "";
   if (newNumber === null) throw new TypeError("Enter a Ghana mobile number, like 024 123 4567.");
   if (!RECEIVING_NETWORKS.includes(network)) throw new TypeError("Choose the network of your MoMo number.");
-  return runTransactionWithTimeout(db, [db.settings], async () => {
-    const oldNumber = (await db.settings.get("momoReceivingNumber"))?.value ?? "";
-    const oldNetwork = (await db.settings.get("momoReceivingNetwork"))?.value ?? "";
-    await db.settings.put({ key: "momoReceivingNumber", value: newNumber });
-    await db.settings.put({ key: "momoReceivingNetwork", value: network });
+  // 1H-2: the number and network are shop settings (fields of the shop record); the change log stays
+  // in this phone's settings table.
+  return runTransactionWithTimeout(db, [db.settings, db.shop], async () => {
+    const oldNumber = await getPreference("momoReceivingNumber", "");
+    const oldNetwork = await getPreference("momoReceivingNetwork", "");
+    await setShopSettings({ momoReceivingNumber: newNumber, momoReceivingNetwork: network });
     const changed = oldNumber !== newNumber || oldNetwork !== network;
     if (changed) {
       let entries = [];

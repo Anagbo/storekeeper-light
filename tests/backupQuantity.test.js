@@ -32,7 +32,7 @@ test("backup round trip keeps quantityMilli and unit on sale lines and on the cr
   const before = await db.transactions.toArray();
   const backup = await buildBackup();
   assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
-  assert.equal(BACKUP_FORMAT_VERSION, 7, "v7 (1H-1) still carries quantityMilli and unit");
+  assert.equal(BACKUP_FORMAT_VERSION, 8, "v8 (1H-2) still carries quantityMilli and unit");
 
   await Promise.all(["transactions", "payments", "debts", "customers"].map((name) => db.table(name).clear()));
   await importDatabaseFromJson(file(backup));

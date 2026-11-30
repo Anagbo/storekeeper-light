@@ -16,6 +16,13 @@ export function getLargeAmountLimitPesewas() {
   return parseLargeAmountLimit(import.meta.env?.VITE_LARGE_AMOUNT_CONFIRM_PESEWAS);
 }
 
+// Data model 1H-2: the limit is a shop setting (shop.largeAmountLimitPesewas, synced with the shop
+// record); the build value is its default when the shop has none. No screen edits it yet.
+export function largeAmountLimitOf(shop) {
+  const value = shop?.largeAmountLimitPesewas;
+  return Number.isSafeInteger(value) && value > 0 ? value : getLargeAmountLimitPesewas();
+}
+
 // Exactly the limit does not ask; one pesewa above does.
 export function isLargeAmount(totalPesewas, limitPesewas = getLargeAmountLimitPesewas()) {
   return Number.isSafeInteger(totalPesewas) && totalPesewas > limitPesewas;

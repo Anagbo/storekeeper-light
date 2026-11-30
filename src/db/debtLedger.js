@@ -9,15 +9,17 @@ import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCa
 import { currentShopCountry } from "./shopState.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 import { INVALID_PHONE_MESSAGE, isValidPhone } from "../lib/phoneNumber.js";
-import { needsSignature } from "../config/features.js";
+import { needsSignature, signatureThresholdOf } from "../config/features.js";
+import { getShopRecord } from "./shops.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import {
+  derivePlanProgress,
   isValidDateString,
   getPlanProgress,
   isValidInstallmentPlanForBalance,
   localDateString,
+  planStartFrom,
   reconcileInstallmentBalanceCorrection,
-  reconcileInstallmentPayment,
   reconcileInstallmentPlanChange
 } from "../utils/installments.js";
 import { deriveBalances } from "../utils/derivedBalances.js";
@@ -68,7 +70,12 @@ function getDebtBalance(debt) {
 
 // The fields of a debt that are caches (target-data-model.md section 5): written only by
 // recomputeDebtCache, through writeCache. A writer never puts them in an edit of the debt.
-export const DEBT_CACHE_FIELDS = Object.freeze(["amountPesewas", "status", "installmentsRemaining", "totalInstallments"]);
+// Data model 1H-2: the plan's carry and next due date are caches too (derivePlanProgress), and so is
+// isInstallmentPlan (delta fix 11: plan terms and a balance above zero, isPlanActive).
+export const DEBT_CACHE_FIELDS = Object.freeze([
+  "amountPesewas", "status", "isInstallmentPlan", "installmentsRemaining", "totalInstallments",
+  "installmentPaymentCarryPesewas", "nextDueDate"
+]);
 
 export function withoutDebtCacheFields(changes) {
   const copy = { ...changes };
@@ -79,10 +86,11 @@ export function withoutDebtCacheFields(changes) {
 // The one rule (data model 1D): sums the person's records that carry signedAmountPesewas and writes,
 // only through writeCache, customers.totalDebtPesewas and each of their debts' balance
 // (amountPesewas, the one balance field since 1H-1), status (paid at zero) and plan progress (installmentsRemaining = balance ÷ installment
-// rounded up; totalInstallments = getPlanProgress paid + left, owner rule 11 Nov 2026). Every write
-// that changes what a person owes ends with this call, and so do restore and the undo of a payment.
-// Not derived, kept by the writers: the plan's carry toward the next installment and its next due
-// date (they follow the order of the payments), and the plan and due date themselves (the agreement).
+// rounded up; totalInstallments = getPlanProgress paid + left, owner rule 11 Nov 2026), the plan's carry
+// and next due date (derivePlanProgress, 1H-2), and isInstallmentPlan (true while the debt has plan terms
+// and a balance above zero, delta fix 11). Every write that changes what a person owes or a plan
+// ends with this call, and so do restore and the undo of a payment. Not derived: the plan terms and the
+// due date (the agreement); a paid debt keeps its due date (readers ignore it once paid).
 // Returns the person and their debts as saved.
 export async function recomputeDebtCache(customerId, database = db) {
   const customer = await findCustomer({ customerId }, database);
@@ -93,24 +101,26 @@ export async function recomputeDebtCache(customerId, database = db) {
     database.payments.where("customerId").equals(customer.id).toArray()
   ]);
   const derived = deriveBalances({ transactions, payments });
+  // A payment row undone by an income_reversal (reversalOf is the payment's id) no longer counts.
+  const reversedPaymentIds = new Set(transactions
+    .filter((record) => record.type === "income_reversal" && record.reversalOf)
+    .map((record) => record.reversalOf));
   const savedDebts = [];
   for (const debt of debts) {
     const balancePesewas = derived.byDebt.get(debt.id) ?? 0;
     if (balancePesewas < 0) throw new RangeError(`Debt ${debt.id} would be paid more than it owes.`);
-    const changes = { amountPesewas: balancePesewas, status: balancePesewas > 0 ? "unpaid" : "paid" };
-    if (debt.isInstallmentPlan && Number.isSafeInteger(debt.installmentAmount) && debt.installmentAmount > 0) {
-      const progress = getPlanProgress({
+    const changes = {
+      amountPesewas: balancePesewas,
+      status: balancePesewas > 0 ? "unpaid" : "paid",
+      // Plan counts, carry and next due date (derivePlanProgress): the same on every phone.
+      ...derivePlanProgress({
+        debt,
         balancePesewas,
-        installmentAmountPesewas: debt.installmentAmount,
-        paidPesewas: derived.paidByDebt.get(debt.id) ?? 0
-      });
-      changes.installmentsRemaining = progress.left;
-      changes.totalInstallments = progress.total;
-    } else {
-      // No plan (or a plan closed when the debt was paid): no counts.
-      changes.installmentsRemaining = 0;
-      changes.totalInstallments = 0;
-    }
+        paidPesewas: derived.paidByDebt.get(debt.id) ?? 0,
+        payments,
+        reversedPaymentIds
+      })
+    };
     const changed = Object.fromEntries(Object.entries(changes).filter(([field, value]) => debt[field] !== value));
     // cache: worked out from the events, so updatedAt stays.
     if (Object.keys(changed).length) await writeCache(database.debts, debt.id, changed);
@@ -249,7 +259,11 @@ export async function recordManualDebt({
     momoConfirmedPesewas, customerId, name: cleanName, phone, ghanaCardNumber: cleanGhanaCardNumber, debtId, amountPesewas, initialPaymentPesewas,
     initialPaymentParts: normalizedPaymentParts, paymentMethod, note: cleanNote, dueDate, installmentPlan, takenOn
   };
-  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments], attemptId, content: attemptContent, now }, async () => {
+  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.shop], attemptId, content: attemptContent, now }, async () => {
+    // The shop's signature threshold now (1H-2: a shop setting), read inside the save so the save
+    // starts at once (an await before it let a later save run first); this credit event keeps the
+    // answer in its own signatureRequired.
+    const signatureThreshold = signatureThresholdOf(await getShopRecord(db));
     const customer = await resolveCustomer({
       customerId,
       name: cleanName,
@@ -316,7 +330,6 @@ export async function recordManualDebt({
           phone: phone.trim() || existingDebt.phone || customer.phone || "",
           customer_phone: phone.trim() || existingDebt.customer_phone || customer.phone || "",
           ghanaCardNumber: cleanGhanaCardNumber || existingDebt.ghanaCardNumber || customer.ghanaCardNumber || "",
-          ...(newBalancePesewas === 0 ? { dueDate: "" } : {}),
           // A debt with no plan before gets the same reconcile (no earlier plan, so no earlier carry).
           ...(appliedPlan
             ? reconcileInstallmentPlanChange(existingDebt, newBalancePesewas, appliedPlan, planProgressPesewas)
@@ -325,7 +338,7 @@ export async function recordManualDebt({
               : {}),
           ...(!appliedPlan && !existingDebt.isInstallmentPlan && dueDate ? { dueDate } : {}),
           note: cleanNote || existingDebt.note || "",
-          signatureRequired: existingDebt.signatureRequired === true || needsSignature(amountPesewas),
+          signatureRequired: existingDebt.signatureRequired === true || needsSignature(amountPesewas, signatureThreshold),
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -355,7 +368,7 @@ export async function recordManualDebt({
           // Caches: recomputeDebtCache works them out from the events below.
           amountPesewas: 0,
           note: cleanNote,
-          signatureRequired: needsSignature(amountPesewas),
+          signatureRequired: needsSignature(amountPesewas, signatureThreshold),
           ...(takenOn && { takenOn }),
           status: "unpaid",
           createdAt: now,
@@ -487,21 +500,8 @@ export async function recordManualDebt({
         }
       }
     }
-    // The customer's other open entries that the extra payment reached.
-    for (const { debt: otherDebt, balancePesewas, paidPesewas } of extraToOthers) {
-      const remainingPesewas = balancePesewas - paidPesewas;
-      const installmentUpdates = otherDebt.isInstallmentPlan
-        ? reconcileInstallmentPayment({ ...otherDebt, amountPesewas: balancePesewas }, paidPesewas, remainingPesewas)
-        : {};
-      // cache: this entry only receives a payment; the plan's carry and next date follow it (its
-      // balance, status and counts are recomputeDebtCache's); updatedAt stays.
-      await writeCache(db.debts, otherDebt.id, {
-        ...(remainingPesewas === 0 ? { dueDate: "" } : {}),
-        ...withoutDebtCacheFields(installmentUpdates),
-        synced: false,
-        syncStatus: "pending"
-      });
-    }
+    // The customer's other open entries that the extra payment reached only receive a payment: their
+    // balance, status and plan progress (a plan paid off ends) are recomputeDebtCache's.
 
     const event = {
       id: createId(),
@@ -514,7 +514,7 @@ export async function recordManualDebt({
       // Data model 1D: Add to debt increases what the person owes by the amount added.
       signedAmountPesewas: amountPesewas,
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
-      signatureRequired: needsSignature(amountPesewas),
+      signatureRequired: needsSignature(amountPesewas, signatureThreshold),
       previousBalancePesewas,
       newBalancePesewas,
       note: cleanNote,
@@ -529,6 +529,8 @@ export async function recordManualDebt({
       syncStatus: "pending"
     };
 
+    // A plan set here starts after every payment row of this save (planStartFrom, data model 1H-2).
+    if (appliedPlan?.isInstallmentPlan) Object.assign(debt, planStartFrom(debt, now, createId()));
     // The debt is a thing: stamped when made, its updatedAt moved by this real edit (Add to debt).
     if (existingDebt) {
       const { id: _id, ...debtChanges } = withoutDebtCacheFields(debt);
@@ -664,8 +666,8 @@ export async function correctDebtBalance({
       customerId: customer.id,
       amountPesewas: newBalancePesewas,
       // A correction to zero settles the debt exactly like a full payment (14 Nov 2026), so every
-      // view agrees.
-      ...(newBalancePesewas === 0 ? { status: "paid", dueDate: "" } : {}),
+      // view agrees. Like a payment (1H-2) it keeps the agreed due date; a paid debt is due on no date.
+      ...(newBalancePesewas === 0 ? { status: "paid" } : {}),
       ...installmentUpdates,
       updatedAt: now,
       synced: false,

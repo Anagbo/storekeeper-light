@@ -48,8 +48,8 @@ beforeEach(async () => {
   liveResults = new Map();
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
-  await db.settings.put({ key: "momoReceivingNumber", value: "0241234567" });
-  await db.settings.put({ key: "momoReceivingNetwork", value: "MTN" });
+  await setPreference("momoReceivingNumber", "0241234567");
+  await setPreference("momoReceivingNetwork", "MTN");
   // Enough people owing (some late, some not) that Home and the Owed list are longer than a phone screen.
   for (let index = 0; index < 36; index += 1) {
     const name = `${NAMES[index % NAMES.length]} ${String.fromCharCode(65 + Math.floor(index / NAMES.length))}`;
