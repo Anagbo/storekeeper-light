@@ -3,6 +3,7 @@ import { TEST_SHOP } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { setPreference } from "../src/db/preferences.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { recordManualDebt } from "../src/db/debtLedger.js";
@@ -22,8 +23,8 @@ after(async () => {
 });
 beforeEach(async () => {
   await Promise.all([db.settings, db.debts, db.customers, db.transactions, db.payments].map((table) => table.clear()));
-  await db.settings.put({ key: "momoReceivingNumber", value: "0241234567" });
-  await db.settings.put({ key: "momoReceivingNetwork", value: "MTN" });
+  await setPreference("momoReceivingNumber", "0241234567");
+  await setPreference("momoReceivingNetwork", "MTN");
 });
 
 const settle = async () => { for (let index = 0; index < 8; index += 1) await new Promise((resolve) => setImmediate(resolve)); };

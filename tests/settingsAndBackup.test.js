@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
-import { setPreference } from "../src/db/preferences.js";
+import { getPreference, setPreference } from "../src/db/preferences.js";
 import { POS_LINKS, POS_ROUTES, backRoute, createRouteState, pushRoute } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
@@ -111,7 +111,7 @@ test("47: the profit switch toggles and is saved", async () => {
   profit.props.onChange({ target: { checked: false } });
   view.rerender();
   assert.equal(switches(view.tree)[0].props.checked, false);
-  await waitFor(async () => (await db.settings.get("showEstimatedProfit"))?.value === false, "the profit switch to be saved");
+  await waitFor(async () => (await getPreference("showEstimatedProfit")) === false, "the profit switch to be saved");
 });
 
 test("47: the MoMo payments row says Not set up, then Set up once a number is saved", async () => {

@@ -38,8 +38,8 @@ beforeEach(async () => {
   liveResults = new Map();
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
-  await db.settings.put({ key: "momoReceivingNumber", value: "0241234567" });
-  await db.settings.put({ key: "momoReceivingNetwork", value: "MTN" });
+  await setPreference("momoReceivingNumber", "0241234567");
+  await setPreference("momoReceivingNetwork", "MTN");
 });
 
 const settle = async () => { for (let index = 0; index < 8; index += 1) await new Promise((resolve) => setImmediate(resolve)); };

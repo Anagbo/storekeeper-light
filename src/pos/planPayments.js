@@ -127,10 +127,10 @@ export function planPaymentRows(payment) {
 }
 
 export async function getPlanPaymentConfiguration() {
-  const [shopPhone, receivingNumber, receivingNetwork] = await Promise.all([
-    getPreference("shopPhone", ""),
+  // 1H-2: no shop phone here; nothing ever saved one (the "Send to StoreKeeper" reference stays empty, as before).
+  const [receivingNumber, receivingNetwork] = await Promise.all([
     getPreference("storekeeperReceivingNumber", PLAN_CONFIG.receivingNumber),
     getPreference("storekeeperReceivingNetwork", "")
   ]);
-  return { shopPhone, receivingNumber, receivingNetwork };
+  return { receivingNumber, receivingNetwork };
 }
