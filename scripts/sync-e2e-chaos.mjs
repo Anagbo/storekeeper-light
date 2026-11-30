@@ -340,9 +340,14 @@ async function salesperson(ctx) {
   check("8 the till has the bread without its cost", Boolean(breadOnS) && !("cost_price_pesewas" in breadOnS));
   check("8 the till's shop has no payout number or network", Boolean(shopOnS) && !("paystackPayoutNumber" in shopOnS) && !("paystackPayoutNetwork" in shopOnS));
 
+  // The till's first pull already holds scenario 7's second signature as a conflict: only rows set
+  // aside after the sale count against it.
+  const rejectedBefore = await s.database.syncRejected.count();
   const sale = await on(s, () => recordCashSale({ amountPesewas: 1200, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 1000, unit: "piece", unitPricePesewas: 1200, total_amount: 1200 }] }));
   await sync(s, ctx.shopId, s.transport, { quiet: true });
-  check("8 the till's sale was accepted", (await s.database.syncRejected.count()) === 0 && (await s.database.outbox.count()) === 0);
+  const rejectedAfter = (await s.database.syncRejected.toArray()).slice(rejectedBefore);
+  const pendingAfter = await s.database.outbox.count();
+  check("8 the till's sale was accepted", rejectedAfter.length === 0 && pendingAfter === 0, `pending=${pendingAfter} rejected=${text(rejectedAfter.map(({ table, recordId, reason }) => ({ table, recordId, reason })))}`);
   await sync(a, ctx.shopId, a.transport, { quiet: true });
   const saleOnA = await a.database.transactions.get(sale.id);
   check("8 the till's sale reached the owner", Boolean(saleOnA));
