@@ -808,7 +808,9 @@ const ENGLISH = Object.freeze({
   "record.notice": "Nothing can be changed here.",
   "record.backToShop": "Back to shop",
   "record.nothingYet": "Nothing recorded yet.",
-  "record.notFound": "This record could not be found."
+  "record.notFound": "This record could not be found.",
+  // Sign-in screens 74 to 79 (sign-in mock, 30 Nov 2026). No PIN or code is ever part of a string.
+  "auth.show": "Show"
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of
