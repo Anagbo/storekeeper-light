@@ -17,7 +17,10 @@ import { putThing } from "../src/db/envelope.js";
 import { createProduct, removeProduct, restoreProduct, updateProduct } from "../src/db/products.js";
 import { recordReminderSent } from "../src/db/reminders.js";
 import { recordCashSale } from "../src/db/sales.js";
+import { updateShopFields } from "../src/db/shops.js";
 import { signCreditEvent } from "../src/db/signatures.js";
+import { recordStockIn, setTrackStock } from "../src/db/stock.js";
+import { getItemProfit } from "../src/lib/itemProfit.js";
 import { recordExpense, recordSupplierPayment } from "../src/db/suppliers.js";
 import { getSupplierBalances } from "../src/utils/suppliers.js";
 import { createId } from "../src/lib/ids.js";
@@ -26,7 +29,7 @@ import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/au
 import { joinShop } from "../src/sync/join.js";
 import { pushOnce } from "../src/sync/push.js";
 import { deriveSyncStatus, readSyncCounts } from "../src/sync/status.js";
-import { BASE, COUNTRY, balances, check, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
+import { BASE, COUNTRY, balances, check, costKeysIn, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
 
 const OWNER_PIN = "482916";
 const STAFF_TEMP_PIN = "735102";
@@ -310,6 +313,44 @@ async function recordsThatWereEmpty(ctx) {
   check("7 plan progress is equal on both", text(planA) === text(planC), `A=${text(planA)} C=${text(planC)}`);
 }
 
+// 8. A salesperson's till syncs: no cost and no payout field ever reaches it; its own sale reaches
+// the owner, whose profit for that line (no cost on it) should be marked estimated.
+async function salesperson(ctx) {
+  const { a, c } = ctx;
+  await updateShopFields({ paystackPayoutNumber: "0241234567", paystackPayoutNetwork: "MTN" }, { database: a.database });
+  const bread = await on(a, async () => {
+    const product = await createProduct({ name: "Bread", price: "12", cost: "9" });
+    await setTrackStock(product.id, true);
+    await recordStockIn({ productId: product.id, quantityMilli: 5000, unitCostPesewas: 900 });
+    return product;
+  });
+  await settle(ctx, [a, c]);
+
+  const s = await makeDevice("S-till", ctx.shopId);
+  ctx.devices.push(s);
+  const session = await signIn({ phone: ctx.staffAuthPhone, pin: STAFF_TEMP_PIN, newPin: STAFF_PIN, deviceId: s.deviceId, deviceName: "E2E till" });
+  check("8 the salesperson signs in", session?.role === "salesperson", `role=${session?.role}`);
+  const leaks = [];
+  s.transport = rawTransport(session, { onPage: (page) => leaks.push(...costKeysIn(page)) });
+  await sync(s, ctx.shopId, s.transport, { quiet: true });
+  check("8 no cost or payout field reached the till", leaks.length === 0, leaks.slice(0, 5).join(", "));
+  const breadOnS = await s.database.products.get(bread.id);
+  const shopOnS = await s.database.shop.get(ctx.shopId);
+  check("8 the till has the bread without its cost", Boolean(breadOnS) && !("cost_price_pesewas" in breadOnS));
+  check("8 the till's shop has no payout number or network", Boolean(shopOnS) && !("paystackPayoutNumber" in shopOnS) && !("paystackPayoutNetwork" in shopOnS));
+
+  const sale = await on(s, () => recordCashSale({ amountPesewas: 1200, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 1000, unit: "piece", unitPricePesewas: 1200, total_amount: 1200 }] }));
+  await sync(s, ctx.shopId, s.transport, { quiet: true });
+  check("8 the till's sale was accepted", (await s.database.syncRejected.count()) === 0 && (await s.database.outbox.count()) === 0);
+  await sync(a, ctx.shopId, a.transport, { quiet: true });
+  const saleOnA = await a.database.transactions.get(sale.id);
+  check("8 the till's sale reached the owner", Boolean(saleOnA));
+  check("8 the owner's bread on hand counts the till's sale", (await a.database.products.get(bread.id))?.onHandMilli === 4000);
+  const profit = getItemProfit(saleOnA ? [saleOnA] : []);
+  check("8 the line's unknown cost is not counted as zero", profit.totalLines === 1 && profit.countedLines === 0, text(profit));
+  check("8 the owner's profit for the line is marked estimated", profit.estimatedLines === 1, profit.estimatedLines === undefined ? "the client has no estimate for a line without cost yet" : text(profit));
+}
+
 const SCENARIOS = [
   ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
   ["2 repeated batch", repeatedBatch],
@@ -317,7 +358,8 @@ const SCENARIOS = [
   ["4 connection breaks mid-push", brokenPush],
   ["5 join a shop", joinTheShop],
   ["6 delete and restore", deleteAndRestore],
-  ["7 records that were empty before", recordsThatWereEmpty]
+  ["7 records that were empty before", recordsThatWereEmpty],
+  ["8 salesperson", salesperson]
 ];
 
 async function main() {
