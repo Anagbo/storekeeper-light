@@ -15,7 +15,11 @@ import { createShopDatabase } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { putThing } from "../src/db/envelope.js";
 import { createProduct, removeProduct, restoreProduct, updateProduct } from "../src/db/products.js";
+import { recordReminderSent } from "../src/db/reminders.js";
 import { recordCashSale } from "../src/db/sales.js";
+import { signCreditEvent } from "../src/db/signatures.js";
+import { recordExpense, recordSupplierPayment } from "../src/db/suppliers.js";
+import { getSupplierBalances } from "../src/utils/suppliers.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
@@ -249,13 +253,71 @@ async function deleteAndRestore(ctx) {
   check("6 the newer restore beats the tombstone on both", onA?.deletedAt === null && onC?.deletedAt === null, `A=${onA?.deletedAt} C=${onC?.deletedAt}`);
 }
 
+const STROKES = [[[100, 200], [180, 260], [260, 210], [340, 280]]];
+const isoDate = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+// 7. The records no earlier run filled: a signature (attach once; a second signature for the same
+// credit from the other device is a visible conflict), a reminder, a supplier with a payment, and a
+// debt with an instalment plan paid in parts from both devices.
+async function recordsThatWereEmpty(ctx) {
+  const { a, c } = ctx;
+  // A credit big enough to need a signature, and an instalment plan of 3 × 20.
+  const credit = await on(a, () => recordCreditSale({ name: "Akosua", phone: phone(), amountPesewas: 6000 }));
+  const plan = await on(a, () => recordCreditSale({
+    name: "Abena",
+    phone: phone(),
+    amountPesewas: 6000,
+    installmentPlan: { isInstallmentPlan: true, installmentAmount: 2000, frequency: "weekly", nextDueDate: isoDate(Date.now() + 7 * DAY_MS), installmentsRemaining: 3 }
+  }));
+  await settle(ctx, [a, c]);
+
+  // Signature: both devices sign the same credit offline.
+  await on(a, () => signCreditEvent({ transactionId: credit.transactionId, strokes: STROKES }));
+  await tick();
+  await on(c, () => signCreditEvent({ transactionId: credit.transactionId, strokes: STROKES }));
+  // Reminder (A), supplier with a payment (C), the plan paid in parts on both.
+  const reminder = await on(a, () => recordReminderSent({ customerId: plan.customerId, customerName: "Abena" }));
+  const supplier = await on(c, async () => {
+    const expense = await recordExpense({ amountPesewas: 5000, paidAmountPesewas: 0, category: "stock", newSupplier: { name: "Mensah Wholesale", phone: phone() } });
+    await recordSupplierPayment({ supplierId: expense.supplierId, amountPesewas: 2000, paidWith: "cash" });
+    return expense.supplierId;
+  });
+  await on(a, () => recordDebtCollection({ debtId: plan.debtId, parts: [{ paymentMethod: "cash", amountPesewas: 2000 }] }));
+  await on(c, () => recordDebtCollection({ debtId: plan.debtId, parts: [{ paymentMethod: "momo", amountPesewas: 1000 }] }));
+  await settle(ctx, [a, c]);
+
+  const signed = async (device) => device.database.signatures.where("[targetType+targetId]").equals(["transaction", credit.transactionId]).count();
+  const conflicts = async (device) => (await device.database.syncRejected.toArray()).filter((row) => row.table === "signatures").map((row) => row.reason);
+  const [signedA, signedC] = [await signed(a), await signed(c)];
+  const [conflictA, conflictC] = [await conflicts(a), await conflicts(c)];
+  check("7 each device holds one signature for the credit", signedA === 1 && signedC === 1, `A=${signedA} C=${signedC}`);
+  check("7 the second signature is a visible conflict", conflictA.length + conflictC.length > 0, `A=${conflictA.join(",") || "none"} C=${conflictC.join(",") || "none"}`);
+
+  check("7 the reminder reached C", Boolean(await c.database.reminders.get(reminder.id)));
+
+  const supplierBalance = async (device) => getSupplierBalances(await device.database.transactions.toArray(), await device.database.suppliers.toArray()).find((row) => row.id === supplier)?.balancePesewas;
+  const [owedA, owedC] = [await supplierBalance(a), await supplierBalance(c)];
+  check("7 the supplier reached A", Boolean(await a.database.suppliers.get(supplier)));
+  check("7 the supplier balance is 30 on both", owedA === 3000 && owedC === 3000, `A=${owedA} C=${owedC}`);
+
+  const planOf = async (device) => {
+    const debt = await device.database.debts.get(plan.debtId);
+    return { amountPesewas: debt?.amountPesewas, isInstallmentPlan: debt?.isInstallmentPlan, installmentsRemaining: debt?.installmentsRemaining, totalInstallments: debt?.totalInstallments, installmentPaymentCarryPesewas: debt?.installmentPaymentCarryPesewas, nextDueDate: debt?.nextDueDate };
+  };
+  const [planA, planC] = [await planOf(a), await planOf(c)];
+  check("7 Abena owes 30 on both", planA.amountPesewas === 3000 && planC.amountPesewas === 3000, `A=${planA.amountPesewas} C=${planC.amountPesewas}`);
+  check("7 isInstallmentPlan is equal on both", planA.isInstallmentPlan === planC.isInstallmentPlan && planA.isInstallmentPlan === true, `A=${planA.isInstallmentPlan} C=${planC.isInstallmentPlan}`);
+  check("7 plan progress is equal on both", text(planA) === text(planC), `A=${text(planA)} C=${text(planC)}`);
+}
+
 const SCENARIOS = [
   ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
   ["2 repeated batch", repeatedBatch],
   ["3 clock a week ahead, clock before 2020", wrongClock],
   ["4 connection breaks mid-push", brokenPush],
   ["5 join a shop", joinTheShop],
-  ["6 delete and restore", deleteAndRestore]
+  ["6 delete and restore", deleteAndRestore],
+  ["7 records that were empty before", recordsThatWereEmpty]
 ];
 
 async function main() {
