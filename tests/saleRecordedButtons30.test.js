@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Wiring 30, "Buttons on 30" (decided 17 Nov 2026): all stacked, full width, one above the other, never two
 // side by side. Top to bottom: Send receipt (other look with the WhatsApp icon, not green outline), the
@@ -25,7 +26,7 @@ function setOnline(onLine) {
 const sale = (extra = {}) => ({
   id: "s1", amountPesewas: 800, total_amount: 800, payment_method: "cash", cashReceivedPesewas: 300, momoReceivedPesewas: 0,
   paymentType: "credit", customer_name: "Juju", customerName: "Juju", creditExtendedPesewas: 500,
-  items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 800 }]), timestamp: Date.now(), ...extra
+  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), timestamp: Date.now(), ...extra
 });
 
 async function show(env, transaction = sale()) {

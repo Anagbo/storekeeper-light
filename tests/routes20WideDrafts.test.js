@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { backRoute, createRouteState, getSplitPaymentParams, navigateState, POS_ROUTES } from "../src/pos/routes.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Wide D9 (23 Nov 2026): 20 and 55 are one screen on the 20 route, so Split payment (16) and Owe (17)
 // open from 20. Back to 20 keeps 16's parts (as from 15 and 55) and hands the reason typed on 18 back
 // to 20 (as to 15 and 55). Phone 55 > Back > 20 is unchanged.
 
-const ITEMS = [{ productId: productIdFor(1), name: "Rice", unitPricePesewas: 800, quantity: 1 }];
+const ITEMS = [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: 800 })];
 
 function on20() {
   const sell = navigateState(createRouteState(POS_ROUTES.Home), POS_ROUTES.Sell, {});

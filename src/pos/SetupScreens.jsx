@@ -6,6 +6,8 @@ import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searc
 import { formatGhs } from "../lib/money.js";
 import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { QUANTITY_SCALE, quantityMilliFromCount } from "../lib/quantity.js";
+import { normalizeUnit } from "../lib/units.js";
 import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { amountTextToPesewas, COUNT_KEYPAD, countFromKeypadText, MONEY_KEYPAD, pressAmountKey } from "./amountKeypad.js";
 import { posText as t } from "./i18n.js";
@@ -241,8 +243,11 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
       // priced tile does: one more of it.
       const currentItems = normalizeSaleItems(params.saleItems ?? []);
       const saleItems = currentItems.some((item) => item.productId === product.id)
-        ? currentItems.map((item) => item.productId === product.id ? { ...item, quantity: item.quantity + 1 } : item)
-        : [...currentItems, { productId: product.id, name: updatedProduct?.name ?? product.name, quantity: 1, unitPricePesewas: pricePesewas }];
+        ? currentItems.map((item) => item.productId === product.id ? { ...item, quantityMilli: item.quantityMilli + QUANTITY_SCALE } : item)
+        : [...currentItems, {
+          productId: product.id, name: updatedProduct?.name ?? product.name, quantityMilli: QUANTITY_SCALE,
+          unit: normalizeUnit(updatedProduct?.unit ?? product.unit), unitPricePesewas: pricePesewas
+        }];
       onReturnTo("SellWithItems", { saleItems, amountPesewas: totalSaleItemsPesewas(saleItems) });
     } catch (saveError) {
       console.error("Could not save this item's price.", saveError);
@@ -296,16 +301,19 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
       return;
     }
     try {
+      // 38 counts whole units; the line holds quantityMilli (data model 1E).
+      const quantityMilli = quantityMilliFromCount(quantity);
       const currentItems = normalizeSaleItems(params.saleItems ?? []);
       const existing = currentItems.find((item) => item.productId === product.id);
       const nextItems = existing
         ? currentItems.map((item) => item.productId === product.id
-          ? { ...item, quantity: isEditingExisting ? quantity : item.quantity + quantity }
+          ? { ...item, quantityMilli: isEditingExisting ? quantityMilli : item.quantityMilli + quantityMilli }
           : item)
         : [...currentItems, {
           productId: product.id,
           name: product.name,
-          quantity,
+          quantityMilli,
+          unit: normalizeUnit(product.unit),
           unitPricePesewas
         }];
       totalSaleItemsPesewas(nextItems);

@@ -31,6 +31,17 @@ const MEASURE = `(() => {
 
 const focused = `(() => { const el = document.activeElement; return { tag: el?.tagName, row: el?.getAttribute?.("data-item-row") ?? null, text: (el?.textContent ?? "").trim().slice(0, 30) }; })()`;
 
+// Focus moves after the dialog closes and the list re-renders, which can take longer under load:
+// poll until it lands (or 5s pass) and return the last reading for the assertion message.
+async function focusWhen(app, ok, ms = 5_000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const f = await app.evaluate(focused);
+    if (ok(f) || Date.now() > end) return f;
+    await sleep(100);
+  }
+}
+
 test("D8 at 768 and 1280: fits without page scroll, Save pinned, no sideways scroll, Price full width; 42 focus return", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 900_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[768, 1024], [1280, 800]]) {
@@ -60,14 +71,12 @@ test("D8 at 768 and 1280: fits without page scroll, Save pinned, no sideways scr
       // 42: Keep returns focus to the Sugar row; Yes, delete to the page heading (the row is gone).
       await app.click("^Delete item$");
       await app.click("^Keep Sugar$");
-      await sleep(200);
-      const kept = await app.evaluate(focused);
+      const kept = await focusWhen(app, (f) => f.row && f.text.startsWith("Sugar"));
       assert.ok(kept.row && kept.text.startsWith("Sugar"), `${at}: focus on the Sugar row (${JSON.stringify(kept)})`);
       await app.click("^Delete item$");
       await app.click("^Yes, delete$");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-row]").length === 5`), `${at}: Sugar removed`);
-      await sleep(200);
-      const gone = await app.evaluate(focused);
+      const gone = await focusWhen(app, (f) => f.tag === "H1");
       assert.equal(gone.tag, "H1", `${at}: focus on the page heading (${JSON.stringify(gone)})`);
     }
   });

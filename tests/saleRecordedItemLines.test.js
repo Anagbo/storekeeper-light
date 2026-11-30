@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Screen 30 shows every amount with GH₵: the total, the item lines, the Sale line and the payment lines.
 // (Earlier the item lines were bare amounts as in pos-prototype.html; that was replaced by the 14 Nov 2026
@@ -19,16 +20,16 @@ async function lines(transaction) {
 }
 
 test("30: item lines carry GH₵ like every other amount", async () => {
-  const rowsText = await lines(sale([{ name: "Bread", quantity: 2, total_amount: 1000 }, { name: "Other amount", quantity: 1, total_amount: 300 }]));
+  const rowsText = await lines(sale([saleLine({ name: "Bread", quantity: 2, totalPesewas: 1000 }), saleLine({ name: "Other amount", totalPesewas: 300 })]));
   assert.deepEqual(rowsText, ["Bread × 2GH₵10.00", "Other amount × 1GH₵3.00", "CashGH₵13.00"]);
   const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx");
-  const text = textOf(render({ type: SaleRecorded, props: { transaction: sale([{ name: "Sale", quantity: 1, total_amount: 1300 }]), shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
+  const text = textOf(render({ type: SaleRecorded, props: { transaction: sale([saleLine({ name: "Sale", totalPesewas: 1300 })]), shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
   assert.match(text, /GH₵13\.00/, "the total");
   assert.match(text, /Sale × 1GH₵13\.00/, "the 'Sale × 1' line carries GH₵");
 });
 
 test("30: a thousand or more keeps its grouping, with GH₵, on the item line", async () => {
-  const rowsText = await lines(sale([{ name: "Sack of rice", quantity: 1, total_amount: 123456 }], { amountPesewas: 123456, total_amount: 123456, cashReceivedPesewas: 123456 }));
+  const rowsText = await lines(sale([saleLine({ name: "Sack of rice", totalPesewas: 123456 })], { amountPesewas: 123456, total_amount: 123456, cashReceivedPesewas: 123456 }));
   assert.equal(rowsText[0], "Sack of rice × 1GH₵1,234.56");
 });
 

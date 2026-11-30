@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { findButton, findComponent, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Brief 3.12 and wiring global rule large_amount_confirm: a sale above the limit asks
 // "This sale is GH₵{amount}. Is the amount right?" before anything is saved.
@@ -230,7 +230,7 @@ test("3.12: Escape on the dialog is Change amount (never a save)", async () => {
 // ---- 55 Review and pay -------------------------------------------------------------------
 
 function cart(totalPesewas) {
-  return [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: totalPesewas }];
+  return [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: totalPesewas })];
 }
 
 test("3.12 on 55: exactly the limit saves; one pesewa above asks; Change amount saves nothing; Yes, save saves once", async () => {

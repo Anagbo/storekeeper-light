@@ -126,7 +126,7 @@ test("37 and 38 are dialogs over D9 (routes unchanged); Escape and a click on th
   await app.tap("4");
   await app.tap(/^Add 4/);
   assert.equal(app.route, "SellWithItems");
-  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantity]), [["Cabbage", 4]]);
+  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Cabbage", 4]]);
 });
 
 test("37 over D9 writes the price as on the phone and adds the item", async () => {
@@ -144,5 +144,5 @@ test("37 over D9 writes the price as on the phone and adds the item", async () =
   assert.equal(app.route, "SellWithItems");
   const okra = (await db.products.toArray()).find((product) => product.name === "Okra");
   assert.equal(okra.defaultPricePesewas, 300);
-  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantity]), [["Okra", 1]]);
+  assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Okra", 1]]);
 });

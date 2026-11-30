@@ -2,14 +2,15 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildSaleReceiptMessage, getSaleReceiptDetails } from "../src/pos/saleReceipt.js";
+import { saleLine } from "./helpers/builders.js";
 
 const transaction = {
   amountPesewas: 1300,
   payment_method: "cash",
   timestamp: Date.parse("2026-11-02T09:30:00"),
   items_json: JSON.stringify([
-    { name: "Bread", quantity: 2, total_amount: 1000 },
-    { name: "Water", quantity: 1, total_amount: 300 }
+    saleLine({ name: "Bread", quantity: 2, totalPesewas: 1000 }),
+    saleLine({ name: "Water", totalPesewas: 300 })
   ])
 };
 
@@ -21,8 +22,8 @@ test("sale receipt details preserve item quantities, totals, payment method and 
     cashReceivedPesewas: 1300,
     momoReceivedPesewas: 0,
     items: [
-      { name: "Bread", quantity: 2, amountPesewas: 1000 },
-      { name: "Water", quantity: 1, amountPesewas: 300 }
+      { name: "Bread", quantityMilli: 2000, unit: "piece", amountPesewas: 1000 },
+      { name: "Water", quantityMilli: 1000, unit: "piece", amountPesewas: 300 }
     ]
   });
   const message = buildSaleReceiptMessage(transaction, "Ama's Shop");
@@ -46,7 +47,7 @@ test("credit split sale receipts reconcile paid Cash and MoMo against the owed r
     cashReceivedPesewas: 2000,
     momoReceivedPesewas: 3000,
     creditExtendedPesewas: 5000,
-    items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 10000 }])
+    items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 10000 })])
   };
 
   assert.deepEqual(getSaleReceiptDetails(creditSplit), {
@@ -55,7 +56,7 @@ test("credit split sale receipts reconcile paid Cash and MoMo against the owed r
     paymentMethod: "split",
     cashReceivedPesewas: 2000,
     momoReceivedPesewas: 3000,
-    items: [{ name: "Sale", quantity: 1, amountPesewas: 10000 }]
+    items: [{ name: "Sale", quantityMilli: 1000, unit: "piece", amountPesewas: 10000 }]
   });
   assert.throws(() => getSaleReceiptDetails({ ...creditSplit, creditExtendedPesewas: 4000 }), /payment method/);
 });

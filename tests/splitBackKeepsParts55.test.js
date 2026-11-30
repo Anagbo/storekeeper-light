@@ -7,7 +7,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { getSplitPaymentParams } from "../src/pos/routes.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Wiring MOMO16 (11 Nov 2026): Back from 16 opened from 55 (Review and pay) keeps the parts the same
 // way as from 15: Split payment on 55 reopens them while the total is unchanged.
@@ -24,7 +24,7 @@ beforeEach(async () => {
 });
 
 const rows = (app) => [...walk(app.view.tree)].filter((node) => node.props?.["data-split-row"] !== undefined).map((node) => node.props["data-split-row"]);
-const ITEMS = [{ productId: productIdFor(1), name: "Rice", unitPricePesewas: 800, quantity: 1 }];
+const ITEMS = [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: 800 })];
 
 // 55 cannot be filled in without a saved item list, so the real PosApp is opened on 15 and sent to
 // 55 through 15's own navigate with one item (what Add items > Next does).

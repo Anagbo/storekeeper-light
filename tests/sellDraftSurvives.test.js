@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createRouteState, pushRoute, replaceRoute, backRoute, returnToMomoOrigin } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Wiring 15: the amount, the Cash/MoMo choice and the added items survive a trip to a screen opened
 // from 15 and back. 15 keeps its draft in the route parameters, as the split screen does.
@@ -14,7 +14,7 @@ import { productIdFor } from "./helpers/builders.js";
 // flushEffects also runs the keyboard effect, which needs a window.
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
 
-const ITEMS = [{ productId: productIdFor(1), name: "Rice", quantity: 2, unitPricePesewas: 500, total_amount: 1000 }];
+const ITEMS = [saleLine({ productId: productIdFor(1), name: "Rice", quantity: 2, unitPricePesewas: 500 }, { saved: true })];
 const exact = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && textOf(node) === label);
 
 async function session(initialParams = {}) {

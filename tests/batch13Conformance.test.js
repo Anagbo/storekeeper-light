@@ -7,7 +7,7 @@ import { POS_LINKS, POS_ROUTES } from "../src/pos/routes.js";
 import { localDateString } from "../src/utils/installments.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { findButton, findComponent, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { payment, product, productIdFor } from "./helpers/builders.js";
+import { payment, product, productIdFor, saleLine } from "./helpers/builders.js";
 
 after(async () => {
   setLiveQuery(null);
@@ -50,7 +50,7 @@ test("37: Save price returns to 20 with the item in the sale, not to 38", async 
   const [kind, route, params] = calls[0];
   assert.equal(kind, "returnTo");
   assert.equal(route, wiring.screens["20"].component);
-  assert.deepEqual(params.saleItems, [{ productId, name: "Sugar", quantity: 1, unitPricePesewas: 450 }]);
+  assert.deepEqual(params.saleItems, [saleLine({ productId, name: "Sugar", unitPricePesewas: 450 })]);
   assert.equal(params.amountPesewas, 450);
 });
 

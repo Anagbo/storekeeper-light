@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { recordCreditSale } from "../src/db/debts.js";
 import { db } from "../src/db/db.js";
-import { product, productIdFor } from "./helpers/builders.js";
+import { product, productIdFor, saleLine } from "./helpers/builders.js";
 
 test("credit sale validation rejects missing names and invalid amounts before writing", async () => {
   await assert.rejects(recordCreditSale({ amountPesewas: 500, name: " " }), /customer name/);
@@ -12,7 +12,7 @@ test("credit sale validation rejects missing names and invalid amounts before wr
   await assert.rejects(recordCreditSale({
     amountPesewas: 500,
     name: "Ama",
-    saleItems: [{ productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 300 }]
+    saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 300 })]
   }), /Item totals/);
 });
 
@@ -32,7 +32,7 @@ test("a credit sale keeps each item line's cost at the time of sale; a keypad-on
   const result = await recordCreditSale({
     amountPesewas: 5000,
     name: "Kofi",
-    saleItems: [{ productId: milo, name: "Milo", quantity: 2, unitPricePesewas: 2500 }]
+    saleItems: [saleLine({ productId: milo, name: "Milo", quantity: 2, unitPricePesewas: 2500 })]
   });
   const [line] = JSON.parse((await db.transactions.get(result.transactionId)).items_json);
   assert.equal(line.cost_at_sale_pesewas, 0, "0 is a real cost, kept as 0");

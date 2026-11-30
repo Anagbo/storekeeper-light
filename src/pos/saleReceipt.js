@@ -1,4 +1,6 @@
 import { formatGhs } from "../lib/money.js";
+import { formatQuantity, isQuantityMilli } from "../lib/quantity.js";
+import { isUnit } from "../lib/units.js";
 
 function readSaleItems(transaction, totalPesewas) {
   let items;
@@ -13,14 +15,14 @@ function readSaleItems(transaction, totalPesewas) {
 
   const normalized = items.map((item) => {
     const name = typeof item?.name === "string" ? item.name.trim() : "";
-    const quantity = item?.quantity;
+    const quantityMilli = item?.quantityMilli;
     const amountPesewas = item?.total_amount;
-    if (!name || !Number.isSafeInteger(quantity) || quantity <= 0 ||
+    if (!name || !isQuantityMilli(quantityMilli) || !isUnit(item?.unit) ||
       !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
       throw new TypeError("Sale item details are incomplete.");
     }
     const subtitle = typeof item?.subtitle === "string" ? item.subtitle.trim() : "";
-    return { name, ...(subtitle ? { subtitle } : {}), quantity, amountPesewas };
+    return { name, ...(subtitle ? { subtitle } : {}), quantityMilli, unit: item.unit, amountPesewas };
   });
   const itemTotal = normalized.reduce((sum, item) => sum + item.amountPesewas, 0);
   if (!Number.isSafeInteger(itemTotal) || (normalized.length && itemTotal !== totalPesewas)) {
@@ -77,8 +79,8 @@ export function buildSaleReceiptMessage(transaction, shopName) {
   const lines = [
     `Sale recorded by ${shopName.trim() || "StoreKeeper Light"}`,
     `Total: ${formatGhs(details.amountPesewas)}`,
-    ...details.items.map(({ name, quantity, amountPesewas }) =>
-      `${name} × ${quantity}: ${formatGhs(amountPesewas)}`
+    ...details.items.map(({ name, quantityMilli, unit, amountPesewas }) =>
+      `${name} × ${formatQuantity(quantityMilli, unit)}: ${formatGhs(amountPesewas)}`
     ),
     ...(details.paymentMethod === "owe"
       ? []

@@ -17,7 +17,7 @@ import { getSignature } from "../src/db/signatures.js";
 import { buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { posText as t } from "../src/pos/i18n.js";
-import { productIdFor, sale } from "./helpers/builders.js";
+import { productIdFor, sale, saleLine } from "./helpers/builders.js";
 
 // rules_global.customer_proof (16 Nov 2026): the customer's drawn signature on one credit event. Data
 // model 1D: its own record in the signatures table (strokes, a snapshot of the amount and the reason),
@@ -45,10 +45,10 @@ test("signatures have their own table: the database is at version 17", () => {
 });
 
 test("what for: items, the reason typed on 53, and generated words read as no reason", () => {
-  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", items_json: JSON.stringify([{ name: "Bread", quantity: 2 }, { name: "Sugar", quantity: 1 }]) }), "Bread × 2, Sugar");
-  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", items_json: JSON.stringify([{ name: "Other amount", quantity: 1 }, { name: "Rice", quantity: 1 }]) }), "Rice");
-  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Sale", items_json: JSON.stringify([{ name: "Sale", quantity: 1 }]) }), "");
-  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Other amount", items_json: JSON.stringify([{ name: "Other amount", quantity: 1 }]) }), "");
+  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", items_json: JSON.stringify([saleLine({ name: "Bread", quantity: 2 }, { saved: true }), saleLine({ productId: productIdFor(2), name: "Sugar" }, { saved: true })]) }), "Bread × 2, Sugar");
+  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", items_json: JSON.stringify([saleLine({ productId: null, name: "Other amount" }, { saved: true }), saleLine({ name: "Rice" }, { saved: true })]) }), "Rice");
+  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Sale", items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 500 })]) }), "");
+  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Other amount", items_json: JSON.stringify([saleLine({ productId: null, name: "Other amount" }, { saved: true })]) }), "");
   assert.equal(getCreditReason({ type: "manual_debt", note: "School fees" }), "School fees");
   assert.equal(getCreditReason({ type: "manual_debt", note: "" }), "");
   assert.equal(getCreditReason({ type: "manual_debt", note: "  " }), "");
@@ -67,7 +67,7 @@ test("the signed amount is ONE credit event: the Owe part of a sale, the amount 
 });
 
 test("old events read as Not signed", async () => {
-  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }] });
+  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: 6000 })] });
   const event = await creditEvent();
   assert.equal(await getSignature("transaction", event.id), null);
   const history = await loadCustomerHistory(event.customerId, "Kofi");
@@ -78,7 +78,7 @@ test("old events read as Not signed", async () => {
 });
 
 test("signing adds a signatures record, leaves the credit event as it was, and is written once", async () => {
-  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: 6000 }], now: 5000 });
+  await recordCreditSale({ name: "Kofi", amountPesewas: 6000, saleItems: [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: 6000 })], now: 5000 });
   const before = await creditEvent();
   await signCreditEvent({ transactionId: before.id, strokes: STROKES, now: 9000 });
   assert.deepEqual(await db.transactions.get(before.id), before, "the credit event is never edited");

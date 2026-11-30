@@ -9,6 +9,7 @@ import { POS_LINKS, POS_ROUTES, backRoute, createRouteState, pushRoute } from ".
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
 import { sale as saleRow } from "./helpers/builders.js";
+import { BACKUP_FORMAT_VERSION } from "../src/utils/backup.js";
 
 // Brief 3.13, wiring screens 47 (Settings) and 71 (Backup and restore): layout only. Four groups,
 // switches, a My plan row, and Backup and restore as a normal route screen with a confirmation.
@@ -193,7 +194,7 @@ test("71: PosApp renders BackupRestore for the route and no longer opens the old
 function validBackup(records = {}) {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 3,
+    formatVersion: BACKUP_FORMAT_VERSION,
     shop: TEST_SHOP,
     exportedAt: "2026-11-09T00:00:00.000Z",
     data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...records }
@@ -321,7 +322,7 @@ test("71: a bad file shows the safe message and changes nothing (never raw error
   const bad = [
     "this is not json {",
     { app: "Some other app", formatVersion: 1, data: {} },
-    { app: "StoreKeeper Light", formatVersion: 3, shop: TEST_SHOP, data: { transactions: "nope" } },
+    { app: "StoreKeeper Light", formatVersion: BACKUP_FORMAT_VERSION, shop: TEST_SHOP, data: { transactions: "nope" } },
     validBackup({ transactions: [{ id: "x", type: "wizard", amountPesewas: 5 }] }),
     validBackup({ transactions: [sale, sale] })
   ];
@@ -337,9 +338,9 @@ test("71: a bad file shows the safe message and changes nothing (never raw error
   }
 });
 
-test("71: a backup of another format version (1 or 3) shows the version message in the same alert and changes nothing", async () => {
+test("71: a backup of another format version (older or newer) shows the version message in the same alert and changes nothing", async () => {
   await db.transactions.add(sale);
-  for (const formatVersion of [1, 2, 4]) {
+  for (const formatVersion of [1, 2, 3, BACKUP_FORMAT_VERSION + 1]) {
     const { view } = await mountBackup();
     await fileInput(view.tree).props.onChange({ target: { files: [fileOf({ ...validBackup(), formatVersion })], value: "x" } });
     await waitFor(() => { view.rerender(); return /different version/.test(textOf(view.tree)); }, "the version message");

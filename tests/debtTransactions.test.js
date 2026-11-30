@@ -6,7 +6,7 @@ import { correctDebtBalance } from "../src/db/debtLedger.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { prepareInstallmentPlan } from "../src/utils/installments.js";
-import { debt, openingCredit, person } from "./helpers/builders.js";
+import { debt, openingCredit, person, saleLine } from "./helpers/builders.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -225,7 +225,8 @@ test("quick-sale credit entries preserve the item description and entered quanti
     name: "Ama Mensah",
     note: "Rice",
     itemDescription: "Rice",
-    quantity: 2.5,
+    quantityMilli: 2500,
+    unit: "kg",
     transactionNote: "Rice · Ama Mensah · delivered",
     now: 100
   });
@@ -233,13 +234,13 @@ test("quick-sale credit entries preserve the item description and entered quanti
   const [transaction] = await db.transactions.toArray();
   assert.equal(transaction.customerId, result.customerId);
   assert.equal(transaction.itemDescription, "Rice");
-  assert.equal(transaction.quantity, 2.5);
+  assert.equal(transaction.quantityMilli, 2500, "the debt's quantity has the sale line's shape");
+  assert.equal(transaction.unit, "kg");
+  assert.equal(Object.hasOwn(transaction, "quantity"), false);
   assert.equal(transaction.note, "Rice · Ama Mensah · delivered");
-  assert.deepEqual(JSON.parse(transaction.items_json), [{
-    name: "Rice",
-    quantity: 2.5,
-    total_amount: 1250
-  }]);
+  assert.deepEqual(JSON.parse(transaction.items_json), [
+    saleLine({ name: "Rice", quantityMilli: 2500, unit: "kg", totalPesewas: 1250 })
+  ]);
 });
 
 test("Debt Ledger credit entries use the shared sale transaction for existing debt and initial payment", async () => {

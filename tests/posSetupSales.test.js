@@ -5,7 +5,7 @@ import { db } from "../src/db/db.js";
 import { getPreference, saveSellMode, setPreference, shouldShowPosSetup } from "../src/db/preferences.js";
 import { addStarterProducts } from "../src/db/products.js";
 import { recordCashSale } from "../src/db/sales.js";
-import { product, productIdFor, sale } from "./helpers/builders.js";
+import { product, productIdFor, sale, saleLine } from "./helpers/builders.js";
 
 const tables = [
   db.products,
@@ -56,26 +56,16 @@ test("cash and MoMo sale persistence records split tender and item detail atomic
     amountPesewas: 1500,
     cashReceivedPesewas: 1000,
     momoReceivedPesewas: 500,
-    saleItems: [{
-      productId: productIdFor(1),
-      name: "Rice",
-      quantity: 3,
-      unitPricePesewas: 500
-    }],
+    saleItems: [saleLine({ productId: productIdFor(1), name: "Rice", quantity: 3, unitPricePesewas: 500 })],
     now: 123
   });
 
   assert.equal(transaction.payment_method, "split");
   assert.equal(transaction.cashReceivedPesewas, 1000);
   assert.equal(transaction.momoReceivedPesewas, 500);
-  assert.deepEqual(JSON.parse(transaction.items_json), [{
-    productId: productIdFor(1),
-    name: "Rice",
-    quantity: 3,
-    unitPricePesewas: 500,
-    total_amount: 1500,
-    cost_at_sale_pesewas: null
-  }]);
+  assert.deepEqual(JSON.parse(transaction.items_json), [
+    saleLine({ productId: productIdFor(1), name: "Rice", quantity: 3, unitPricePesewas: 500, cost: null }, { saved: true })
+  ]);
   assert.deepEqual(await db.transactions.toArray(), [transaction]);
 });
 
@@ -98,12 +88,7 @@ test("invalid cash and MoMo totals or item totals do not write sale transactions
   }), /add up to the sale amount/);
   await assert.rejects(recordCashSale({
     amountPesewas: 1000,
-    saleItems: [{
-      productId: productIdFor(1),
-      name: "Rice",
-      quantity: 1,
-      unitPricePesewas: 500
-    }]
+    saleItems: [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: 500 })]
   }), /Item totals must match/);
   assert.equal(await db.transactions.count(), 0);
 });

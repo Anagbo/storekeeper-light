@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getLatestReminderAt, isReminderFor, latestReminderAt, loadReminderEvents, recordReminderSent } from "../src/db/reminders.js";
-import { importDatabaseFromJson, validateBackupData } from "../src/utils/backup.js";
+import { BACKUP_FORMAT_VERSION, importDatabaseFromJson, validateBackupData } from "../src/utils/backup.js";
 
 // rules_global.reminders (data): a local "reminder sent" event (person, time, channel), appended
 // only, included in backup and restore; an older backup without these events still restores.
@@ -22,7 +22,7 @@ beforeEach(async () => {
 const file = (backup) => ({ text: async () => JSON.stringify(backup) });
 const backupWith = (data) => ({
   app: "StoreKeeper Light",
-  formatVersion: 3,
+  formatVersion: BACKUP_FORMAT_VERSION,
   shop: TEST_SHOP,
   exportedAt: "2026-11-15T00:00:00.000Z",
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [], ...data }

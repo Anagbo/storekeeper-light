@@ -4,7 +4,15 @@ import { Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
 import { formatGhs } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { QUANTITY_SCALE, countFromQuantityMilli, formatQuantity } from "../lib/quantity.js";
+import { DEFAULT_UNIT, normalizeUnit } from "../lib/units.js";
 import { AddButton } from "./PosComponents.jsx";
+
+// Less and More (and a tap on a tile already in the sale) move a line by one whole unit (data
+// model 1E: 1000 thousandths), so the stepper still reads 1, 2, 3.
+function stepLine(line, steps) {
+  return { ...line, quantityMilli: line.quantityMilli + steps * QUANTITY_SCALE };
+}
 import { posText as t } from "./i18n.js";
 
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
@@ -39,7 +47,8 @@ export function getCart(params) {
     productId: null,
     name: "Other amount",
     subtitle: "From Sell",
-    quantity: 1,
+    quantityMilli: QUANTITY_SCALE,
+    unit: DEFAULT_UNIT,
     unitPricePesewas: params.amountPesewas
   }, ...items]);
 }
@@ -70,9 +79,15 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
 
   function addProduct(product, unitPricePesewas) {
     const existing = cart.find((line) => line.productId === product.id);
-    const nextCart = existing
-      ? cart.map((line) => line.productId === product.id ? { ...line, quantity: line.quantity + 1 } : line)
-      : [...cart, { productId: product.id, name: product.name, quantity: 1, unitPricePesewas }];
+    let nextCart;
+    try {
+      nextCart = existing
+        ? cart.map((line) => line.productId === product.id ? stepLine(line, 1) : line)
+        : [...cart, { productId: product.id, name: product.name, quantityMilli: QUANTITY_SCALE, unit: normalizeUnit(product.unit), unitPricePesewas }];
+    } catch {
+      setError(t("sellItems.updateFailed"));
+      return;
+    }
     updateCart(nextCart);
   }
 
@@ -92,7 +107,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
   function openQuantity(line) {
     onNavigate("HowManyItem", {
       product: { id: line.productId, name: line.name, defaultPricePesewas: line.unitPricePesewas },
-      quantity: line.quantity,
+      quantity: countFromQuantityMilli(line.quantityMilli),
       saleItems: cart,
       mode: "edit"
     });
@@ -125,7 +140,8 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
         const priceText = hasPrice ? formatGhs(unitPrice) : t("items.setPrice");
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
         // green border) with a ×n badge, never colour alone; the name says it too.
-        const inSale = cart.find((line) => line.productId === product.id)?.quantity ?? 0;
+        const inSaleLine = cart.find((line) => line.productId === product.id);
+        const inSale = inSaleLine ? countFromQuantityMilli(inSaleLine.quantityMilli) : 0;
         return (
           <button
             key={product.id}
@@ -217,8 +233,8 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
               <button
                 type="button"
                 aria-label={t("sellItems.less", { name: line.name })}
-                disabled={line.quantity === 1}
-                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? { ...item, quantity: item.quantity - 1 } : item))}
+                disabled={line.quantityMilli <= QUANTITY_SCALE}
+                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? stepLine(item, -1) : item))}
                 className={STEP_CLASS + " sm:order-2 disabled:cursor-not-allowed disabled:opacity-40"}
               >
                 −
@@ -229,12 +245,12 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
                 onClick={() => onQuantity(line)}
                 className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-lg font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:text-[22px]"
               >
-                {line.quantity}
+                {formatQuantity(line.quantityMilli, line.unit)}
               </button>
               <button
                 type="button"
                 aria-label={t("sellItems.more", { name: line.name })}
-                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? { ...item, quantity: item.quantity + 1 } : item))}
+                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? stepLine(item, 1) : item))}
                 className={STEP_CLASS + " sm:order-4"}
               >
                 +
@@ -296,8 +312,8 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, className = "
               <button
                 type="button"
                 aria-label={t("sellItems.less", { name: line.name })}
-                disabled={line.quantity === 1}
-                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? { ...item, quantity: item.quantity - 1 } : item))}
+                disabled={line.quantityMilli <= QUANTITY_SCALE}
+                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? stepLine(item, -1) : item))}
                 className={STEP_CLASS + " disabled:cursor-not-allowed disabled:opacity-40"}
               >
                 −
@@ -308,12 +324,12 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, className = "
                 onClick={() => onQuantity(line)}
                 className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-[22px] font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
               >
-                {line.quantity}
+                {formatQuantity(line.quantityMilli, line.unit)}
               </button>
               <button
                 type="button"
                 aria-label={t("sellItems.more", { name: line.name })}
-                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? { ...item, quantity: item.quantity + 1 } : item))}
+                onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? stepLine(item, 1) : item))}
                 className={STEP_CLASS}
               >
                 +

@@ -4,6 +4,7 @@ import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
 import { createId, isRecordId } from "../lib/ids.js";
+import { normalizeUnit } from "../lib/units.js";
 
 import { findStarterItem, STARTER_CATEGORIES } from "./starterItems.js";
 
@@ -81,7 +82,8 @@ function pendingProduct(details, current = {}) {
     ...details,
     id: current.id ?? createId(),
     category: current.category ?? details.category ?? "Other",
-    unit: current.unit ?? "unit",
+    // Data model 1E: every item has a unit (src/lib/units.js); a piece unless it was set.
+    unit: normalizeUnit(current.unit),
     active: true,
     createdAt: current.createdAt ?? now,
     updatedAt: now,

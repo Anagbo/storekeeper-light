@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildSaleReceiptMessage, getSaleReceiptDetails } from "../src/pos/saleReceipt.js";
 import { loadJsx, render, textOf } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // The sale 30 was given in the owner's bug (copied from the record recordCreditSale wrote for
 // GH₵8.00 owed in full on 16 by Juju, who already owed): nothing paid, so payment_method is null.
@@ -21,9 +22,10 @@ const JUJU_SALE = {
   ghanaCardNumber: "",
   customerName: "Juju",
   phone: "",
-  items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 800 }]),
+  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]),
   itemDescription: "Sale",
-  quantity: 1,
+  quantityMilli: 1000,
+  unit: "piece",
   pricePesewas: 800,
   note: "Sale · Juju",
   addonAmountPesewas: 800,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { findButton, findComponent, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 // Brief 3.12 follow-up: a MoMo amount above the limit is confirmed BEFORE it goes to 61 (before
 // the customer is asked to pay), never at "Money received" on 62. Same dialog and limit; the
@@ -88,7 +88,7 @@ test("3.12 MoMo on 15: Done (cash) still asks about the whole sale with the sale
 
 test("3.12 MoMo on 55: exactly the limit goes to 61; one pesewa above asks first", async () => {
   const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
-  const cart = (total) => [{ productId: productIdFor(1), name: "Rice", quantity: 1, unitPricePesewas: total }];
+  const cart = (total) => [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePesewas: total })];
   const mount = (total) => {
     const navigations = [];
     const view = render({ type: ReviewAndPay, props: { params: { saleItems: cart(total) }, onSaveSale: async () => {}, onBack() {}, onNavigate: (...args) => navigations.push(args) } });

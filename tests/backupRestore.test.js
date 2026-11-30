@@ -26,7 +26,7 @@ const payment = paymentRow({ id: "payment-1", amountPesewas: 2000, createdAt: 10
 function backupWith(data) {
   return {
     app: "StoreKeeper Light",
-    formatVersion: 3,
+    formatVersion: backupModule.BACKUP_FORMAT_VERSION,
     shop: TEST_SHOP,
     exportedAt: "2026-11-09T00:00:00.000Z",
     data: { transactions: [], customers: [{ id: "customer-1" }], debts: [debt], products: [], payments: [], suppliers: [], ...data }

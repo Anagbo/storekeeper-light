@@ -4,6 +4,7 @@ import { buildCollectionReceiptMessage } from "./collectionReceipt.js";
 import { buildSaleReceiptMessage, getSaleReceiptDetails } from "./saleReceipt.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/formatGhs.js";
+import { formatQuantity } from "../lib/quantity.js";
 import { receiptDueLines } from "./receiptDueLine.js";
 
 // Receipts are built only from these fields. Customer phone and Ghana Card numbers are never read.
@@ -73,7 +74,7 @@ export function buildSaleReceipt({
   return [
     `Receipt from ${shop}`,
     formatDateTime(timestamp),
-    ...items.map(({ name, quantity, amountPesewas }) => `${name} × ${quantity}: ${amount(amountPesewas)}`),
+    ...items.map(({ name, quantityMilli, unit, amountPesewas }) => `${name} × ${formatQuantity(quantityMilli, unit)}: ${amount(amountPesewas)}`),
     `Total: ${amount(totalPesewas)}`,
     ...(paid.length ? [`Paid: ${paid.join(", ")}`] : []),
     ...(owedPesewas > 0
@@ -190,9 +191,10 @@ export function buildSaleReceiptFromTransaction(transaction, shopName, { items, 
   return buildSaleReceipt({
     shopName,
     timestamp: transaction.timestamp ?? transaction.createdAt,
-    items: (items ?? []).map(({ name, quantity, total_amount, amountPesewas }) => ({
+    items: (items ?? []).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
       name,
-      quantity,
+      quantityMilli,
+      unit,
       amountPesewas: amountPesewas ?? total_amount
     })),
     totalPesewas: transaction.amountPesewas,

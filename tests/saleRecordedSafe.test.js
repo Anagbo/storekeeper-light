@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findButton, loadJsx, render, textOf } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // 30 is shown after the sale is saved. If its receipt details cannot be built from the record,
 // the owner still sees that the sale was saved and can leave with Done, never the error screen.
@@ -14,7 +15,7 @@ const GOOD = {
 const BROKEN = {
   "an unknown payment method": { ...GOOD, payment_method: "credit" },
   "parts that do not add up": { ...GOOD, cashReceivedPesewas: 500 },
-  "item lines that do not match the total": { ...GOOD, items_json: JSON.stringify([{ name: "Rice", quantity: 1, total_amount: 300 }]) },
+  "item lines that do not match the total": { ...GOOD, items_json: JSON.stringify([saleLine({ name: "Rice", totalPesewas: 300 })]) },
   "items that are not JSON": { ...GOOD, items_json: "{oops" },
   "no time": { ...GOOD, timestamp: undefined, createdAt: undefined }
 };

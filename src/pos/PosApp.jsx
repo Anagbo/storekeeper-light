@@ -66,6 +66,7 @@ import CustomerRecordView from "./CustomerRecordView.jsx";
 import { PHONE_REQUEST_ENABLED, getMerchantMomoSettings } from "./momoConfig.js";
 import { MoMoChoice,MoMoCode, MoMoDirect, MoMoNotCompleted, MoMoPayment, MoMoSetup, MoMoWaiting, PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan, PlanPayCash, PlanPayMethod, PlanPayMoMo, PlanPayPhone, PlanPaymentResult } from "./PlanScreens.jsx";
+import { nameWithQuantity } from "../lib/quantity.js";
 
 const CollectPayment = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.CollectPayment })));
 const CollectPayPart = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.CollectPayPart })));
@@ -477,7 +478,7 @@ export default function PosApp() {
       initialPaymentParts: details.initialPaymentParts ?? null,
       paymentMethod: details.paymentMethod ?? "cash",
       note: details.itemDescription ?? details.saleItems?.map((item) =>
-        item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name
+        nameWithQuantity(item.name, item.quantityMilli, item.unit)
       ).join(", ") ?? "Sale",
       saleItems: details.saleItems,
       creditReason: getSaleCreditReason(details),

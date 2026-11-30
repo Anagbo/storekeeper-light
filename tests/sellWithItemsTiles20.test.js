@@ -7,7 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { product, productIdFor } from "./helpers/builders.js";
+import { product, productIdFor, saleLine } from "./helpers/builders.js";
 
 // Wiring 20 "Empty and search states" and "Item tiles" (decided 16 Nov 2026).
 // No items and nothing typed: "You have no items yet. Tap + New item to add your first one."
@@ -82,7 +82,7 @@ test("20 search: \"No items match that search.\" only when something is typed an
 });
 
 test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×n badge that follows each tap", async () => {
-  const { view, updates } = await show({ products: [BREAD, RICE], saleItems: [{ productId: productIdFor(1), name: "Bread", quantity: 1, unitPricePesewas: 200 }] });
+  const { view, updates } = await show({ products: [BREAD, RICE], saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: 200 })] });
   const rice = tile(view.tree, "Rice");
   assert.match(textOf(rice), /GH₵5\.00/, "price with the cedi sign");
   assert.equal(rice.props["aria-label"], "Rice, GH₵5.00");
@@ -100,7 +100,7 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
 
   bread.props.onClick();
   view.rerender();
-  assert.deepEqual(updates.at(-1).saleItems.map((item) => [item.name, item.quantity]), [["Bread", 2]], "a tap adds one");
+  assert.deepEqual(updates.at(-1).saleItems.map((item) => [item.name, item.quantityMilli / 1000]), [["Bread", 2]], "a tap adds one");
   bread = tile(view.tree, "Bread");
   assert.equal(textOf(badge()), "×2", "the badge follows");
   assert.equal(bread.props["aria-label"], "Bread, GH₵2.00, 2 in the sale");

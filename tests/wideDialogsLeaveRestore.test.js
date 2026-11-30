@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
+import { BACKUP_FORMAT_VERSION } from "../src/utils/backup.js";
 
 // wide_layout.page_types.dialog: the leave question and the restore confirm are WideDialogs when the
 // mode is not phone, with the phone content and names. On the leave question Escape and a scrim click
@@ -112,7 +113,7 @@ test("leave question on wide (768, 1280): WideDialog with the phone content; Esc
 
 const backupFile = () => new File([JSON.stringify({
   app: "StoreKeeper Light",
-  formatVersion: 3,
+  formatVersion: BACKUP_FORMAT_VERSION,
   shop: TEST_SHOP,
   exportedAt: "2026-11-09T00:00:00.000Z",
   data: { transactions: [{ id: "sale-1", type: "sale", amountPesewas: 1_234_500, total_amount: 1_234_500, payment_method: "cash", cashReceivedPesewas: 1_234_500, momoReceivedPesewas: 0, createdAt: 100, timestamp: 100, updatedAt: 100 }], customers: [], debts: [], products: [], payments: [], suppliers: [] }

@@ -637,6 +637,9 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 function ItemsWide({ mode, params, onUpdateParams }) {
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState(null);
+  // The item just removed by 42: left out of the rows in the same render that closes the dialog, so its
+  // return focus does not land on the old row before the live query drops it (focus then goes to the heading).
+  const [removedId, setRemovedId] = useState(null);
   const [starterOpen, setStarterOpen] = useState(false);
   // The item whose Save just finished: its pane shows the quiet Saved line.
   const [justSaved, setJustSaved] = useState(null);
@@ -646,14 +649,15 @@ function ItemsWide({ mode, params, onUpdateParams }) {
   const { askFirst, asking } = useLeaveGuard(dirty, t("items.leaveQuestion"));
   const blocked = Boolean(deleting || asking || starterOpen);
   const result = useActiveProducts();
+  const products = useMemo(() => (result?.products ?? []).filter((item) => item.id !== removedId), [result, removedId]);
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return (result?.products ?? []).filter((item) => item.name.toLowerCase().includes(normalizedQuery));
-  }, [query, result]);
+    return products.filter((item) => item.name.toLowerCase().includes(normalizedQuery));
+  }, [query, products]);
   const rail = mode !== "sidebar";
   const selected = params.itemsSelected;
   const ready = Boolean(result) && !result.error;
-  const count = ready ? result.products.length : null;
+  const count = ready ? products.length : null;
   const select = (next) => { setJustSaved(null); onUpdateParams?.({ itemsSelected: next }); };
   // A row or New item: the one already shown does nothing; another asks first when there are changes.
   const choose = (next) => { if (next !== selected) askFirst(() => select(next)); };
@@ -695,7 +699,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
             <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-semibold">{t("items.loading")}</p>
           ) : result.error ? (
             <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{result.error}</p>
-          ) : result.products.length === 0 ? (
+          ) : products.length === 0 ? (
             <p data-empty-hint="" className="text-[17px] font-semibold">{t("items.empty")}</p>
           ) : filteredItems.length ? (
             <div data-items-rows="" className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
@@ -742,7 +746,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
           itemId={deleting.id}
           itemName={deleting.name}
           onBack={() => setDeleting(null)}
-          onReturnToItems={() => { setDeleting(null); select(undefined); }}
+          onReturnToItems={() => { setRemovedId(deleting.id); setDeleting(null); select(undefined); }}
           onDelete={removeProduct}
           returnFocus={`[data-item-row="${deleting.id}"]`}
         />

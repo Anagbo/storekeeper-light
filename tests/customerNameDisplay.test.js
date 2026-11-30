@@ -12,6 +12,7 @@ import { createPosTransactionRows, describeTransactionRow } from "../src/pos/tra
 import { buildWhatsAppReminderText } from "../src/utils/whatsapp.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Wiring rules_global.person_names (decided 12 Nov 2026): person names are shown with a capital
 // first letter everywhere, through the one shared displayName helper. The stored name is not
@@ -126,7 +127,7 @@ test("30: \"Junior owes GH₵5.00 from this sale\"", async () => {
   const transaction = {
     id: "t1", amountPesewas: 800, total_amount: 800, payment_method: "momo", cashReceivedPesewas: 0, momoReceivedPesewas: 300,
     paymentType: "credit", customer_name: "junior", customerName: "junior", creditExtendedPesewas: 500,
-    items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 800 }]), createdAt: Date.now(), timestamp: Date.now()
+    items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now(), timestamp: Date.now()
   };
   const text = textOf(render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
   assert.match(text, /Junior owesfrom this saleGH₵5.00/);

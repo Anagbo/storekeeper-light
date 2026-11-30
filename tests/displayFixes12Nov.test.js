@@ -8,6 +8,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { displayName } from "../src/lib/displayName.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { saleLine } from "./helpers/builders.js";
 
 // Five display fixes (12 Nov 2026), no money logic: 19 single-method Paying today panel, 26 wording,
 // 30 owed line and Total owed, hyphen Title Case, no GH₵0.00 payment parts on 28, 30 and 31.
@@ -167,7 +168,7 @@ test("31 after a cash-only payment lists no MoMo GH₵0.00 row", async () => {
 const sale = (extra = {}) => ({
   id: "t1", amountPesewas: 800, total_amount: 800, payment_method: "cash", cashReceivedPesewas: 300, momoReceivedPesewas: 0,
   paymentType: "credit", customer_name: "Juju", customerName: "Juju", creditExtendedPesewas: 500,
-  items_json: JSON.stringify([{ name: "Sale", quantity: 1, total_amount: 800 }]), createdAt: Date.now(), timestamp: Date.now(), ...extra
+  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now(), timestamp: Date.now(), ...extra
 });
 
 async function screen30(props) {

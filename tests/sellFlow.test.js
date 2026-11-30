@@ -6,7 +6,7 @@ import { db } from "../src/db/db.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { pushRoute, POS_ROUTES, createRouteState, backRoute } from "../src/pos/routes.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
-import { productIdFor } from "./helpers/builders.js";
+import { productIdFor, saleLine } from "./helpers/builders.js";
 
 const sourcePaths = {
   sell: new URL("../src/pos/Sell.jsx", import.meta.url),
@@ -90,21 +90,8 @@ test("15 Sell: at GH₵0.00 only Cash is active, MoMo, Owe and Split are aria-di
 });
 
 test("journey C carries the typed amount through the cart and review into screen 30", async () => {
-  const otherAmount = {
-    productId: null,
-    name: "Other amount",
-    subtitle: "From Sell",
-    quantity: 1,
-    unitPricePesewas: 500,
-    total_amount: 500
-  };
-  const bread = {
-    productId: productIdFor(1),
-    name: "Bread",
-    quantity: 2,
-    unitPricePesewas: 400,
-    total_amount: 800
-  };
+  const otherAmount = saleLine({ productId: null, name: "Other amount", unitPricePesewas: 500 }, { saved: true });
+  const bread = saleLine({ productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 400 }, { saved: true });
   const sell = createRouteState(POS_ROUTES.Sell, { amountPesewas: 500, saleItems: [] });
   const cart = pushRoute(sell, POS_ROUTES.SellWithItems, { amountPesewas: 500, saleItems: [otherAmount] });
   const review = pushRoute(cart, POS_ROUTES.ReviewAndPay, {

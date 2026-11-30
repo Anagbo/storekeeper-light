@@ -1,4 +1,5 @@
 import { getHistoryCreditAmount } from "../utils/customerDebtHistory.js";
+import { nameWithQuantity } from "./quantity.js";
 
 // rules_global.customer_proof.what_for / no_reason: what ONE credit was for. Items for a sale, the
 // reason typed on 53 for a debt added by hand. Words the app writes by itself ("Sale", the "Other
@@ -17,7 +18,7 @@ function itemNames(record) {
   if (!Array.isArray(items)) return [];
   return items
     .filter((item) => typeof item?.name === "string" && item.name.trim() && !isGenerated(item.name))
-    .map((item) => (Number.isFinite(item.quantity) && item.quantity > 1 ? `${item.name.trim()} × ${item.quantity}` : item.name.trim()));
+    .map((item) => nameWithQuantity(item.name, item.quantityMilli, item.unit));
 }
 
 function cleanText(text) {
