@@ -719,7 +719,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       debt: shownDebt,
       planPaidPesewas,
       unpaidDebts: unpaidDebts.sort((left, right) => (
-        (right.createdAt ?? right.created_at ?? 0) - (left.createdAt ?? left.created_at ?? 0)
+        (right.createdAt ?? 0) - (left.createdAt ?? 0)
       )),
       unpaidDebtCount: unpaidDebts.length,
       lastReminderAt,
@@ -1039,7 +1039,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                       <span className="min-w-0 flex-1">
                         <strong className="block text-lg">{formatGhs(amountPesewas)}</strong>
                         <span className="block text-sm text-slate-800">
-                          {detail} · {formatHistoryRowTimestamp(debt.createdAt ?? debt.created_at)}
+                          {detail} · {formatHistoryRowTimestamp(debt.createdAt)}
                         </span>
                       </span>
                       <PosSecondaryButton type="button" onClick={() => openCorrection(debt, true)} className="shrink-0">

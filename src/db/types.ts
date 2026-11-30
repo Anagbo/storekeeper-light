@@ -95,7 +95,6 @@ export interface Debt {
   customer_phone: string;
   status: DebtStatus;
   last_reminder_date: number | null;
-  created_at: number;
   synced: boolean;
   updatedAt: number;
   syncStatus: SyncStatus;

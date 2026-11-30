@@ -51,7 +51,6 @@ async function addDebt({
     totalInstallments: installmentsRemaining,
     installmentPaymentCarryPesewas,
     createdAt: 1,
-    created_at: 1,
     updatedAt: 1,
     synced: false,
     syncStatus: "pending"

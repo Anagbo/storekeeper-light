@@ -6,7 +6,8 @@ import { db, SCHEMA_V15, SCHEMA_V16, SCHEMA_V17, SCHEMA_V18, SHOP_SCHEMA, SHOP_S
 import { createProduct } from "../src/db/products.js";
 import { product } from "./helpers/builders.js";
 
-// Data model 1G-1: a shop database starts at the full schema as version 1 (the v15 to v18 steps are
+// Data model 1G-1: a shop database starts at the full schema (version 2 since 1H-1 dropped unused
+// indexes on removed duplicate fields; the v15 to v18 steps are
 // kept in db.js as the record of what each step added). The old single database is not upgraded: it
 // is deleted at start (tests/shops.test.js).
 const NAME = db.name;
@@ -28,10 +29,10 @@ test("with no shop opened, tests reach the default test shop database", () => {
   assert.equal(NAME, "storekeeper-shop-test");
 });
 
-test("a shop database has every table of v18 plus the shop record, at version 1", async () => {
+test("a shop database has every table of v18 plus the shop record, at version 2", async () => {
   await db.open();
-  assert.equal(SHOP_SCHEMA_VERSION, 1);
-  assert.equal(db.verno, 1);
+  assert.equal(SHOP_SCHEMA_VERSION, 2);
+  assert.equal(db.verno, 2);
   assert.deepEqual(new Set(db.tables.map((table) => table.name)), new Set(Object.keys(SHOP_SCHEMA)));
   assert.deepEqual(Object.keys(SHOP_SCHEMA).filter((name) => !(name in SCHEMA_V18)), ["shop"]);
   assert.deepEqual(Object.keys(SCHEMA_V16).filter((name) => !(name in SCHEMA_V15)), ["meta"]);
@@ -69,6 +70,21 @@ test("GUARD: opening a shop database again keeps its data", async () => {
   assert.deepEqual(await db.products.get(bread.id), bread);
   assert.equal(await db.transactions.count(), 1);
   assert.deepEqual(await db.settings.get("sellMode"), { key: "sellMode", value: "items" });
+});
+
+test("1H-1 GUARD: a version 1 shop database opens at version 2 and keeps its records", async () => {
+  const first = new Dexie(NAME);
+  first.version(1).stores({ ...SCHEMA_V18, shop: "id" });
+  await first.open();
+  await first.table("debts").add({ id: "debt-1", customerId: "c1", status: "unpaid", amountPesewas: 500, createdAt: 1, updatedAt: 1 });
+  await first.table("transactions").add({ id: "sale-1", type: "sale", amountPesewas: 1500, createdAt: 100 });
+  first.close();
+
+  await db.open();
+  assert.equal(db.verno, 2);
+  assert.equal((await db.debts.get("debt-1")).amountPesewas, 500);
+  assert.equal(await db.transactions.count(), 1);
+  assert.equal(db.debts.schema.indexes.some((index) => index.name.includes("created_at")), false);
 });
 
 test("GUARD: a later version on top of version 1 keeps the data", async () => {

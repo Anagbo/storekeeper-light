@@ -84,7 +84,7 @@ async function older(amount = 3000) {
 }
 async function twoEntries() {
   const first = await older(3000);
-  await db.debts.add({ ...first.debt, id: "second-entry", amountPesewas: 2000, createdAt: first.debt.createdAt + 1, created_at: first.debt.createdAt + 1 });
+  await db.debts.add({ ...first.debt, id: "second-entry", amountPesewas: 2000, createdAt: first.debt.createdAt + 1 });
   return first;
 }
 const customerOf = (first, totalDebtPesewas) => ({ ...(first.customer ?? {}), name: "Ama", totalDebtPesewas, debt: first.debt });

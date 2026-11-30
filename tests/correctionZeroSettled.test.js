@@ -168,7 +168,7 @@ test("54 one entry among several corrected to 0: that entry is settled, the rest
   const sale = (await db.transactions.toArray()).find((record) => record.debtId === debtId);
   const at = Date.now() - 86_400_000;
   await db.transactions.add({ ...sale, id: "second-sale", debtId: "second-entry", amountPesewas: 5000, total_amount: 5000, pricePesewas: 5000, creditSaleGrossPesewas: 5000, creditExtendedPesewas: 5000, signedAmountPesewas: 5000, items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 5000 })]), createdAt: at, timestamp: at, updatedAt: at });
-  await db.debts.add({ ...first, id: "second-entry", transactionId: "second-sale", amountPesewas: 5000, note: "Second entry", createdAt: at, created_at: at, updatedAt: at });
+  await db.debts.add({ ...first, id: "second-entry", transactionId: "second-sale", amountPesewas: 5000, note: "Second entry", createdAt: at, updatedAt: at });
   await recomputeDebtCache(first.customerId);
   const moneyBefore = await money();
 

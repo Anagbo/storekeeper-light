@@ -51,7 +51,6 @@ async function addDebt(overrides = {}, { opening } = {}) {
   const record = debt({
     id: "debt-1",
     createdAt: 1,
-    created_at: 1,
     updatedAt: 10,
     synced: false,
     syncStatus: "pending",
