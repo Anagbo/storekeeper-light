@@ -1,10 +1,23 @@
 import { displayName } from "../lib/displayName.js";
+import { getCountry } from "../lib/countries.js";
 import { formatGhs } from "../lib/formatGhs.js";
+import { currentShopCountry } from "../db/shopState.js";
 
-const GHANA_MOBILE_PREFIX = /^(?:2[0-9]|5[0-9])/;
-
-export function normalizeWhatsAppPhone(customerPhone) {
+// The phone rule of one country (1G-2, src/lib/countries.js): "+{calling code}…" in international form,
+// or the national number, typed with or without the trunk 0. The national number has one of the
+// country's lengths and starts with a mobile prefix. `country` defaults to the open shop's (Ghana:
+// 0 + 9 digits, 9 digits, or +233 / 233 / 00233 + 9 digits, 2x or 5x after 233). Unknown country: null.
+export function normalizeWhatsAppPhone(customerPhone, country = currentShopCountry()) {
   if (typeof customerPhone !== "string" || !customerPhone.trim()) return null;
+  let entry;
+  try {
+    entry = getCountry(country);
+  } catch {
+    return null;
+  }
+  const { callingCode } = entry;
+  const { nationalLengths, mobilePrefixes } = entry.phone;
+  const isNationalLength = (length) => nationalLengths.includes(length);
 
   const input = customerPhone.trim();
   if (!/^[+0-9\s().-]+$/.test(input)) return null;
@@ -13,21 +26,23 @@ export function normalizeWhatsAppPhone(customerPhone) {
 
   let digits = input.replace(/\D/g, "");
   if (input.startsWith("+")) {
-    if (!digits.startsWith("233")) return null;
+    if (!digits.startsWith(callingCode)) return null;
   } else if (digits.startsWith("00")) {
     digits = digits.slice(2);
-    if (!digits.startsWith("233")) return null;
-  } else if (digits.length === 10 && digits.startsWith("0")) {
-    digits = `233${digits.slice(1)}`;
-  } else if (digits.length === 9) {
-    digits = `233${digits}`;
-  } else if (digits.length === 12 && digits.startsWith("233")) {
+    if (!digits.startsWith(callingCode)) return null;
+  } else if (digits.startsWith("0") && isNationalLength(digits.length - 1)) {
+    digits = `${callingCode}${digits.slice(1)}`;
+  } else if (isNationalLength(digits.length)) {
+    digits = `${callingCode}${digits}`;
+  } else if (digits.startsWith(callingCode) && isNationalLength(digits.length - callingCode.length)) {
     // Already in international digits-only format.
   } else {
     return null;
   }
 
-  if (!/^233[0-9]{9}$/.test(digits) || !GHANA_MOBILE_PREFIX.test(digits.slice(3))) return null;
+  const national = digits.slice(callingCode.length);
+  if (!/^[0-9]+$/.test(national) || !isNationalLength(national.length)) return null;
+  if (!mobilePrefixes.some((prefix) => national.startsWith(prefix))) return null;
   return `+${digits}`;
 }
 

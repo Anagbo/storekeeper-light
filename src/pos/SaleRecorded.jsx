@@ -9,6 +9,7 @@ import { displayName } from "../lib/displayName.js";
 import { getSaleReceiptDetails } from "./saleReceipt.js";
 import { getSaleReceiptText, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { getMomoDisplayLabel } from "./momoMapping.js";
+import { currentShopCountry } from "../db/shopState.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
@@ -50,7 +51,7 @@ function SaleSaved({ onDone }) {
 export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale }) {
   const receipt = useMemo(() => readReceipt(transaction, shopName), [transaction, shopName]);
   // A customer with a valid saved number (a sale with a part owed) is messaged directly; else the share sheet.
-  const actions = useReceiptActions(receipt?.receiptText ?? "", normalizeWhatsAppPhone(creditResult?.phone ?? transaction?.customer_phone) ?? "");
+  const actions = useReceiptActions(receipt?.receiptText ?? "", normalizeWhatsAppPhone(creditResult?.phone ?? transaction?.customer_phone, currentShopCountry()) ?? "");
   // Wide D11: the task column panel (PosApp). Enter is New sale (resultKeys.js says when it is not).
   const wide = Boolean(useTaskColumn());
   const newSaleRef = useRef(onNewSale);

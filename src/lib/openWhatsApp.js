@@ -5,7 +5,7 @@
 // the merchant presses send.
 //
 // Order while online:
-//   1. A number that passes the Ghana check (normalizeWhatsAppPhone): on a phone (Android, iPhone,
+//   1. A number that passes the shop country's check (normalizeWhatsAppPhone): on a phone (Android, iPhone,
 //      iPad) the installed app straight to that chat, whatsapp://send?phone=233…&text=…. On a desktop
 //      browser, wa.me/233…?text=… in a new tab.
 //   2. No number, or one that fails the check: the phone's share sheet (navigator.share), so the
@@ -18,6 +18,7 @@
 // offers "Copy reminder" / "Copy receipt", "Open WhatsApp anyway" and Not now. Without a mounted
 // chooser the links of 1 and 3 open as before.
 // Returns "app", "web", "share", "copied" or "cancelled" (a closed share sheet, or Not now).
+import { currentShopCountry } from "../db/shopState.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 
 // The offline chooser: a function ({ text, kind, title }) => Promise<"open" | "copied" | "cancelled">.
@@ -36,9 +37,10 @@ export function isPhoneBrowser(nav = globalThis.navigator) {
   return /Android|iPhone|iPad|iPod/i.test(nav?.userAgent ?? "");
 }
 
-// The number WhatsApp wants: digits only with the country code (233…), or "" when it fails the check.
-export function whatsAppDigits(phone) {
-  const normalized = typeof phone === "string" ? normalizeWhatsAppPhone(phone) : null;
+// The number WhatsApp wants: digits only with the country's calling code (233… in a Ghana shop, 234… in
+// a Nigeria shop, 1G-2), or "" when it fails the check.
+export function whatsAppDigits(phone, country = currentShopCountry()) {
+  const normalized = typeof phone === "string" ? normalizeWhatsAppPhone(phone, country) : null;
   return normalized ? normalized.slice(1) : "";
 }
 
@@ -77,7 +79,7 @@ async function shareSheet(text, title) {
 // kind is "reminder" or "receipt": it names the copy button of the offline chooser.
 export async function openWhatsApp({ text, phone = "", title = "", kind = "reminder" } = {}) {
   if (typeof text !== "string" || !text) throw new TypeError("A WhatsApp text is required.");
-  const digits = whatsAppDigits(phone);
+  const digits = whatsAppDigits(phone, currentShopCountry());
   if (isOffline()) {
     const shared = await shareSheet(text, title);
     if (shared) return shared;

@@ -2,6 +2,7 @@ import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
 import { abandonShopReplacement, beginShopReplacement, finishShopReplacement } from "../db/shops.js";
+import { isShopCountryFields, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
 import { recomputeOnHand } from "../db/stock.js";
 import { stockEventProblem } from "./derivedStock.js";
@@ -17,7 +18,9 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // tracked sale lines with stockBeforeMilli and soldBelowZero. Format v6 (data model 1G-1): a backup is
 // one shop’s, and the shop header carries the shop record (shop.record: id, name, createdAt,
 // updatedAt, v), so a restore on a new phone keeps the shop name. Restore reads ONLY v6; an older file
-// gets OLDER_BACKUP_MESSAGE.
+// gets OLDER_BACKUP_MESSAGE. 1G-2 (still v6): the shop record also carries country, currency and
+// currencyExponent; a record without all three is a Ghana shop, and an unknown country, or a currency
+// that is not the country's, is refused.
 export const BACKUP_FORMAT_VERSION = 6;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
@@ -142,7 +145,8 @@ function isIdText(value) {
 function isShopRecord(record, shopId) {
   return Boolean(record) && typeof record === "object" && !Array.isArray(record) &&
     record.id === shopId && typeof record.name === "string" &&
-    Number.isFinite(record.createdAt) && Number.isFinite(record.updatedAt) && Number.isSafeInteger(record.v);
+    Number.isFinite(record.createdAt) && Number.isFinite(record.updatedAt) && Number.isSafeInteger(record.v) &&
+    isShopCountryFields(withShopCountryDefaults(record));
 }
 
 export function validateBackupData(backup) {
@@ -255,8 +259,8 @@ export async function sanitizeBackupSignatures(signatures, { findTarget, hasSign
 // the settings section (optional on restore).
 export async function buildBackup(now = new Date()) {
   const meta = await getMeta(db);
-  const record = (await db.shop.get(meta.shopId)) ??
-    { id: meta.shopId, name: "", createdAt: now.getTime(), updatedAt: now.getTime(), v: 1 };
+  const record = withShopCountryDefaults(await db.shop.get(meta.shopId)) ??
+    { id: meta.shopId, name: "", ...shopCountryFields(), createdAt: now.getTime(), updatedAt: now.getTime(), v: 1 };
   const data = {};
   await db.transaction("r", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), async () => {
     for (const tableName of BACKUP_TABLES) {
@@ -336,7 +340,7 @@ export async function importDatabaseFromJson(jsonFile) {
       }
       await setShopIdentity(backup.shop, database);
       // The shop record (the shop name) comes back unless this phone holds a newer one.
-      const incomingShop = backup.shop.record;
+      const incomingShop = withShopCountryDefaults(backup.shop.record);
       if (incomingShop && shouldRestoreBackupRecord(await database.shop.get(incomingShop.id), incomingShop)) {
         await database.shop.put(incomingShop);
       }

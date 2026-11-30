@@ -70,8 +70,9 @@ test("wiring exposes all required screen states and excludes prototype demo cont
 });
 
 test("POS user-facing source uses the GH₵ formatter boundary", () => {
-  // formatGhs.js is the one formatter (money.js re-exports it): the only place GHS is the currency code.
-  const allowed = new Set(["money.js", "formatGhs.js", "wiring.json"]);
+  // formatGhs.js is the one formatter (money.js re-exports it): the only place GHS is the currency code,
+  // with the country config (countries.js, 1G-2) that names each country's currency.
+  const allowed = new Set(["money.js", "formatGhs.js", "countries.js", "wiring.json"]);
   const srcDirectory = fileURLToPath(new URL("../src/", import.meta.url));
   for (const entry of readSourceTree(srcDirectory)) {
     if (allowed.has(entry.name)) continue;

@@ -43,7 +43,7 @@ test("first start: the old single database is deleted (no migration), one defaul
   assert.equal(db.name, `storekeeper-shop-${shop.id}`);
   assert.equal(await db.products.count(), 0, "nothing came over from the old database");
   const record = await db.shop.get(shop.id);
-  assert.deepEqual(Object.keys(record).sort(), ["createdAt", "id", "name", "updatedAt", "v"]);
+  assert.deepEqual(Object.keys(record).sort(), ["country", "createdAt", "currency", "currencyExponent", "id", "name", "updatedAt", "v"]);
   assert.equal(record.v, 1);
   assert.equal((await getMeta()).shopId, shop.id, "records are stamped with this shop's id");
 

@@ -73,7 +73,12 @@ test("F4: the formatter lives in one dependency-free file that money.js re-expor
   assert.equal(pure.formatGhs(26820), "GH₵268.20");
   assert.equal(money.formatGhs, pure.formatGhs);
   assert.equal(money.formatGhsAmount, pure.formatGhsAmount);
-  assert.doesNotMatch(read("src/lib/formatGhs.js"), /^import /m, "formatGhs.js must not import anything (no database)");
+  // 1G-2: formatGhs formats with the open shop, so it imports the country config and the shop state;
+  // both are Dexie-free and import nothing else (no database).
+  const importsOf = (path) => [...read(path).matchAll(/^import [^\n]*from "([^"]+)";/gm)].map((match) => match[1]).sort();
+  assert.deepEqual(importsOf("src/lib/formatGhs.js"), ["../db/shopState.js", "./countries.js"], "formatGhs.js imports no database");
+  assert.deepEqual(importsOf("src/db/shopState.js"), ["../lib/countries.js"]);
+  assert.deepEqual(importsOf("src/lib/countries.js"), []);
   assert.doesNotMatch(read("src/lib/money.js"), /new Intl\.NumberFormat/, "the formatter is defined once");
 });
 

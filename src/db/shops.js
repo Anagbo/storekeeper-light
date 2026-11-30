@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { DEFAULT_COUNTRY, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { createId } from "../lib/ids.js";
 import { appDb, getDevice } from "./appDb.js";
 import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase } from "./db.js";
@@ -33,8 +34,16 @@ export async function listShops() {
   return appDb.shops.orderBy("createdAt").toArray();
 }
 
-function newShopRecord(id, name, now) {
-  return { id, name, createdAt: now, updatedAt: now, v: 1 };
+// 1G-2: every shop record has country, currency and currencyExponent (src/lib/countries.js); an
+// unknown country is refused. No screen changes them yet.
+function newShopRecord(id, name, now, country = DEFAULT_COUNTRY) {
+  return { id, name, ...shopCountryFields(country), createdAt: now, updatedAt: now, v: 1 };
+}
+
+// The money and phone side of the open shop (formatGhs, the phone rule) follows its record.
+function countryState(record) {
+  const { country, currency, currencyExponent } = withShopCountryDefaults(record ?? {});
+  return { country, currency, currencyExponent };
 }
 
 function withDevice(database, device) {
@@ -45,16 +54,17 @@ function withDevice(database, device) {
 
 // A new shop on this device: its row in the list and its database with the shop record. Does not
 // open it. `name` may be empty (the app then shows My shop, as before a name is saved).
-export async function createShop(name = "", { now = Date.now(), id = createId() } = {}) {
+export async function createShop(name = "", { now = Date.now(), id = createId(), country = DEFAULT_COUNTRY } = {}) {
   const cleanName = String(name ?? "").trim();
+  const record = newShopRecord(id, cleanName, now, country);
   const database = withDevice(createShopDatabase(id), await getDevice());
   try {
     await database.open();
-    await database.shop.put(newShopRecord(id, cleanName, now));
+    await database.shop.put(record);
   } finally {
     database.close();
   }
-  const row = { id, name: cleanName, country: null, createdAt: now };
+  const row = { id, name: cleanName, country: record.country, createdAt: now };
   await appDb.shops.add(row);
   return row;
 }
@@ -75,7 +85,7 @@ export async function openShop(shopId) {
   setCurrentShopDatabase(database);
   if (previous && previous !== database) previous.close();
   await appDb.settings.put({ key: CURRENT_SHOP_KEY, value: shopId });
-  emit({ shopId, name: record.name ?? "", generation: getShopState().generation + 1 });
+  emit({ shopId, name: record.name ?? "", ...countryState(record), generation: getShopState().generation + 1 });
   return row;
 }
 
@@ -85,7 +95,7 @@ export async function closeShop() {
   openedDatabase = null;
   setCurrentShopDatabase(null);
   previous?.close();
-  emit({ shopId: null, name: "", generation: getShopState().generation + 1 });
+  emit({ shopId: null, name: "", ...countryState(null), generation: getShopState().generation + 1 });
 }
 
 // The app's first step (App.jsx). On the first start of 1G-1 there is no shop yet: the old single
@@ -104,9 +114,10 @@ export async function startShops() {
 }
 
 // The shop record of `database` (the current shop by default); its id is the meta shopId.
+// A record from before 1G-2 reads as a Ghana shop.
 export async function getShopRecord(database = currentShopDatabase()) {
   const { shopId } = await getMeta(database);
-  return (await database.shop.get(shopId)) ?? null;
+  return withShopCountryDefaults(await database.shop.get(shopId)) ?? null;
 }
 
 export async function loadShopName() {
@@ -121,7 +132,7 @@ export async function saveShopName(name, { now = Date.now() } = {}) {
   const database = currentShopDatabase();
   const { shopId } = await getMeta(database);
   await database.transaction("rw", database.shop, async () => {
-    const stored = await database.shop.get(shopId);
+    const stored = withShopCountryDefaults(await database.shop.get(shopId));
     await database.shop.put(stored
       ? { ...stored, name: cleanName, updatedAt: now, v: (Number.isSafeInteger(stored.v) ? stored.v : 0) + 1 }
       : newShopRecord(shopId, cleanName, now));
@@ -145,11 +156,11 @@ export async function beginShopReplacement(shopId) {
 }
 
 export async function finishShopReplacement(database) {
-  const record = (await database.shop.get(database.shopId)) ?? newShopRecord(database.shopId, "", Date.now());
+  const record = withShopCountryDefaults(await database.shop.get(database.shopId)) ?? newShopRecord(database.shopId, "", Date.now());
   const old = openedDatabase;
   const oldId = getShopState().shopId;
   await appDb.transaction("rw", appDb.shops, appDb.settings, async () => {
-    await appDb.shops.add({ id: database.shopId, name: record.name ?? "", country: null, createdAt: record.createdAt ?? Date.now() });
+    await appDb.shops.add({ id: database.shopId, name: record.name ?? "", country: record.country, createdAt: record.createdAt ?? Date.now() });
     if (oldId && oldId !== database.shopId) await appDb.shops.delete(oldId);
     await appDb.settings.put({ key: CURRENT_SHOP_KEY, value: database.shopId });
   });
@@ -159,7 +170,7 @@ export async function finishShopReplacement(database) {
     old.close();
     await Dexie.delete(old.name);
   }
-  emit({ shopId: database.shopId, name: record.name ?? "" });
+  emit({ shopId: database.shopId, name: record.name ?? "", ...countryState(record) });
 }
 
 export async function abandonShopReplacement(database) {

@@ -1,47 +1,80 @@
-// The one money formatter: integer pesewas in, "GH₵268.20" out. It imports nothing, so the
-// server (api/) can use it without pulling in the client database.
+// The one money formatter. formatMoney(minorUnits, shop) writes an amount in the shop's currency;
+// formatGhs(pesewas) keeps its name and signature and formats with the open shop (a GHS shop gives
+// "GH₵268.20", exactly as before 1G-2). It imports only Dexie-free data (countries.js, shopState.js),
+// so the server (api/) can use it without pulling in the client database.
 // src/lib/money.js re-exports these.
 //
 // The string is built here by hand, never with Intl: Intl.NumberFormat("en-GH", { currency: "GHS" })
 // gives "GH₵5.00" only where the browser's ICU data has the en-GH locale. Chrome on Android
 // ships trimmed locale data, falls back to "en" and shows "GHS 5.00" (found on a real phone,
-// 14 Nov 2026). So the symbol, the comma every three digits and the two decimals are written out.
-const SYMBOL = "GH₵";
+// 14 Nov 2026). So the symbol, the comma every three digits and the decimals are written out.
+import { CURRENCY_SYMBOLS, shopCountryFields } from "./countries.js";
+import { getShopState } from "../db/shopState.js";
 
-// Whole pesewas, sign apart. A non-number, NaN or infinity is 0 (as Number(x) || 0 was for NaN);
-// a fraction of a pesewa rounds half away from zero, as Intl did; anything that rounds to zero
-// has no minus sign.
-function splitPesewas(pesewas) {
-  const value = Number(pesewas);
-  if (!Number.isFinite(value)) return { negative: false, whole: "0", fraction: 0 };
+const GHANA = shopCountryFields("GH");
+
+// The open shop's currency and exponent (a Ghana shop until one is open).
+function currentMoneyShop() {
+  const { currency, currencyExponent } = getShopState();
+  return currency ? { currency, currencyExponent } : GHANA;
+}
+
+function exponentOf(shop) {
+  const exponent = shop?.currencyExponent;
+  return Number.isSafeInteger(exponent) && exponent >= 0 && exponent <= 4 ? exponent : 2;
+}
+
+function symbolOf(shop) {
+  return CURRENCY_SYMBOLS[shop?.currency] ?? `${shop?.currency ?? "GHS"} `;
+}
+
+// Whole minor units, sign apart, integer math only. A non-number, NaN or infinity is 0 (as
+// Number(x) || 0 was for NaN); a fraction of a minor unit rounds half away from zero, as Intl did;
+// anything that rounds to zero has no minus sign. fraction is "" when the exponent is 0.
+function splitMinorUnits(minorUnits, exponent) {
+  const value = Number(minorUnits);
+  if (!Number.isFinite(value)) return { negative: false, whole: "0", fraction: exponent ? "0".repeat(exponent) : "" };
   const magnitude = Math.round(Math.abs(value));
-  const cedis = Math.floor(magnitude / 100);
+  const base = 10 ** exponent;
+  const major = Math.floor(magnitude / base);
   return {
     negative: value < 0 && magnitude > 0,
-    whole: String(cedis).replace(/\B(?=(\d{3})+(?!\d))/g, ","),
-    fraction: magnitude % 100
+    whole: String(major).replace(/\B(?=(\d{3})+(?!\d))/g, ","),
+    fraction: exponent ? String(magnitude % base).padStart(exponent, "0") : ""
   };
 }
 
-function twoDigits(fraction) {
-  return String(fraction).padStart(2, "0");
+function figure({ negative, whole, fraction }) {
+  return `${negative ? "-" : ""}${whole}${fraction ? `.${fraction}` : ""}`;
 }
 
-// "GH₵1,234.50"; "-GH₵5.00" for a negative amount.
-export function formatGhs(pesewas = 0) {
-  const { negative, whole, fraction } = splitPesewas(pesewas);
-  return `${negative ? "-" : ""}${SYMBOL}${whole}.${twoDigits(fraction)}`;
+// "GH₵1,234.50" or "₦1,234.50"; "-GH₵5.00" for a negative amount.
+export function formatMoney(minorUnits = 0, shop = currentMoneyShop()) {
+  const parts = splitMinorUnits(minorUnits, exponentOf(shop));
+  return `${parts.negative ? "-" : ""}${symbolOf(shop)}${figure({ ...parts, negative: false })}`;
 }
 
-// The same figure without the symbol, for text that writes GH₵ itself: "1,234.50".
-export function formatGhsAmount(pesewas = 0) {
-  const { negative, whole, fraction } = splitPesewas(pesewas);
-  return `${negative ? "-" : ""}${whole}.${twoDigits(fraction)}`;
+// The figure without the symbol, for text that writes the symbol itself: "1,234.50".
+export function formatMoneyAmount(minorUnits = 0, shop = currentMoneyShop()) {
+  return figure(splitMinorUnits(minorUnits, exponentOf(shop)));
 }
 
 // Without the symbol and without trailing zeros in the decimals: "5", "5.5", "5.05", "1,234".
+export function formatMoneyCompactAmount(minorUnits = 0, shop = currentMoneyShop()) {
+  const parts = splitMinorUnits(minorUnits, exponentOf(shop));
+  const fraction = /^0*$/.test(parts.fraction) ? "" : parts.fraction.replace(/0+$/, "");
+  return figure({ ...parts, fraction });
+}
+
+// The names every screen uses; they format with the open shop.
+export function formatGhs(pesewas = 0) {
+  return formatMoney(pesewas);
+}
+
+export function formatGhsAmount(pesewas = 0) {
+  return formatMoneyAmount(pesewas);
+}
+
 export function formatGhsCompactAmount(pesewas = 0) {
-  const { negative, whole, fraction } = splitPesewas(pesewas);
-  const decimals = fraction === 0 ? "" : `.${twoDigits(fraction).replace(/0$/, "")}`;
-  return `${negative ? "-" : ""}${whole}${decimals}`;
+  return formatMoneyCompactAmount(pesewas);
 }

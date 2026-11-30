@@ -116,6 +116,8 @@ test("no src file formats money with Intl.NumberFormat or currency options, and 
       /\.toLocaleString\s*\(/
     ];
     if (relative.endsWith("src/lib/formatGhs.js")) patterns.push(/\bIntl\b/);
+    // 1G-2: the country config names each country's currency code (currency: "GHS") as data.
+    if (relative.endsWith("src/lib/countries.js")) patterns.splice(patterns.findIndex((pattern) => /GHS/.test(pattern.source)), 1);
     for (const pattern of patterns) if (pattern.test(code)) offenders.push(`${relative} (${pattern})`);
   }
   assert.deepEqual(offenders, []);

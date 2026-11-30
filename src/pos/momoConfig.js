@@ -2,6 +2,7 @@ import { db } from "../db/db.js";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { runTransactionWithTimeout } from "../db/runTransactionWithTimeout.js";
 import { FEATURE_FLAGS } from "../config/features.js";
+import { currentShopCountry } from "../db/shopState.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 export { MOMO_METHODS, MOMO_VERIFICATION } from "./momoMapping.js";
 
@@ -89,7 +90,7 @@ const RECEIVING_LOG_LIMIT = 50;
 // The number customers send to on 62, stored as 0XXXXXXXXX. Returns null when it is
 // not a Ghana mobile number. Reuses the WhatsApp normalizer (+233, 0xx, spaces).
 export function normalizeReceivingNumber(input) {
-  const international = normalizeWhatsAppPhone(typeof input === "string" ? input : "");
+  const international = normalizeWhatsAppPhone(typeof input === "string" ? input : "", currentShopCountry());
   return international ? `0${international.slice(4)}` : null;
 }
 

@@ -106,6 +106,31 @@ test("another shop's backup is refused on a phone that holds data, and when that
   assert.equal((await listShops()).length, 3);
 });
 
+test("1G-2: the shop's own earlier backup restores over its current data on the same phone; another shop's is refused", async () => {
+  const backup = await shopBackup();
+  const shopId = currentShopId();
+  // Later work on the same phone: one more item and sale, and a deleted product.
+  await createProduct({ name: "Sugar", price: "12.00" });
+  await recordCashSale({ amountPesewas: 400 });
+  await db.products.where("name").equals("Rice").delete();
+  assert.equal(await db.products.count(), 1);
+
+  const result = await importDatabaseFromJson(file(backup));
+  assert.ok(result, "restored");
+  assert.equal(currentShopId(), shopId, "the same shop stays open");
+  assert.equal(db.name, shopDatabaseName(shopId));
+  const names = (await db.products.toArray()).map((product) => product.name).sort();
+  assert.deepEqual(names, ["Rice", "Sugar"], "the backup's item is back; later work stays");
+  assert.equal(await db.transactions.count(), 2);
+  assert.equal((await listShops()).length, 1);
+
+  // A different shop's backup on this phone that holds data: refused, nothing written.
+  const other = { ...backup, shop: { ...backup.shop, shopId: "other-shop", record: { ...backup.shop.record, id: "other-shop" } } };
+  await assert.rejects(importDatabaseFromJson(file(other)), BackupShopError);
+  assert.equal(await db.transactions.count(), 2);
+  assert.equal(currentShopId(), shopId);
+});
+
 test("a version 5 backup (before 1G-1) is refused with the older-backup message", async () => {
   const backup = await shopBackup();
   await freshDevice();
