@@ -4,7 +4,7 @@ import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Wiring 22 (22 Nov 2026), real Edge: with Hide amounts on no customer amount is visible on Home (the
-// Collect first rows, and on wide the transactions table), and Spent money is the outlined dark "other"
+// Collect first rows, and on wide the transactions table), and Money spent is the outlined dark "other"
 // button (never amber) that does not wrap, with no sideways scroll, at 340, 360, 393 and 1280x800.
 
 const due = (days) => `new Date(Date.now() + ${days} * 86400000).toISOString().slice(0, 10)`;
@@ -33,7 +33,7 @@ const MEASURE = `(() => {
   };
 })()`;
 
-test("22: Hide amounts masks customer amounts; Spent money is the outlined dark button, one line, no sideways scroll", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("22: Hide amounts masks customer amounts; Money spent is the outlined dark button, one line, no sideways scroll", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 740], [360, 740], [393, 851], [1280, 800]]) {
       const at = `${width}px`;
@@ -45,11 +45,11 @@ test("22: Hide amounts masks customer amounts; Spent money is the outlined dark 
       assert.deepEqual(m.amounts, [], `${at}: no amount visible while hidden`);
       assert.deepEqual(m.labelAmounts, [], `${at}: no amount in an accessible name while hidden`);
       assert.ok(m.masked >= 3, `${at}: masked figures (${m.masked})`);
-      assert.equal(m.spent.lines, 1, `${at}: Spent money on one line`);
+      assert.equal(m.spent.lines, 1, `${at}: Money spent on one line`);
       assert.equal(m.spent.border, "2px rgb(15, 23, 42)", `${at}: 2px #0F172A border`);
       assert.equal(m.spent.bg, "rgb(255, 255, 255)", `${at}: white fill`);
       assert.equal(m.spent.color, "rgb(15, 23, 42)", `${at}: dark text`);
-      assert.match(m.spent.label, /Spent money/, `${at}: label unchanged`);
+      assert.match(m.spent.label, /Money spent/, `${at}: label unchanged`);
       assert.notEqual(m.sell, m.spent.bg, `${at}: Sell is the solid one`);
 
       await app.open("shown", width, height);

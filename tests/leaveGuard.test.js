@@ -208,7 +208,7 @@ test("41 New item (phone): typed values ask on Back; nothing typed just goes bac
 });
 
 async function to45(app) {
-  await app.tap(/Spent money/);
+  await app.tap(/Money spent/);
   await change(app, inputs(app)[0], "50.00");
   await app.tap("Stock");
   await app.tap("No");
@@ -272,7 +272,7 @@ test("credit flow: Back inside 15 > 17 > 34 keeps the draft and never asks", asy
   assert.equal(app.route, "Sell");
 });
 
-test("Settings and Spent money (44) never ask", async () => {
+test("Settings and Money spent (44) never ask", async () => {
   const app = await openPhone();
   await app.menu("Settings");
   assert.equal(app.route, "SettingsProfitTools");
@@ -281,7 +281,7 @@ test("Settings and Spent money (44) never ask", async () => {
   assert.equal(leaveQuestion(app), null, "Settings Back does not ask");
   assert.notEqual(app.route, "SettingsProfitTools");
   await app.goHome();
-  await app.tap(/Spent money/);
+  await app.tap(/Money spent/);
   await change(app, inputs(app)[0], "50.00");
   await app.phoneBack();
   assert.equal(leaveQuestion(app), null, "44 does not ask");

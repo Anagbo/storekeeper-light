@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// Wiring 22 D6 (22 Nov 2026), real Edge on the rail (768 and 1024): Sell and Spent money share the row
+// Wiring 22 D6 (22 Nov 2026), real Edge on the rail (768 and 1024): Sell and Money spent share the row
 // (half each, 16px gutter, equal height, no gap); the table shows the person as a grey 17px line under the
 // title, on Home and on 24; no amount is clipped.
 
@@ -25,7 +25,7 @@ const MEASURE = `(() => {
   return { innerWidth, scrollWidth: document.documentElement.scrollWidth, sell: sell && box(sell), spent: spent && box(spent), actions: document.querySelector("[data-home-actions]") && box(document.querySelector("[data-home-actions]")), lines, cellsFit: cells.every(Boolean), th: [...document.querySelectorAll("th")].map((t) => t.textContent) };
 })()`;
 
-test("22 and 24 on the rail: Sell and Spent money fill the row; the person is a grey 17px line under the title", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("22 and 24 on the rail: Sell and Money spent fill the row; the person is a grey 17px line under the title", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[768, 1024], [1024, 768]]) {
       const at = `${width}px`;

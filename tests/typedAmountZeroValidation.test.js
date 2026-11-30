@@ -21,7 +21,7 @@ async function type(view, getField, value) {
 }
 
 for (const zero of ["0", "0.00"]) {
-  test(`44 Spent money: ${zero} stays in the field; No shows "Enter an amount before continuing."`, async () => {
+  test(`44 Money spent: ${zero} stays in the field; No shows "Enter an amount before continuing."`, async () => {
     const { SpentMoney } = await loadJsx("src/pos/SupplierScreens.jsx");
     const navigated = [];
     const view = render({ type: SpentMoney, props: { params: {}, onBack() {}, onNavigate: (...args) => navigated.push(args), onUpdateParams() {}, onSave: async () => {} } });

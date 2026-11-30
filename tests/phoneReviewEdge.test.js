@@ -4,7 +4,7 @@ import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 
 // Phone review fixes, part 2 (25 Nov 2026), real Edge at 340 and 390px: the selected looks differ as
-// specified (navy view, mint choice with a tick, solid action), Spent money shows exactly one solid green
+// specified (navy view, mint choice with a tick, solid action), Money spent shows exactly one solid green
 // control, nothing scrolls sideways, helper text is 15px or more, Payment received's helper does not touch
 // the dashed button, and Suppliers' Pay is full width when no supplier has a phone.
 
@@ -24,12 +24,12 @@ const PAGE = `(() => ({
 
 const rows = (chips, top) => chips.filter((chip) => Math.abs(chip.top - top) < 4);
 
-test("selected states and the Spent money form (340, 390px)", { skip: SKIP, timeout: 600_000 }, async () => {
+test("selected states and the Money spent form (340, 390px)", { skip: SKIP, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
-      // Spent money: no amount yet, so Save is disabled and says why; then an amount.
+      // Money spent: no amount yet, so Save is disabled and says why; then an amount.
       await app.open("base", width, 800);
-      await app.steps(["^Spent money"]);
+      await app.steps(["^Money spent"]);
       await sleep(300);
       let page = await app.evaluate(PAGE);
       assert.ok(page.small.some((item) => item.text === "Enter an amount"), `${width}: Enter an amount under the disabled Save`);
@@ -273,7 +273,7 @@ test("Stock on credit, New supplier: grey example placeholders on Supplier name 
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("suppliers", width, 900);
-      await app.steps(["^Spent money", "type:10", "^Stock$", "^No$", "New supplier$"]);
+      await app.steps(["^Money spent", "type:10", "^Stock$", "^No$", "New supplier$"]);
       await sleep(400);
       const m = await app.evaluate(`(() => {
         const inputs = [...document.querySelectorAll("input[data-example-placeholder]")];

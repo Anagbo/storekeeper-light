@@ -144,7 +144,7 @@ test("15: the pad builds an exact amount; 1250 on the pad is saved as 125000 pes
 
 // ---- suppliers ---------------------------------------------------------------------------------------------
 
-test("suppliers: Spent money refuses 1e2 and 0x10 (Save stays off)", async () => {
+test("suppliers: Money spent refuses 1e2 and 0x10 (Save stays off)", async () => {
   const { SpentMoney } = await loadJsx("src/pos/SupplierScreens.jsx");
   const saveOff = (typed) => {
     const view = render({ type: SpentMoney, props: { onBack() {}, onNavigate() {}, onSave: async () => {} } });

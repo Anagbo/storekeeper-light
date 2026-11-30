@@ -85,13 +85,13 @@ const buttons = (node) => within(node, (child) => child.type === "button");
 const controls = (node) => within(node, (child) => child.type === "button" || child.type === "a");
 const personRows = (node) => within(node, (child) => child.type?.name === "PersonRow");
 
-test("Home D1 at 1280px: title, Money left with Sell and Spent money on row 1; Owed to you on row 2, the table full width below", async () => {
+test("Home D1 at 1280px: title, Money left with Sell and Money spent on row 1; Owed to you on row 2, the table full width below", async () => {
   await seedOwing();
   const app = await open(1280);
   const home = homeNode(app);
   assert.equal(textOf(within(home, (node) => node.type === "h1")[0]), "Home");
   const row1 = byData(home, "data-home-row-1")[0];
-  assert.match(row1.props.className, /grid-cols-\[minmax\(0,1fr\)_240px\]/, "Money left, then Sell and Spent money in a column beside it");
+  assert.match(row1.props.className, /grid-cols-\[minmax\(0,1fr\)_240px\]/, "Money left, then Sell and Money spent in a column beside it");
   assert.equal(byData(row1, "data-block").length, 1, "Money left is on row 1");
   assert.ok(byData(row1, "data-home-sell").length === 1 && byData(row1, "data-home-spent").filter((n) => n.type === "button").length === 1);
   const row2 = byData(home, "data-home-row-2")[0];
@@ -210,7 +210,7 @@ test("Home D1 with Hide amounts on: no customer amount digit in Collect first or
   assert.ok(/Collect/.test(textOf(rows[0])) && /Sera|Amoto/.test(textOf(rows[0])));
 });
 
-test("Spent money is the shared outlined dark other button on the phone and on wide, never amber; Sell stays the only solid green", async () => {
+test("Money spent is the shared outlined dark other button on the phone and on wide, never amber; Sell stays the only solid green", async () => {
   await seedOwing();
   for (const width of [393, 1280]) {
     const app = await open(width);
@@ -218,7 +218,7 @@ test("Spent money is the shared outlined dark other button on the phone and on w
     assert.equal(spent.props["data-look"], "other", String(width));
     assert.match(spent.props.className, /0F172A/);
     assert.doesNotMatch(spent.props.className, /amber|bg-emerald/);
-    assert.equal(buttonName(spent), "Spent money");
+    assert.equal(buttonName(spent), "Money spent");
   }
 });
 
@@ -236,13 +236,13 @@ test("Home D1 nobody owes: no Owed card; Today's transactions takes the full row
   assert.equal(byData(row2, "data-home-transactions").length, 1);
 });
 
-test("Home on the rail (768 to 1279, D6): the date beside the title, Money left across, Sell beside Spent money, the cards stacked", async () => {
+test("Home on the rail (768 to 1279, D6): the date beside the title, Money left across, Sell beside Money spent, the cards stacked", async () => {
   await seedOwing();
   const app = await open(1024);
   const home = homeNode(app);
   assert.ok(byData(home, "data-home-date").length === 1, "the date beside the title");
   assert.match(byData(home, "data-home-row-1")[0].props.className, /\bflex-col\b/);
-  // Audit FAIL 1 (21 Nov 2026): at 768px a 2fr/1fr split wrapped "Spent money"; the two share the row.
+  // Audit FAIL 1 (21 Nov 2026): at 768px a 2fr/1fr split wrapped "Money spent"; the two share the row.
   assert.match(byData(home, "data-home-actions")[0].props.className, /(^|\s)grid-cols-2(\s|$)/);
   assert.match(byData(home, "data-home-row-2")[0].props.className, /\bflex-col\b/);
   assert.equal(personRows(home).length, 2);

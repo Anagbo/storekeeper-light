@@ -45,7 +45,7 @@ async function fill(app, label, text) {
 
 async function openForm(app) {
   await app.open("fields", 360, 800);
-  await app.steps(["^Spent money", "type:10", "^Stock$", "^No$"]);
+  await app.steps(["^Money spent", "type:10", "^Stock$", "^No$"]);
   await fill(app, "Supplier name", "Kofi Wholesale");
 }
 

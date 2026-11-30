@@ -16,7 +16,7 @@ const MEASURE = `(() => {
   const lines = (el) => { const tops = new Set(); const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) if (b.width > 0) tops.add(Math.round(b.top / 4)); } return tops.size; };
   const amounts = [...document.querySelectorAll("main [data-party-amount], main [data-owed-total], main [data-block] p")].filter((el) => el.getClientRects().length && /GH₵/.test(el.textContent)).map((el) => ({ text: el.textContent, lines: lines(el), clipped: el.scrollWidth > el.clientWidth + 0.5, size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight, ...box(el) }));
   const controls = [...document.querySelectorAll("main button, main a[href]")].filter((el) => el.getClientRects().length && !el.hasAttribute("data-person-open") && !el.closest("[data-owed-card] > button") && !el.closest("[data-home-transactions]"))
-    .map((el) => ({ label: el.getAttribute("aria-label") || el.textContent.replace(/\s+/g, " ").trim(), lines: lines(el), overflow: el.scrollWidth > el.clientWidth + 0.5, ...box(el) }));
+    .map((el) => ({ label: el.getAttribute("aria-label") || el.textContent.replace(/\\s+/g, " ").trim(), lines: lines(el), overflow: el.scrollWidth > el.clientWidth + 0.5, ...box(el) }));
   const people = [...document.querySelectorAll("[data-urgent-debtor]")].map(box);
   const small = [...document.querySelectorAll("main *")].filter((el) => el.children.length === 0 && el.textContent.trim() && el.getClientRects().length && !el.closest("table") && parseFloat(getComputedStyle(el).fontSize) < 15).map((el) => el.textContent.trim().slice(0, 20));
   const ed = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().right : null; }; return { rights: { sell: ed("[data-home-sell]"), spent: ed("[data-home-spent]"), actions: ed("[data-home-actions]"), owed: ed("[data-owed-card]"), tx: ed("[data-home-transactions]") }, txL: document.querySelector("[data-home-transactions]")?.getBoundingClientRect().left ?? null, stackB: box(document.querySelector("[data-home-actions]")).b, innerWidth, scrollWidth: document.documentElement.scrollWidth, amounts, controls, people, small, card: box(document.querySelector("[data-block=money-left]")), actions: box(document.querySelector("[data-home-actions]")) };
@@ -45,7 +45,7 @@ test("wide Home: fits at 768 to 1440, amounts whole, labels on one line, buttons
       for (const c of m.controls) {
         assert.ok(!c.overflow && c.r <= m.innerWidth + 0.5, `${at}: "${c.label}" not clipped`);
         assert.ok(c.lines <= 1, `${at}: "${c.label}" label on one line (${c.lines})`);
-        const railPair = m.innerWidth < 1280 && /^(Sell|Spent money)$/.test(c.label); // rail: Sell and Spent money share the row (22 Nov 2026)
+        const railPair = m.innerWidth < 1280 && /^(Sell|Money spent)$/.test(c.label); // rail: Sell and Money spent share the row (22 Nov 2026)
         assert.ok(railPair || c.w <= 240.5, `${at}: "${c.label}" at most 240px wide (${c.w})`);
       }
       for (const p of m.people) assert.ok(p.h <= 100, `${at}: a Collect-first person is one compact line (${p.h}px)`);

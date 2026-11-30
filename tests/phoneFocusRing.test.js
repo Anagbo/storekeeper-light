@@ -91,7 +91,7 @@ test("390: New person and Stock on credit ring the input only, not the label or 
     await waitFor(() => app.evaluate(`!!document.querySelector("main input[type=tel]")`), "New person");
     assertFieldRings(await tapEachField(app), "New person");
     await app.open("fields", 390, 800);
-    await app.steps(["^Spent money", "type:10", "^Stock$", "^No$"]);
+    await app.steps(["^Money spent", "type:10", "^Stock$", "^No$"]);
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-new-supplier-fields] input[type=tel]")`), "Stock on credit");
     assertFieldRings(await tapEachField(app), "Stock on credit");
   });

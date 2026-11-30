@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, withEdgeApp } from "./helpers/edgeApp.js";
 
 // Wide Home polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar): the hero card lines up
-// with the Sell and Spent money column, chips are #F1F5F9, the amount is centred on the Collect button,
+// with the Sell and Money spent column, chips are #F1F5F9, the amount is centred on the Collect button,
 // and the Collect first label matches the Today's transactions title.
 const SEEDS = {
   base: `
@@ -38,7 +38,7 @@ test("wide Home polish in Edge (768, 1280)", { skip: browser ? false : "no Chrom
       await app.open("base", width, height);
       const m = await (await import("./helpers/edgeApp.js")).waitFor(() => app.evaluate(MEASURE).catch(() => null), `${width}: Home`);
       const at = String(width);
-      // The rail stacks the hero above Sell and Spent money (D6), so there is no column beside it to match.
+      // The rail stacks the hero above Sell and Money spent (D6), so there is no column beside it to match.
       if (width >= 1280) assert.ok(Math.abs(m.hero.t - m.col.t) <= 1 && Math.abs(m.hero.b - m.col.b) <= 1, `${at}: hero top/bottom equal the Sell and Spent column (${JSON.stringify([m.hero, m.col])})`);
       assert.equal(m.fill, "rgb(255, 255, 255)", `${at}: white hero`);
       assert.equal(m.border, "2px rgb(203, 213, 225)", `${at}: 2px #CBD5E1 border`);
