@@ -52,11 +52,12 @@ test("a new item does not track stock and has no on-hand; an edit keeps it that 
   assert.equal("onHandMilli" in edited, false);
 });
 
-test("stock events: three kinds, five adjustment reasons, and the builder makes valid ones", () => {
+test("stock events: three kinds, six adjustment reasons, and the builder makes valid ones", () => {
   assert.deepEqual(STOCK_EVENT_KINDS, ["in", "count", "adjust"]);
-  assert.deepEqual(STOCK_ADJUST_REASONS, ["damaged", "lost", "expired", "correction", "other"]);
+  assert.deepEqual(STOCK_ADJUST_REASONS, ["damaged", "lost", "expired", "own_use", "correction", "other"]);
   assert.equal(stockEventProblem(stockEvent({ quantity: 3 })), "");
   assert.equal(stockEventProblem(stockEvent({ kind: "adjust", quantity: -2 })), "");
+  assert.equal(stockEventProblem(stockEvent({ kind: "adjust", quantity: -1, reason: "own_use" })), "", "the owner took it for own use");
   assert.equal(stockEventProblem(stockEvent({ kind: "count", countedQuantityMilli: 4000, signedQuantityMilli: 1000 })), "");
   assert.equal(stockEventProblem(stockEvent({ kind: "in", quantity: -1, reversalOf: "e-1" })), "", "a reversal has the opposite sign");
 });
@@ -106,6 +107,10 @@ test("in, sale, count, adjust and reversal each give the right on-hand, and it e
   // A sale after the count still counts: the sum stays valid.
   await sell(rice, 1_000);
   assert.equal(await onHand(rice.id), 6_000);
+
+  const ownUse = await recordStockAdjust({ productId: rice.id, signedQuantityMilli: -500, reason: "own_use" });
+  assert.equal(ownUse.reason, "own_use");
+  assert.equal(await onHand(rice.id), 5_500);
   await expectConsistent();
 });
 

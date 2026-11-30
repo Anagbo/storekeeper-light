@@ -38,11 +38,13 @@ export function lineTotalPesewas(unitPricePesewas, quantityMilli) {
 // shows the number only, so a whole-number sale reads as it always did.
 export function formatQuantity(quantityMilli, unit = DEFAULT_UNIT) {
   if (!Number.isSafeInteger(quantityMilli)) return "";
-  const whole = Math.trunc(quantityMilli / QUANTITY_SCALE);
-  const fraction = Math.abs(quantityMilli % QUANTITY_SCALE);
-  const number = fraction
+  // The sign is written once, in front: Math.trunc(-0.5) is -0, which prints as "0".
+  const sign = quantityMilli < 0 ? "-" : "";
+  const whole = Math.trunc(Math.abs(quantityMilli) / QUANTITY_SCALE);
+  const fraction = Math.abs(quantityMilli) % QUANTITY_SCALE;
+  const number = sign + (fraction
     ? `${whole}.${String(fraction).padStart(3, "0").replace(/0+$/, "")}`
-    : String(whole);
+    : String(whole));
   const label = unitLabel(unit, quantityMilli === QUANTITY_SCALE);
   return label ? `${number} ${label}` : number;
 }

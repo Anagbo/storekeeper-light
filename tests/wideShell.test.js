@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { getShopRecord, saveShopName } from "../src/db/shops.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { createRouteState, phoneBackState, POS_ROUTES, pushRoute, VIA_SIDEBAR } from "../src/pos/routes.js";
@@ -36,7 +37,7 @@ after(async () => {
 beforeEach(async () => {
   resetBrowserBack();
   localStorage.clear();
-  localStorage.setItem("storekeeper-shop-name", "Ama Stores");
+  await saveShopName("Ama Stores"); // 1G-1: the shop record
   await Promise.all([db.debts, db.customers, db.transactions, db.settings].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
 });

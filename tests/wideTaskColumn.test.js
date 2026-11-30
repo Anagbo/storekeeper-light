@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { getShopRecord, saveShopName } from "../src/db/shops.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
@@ -25,7 +26,7 @@ after(async () => {
 beforeEach(async () => {
   resetBrowserBack();
   localStorage.clear();
-  localStorage.setItem("storekeeper-shop-name", "Ama Stores");
+  await saveShopName("Ama Stores"); // 1G-1: the shop record
   await Promise.all([db.debts, db.customers, db.transactions, db.settings].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
 });

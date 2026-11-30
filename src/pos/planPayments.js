@@ -1,4 +1,5 @@
 import { db } from "../db/db.js";
+import { appDb } from "../db/appDb.js";
 import { getPreference } from "../db/preferences.js";
 import { formatDate } from "../lib/formatDate.js";
 import { createId } from "../lib/ids.js";
@@ -69,7 +70,7 @@ export async function appendPlanPayment({ method, amountPesewas = PLAN_CONFIG.am
   };
   await db.planPayments.add(payment);
   // 65 tags the method used last (K15).
-  await db.settings.put({ key: "planLastUsedMethod", value: method });
+  await appDb.settings.put({ key: "planLastUsedMethod", value: method });
   return payment;
 }
 
@@ -100,7 +101,7 @@ export function planMethodLabel(method) {
 }
 
 export async function getPlanLastUsedMethod() {
-  const value = (await db.settings.get("planLastUsedMethod"))?.value;
+  const value = (await appDb.settings.get("planLastUsedMethod"))?.value;
   return Object.hasOwn(PLAN_METHOD_LABELS, value) ? value : "";
 }
 

@@ -3,6 +3,7 @@ import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { appDb } from "../src/db/appDb.js";
 import { readFileSync } from "node:fs";
 import * as backupModule from "../src/utils/backup.js";
 import { debt as debtRow, openingCredit, payment as paymentRow, person, sale as saleRow } from "./helpers/builders.js";
@@ -82,9 +83,10 @@ test("D4: restore accepts every stored transaction type the app writes", () => {
 });
 
 test("D4: restore records a local log entry with what was added and skipped", async () => {
+  await appDb.settings.delete("backupRestoreLog"); // a device setting (1G-1): not cleared with the shop
   await db.transactions.add(sale);
   const result = await importDatabaseFromJson(file(backupWith({ transactions: [{ ...sale, updatedAt: 999 }, { ...sale, id: "sale-2" }] })));
-  const log = JSON.parse((await db.settings.get("backupRestoreLog")).value);
+  const log = JSON.parse((await appDb.settings.get("backupRestoreLog")).value);
   assert.equal(log.length, 1);
   assert.equal(log[0].skippedLedgerRows, 1);
   assert.equal(log[0].added.transactions, 1);

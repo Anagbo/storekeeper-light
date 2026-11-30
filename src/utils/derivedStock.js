@@ -10,9 +10,10 @@ import { isRecordId } from "../lib/ids.js";
 // - "in": stock arrived (optional supplierId and unitCostPesewas). signedQuantityMilli > 0.
 // - "count": the owner counted countedQuantityMilli. signedQuantityMilli is counted minus the on-hand
 //   at that moment, so the sum stays valid when other events arrive later.
-// - "adjust": damaged, lost, expired, a correction or other (`reason`). Any non-zero sign.
+// - "adjust": damaged, lost, expired, own use (`own_use`), a correction or other (`reason`). Any
+//   non-zero sign.
 export const STOCK_EVENT_KINDS = Object.freeze(["in", "count", "adjust"]);
-export const STOCK_ADJUST_REASONS = Object.freeze(["damaged", "lost", "expired", "correction", "other"]);
+export const STOCK_ADJUST_REASONS = Object.freeze(["damaged", "lost", "expired", "own_use", "correction", "other"]);
 
 // The transaction types whose item lines take stock away.
 const SALE_TYPES = Object.freeze(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);

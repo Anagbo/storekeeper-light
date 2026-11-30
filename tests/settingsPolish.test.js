@@ -70,7 +70,7 @@ test("47 Save: green (#03543F) with white bold text and tappable as soon as the 
 test("47 Save: grey again after saving, green again on the next change", async () => {
   const { view, saved } = await mountSettings({ shopName: "Ama Stores", savedShopName: "Ama Stores" });
   type(view, "Ama Stores 2");
-  nodes(view.tree, (node) => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
+  await nodes(view.tree, (node) => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
   view.rerender();
   assert.deepEqual(saved, ["Ama Stores 2"]);
   assert.equal(saveButton(view.tree).props.disabled, true, "disabled after saving");
@@ -96,7 +96,7 @@ test("47 Shop name: with no saved name it shows My shop as grey placeholder text
   assert.equal(saveButton(view.tree).props.disabled, true, "nothing to save yet");
   type(view, "Kofi Shop");
   assert.equal(saveButton(view.tree).props.disabled, false);
-  nodes(view.tree, (node) => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
+  await nodes(view.tree, (node) => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
   assert.deepEqual(saved, ["Kofi Shop"]);
 });
 

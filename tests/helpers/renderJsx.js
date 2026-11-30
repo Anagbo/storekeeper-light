@@ -23,6 +23,8 @@ export async function loadJsx(repoPath, env = {}) {
         platform: "node",
         jsx: "automatic",
         define: { "import.meta.env": JSON.stringify(env) },
+        // App.jsx imports the theme stylesheet; these render tests draw no CSS.
+        loader: { ".css": "empty" },
         logLevel: "silent",
         plugins: [{
           name: "react-shim",

@@ -3,6 +3,7 @@ import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { appDb } from "../src/db/appDb.js";
 import { getMeta, META_KEY } from "../src/db/meta.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { recordCreditSale } from "../src/db/debts.js";
@@ -41,7 +42,10 @@ test("backup v2: formatVersion 2 with a shop header (shopId, localOwnerActorId, 
   await seed();
   const backup = await buildBackup();
   assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
-  assert.deepEqual(backup.shop, { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId });
+  // v6 (1G-1) adds the shop record (the shop name); still never the device id.
+  const { record, ...header } = backup.shop;
+  assert.deepEqual(header, { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId });
+  assert.equal(record.id, meta.shopId);
   assert.equal(JSON.stringify(backup.shop).includes(meta.deviceId), false);
   assert.equal(backup.data.transactions[0].shopId, meta.shopId, "whole records travel with their envelope");
 });
@@ -107,10 +111,11 @@ test("backup v2: a device holding data for a different shop refuses before writi
   await recordCashSale({ amountPesewas: 700 });
   const meta = await getMeta();
   const before = await allRecords();
+  const logBefore = await appDb.settings.get("backupRestoreLog");
   await assert.rejects(importDatabaseFromJson(file(backup)), BackupShopError);
   assert.deepEqual(await allRecords(), before);
   assert.deepEqual(await getMeta(), meta);
-  assert.equal(await db.settings.get("backupRestoreLog"), undefined);
+  assert.deepEqual(await appDb.settings.get("backupRestoreLog"), logBefore, "no restore logged");
   assert.match(t("backup.otherShop"), /belongs to a different shop/);
 });
 

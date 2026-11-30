@@ -1,4 +1,5 @@
 import { db as defaultDb } from "../db/db.js";
+import { appDb } from "../db/appDb.js";
 import { HIDE_AMOUNTS_PREFERENCE } from "../db/preferences.js";
 import { getFinancialTransactions, isSaleRecord, splitCountableTransactions, summarizeFinancialTransactions, summarizePosMoney } from "../lib/money.js";
 import { getMoneyPeriodRange, getOutstandingDebtPesewas } from "./money.js";
@@ -131,7 +132,8 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     database.transactions.toArray(),
     database.suppliers.toArray(),
     database.settings.get(SHOW_PROFIT_PREFERENCE),
-    database.settings.get(HIDE_AMOUNTS_PREFERENCE)
+    // A device setting (1G-1): the same for every shop.
+    appDb.settings.get(HIDE_AMOUNTS_PREFERENCE)
   ]);
   const showProfit = profitSetting?.value !== false;
   const averageProfitPesewas = showProfit && period === "week" ? await loadAverageWeeklyProfit(current, database) : null;

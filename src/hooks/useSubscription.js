@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../db/db.js";
+// 1G-1: subscription keys belong to the business, so they live in the app database.
+import { appDb as db } from "../db/appDb.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import {
   applyVerifiedSubscriptionPayment,
