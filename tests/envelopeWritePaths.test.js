@@ -12,6 +12,7 @@ import { recordReminderSent } from "../src/db/reminders.js";
 import { upsertCustomer } from "../src/db/customers.js";
 import { addStarterProducts, createProduct, removeProduct, updateProduct } from "../src/db/products.js";
 import { signCreditEvent } from "../src/db/signatures.js";
+import { recordStockIn, setTrackStock } from "../src/db/stock.js";
 import { expectEnvelope } from "./helpers/envelope.js";
 
 const ENVELOPE = ["id", "shopId", "deviceId", "actorId", "createdAt", "v", "deletedAt"];
@@ -71,6 +72,13 @@ const CASES = [
       await signCreditEvent({ transactionId, strokes: STROKES });
     },
     find: () => true },
+  { name: "stock in", table: "stockEvents", kind: "event",
+    run: async () => {
+      const rice = await createProduct({ name: "Rice", price: "9" });
+      await setTrackStock(rice.id, true);
+      await recordStockIn({ productId: rice.id, quantityMilli: 2000 });
+    },
+    find: () => true },
   { name: "product", table: "products", kind: "thing", run: () => createProduct({ name: "Milo", price: "12.50" }), find: () => true },
   { name: "starter products", table: "products", kind: "thing", run: () => addStarterProducts(["Bread"]), find: () => true },
   { name: "customer", table: "customers", kind: "thing", run: () => upsertCustomer({ name: "Ama" }), find: () => true },
@@ -95,7 +103,7 @@ test("envelope: every record in every event and thing table is stamped after a f
   const meta = await getMeta();
   for (const { run } of CASES) await run();
   // Data model 1C: debts are things too. Not stamped: settings, draft sales.
-  for (const [table, kind] of [["transactions", "event"], ["payments", "event"], ["reminders", "event"], ["signatures", "event"], ["products", "thing"], ["customers", "thing"], ["suppliers", "thing"], ["debts", "thing"]]) {
+  for (const [table, kind] of [["transactions", "event"], ["payments", "event"], ["reminders", "event"], ["signatures", "event"], ["stockEvents", "event"], ["products", "thing"], ["customers", "thing"], ["suppliers", "thing"], ["debts", "thing"]]) {
     for (const record of await db.table(table).toArray()) expectEnvelope(record, meta, kind, `${table} ${record.id}`);
   }
 });

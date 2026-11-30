@@ -4,6 +4,40 @@ import { getSupplierBalances } from "./suppliers.js";
 import { deriveBalances, hasSignedAmount } from "./derivedBalances.js";
 import { isCreditEvent } from "../lib/creditReason.js";
 import { findSignature, signaturesByTarget } from "../lib/signature.js";
+import { deriveOnHand, stockEventProblem } from "./derivedStock.js";
+
+// Data model 1F: every stock event is valid and names an item on this phone; a tracked item's
+// onHandMilli cache equals the sum of its events minus its sales; an item that is not tracked has
+// no on-hand at all.
+function checkStock(issues, products, stockEvents, transactions) {
+  const productIds = new Set(products.map((record) => record.id));
+  const eventIds = new Set(stockEvents.map((record) => record.id));
+  for (const event of stockEvents) {
+    const problem = stockEventProblem(event);
+    if (problem) addIssue(issues, "invalid_stock_event", `Stock event ${event.id ?? "(unknown)"} is not valid (${problem}).`, event.id);
+    checkReference(issues, productIds, event, "productId", "Product");
+    checkReference(issues, eventIds, event, "reversalOf", "Stock event");
+  }
+  const tracked = products.filter((record) => record.trackStock === true);
+  let derived;
+  try {
+    derived = deriveOnHand({ productIds: tracked.map((record) => record.id), stockEvents, transactions });
+  } catch (error) {
+    addIssue(issues, "stock_on_hand_mismatch", error.message);
+    return;
+  }
+  for (const product of tracked) {
+    const expected = derived.get(product.id);
+    if (product.onHandMilli !== expected) {
+      addIssue(issues, "stock_on_hand_mismatch", `Product ${product.id} on hand ${product.onHandMilli} does not equal the sum of its stock events and sales (${expected}).`, product.id);
+    }
+  }
+  for (const product of products) {
+    if (product.trackStock !== true && product.onHandMilli !== undefined) {
+      addIssue(issues, "untracked_stock", `Product ${product.id} does not track stock but has an on-hand value.`, product.id);
+    }
+  }
+}
 
 function isPesewaAmount(value) {
   return Number.isSafeInteger(value) && value >= 0;
@@ -86,13 +120,15 @@ function groupByCustomer(records) {
  * The returned report is suitable for diagnostics and migration/sync checks.
  */
 export async function checkLedgerConsistency(database = defaultDb) {
-  const [transactions, debts, payments, customers, suppliers, signatureRecords] = await Promise.all([
+  const [transactions, debts, payments, customers, suppliers, signatureRecords, products, stockEvents] = await Promise.all([
     database.transactions.toArray(),
     database.debts.toArray(),
     database.payments.toArray(),
     database.customers.toArray(),
     database.suppliers.toArray(),
-    database.signatures.toArray()
+    database.signatures.toArray(),
+    database.products.toArray(),
+    database.stockEvents.toArray()
   ]);
   const issues = [];
   const transactionIds = new Set(transactions.map((record) => record.id));
@@ -179,6 +215,8 @@ export async function checkLedgerConsistency(database = defaultDb) {
     }
   }
 
+  checkStock(issues, products, stockEvents, transactions);
+
   let financialTotals = null;
   let posTotals = null;
   try {
@@ -223,7 +261,8 @@ export async function checkLedgerConsistency(database = defaultDb) {
       debts: debts.length,
       payments: payments.length,
       customers: customers.length,
-      suppliers: suppliers.length
+      suppliers: suppliers.length,
+      stockEvents: stockEvents.length
     },
     totals: financialTotals ? {
       financial: financialTotals,

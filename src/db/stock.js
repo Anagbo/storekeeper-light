@@ -1,0 +1,184 @@
+import { db as defaultDb } from "./db.js";
+import { addEvent, updateThing, writeCache } from "./envelope.js";
+import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
+import { isRecordId } from "../lib/ids.js";
+import { deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
+
+// Data model 1F: stock events and the derived on-hand (target-data-model.md section 12). Only items
+// with trackStock true have stock: an item that is not tracked is never touched here, has no
+// onHandMilli and its sale lines carry no stock fields. Selling is never blocked by stock.
+
+const STOCK_PROBLEM = "This stock change could not be saved. Check the item and the quantity.";
+const NOT_TRACKED = "Turn on stock for this item first.";
+
+function isTracked(product) {
+  return Boolean(product && product.trackStock === true);
+}
+
+async function derivedOnHandFor(productIds, database) {
+  const [stockEvents, transactions] = await Promise.all([
+    database.stockEvents.where("productId").anyOf(productIds).toArray(),
+    database.transactions.where("type").anyOf(STOCK_SALE_TYPES).toArray()
+  ]);
+  return deriveOnHand({ productIds, stockEvents, transactions });
+}
+
+// The one place on-hand is worked out: for each tracked item in productIds (all tracked items when
+// productIds is null), the sum of its stock events minus what its sales took away, written to the
+// onHandMilli cache through writeCache (so updatedAt never moves). Every writer of stock events or of
+// sales with tracked items, and backup restore, ends with this. Runs in the caller's transaction when
+// it has products, stockEvents and transactions; otherwise in its own. Returns { productId: onHandMilli }.
+export async function recomputeOnHand(productIds = null, database = defaultDb) {
+  return database.transaction("rw", database.products, database.stockEvents, database.transactions, async () => {
+    const products = productIds === null
+      ? await database.products.filter(isTracked).toArray()
+      : (await database.products.bulkGet([...new Set(productIds.filter(isRecordId))])).filter(isTracked);
+    if (!products.length) return {};
+    const derived = await derivedOnHandFor(products.map((product) => product.id), database);
+    const result = {};
+    for (const product of products) {
+      const onHandMilli = derived.get(product.id);
+      result[product.id] = onHandMilli;
+      if (product.onHandMilli !== onHandMilli) await writeCache(database.products, product.id, { onHandMilli });
+    }
+    return result;
+  });
+}
+
+async function trackedProduct(productId, database) {
+  if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
+  const product = await database.products.get(productId);
+  if (!product || product.active === false) throw new TypeError("This item is no longer available.");
+  if (!isTracked(product)) throw new TypeError(NOT_TRACKED);
+  return product;
+}
+
+function optionalText(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+async function saveStockEvent(record, database) {
+  if (stockEventProblem(record)) throw new TypeError(STOCK_PROBLEM);
+  await addEvent(database.stockEvents, record);
+  await recomputeOnHand([record.productId], database);
+  return database.stockEvents.get(record.id);
+}
+
+function stockTables(database) {
+  return [database.products, database.stockEvents, database.transactions];
+}
+
+// Stock arrived: adds quantityMilli. Optional supplierId and what was paid for one (unitCostPesewas).
+export async function recordStockIn({ productId, quantityMilli, supplierId = null, unitCostPesewas = null, note = "", now = Date.now() }, database = defaultDb) {
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    await trackedProduct(productId, database);
+    return saveStockEvent({
+      productId,
+      kind: "in",
+      signedQuantityMilli: quantityMilli,
+      ...(supplierId !== null && { supplierId }),
+      ...(unitCostPesewas !== null && { unitCostPesewas }),
+      note: optionalText(note),
+      createdAt: now
+    }, database);
+  });
+}
+
+// The owner counted the item: the event keeps the count and, as its signed quantity, the count minus
+// the on-hand at this moment (so the sum gives the count now and stays valid as events arrive later).
+export async function recordStockCount({ productId, countedQuantityMilli, note = "", now = Date.now() }, database = defaultDb) {
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    await trackedProduct(productId, database);
+    const onHandMilli = (await derivedOnHandFor([productId], database)).get(productId);
+    if (!Number.isSafeInteger(countedQuantityMilli) || countedQuantityMilli < 0) throw new TypeError(STOCK_PROBLEM);
+    return saveStockEvent({
+      productId,
+      kind: "count",
+      countedQuantityMilli,
+      signedQuantityMilli: countedQuantityMilli - onHandMilli,
+      note: optionalText(note),
+      createdAt: now
+    }, database);
+  });
+}
+
+// Damaged, lost, expired, a correction or other: plus or minus signedQuantityMilli, never zero.
+export async function recordStockAdjust({ productId, signedQuantityMilli, reason, note = "", now = Date.now() }, database = defaultDb) {
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    await trackedProduct(productId, database);
+    return saveStockEvent({
+      productId,
+      kind: "adjust",
+      signedQuantityMilli,
+      reason,
+      note: optionalText(note),
+      createdAt: now
+    }, database);
+  });
+}
+
+// A mistake: a new event with the opposite sign and reversalOf. The original stays as it was. An
+// event is reversed once; a reversal is never reversed.
+export async function reverseStockEvent({ stockEventId, note = "", now = Date.now() }, database = defaultDb) {
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    const original = isRecordId(stockEventId) ? await database.stockEvents.get(stockEventId) : null;
+    if (!original) throw new TypeError("This stock change no longer exists.");
+    if (original.reversalOf) throw new TypeError("This stock change was already undone.");
+    if (await database.stockEvents.where("reversalOf").equals(original.id).count()) {
+      throw new TypeError("This stock change was already undone.");
+    }
+    await trackedProduct(original.productId, database);
+    return saveStockEvent({
+      productId: original.productId,
+      kind: original.kind,
+      signedQuantityMilli: -original.signedQuantityMilli,
+      reversalOf: original.id,
+      note: optionalText(note),
+      createdAt: now
+    }, database);
+  });
+}
+
+// Turns stock on or off for an item (an edit to the item, so updatedAt moves). On: the on-hand is
+// worked out from the events. Off: the cache is removed; the events stay and count again when stock
+// is turned back on.
+export async function setTrackStock(productId, trackStock, database = defaultDb) {
+  if (typeof trackStock !== "boolean") throw new TypeError("Choose whether to track stock for this item.");
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
+    const product = await database.products.get(productId);
+    if (!product || product.active === false) throw new TypeError("This item is no longer available.");
+    if (product.trackStock !== trackStock) {
+      await updateThing(database.products, productId, { trackStock, synced: false, syncStatus: "pending" });
+    }
+    if (trackStock) await recomputeOnHand([productId], database);
+    else if (product.onHandMilli !== undefined) await writeCache(database.products, productId, { onHandMilli: undefined });
+    return database.products.get(productId);
+  });
+}
+
+// The item ids on sale lines (item lines only; keypad and Other amount lines have none).
+export function productIdsOfLines(lines = []) {
+  return [...new Set(lines.map((line) => line?.productId).filter(isRecordId))];
+}
+
+// Sale lines as saved: a line of a tracked item gets stockBeforeMilli (the on-hand the device saw when
+// the sale was saved) and soldBelowZero (true when that was less than the quantity sold). A second line
+// of the same item in one sale sees what the first line left. Other lines are returned unchanged. Runs
+// in the sale's own transaction (products, stockEvents and transactions in its table list). The sale
+// is never refused or changed because of stock.
+export async function withStockAtSale(lines, database = defaultDb) {
+  const productIds = productIdsOfLines(lines);
+  if (!productIds.length) return lines;
+  const products = (await database.products.bulkGet(productIds)).filter(isTracked);
+  if (!products.length) return lines;
+  const missingCache = products.filter((product) => !Number.isSafeInteger(product.onHandMilli)).map((product) => product.id);
+  const recomputed = missingCache.length ? await recomputeOnHand(missingCache, database) : {};
+  const onHand = new Map(products.map((product) => [product.id, recomputed[product.id] ?? product.onHandMilli]));
+  return lines.map((line) => {
+    if (!onHand.has(line?.productId)) return line;
+    const stockBeforeMilli = onHand.get(line.productId);
+    onHand.set(line.productId, stockBeforeMilli - line.quantityMilli);
+    return { ...line, stockBeforeMilli, soldBelowZero: stockBeforeMilli < line.quantityMilli };
+  });
+}
