@@ -109,11 +109,25 @@ function changedFields(tableName, before, after, fields = new Set([...Object.key
     (before ? !sameValue(before[field], after[field]) : after[field] !== undefined));
 }
 
-async function writeNewThing(table, record, write) {
+// Client sync 1, step 3: the field clock of a thing, { field: { t, d } }: the time (epoch ms, the
+// updatedAt of the write) and the device of the last real change of each merged field. Stored on the
+// record (so it is in every backup), never sent as a field: the push sends each changed field with
+// its own time as the change's `at`. A cache field or a local-only field has no clock, and a write
+// that does not change a value leaves its clock alone.
+function nextClock(clock, fields, t, d) {
+  const next = { ...(clock ?? {}) };
+  for (const field of fields) next[field] = { t, d };
+  return next;
+}
+
+async function deviceIdOf(table) {
+  return (await getMeta(table.db)).deviceId;
+}
+
+function newThingWithClock(table, record, deviceId) {
   const fields = changedFields(table.name, undefined, record);
-  const result = await write();
-  await enqueue(table, record.id, "thing", fields);
-  return result;
+  record.fieldClock = nextClock(record.fieldClock, fields, record.updatedAt, deviceId);
+  return fields;
 }
 
 // Write helpers: the same call as table.add / bulkAdd / update, with the envelope filled.
@@ -130,24 +144,33 @@ export async function addEvent(table, record) {
 export async function addThing(table, record) {
   assertPersonLink(table.name, record);
   await stampThing(record, table.db);
-  return inWriteTransaction(table, () => writeNewThing(table, record, () => table.add(record)));
-}
-
-export async function bulkAddThings(table, records) {
-  for (const record of records) await stampThing(record, table.db);
+  const fields = newThingWithClock(table, record, await deviceIdOf(table));
   return inWriteTransaction(table, async () => {
-    const result = await table.bulkAdd(records);
-    for (const record of records) await enqueue(table, record.id, "thing", changedFields(table.name, undefined, record));
+    const result = await table.add(record);
+    await enqueue(table, record.id, "thing", fields);
     return result;
   });
 }
 
-export function updateThing(table, id, changes) {
+export async function bulkAddThings(table, records) {
+  for (const record of records) await stampThing(record, table.db);
+  const deviceId = await deviceIdOf(table);
+  const fields = records.map((record) => newThingWithClock(table, record, deviceId));
+  return inWriteTransaction(table, async () => {
+    const result = await table.bulkAdd(records);
+    for (const [index, record] of records.entries()) await enqueue(table, record.id, "thing", fields[index]);
+    return result;
+  });
+}
+
+export async function updateThing(table, id, changes) {
   touchThing(changes);
+  const deviceId = await deviceIdOf(table);
   return inWriteTransaction(table, async () => {
     const current = await table.get(id);
     if (!current) return table.update(id, changes);
     const fields = changedFields(table.name, current, changes, new Set(Object.keys(changes)));
+    if (fields.length) changes.fieldClock = nextClock(current.fieldClock, fields, changes.updatedAt, deviceId);
     const result = await table.update(id, changes);
     if (fields.length) await enqueue(table, id, "thing", fields);
     return result;
@@ -156,29 +179,32 @@ export function updateThing(table, id, changes) {
 
 // A whole thing written (table.put): a new one, or a saved one written back after a real edit.
 // updatedAt is the time of this change (a value the caller set is kept), the rest of the envelope
-// stays as given.
-export function putThing(table, record) {
+// stays as given. The clock is the saved one, moved on for the fields that changed.
+export async function putThing(table, record) {
   assertPersonLink(table.name, record);
   touchThing(record);
+  const deviceId = await deviceIdOf(table);
   return inWriteTransaction(table, async () => {
     const current = await table.get(record.id);
     const fields = changedFields(table.name, current, record);
+    record.fieldClock = nextClock(current?.fieldClock ?? record.fieldClock, fields, record.updatedAt, deviceId);
     const result = await table.put(record);
     if (fields.length) await enqueue(table, record.id, "thing", fields);
     return result;
   });
 }
 
-// Backup restore (src/utils/backup.js): records from a backup file, written as they are (envelope
-// included). Each one is queued like a new record, because the file may hold records the server
-// never received; a repeat is harmless (the server keeps events by id and merges things by clock).
+// Backup restore (src/utils/backup.js): records from a backup file, written as they are (envelope and
+// field clock included). Each one is queued like a new record, because the file may hold records the
+// server never received; a repeat is harmless (the server keeps events by id and merges things by
+// clock, so an old restored value never beats a newer one). The records are kept exactly as in the
+// file: a field without a clock (a file from before the clock) is sent with the record's updatedAt.
 export function writeRestoredRecords(table, records, { add = false } = {}) {
   const kind = syncKindOf(table.name);
+  const fields = records.map((record) => (kind === "thing" ? changedFields(table.name, undefined, record) : undefined));
   return inWriteTransaction(table, async () => {
     const result = add ? await table.bulkAdd(records) : await table.bulkPut(records);
-    for (const record of records) {
-      await enqueue(table, record.id, kind, kind === "thing" ? changedFields(table.name, undefined, record) : undefined);
-    }
+    for (const [index, record] of records.entries()) await enqueue(table, record.id, kind, fields[index]);
     return result;
   });
 }
@@ -193,7 +219,7 @@ export function writePulledRecords(table, records) {
 // never an edit by the owner. Used for customers.totalDebtPesewas, for a debt's balance, status
 // and plan progress after a payment, an undo or a restore, and for products.onHandMilli (stock.js). It never changes updatedAt (nor any other
 // envelope field), so a recompute never looks like a newer edit under last write wins.
-const ENVELOPE_FIELDS = ["id", "shopId", "deviceId", "actorId", "createdAt", "v", "updatedAt", "deletedAt"];
+const ENVELOPE_FIELDS = ["id", "shopId", "deviceId", "actorId", "createdAt", "v", "updatedAt", "deletedAt", "fieldClock"];
 
 export function writeCache(table, id, changes) {
   const touched = ENVELOPE_FIELDS.filter((field) => field in changes);
