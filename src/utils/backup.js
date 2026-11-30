@@ -20,7 +20,8 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // updatedAt, v), so a restore on a new phone keeps the shop name. Restore reads ONLY v6; an older file
 // gets OLDER_BACKUP_MESSAGE. 1G-2 (still v6): the shop record also carries country, currency and
 // currencyExponent; a record without all three is a Ghana shop, and an unknown country, or a currency
-// that is not the country's, is refused.
+// that is not the country's, is refused. 1H-1 (still v6): a removed thing carries its tombstone
+// `deletedAt` (epoch ms, null while it is in use); an item's `active` only hides it from Sell.
 export const BACKUP_FORMAT_VERSION = 6;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
@@ -64,6 +65,7 @@ const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "stockEve
 const LEDGER_TABLES = new Set(["transactions", "payments", "debts", "reminders", "stockEvents", "signatures"]);
 // Ledger tables the restore message does not count as "already on this phone".
 const QUIET_LEDGER_TABLES = new Set(["reminders", "stockEvents", "signatures"]);
+const THING_TABLES = new Set(["products", "customers", "suppliers", "debts"]);
 const TRANSACTION_TYPES = new Set([
   "sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon",
   "income", "income_reversal", "debt_payment", "expense", "supplier_payment",
@@ -118,6 +120,11 @@ function validateRecordValues(tableName, record) {
   }
   if (tableName === "products" && record.trackStock !== undefined && typeof record.trackStock !== "boolean") {
     throw new TypeError("The backup contains an invalid item.");
+  }
+  // Data model 1H-1: a thing's tombstone is null (in use) or the epoch ms it was removed.
+  if (THING_TABLES.has(tableName) && record.deletedAt !== undefined && record.deletedAt !== null &&
+    !(Number.isSafeInteger(record.deletedAt) && record.deletedAt > 0)) {
+    throw new TypeError(`The backup contains a ${tableName} record with an invalid removal time.`);
   }
 }
 
