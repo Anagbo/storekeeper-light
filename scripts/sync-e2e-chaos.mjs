@@ -18,6 +18,7 @@ import { recordCashSale } from "../src/db/sales.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
+import { pushOnce } from "../src/sync/push.js";
 import { deriveSyncStatus, readSyncCounts } from "../src/sync/status.js";
 import { BASE, COUNTRY, balances, check, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
 
@@ -157,10 +158,55 @@ async function wrongClock(ctx) {
   check("3 the owner's phone has neither refused sale", !(await a.database.transactions.get(ids.ahead)) && !(await a.database.transactions.get(ids.before2020)));
 }
 
+// 4. The connection breaks during a push after the server stored part of it: first only half of the
+// batch reaches the server and the phone gets no reply; then the whole batch reaches it and the
+// reply is lost again; the third try goes through. No duplicates, nothing lost.
+async function brokenPush(ctx) {
+  const { a, c } = ctx;
+  const made = await on(c, async () => {
+    const sales = [];
+    for (const amount of [110, 220, 330, 440, 550, 660]) sales.push((await recordCashSale({ amountPesewas: amount })).id);
+    const { debtId } = await recordCreditSale({ name: "Yaw", phone: phone(), amountPesewas: 3000 });
+    await recordDebtCollection({ debtId, parts: [{ paymentMethod: "momo", amountPesewas: 1000 }] });
+    return { sales, debtId };
+  });
+  const half = (list) => list.slice(0, Math.ceil(list.length / 2));
+  let calls = 0;
+  const breaking = {
+    fetchPage: c.transport.fetchPage,
+    async send(body) {
+      calls += 1;
+      if (calls === 1) {
+        await c.transport.send({ ...body, events: half(body.events), things: half(body.things) });
+        throw new Error("connection reset (after half the batch)");
+      }
+      if (calls === 2) {
+        await c.transport.send(body);
+        throw new Error("connection reset (reply lost)");
+      }
+      return c.transport.send(body);
+    }
+  };
+  const outboxBefore = await c.database.outbox.count();
+  const first = await pushOnce(ctx.shopId, { send: breaking.send, database: c.database });
+  const second = await pushOnce(ctx.shopId, { send: breaking.send, database: c.database });
+  check("4 both broken pushes keep every row in the outbox", Boolean(first.error) && Boolean(second.error) && (await c.database.outbox.count()) === outboxBefore, `outbox=${await c.database.outbox.count()} of ${outboxBefore}`);
+  await sync(c, ctx.shopId, breaking, { quiet: true });
+  check("4 the retry empties the outbox", (await c.database.outbox.count()) === 0);
+  await settle(ctx, [a, c]);
+  const salesOnA = await a.database.transactions.where("id").anyOf(made.sales).toArray();
+  check("4 each sale is on A once", salesOnA.length === made.sales.length && salesOnA.reduce((sum, sale) => sum + sale.amountPesewas, 0) === 2310, `found ${salesOnA.length}`);
+  check("4 Yaw owes 20 on both", (await a.database.debts.get(made.debtId))?.amountPesewas === 2000 && (await c.database.debts.get(made.debtId))?.amountPesewas === 2000);
+  check("4 counts match on A and C", text(await counts(a)) === text(await counts(c)), text(await counts(a)));
+  check("4 balances match on A and C", text(await balances(a)) === text(await balances(c)));
+  check("4 nothing was rejected on C", (await c.database.syncRejected.count()) === 0);
+}
+
 const SCENARIOS = [
   ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
   ["2 repeated batch", repeatedBatch],
-  ["3 clock a week ahead, clock before 2020", wrongClock]
+  ["3 clock a week ahead, clock before 2020", wrongClock],
+  ["4 connection breaks mid-push", brokenPush]
 ];
 
 async function main() {
