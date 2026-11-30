@@ -356,10 +356,11 @@ export async function recordCreditSale({
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
     quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
   };
-  // The shop's signature threshold now (1H-2: a shop setting), read before the save; this credit event
-  // keeps the answer in its own signatureRequired.
-  const signatureThreshold = signatureThresholdOf(await getShopRecord());
-  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents], attemptId, content: attemptContent, now }, async () => {
+  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents, db.shop], attemptId, content: attemptContent, now }, async () => {
+    // The shop's signature threshold now (1H-2: a shop setting), read inside the save so the save
+    // starts at once (an await before it let a later save run first); this credit event keeps the
+    // answer in its own signatureRequired.
+    const signatureThreshold = signatureThresholdOf(await getShopRecord(db));
     // The person first (the transaction rolls a new person back if a check below fails).
     const customer = await upsertCustomer({
       customerId,

@@ -259,10 +259,11 @@ export async function recordManualDebt({
     momoConfirmedPesewas, customerId, name: cleanName, phone, ghanaCardNumber: cleanGhanaCardNumber, debtId, amountPesewas, initialPaymentPesewas,
     initialPaymentParts: normalizedPaymentParts, paymentMethod, note: cleanNote, dueDate, installmentPlan, takenOn
   };
-  // The shop's signature threshold now (1H-2: a shop setting), read before the save; this credit event
-  // keeps the answer in its own signatureRequired.
-  const signatureThreshold = signatureThresholdOf(await getShopRecord());
-  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments], attemptId, content: attemptContent, now }, async () => {
+  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.shop], attemptId, content: attemptContent, now }, async () => {
+    // The shop's signature threshold now (1H-2: a shop setting), read inside the save so the save
+    // starts at once (an await before it let a later save run first); this credit event keeps the
+    // answer in its own signatureRequired.
+    const signatureThreshold = signatureThresholdOf(await getShopRecord(db));
     const customer = await resolveCustomer({
       customerId,
       name: cleanName,
