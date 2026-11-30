@@ -143,7 +143,7 @@ test("19 Amount paid today: replace, no third decimal, one \".\"", async () => {
   await checkField("19 paid today", field, () => view.rerender(), { start: "4.00" });
 });
 
-test("44 Spent money amount: replace, no third decimal, one \".\"", async () => {
+test("44 Money spent amount: replace, no third decimal, one \".\"", async () => {
   const { SpentMoney } = await loadJsx("src/pos/SupplierScreens.jsx");
   const view = render({ type: SpentMoney, props: { params: {}, onBack() {}, onNavigate() {}, onUpdateParams() {}, onSave: async () => {} } });
   const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props.inputMode === "decimal");

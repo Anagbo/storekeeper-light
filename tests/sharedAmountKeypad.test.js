@@ -214,7 +214,7 @@ test("every pad at 340, 360 and 393px: the last row is four equal keys on one li
 
 // ---- 44 keeps its typed field ---------------------------------------------------------------------------
 
-test("44 Spent money: a typed field with the decimal keyboard, following the keypad rules", async () => {
+test("44 Money spent: a typed field with the decimal keyboard, following the keypad rules", async () => {
   const { SpentMoney } = await loadJsx("src/pos/SupplierScreens.jsx");
   const kept = {};
   const view = render({ type: SpentMoney, props: { params: {}, onBack() {}, onNavigate() {}, onUpdateParams: (next) => Object.assign(kept, next), onSave: async () => {} } });

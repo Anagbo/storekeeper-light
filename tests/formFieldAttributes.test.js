@@ -84,7 +84,7 @@ test("the contact editor phone has autocomplete off and the phone keypad", async
 test("Edge 390: Pay by is a light date picker and shows Choose a date while empty", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: { fields: `await setPreference("posSetupCompleted", true);` }, env: ENV }, async (app) => {
     await app.open("fields", 390, 800);
-    await app.steps(["^Spent money", "type:10", "^Stock$", "^No$"]);
+    await app.steps(["^Money spent", "type:10", "^Stock$", "^No$"]);
     const look = await waitFor(() => app.evaluate(`(() => {
       const input = document.querySelector("main input[type=date]");
       const hint = document.querySelector("[data-date-placeholder]");

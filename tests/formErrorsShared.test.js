@@ -97,7 +97,7 @@ test("34 New person (returning form, add-debt flow): no error box on a returning
   assert.deepEqual(new Set(alerts(view.tree)), new Set(["Enter the customer’s name.", "Enter a valid mobile number, like 024 123 4567"]));
 });
 
-test("44 Spent money: \"Enter an amount\" after No, gone once an amount is typed", async () => {
+test("44 Money spent: \"Enter an amount\" after No, gone once an amount is typed", async () => {
   const { SpentMoney } = await loadJsx("src/pos/SupplierScreens.jsx");
   const view = render({ type: SpentMoney, props: { params: {}, onBack() {}, onNavigate() {}, onUpdateParams() {}, onSave: async () => {} } });
   assert.deepEqual(alerts(view.tree), []);

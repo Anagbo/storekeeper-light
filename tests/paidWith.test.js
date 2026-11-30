@@ -77,7 +77,7 @@ test("backup: paidWith is restored, an old backup without it restores, an unknow
   await assert.rejects(importDatabaseFromJson(backup([row("e3", { paidWith: "bank" })])), /unknown payment method/);
 });
 
-// ---- 44 Spent money ---------------------------------------------------------------------------------------
+// ---- 44 Money spent ---------------------------------------------------------------------------------------
 
 async function spentMoney(params = {}) {
   const { SpentMoney } = await loadJsx("src/pos/SupplierScreens.jsx");

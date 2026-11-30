@@ -47,7 +47,7 @@ test("leave question in Edge at 390 and 1280: history Back on a changed Edit ite
 
       // Back to Home (asking once, Leave), then a Back at Home leaves the app as before.
       await app.steps(visit.home);
-      await app.shows("Spent money");
+      await app.shows("Money spent");
       await app.evaluate("window.__leaveMarker = 1");
       await app.evaluate("history.back()");
       await waitFor(() => app.evaluate("window.__leaveMarker !== 1"), `${label}: Back on Home leaves the app`);

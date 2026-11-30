@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // design_principles (4): in the wide task column text-base is 17px, text-sm/xs/[15px] are 15px and
-// unsized text inherits 17px. Real Edge at 768x1024 and 1280x800 on Spent money, Who owes you?,
+// unsized text inherits 17px. Real Edge at 768x1024 and 1280x800 on Money spent, Who owes you?,
 // Split payment (16) and the sale result (30): no text node of 16px or below 15px, no sideways scroll,
 // no clipped GH₵ amount, no wrapped button label.
 const SEEDS = { base: `await setPreference("posSetupCompleted", true);` };
@@ -46,8 +46,8 @@ test("wide task column type scale: no 16px or sub-15px text, nothing wraps or cl
     for (const [w, h] of [[768, 1024], [1280, 800]]) {
       const at = `${w}x${h}`;
       await app.open("base", w, h);
-      await app.steps(["^Spent money$"]);
-      await check(at, "Spent money");
+      await app.steps(["^Money spent$"]);
+      await check(at, "Money spent");
       await app.open("base", w, h);
       await app.steps(["^Sell$"]);
       await amount("12345");
