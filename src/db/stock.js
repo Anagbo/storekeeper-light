@@ -102,7 +102,7 @@ export async function recordStockCount({ productId, countedQuantityMilli, note =
   });
 }
 
-// Damaged, lost, expired, a correction or other: plus or minus signedQuantityMilli, never zero.
+// Damaged, lost, expired, own use, a correction or other: plus or minus signedQuantityMilli, never zero.
 export async function recordStockAdjust({ productId, signedQuantityMilli, reason, note = "", now = Date.now() }, database = defaultDb) {
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     await trackedProduct(productId, database);

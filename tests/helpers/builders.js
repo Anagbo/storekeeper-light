@@ -31,7 +31,8 @@ export function product(overrides = {}) {
 // Data model 1F: a stock event as src/db/stock.js writes it. Stock in of one piece of productIdFor(1)
 // unless the test says otherwise. `quantity` is a whole signed count (quantity: 3 is 3000, -2 is
 // -2000); a test may pass signedQuantityMilli itself. A count needs countedQuantityMilli (and its
-// signed difference); an adjustment needs a reason (the default is "damaged"). createdAt is now
+// signed difference); an adjustment needs a reason (the default is "damaged"; the others are lost,
+// expired, own_use, correction and other, as in STOCK_ADJUST_REASONS). createdAt is now
 // unless given.
 export function stockEvent(overrides = {}) {
   const { quantity, ...rest } = overrides;
