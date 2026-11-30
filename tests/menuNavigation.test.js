@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { getShopRecord, saveShopName } from "../src/db/shops.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { POS_ROUTES } from "../src/pos/routes.js";
@@ -46,7 +47,7 @@ beforeEach(async () => {
   resetBrowserBack();
   keyListeners.clear();
   localStorage.clear();
-  localStorage.setItem("storekeeper-shop-name", "Ama Stores");
+  await saveShopName("Ama Stores"); // 1G-1: the shop record
   await setPreference("posSetupCompleted", true);
 });
 

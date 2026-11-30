@@ -8,7 +8,7 @@ import { getMeta } from "../src/db/meta.js";
 import { getPreference, loadHideAmounts, saveHideAmounts, saveSellMode, setPreference } from "../src/db/preferences.js";
 import { createProduct } from "../src/db/products.js";
 import { upsertCustomer } from "../src/db/customers.js";
-import { closeShop, createShop, currentShopId, listShops, openShop, shopGeneration, startShops } from "../src/db/shops.js";
+import { closeShop, createShop, currentShopId, currentShopName, getShopRecord, listShops, openShop, saveShopName, shopGeneration, startShops } from "../src/db/shops.js";
 import { appendPlanPayment, getPlanLastUsedMethod } from "../src/pos/planPayments.js";
 
 // Data model 1G-1: one database per shop plus the app database (device settings, business keys,
@@ -127,4 +127,23 @@ test("switching closes the current database and bumps the generation; closeShop 
   await closeShop();
   assert.equal(currentShopId(), null);
   assert.equal(db.name, TEST_SHOP_DATABASE_NAME, "with no shop open, only tests reach the fallback");
+});
+
+test("the shop name lives in the shop record (and the list of shops), never in localStorage", async () => {
+  const a = await createShop("");
+  await openShop(a.id);
+  const before = await getShopRecord();
+  assert.equal(before.name, "");
+  await saveShopName("  Ama Stores  ", { now: before.createdAt + 1000 });
+  const after = await getShopRecord();
+  assert.equal(after.name, "Ama Stores");
+  assert.equal(after.v, before.v + 1);
+  assert.equal(after.updatedAt, before.createdAt + 1000);
+  assert.equal(currentShopName(), "Ama Stores");
+  assert.equal((await listShops())[0].name, "Ama Stores");
+  assert.equal(globalThis.localStorage?.getItem?.("storekeeper-shop-name") ?? null, null);
+  // Opening the shop again reads the name from the record.
+  await closeShop();
+  await openShop(a.id);
+  assert.equal(currentShopName(), "Ama Stores");
 });

@@ -13,7 +13,7 @@ import { BACKUP_FORMAT_VERSION } from "../src/utils/backup.js";
 
 // Brief 3.13, wiring screens 47 (Settings) and 71 (Backup and restore): layout only. Four groups,
 // switches, a My plan row, and Backup and restore as a normal route screen with a confirmation.
-// The shop name is kept in localStorage, which Node does not have.
+// Other settings code may touch localStorage, which Node does not have (the shop name is in the shop record since 1G-1).
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 
 after(async () => {
@@ -85,7 +85,7 @@ test("47: Shop name has Save beside it, disabled until the name changed and is n
   shopInput(view.tree).props.onChange({ target: { value: "Ama Stores" } });
   view.rerender();
   const form = nodes(view.tree, (node) => node.type === "form")[0];
-  form.props.onSubmit({ preventDefault() {} });
+  await form.props.onSubmit({ preventDefault() {} }); // 1G-1: saved to the shop record first
   assert.deepEqual(calls.names, ["Ama Stores"], "the existing shop name save is unchanged");
 });
 

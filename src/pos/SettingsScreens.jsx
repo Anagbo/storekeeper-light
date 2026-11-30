@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CreditCard, Database, Home, Smartphone } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
+import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { formatDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
@@ -146,13 +147,14 @@ export function SettingsProfitTools({
     }
   }
 
-  function saveShopName(event) {
+  async function saveShopName(event) {
     event.preventDefault();
     const cleanName = draft.trim();
     setError("");
     if (!shopNameErrors.check()) return;
     try {
-      localStorage.setItem("storekeeper-shop-name", cleanName);
+      // 1G-1: the shop record (src/db/shops.js), not localStorage.
+      await saveShopRecordName(cleanName);
       onShopNameChange(cleanName);
       setSavedName(cleanName);
       setDraft(cleanName);

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { recordCashSale } from "../db/sales.js";
 import { saveStarterCategories, setPreference, shouldShowPosSetup } from "../db/preferences.js";
+import { currentShopName, loadShopName, subscribeShop } from "../db/shops.js";
 import { useSync } from "../hooks/useSync.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
@@ -75,21 +76,13 @@ const DebtorDetail = lazy(() => import("./DebtCollection.jsx").then((module) => 
 const PaymentReceived = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.PaymentReceived })));
 
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
+// 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.
 function getRawSavedShopName() {
-  try {
-    return localStorage.getItem("storekeeper-shop-name") || "";
-  } catch {
-    return "";
-  }
+  return currentShopName();
 }
 
 function getSavedShopName() {
-  try {
-    return localStorage.getItem("storekeeper-shop-name") || t("app.defaultShopName");
-  } catch (error) {
-    console.warn("The saved shop name could not be read.", error);
-    return t("app.defaultShopName");
-  }
+  return currentShopName() || t("app.defaultShopName");
 }
 
 // What the header shows in place of the connection status: only while a sync runs. Online, offline
@@ -180,6 +173,16 @@ export default function PosApp() {
   const [setupCategories, setSetupCategories] = useState([]);
   const [setupReady, setSetupReady] = useState(false);
   const [notice, setNotice] = useState("");
+  // The header follows the shop record: read again on mount, and after a save or a restore.
+  useEffect(() => {
+    const follow = () => {
+      setShopName(getSavedShopName());
+      setSavedShopName(getRawSavedShopName());
+    };
+    const stop = subscribeShop(follow);
+    loadShopName().catch((error) => console.warn("The saved shop name could not be read.", error));
+    return stop;
+  }, []);
   const sync = useSync();
   const {
     subscriptionExpiry,
