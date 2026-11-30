@@ -21,15 +21,6 @@ const DIR = "tests/fixtures/contract";
 const read = (path) => JSON.parse(readFileSync(`${DIR}/${path}`, "utf8"));
 const files = (folder) => readdirSync(`${DIR}/${folder}`).filter((name) => name.endsWith(".json"));
 
-// The one place the fixtures and the client differ on purpose: the debt fixture sends
-// isInstallmentPlan, which the app treats as a cache (DEBT_CACHE_FIELDS) and never sends. The server
-// keeps it (it is not in its strip list); reported to the owner.
-function withoutClientCaches(change) {
-  if (change.kind !== "debt") return change;
-  const { isInstallmentPlan: _cache, ...changes } = change.changes;
-  return { ...change, changes };
-}
-
 beforeEach(async () => {
   db.close();
   await Dexie.delete(db.name);
@@ -53,7 +44,7 @@ for (const name of files("things")) {
   test(`wire: thing fixture ${name} round-trips and toWire equals the fixture`, () => {
     const fixture = read(`things/${name}`);
     const { table, record } = fromWire(fixture);
-    assert.deepEqual(toWire(table, record), [withoutClientCaches(fixture)]);
+    assert.deepEqual(toWire(table, record), [fixture]);
     for (const [field, entry] of Object.entries(record.fieldClock)) {
       assert.deepEqual(entry, { t: fixture.at, d: fixture.deviceId }, field);
     }

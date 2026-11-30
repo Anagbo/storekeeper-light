@@ -82,7 +82,27 @@ test("fake server: cache fields are stripped and counted, the record is accepted
   const reply = server.push(structuredClone(fixture));
   assert.deepEqual(reply.rejected, []);
   for (const [id, data] of Object.entries(fixture.expectedData)) assert.deepEqual(server.thing(id).data, data);
-  assert.equal(server.metrics.strippedCacheFields, 9);
+  assert.equal(server.metrics.strippedCacheFields, 10);
+});
+
+test("fake server: device-only fields are stripped and counted; a signature with strokes or an image is invalid", () => {
+  const server = createFakeServer({ now: () => FIXTURE_NOW, shops: [SHOP] });
+  const signature = read("events/signature.json");
+  const customer = read("things/customer.json");
+  const sale = read("events/transaction.json");
+  const reply = server.push({
+    shopId: SHOP,
+    events: [
+      { ...signature, id: "s-strokes", payload: { ...signature.payload, strokes: [[[1, 2]]] } },
+      { ...signature, id: "s-image", payload: { ...signature.payload, imagePng: "data:image/png;base64,AA" } },
+      { ...sale, payload: { ...sale.payload, debtAfter: { ghanaCardNumber: "GHA-1" } } }
+    ],
+    things: [{ ...customer, changes: { ...customer.changes, ghana_card_number: "GHA-1" } }]
+  });
+  assert.deepEqual(reply.rejected, [{ id: "s-strokes", reason: "invalid" }, { id: "s-image", reason: "invalid" }]);
+  assert.deepEqual(server.event(sale.id).payload.debtAfter, {});
+  assert.equal("ghana_card_number" in server.thing(customer.id).data, false);
+  assert.equal(server.metrics.strippedCacheFields, 2);
 });
 
 test("fake server: a debt collection's payment counts toward the balance, its income does not", () => {
