@@ -1,0 +1,175 @@
+// Client sync 2, step 1: pull and apply (GET /v1/sync/pull, tests/fixtures/contract/README.md).
+// Each page is applied in one transaction, written as "remote" (writePulledRecords: no outbox row, so
+// nothing pulled is sent back), and the pull cursor from that reply is stored in the same
+// transaction. Events are added when new (identical: ignored; different content: logged and kept in
+// syncRejected as a conflict, the local one stays). Things merge per field by their clocks; deletedAt
+// is a field like any other. Then the caches of every customer, debt and product the page touched are
+// worked out again (recomputeDebtCache, recomputeOnHand: writeCache only).
+import { currentShopDatabase } from "../db/db.js";
+import { writePulledRecords } from "../db/envelope.js";
+import { recomputeDebtCache } from "../db/debtLedger.js";
+import { getMeta } from "../db/meta.js";
+import { recomputeOnHand } from "../db/stock.js";
+import { callServer, readSyncState, saveSyncState } from "./push.js";
+import { EVENT_TABLES, THING_TABLES, tableOfEventType, tableOfThingKind } from "./syncedTables.js";
+import { canonicalJson, eventFromWire, pulledThingFromWire, sameEventContent } from "./wire.js";
+
+export const PULL_LIMIT = 500;
+// A guard against a server that keeps saying hasMore: 200 pages of 500 is far more than one shop.
+const MAX_PAGES = 200;
+
+const NAME_AIDS = new Set(["customers", "suppliers"]);
+
+// The clock of a stored field: its entry, or (no entry yet) the record's own time and device.
+function heldClock(record, field) {
+  const entry = record.fieldClock?.[field];
+  return { t: entry?.t ?? record.updatedAt ?? record.createdAt ?? 0, d: entry?.d ?? record.deviceId ?? "" };
+}
+
+// true when (t, d, value) beats the held one: later time, then larger device id, then (an exact tie)
+// the larger JSON text, as on the server.
+function beats(incoming, held) {
+  if (incoming.t !== held.t) return incoming.t > held.t;
+  if (incoming.d !== held.d) return incoming.d > held.d;
+  return canonicalJson(incoming.value) > canonicalJson(held.value);
+}
+
+// The stored thing after a pulled one is merged in, field by field, or null when nothing changes.
+// Pure: no database. `pulled` is pulledThingFromWire's record.
+export function mergePulledThing(tableName, local, pulled) {
+  if (!local) return pulled;
+  const next = { ...local };
+  const clock = { ...(local.fieldClock ?? {}) };
+  let changed = false;
+  for (const [field, entry] of Object.entries(pulled.fieldClock)) {
+    const incoming = { ...entry, value: pulled[field] };
+    const held = { ...heldClock(local, field), value: local[field] };
+    if (held.t === incoming.t && held.d === incoming.d && canonicalJson(held.value) === canonicalJson(incoming.value)) continue;
+    if (!beats(incoming, held)) continue;
+    next[field] = pulled[field];
+    clock[field] = { t: entry.t, d: entry.d };
+    changed = true;
+  }
+  if (!changed) return null;
+  next.fieldClock = clock;
+  next.updatedAt = Math.max(local.updatedAt ?? 0, ...Object.values(clock).map((entry) => entry.t ?? 0));
+  if (NAME_AIDS.has(tableName) && typeof next.name === "string") next.nameLower = next.name.trim().toLowerCase();
+  return next;
+}
+
+async function rejectAsConflict(database, table, recordId, at, detail) {
+  console.warn(`Sync: the server's ${table} ${recordId} differs from the one on this phone (${detail}); the phone’s copy is kept.`);
+  await database.syncRejected.add({ recordId, table, reason: "conflict", at });
+}
+
+// What a page touched, for the cache recompute.
+function newTouched() {
+  return { customerIds: new Set(), debtIds: new Set(), stock: false };
+}
+
+async function applyEvent(database, wire, touched, at) {
+  const table = tableOfEventType(wire.type);
+  if (!table) return false; // attentionAck and types this app does not store yet.
+  const stored = await database.table(table).get(wire.id);
+  if (stored) {
+    if (!sameEventContent(table, stored, wire)) await rejectAsConflict(database, table, wire.id, at, "different content");
+    return false;
+  }
+  const { record } = eventFromWire(wire);
+  if (table === "signatures") {
+    // One signature per credit or debt: a second one from another phone is kept out, not merged.
+    const other = await database.signatures.where("[targetType+targetId]").equals([record.targetType, record.targetId]).first();
+    if (other) {
+      await rejectAsConflict(database, table, wire.id, at, "this credit is already signed");
+      return false;
+    }
+  }
+  await writePulledRecords(database.table(table), [record]);
+  if (typeof record.customerId === "string" && record.customerId) touched.customerIds.add(record.customerId);
+  if (typeof record.debtId === "string" && record.debtId) touched.debtIds.add(record.debtId);
+  if (table === "stockEvents" || table === "transactions") touched.stock = true;
+  return true;
+}
+
+async function applyThing(database, wire, touched) {
+  const table = tableOfThingKind(wire.kind);
+  if (!table) return false;
+  const { record: pulled } = pulledThingFromWire(wire);
+  const local = await database.table(table).get(wire.id);
+  const next = mergePulledThing(table, local, pulled);
+  if (!next) return false;
+  await writePulledRecords(database.table(table), [next]);
+  if (table === "customers") touched.customerIds.add(next.id);
+  if (table === "debts") {
+    touched.debtIds.add(next.id);
+    if (next.customerId) touched.customerIds.add(next.customerId);
+  }
+  if (table === "products") touched.stock = true;
+  return true;
+}
+
+// Caches of what the page touched. A customer whose record has not arrived yet (a later page) is
+// skipped: their record's arrival touches them again.
+async function recomputeTouched(database, touched) {
+  for (const debtId of touched.debtIds) {
+    const debt = await database.debts.get(debtId);
+    if (debt?.customerId) touched.customerIds.add(debt.customerId);
+  }
+  for (const customerId of touched.customerIds) {
+    if (!(await database.customers.get(customerId))) continue;
+    try {
+      await recomputeDebtCache(customerId, database);
+    } catch (error) {
+      console.warn(`Sync: the balance of customer ${customerId} could not be worked out.`, error);
+    }
+  }
+  if (touched.stock) await recomputeOnHand(null, database);
+}
+
+const PAGE_TABLES = [...Object.keys(EVENT_TABLES), ...Object.keys(THING_TABLES), "syncRejected", "syncState", "outbox"];
+
+// One page applied in one transaction, its cursor stored with it. Returns the number of records
+// that changed something here.
+export async function applyPullPage(database, page, now = Date.now()) {
+  if (!page || !Array.isArray(page.events) || !Array.isArray(page.things) || !Number.isSafeInteger(page.cursor)) {
+    throw new Error("The server's pull reply has no events, things or cursor.");
+  }
+  return database.transaction("rw", PAGE_TABLES, async () => {
+    const touched = newTouched();
+    let applied = 0;
+    for (const wire of page.events) if (await applyEvent(database, wire, touched, now)) applied += 1;
+    for (const wire of page.things) if (await applyThing(database, wire, touched)) applied += 1;
+    await recomputeTouched(database, touched);
+    const state = await readSyncState(database);
+    // Only a pull reply moves the pull cursor, and never backwards.
+    await saveSyncState(database, { cursor: Math.max(state.cursor ?? 0, page.cursor) });
+    return applied;
+  });
+}
+
+// Pulls until the server has nothing more. `fetchPage({ shopId, since, limit }, { signal, timeoutMs })`
+// is the transport (GET /v1/sync/pull). Returns { pages, received, applied, cursor, error? }; a
+// failure keeps every page already applied and its cursor.
+export async function pullOnce(shopId, { fetchPage, database = currentShopDatabase(), now = () => Date.now() } = {}) {
+  if (typeof fetchPage !== "function") throw new TypeError("pullOnce needs a fetchPage function.");
+  const meta = await getMeta(database);
+  if (meta.shopId !== shopId) throw new TypeError("This shop is not the one open on this phone.");
+  const result = { pages: 0, received: 0, applied: 0, cursor: (await readSyncState(database)).cursor ?? 0 };
+  await saveSyncState(database, { status: "pulling" });
+  try {
+    for (let more = true; more && result.pages < MAX_PAGES;) {
+      const page = await callServer(fetchPage, { shopId, since: result.cursor, limit: PULL_LIMIT });
+      result.applied += await applyPullPage(database, page, now());
+      result.pages += 1;
+      result.received += page.events.length + page.things.length;
+      const moved = page.cursor > result.cursor;
+      result.cursor = Math.max(result.cursor, page.cursor);
+      more = page.hasMore === true && moved;
+    }
+  } catch (error) {
+    await saveSyncState(database, { status: "error", lastError: String(error?.message ?? error) });
+    return { ...result, error };
+  }
+  await saveSyncState(database, { status: "idle", lastError: "", lastPullAt: now() });
+  return result;
+}

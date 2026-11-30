@@ -76,9 +76,7 @@ export async function recordExpense({
       customer_phone: "",
       items_json: "[]",
       createdAt: now,
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     };
     await addEvent(db.transactions, transaction);
     return transaction;
@@ -114,9 +112,7 @@ export async function recordSupplierPayment({ supplierId, amountPesewas, paidWit
       items_json: "[]",
       note: `Payment to ${supplier.name}`,
       createdAt: now,
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     };
     await addEvent(db.transactions, transaction);
     return transaction;

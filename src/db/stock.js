@@ -149,7 +149,7 @@ export async function setTrackStock(productId, trackStock, database = defaultDb)
     const product = await database.products.get(productId);
     if (!product || isDeleted(product)) throw new TypeError("This item is no longer available.");
     if (product.trackStock !== trackStock) {
-      await updateThing(database.products, productId, { trackStock, synced: false, syncStatus: "pending" });
+      await updateThing(database.products, productId, { trackStock });
     }
     if (trackStock) await recomputeOnHand([productId], database);
     else if (product.onHandMilli !== undefined) await writeCache(database.products, productId, { onHandMilli: undefined });

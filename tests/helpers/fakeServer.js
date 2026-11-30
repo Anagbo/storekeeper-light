@@ -11,7 +11,7 @@ const EVENT_TYPES = new Set(["transaction", "payment", "reminder", "signature", 
 const THING_KINDS = new Set(["product", "customer", "supplier", "debt", "shop"]);
 const CACHE_FIELDS = {
   customer: ["totalDebtPesewas"],
-  debt: ["amountPesewas", "status", "installmentsRemaining", "totalInstallments", "installmentPaymentCarryPesewas", "nextDueDate", "total_owed"],
+  debt: ["amountPesewas", "status", "installmentsRemaining", "totalInstallments", "installmentPaymentCarryPesewas", "nextDueDate", "isInstallmentPlan", "total_owed"],
   product: ["onHandMilli"]
 };
 const TIME_FIELDS = new Set(["createdAt", "updatedAt", "deletedAt"]);
@@ -35,6 +35,33 @@ function moneyProblem(value) {
   for (const [name, inner] of Object.entries(value)) {
     if (isMoneyField(name) && inner !== null && !Number.isSafeInteger(inner)) return "non_integer_money";
     const nested = moneyProblem(inner);
+    if (nested) return nested;
+  }
+  return "";
+}
+
+// Device-only data (README "Device-only data is never expected"): a field named like the Ghana Card
+// number or signature strokes, at any depth, is stripped and counted. Returns the cleaned value.
+const DEVICE_ONLY = (name) => /ghana.?card|stroke/i.test(name.replace(/[^a-z]/gi, ""));
+function withoutDeviceOnly(value, metrics) {
+  if (Array.isArray(value)) return value.map((inner) => withoutDeviceOnly(inner, metrics));
+  if (!value || typeof value !== "object") return value;
+  const copy = {};
+  for (const [name, inner] of Object.entries(value)) {
+    if (DEVICE_ONLY(name)) metrics.strippedCacheFields += 1;
+    else copy[name] = withoutDeviceOnly(inner, metrics);
+  }
+  return copy;
+}
+
+// A signature payload never holds strokes or an image (README, signature).
+function signatureProblem(value) {
+  if (Array.isArray(value)) return value.map(signatureProblem).find(Boolean) ?? "";
+  if (typeof value === "string") return /^data:/i.test(value) ? "invalid" : "";
+  if (!value || typeof value !== "object") return "";
+  for (const [name, inner] of Object.entries(value)) {
+    if (/stroke|^image|png$|svg$|dataurl/i.test(name)) return "invalid";
+    const nested = signatureProblem(inner);
     if (nested) return nested;
   }
   return "";
@@ -92,6 +119,8 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
 
   function applyEvent(event, at) {
     if (!EVENT_TYPES.has(event.type)) return "unknown_type";
+    if (event.type === "signature" && signatureProblem(event.payload)) return "invalid";
+    event = { ...event, payload: withoutDeviceOnly(event.payload, metrics) };
     const problem = timeProblem(event.createdAt, at) || moneyProblem(event.payload) ||
       (event.payload && typeof event.payload === "object" ? itemsProblem(event.payload) : "invalid");
     if (problem) return problem;
@@ -103,7 +132,7 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
 
   function applyThing(change, at) {
     if (!THING_KINDS.has(change.kind)) return "unknown_kind";
-    const changes = { ...(change.changes ?? {}) };
+    const changes = withoutDeviceOnly({ ...(change.changes ?? {}) }, metrics);
     for (const field of CACHE_FIELDS[change.kind] ?? []) {
       if (field in changes) {
         delete changes[field];
@@ -160,8 +189,55 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
     return { id, shopId: held.shopId, kind: held.kind, data, fieldClock: structuredClone(held.clock), updatedAt, deletedAt, seq: held.seq };
   }
 
+  // What a salesperson's pull leaves out (README, Pull; OwnerOnly.java on the server).
+  function hideOwnerOnly(kindOrType, record, isThing) {
+    const copy = structuredClone(record);
+    const strip = (target, fields) => fields.forEach((field) => {
+      delete target[field];
+      if (isThing) delete copy.fieldClock[field];
+    });
+    if (isThing && kindOrType === "product") strip(copy.data, ["cost_price_pesewas", "costPricePesewas"]);
+    if (isThing && kindOrType === "shop") strip(copy.data, ["paystackPayoutNumber", "paystackPayoutNetwork"]);
+    if (!isThing && kindOrType === "stockEvent") strip(copy.payload, ["unitCostPesewas"]);
+    if (!isThing && kindOrType === "transaction" && typeof copy.payload.items_json === "string") {
+      const lines = JSON.parse(copy.payload.items_json);
+      if (lines.some((line) => "cost_at_sale_pesewas" in line)) {
+        copy.payload.items_json = JSON.stringify(lines.map(({ cost_at_sale_pesewas: _cost, ...line }) => line));
+      }
+    }
+    return copy;
+  }
+
+  // GET /v1/sync/pull?shopId=&since=&limit=: events and things with a seq after `since`, in seq
+  // order (a thing once, at its latest seq), tombstones included. A salesperson gets no owner-only
+  // data and no attentionAck (the cursor still moves past it).
+  function pull({ shopId, since = 0, limit = 500, role = "owner" }) {
+    if (!registered.has(shopId)) throw new FakeServerError(404, { error: "shop_not_registered" });
+    const rows = [
+      ...[...events.values()].filter((held) => held.event.shopId === shopId && held.seq > since)
+        .map((held) => ({ seq: held.seq, event: held })),
+      ...[...things.values()].filter((held) => held.shopId === shopId && held.seq > since)
+        .map((held) => ({ seq: held.seq, thing: held }))
+    ].sort((left, right) => left.seq - right.seq);
+    const page = rows.slice(0, limit);
+    const reply = { events: [], things: [], cursor: page.at(-1)?.seq ?? since, hasMore: rows.length > page.length };
+    for (const row of page) {
+      if (row.event) {
+        const { event, seq, receivedAt } = row.event;
+        if (role !== "owner" && event.type === "attentionAck") continue;
+        const wire = { ...structuredClone(event), receivedAt, seq };
+        reply.events.push(role === "owner" ? wire : hideOwnerOnly(event.type, wire, false));
+      } else {
+        const wire = thing(row.thing.id);
+        reply.things.push(role === "owner" ? wire : hideOwnerOnly(wire.kind, wire, true));
+      }
+    }
+    return reply;
+  }
+
   return {
     push,
+    pull,
     thing,
     event: (id) => events.get(id)?.event ?? null,
     eventCount: () => events.size,
@@ -170,6 +246,9 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
     registerShop: (shopId) => registered.add(shopId),
     metrics,
     // The `send` pushOnce takes: the same answer a real server gives, as a promise.
-    send: async (body) => push(structuredClone(body))
+    send: async (body) => push(structuredClone(body)),
+    // The `fetchPage` pullOnce takes, for an owner or (fetchPageAs("salesperson")) a salesperson.
+    fetchPage: async (query) => structuredClone(pull(query)),
+    fetchPageAs: (role) => async (query) => structuredClone(pull({ ...query, role }))
   };
 }

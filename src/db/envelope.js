@@ -2,6 +2,7 @@ import { createId } from "../lib/ids.js";
 import { db as defaultDb } from "./db.js";
 import { getMeta } from "./meta.js";
 import { isClockedField, syncKindOf } from "../sync/syncedTables.js";
+import { signalLocalSave } from "../sync/saveSignal.js";
 
 // Envelope fields (target-data-model.md section 2). Each one is filled only when it is missing
 // (undefined or null); a value already on the record is never overwritten. Events: transactions,
@@ -93,6 +94,8 @@ async function enqueue(table, recordId, kind, fields, now = Date.now()) {
   const row = { opId: createId(), table: table.name, recordId, kind, createdAt: now, tries: 0, lastError: "" };
   if (kind === "thing") row.fields = fields;
   await table.db.outbox.add(row);
+  // Client sync 2: the engine syncs a few seconds after a save (a run finds nothing if this aborts).
+  signalLocalSave();
 }
 
 function sameValue(left, right) {

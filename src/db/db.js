@@ -97,8 +97,10 @@ function includeOutboxInWrites(database) {
 
 // A new, unopened Dexie for one shop. `shopId` and, once known, `deviceId` ride on the instance so
 // the local meta record (src/db/meta.js) made in it carries this shop's id and this device's id.
-export function createShopDatabase(shopId, { name = shopDatabaseName(shopId) } = {}) {
-  const database = new Dexie(name);
+// `indexedDB` and `IDBKeyRange` (scripts/sync-e2e.mjs only) give it its own IndexedDB, as on
+// another phone.
+export function createShopDatabase(shopId, { name = shopDatabaseName(shopId), indexedDB, IDBKeyRange } = {}) {
+  const database = indexedDB ? new Dexie(name, { indexedDB, IDBKeyRange }) : new Dexie(name);
   database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA);
   database.shopId = shopId;
   return includeOutboxInWrites(database);

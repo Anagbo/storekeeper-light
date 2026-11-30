@@ -220,9 +220,7 @@ async function addDebtToCustomer({
       note: combinedNote,
       // Decided when each credit is saved (rules_global.customer_proof.threshold_scope); never undone.
       signatureRequired: existingDebt.signatureRequired === true || signatureRequired,
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     });
     // A credit added to an open debt edits it (note, plan): updatedAt moves.
     await updateThing(db.debts, existingDebt.id, updatedDebt);
@@ -264,9 +262,7 @@ async function addDebtToCustomer({
     signatureRequired,
     status: "unpaid",
     createdAt: now,
-    updatedAt: now,
-    synced: false,
-    syncStatus: "pending"
+    updatedAt: now
   };
   // The debt is a thing: stamped with the envelope when made.
   await addThing(db.debts, newDebt);
@@ -482,9 +478,7 @@ export async function recordCreditSale({
       // from the payment rows below; a plan this payment pays off ends there); only the plan terms are
       // written here.
       const paidUpdates = {
-        ...withoutDebtCacheFields(installmentUpdates),
-        synced: false,
-        syncStatus: "pending"
+        ...withoutDebtCacheFields(installmentUpdates)
       };
       // The sale's own debt is edited by this sale (its plan can change): updatedAt moves. Another
       // open entry only receives a payment: nothing to edit.
@@ -533,9 +527,7 @@ export async function recordCreditSale({
         items_json: "[]",
         note: `Debt payment from ${customer.name}`,
         createdAt: now,
-        updatedAt: now,
-        synced: false,
-        syncStatus: "pending"
+        updatedAt: now
       });
       for (const part of methodParts) {
         await addEvent(db.payments, {
@@ -601,9 +593,7 @@ export async function recordCreditSale({
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
       signatureRequired: needsSignature(amountPesewas - salePaymentPesewas, signatureThreshold),
       createdAt: now,
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     };
     await addEvent(db.transactions, transaction);
     // The plan starts after every payment row of this sale (the payment today is in its start carry).
@@ -715,9 +705,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         items_json: "[]",
         note: `Debt payment from ${customerName}${remainingPesewas ? ` · ${formatGhs(remainingPesewas)} remaining` : ""}`,
         createdAt: now,
-        updatedAt: now,
-        synced: false,
-        syncStatus: "pending"
+        updatedAt: now
       });
     }
     const updatedCustomer = recomputed.customer;
@@ -818,9 +806,7 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
         items_json: "[]",
         note: `Reversal of debt payment from ${customerName}`,
         createdAt: now,
-        updatedAt: now,
-        synced: false,
-        syncStatus: "pending"
+        updatedAt: now
       });
     }
     const updatedCustomer = await refreshCustomerDebtBalance(customer);

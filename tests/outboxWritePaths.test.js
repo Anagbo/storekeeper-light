@@ -40,12 +40,9 @@ const SYNCED_WRITE = new RegExp(`(?:\\.(?:${SYNCED})|\\btable|\\.table\\([^)]*\\
 // Raw IndexedDB writes (outside Dexie).
 const RAW_IDB = /\bobjectStore\(/g;
 
-// The one writer, and the old sync code (VITE_SYNC_ENDPOINT, replaced by client sync 2) that only
-// flips syncStatus/synced, local markers that are never sent.
+// The one writer. (The old sync in useSync.js and sw.js was removed in client sync 2.)
 const ALLOWED = new Map([
-  ["src/db/envelope.js", "the central writer"],
-  ["src/hooks/useSync.js", "old sync: sets syncStatus/synced only"],
-  ["src/sw.js", "old sync: sets syncStatus/synced only"]
+  ["src/db/envelope.js", "the central writer"]
 ]);
 
 function sourceFiles(dir) {

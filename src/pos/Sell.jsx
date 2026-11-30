@@ -4,7 +4,6 @@ import { recordCashSale } from "../db/sales.js";
 import { isSaveOutcomeUnknown, isSaveTimeout } from "../lib/saveAttempt.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { AddButton, PaymentTile, PosCard, SplitTrio, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
@@ -113,7 +112,6 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
         saleItems
       };
       const transaction = await saveAttempt.run(content, (attemptId) => recordSale({ ...content, attemptId }));
-      void requestBackgroundSync();
       onNavigate("SaleRecorded", { transaction });
     } catch (saveError) {
       console.error("Could not save the sale.", saveError);
