@@ -7,6 +7,7 @@ import { db, shopDatabaseName } from "../src/db/db.js";
 import { getMeta } from "../src/db/meta.js";
 import { createProduct } from "../src/db/products.js";
 import { recordCashSale } from "../src/db/sales.js";
+import { getPreference, setPreference, setShopSettings } from "../src/db/preferences.js";
 import { closeShop, createShop, currentShopId, currentShopName, getShopRecord, listShops, openShop, saveShopName, startShops } from "../src/db/shops.js";
 import {
   BACKUP_FORMAT_VERSION,
@@ -40,14 +41,42 @@ async function shopBackup() {
 
 beforeEach(freshDevice);
 
-test("v7: the backup carries the shop record in its shop header", async () => {
+test("v8: the backup carries the shop record in its shop header", async () => {
   const backup = await shopBackup();
-  assert.equal(BACKUP_FORMAT_VERSION, 7);
-  assert.equal(backup.formatVersion, 7);
+  assert.equal(BACKUP_FORMAT_VERSION, 8);
+  assert.equal(backup.formatVersion, 8);
   assert.equal(backup.shop.shopId, currentShopId());
   assert.deepEqual(backup.shop.record, await getShopRecord());
   assert.equal(backup.shop.record.name, "Ama Stores");
   assert.equal(backup.shop.record.id, backup.shop.shopId);
+});
+
+test("1H-2: the shop settings travel with the shop record to a new phone; one of the wrong kind is refused", async () => {
+  await startShops();
+  await setShopSettings({ momoReceivingNumber: "0241234567", momoReceivingNetwork: "MTN", sellMode: "items" });
+  await setPreference("signatureThresholdPesewas", 2000);
+  await setPreference("largeAmountLimitPesewas", 50000);
+  const backup = await shopBackup();
+  assert.equal(backup.shop.record.momoReceivingNumber, "0241234567");
+  assert.equal(backup.shop.record.signatureThresholdPesewas, 2000);
+
+  await freshDevice(); // a new phone
+  await startShops();
+  await importDatabaseFromJson(file(backup));
+  assert.equal(await getPreference("momoReceivingNumber"), "0241234567");
+  assert.equal(await getPreference("momoReceivingNetwork"), "MTN");
+  assert.equal(await getPreference("sellMode"), "items");
+  assert.equal(await getPreference("signatureThresholdPesewas"), 2000);
+  assert.equal(await getPreference("largeAmountLimitPesewas"), 50000);
+
+  const bad = { ...backup, shop: { ...backup.shop, record: { ...backup.shop.record, largeAmountLimitPesewas: "50000" } } };
+  await assert.rejects(importDatabaseFromJson(file(bad)), /not a supported StoreKeeper Light backup/);
+});
+
+test("1H-2: a version 7 backup is refused with the older-backup message", async () => {
+  const backup = await shopBackup();
+  await assert.rejects(importDatabaseFromJson(file({ ...backup, formatVersion: 7 })), (error) =>
+    error instanceof BackupVersionError && error.message === OLDER_BACKUP_MESSAGE);
 });
 
 test("the shop name survives backup and restore on a new phone: the backup's shop takes the empty shop's place", async () => {
