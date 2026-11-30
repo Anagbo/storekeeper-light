@@ -835,7 +835,23 @@ const ENGLISH = Object.freeze({
   "auth.choosePinIntroAfter": "Choose your own PIN to continue.",
   "auth.temporaryPin": "Temporary PIN",
   "auth.saveMyPin": "Save my PIN",
-  "auth.choosePinNote": "Only you should know this PIN. Your owner can reset it if you forget it."
+  "auth.choosePinNote": "Only you should know this PIN. Your owner can reset it if you forget it.",
+  "auth.connectTitle": "Connect my shop",
+  "auth.connectIntroBefore": "Your shop is only on this phone.",
+  "auth.connectIntroStrong": "Connect it",
+  "auth.connectIntroAfter": "to keep a safe copy online and use it on more phones.",
+  "auth.shop": "Shop",
+  "auth.yourName": "Your name",
+  "auth.choosePin": "Choose a PIN (6 digits)",
+  "auth.choosePinAgain": "Type the PIN again",
+  "auth.connect": "Connect my shop",
+  "auth.recoveryTitle": "Your recovery code",
+  "auth.recoveryIntroStrong": "Write this code on paper.",
+  "auth.recoveryIntroAfter": "If you forget your PIN, this code lets you set a new one. We show it only once.",
+  "auth.copyCode": "Copy code",
+  "auth.writtenDown": "I have written it down",
+  "auth.lostBoth": "Lost both your PIN and this code? Contact StoreKeeper support.",
+  "auth.newRecoveryCode": "New recovery code"
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of

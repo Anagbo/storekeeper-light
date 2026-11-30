@@ -250,3 +250,117 @@ test("74 on a phone whose own shop has records: the server shop is added beside 
   assert.equal(app.currentShopId(), serverShop);
   assert.deepEqual((await app.listShops()).map((shop) => shop.id).sort(), [local, serverShop].sort());
 });
+
+// ---- Sign-in item 3: 75 Connect my shop, 76 Your recovery code, Settings > New recovery code ----
+
+const CODE = "K7MQ-4XPD-9TWE";
+
+function registerReply(shopIds) {
+  return { ...fixture("register-shop").response, accessExpiresAt: Date.now() + 15 * 60_000, refreshExpiresAt: Date.now() + 30 * 86_400_000, shopIds, recoveryCode: CODE };
+}
+
+test("75: Connect my shop registers the open shop (id, name, country), keeps the tokens, starts sync and opens 76", async () => {
+  const shopId = app.currentShopId();
+  await app.saveShopName("Ama’s Provision Store");
+  server.registerShop(shopId);
+  routes["POST /v1/auth/register-shop"] = () => [201, registerReply([shopId])];
+  const navigated = [];
+  const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate: (route, params) => navigated.push([route, params]) } });
+  assert.match(textOf(view.tree), /Your shop is only on this phone\. Connect it to keep a safe copy online and use it on more phones\./);
+  assert.match(textOf(view.tree), /Ama’s Provision Store/);
+  assert.match(textOf(view.tree), /Ghana/);
+  const button = () => submitButton(view, "Connect my shop");
+  assert.equal(button().props.disabled, true);
+  type(view, inputs(view).find((node) => node.props.autoCapitalize === "words"), "Ama Mensah");
+  type(view, phoneInput(view), "024 412 3456");
+  const [pin, again] = pinInputs(view);
+  type(view, pin, PIN);
+  type(view, again, "482910");
+  assert.equal(button().props.disabled, true, "off while the two PINs differ");
+  type(view, pinInputs(view)[1], PIN);
+  assert.equal(button().props.disabled, false);
+  await submit(view);
+  const register = calls.find((call) => call.path === "/v1/auth/register-shop");
+  assert.deepEqual(
+    { shopId: register.body.shopId, shopName: register.body.shopName, country: register.body.country, name: register.body.name, phone: register.body.phone, pin: register.body.pin },
+    { shopId, shopName: "Ama’s Provision Store", country: "GH", name: "Ama Mensah", phone: "+233244123456", pin: PIN }
+  );
+  assert.deepEqual(navigated, [["RecoveryCode", undefined]], "no code or PIN in the route params");
+  assert.equal(app.getAuthState().state, "signedIn");
+  assert.equal(app.getAuthState().name, "Ama Mensah");
+  assert.equal(app.heldRecoveryCode(), CODE);
+  await settle(view, 6);
+  assert.ok(calls.some((call) => call.path === "/v1/sync/pull"), "the engine ran");
+  const stored = await app.appDb.meta.get("auth");
+  assert.doesNotMatch(JSON.stringify(stored), new RegExp(`${PIN}|${CODE}`), "no PIN or code stored");
+  app.dropRecoveryCode();
+});
+
+test("75: a failed registration keeps the form and shows the neutral line", async () => {
+  routes["POST /v1/auth/register-shop"] = () => [409, { error: "registration_failed" }];
+  const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  type(view, inputs(view).find((node) => node.props.autoCapitalize === "words"), "Ama");
+  type(view, phoneInput(view), "0244123456");
+  type(view, pinInputs(view)[0], PIN);
+  type(view, pinInputs(view)[1], PIN);
+  await submit(view);
+  assert.equal(textOf(notice(view)), "Could not reach the server. Try again when you are online.");
+  assert.equal(errorLine(view), undefined);
+  assert.equal(pinInputs(view)[0].props.value, PIN);
+});
+
+test("76: the code shows once; Done waits for the tick, then the code is kept nowhere; no Back", async () => {
+  app.resetBrowserBack();
+  const copied = [];
+  let done = 0;
+  // The code comes from a real Connect my shop (the same in-memory holder the screens use).
+  routes["POST /v1/auth/register-shop"] = () => [201, registerReply([app.currentShopId()])];
+  server.registerShop(app.currentShopId());
+  const connect = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  type(connect, inputs(connect).find((node) => node.props.autoCapitalize === "words"), "Ama");
+  type(connect, phoneInput(connect), "0244123456");
+  type(connect, pinInputs(connect)[0], PIN);
+  type(connect, pinInputs(connect)[1], PIN);
+  await submit(connect);
+
+  const view = render({ type: app.RecoveryCode, props: { onDone: () => { done += 1; }, clipboard: { writeText: async (text) => { copied.push(text); } } } });
+  flushEffects(view, { tracked: true });
+  assert.equal(textOf([...walk(view.tree)].find((node) => node.props?.["data-recovery-code"] !== undefined)), CODE);
+  assert.match(textOf(view.tree), /Lost both your PIN and this code\? Contact StoreKeeper support\./);
+  assert.equal([...walk(view.tree)].some((node) => node.type === "button" && /Back/.test(textOf(node))), false, "no Back");
+  assert.equal(globalThis.__posBrowserBack.handlers.length, 1, "the phone back is held on 76");
+  [...walk(view.tree)].find((node) => node.type === "button" && textOf(node) === "Copy code").props.onClick();
+  assert.deepEqual(copied, [CODE]);
+  const doneButton = () => [...walk(view.tree)].find((node) => node.type === "button" && textOf(node) === "Done");
+  assert.equal(doneButton().props.disabled, true);
+  doneButton().props.onClick();
+  assert.equal(done, 0);
+  [...walk(view.tree)].find((node) => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } });
+  view.rerender();
+  doneButton().props.onClick();
+  assert.equal(done, 1);
+  assert.equal(app.heldRecoveryCode(), "", "dropped after Done");
+});
+
+test("Settings > New recovery code: asks for the PIN, calls new-recovery-code with the bearer, then opens 76", async () => {
+  const shopId = app.currentShopId();
+  server.registerShop(shopId);
+  routes["POST /v1/auth/login"] = () => [200, session([shopId])];
+  const signed = signIn();
+  await fillSignIn(signed.view);
+  await submit(signed.view);
+  routes["POST /v1/auth/new-recovery-code"] = (body) => (body.pin === PIN ? [200, { recoveryCode: CODE }] : [401, { error: "invalid_credentials" }]);
+  const navigated = [];
+  const view = render({ type: app.NewRecoveryCodeAsk, props: { onCancel() {}, onNavigate: (route, params) => navigated.push([route, params]) } });
+  type(view, pinInputs(view)[0], "111111");
+  await submit(view);
+  assert.equal(textOf(errorLine(view)), "Check the number and PIN, or try again in 15 minutes.");
+  type(view, pinInputs(view)[0], PIN);
+  assert.equal(errorLine(view), undefined);
+  await submit(view);
+  const call = calls.filter((entry) => entry.path === "/v1/auth/new-recovery-code").at(-1);
+  assert.deepEqual(call.body, { pin: PIN });
+  assert.deepEqual(navigated, [["RecoveryCode", undefined]]);
+  assert.equal(app.heldRecoveryCode(), CODE);
+  app.dropRecoveryCode();
+});

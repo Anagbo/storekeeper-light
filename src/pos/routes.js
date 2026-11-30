@@ -61,6 +61,8 @@ export const POS_ROUTES = Object.freeze({
   ,SignIn: "SignIn"
   ,ForgotPin: "ForgotPin"
   ,ChoosePin: "ChoosePin"
+  ,ConnectShop: "ConnectShop"
+  ,RecoveryCode: "RecoveryCode"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -245,12 +247,18 @@ export const POS_LINKS = Object.freeze([
   { from: "SignIn", action: "pinChangeRequired", to: "ChoosePin" },
   { from: "SignIn", action: "signedIn", to: "Home", via: "flow" },
   { from: "ForgotPin", action: "back", to: "SignIn", via: "history" },
-  { from: "ChoosePin", action: "saved", to: "Home", via: "flow" }
+  { from: "ChoosePin", action: "saved", to: "Home", via: "flow" },
+  { from: "ForgotPin", action: "recovered", to: "RecoveryCode" },
+  { from: "ConnectShop", action: "back", to: "SettingsProfitTools", via: "history" },
+  { from: "ConnectShop", action: "connected", to: "RecoveryCode" },
+  // Settings > New recovery code (asks for the PIN first).
+  { from: "SettingsProfitTools", action: "newRecoveryCode", to: "RecoveryCode" },
+  { from: "RecoveryCode", action: "done", to: "Home", via: "flow" }
 ]);
 
 // The sign-in screens (74 to 78). Leaving the flow (signed in, Done on 76) returns to the screen
 // below the first of them, or Home.
-export const AUTH_FLOW_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin]);
+export const AUTH_FLOW_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin, POS_ROUTES.ConnectShop, POS_ROUTES.RecoveryCode]);
 
 export function leaveAuthFlowState(state) {
   const all = [...state.history, { current: state.current, params: state.params }];

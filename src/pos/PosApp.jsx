@@ -34,6 +34,7 @@ import {
 } from "./routes.js";
 import { takeStartRoute } from "../sync/signInFlow.js";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
+import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
 import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
@@ -749,6 +750,10 @@ export default function PosApp() {
     <ForgotPin params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.ChoosePin ? (
     <ChoosePin params={routeState.params} onSignedIn={leaveAuthFlow} />
+  ) : route === POS_ROUTES.ConnectShop ? (
+    <ConnectShop onBack={navigateBack} onNavigate={navigate} />
+  ) : route === POS_ROUTES.RecoveryCode ? (
+    <RecoveryCode onDone={leaveAuthFlow} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}
