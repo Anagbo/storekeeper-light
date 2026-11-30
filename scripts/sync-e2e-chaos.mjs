@@ -25,11 +25,12 @@ import { recordExpense, recordSupplierPayment } from "../src/db/suppliers.js";
 import { getSupplierBalances } from "../src/utils/suppliers.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
-import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
+import { addStaff, getAuthState, registerShop, resetAuthMemory, setApiUrl, setAuthFetch, syncTransport } from "../src/sync/auth.js";
+import { createSyncEngine } from "../src/sync/engine.js";
 import { joinShop } from "../src/sync/join.js";
 import { pushOnce } from "../src/sync/push.js";
 import { deriveSyncStatus, readSyncCounts } from "../src/sync/status.js";
-import { BASE, COUNTRY, balances, check, costKeysIn, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
+import { BASE, COUNTRY, balances, check, costKeysIn, counts, finish, http, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
 
 const OWNER_PIN = "482916";
 const STAFF_TEMP_PIN = "735102";
@@ -351,6 +352,62 @@ async function salesperson(ctx) {
   check("8 the owner's profit for the line is marked estimated", profit.estimatedLines === 1, profit.estimatedLines === undefined ? "the client has no estimate for a line without cost yet" : text(profit));
 }
 
+// 9. Device A runs the real sync engine (src/sync/engine.js) on src/sync/auth.js. The access token
+// ends (the server's 15-minute lifetime cannot be shortened from here, so it is simulated twice: the
+// token is cleared from memory, as after a reload; and the server is sent a token it refuses, 401):
+// each time exactly one refresh happens and sync goes on. Then the owner revokes A from another
+// device: A's sync ends with the status signedOut and its sale is still on the phone.
+async function refreshAndRevoke(ctx) {
+  const { a, c } = ctx;
+  let refreshes = 0;
+  let spoilNextPush = false;
+  setAuthFetch((url, init = {}) => {
+    if (String(url).endsWith("/v1/auth/refresh")) refreshes += 1;
+    if (spoilNextPush && String(url).endsWith("/v1/sync/push")) {
+      spoilNextPush = false;
+      return fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer expired-token" } });
+    }
+    return fetch(url, init);
+  });
+  const engine = createSyncEngine({ shopId: ctx.shopId, database: a.database });
+  try {
+    // The token cleared from memory.
+    resetAuthMemory();
+    const first = await on(a, () => recordCashSale({ amountPesewas: 810 }));
+    const run1 = await engine.run("manual");
+    check("9 a cleared token: one refresh, sync goes on", run1.ok === true && refreshes === 1, `refreshes=${refreshes} error=${run1.error?.message ?? ""}`);
+    // A token the server refuses.
+    refreshes = 0;
+    spoilNextPush = true;
+    const second = await on(a, () => recordCashSale({ amountPesewas: 820 }));
+    const run2 = await engine.run("manual");
+    check("9 a refused token: one refresh, sync goes on", run2.ok === true && refreshes === 1, `refreshes=${refreshes} error=${run2.error?.message ?? ""}`);
+    await sync(c, ctx.shopId, c.transport, { quiet: true });
+    check("9 both sales reached C", Boolean(await c.database.transactions.get(first.id)) && Boolean(await c.database.transactions.get(second.id)));
+
+    // The owner revokes A from another device.
+    const revoker = await signIn({ phone: ctx.ownerAuthPhone, pin: OWNER_PIN, deviceId: createId(), deviceName: "E2E revoker" });
+    const revoked = await http(`/devices/${encodeURIComponent(a.deviceId)}/revoke`, { token: revoker.accessToken });
+    check("9 the revoke is accepted", revoked?.deviceBlocked === true, text(revoked));
+    const third = await on(a, () => recordCashSale({ amountPesewas: 830 }));
+    let run3 = await engine.run("manual");
+    let path = "with the token in memory";
+    if (getAuthState().state === "signedIn") {
+      // The access token still worked: as when it ends, the next run refreshes.
+      resetAuthMemory();
+      run3 = await engine.run("manual");
+      path = "at the next refresh";
+    }
+    const status = deriveSyncStatus({ auth: getAuthState(), counts: await readSyncCounts(a.database) });
+    check("9 the revoked device ends with the status signedOut", getAuthState().state === "signedOut" && status.state === "signedOut", `${path}; auth=${getAuthState().state} status=${status.state}`);
+    check("9 the engine waits for a sign-in", engine.getStatus().waitingFor === "signIn" && !run3.ok, `waitingFor=${engine.getStatus().waitingFor}`);
+    check("9 the sale made before the end is still on the phone", Boolean(await a.database.transactions.get(third.id)));
+  } finally {
+    engine.stop();
+    setAuthFetch((...args) => globalThis.fetch(...args));
+  }
+}
+
 const SCENARIOS = [
   ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
   ["2 repeated batch", repeatedBatch],
@@ -359,7 +416,8 @@ const SCENARIOS = [
   ["5 join a shop", joinTheShop],
   ["6 delete and restore", deleteAndRestore],
   ["7 records that were empty before", recordsThatWereEmpty],
-  ["8 salesperson", salesperson]
+  ["8 salesperson", salesperson],
+  ["9 refresh and a revoked device", refreshAndRevoke]
 ];
 
 async function main() {
