@@ -18,11 +18,13 @@ import { createProduct } from "../src/db/products.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { recordStockIn, setTrackStock } from "../src/db/stock.js";
 import { createId } from "../src/lib/ids.js";
+import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
 import { pullOnce } from "../src/sync/pull.js";
 import { pushOnce } from "../src/sync/push.js";
 
 const BASE = (process.argv[2] || process.env.SYNC_E2E_URL || "http://localhost:8080").replace(/\/+$/, "");
+const COUNTRY = "GH";
 const OWNER_PIN = "482916";
 const STAFF_TEMP_PIN = "735102";
 const STAFF_PIN = "619274";
@@ -54,14 +56,11 @@ async function http(path, { method = "POST", body, token } = {}) {
 }
 
 async function serverUp() {
-  for (const path of ["/healthz", "/v1/healthz", "/q/health"]) {
-    try {
-      if ((await fetch(`${BASE}${path}`)).ok) return true;
-    } catch {
-      // Try the next path.
-    }
+  try {
+    return (await fetch(`${BASE}/healthz/live`)).ok;
+  } catch {
+    return false;
   }
-  return false;
 }
 
 // A device: its own IndexedDB, its own device id, the shop's database inside it.
@@ -140,22 +139,24 @@ async function main() {
   const { deviceId: ownerDeviceId } = await getDevice();
   const a = await makeDevice("A-owner", shopId, ownerDeviceId);
   const now = Date.now();
-  await putThing(a.database.shop, { id: shopId, shopId, name: "E2E Provisions", country: "GH", currency: "GHS", currencyExponent: 2, createdAt: now, v: 1, deletedAt: null });
+  await putThing(a.database.shop, { id: shopId, shopId, name: "E2E Provisions", country: COUNTRY, currency: "GHS", currencyExponent: 2, createdAt: now, v: 1, deletedAt: null });
 
-  const registered = await registerShop({ shopId, shopName: "E2E Provisions", ownerName: "Ama Owner", phone: ownerPhone, pin: OWNER_PIN, deviceName: "E2E owner phone" });
+  const registered = await registerShop({ name: "Ama Owner", shopId, shopName: "E2E Provisions", phone: ownerPhone, pin: OWNER_PIN, country: COUNTRY, deviceName: "E2E owner phone" });
   check("register-shop returns tokens and a recovery code", Boolean(registered.recoveryCode), `needsRecoveryCode=${registered.needsRecoveryCode}`);
-  await addStaff(shopId, { name: "Kofi Sales", phone: staffPhone, tempPin: STAFF_TEMP_PIN });
+  await addStaff(shopId, { name: "Kofi Sales", phone: staffPhone, tempPin: STAFF_TEMP_PIN, country: COUNTRY });
   const ownerTransport = syncTransport;
 
-  // Device B: the salesperson's phone. Its own session (raw HTTP), its own device id.
+  // Device B: the salesperson's phone. Its own session (raw HTTP), its own device id. Auth phones are
+  // international (+233…); the temp PIN must be changed first (403 pin_change_required), and
+  // change-pin answers with a Session.
   const b = await makeDevice("B-sales", shopId, createId());
+  const staffAuthPhone = toInternationalPhone(staffPhone, COUNTRY);
   let staffSession;
   try {
-    staffSession = await http("/auth/login", { body: { phone: staffPhone, pin: STAFF_TEMP_PIN, deviceId: b.deviceId, deviceName: "E2E till" } });
+    staffSession = await http("/auth/login", { body: { phone: staffAuthPhone, pin: STAFF_TEMP_PIN, deviceId: b.deviceId, deviceName: "E2E till" } });
   } catch (error) {
     if (error.body?.error !== "pin_change_required") throw error;
-    staffSession = await http("/auth/change-pin", { body: { phone: staffPhone, pin: STAFF_TEMP_PIN, newPin: STAFF_PIN, deviceId: b.deviceId, deviceName: "E2E till" } });
-    if (!staffSession?.accessToken) staffSession = await http("/auth/login", { body: { phone: staffPhone, pin: STAFF_PIN, deviceId: b.deviceId, deviceName: "E2E till" } });
+    staffSession = await http("/auth/change-pin", { body: { phone: staffAuthPhone, pin: STAFF_TEMP_PIN, newPin: STAFF_PIN, deviceId: b.deviceId, deviceName: "E2E till" } });
   }
   check("salesperson signs in (temp PIN changed)", Boolean(staffSession?.accessToken), `role=${staffSession?.role ?? "?"}`);
   const costLeaks = [];
