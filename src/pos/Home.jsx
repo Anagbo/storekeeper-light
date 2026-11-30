@@ -8,6 +8,7 @@ import { formatTime, formatWeekdayDate } from "../lib/formatDate.js";
 import {
   getFinancialTransactions,
   getOutstandingDebtPesewas,
+  formatGhs,
   isSaleRecord,
   summarizePosMoneySafely
 } from "../lib/money.js";
@@ -66,6 +67,12 @@ const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outli
 
 // ---- the pieces, shared by the phone and the wide layouts (same labels, same accessible names) ----------
 
+// The phone hero amount: the .amount-fit-hero size (14cqi, 44px at most), smaller when a long figure
+// (GH₵1,000,045.00) would not fit the tile width, so it is never cut off. Short figures are unchanged.
+function phoneHeroSize(text) {
+  return `clamp(0.75rem, min(14cqi, ${(100 / (text.length * 0.66)).toFixed(1)}cqi), 2.75rem)`;
+}
+
 // Home hero B (wiring 22, rules_global.soft_tiles, 24 Nov 2026): a soft grey tile with dark text, white
 // Money in and Spent chips and a white eye button; Sell is the only saturated block on Home.
 function MoneyLeftBlock({ data, hidden, onToggleHidden, wide }) {
@@ -75,7 +82,7 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide }) {
         <p className={`min-w-0 text-lg font-bold ${SOFT_HERO_LABEL}`}>{t("home.cashLeftToday")}</p>
         <HideAmountsButton hidden={hidden} onToggle={onToggleHidden} className={SOFT_HERO_EYE} />
       </div>
-      <p className={wide ? "mt-0.5 block whitespace-nowrap text-[56px] font-bold leading-none tracking-tight" : "amount-fit mt-0.5 font-extrabold tracking-tight"}><Amount hidden={hidden} pesewas={data.totals.cashLeft} /></p>
+      <p className={wide ? "mt-0.5 block whitespace-nowrap text-[56px] font-bold leading-none tracking-tight" : "amount-fit mt-0.5 font-extrabold tracking-tight"} style={wide || hidden ? undefined : { fontSize: phoneHeroSize(formatGhs(data.totals.cashLeft)) }}><Amount hidden={hidden} pesewas={data.totals.cashLeft} /></p>
       <div className={`flex ${wide ? "mt-auto gap-4 pt-3" : "mt-2.5 gap-2"}`}>
         <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-[#F1F5F9] px-4 py-2" : "bg-white px-3 py-2"}`}>
           <p className={`font-bold ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneyIn")}</p>

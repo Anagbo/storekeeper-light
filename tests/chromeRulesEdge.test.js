@@ -12,7 +12,8 @@ const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER
 const SETUP = `await setPreference("posSetupCompleted", true);`;
 const seeds = {
   long: `${SETUP}\nawait recordCashSale({ amountPesewas: 100004500 });\nawait setPreference("hideAmounts", false);`,
-  hidden: `${SETUP}\nawait recordCashSale({ amountPesewas: 100004500 });\nawait setPreference("hideAmounts", true);`
+  hidden: `${SETUP}\nawait recordCashSale({ amountPesewas: 100004500 });\nawait setPreference("hideAmounts", true);`,
+  short: `${SETUP}\nawait recordCashSale({ amountPesewas: 25000 });\nawait setPreference("hideAmounts", false);`
 };
 
 // Before this change (3px #0F172A rules), measured in the same headless Edge.
@@ -50,6 +51,8 @@ const CHROME = `(() => {
     eye: eye && { width: box(eye).width, height: box(eye).height, top: box(eye).top, bottom: box(eye).bottom, left: box(eye).left, right: box(eye).right, border: getComputedStyle(eye).borderTopWidth + " " + getComputedStyle(eye).borderTopColor },
     amount: textBox(amount),
     amountText: amount && amount.textContent,
+    amountClipped: !!amount && amount.scrollWidth > amount.clientWidth + 0.5,
+    amountSize: amount && parseFloat(getComputedStyle(amount).fontSize),
     overflow: document.documentElement.scrollWidth > innerWidth
   };
 })()`;
@@ -83,8 +86,19 @@ test("chrome rules: 1px #E2E8F0 lines, same heights, 48px eye clear of the amoun
         assert.match(m.amountText, seed === "hidden" ? /GH₵ ••••/ : /1,000,045\.00/, where);
         assert.equal(m.amount.lines, 1, `${where}: amount on one line`);
         assert.ok(!intersects(m.eye, m.amount), `${where}: eye clear of the amount`);
+        assert.equal(m.amountClipped, false, `${where}: the amount is never cut off`);
         assert.equal(m.overflow, false, `${where}: no sideways scroll`);
       }
+    }
+    // A short figure keeps the hero size (14cqi of the tile, 44px at most); only long ones shrink.
+    for (const width of [340, 390]) {
+      await app.open("short", width, 760);
+      await waitFor(() => app.evaluate(`/250\\.00/.test(document.querySelector('[data-block="money-left"]')?.textContent ?? "")`), "Home short");
+      const m = await app.evaluate(CHROME);
+      report.push({ width, seed: "short", m });
+      const tile = width - 32 - 36;
+      assert.ok(Math.abs(m.amountSize - Math.min(44, tile * 0.14)) < 0.5, `short at ${width}px: ${m.amountSize}px, hero size unchanged`);
+      assert.equal(m.amountClipped, false);
     }
     // My money (33): the same eye, at least 48 x 48.
     for (const width of [340, 390]) {
