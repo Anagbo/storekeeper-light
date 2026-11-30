@@ -3,7 +3,7 @@
 // fractions (2.5 kg); the others are counted in whole numbers on the screens.
 export const DEFAULT_UNIT = "piece";
 
-export const UNITS = Object.freeze(["piece", "kg", "litre", "pack", "bag", "box", "dozen"]);
+export const UNITS = Object.freeze(["piece", "kg", "litre", "pack", "bag", "dozen", "bottle", "other"]);
 
 const FRACTION_UNITS = new Set(["kg", "litre"]);
 
@@ -30,8 +30,10 @@ const UNIT_LABELS = {
   litre: ["litre", "litres"],
   pack: ["pack", "packs"],
   bag: ["bag", "bags"],
-  box: ["box", "boxes"],
-  dozen: ["dozen", "dozen"]
+  dozen: ["dozen", "dozen"],
+  bottle: ["bottle", "bottles"],
+  // "other" has no word of its own, so it reads like a piece: "3".
+  other: ["", ""]
 };
 
 export function unitLabel(unit, isOne) {

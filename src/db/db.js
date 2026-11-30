@@ -50,6 +50,16 @@ export const SCHEMA_V17 = Object.freeze({
 
 db.version(17).stores(SCHEMA_V17);
 
+// v18 adds stockEvents (data model 1F, target-data-model.md section 12): an event table, one record
+// per stock in, count or adjustment of a tracked item. Never edited; a mistake gets a reversal event.
+// Keeps all data.
+export const SCHEMA_V18 = Object.freeze({
+  ...SCHEMA_V17,
+  stockEvents: "id, productId, kind, reversalOf, createdAt, [productId+createdAt]"
+});
+
+db.version(18).stores(SCHEMA_V18);
+
 export const storagePersistPromise =
   typeof navigator !== "undefined" && navigator.storage?.persist
     ? navigator.storage.persist().catch((error) => {

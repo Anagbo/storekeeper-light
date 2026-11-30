@@ -40,8 +40,8 @@ async function creditEvent(type = "sale") {
   return rows.find((row) => (type === "manual_debt" ? row.type === "manual_debt" : row.paymentType === "credit"));
 }
 
-test("signatures have their own table: the database is at version 17", () => {
-  assert.equal(db.verno, 17);
+test("signatures have their own table (v17); stock events came with v18", () => {
+  assert.equal(db.verno, 18);
 });
 
 test("what for: items, the reason typed on 53, and generated words read as no reason", () => {

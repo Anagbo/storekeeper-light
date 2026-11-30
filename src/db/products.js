@@ -77,13 +77,18 @@ async function assertUniqueProductName(name, excludedId) {
 // A new item gets its UUID v7 id and createdAt here; an edit keeps both.
 function pendingProduct(details, current = {}) {
   const now = Date.now();
+  // Data model 1F: onHandMilli is a cache, written only by recomputeOnHand (src/db/stock.js), so an
+  // edit never writes it.
+  const { onHandMilli: _cache, ...saved } = current;
   return {
-    ...current,
+    ...saved,
     ...details,
     id: current.id ?? createId(),
     category: current.category ?? details.category ?? "Other",
     // Data model 1E: every item has a unit (src/lib/units.js); a piece unless it was set.
     unit: normalizeUnit(current.unit),
+    // Data model 1F: stock is off unless the owner turns it on (setTrackStock).
+    trackStock: current.trackStock === true,
     active: true,
     createdAt: current.createdAt ?? now,
     updatedAt: now,

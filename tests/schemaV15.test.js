@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
-import { db, SCHEMA_V15, SCHEMA_V16, SCHEMA_V17 } from "../src/db/db.js";
+import { db, SCHEMA_V15, SCHEMA_V16, SCHEMA_V17, SCHEMA_V18 } from "../src/db/db.js";
 import { createProduct } from "../src/db/products.js";
 import { product } from "./helpers/builders.js";
 
@@ -48,13 +48,14 @@ function primaryKeyOf(tableName) {
 beforeEach(reset);
 after(reset);
 
-test("a v14 device is wiped once on the upgrade and gets the v15 tables empty (plus the v16 meta table and the v17 signatures table)", async () => {
+test("a v14 device is wiped once on the upgrade and gets the v15 tables empty (plus the v16 meta table and the v17 signatures and v18 stockEvents tables)", async () => {
   await makeV14Device();
   await db.open();
-  assert.equal(db.verno, 17);
-  assert.deepEqual(new Set(db.tables.map((table) => table.name)), new Set(Object.keys(SCHEMA_V17)));
+  assert.equal(db.verno, 18);
+  assert.deepEqual(new Set(db.tables.map((table) => table.name)), new Set(Object.keys(SCHEMA_V18)));
   assert.deepEqual(Object.keys(SCHEMA_V16).filter((name) => !(name in SCHEMA_V15)), ["meta"]);
   assert.deepEqual(Object.keys(SCHEMA_V17).filter((name) => !(name in SCHEMA_V16)), ["signatures"]);
+  assert.deepEqual(Object.keys(SCHEMA_V18).filter((name) => !(name in SCHEMA_V17)), ["stockEvents"]);
   for (const table of db.tables) assert.equal(await table.count(), 0, `${table.name} is empty`);
   // products: string primary key, no auto-increment, the indexes kept with the renamed price.
   assert.equal(primaryKeyOf("products").keyPath, "id");
@@ -82,7 +83,7 @@ test("a device older than v14 (here v4) is wiped the same way", async () => {
   await old.table("products").add({ name: "Bread" });
   old.close();
   await db.open();
-  assert.equal(db.verno, 17);
+  assert.equal(db.verno, 18);
   assert.equal(await db.products.count(), 0);
   assert.equal(await db.transactions.count(), 0);
 });
@@ -102,7 +103,7 @@ test("GUARD: opening a database that is already v15 keeps its data", async () =>
   assert.deepEqual(await db.settings.get("hideAmounts"), { key: "hideAmounts", value: true });
 });
 
-test("GUARD: a v15 database with data opens as v17 with the data intact and the meta and signatures tables added", async () => {
+test("GUARD: a v15 database with data opens as v18 with the data intact and the meta, signatures and stockEvents tables added", async () => {
   // A device on v15, as 1B-1 left it.
   const v15 = new Dexie(NAME);
   v15.version(14.5).stores(Object.fromEntries(Object.keys(SCHEMA_V15).map((name) => [name, null])));
@@ -118,7 +119,7 @@ test("GUARD: a v15 database with data opens as v17 with the data intact and the 
   v15.close();
 
   await db.open();
-  assert.equal(db.verno, 17);
+  assert.equal(db.verno, 18);
   assert.deepEqual(await db.products.get(bread.id), bread);
   assert.deepEqual(await db.transactions.get("sale-1"), { id: "sale-1", type: "sale", amountPesewas: 1500, createdAt: 100 });
   assert.deepEqual(await db.customers.get("c-1"), { id: "c-1", name: "Ama", nameLower: "ama", totalDebtPesewas: 0 });
@@ -126,23 +127,25 @@ test("GUARD: a v15 database with data opens as v17 with the data intact and the 
   assert.equal(await db.reminders.count(), 1);
   assert.equal(await db.meta.count(), 0);
   assert.equal(await db.signatures.count(), 0);
+  assert.equal(await db.stockEvents.count(), 0);
 });
 
-test("GUARD: a later version on top of v17 keeps the data (the wipe never runs again)", async () => {
+test("GUARD: a later version on top of v18 keeps the data (the wipe never runs again)", async () => {
   await db.open();
   const rice = product({ name: "Rice", defaultPricePesewas: 250 });
   await db.products.add(rice);
   db.close();
 
-  // The same steps as db.js, plus an imagined v17 that adds an index.
+  // The same steps as db.js, plus an imagined v19 that adds an index.
   const later = new Dexie(NAME);
   later.version(14.5).stores(Object.fromEntries(Object.keys(SCHEMA_V15).map((name) => [name, null])));
   later.version(15).stores(SCHEMA_V15);
   later.version(16).stores(SCHEMA_V16);
   later.version(17).stores(SCHEMA_V17);
-  later.version(18).stores({ ...SCHEMA_V17, products: `${SCHEMA_V17.products}, createdAt` });
+  later.version(18).stores(SCHEMA_V18);
+  later.version(19).stores({ ...SCHEMA_V18, products: `${SCHEMA_V18.products}, createdAt` });
   await later.open();
-  assert.equal(later.verno, 18);
+  assert.equal(later.verno, 19);
   assert.deepEqual(await later.table("products").get(rice.id), rice);
   later.close();
 });

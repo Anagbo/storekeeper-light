@@ -5,6 +5,7 @@ import { runIdempotentSave } from "./saveAttempts.js";
 import { db } from "./db.js";
 import { addEvent } from "./envelope.js";
 import { withCostAtSale } from "./products.js";
+import { productIdsOfLines, recomputeOnHand, withStockAtSale } from "./stock.js";
 
 export async function recordCashSale({
   amountPesewas,
@@ -58,14 +59,16 @@ export async function recordCashSale({
   // D11: the same attemptId with the same sale returns the first save; nothing is added twice.
   return runIdempotentSave({
     db,
-    tables: [db.transactions, db.products],
+    tables: [db.transactions, db.products, db.stockEvents],
     attemptId,
     content: { amountPesewas, cashReceivedPesewas, momoReceivedPesewas, saleItems: items, momoVerification, momoConfirmedPesewas },
     now
   }, async () => {
-    // Each line keeps the item's cost at the time of sale (read in this same transaction).
-    transaction.items_json = JSON.stringify(await withCostAtSale(items));
+    // Each line keeps the item's cost at the time of sale and, for a tracked item, the stock it saw
+    // (read in this same transaction). Stock never blocks or changes the sale.
+    transaction.items_json = JSON.stringify(await withStockAtSale(await withCostAtSale(items)));
     await addEvent(db.transactions, transaction);
+    await recomputeOnHand(productIdsOfLines(items));
     return transaction;
   });
 }
