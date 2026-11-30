@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
-import { db } from "../src/db/db.js";
+// 1G-1: subscription keys belong to the business: the app database.
+import { appDb as db } from "../src/db/appDb.js";
 import { applyVerifiedSubscriptionPayment } from "../src/db/subscriptionPayments.js";
 
 after(async () => {

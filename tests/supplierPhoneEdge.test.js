@@ -11,7 +11,7 @@ const SKIP = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER
 const MESSAGE = "Enter a valid mobile number, like 024 123 4567";
 
 const SUPPLIERS = `new Promise((resolve, reject) => {
-  const request = indexedDB.open("StoreKeeperLight");
+  const request = indexedDB.open("storekeeper-shop-test") /* the default test shop (1G-1) */;
   request.onerror = () => reject(request.error);
   request.onsuccess = () => {
     const database = request.result;

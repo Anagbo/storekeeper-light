@@ -149,7 +149,8 @@ function expand(node, path, root) {
     return { type: node.type, props: node.props, rendered };
   }
   if (typeof node.type === "function") {
-    const key = `${path}>${node.type.name || "anonymous"}`;
+    // A new key is a new instance, as in React (App.jsx remounts the app tree on a shop switch).
+    const key = `${path}>${node.type.name || "anonymous"}${node.key === undefined || node.key === null ? "" : `#${node.key}`}`;
     root.seen?.add(key);
     let instance = root.instances.get(key);
     if (!instance) {

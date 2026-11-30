@@ -5,7 +5,9 @@ import { ExpirationPlugin } from "workbox-expiration";
 import { StaleWhileRevalidate } from "workbox-strategies";
 import { createIdempotencyKey, createSyncPayload, postSyncBatch, TABLES } from "./lib/syncPayload.js";
 
-const DATABASE_NAME = "StoreKeeperLight";
+// 1G-1: one database per shop; the app database lists them (src/db/appDb.js, src/db/db.js).
+const APP_DATABASE_NAME = "storekeeper-app";
+const SHOP_DATABASE_PREFIX = "storekeeper-shop-";
 const SYNC_ENDPOINT = import.meta.env.VITE_SYNC_ENDPOINT?.trim();
 
 precacheAndRoute(self.__WB_MANIFEST);
@@ -36,20 +38,31 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
 });
 
-function openDatabase() {
+// Opens a database the app made, or resolves null when there is none: the worker never creates
+// one (the app owns every schema).
+function openExistingDatabase(name) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME);
+    let created = false;
+    const request = indexedDB.open(name);
     request.onupgradeneeded = (event) => {
-      if (event.oldVersion !== 0) return;
-      for (const tableName of TABLES) {
-        const store = request.result.createObjectStore(tableName, {
-          keyPath: "id",
-          autoIncrement: tableName === "products"
-        });
-        store.createIndex("syncStatus", "syncStatus");
+      if (event.oldVersion === 0) {
+        created = true;
+        request.transaction.abort();
       }
     };
     request.onsuccess = () => resolve(request.result);
+    request.onerror = () => (created ? resolve(null) : reject(request.error));
+  });
+}
+
+function readShopIds(appDatabase) {
+  return new Promise((resolve, reject) => {
+    if (!appDatabase.objectStoreNames.contains("shops")) {
+      resolve([]);
+      return;
+    }
+    const request = appDatabase.transaction("shops", "readonly").objectStore("shops").getAllKeys();
+    request.onsuccess = () => resolve(request.result.filter((id) => typeof id === "string"));
     request.onerror = () => reject(request.error);
   });
 }
@@ -115,7 +128,20 @@ function markAcknowledged(db, records, acknowledged) {
 async function syncPendingRecords() {
   if (!SYNC_ENDPOINT) return;
 
-  const db = await openDatabase();
+  const appDatabase = await openExistingDatabase(APP_DATABASE_NAME);
+  if (!appDatabase) return;
+  let shopIds;
+  try {
+    shopIds = await readShopIds(appDatabase);
+  } finally {
+    appDatabase.close();
+  }
+  for (const shopId of shopIds) await syncShop(SHOP_DATABASE_PREFIX + shopId);
+}
+
+async function syncShop(name) {
+  const db = await openExistingDatabase(name);
+  if (!db) return;
   try {
     const records = await readPending(db);
     if (!TABLES.some((tableName) => records[tableName].length > 0)) return;

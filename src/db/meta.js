@@ -1,6 +1,6 @@
 import Dexie from "dexie";
 import { createId } from "../lib/ids.js";
-import { db as defaultDb } from "./db.js";
+import { db as defaultDb, resolveDatabase } from "./db.js";
 
 // Local-only identity (target-data-model.md 4b): one record on this device, made at first use and
 // never changed. shopId is ALWAYS present (made here, registered with the server later). Never synced,
@@ -21,10 +21,11 @@ function watchClose(database) {
 function newMeta(database) {
   return {
     key: META_KEY,
-    deviceId: createId(),
-    installId: createId(),
+    // 1G-1: an opened shop database carries its shopId and this device’s ids (src/db/shops.js).
+    deviceId: database.deviceId ?? createId(),
+    installId: database.installId ?? createId(),
     localOwnerActorId: createId(),
-    shopId: createId(),
+    shopId: database.shopId ?? createId(),
     schemaVersion: database.verno
   };
 }
@@ -42,7 +43,9 @@ function readOrCreate(database) {
   }));
 }
 
-export function getMeta(database = defaultDb) {
+export function getMeta(given = defaultDb) {
+  // Keyed by the real database: after a shop switch, `db` reaches another one.
+  const database = resolveDatabase(given);
   watchClose(database);
   let pending = cache.get(database);
   if (!pending) {
@@ -60,7 +63,8 @@ export function getMeta(database = defaultDb) {
 // Restore: the shop and owner come from the backup; deviceId and installId stay this device's.
 // Runs inside the restore transaction (which includes meta); the cache is dropped so the next
 // getMeta reads the record as committed.
-export async function setShopIdentity({ shopId, localOwnerActorId }, database = defaultDb) {
+export async function setShopIdentity({ shopId, localOwnerActorId }, given = defaultDb) {
+  const database = resolveDatabase(given);
   const current = (await database.meta.get(META_KEY)) ?? newMeta(database);
   const next = { ...current, shopId, localOwnerActorId };
   await database.meta.put(next);
@@ -70,5 +74,5 @@ export async function setShopIdentity({ shopId, localOwnerActorId }, database = 
 
 // Tests only: forget the cached record (as a reload would).
 export function forgetMetaCache(database = defaultDb) {
-  cache.delete(database);
+  cache.delete(resolveDatabase(database));
 }

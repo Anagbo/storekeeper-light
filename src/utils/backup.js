@@ -1,4 +1,5 @@
 import { db } from "../db/db.js";
+import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
 import { recomputeOnHand } from "../db/stock.js";
@@ -352,12 +353,15 @@ export async function importDatabaseFromJson(jsonFile) {
     // Data model 1F: what each tracked item has on hand is worked out again from the stock events and
     // sales on this phone, never taken from the file.
     await recomputeOnHand(null, db);
+  });
+  // Device settings (1G-1, app database), once the shop's records are in.
+  await appDb.transaction("rw", appDb.settings, async () => {
     // The setting replaces the current one only when the backup carries it.
     if (typeof backup.settings?.hideAmounts === "boolean") {
-      await db.settings.put({ key: HIDE_AMOUNTS_PREFERENCE, value: backup.settings.hideAmounts });
+      await appDb.settings.put({ key: HIDE_AMOUNTS_PREFERENCE, value: backup.settings.hideAmounts });
     }
     // Local record of each restore. Not synced: a real audit trail needs the server.
-    const stored = await db.settings.get(RESTORE_LOG_KEY);
+    const stored = await appDb.settings.get(RESTORE_LOG_KEY);
     let log = [];
     try {
       const parsed = JSON.parse(stored?.value ?? "[]");
@@ -366,7 +370,7 @@ export async function importDatabaseFromJson(jsonFile) {
       log = [];
     }
     log.push({ restoredAt: new Date().toISOString(), exportedAt: typeof backup.exportedAt === "string" ? backup.exportedAt : "", added, skippedLedgerRows });
-    await db.settings.put({ key: RESTORE_LOG_KEY, value: JSON.stringify(log.slice(-RESTORE_LOG_LIMIT)) });
+    await appDb.settings.put({ key: RESTORE_LOG_KEY, value: JSON.stringify(log.slice(-RESTORE_LOG_LIMIT)) });
   });
   return {
     ...Object.fromEntries(BACKUP_TABLES.map((tableName) => [tableName, data[tableName].length])),

@@ -1,4 +1,5 @@
-import { db } from "./db.js";
+// 1G-1: subscription keys belong to the business, so they live in the app database.
+import { appDb as db } from "./appDb.js";
 import { addSubscriptionMonths } from "../lib/subscriptionDates.js";
 
 export const VERIFY_UNAVAILABLE_MESSAGE = "Could not check the payment. Try again when you are online.";

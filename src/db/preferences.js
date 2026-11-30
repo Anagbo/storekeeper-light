@@ -1,15 +1,23 @@
 import { db } from "./db.js";
+import { appDb, isAppSettingKey } from "./appDb.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 
+// 1G-1: a device setting or business key is read from and written to the app database (the same
+// for every shop); every other key belongs to the open shop.
+function settingsDatabase(key) {
+  return isAppSettingKey(key) ? appDb : db;
+}
+
 export async function getPreference(key, fallback = null) {
-  const record = await db.settings.get(key);
+  const record = await settingsDatabase(key).settings.get(key);
   return record?.value ?? fallback;
 }
 
 export async function setPreference(key, value) {
   if (typeof key !== "string" || !key.trim()) throw new TypeError("A preference key is required.");
-  return runTransactionWithTimeout(db, [db.settings], async () => {
-    await db.settings.put({ key, value });
+  const database = settingsDatabase(key);
+  return runTransactionWithTimeout(database, [database.settings], async () => {
+    await database.settings.put({ key, value });
     return value;
   });
 }

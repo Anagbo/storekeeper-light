@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { appDb } from "../src/db/appDb.js";
 import initiate from "../api/subscription/initiate.js";
 import verify from "../api/subscription/verify.js";
 import * as trial from "../src/lib/subscriptionTrial.js";
@@ -121,11 +122,11 @@ test("L2: a pending payment still waiting at Paystack (ongoing, pending) is kept
 
 test("L2: a final failure clears only its own pending record", async () => {
   assert.equal(typeof payments.clearPendingSubscriptionPayment, "function");
-  await db.settings.put({ key: "pendingSubscriptionPayment", value: JSON.stringify({ reference: "ref-1", planId: "monthly" }) });
+  await appDb.settings.put({ key: "pendingSubscriptionPayment", value: JSON.stringify({ reference: "ref-1", planId: "monthly" }) });
   await payments.clearPendingSubscriptionPayment("other-ref");
-  assert.ok(await db.settings.get("pendingSubscriptionPayment"), "a different reference leaves it alone");
+  assert.ok(await appDb.settings.get("pendingSubscriptionPayment"), "a different reference leaves it alone");
   await payments.clearPendingSubscriptionPayment("ref-1");
-  assert.equal(await db.settings.get("pendingSubscriptionPayment"), undefined);
+  assert.equal(await appDb.settings.get("pendingSubscriptionPayment"), undefined);
 });
 
 test("L2: the hook clears the pending payment on a final failure and says so in plain words", () => {

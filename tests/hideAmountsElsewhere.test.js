@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { appDb } from "../src/db/appDb.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { saveHideAmounts, setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
@@ -37,6 +38,7 @@ beforeEach(async () => {
     return liveResults.get(key);
   });
   await Promise.all([db.products, db.debts, db.customers, db.transactions, db.payments, db.settings].map((table) => table.clear()));
+  await appDb.settings.clear();
   await setPreference("posSetupCompleted", true);
   await saveHideAmounts(true);
 });
@@ -66,7 +68,7 @@ test("hide_amounts: only Home and My money use the hidden rendering; only they a
   const usesHidden = files.filter((file) => /HiddenAmount(\.jsx)?["']/.test(readFileSync(join(root, file), "utf8")));
   assert.deepEqual(usesHidden.sort(), ["src/pos/Home.jsx", "src/pos/MyMoney.jsx"]);
   const readsSetting = files.filter((file) => /HIDE_AMOUNTS_PREFERENCE|loadHideAmounts|saveHideAmounts|hideAmounts/.test(readFileSync(join(root, file), "utf8")));
-  assert.deepEqual(readsSetting.sort(), ["src/db/preferences.js", "src/pos/Home.jsx", "src/pos/MyMoney.jsx", "src/pos/myMoneyReport.js", "src/utils/backup.js"]);
+  assert.deepEqual(readsSetting.sort(), ["src/db/appDb.js", "src/db/preferences.js", "src/pos/Home.jsx", "src/pos/MyMoney.jsx", "src/pos/myMoneyReport.js", "src/utils/backup.js"]);
 });
 
 test("hide_amounts: the wiring puts the Hide amounts control on 22 and 33 only", () => {

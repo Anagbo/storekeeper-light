@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { appDb } from "../src/db/appDb.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { loadHideAmounts, saveHideAmounts, setPreference } from "../src/db/preferences.js";
 import { formatGhs } from "../src/lib/money.js";
@@ -36,6 +37,7 @@ beforeEach(async () => {
     return liveResults.get(key);
   });
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.suppliers, db.settings].map((table) => table.clear()));
+  await appDb.settings.clear();
   await setPreference("posSetupCompleted", true);
 });
 

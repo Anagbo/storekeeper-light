@@ -3,11 +3,12 @@ import { TEST_SHOP, useTestShop } from "./helpers/backupShop.js";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { appDb } from "../src/db/appDb.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts, saveHideAmounts } from "../src/db/preferences.js";
 import { BACKUP_FORMAT_VERSION, buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
 
 // rules_global.hide_amounts: one shared setting, amounts shown by default, remembered on this phone
-// (Dexie settings table, no version bump) and carried in backup and restore as an optional
+// (since 1G-1 a device setting: the app database’s settings table, the same for every shop) and carried in backup and restore as an optional
 // settings: { hideAmounts } section. Older backups without it still restore; format version stays 1.
 
 after(async () => {
@@ -18,6 +19,7 @@ after(async () => {
 beforeEach(async () => {
   await useTestShop();
   await Promise.all(["transactions", "payments", "debts", "customers", "products", "suppliers", "reminders", "settings"].map((name) => db.table(name).clear()));
+  await appDb.settings.clear();
 });
 
 function backupWith(extra = {}) {
@@ -38,16 +40,17 @@ test("hide_amounts: amounts are shown by default", async () => {
 
 test("hide_amounts: the choice is stored in the settings table and survives reopening the database", async () => {
   await saveHideAmounts(true);
-  assert.deepEqual(await db.settings.get(HIDE_AMOUNTS_PREFERENCE), { key: HIDE_AMOUNTS_PREFERENCE, value: true });
-  db.close();
-  await db.open();
+  assert.deepEqual(await appDb.settings.get(HIDE_AMOUNTS_PREFERENCE), { key: HIDE_AMOUNTS_PREFERENCE, value: true });
+  assert.equal(await db.settings.get(HIDE_AMOUNTS_PREFERENCE), undefined, "not a shop setting");
+  appDb.close();
+  await appDb.open();
   assert.equal(await loadHideAmounts(), true);
   await saveHideAmounts(false);
   assert.equal(await loadHideAmounts(), false);
 });
 
 test("hide_amounts: only true hides; a damaged stored value reads as shown", async () => {
-  await db.settings.put({ key: HIDE_AMOUNTS_PREFERENCE, value: "yes" });
+  await appDb.settings.put({ key: HIDE_AMOUNTS_PREFERENCE, value: "yes" });
   assert.equal(await loadHideAmounts(), false);
   await assert.rejects(saveHideAmounts("yes"), TypeError);
 });
@@ -87,7 +90,7 @@ test("hide_amounts: a settings section of the wrong shape is refused before anyt
 test("hide_amounts: export, then restore on a fresh phone, keeps the choice", async () => {
   await saveHideAmounts(true);
   const backup = await buildBackup();
-  await db.settings.clear();
+  await appDb.settings.clear();
   assert.equal(await loadHideAmounts(), false);
   await importDatabaseFromJson(file(backup));
   assert.equal(await loadHideAmounts(), true);
