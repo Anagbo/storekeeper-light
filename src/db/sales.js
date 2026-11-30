@@ -51,9 +51,7 @@ export async function recordCashSale({
     items_json: JSON.stringify(items),
     note: "",
     createdAt: now,
-    updatedAt: now,
-    synced: false,
-    syncStatus: "pending"
+    updatedAt: now
   };
   // D11: the same attemptId with the same sale returns the first save; nothing is added twice.
   return runIdempotentSave({

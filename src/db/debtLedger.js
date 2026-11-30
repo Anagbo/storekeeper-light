@@ -339,9 +339,7 @@ export async function recordManualDebt({
           ...(!appliedPlan && !existingDebt.isInstallmentPlan && dueDate ? { dueDate } : {}),
           note: cleanNote || existingDebt.note || "",
           signatureRequired: existingDebt.signatureRequired === true || needsSignature(amountPesewas, signatureThreshold),
-          updatedAt: now,
-          synced: false,
-          syncStatus: "pending"
+          updatedAt: now
         }
       : {
           id: createId(),
@@ -372,9 +370,7 @@ export async function recordManualDebt({
           ...(takenOn && { takenOn }),
           status: "unpaid",
           createdAt: now,
-          updatedAt: now,
-          synced: false,
-          syncStatus: "pending"
+          updatedAt: now
         };
 
     // Split each method's payment into the part that pays the amount added and the rest (older debt).
@@ -412,9 +408,7 @@ export async function recordManualDebt({
           items_json: "[]",
           note: `Debt payment from ${customer.name}`,
           createdAt: now,
-          updatedAt: now,
-          synced: false,
-          syncStatus: "pending"
+          updatedAt: now
         });
         for (const part of methodParts) {
           await addEvent(db.payments, {
@@ -477,9 +471,7 @@ export async function recordManualDebt({
           items_json: "[]",
           note: `Debt payment from ${customer.name}`,
           createdAt: now,
-          updatedAt: now,
-          synced: false,
-          syncStatus: "pending"
+          updatedAt: now
         });
         for (const allocation of methodAllocations) {
           await addEvent(db.payments, {
@@ -524,9 +516,7 @@ export async function recordManualDebt({
       createdAt: now,
       updatedAt: now,
       payment_method: null,
-      items_json: "[]",
-      synced: false,
-      syncStatus: "pending"
+      items_json: "[]"
     };
 
     // A plan set here starts after every payment row of this save (planStartFrom, data model 1H-2).
@@ -598,9 +588,7 @@ export async function updateCustomerProfile({
       customer_name: cleanName,
       ...(cleanPhone !== undefined && { phone: normalizedPhone, customer_phone: normalizedPhone }),
       ...(cleanGhanaCardNumber !== undefined && { ghanaCardNumber: cleanGhanaCardNumber }),
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     })));
 
     return { ...customer, ...customerUpdates };
@@ -669,9 +657,7 @@ export async function correctDebtBalance({
       // view agrees. Like a payment (1H-2) it keeps the agreed due date; a paid debt is due on no date.
       ...(newBalancePesewas === 0 ? { status: "paid" } : {}),
       ...installmentUpdates,
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     };
     const debtBefore = {
       amountPesewas: previousBalancePesewas,
@@ -710,9 +696,7 @@ export async function correctDebtBalance({
       payment_method: null,
       items_json: "[]",
       createdAt: now,
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     };
 
     await addEvent(db.transactions, adjustment);

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { saveReceivingNumber } from "../src/pos/momoConfig.js";
-import { TABLES as SYNC_TABLES } from "../src/lib/syncPayload.js";
+import { SYNCED_TABLE_NAMES as SYNC_TABLES } from "../src/sync/syncedTables.js";
 
 after(async () => {
   db.close();

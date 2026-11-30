@@ -8,7 +8,6 @@ import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, quantityMilliFromCount } from "../lib/quantity.js";
 import { normalizeUnit } from "../lib/units.js";
-import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { amountTextToPesewas, COUNT_KEYPAD, countFromKeypadText, MONEY_KEYPAD, pressAmountKey } from "./amountKeypad.js";
 import { posText as t } from "./i18n.js";
 import AmountKeypad from "./AmountKeypad.jsx";
@@ -238,7 +237,6 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
     setError("");
     try {
       const updatedProduct = await updateProduct(product.id, { name: product.name, pricePesewas });
-      void requestBackgroundSync();
       // Save price returns to 20 (contract 37) with the item in the sale, as a tap on a
       // priced tile does: one more of it.
       const currentItems = normalizeSaleItems(params.saleItems ?? []);

@@ -9,7 +9,6 @@ import { loadStarterCategories } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
-import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
@@ -171,7 +170,6 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     try {
       // An empty cost is sent as "" and saved as null (Cost not set), never as zero.
       const saved = await onSave({ name, price, cost });
-      void requestBackgroundSync();
       if (pane) {
         // The pane stays on the saved item showing what was saved; the values are the new baseline.
         const next = saved ? itemValues(saved) : { name, price, cost };
@@ -280,7 +278,6 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
     setError("");
     try {
       await onDelete(itemId);
-      void requestBackgroundSync();
       onReturnToItems();
     } catch (deleteError) {
       console.error("Could not remove this item.", deleteError);
@@ -378,7 +375,6 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
     setError("");
     try {
       await onAdd(selectedItems);
-      void requestBackgroundSync();
       if (params.setupFlow) await onCompleteSetup({ starterCategories: params.starterCategories });
       else onBack();
     } catch (saveError) {
@@ -541,7 +537,6 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
     setError("");
     try {
       await onAdd(selectedItems);
-      void requestBackgroundSync();
       onBack();
     } catch (saveError) {
       console.error("Could not add starter items.", saveError);

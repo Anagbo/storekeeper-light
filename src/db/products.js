@@ -93,9 +93,7 @@ function pendingProduct(details, current = {}) {
     // No screen hides an item yet, so it is true unless it was set.
     active: current.active ?? true,
     createdAt: current.createdAt ?? now,
-    updatedAt: now,
-    synced: false,
-    syncStatus: "pending"
+    updatedAt: now
   };
 }
 
@@ -129,9 +127,7 @@ export async function removeProduct(productId, { now = Date.now() } = {}) {
     if (!current || isDeleted(current)) throw new TypeError("This item is no longer available.");
     await updateThing(db.products, productId, {
       deletedAt: now,
-      updatedAt: now,
-      synced: false,
-      syncStatus: "pending"
+      updatedAt: now
     });
   });
 }
@@ -144,9 +140,7 @@ export async function restoreProduct(productId) {
     if (!isDeleted(current)) return current;
     await assertUniqueProductName(current.name.trim(), productId);
     await updateThing(db.products, productId, {
-      deletedAt: null,
-      synced: false,
-      syncStatus: "pending"
+      deletedAt: null
     });
     return db.products.get(productId);
   });

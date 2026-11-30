@@ -2,12 +2,11 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { recordCashSale } from "../db/sales.js";
 import { saveStarterCategories, setPreference, shouldShowPosSetup } from "../db/preferences.js";
 import { currentShopName, loadShopName, subscribeShop } from "../db/shops.js";
-import { useSync } from "../hooks/useSync.js";
+import { useShopSync } from "../hooks/useShopSync.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { getSaleCreditReason } from "./creditDraft.js";
 import { formatGhs } from "../lib/money.js";
-import { requestBackgroundSync } from "../lib/syncRegistration.js";
 import {
   backGoesHome,
   backRoute,
@@ -88,7 +87,7 @@ function getSavedShopName() {
 // What the header shows in place of the connection status: only while a sync runs. Online, offline
 // and saved are the header's own job (it follows navigator.onLine).
 function getStatusLabel(sync) {
-  return sync.status === "syncing" ? t("app.syncing") : "";
+  return sync.running ? t("app.syncing") : "";
 }
 
 // wide_layout.page_types.dashboard: Home (22, also behind the Collect sheet 25) and My money (33) sit on
@@ -183,7 +182,7 @@ export default function PosApp() {
     loadShopName().catch((error) => console.warn("The saved shop name could not be read.", error));
     return stop;
   }, []);
-  const sync = useSync();
+  const sync = useShopSync();
   const {
     subscriptionExpiry,
     hasActiveSubscription,
@@ -415,14 +414,12 @@ export default function PosApp() {
   async function saveDebtCollection(debtId, parts, attemptId) {
     const { recordDebtCollection } = await import("../db/debts.js");
     const result = await recordDebtCollection({ debtId, parts, attemptId });
-    void requestBackgroundSync();
     navigate(POS_ROUTES.PaymentReceived, result);
   }
 
   async function saveCustomerContact(details) {
     const { saveCustomerContact: persistCustomerContact } = await import("../db/customerContact.js");
     const customer = await persistCustomerContact(details);
-    void requestBackgroundSync();
     return customer;
   }
 
@@ -464,7 +461,6 @@ export default function PosApp() {
         attemptId: details.attemptId,
         now: Date.now()
       });
-      void requestBackgroundSync();
       continueAfterCredit(manualDebtResult.event, POS_ROUTES.ManualDebtSaved, { ...details, manualDebtResult });
       return;
     }
@@ -487,7 +483,6 @@ export default function PosApp() {
       creditReason: getSaleCreditReason(details),
       attemptId: details.attemptId
     });
-    void requestBackgroundSync();
     continueAfterCredit(creditResult.saleTransaction, POS_ROUTES.CreditSaved, { ...details, creditResult });
   }
 
@@ -513,7 +508,6 @@ export default function PosApp() {
         creditReason: getSaleCreditReason(details),
         attemptId: details.attemptId
       });
-      void requestBackgroundSync();
       // Wiring 16 (11 Nov 2026): money received today (a Cash or MoMo part above zero) ends on 30;
       // a split owed in full ends on 31 Saved as credit, as a plain credit sale from 15 does.
       // Both are result screens: the stack starts fresh, so the phone back goes Home.
@@ -528,7 +522,6 @@ export default function PosApp() {
       return;
     }
     const transaction = await recordCashSale(details);
-    void requestBackgroundSync();
     navigate(POS_ROUTES.SaleRecorded, { transaction });
   }
 
@@ -541,7 +534,6 @@ export default function PosApp() {
       parts: [{ paymentMethod: "momo", amountPesewas: details.amountPesewas, verification: details.verification }],
       attemptId: details.attemptId
     });
-    void requestBackgroundSync();
     navigate(POS_ROUTES.SaleRecorded, { transaction });
   }
 
@@ -552,7 +544,6 @@ export default function PosApp() {
   async function saveExpense(details) {
     const { recordExpense } = await import("../db/suppliers.js");
     const result = await recordExpense(details);
-    void requestBackgroundSync();
     switchTab(POS_ROUTES.Home);
     setNotice(spentSavedNotice(result));
   }
@@ -562,7 +553,6 @@ export default function PosApp() {
     const result = await recordExpense({
       ...details
     });
-    void requestBackgroundSync();
     releaseLeaveGuard();
     switchTab(POS_ROUTES.Home);
     setNotice(stockSavedNotice(result));
@@ -571,7 +561,6 @@ export default function PosApp() {
   async function paySupplier(supplierId, amountPesewas, paidWith) {
     const { recordSupplierPayment } = await import("../db/suppliers.js");
     await recordSupplierPayment({ supplierId, amountPesewas, paidWith });
-    void requestBackgroundSync();
   }
 
   const route = routeState.current;
