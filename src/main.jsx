@@ -31,6 +31,11 @@ if ("serviceWorker" in navigator) {
   }
 }
 
+// Development only: sign in to the sync server from the console (no screen yet).
+if (import.meta.env.DEV) {
+  import("./sync/devConsole.js").then(({ installDevConsole }) => installDevConsole(window));
+}
+
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <App />
