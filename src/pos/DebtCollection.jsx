@@ -766,7 +766,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       <ReceiptText size={26} aria-hidden="true" /> <span className={embedded ? "whitespace-nowrap" : "min-w-0 truncate"}>{receiptLabel}</span>
     </button>
   );
-  const dueDate = data?.debt?.isInstallmentPlan ? data.debt.nextDueDate : data?.debt?.dueDate;
+  // A paid debt is due on no date (a payment no longer clears the agreed due date, data model 1H-2).
+  const dueDate = data?.debt?.status === "paid" ? "" : data?.debt?.isInstallmentPlan ? data.debt.nextDueDate : data?.debt?.dueDate;
   const dueLabel = data?.debt && getDebtDueLabel(dueDate);
   const isLate = Boolean(dueLabel?.startsWith("Late "));
   // Soft tiles (23 Nov 2026): "Last reminder · today 14:05", centred, 15px grey, value bold, 8px under the

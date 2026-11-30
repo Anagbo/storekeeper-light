@@ -31,8 +31,9 @@ export async function loadAllUnpaidDebts(database = db) {
     String(right.id).localeCompare(String(left.id)));
 }
 
+// A paid debt is due on no date (data model 1H-2: a payment no longer clears the agreed due date).
 export function getDebtDueDate(debt) {
-  if (!debt) return "";
+  if (!debt || debt.status === "paid") return "";
   return debt.isInstallmentPlan ? debt.nextDueDate ?? "" : debt.dueDate ?? "";
 }
 

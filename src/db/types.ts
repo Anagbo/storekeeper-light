@@ -91,6 +91,12 @@ export interface Debt {
   isInstallmentPlan?: boolean;
   installmentAmount?: number;
   frequency?: string;
+  // Plan start (1H-2): with the terms above, all the plan progress is derived from.
+  planStartDueDate?: string;
+  planStartCarryPesewas?: number;
+  planStartedAt?: number;
+  planStartAfterId?: string;
+  // Caches (derivePlanProgress via recomputeDebtCache).
   nextDueDate?: string;
   installmentsRemaining?: number;
   totalInstallments?: number;

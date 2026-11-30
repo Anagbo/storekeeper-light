@@ -185,6 +185,70 @@ export function addDueCycles(dateString, frequency, cycles) {
   return result;
 }
 
+// Data model 1H-2: where a plan starts. A plan's terms are installmentAmount, frequency and this start,
+// written (as an edit of the debt) when the plan is set or replaced: the first date still due
+// (planStartDueDate), money already paid toward that installment (planStartCarryPesewas, the old plan's
+// carry plus a payment saved with the plan, as reconcileInstallmentPlanChange works it out) and the point
+// in the event order after which payments count (planStartedAt, planStartAfterId: an id made once every
+// record of that save is written, so a payment saved with the plan is not counted twice).
+export const PLAN_START_FIELDS = Object.freeze(["planStartDueDate", "planStartCarryPesewas", "planStartedAt", "planStartAfterId"]);
+
+// The start of a plan from the plan a writer just worked out (reconcileInstallmentPlanChange): its next
+// date and carry become the start. planStartAfterId is made by the caller after the save's last record.
+export function planStartFrom(plan, now, afterId) {
+  if (!plan?.isInstallmentPlan) return { planStartDueDate: "", planStartCarryPesewas: 0, planStartedAt: now, planStartAfterId: afterId };
+  return {
+    planStartDueDate: plan.nextDueDate,
+    planStartCarryPesewas: plan.installmentPaymentCarryPesewas ?? 0,
+    planStartedAt: now,
+    planStartAfterId: afterId
+  };
+}
+
+function isAfterPlanStart(payment, debt) {
+  const at = payment.createdAt ?? 0;
+  if (at !== debt.planStartedAt) return at > debt.planStartedAt;
+  return String(payment.id) > String(debt.planStartAfterId ?? "");
+}
+
+function hasPlanStart(debt) {
+  return isValidDateString(debt?.planStartDueDate) && Number.isSafeInteger(debt.planStartedAt) &&
+    Number.isSafeInteger(debt.planStartCarryPesewas ?? 0);
+}
+
+// Data model 1H-2: the plan's progress, worked out from the plan terms and the debt's payment events only,
+// so every phone holding the same records gets the same values whatever order they arrived in. Payments
+// (rows of the payments table for this debt; not the ones in reversedPaymentIds) after the plan start,
+// in createdAt then id order, add to the start carry: each whole installment moves the next due date one
+// cycle on; the rest is the carry. A debt with nothing left to pay has no next date and no carry.
+// installmentsRemaining and totalInstallments count from money (getPlanProgress: balance and paidPesewas,
+// all money paid against the debt). A plan without a start (a record from before 1H-2) gets only its counts.
+// Pure: the caches recomputeDebtCache writes through writeCache.
+export function derivePlanProgress({ debt, balancePesewas, paidPesewas = 0, payments = [], reversedPaymentIds = new Set() }) {
+  const installment = debt?.installmentAmount;
+  if (!debt?.isInstallmentPlan || !Number.isSafeInteger(installment) || installment <= 0 ||
+    !Number.isSafeInteger(balancePesewas) || balancePesewas <= 0) {
+    return { installmentsRemaining: 0, totalInstallments: 0, installmentPaymentCarryPesewas: 0, nextDueDate: "" };
+  }
+  const progress = getPlanProgress({ balancePesewas, installmentAmountPesewas: installment, paidPesewas });
+  const counts = { installmentsRemaining: progress.left, totalInstallments: progress.total };
+  if (!hasPlanStart(debt) || !isPaymentFrequency(debt.frequency)) return counts;
+  const counted = payments
+    .filter((payment) => payment.debtId === debt.id && !reversedPaymentIds.has(payment.id) &&
+      Number.isSafeInteger(payment.amountPesewas) && payment.amountPesewas > 0 && isAfterPlanStart(payment, debt))
+    .sort((left, right) => (left.createdAt ?? 0) - (right.createdAt ?? 0) || String(left.id).localeCompare(String(right.id)));
+  let paidTowardPlan = debt.planStartCarryPesewas ?? 0;
+  for (const payment of counted) {
+    paidTowardPlan += payment.amountPesewas;
+    if (!Number.isSafeInteger(paidTowardPlan)) throw new RangeError("The installment payment total exceeds the supported amount.");
+  }
+  return {
+    ...counts,
+    installmentPaymentCarryPesewas: paidTowardPlan % installment,
+    nextDueDate: addDueCycles(debt.planStartDueDate, debt.frequency, Math.floor(paidTowardPlan / installment))
+  };
+}
+
 export function reconcileInstallmentPayment(debt, paymentPesewas, remainingPesewas) {
   const debtAmountPesewas = debt?.amountPesewas;
   const reconciledBalancePesewas = paymentPesewas + remainingPesewas;

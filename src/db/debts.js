@@ -1,7 +1,7 @@
 import { db } from "./db.js";
 import { addEvent, addThing, updateThing, writeCache } from "./envelope.js";
 import { upsertCustomer } from "./customers.js";
-import { recomputeDebtCache, withoutDebtCacheFields } from "./debtLedger.js";
+import { endPaidPlan, recomputeDebtCache, withoutDebtCacheFields } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
 import { withCostAtSale } from "./products.js";
@@ -21,7 +21,7 @@ import {
   getCreditBalanceAfterSale,
   isValidDateString,
   PAYMENT_FREQUENCIES,
-  reconcileInstallmentPayment,
+  planStartFrom,
   reconcileInstallmentPlanChange
 } from "../utils/installments.js";
 
@@ -415,6 +415,7 @@ export async function recordCreditSale({
     const excessPaymentParts = [];
     let paymentAppliedToExistingDebtPesewas = 0;
     const unpaidDebts = await getUnpaidCustomerDebts(customer.id);
+    let planStart = null;
     unpaidDebts.sort((left, right) =>
       Number(right.id === debtResult.id) - Number(left.id === debtResult.id) ||
       (left.createdAt ?? 0) - (right.createdAt ?? 0)
@@ -465,29 +466,26 @@ export async function recordCreditSale({
             installmentPlan,
             paymentAppliedToExistingDebtPesewas
           );
+          // Written once every record of this sale is saved (planStartFrom, data model 1H-2).
+          planStart = { debtId: debt.id, plan: installmentUpdates };
         } else {
-          installmentUpdates = {
-            isInstallmentPlan: false,
-            installmentsRemaining: 0,
-            nextDueDate: "",
-            installmentPaymentCarryPesewas: 0
-          };
+          installmentUpdates = { isInstallmentPlan: false };
         }
-      } else if (paidPesewas > 0 && debt.isInstallmentPlan) {
-        installmentUpdates = reconcileInstallmentPayment({ ...debt, amountPesewas: currentAmount }, paidPesewas, remainingAmountPesewas);
+      } else if (paidPesewas > 0 && debt.isInstallmentPlan && remainingAmountPesewas === 0) {
+        // A plan this payment pays off ends; the rest of its progress is recomputeDebtCache's.
+        installmentUpdates = { isInstallmentPlan: false };
       }
-      // The balance, status and counts are recomputeDebtCache's; the plan's carry and next date follow
-      // the payment here.
+      // The balance, status, counts, carry and next date are recomputeDebtCache's (derived from the
+      // payment rows below); only the plan terms are written here.
       const paidUpdates = {
-        ...(remainingAmountPesewas === 0 ? { dueDate: "" } : {}),
         ...withoutDebtCacheFields(installmentUpdates),
         synced: false,
         syncStatus: "pending"
       };
       // The sale's own debt is edited by this sale (its plan can change): updatedAt moves. Another
-      // open entry only receives a payment: a cache write, updatedAt stays.
+      // open entry only receives a payment: nothing to edit unless its plan ends.
       if (debt.id === debtResult.id) await updateThing(db.debts, debt.id, { ...paidUpdates, updatedAt: now });
-      else await writeCache(db.debts, debt.id, paidUpdates);
+      else if (installmentUpdates.isInstallmentPlan === false) await endPaidPlan(debt.id);
 
       for (const part of saleAllocations) {
         await addEvent(db.payments, {
@@ -605,6 +603,8 @@ export async function recordCreditSale({
       syncStatus: "pending"
     };
     await addEvent(db.transactions, transaction);
+    // The plan starts after every payment row of this sale (the payment today is in its start carry).
+    if (planStart) await updateThing(db.debts, planStart.debtId, { ...planStartFrom(planStart.plan, now, createId()), updatedAt: now });
     await recomputeOnHand(productIdsOfLines(cleanSaleItems));
     // The balances, statuses and plan counts, once every record of this sale is written.
     const updatedCustomer = await refreshCustomerDebtBalance(customer);
@@ -658,11 +658,6 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
     }
 
     const remainingPesewas = currentAmount - totalPesewas;
-    const installmentUpdates = reconcileInstallmentPayment(
-      { ...currentDebt, amountPesewas: currentAmount },
-      totalPesewas,
-      remainingPesewas
-    );
     // The debt's person, by id only (data model 1C).
     const customer = await getDebtCustomer(currentDebt);
     const customerId = customer.id;
@@ -691,15 +686,9 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
       });
     }
 
-    // cache: a collection only changes what is worked out from the payments, so the debt's updatedAt
-    // stays. The plan's carry and next date follow the payment here; the balance, status and counts
-    // are recomputeDebtCache's.
-    await writeCache(db.debts, debtId, {
-      ...(remainingPesewas === 0 ? { dueDate: "" } : {}),
-      ...withoutDebtCacheFields(installmentUpdates),
-      synced: false,
-      syncStatus: "pending"
-    });
+    // A collection only changes what is worked out from the payments (balance, status, plan counts,
+    // carry and next date: recomputeDebtCache), so the debt's updatedAt stays. A plan it pays off ends.
+    if (remainingPesewas === 0 && currentDebt.isInstallmentPlan) await endPaidPlan(debtId);
     const recomputed = await recomputeDebtCache(customerId);
     const debtAfter = getDebtState(recomputed.debts.find((item) => item.id === debtId));
 
@@ -801,13 +790,11 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
 
     const customer = await getDebtCustomer(currentDebt);
     const customerId = customer.id;
-    // cache: undo puts back the plan's carry and dates as they were; the balance, status and counts
-    // follow from the reversal records (recomputeDebtCache). The debt's updatedAt stays.
-    await writeCache(db.debts, debtId, {
-      ...withoutDebtCacheFields(debtBefore),
-      synced: false,
-      syncStatus: "pending"
-    });
+    // The balance, status and plan progress follow from the reversal records (recomputeDebtCache);
+    // a plan the payment ended starts again. The debt's updatedAt stays.
+    if (debtBefore.isInstallmentPlan && !currentDebt.isInstallmentPlan) {
+      await writeCache(db.debts, debtId, { isInstallmentPlan: true, synced: false, syncStatus: "pending" });
+    }
 
     for (const transaction of transactions) {
       const amountPesewas = transaction.amountPesewas ?? transaction.total_amount;

@@ -169,7 +169,9 @@ test("manual debt plan changes preserve partial carry and completed history", as
       nextDueDate: "2026-11-24",
       installmentsRemaining: 5,
       totalInstallments: 5
-    }
+    },
+    // 1H-2: the payment below counts toward the plan only if it comes after the plan was set.
+    now: 50
   });
 
   await recordDebtCollection({
