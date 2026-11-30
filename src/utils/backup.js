@@ -1,7 +1,7 @@
 import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
-import { abandonShopReplacement, beginShopReplacement, finishShopReplacement } from "../db/shops.js";
+import { abandonShopReplacement, beginShopReplacement, finishShopReplacement, withShopEnvelope } from "../db/shops.js";
 import { isShopCountryFields, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
 import { recomputeOnHand } from "../db/stock.js";
@@ -20,9 +20,11 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // updatedAt, v), so a restore on a new phone keeps the shop name. Restore reads ONLY v6; an older file
 // gets OLDER_BACKUP_MESSAGE. 1G-2 (still v6): the shop record also carries country, currency and
 // currencyExponent; a record without all three is a Ghana shop, and an unknown country, or a currency
-// that is not the country's, is refused. 1H-1 (still v6): a removed thing carries its tombstone
-// `deletedAt` (epoch ms, null while it is in use); an item's `active` only hides it from Sell.
-export const BACKUP_FORMAT_VERSION = 6;
+// that is not the country's, is refused. Format v7 (data model 1H-1): the shop record carries the
+// envelope of a thing (shopId equal to its id, deviceId, v, deletedAt null); a removed thing carries
+// its tombstone `deletedAt` (epoch ms, null while it is in use); an item's `active` only hides it
+// from Sell. Restore reads ONLY v7.
+export const BACKUP_FORMAT_VERSION = 7;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
 export const OLDER_BACKUP_MESSAGE = "This backup was made by an older version of the app and can’t be restored. Make a new backup on the phone that has the shop’s records.";
@@ -151,7 +153,8 @@ function isIdText(value) {
 
 function isShopRecord(record, shopId) {
   return Boolean(record) && typeof record === "object" && !Array.isArray(record) &&
-    record.id === shopId && typeof record.name === "string" &&
+    record.id === shopId && record.shopId === shopId && isIdText(record.deviceId) && record.deletedAt === null &&
+    typeof record.name === "string" &&
     Number.isFinite(record.createdAt) && Number.isFinite(record.updatedAt) && Number.isSafeInteger(record.v) &&
     isShopCountryFields(withShopCountryDefaults(record));
 }
@@ -266,8 +269,8 @@ export async function sanitizeBackupSignatures(signatures, { findTarget, hasSign
 // the settings section (optional on restore).
 export async function buildBackup(now = new Date()) {
   const meta = await getMeta(db);
-  const record = withShopCountryDefaults(await db.shop.get(meta.shopId)) ??
-    { id: meta.shopId, name: "", ...shopCountryFields(), createdAt: now.getTime(), updatedAt: now.getTime(), v: 1 };
+  const record = withShopEnvelope(withShopCountryDefaults(await db.shop.get(meta.shopId)) ??
+    { id: meta.shopId, name: "", ...shopCountryFields(), createdAt: now.getTime(), updatedAt: now.getTime() }, meta.deviceId);
   const data = {};
   await db.transaction("r", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), async () => {
     for (const tableName of BACKUP_TABLES) {
