@@ -1,26 +1,43 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import { appDb, getDevice } from "../src/db/appDb.js";
 import {
-  ApiError, authorizedRequest, getAccessToken, getApiUrl, getAuthState, listDevices, loadAuth, login, logout,
-  newRecoveryCode, refresh, registerShop, resetAuthMemory, revokeDevice, setApiUrl, setAuthFetch, subscribeAuth, syncTransport
+  ApiError, DEFAULT_DEVICE_NAME, addShop, addStaff, authErrorKind, authorizedRequest, changePin, getAccessToken, getApiUrl,
+  getAuthState, listDevices, loadAuth, login, logout, newRecoveryCode, recoverOwnerPin, refresh, registerShop, resetAuthMemory,
+  resetStaffPin, revokeDevice, setApiUrl, setAuthFetch, subscribeAuth, syncTransport
 } from "../src/sync/auth.js";
 import { installDevConsole } from "../src/sync/devConsole.js";
 
-// Client sync 2, step 2: the sign-in client against a stub of the server's auth endpoints.
+// The sign-in client against a stub that answers with the server's contract fixtures
+// (tests/fixtures/contract/auth/, copied from the backend's AuthContractTest examples).
 
 const URL = "http://localhost:8080";
+const fixture = (name) => JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
 let calls = [];
 let routes = {};
 
-function jwt(expSeconds) {
-  const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  return `${part({ alg: "none" })}.${part({ exp: expSeconds })}.sig`;
+// The fixture's Session with an access token that is still valid now (the fixture times are fixed).
+function session(name, extra = {}) {
+  return { ...fixture(name).response, accessExpiresAt: Date.now() + 15 * 60_000, ...extra };
 }
 
-function session(extra = {}) {
-  return { accessToken: jwt(Math.floor(Date.now() / 1000) + 900), refreshToken: `r-${calls.length}`, userId: "u-1", role: "owner", shopIds: ["s-1"], needsRecoveryCode: false, ...extra };
+// Field names and JSON types, nested; values left out.
+function shape(value) {
+  if (value === null || value === undefined) return "null";
+  if (Array.isArray(value)) return ["array", ...new Set(value.map(shape).map((item) => JSON.stringify(item)))];
+  if (typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((key) => [key, shape(value[key])]));
+  return Number.isInteger(value) ? "integer" : typeof value;
+}
+
+function reply(status, response) {
+  return [status, response ?? undefined];
+}
+
+function answer(name, extra) {
+  const { status, response } = fixture(name);
+  return () => reply(status, response && extra ? { ...response, ...extra } : response);
 }
 
 function stubFetch() {
@@ -28,10 +45,25 @@ function stubFetch() {
     const path = url.slice(URL.length);
     const body = init.body ? JSON.parse(init.body) : undefined;
     calls.push({ path, method: init.method, body, authorization: init.headers.authorization });
-    const route = routes[path.split("?")[0]];
-    const [status, reply] = route ? await route(body, init) : [404, { error: "not_found" }];
-    return { ok: status >= 200 && status < 300, status, text: async () => (reply === undefined ? "" : JSON.stringify(reply)) };
+    const route = routes[`${init.method} ${path.split("?")[0]}`];
+    const [status, response] = route ? await route(body, init) : [404, { error: "not_found" }];
+    return { ok: status >= 200 && status < 300, status, text: async () => (response === undefined ? "" : JSON.stringify(response)) };
   };
+}
+
+async function signIn(extra = {}) {
+  routes["POST /v1/auth/login"] = () => reply(200, session("login", extra));
+  await login({ phone: "024 412 3456", pin: "482913" });
+  calls = [];
+}
+
+// The request the client made matches the fixture's: method, path, bearer or not, body field names and types.
+function assertMatchesFixture(call, name, path) {
+  const expected = fixture(name);
+  assert.equal(call.method, expected.method, `${name}: method`);
+  assert.equal(call.path, `/v1${path}`, `${name}: path`);
+  assert.equal(Boolean(call.authorization), expected.bearer !== null, `${name}: bearer`);
+  assert.deepEqual(shape(call.body ?? null), shape(expected.request), `${name}: request body`);
 }
 
 beforeEach(async () => {
@@ -49,112 +81,255 @@ test("auth: the server address is the device override (trailing slash removed), 
   assert.equal(await getApiUrl(), URL);
   await setApiUrl("");
   assert.equal(await getApiUrl(), "");
-  await assert.rejects(login({ phone: "024", pin: "123456" }), (error) => error.code === "no_server_address");
+  const error = await login({ phone: "0244123456", pin: "123456" }).catch((caught) => caught);
+  assert.equal(error.code, "no_server_address");
+  assert.equal(authErrorKind(error), "noServer");
 });
 
-test("auth: register-shop sends the device id, keeps the refresh token on the device and the access token in memory", async () => {
+test("auth: register-shop sends exactly the contract body (name, country, international phone) and keeps the 201 Session", async () => {
   const { deviceId } = await getDevice();
-  routes["/v1/auth/register-shop"] = () => [200, session({ recoveryCode: "ABCD-EFGH", needsRecoveryCode: false })];
-  const reply = await registerShop({ shopId: "s-1", shopName: "Ama Shop", ownerName: "Ama", phone: "0241234567", pin: "123456" });
-  assert.equal(reply.recoveryCode, "ABCD-EFGH");
-  assert.equal(calls[0].body.deviceId, deviceId);
-  assert.equal(calls[0].body.shopId, "s-1");
+  routes["POST /v1/auth/register-shop"] = () => reply(201, session("register-shop"));
+  const result = await registerShop({ name: "Ama Mensah", shopId: "0193a8c0-0000-7000-8000-0000000000a1", shopName: "Ama’s Provisions", phone: "024 412 3456", pin: "482913", country: "GH", deviceName: "Tecno Spark 10" });
+  assertMatchesFixture(calls[0], "register-shop", "/auth/register-shop");
+  assert.deepEqual(calls[0].body, { ...fixture("register-shop").request, shopName: "Ama’s Provisions", deviceId });
+  assert.equal(result.recoveryCode, "7KQM-H4XP-2RTW");
   const stored = await appDb.meta.get("auth");
-  assert.equal(stored.refreshToken, reply.refreshToken);
+  assert.equal(stored.refreshToken, fixture("register-shop").response.refreshToken);
+  assert.equal(stored.refreshExpiresAt, fixture("register-shop").response.refreshExpiresAt);
+  assert.equal(stored.phone, "+233244123456");
   assert.equal("accessToken" in stored, false, "the access token is never stored");
-  assert.equal(getAuthState().state, "signedIn");
+  assert.deepEqual(getAuthState(), { state: "signedIn", userId: "5f0c2d7e-8a41-4b6e-9c3a-1e2f4d6b8a90", role: "owner", shopIds: ["0193a8c0-0000-7000-8000-0000000000a1"], needsRecoveryCode: false, phone: "+233244123456" });
+});
+
+test("auth: a phone that is not a valid number for the country is refused here and never sent", async () => {
+  for (const call of [
+    () => login({ phone: "12345", pin: "482913" }),
+    () => registerShop({ name: "Ama", shopId: "s", shopName: "Shop", phone: "0244123456", pin: "482913", country: "NG" }),
+    () => changePin({ phone: "", pin: "305718", newPin: "860241" }),
+    () => recoverOwnerPin({ phone: "+234803", recoveryCode: "x", newPin: "715284" })
+  ]) {
+    const error = await call().catch((caught) => caught);
+    assert.equal(error.code, "invalid_phone");
+    assert.equal(authErrorKind(error), "invalidField");
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("auth: login, change-pin and recover-owner-pin send the contract bodies; a device name is always sent", async () => {
+  const { deviceId } = await getDevice();
+  routes["POST /v1/auth/login"] = () => reply(200, session("login"));
+  routes["POST /v1/auth/change-pin"] = () => reply(200, session("change-pin"));
+  routes["POST /v1/auth/recover-owner-pin"] = () => reply(200, session("recover-owner-pin"));
+  await login({ phone: "0244123456", pin: "482913", deviceName: "Tecno Spark 10" });
+  assertMatchesFixture(calls[0], "login", "/auth/login");
+  assert.deepEqual(calls[0].body, { ...fixture("login").request, deviceId });
+
+  await changePin({ phone: "020 876 5432", pin: "305718", newPin: "860241" });
+  assertMatchesFixture(calls[1], "change-pin", "/auth/change-pin");
+  assert.deepEqual(calls[1].body, { ...fixture("change-pin").request, deviceId, deviceName: DEFAULT_DEVICE_NAME });
+  assert.equal(getAuthState().role, "salesperson");
+  assert.equal(getAuthState().needsRecoveryCode, false, "absent for a salesperson");
+
+  const recovered = await recoverOwnerPin({ phone: "+233244123456", recoveryCode: "7KQM-H4XP-2RTW", newPin: "715284", deviceName: "Tecno Spark 10" });
+  assertMatchesFixture(calls[2], "recover-owner-pin", "/auth/recover-owner-pin");
+  assert.deepEqual(calls[2].body, { ...fixture("recover-owner-pin").request, deviceId });
+  assert.equal(recovered.recoveryCode, "N9CF-6VBD-XS3M");
   assert.equal(getAuthState().role, "owner");
 });
 
-test("auth: every refresh sends the refresh token and the device id; callers share one refresh", async () => {
+test("auth: the owner endpoints send the contract bodies, with the bearer, and return the contract replies", async () => {
+  await signIn();
+  routes["POST /v1/auth/new-recovery-code"] = answer("new-recovery-code");
+  routes["POST /v1/shops"] = answer("shops");
+  routes["POST /v1/shops/s-1/staff"] = answer("staff-create");
+  routes["POST /v1/shops/s-1/staff/u-2/reset-pin"] = answer("staff-reset-pin");
+  routes["GET /v1/devices"] = answer("devices");
+  routes["POST /v1/devices/dev-2/revoke"] = answer("device-revoke");
+
+  assert.deepEqual(await newRecoveryCode({ pin: "482913" }), fixture("new-recovery-code").response);
+  assertMatchesFixture(calls.at(-1), "new-recovery-code", "/auth/new-recovery-code");
+
+  assert.deepEqual(await addShop({ shopId: "0193a8c0-0000-7000-8000-0000000000a2", shopName: "Ama’s Provisions Kejetia", country: "GH" }), fixture("shops").response);
+  assertMatchesFixture(calls.at(-1), "shops", "/shops");
+
+  assert.deepEqual(await addStaff("s-1", { name: "Kofi Boateng", phone: "0208765432", tempPin: "305718" }), fixture("staff-create").response);
+  assertMatchesFixture(calls.at(-1), "staff-create", "/shops/s-1/staff");
+  assert.deepEqual(calls.at(-1).body, fixture("staff-create").request);
+
+  assert.equal(await resetStaffPin("s-1", "u-2", { tempPin: "592046" }), undefined);
+  assertMatchesFixture(calls.at(-1), "staff-reset-pin", "/shops/s-1/staff/u-2/reset-pin");
+
+  const devices = await listDevices();
+  assertMatchesFixture(calls.at(-1), "devices", "/devices");
+  assert.deepEqual(shape(devices), shape(fixture("devices").response));
+  assert.equal(devices[0].users[0].userName, "Ama Mensah");
+
+  assert.deepEqual(await revokeDevice("dev-2"), { endedSessionsFor: ["8c3e9b1a-4d2f-47a6-b5e0-92c17f3d6e41"], deviceBlocked: true });
+  assertMatchesFixture(calls.at(-1), "device-revoke", "/devices/dev-2/revoke");
+});
+
+test("auth: every refresh sends the contract body (refresh token and device id); callers share one refresh", async () => {
   const { deviceId } = await getDevice();
-  routes["/v1/auth/login"] = () => [200, session({ accessToken: jwt(1) })];
-  routes["/v1/auth/refresh"] = () => [200, session()];
-  await login({ phone: "0241234567", pin: "123456" });
+  await signIn({ accessExpiresAt: Date.now() - 1 });
+  routes["POST /v1/auth/refresh"] = () => reply(200, session("refresh"));
   const old = (await appDb.meta.get("auth")).refreshToken;
   await Promise.all([refresh(), refresh(), getAccessToken()]);
   const refreshes = calls.filter((call) => call.path === "/v1/auth/refresh");
   assert.equal(refreshes.length, 1);
+  assertMatchesFixture(refreshes[0], "refresh", "/auth/refresh");
   assert.deepEqual(refreshes[0].body, { refreshToken: old, deviceId });
-  assert.notEqual((await appDb.meta.get("auth")).refreshToken, old, "the rotated token replaces the old one");
+  assert.equal((await appDb.meta.get("auth")).refreshToken, fixture("refresh").response.refreshToken, "the rotated token replaces the old one");
 });
 
-test("auth: a refresh answered 401 signs out (phone kept), sync calls then fail as signed out; a 500 does not", async () => {
-  routes["/v1/auth/login"] = () => [200, session({ accessToken: jwt(1) })];
-  let status = 500;
-  routes["/v1/auth/refresh"] = () => [status, { error: status === 401 ? "invalid_token" : "boom" }];
+test("auth: the access token's end comes from accessExpiresAt", async () => {
+  await signIn({ accessExpiresAt: Date.now() + 10 * 60_000 });
+  routes["POST /v1/auth/refresh"] = () => reply(200, session("refresh"));
+  assert.equal(await getAccessToken(), fixture("login").response.accessToken);
+  assert.equal(calls.length, 0, "still valid: no refresh");
+});
+
+test("auth: a reused refresh token (401 invalid_refresh) signs out, phone kept; sync then fails as signed out; a 500 does not", async () => {
+  await signIn();
+  let failure = [500, undefined];
+  routes["POST /v1/auth/refresh"] = () => failure;
   const seen = [];
   const unsubscribe = subscribeAuth((current) => seen.push(current.state));
-  await login({ phone: "0241234567", pin: "123456" });
-  await assert.rejects(refresh(), (error) => error.status === 500);
+  await assert.rejects(refresh(), (error) => error.status === 500 && authErrorKind(error) === "serverError");
   assert.equal(getAuthState().state, "signedIn");
-  status = 401;
-  await assert.rejects(refresh(), (error) => error.status === 401);
+  const reused = fixture("errors/refresh_reused");
+  failure = [reused.status, reused.response];
+  const error = await refresh().catch((caught) => caught);
   unsubscribe();
+  assert.equal(error.code, "invalid_refresh");
+  assert.equal(authErrorKind(error), "signedOut");
+  assertMatchesFixture(calls.at(-1), "errors/refresh_reused", "/auth/refresh");
   assert.equal(getAuthState().state, "signedOut");
   assert.equal(seen.indexOf("signedOut"), seen.length - 1, "signedOut only after the 401");
-  assert.deepEqual(await appDb.meta.get("auth"), { key: "auth", phone: "0241234567" });
-  await assert.rejects(syncTransport.send({ events: [], things: [] }), (error) => error.code === "signed_out");
+  assert.deepEqual(await appDb.meta.get("auth"), { key: "auth", phone: "+233244123456" });
+  await assert.rejects(syncTransport.send({ events: [], things: [] }), (caught) => caught.code === "signed_out");
+});
+
+test("auth: any refresh 401, with or without a body, signs out", async () => {
+  await signIn();
+  routes["POST /v1/auth/refresh"] = () => reply(401, undefined);
+  await assert.rejects(refresh(), (error) => error.status === 401 && error.code === "");
+  assert.equal(getAuthState().state, "signedOut");
+});
+
+test("auth: sign-in errors from the contract are read as their codes; a locked user is the same as a wrong PIN", async () => {
+  const expected = {
+    "errors/invalid_credentials": "wrongPhoneOrPin",
+    "errors/locked": "wrongPhoneOrPin",
+    "errors/too_many_attempts": "tooManyAttempts",
+    "errors/device_revoked": "deviceRevoked"
+  };
+  for (const [name, kind] of Object.entries(expected)) {
+    const { status, response, request } = fixture(name);
+    routes["POST /v1/auth/login"] = () => reply(status, response);
+    calls = [];
+    const error = await login({ phone: request.phone, pin: request.pin, deviceName: request.deviceName }).catch((caught) => caught);
+    assertMatchesFixture(calls[0], name, "/auth/login");
+    assert.ok(error instanceof ApiError, name);
+    assert.equal(error.status, status, name);
+    assert.equal(error.code, response.error, name);
+    assert.equal(authErrorKind(error), kind, name);
+    assert.equal(getAuthState().state, "signedOut", name);
+  }
+  routes["POST /v1/auth/login"] = () => reply(403, { error: "pin_change_required" });
+  assert.equal(authErrorKind(await login({ phone: "0208765432", pin: "305718" }).catch((caught) => caught)), "pinChangeRequired");
+  routes["POST /v1/auth/register-shop"] = () => reply(409, { error: "registration_failed" });
+  assert.equal(authErrorKind(await registerShop({ name: "Ama", shopId: "s", shopName: "Shop", phone: "0244123456", pin: "482913", country: "GH" }).catch((caught) => caught)), "alreadyExists");
+  routes["POST /v1/auth/register-shop"] = () => reply(400, { error: "invalid_name" });
+  assert.equal(authErrorKind(await registerShop({ name: "", shopId: "s", shopName: "Shop", phone: "0244123456", pin: "482913", country: "GH" }).catch((caught) => caught)), "invalidField");
+});
+
+test("auth: a bearer 401 (unauthorized, or no body) refreshes once and tries again", async () => {
+  for (const name of ["errors/unauthorized", "errors/not_signed_in"]) {
+    await signIn();
+    routes["POST /v1/auth/refresh"] = () => reply(200, session("refresh"));
+    const { status, response } = fixture(name);
+    let first = true;
+    routes["GET /v1/devices"] = () => {
+      if (!first) return reply(200, fixture("devices").response);
+      first = false;
+      return reply(status, response);
+    };
+    assert.equal((await listDevices())[0].id, fixture("devices").response[0].id, name);
+    assert.deepEqual(calls.map((call) => call.path), ["/v1/devices", "/v1/auth/refresh", "/v1/devices"], name);
+    assert.equal(getAuthState().state, "signedIn", name);
+  }
+});
+
+test("auth: forbidden and owner_only (403, with or without a body) are forbidden and keep the sign-in", async () => {
+  await signIn();
+  for (const name of ["errors/forbidden", "errors/owner_only"]) {
+    const { status, response } = fixture(name);
+    routes["GET /v1/devices"] = () => reply(status, response);
+    const error = await listDevices().catch((caught) => caught);
+    assert.equal(error.status, 403, name);
+    assert.equal(authErrorKind(error), "forbidden", name);
+    assert.equal(getAuthState().state, "signedIn", name);
+  }
+  assert.equal(calls.filter((call) => call.path === "/v1/auth/refresh").length, 0);
+});
+
+test("auth: a push for a shop the server does not know is shop_not_registered", async () => {
+  await signIn();
+  const { status, response, request } = fixture("errors/shop_not_registered");
+  routes["POST /v1/sync/push"] = () => reply(status, response);
+  const error = await syncTransport.send(request).catch((caught) => caught);
+  assert.equal(error.status, 404);
+  assert.equal(error.code, "shop_not_registered");
+  assert.equal(authErrorKind(error), "shopNotRegistered");
 });
 
 test("auth: a stored sign-in survives a restart; the first request refreshes", async () => {
-  routes["/v1/auth/login"] = () => [200, session()];
-  routes["/v1/auth/refresh"] = () => [200, session()];
-  routes["/v1/sync/pull"] = (_body, init) => [200, { events: [], things: [], cursor: 0, hasMore: false, auth: init.headers.authorization }];
-  await login({ phone: "0241234567", pin: "123456" });
+  await signIn();
+  routes["POST /v1/auth/refresh"] = () => reply(200, session("refresh"));
+  routes["GET /v1/sync/pull"] = (_body, init) => [200, { events: [], things: [], cursor: 0, hasMore: false, auth: init.headers.authorization }];
   resetAuthMemory();
   assert.equal((await loadAuth()).state, "signedIn");
-  const reply = await syncTransport.fetchPage({ shopId: "s-1", since: 7, limit: 500 });
-  assert.match(reply.auth, /^Bearer /);
-  assert.deepEqual(calls.map((call) => call.path), ["/v1/auth/login", "/v1/auth/refresh", "/v1/sync/pull?shopId=s-1&since=7&limit=500"]);
-});
-
-test("auth: a 401 on a request refreshes once and tries again", async () => {
-  routes["/v1/auth/login"] = () => [200, session()];
-  routes["/v1/auth/refresh"] = () => [200, session()];
-  let first = true;
-  routes["/v1/sync/push"] = () => {
-    if (first) {
-      first = false;
-      return [401, { error: "expired" }];
-    }
-    return [200, { acceptedIds: [], rejected: [], cursor: 1 }];
-  };
-  await login({ phone: "0241234567", pin: "123456" });
-  assert.deepEqual(await authorizedRequest("/sync/push", { body: {} }), { acceptedIds: [], rejected: [], cursor: 1 });
-  assert.equal(calls.filter((call) => call.path === "/v1/auth/refresh").length, 1);
+  const page = await syncTransport.fetchPage({ shopId: "s-1", since: 7, limit: 500 });
+  assert.equal(page.auth, `Bearer ${fixture("refresh").response.accessToken}`);
+  assert.deepEqual(calls.map((call) => call.path), ["/v1/auth/refresh", "/v1/sync/pull?shopId=s-1&since=7&limit=500"]);
 });
 
 test("auth: needsRecoveryCode is kept from owner replies and cleared by a new recovery code", async () => {
-  routes["/v1/auth/login"] = () => [200, session({ needsRecoveryCode: true })];
-  routes["/v1/auth/new-recovery-code"] = (body) => [200, { recoveryCode: `code-for-${body.pin}` }];
-  await login({ phone: "0241234567", pin: "123456" });
+  await signIn({ needsRecoveryCode: true });
+  routes["POST /v1/auth/new-recovery-code"] = answer("new-recovery-code");
   assert.equal(getAuthState().needsRecoveryCode, true);
-  assert.equal((await newRecoveryCode({ pin: "123456" })).recoveryCode, "code-for-123456");
+  assert.equal((await newRecoveryCode({ pin: "482913" })).recoveryCode, "B8WQ-3MZK-T5HN");
   assert.equal(getAuthState().needsRecoveryCode, false);
   assert.equal((await appDb.meta.get("auth")).needsRecoveryCode, false);
 });
 
-test("auth: devices list and revoke (200 with a body); logout ends the sign-in even when offline", async () => {
+test("auth: logout sends the contract body (204, no reply) and ends the sign-in, even when offline", async () => {
   const { deviceId } = await getDevice();
-  routes["/v1/auth/login"] = () => [200, session()];
-  routes["/v1/devices"] = () => [200, [{ id: "dev-2", name: "Till", users: [] }]];
-  routes["/v1/devices/dev-2/revoke"] = () => [200, { endedSessionsFor: ["u-2"], deviceBlocked: true }];
-  routes["/v1/auth/logout"] = () => {
+  await signIn();
+  routes["POST /v1/auth/logout"] = answer("logout");
+  await logout();
+  assertMatchesFixture(calls[0], "logout", "/auth/logout");
+  assert.deepEqual(calls[0].body, { refreshToken: fixture("login").response.refreshToken, deviceId });
+  assert.equal(getAuthState().state, "signedOut");
+
+  await signIn();
+  routes["POST /v1/auth/logout"] = () => {
     throw new TypeError("Failed to fetch");
   };
-  await login({ phone: "0241234567", pin: "123456" });
-  assert.equal((await listDevices())[0].id, "dev-2");
-  assert.deepEqual(await revokeDevice("dev-2"), { endedSessionsFor: ["u-2"], deviceBlocked: true });
-  await assert.rejects(logout(), TypeError);
-  assert.equal(calls.at(-1).body.deviceId, deviceId);
+  const error = await logout().catch((caught) => caught);
+  assert.ok(error instanceof TypeError);
+  assert.equal(authErrorKind(error), "offline");
   assert.equal(getAuthState().state, "signedOut");
 });
 
-test("auth: a reply without tokens is an error, not a sign-in", async () => {
-  routes["/v1/auth/login"] = () => [200, { ok: true }];
-  await assert.rejects(login({ phone: "0241234567", pin: "123456" }), ApiError);
-  assert.equal(getAuthState().state, "signedOut");
+test("auth: a reply that is not a contract Session is an error, not a sign-in", async () => {
+  const good = session("login");
+  const { accessExpiresAt: _gone, ...noExpiry } = good;
+  for (const bad of [{ ok: true }, { ...good, accessToken: "" }, noExpiry, { ...good, role: "admin" }, { access_token: "a", refresh_token: "r" }]) {
+    routes["POST /v1/auth/login"] = () => reply(200, bad);
+    await assert.rejects(login({ phone: "0244123456", pin: "482913" }), (error) => error instanceof ApiError && error.code === "no_tokens");
+    assert.equal(getAuthState().state, "signedOut");
+  }
 });
 
 test("dev console: installed only in a dev build", () => {
