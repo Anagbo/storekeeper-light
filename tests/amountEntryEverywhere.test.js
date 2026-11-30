@@ -229,7 +229,7 @@ const NUMBER_ALLOWED = [
   ["config/plans.js", "Number(raw)", "price from the build environment, checked as digits first"],
   ["db/debts.js", "Number(right.id === debtResult.id)", "a boolean in a sort"],
   ["lib/formatDate.js", "Number(match[", "digits of an ISO date"],
-  ["lib/formatGhs.js", "Number(pesewas)", "shows whole pesewas, nothing is parsed"],
+  ["lib/formatGhs.js", "Number(minorUnits)", "shows whole pesewas (minor units, 1G-2), nothing is parsed"],
   ["lib/quantity.js", "Number(total)", "a BigInt line total back to whole pesewas, checked as safe first (data model 1E)"],
   ["lib/subscriptionTrial.js", "Number(value)", "trial length from the build environment"],
   ["pos/historyRows.js", "Number(timestamp)", "a timestamp (moved from DebtCollection.jsx, 16 Nov 2026)"],
