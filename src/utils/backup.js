@@ -1,6 +1,8 @@
 import { db } from "../db/db.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
+import { recomputeOnHand } from "../db/stock.js";
+import { stockEventProblem } from "./derivedStock.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts } from "../db/preferences.js";
 import { REMINDER_CHANNELS } from "../db/reminders.js";
 import { isCreditEvent } from "../lib/creditReason.js";
@@ -9,8 +11,10 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // Format v3 (data model 1D): whole records with their envelope fields, plus a shop header
 // (shopId, localOwnerActorId; never deviceId), and the signatures table (v2 had signatures as fields
 // on the transactions). Format v4 (data model 1E): sale lines hold quantityMilli and unit instead of a
-// whole-number quantity. Restore reads ONLY v4; an older file gets OLDER_BACKUP_MESSAGE.
-export const BACKUP_FORMAT_VERSION = 4;
+// whole-number quantity. Format v5 (data model 1F): the stockEvents table, items with trackStock, and
+// tracked sale lines with stockBeforeMilli and soldBelowZero. Restore reads ONLY v5; an older file gets
+// OLDER_BACKUP_MESSAGE.
+export const BACKUP_FORMAT_VERSION = 5;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
 export const OLDER_BACKUP_MESSAGE = "This backup was made by an older version of the app and can’t be restored. Make a new backup on the phone that has the shop’s records.";
@@ -31,7 +35,7 @@ export class BackupShopError extends Error {
   }
 }
 // signatures last: a signature is restored only once the credit it signs is on this phone.
-const BACKUP_TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders", "signatures"];
+const BACKUP_TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders", "stockEvents", "signatures"];
 const PRIMARY_KEYS = {
   transactions: "id",
   customers: "id",
@@ -40,15 +44,19 @@ const PRIMARY_KEYS = {
   payments: "id",
   suppliers: "id",
   reminders: "id",
+  stockEvents: "id",
   signatures: "id"
 };
-// Tables an older backup may not have: they restore as empty lists.
-const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "signatures"]);
+// Tables a backup may leave out when it has none: they restore as empty lists.
+const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "stockEvents", "signatures"]);
 
 // The ledger is append-only: a restore may add missing rows but never change a saved one (D4).
 // Debts are included so a backup cannot change a stored debt balance (Batch 6b). Reminder events
-// are appended only, never edited (rules_global.reminders); so are signatures (attach-once).
-const LEDGER_TABLES = new Set(["transactions", "payments", "debts", "reminders", "signatures"]);
+// are appended only, never edited (rules_global.reminders); so are signatures (attach-once) and
+// stock events (a mistake gets a reversal event).
+const LEDGER_TABLES = new Set(["transactions", "payments", "debts", "reminders", "stockEvents", "signatures"]);
+// Ledger tables the restore message does not count as "already on this phone".
+const QUIET_LEDGER_TABLES = new Set(["reminders", "stockEvents", "signatures"]);
 const TRANSACTION_TYPES = new Set([
   "sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon",
   "income", "income_reversal", "debt_payment", "expense", "supplier_payment",
@@ -96,6 +104,13 @@ function validateRecordValues(tableName, record) {
     !(typeof record.customerId === "string" && record.customerId)
   )) {
     throw new TypeError("The backup contains an invalid reminder record.");
+  }
+  // Data model 1F: a stock event follows the same rules as one saved on the phone.
+  if (tableName === "stockEvents" && (stockEventProblem(record) || !Number.isSafeInteger(record.createdAt))) {
+    throw new TypeError("The backup contains an invalid stock record.");
+  }
+  if (tableName === "products" && record.trackStock !== undefined && typeof record.trackStock !== "boolean") {
+    throw new TypeError("The backup contains an invalid item.");
   }
 }
 
@@ -175,6 +190,13 @@ export function validateBackupData(backup) {
       throw new TypeError(`The backup contains a payment with an unknown debt ID.`);
     }
   }
+  const productIds = new Set(backup.data.products.map((record) => record.id));
+  const stockEventIds = new Set((backup.data.stockEvents ?? []).map((record) => record.id));
+  for (const event of backup.data.stockEvents ?? []) {
+    if (!productIds.has(event.productId) || (event.reversalOf && !stockEventIds.has(event.reversalOf))) {
+      throw new TypeError("The backup contains a stock record with an unknown item.");
+    }
+  }
   // Amounts, types, methods and statuses are checked after IDs and relationships. Signatures are
   // checked one by one on restore (a bad one is left out, sanitizeBackupSignatures).
   for (const tableName of BACKUP_TABLES.filter((name) => name !== "signatures")) {
@@ -185,7 +207,7 @@ export function validateBackupData(backup) {
 
 // Every table as a list: a backup with no reminder events or no signatures restores none.
 function withOptionalTables(data) {
-  return { ...data, reminders: data.reminders ?? [], signatures: data.signatures ?? [] };
+  return { ...data, reminders: data.reminders ?? [], stockEvents: data.stockEvents ?? [], signatures: data.signatures ?? [] };
 }
 
 // Wiring 71 (16 Nov 2026): a signature that cannot be read (wrong shape, too many points, too large),
@@ -306,7 +328,7 @@ export async function importDatabaseFromJson(jsonFile) {
         const records = incomingRecords.filter((record, index) => {
           if (isLedger && existingRecords[index]) {
             // The restore message names sales, payments and debts; a reminder already here is just kept.
-            if (tableName !== "reminders" && tableName !== "signatures") skippedLedgerRows += 1;
+            if (!QUIET_LEDGER_TABLES.has(tableName)) skippedLedgerRows += 1;
             return false;
           }
           return shouldRestoreBackupRecord(existingRecords[index], record);
@@ -327,6 +349,9 @@ export async function importDatabaseFromJson(jsonFile) {
     for (const customerId of customerIds) {
       if (await db.customers.get(customerId)) await recomputeDebtCache(customerId, db);
     }
+    // Data model 1F: what each tracked item has on hand is worked out again from the stock events and
+    // sales on this phone, never taken from the file.
+    await recomputeOnHand(null, db);
     // The setting replaces the current one only when the backup carries it.
     if (typeof backup.settings?.hideAmounts === "boolean") {
       await db.settings.put({ key: HIDE_AMOUNTS_PREFERENCE, value: backup.settings.hideAmounts });
