@@ -4,7 +4,7 @@ import { getMeta } from "./meta.js";
 
 // Envelope fields (target-data-model.md section 2). Each one is filled only when it is missing
 // (undefined or null); a value already on the record is never overwritten. Events: transactions,
-// payments, reminders, signatures. Things: products, customers, suppliers, debts (the agreement; its balance and
+// payments, reminders, signatures, stockEvents. Things: products, customers, suppliers, debts (the agreement; its balance and
 // status are caches, see writeCache). Not stamped: draftSales, saveAttempts, settings, planPayments
 // (server-owned), meta.
 const RECORD_VERSION = 1;
@@ -100,8 +100,8 @@ export function putThing(table, record) {
 }
 
 // Cache-only write (target-data-model.md section 5): a value worked out again from other records,
-// never an edit by the owner. Used for customers.totalDebtPesewas, and for a debt's balance, status
-// and plan progress after a payment, an undo or a restore. It never changes updatedAt (nor any other
+// never an edit by the owner. Used for customers.totalDebtPesewas, for a debt's balance, status
+// and plan progress after a payment, an undo or a restore, and for products.onHandMilli (stock.js). It never changes updatedAt (nor any other
 // envelope field), so a recompute never looks like a newer edit under last write wins.
 const ENVELOPE_FIELDS = ["id", "shopId", "deviceId", "actorId", "createdAt", "v", "updatedAt", "deletedAt"];
 

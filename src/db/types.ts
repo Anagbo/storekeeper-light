@@ -14,9 +14,30 @@ export interface Product {
   defaultPricePesewas: number;
   unit: string;
   category: string;
+  // Data model 1F: stock is kept only when trackStock is true; onHandMilli is a cache (stock.js).
+  trackStock: boolean;
+  onHandMilli?: number;
   synced: boolean;
   updatedAt: number;
   syncStatus: SyncStatus;
+}
+
+export type StockEventKind = "in" | "count" | "adjust";
+export type StockAdjustReason = "damaged" | "lost" | "expired" | "correction" | "other";
+
+// Data model 1F: an event (envelope fields as every event), never edited.
+export interface StockEvent {
+  id: string;
+  productId: string;
+  kind: StockEventKind;
+  signedQuantityMilli: number;
+  countedQuantityMilli?: number;
+  reason?: StockAdjustReason;
+  supplierId?: string;
+  unitCostPesewas?: number;
+  note: string;
+  reversalOf?: string;
+  createdAt: number;
 }
 
 export interface Transaction {
