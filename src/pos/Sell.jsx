@@ -242,7 +242,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
   return (
     // Wiring 15 "Done on 15" (17 Nov 2026, second decision): Done is NOT pinned. It is the last thing in
     // the content, and the page keeps room below it so that, scrolled to the end, Done ends above the
-    // fixed bottom bar (PosBottomNav, below lg: 3px border + 4px + 76px + its safe-bottom padding, and the
+    // fixed bottom bar (PosBottomNav, below lg: 1px line + 6px + 76px + its safe-bottom padding, and the
     // raised Sell circle 22px higher, so 103px) with 8px to spare. Nothing floats over the content.
     <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 pb-[calc(111px+max(0px,env(safe-area-inset-bottom)-1rem))]! lg:max-w-5xl lg:justify-center lg:pb-10!">
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)] lg:items-start lg:gap-6">

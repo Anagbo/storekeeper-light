@@ -113,7 +113,9 @@ test("the header has no ancestor that clips or scrolls (Home, Sell, Owed list, P
     assert.match(header.props.className, /(^|\s)sticky(\s|$)/, `${route}: the header is sticky`);
     assert.match(header.props.className, /(^|\s)top-0(\s|$)/);
     assert.match(header.props.className, /(^|\s)z-30(\s|$)/, `${route}: above content (z-30), below the drawer (z-40) and dialogs (z-50+)`);
-    assert.match(header.props.className, /border-b-\[3px\]/, `${route}: 3px bottom border`);
+    // rules_global.chrome_rules: a 1px #E2E8F0 line (the 3px dark bar is gone; its 2px became padding).
+    const classes = new Set(header.props.className.split(/\s+/));
+    for (const name of ["border-b", "border-[#E2E8F0]", "pb-[2px]"]) assert.ok(classes.has(name), `${route}: header has ${name}`);
     assert.match(header.props.className, /env\(safe-area-inset-top\)/, `${route}: safe-area inset`);
     for (const ancestor of trail.slice(0, -1)) {
       const className = ancestor.props?.className ?? "";
