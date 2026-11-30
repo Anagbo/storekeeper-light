@@ -72,6 +72,14 @@ test("formatQuantity: whole numbers read as before; a unit word only when it is 
   assert.throws(() => quantityMilliFromCount(1.5), TypeError);
 });
 
+test("formatQuantity: a minus amount keeps its sign, also below one", () => {
+  assert.equal(formatQuantity(-500, "kg"), "-0.5 kg");
+  assert.equal(formatQuantity(-1, "litre"), "-0.001 litres");
+  assert.equal(formatQuantity(-2500, "kg"), "-2.5 kg");
+  assert.equal(formatQuantity(-3000), "-3");
+  assert.equal(formatQuantity(0), "0");
+});
+
 test("a whole-number sale looks unchanged: the stepper shows 2, the receipt and 30 say × 2", async () => {
   const cart = [saleLine({ productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 500 })];
   const { default: SellWithItems } = await loadJsx("src/pos/SellWithItems.jsx");
