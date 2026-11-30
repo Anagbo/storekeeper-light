@@ -1,6 +1,7 @@
 import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
+import { abandonShopReplacement, beginShopReplacement, finishShopReplacement } from "../db/shops.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
 import { recomputeOnHand } from "../db/stock.js";
 import { stockEventProblem } from "./derivedStock.js";
@@ -13,9 +14,11 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // (shopId, localOwnerActorId; never deviceId), and the signatures table (v2 had signatures as fields
 // on the transactions). Format v4 (data model 1E): sale lines hold quantityMilli and unit instead of a
 // whole-number quantity. Format v5 (data model 1F): the stockEvents table, items with trackStock, and
-// tracked sale lines with stockBeforeMilli and soldBelowZero. Restore reads ONLY v5; an older file gets
-// OLDER_BACKUP_MESSAGE.
-export const BACKUP_FORMAT_VERSION = 5;
+// tracked sale lines with stockBeforeMilli and soldBelowZero. Format v6 (data model 1G-1): a backup is
+// one shop’s, and the shop header carries the shop record (shop.record: id, name, createdAt,
+// updatedAt, v), so a restore on a new phone keeps the shop name. Restore reads ONLY v6; an older file
+// gets OLDER_BACKUP_MESSAGE.
+export const BACKUP_FORMAT_VERSION = 6;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
 export const OLDER_BACKUP_MESSAGE = "This backup was made by an older version of the app and can’t be restored. Make a new backup on the phone that has the shop’s records.";
@@ -136,6 +139,12 @@ function isIdText(value) {
   return typeof value === "string" && value.trim() !== "";
 }
 
+function isShopRecord(record, shopId) {
+  return Boolean(record) && typeof record === "object" && !Array.isArray(record) &&
+    record.id === shopId && typeof record.name === "string" &&
+    Number.isFinite(record.createdAt) && Number.isFinite(record.updatedAt) && Number.isSafeInteger(record.v);
+}
+
 export function validateBackupData(backup) {
   if (!backup || typeof backup !== "object" || backup.app !== "StoreKeeper Light") {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
@@ -144,6 +153,11 @@ export function validateBackupData(backup) {
   if (!backup.data || typeof backup.data !== "object" ||
     !backup.shop || typeof backup.shop !== "object" ||
     !isIdText(backup.shop.shopId) || !isIdText(backup.shop.localOwnerActorId)) {
+    throw new TypeError("This is not a supported StoreKeeper Light backup file.");
+  }
+  // The shop record (v6). Every backup the app writes has it; a file without one restores and leaves
+  // the name on this phone as it is.
+  if (backup.shop.record !== undefined && !isShopRecord(backup.shop.record, backup.shop.shopId)) {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
   }
   // Optional settings section (rules_global.hide_amounts). A backup made before it existed has none.
@@ -241,6 +255,8 @@ export async function sanitizeBackupSignatures(signatures, { findTarget, hasSign
 // the settings section (optional on restore).
 export async function buildBackup(now = new Date()) {
   const meta = await getMeta(db);
+  const record = (await db.shop.get(meta.shopId)) ??
+    { id: meta.shopId, name: "", createdAt: now.getTime(), updatedAt: now.getTime(), v: 1 };
   const data = {};
   await db.transaction("r", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), async () => {
     for (const tableName of BACKUP_TABLES) {
@@ -252,7 +268,7 @@ export async function buildBackup(now = new Date()) {
     app: "StoreKeeper Light",
     formatVersion: BACKUP_FORMAT_VERSION,
     exportedAt: now.toISOString(),
-    shop: { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId },
+    shop: { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId, record },
     data,
     settings: { hideAmounts: await loadHideAmounts() }
   };
@@ -290,70 +306,94 @@ export async function importDatabaseFromJson(jsonFile) {
   }
   const data = withOptionalTables(validateBackupData(backup));
   const added = Object.fromEntries(BACKUP_TABLES.map((tableName) => [tableName, 0]));
+  // Makes this device’s meta record first if it has none (its own deviceId and installId).
+  const currentMeta = await getMeta(db);
+  // 1G-1: another shop’s backup on a phone whose open shop is still empty (a new phone): it is
+  // restored into a database of its own, which then takes the empty shop’s place. A phone that
+  // holds data, or already has that shop, refuses before anything is written.
+  let database = db;
+  let replacement = null;
+  if (currentMeta.shopId !== backup.shop.shopId) {
+    for (const tableName of BACKUP_TABLES) {
+      if (await db.table(tableName).count() > 0) throw new BackupShopError();
+    }
+    replacement = await beginShopReplacement(backup.shop.shopId);
+    if (replacement?.listed) throw new BackupShopError();
+    if (replacement) database = replacement.database;
+  }
+  const meta = await getMeta(database);
   let skippedLedgerRows = 0;
   let signaturesLeftOut = 0;
-  // Makes this device's meta record first if it has none (its own deviceId and installId).
-  const meta = await getMeta(db);
-
-  await db.transaction("rw", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), db.settings, db.meta, async () => {
-    // A phone that already holds data for a different shop refuses before anything is written. An
-    // empty phone, or the same shop, restores and takes the shop and owner from the file; the
-    // phone keeps its own deviceId and installId (the same shop and owner, a new device).
-    if (meta.shopId !== backup.shop.shopId) {
+  try {
+    await database.transaction("rw", ...BACKUP_TABLES.map((tableName) => database.table(tableName)), database.meta, database.shop, async () => {
+      // A phone that already holds data for a different shop refuses before anything is written. An
+      // empty phone, or the same shop, restores and takes the shop and owner from the file; the
+      // phone keeps its own deviceId and installId (the same shop and owner, a new device).
+      if (meta.shopId !== backup.shop.shopId) {
+        for (const tableName of BACKUP_TABLES) {
+          if (await database.table(tableName).count() > 0) throw new BackupShopError();
+        }
+      }
+      await setShopIdentity(backup.shop, database);
+      // The shop record (the shop name) comes back unless this phone holds a newer one.
+      const incomingShop = backup.shop.record;
+      if (incomingShop && shouldRestoreBackupRecord(await database.shop.get(incomingShop.id), incomingShop)) {
+        await database.shop.put(incomingShop);
+      }
       for (const tableName of BACKUP_TABLES) {
-        if (await db.table(tableName).count() > 0) throw new BackupShopError();
+        if (tableName === "signatures") {
+          const cleaned = await sanitizeBackupSignatures(data.signatures.filter((record) => record?.id), {
+            findTarget: (targetType, targetId) => (targetType === "transaction" ? database.transactions : database.debts).get(targetId),
+            hasSignature: async (targetType, targetId) => Boolean(
+              await database.signatures.where("[targetType+targetId]").equals([targetType, targetId]).first()
+            )
+          });
+          signaturesLeftOut = cleaned.signaturesLeftOut;
+          data.signatures = cleaned.signatures;
+        }
+        if (data[tableName].length) {
+          const incomingRecords = ["customers", "debts"].includes(tableName)
+            ? data[tableName].map((record) => ({
+                ...record,
+                ghanaCardNumber: record.ghanaCardNumber ?? ""
+              }))
+            : data[tableName];
+          const table = database.table(tableName);
+          const existingRecords = await table.bulkGet(incomingRecords.map((record) => record[PRIMARY_KEYS[tableName]]));
+          const isLedger = LEDGER_TABLES.has(tableName);
+          const records = incomingRecords.filter((record, index) => {
+            if (isLedger && existingRecords[index]) {
+              // The restore message names sales, payments and debts; a reminder already here is just kept.
+              if (!QUIET_LEDGER_TABLES.has(tableName)) skippedLedgerRows += 1;
+              return false;
+            }
+            return shouldRestoreBackupRecord(existingRecords[index], record);
+          });
+          if (!records.length) continue;
+          if (isLedger) await table.bulkAdd(records);
+          else await table.bulkPut(records);
+          added[tableName] = records.length;
+        }
       }
-    }
-    await setShopIdentity(backup.shop, db);
-    for (const tableName of BACKUP_TABLES) {
-      if (tableName === "signatures") {
-        const cleaned = await sanitizeBackupSignatures(data.signatures.filter((record) => record?.id), {
-          findTarget: (targetType, targetId) => (targetType === "transaction" ? db.transactions : db.debts).get(targetId),
-          hasSignature: async (targetType, targetId) => Boolean(
-            await db.signatures.where("[targetType+targetId]").equals([targetType, targetId]).first()
-          )
-        });
-        signaturesLeftOut = cleaned.signaturesLeftOut;
-        data.signatures = cleaned.signatures;
+      // What each person owes, and each debt's balance, status and plan counts, are worked out again
+      // from the events on this phone (data model 1D), never taken from the backup file (Batch 6b).
+      const customerIds = new Set([
+        ...data.customers.map((record) => record.id),
+        ...[...data.debts, ...data.transactions, ...data.payments]
+          .map((record) => record.customerId).filter((id) => typeof id === "string" && id)
+      ]);
+      for (const customerId of customerIds) {
+        if (await database.customers.get(customerId)) await recomputeDebtCache(customerId, database);
       }
-      if (data[tableName].length) {
-        const incomingRecords = ["customers", "debts"].includes(tableName)
-          ? data[tableName].map((record) => ({
-              ...record,
-              ghanaCardNumber: record.ghanaCardNumber ?? ""
-            }))
-          : data[tableName];
-        const table = db.table(tableName);
-        const existingRecords = await table.bulkGet(incomingRecords.map((record) => record[PRIMARY_KEYS[tableName]]));
-        const isLedger = LEDGER_TABLES.has(tableName);
-        const records = incomingRecords.filter((record, index) => {
-          if (isLedger && existingRecords[index]) {
-            // The restore message names sales, payments and debts; a reminder already here is just kept.
-            if (!QUIET_LEDGER_TABLES.has(tableName)) skippedLedgerRows += 1;
-            return false;
-          }
-          return shouldRestoreBackupRecord(existingRecords[index], record);
-        });
-        if (!records.length) continue;
-        if (isLedger) await table.bulkAdd(records);
-        else await table.bulkPut(records);
-        added[tableName] = records.length;
-      }
-    }
-    // What each person owes, and each debt's balance, status and plan counts, are worked out again
-    // from the events on this phone (data model 1D), never taken from the backup file (Batch 6b).
-    const customerIds = new Set([
-      ...data.customers.map((record) => record.id),
-      ...[...data.debts, ...data.transactions, ...data.payments]
-        .map((record) => record.customerId).filter((id) => typeof id === "string" && id)
-    ]);
-    for (const customerId of customerIds) {
-      if (await db.customers.get(customerId)) await recomputeDebtCache(customerId, db);
-    }
-    // Data model 1F: what each tracked item has on hand is worked out again from the stock events and
-    // sales on this phone, never taken from the file.
-    await recomputeOnHand(null, db);
-  });
+      // Data model 1F: what each tracked item has on hand is worked out again from the stock events and
+      // sales on this phone, never taken from the file.
+      await recomputeOnHand(null, database);
+    });
+  } catch (error) {
+    if (replacement?.database) await abandonShopReplacement(replacement.database);
+    throw error;
+  }
+  if (replacement?.database) await finishShopReplacement(replacement.database);
   // Device settings (1G-1, app database), once the shop's records are in.
   await appDb.transaction("rw", appDb.settings, async () => {
     // The setting replaces the current one only when the backup carries it.

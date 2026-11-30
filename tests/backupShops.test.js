@@ -1,0 +1,124 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import { appDb } from "../src/db/appDb.js";
+import { db, shopDatabaseName } from "../src/db/db.js";
+import { getMeta } from "../src/db/meta.js";
+import { createProduct } from "../src/db/products.js";
+import { recordCashSale } from "../src/db/sales.js";
+import { closeShop, createShop, currentShopId, currentShopName, getShopRecord, listShops, openShop, saveShopName, startShops } from "../src/db/shops.js";
+import {
+  BACKUP_FORMAT_VERSION,
+  BackupShopError,
+  BackupVersionError,
+  buildBackup,
+  importDatabaseFromJson,
+  OLDER_BACKUP_MESSAGE
+} from "../src/utils/backup.js";
+
+// Data model 1G-1: a backup is one shop's (format v6) and carries the shop record, so a restore on a
+// new phone keeps the shop name. Another shop's backup is refused on a phone that holds data.
+
+const file = (backup) => ({ text: async () => JSON.stringify(backup) });
+
+async function freshDevice() {
+  await closeShop();
+  appDb.close();
+  for (const name of await Dexie.getDatabaseNames()) await Dexie.delete(name);
+  await appDb.open();
+}
+
+// A phone with one named shop holding an item and a sale; returns its backup.
+async function shopBackup() {
+  await startShops();
+  await saveShopName("Ama Stores");
+  await createProduct({ name: "Rice", price: "25.00" });
+  await recordCashSale({ amountPesewas: 700 });
+  return buildBackup(new Date("2026-11-30T10:00:00Z"));
+}
+
+beforeEach(freshDevice);
+
+test("v6: the backup carries the shop record in its shop header", async () => {
+  const backup = await shopBackup();
+  assert.equal(BACKUP_FORMAT_VERSION, 6);
+  assert.equal(backup.formatVersion, 6);
+  assert.equal(backup.shop.shopId, currentShopId());
+  assert.deepEqual(backup.shop.record, await getShopRecord());
+  assert.equal(backup.shop.record.name, "Ama Stores");
+  assert.equal(backup.shop.record.id, backup.shop.shopId);
+});
+
+test("the shop name survives backup and restore on a new phone: the backup's shop takes the empty shop's place", async () => {
+  const backup = await shopBackup();
+  const oldShopId = backup.shop.shopId;
+
+  await freshDevice(); // a new phone
+  const empty = await startShops();
+  assert.notEqual(empty.id, oldShopId);
+  assert.equal(currentShopName(), "");
+
+  await importDatabaseFromJson(file(backup));
+  assert.equal(currentShopId(), oldShopId, "the restored shop is the open one");
+  assert.equal(db.name, shopDatabaseName(oldShopId));
+  assert.equal(currentShopName(), "Ama Stores");
+  assert.equal((await getShopRecord()).name, "Ama Stores");
+  assert.deepEqual((await listShops()).map((shop) => [shop.id, shop.name]), [[oldShopId, "Ama Stores"]], "the empty shop is gone");
+  assert.equal(await Dexie.exists(shopDatabaseName(empty.id)), false);
+  assert.equal(await db.products.count(), 1);
+  assert.equal(await db.transactions.count(), 1);
+  const meta = await getMeta();
+  assert.equal(meta.shopId, oldShopId);
+  assert.equal(meta.deviceId, (await appDb.meta.get("device")).deviceId, "this phone keeps its own device id");
+
+  // A restart opens the restored shop.
+  await closeShop();
+  assert.equal((await startShops()).id, oldShopId);
+  assert.equal(currentShopName(), "Ama Stores");
+});
+
+test("restoring the same shop keeps a newer name on this phone and brings back an older phone's name otherwise", async () => {
+  const backup = await shopBackup();
+  await saveShopName("Ama Stores Kumasi", { now: backup.shop.record.updatedAt + 1000 });
+  await importDatabaseFromJson(file(backup));
+  assert.equal((await getShopRecord()).name, "Ama Stores Kumasi", "the newer name on this phone stays");
+
+  const newer = { ...backup, shop: { ...backup.shop, record: { ...backup.shop.record, name: "Ama Stores Accra", updatedAt: backup.shop.record.updatedAt + 5000, v: 9 } } };
+  await importDatabaseFromJson(file(newer));
+  assert.equal((await getShopRecord()).name, "Ama Stores Accra");
+});
+
+test("another shop's backup is refused on a phone that holds data, and when that shop is already on this phone", async () => {
+  const backup = await shopBackup();
+  const kofi = await createShop("Kofi Shop");
+  await openShop(kofi.id);
+  await recordCashSale({ amountPesewas: 300 });
+  await assert.rejects(importDatabaseFromJson(file(backup)), BackupShopError);
+  assert.equal(await db.transactions.count(), 1, "nothing was written");
+  assert.equal((await listShops()).length, 2);
+
+  // An empty shop, but the backup's shop is already on this phone: refused too, nothing changes.
+  const empty = await createShop("");
+  await openShop(empty.id);
+  await assert.rejects(importDatabaseFromJson(file(backup)), BackupShopError);
+  assert.equal(currentShopId(), empty.id);
+  assert.equal((await listShops()).length, 3);
+});
+
+test("a version 5 backup (before 1G-1) is refused with the older-backup message", async () => {
+  const backup = await shopBackup();
+  await freshDevice();
+  await startShops();
+  const error = await importDatabaseFromJson(file({ ...backup, formatVersion: 5 })).catch((caught) => caught);
+  assert.ok(error instanceof BackupVersionError);
+  assert.equal(error.message, OLDER_BACKUP_MESSAGE);
+  assert.equal(await db.products.count(), 0);
+  assert.equal((await listShops()).length, 1);
+});
+
+test("a shop record that is not this backup's shop is refused before anything is written", async () => {
+  const backup = await shopBackup();
+  const wrong = { ...backup, shop: { ...backup.shop, record: { ...backup.shop.record, id: "another-shop" } } };
+  await assert.rejects(importDatabaseFromJson(file(wrong)), TypeError);
+});

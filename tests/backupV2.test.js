@@ -42,7 +42,10 @@ test("backup v2: formatVersion 2 with a shop header (shopId, localOwnerActorId, 
   await seed();
   const backup = await buildBackup();
   assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
-  assert.deepEqual(backup.shop, { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId });
+  // v6 (1G-1) adds the shop record (the shop name); still never the device id.
+  const { record, ...header } = backup.shop;
+  assert.deepEqual(header, { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId });
+  assert.equal(record.id, meta.shopId);
   assert.equal(JSON.stringify(backup.shop).includes(meta.deviceId), false);
   assert.equal(backup.data.transactions[0].shopId, meta.shopId, "whole records travel with their envelope");
 });

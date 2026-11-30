@@ -46,7 +46,7 @@ test("backup round trip: stock events, items and the derived on-hand come back t
 
   const backup = await buildBackup();
   assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
-  assert.equal(BACKUP_FORMAT_VERSION, 5);
+  assert.equal(BACKUP_FORMAT_VERSION, 6, "v6 (1G-1) still carries the stock events");
   assert.equal(backup.data.stockEvents.length, 5);
   await Promise.all(TABLES.map((name) => db.table(name).clear()));
 
