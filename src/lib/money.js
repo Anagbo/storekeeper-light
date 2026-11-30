@@ -14,7 +14,7 @@ export {
 } from "../utils/financials.js";
 
 // The formatter itself is in formatGhs.js (no imports), so the server can use it too.
-export { formatGhs, formatGhsAmount, formatGhsCompactAmount } from "./formatGhs.js";
+export { formatGhs, formatGhsAmount, formatGhsCompactAmount, formatMoney, formatMoneyAmount, formatMoneyCompactAmount } from "./formatGhs.js";
 
 import { parseAmountToPesewas } from "./parsePesewas.js";
 
