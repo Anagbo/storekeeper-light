@@ -62,7 +62,8 @@ test("formatQuantity: whole numbers read as before; a unit word only when it is 
   assert.equal(formatQuantity(2500, "kg"), "2.5 kg");
   assert.equal(formatQuantity(1250, "litre"), "1.25 litres");
   assert.equal(formatQuantity(1000, "bag"), "1 bag");
-  assert.equal(formatQuantity(3000, "box"), "3 boxes");
+  assert.equal(formatQuantity(3000, "bottle"), "3 bottles");
+  assert.equal(formatQuantity(3000, "other"), "3");
   assert.equal(formatQuantity(1005, "kg"), "1.005 kg");
   assert.equal(nameWithQuantity("Rice", 1000, "piece"), "Rice");
   assert.equal(nameWithQuantity("Rice", 2000, "piece"), "Rice × 2");

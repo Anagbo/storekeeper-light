@@ -6,7 +6,8 @@ import { createProduct, updateProduct } from "../src/db/products.js";
 import { DEFAULT_UNIT, UNITS, isUnit, normalizeUnit, unitAllowsFraction } from "../src/lib/units.js";
 
 test("units: one list, piece is the default, only kg and litre allow fractions", () => {
-  assert.deepEqual(UNITS, ["piece", "kg", "litre", "pack", "bag", "box", "dozen"]);
+  assert.deepEqual(UNITS, ["piece", "kg", "litre", "pack", "bag", "dozen", "bottle", "other"]);
+  assert.equal(isUnit("box"), false, "box is not in the contract");
   assert.equal(DEFAULT_UNIT, "piece");
   assert.deepEqual(UNITS.filter(unitAllowsFraction), ["kg", "litre"]);
   assert.equal(isUnit("unit"), false, "the old hidden unit is gone");
