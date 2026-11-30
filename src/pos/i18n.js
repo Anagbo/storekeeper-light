@@ -856,7 +856,31 @@ const ENGLISH = Object.freeze({
   "settings.signOut": "Sign out",
   "home.connectNoticeTitle": "Your shop is only on this phone.",
   "home.connectNoticeLine": "Connect it to keep a safe copy and use it on more phones.",
-  "setup.alreadyUseSignIn": "Already use StoreKeeper? Sign in"
+  "setup.alreadyUseSignIn": "Already use StoreKeeper? Sign in",
+  "notSent.title": "Not sent",
+  "notSent.introBefore": "These records are",
+  "notSent.introStrong": "saved on this phone,",
+  "notSent.introAfter": "but the server did not accept them. Nothing is lost.",
+  "notSent.reasonDate": "The date on this phone looks wrong. It says {date}. Fix the date and time, then try again.",
+  "notSent.reason.money": "The server could not read this amount. Open the record and check it.",
+  "notSent.reason.signature": "Two phones signed this credit. The first signature was kept.",
+  "notSent.reason.other": "The server did not accept this record. Send this list to support.",
+  "notSent.tryAgain": "Try again",
+  "notSent.gotIt": "Got it",
+  "notSent.sendToSupport": "Send this list to support",
+  "notSent.supportIntro": "StoreKeeper: the server did not accept these records.",
+  "notSent.type.sale": "Sale",
+  "notSent.type.spent": "Money spent",
+  "notSent.type.record": "Record",
+  "notSent.type.payment": "Payment",
+  "notSent.type.reminder": "Reminder",
+  "notSent.type.signature": "Signature",
+  "notSent.type.stock": "Stock",
+  "notSent.type.item": "Item",
+  "notSent.type.person": "Person",
+  "notSent.type.supplier": "Supplier",
+  "notSent.type.credit": "Credit",
+  "notSent.type.shop": "Shop"
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of

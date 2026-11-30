@@ -63,6 +63,7 @@ export const POS_ROUTES = Object.freeze({
   ,ChoosePin: "ChoosePin"
   ,ConnectShop: "ConnectShop"
   ,RecoveryCode: "RecoveryCode"
+  ,NotSent: "NotSent"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -258,7 +259,10 @@ export const POS_LINKS = Object.freeze([
   { from: "HowDoYouWantToSell", action: "signIn", to: "SignIn" },
   { from: "Home", action: "connectShop", to: "ConnectShop" },
   { from: "SettingsProfitTools", action: "connectShop", to: "ConnectShop" },
-  { from: "SettingsProfitTools", action: "signIn", to: "SignIn" }
+  { from: "SettingsProfitTools", action: "signIn", to: "SignIn" },
+  // 79 Not sent opens from the header chip Not sent (N) on any screen with the header; Home is the usual one.
+  { from: "Home", action: "notSent", to: "NotSent" },
+  { from: "NotSent", action: "back", to: "Home", via: "history" }
 ]);
 
 // The sign-in screens (74 to 78). Leaving the flow (signed in, Done on 76) returns to the screen

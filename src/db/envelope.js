@@ -133,6 +133,24 @@ function newThingWithClock(table, record, deviceId) {
   return fields;
 }
 
+// Not sent (79) Try again: a record the server refused left the outbox (it is in syncRejected), so it
+// is queued once more (an event as it is; a thing with every merged field it has) and its refusal is
+// removed in the same transaction. The next push sends it and the server checks it again; a second
+// refusal puts it back in syncRejected. Returns false when the record is gone.
+export async function requeueRejected(database, rejected) {
+  const kind = syncKindOf(rejected?.table);
+  if (!kind) return false;
+  const table = database.table(rejected.table);
+  return database.transaction("rw", table, database.outbox, database.syncRejected, async () => {
+    const record = await table.get(rejected.recordId);
+    if (!record) return false;
+    const fields = kind === "thing" ? Object.keys(record).filter((field) => isClockedField(table.name, field)) : undefined;
+    await enqueue(table, rejected.recordId, kind, fields);
+    await database.syncRejected.delete(rejected.id);
+    return true;
+  });
+}
+
 // Write helpers: the same call as table.add / bulkAdd / update, with the envelope filled.
 export async function addEvent(table, record) {
   assertPersonLink(table.name, record);
