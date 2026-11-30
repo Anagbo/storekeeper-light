@@ -5,6 +5,7 @@ import { deriveBalances, hasSignedAmount } from "./derivedBalances.js";
 import { isCreditEvent } from "../lib/creditReason.js";
 import { findSignature, signaturesByTarget } from "../lib/signature.js";
 import { deriveOnHand, stockEventProblem } from "./derivedStock.js";
+import { removedFieldOf } from "../db/removedFields.js";
 
 // Data model 1F: every stock event is valid and names an item on this phone; a tracked item's
 // onHandMilli cache equals the sum of its events minus its sales; an item that is not tracked has
@@ -216,6 +217,14 @@ export async function checkLedgerConsistency(database = defaultDb) {
   }
 
   checkStock(issues, products, stockEvents, transactions);
+
+  // Data model 1H-1: one source of truth per field; no record still carries a removed one.
+  for (const [tableName, records] of [["debts", debts], ["transactions", transactions]]) {
+    for (const record of records) {
+      const field = removedFieldOf(tableName, record);
+      if (field) addIssue(issues, "removed_field", `${tableName} record ${record.id ?? "(unknown)"} still has the removed field ${field}.`, record.id);
+    }
+  }
 
   let financialTotals = null;
   let posTotals = null;

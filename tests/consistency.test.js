@@ -132,3 +132,19 @@ test("a debt paid down to zero must read paid; a record about a person without a
   await db.payments.add(payment({ id: "payment-2", debtId: "debt-1", customerId: "customer-1", amountPesewas: 100, collectionId: "c2" }));
   assert.deepEqual(codes(await checkLedgerConsistency()), ["missing_signed_amount"]);
 });
+
+test("1H-1: a record that still carries a removed field is reported, a clean one is not", async () => {
+  await db.customers.add(person({ id: "customer-1", name: "Ama", totalDebtPesewas: 3000 }));
+  const owed = debt({ id: "debt-1", customerId: "customer-1", customerName: "Ama", status: "unpaid", amountPesewas: 3000 });
+  await db.debts.add(owed);
+  await db.transactions.bulkAdd([openingCredit(owed), sale({ id: "sale-1", amountPesewas: 5000 })]);
+  assert.deepEqual((await checkLedgerConsistency()).issues, []);
+
+  await db.debts.update("debt-1", { total_owed: 3000, last_reminder_date: null });
+  await db.transactions.update("sale-1", { timestamp: 1 });
+  await db.transactions.add(sale({ id: "sale-2", amountPesewas: 100, debtAfter: { amountPesewas: 0, created_at: 1 } }));
+  const report = await checkLedgerConsistency();
+  assert.deepEqual(codes(report), ["removed_field", "removed_field", "removed_field"]);
+  assert.deepEqual(report.issues.map((issue) => issue.recordId).sort(), ["debt-1", "sale-1", "sale-2"]);
+  assert.ok(report.issues.some((issue) => issue.message.includes("debtAfter.created_at")));
+});
