@@ -11,6 +11,7 @@
 // when every check passed.
 import "fake-indexeddb/auto";
 import { appDb, getDevice } from "../src/db/appDb.js";
+import { createShopDatabase } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { putThing } from "../src/db/envelope.js";
 import { createProduct, updateProduct } from "../src/db/products.js";
@@ -18,6 +19,7 @@ import { recordCashSale } from "../src/db/sales.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
+import { joinShop } from "../src/sync/join.js";
 import { pushOnce } from "../src/sync/push.js";
 import { deriveSyncStatus, readSyncCounts } from "../src/sync/status.js";
 import { BASE, COUNTRY, balances, check, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
@@ -202,11 +204,35 @@ async function brokenPush(ctx) {
   check("4 nothing was rejected on C", (await c.database.syncRejected.count()) === 0);
 }
 
+// 5. A new device signs in as the owner and joins the shop (src/sync/join.js): it ends with the same
+// balances, on-hand quantities and record counts as the owner's phone.
+async function joinTheShop(ctx) {
+  const { a, c } = ctx;
+  await settle(ctx, [a, c]);
+  const joinDeviceId = createId();
+  const session = await signIn({ phone: ctx.ownerAuthPhone, pin: OWNER_PIN, deviceId: joinDeviceId, deviceName: "E2E new phone" });
+  check("5 the new device's session lists the shop", session.shopIds?.includes(ctx.shopId), `role=${session.role}`);
+  const row = await joinShop(ctx.shopId, { fetchPage: rawTransport(session).fetchPage, open: false });
+  check("5 joinShop adds the shop with its name", row?.id === ctx.shopId && row.name === "E2E Chaos Provisions", `name=${row?.name}`);
+  // joinShop closes the database it filled; open it again to compare.
+  const database = createShopDatabase(ctx.shopId);
+  await database.open();
+  const joined = { label: "J-join", database };
+  ctx.devices.push(joined);
+  const [balanceA, balanceJ] = [await balances(a), await balances(joined)];
+  check("5 debt balances match", text(balanceJ.debts) === text(balanceA.debts));
+  check("5 customer balances match", text(balanceJ.customers) === text(balanceA.customers));
+  check("5 on-hand matches", text(balanceJ.onHand) === text(balanceA.onHand));
+  check("5 record counts match", text(await counts(joined)) === text(await counts(a)), `A=${text(await counts(a))} J=${text(await counts(joined))}`);
+  check("5 nothing was rejected while joining", (await database.syncRejected.count()) === 0);
+}
+
 const SCENARIOS = [
   ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
   ["2 repeated batch", repeatedBatch],
   ["3 clock a week ahead, clock before 2020", wrongClock],
-  ["4 connection breaks mid-push", brokenPush]
+  ["4 connection breaks mid-push", brokenPush],
+  ["5 join a shop", joinTheShop]
 ];
 
 async function main() {
