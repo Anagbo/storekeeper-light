@@ -11,12 +11,14 @@
 // when every check passed.
 import "fake-indexeddb/auto";
 import { appDb, getDevice } from "../src/db/appDb.js";
+import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { putThing } from "../src/db/envelope.js";
 import { createProduct, updateProduct } from "../src/db/products.js";
+import { recordCashSale } from "../src/db/sales.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
-import { BASE, COUNTRY, check, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
+import { BASE, COUNTRY, balances, check, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
 
 const OWNER_PIN = "482916";
 const STAFF_TEMP_PIN = "735102";
@@ -84,8 +86,38 @@ async function sameFieldTwoDevicesOffline(ctx) {
   check("1 the cost nobody changed stays", onA?.cost_price_pesewas === 800 && onC?.cost_price_pesewas === 800);
 }
 
+// 2. The same push request sent again (as a phone whose reply got lost would): exactly the same body,
+// and the same records under a new batchId. Nothing is counted twice anywhere.
+async function repeatedBatch(ctx) {
+  const { a, c } = ctx;
+  const sent = [];
+  const recording = { send: (body) => { sent.push(structuredClone(body)); return c.transport.send(body); }, fetchPage: c.transport.fetchPage };
+  const debtId = await on(c, async () => {
+    const { debtId: id } = await recordCreditSale({ name: "Esi", phone: phone(), amountPesewas: 4000 });
+    await recordDebtCollection({ debtId: id, parts: [{ paymentMethod: "cash", amountPesewas: 1500 }] });
+    await recordCashSale({ amountPesewas: 700 });
+    return id;
+  });
+  await sync(c, ctx.shopId, recording, { quiet: true });
+  await settle(ctx, [a, c]);
+  const before = { a: [await balances(a), await counts(a)], c: [await balances(c), await counts(c)] };
+  check("2 the batch went once", sent.length > 0 && (await a.database.debts.get(debtId))?.amountPesewas === 2500, `batches=${sent.length}`);
+  const replies = [];
+  for (const body of sent) replies.push(await c.transport.send(body));
+  for (const body of sent) replies.push(await c.transport.send({ ...body, batchId: createId() }));
+  const rejected = replies.flatMap((reply) => reply.rejected ?? []);
+  check("2 the replays are accepted, nothing rejected", rejected.length === 0, text(rejected.slice(0, 3)));
+  await settle(ctx, [a, c]);
+  const after = { a: [await balances(a), await counts(a)], c: [await balances(c), await counts(c)] };
+  check("2 balances on A did not change", text(after.a[0]) === text(before.a[0]));
+  check("2 counts on A did not change", text(after.a[1]) === text(before.a[1]), text(after.a[1]));
+  check("2 balances and counts on C did not change", text(after.c) === text(before.c));
+  check("2 Esi still owes 25 on both", (await a.database.debts.get(debtId))?.amountPesewas === 2500 && (await c.database.debts.get(debtId))?.amountPesewas === 2500);
+}
+
 const SCENARIOS = [
-  ["1 same field, two devices offline", sameFieldTwoDevicesOffline]
+  ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
+  ["2 repeated batch", repeatedBatch]
 ];
 
 async function main() {
