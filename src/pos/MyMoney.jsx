@@ -12,7 +12,7 @@ import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
-import { SOFT_HERO, SOFT_HERO_LABEL, SOFT_TILE } from "./softTile.js";
+import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL, SOFT_TILE } from "./softTile.js";
 
 // Brief 3.11 / wiring screen 33. Money left is the soft hero, the same as Home (rules_global.soft_tiles,
 // 24 Nov 2026); Where your money should be is a soft tile on the phone and a white card on wide; every other card is white with a thin border.
@@ -97,7 +97,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
           {/* (1) The soft hero (wide: beside the profit card, or the full row when it is hidden). */}
           <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${report.showProfit ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
             <p className={wide ? WIDE_LABEL : `text-base font-bold sm:text-lg ${SOFT_HERO_LABEL}`}>{t("money.moneyLeft", { period: periodWords })}</p>
-            <p className={wide ? "whitespace-nowrap text-[56px] font-bold leading-tight" : "amount-fit font-extrabold leading-tight"}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
+            <p className={wide ? "whitespace-nowrap text-[56px] font-bold leading-tight" : "amount-fit font-extrabold leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
           </section>
 

@@ -100,15 +100,32 @@ test("chrome rules: 1px #E2E8F0 lines, same heights, 48px eye clear of the amoun
       assert.ok(Math.abs(m.amountSize - Math.min(44, tile * 0.14)) < 0.5, `short at ${width}px: ${m.amountSize}px, hero size unchanged`);
       assert.equal(m.amountClipped, false);
     }
-    // My money (33): the same eye, at least 48 x 48.
-    for (const width of [340, 390]) {
-      await app.open("long", width, 760);
-      await app.click("^Menu$");
-      await app.click("^My money");
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-hide-amounts]:not(:disabled)")`), "My money");
-      const eye = await app.evaluate(`(() => { const r = document.querySelector("[data-hide-amounts]").getBoundingClientRect(); return { width: r.width, height: r.height }; })()`);
-      report.push({ width, screen: "33", eye });
-      assert.ok(eye.width >= 48 && eye.height >= 48, `33 at ${width}px: eye ${eye.width} x ${eye.height}`);
+    // My money (33): the same eye, at least 48 x 48, and the money-left amount, long or short, is never
+    // cut off; a short figure keeps the phone hero size.
+    for (const width of [340, 360, 390, 768, 1280]) {
+      for (const seed of ["long", "short"]) {
+        await app.open(seed, width, width < 700 ? 760 : 900);
+        if (width < 700) await app.click("^Menu$");
+        await app.click("^My money");
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-hide-amounts]:not(:disabled)") && /\\d\\.\\d\\d/.test(document.querySelector('[data-block="money-left"]')?.textContent ?? "")`), "My money");
+        const m = await app.evaluate(`(() => {
+          const eye = document.querySelector("[data-hide-amounts]").getBoundingClientRect();
+          const amount = document.querySelector('[data-block="money-left"]').querySelectorAll("p")[1];
+          const tile = amount.parentElement;
+          const ts = getComputedStyle(tile);
+          return { eye: { width: eye.width, height: eye.height }, text: amount.textContent, size: parseFloat(getComputedStyle(amount).fontSize),
+            clipped: amount.scrollWidth > amount.clientWidth + 0.5 || amount.getBoundingClientRect().right > tile.getBoundingClientRect().right - parseFloat(ts.paddingRight) + 0.5,
+            tile: tile.clientWidth - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight), overflow: document.documentElement.scrollWidth > innerWidth };
+        })()`);
+        report.push({ width, screen: "33", seed, m });
+        const where = `33 ${seed} at ${width}px`;
+        assert.ok(m.eye.width >= 48 && m.eye.height >= 48, `${where}: eye ${m.eye.width} x ${m.eye.height}`);
+        assert.match(m.text, seed === "long" ? /1,000,045\.00/ : /250\.00/, where);
+        assert.equal(m.clipped, false, `${where}: the amount is never cut off`);
+        assert.equal(m.overflow, false, `${where}: no sideways scroll`);
+        if (seed === "short" && width < 700) assert.ok(Math.abs(m.size - Math.min(44, m.tile * 0.14)) < 0.5, `${where}: ${m.size}px, hero size unchanged`);
+        if (seed === "short" && width === 1280) assert.equal(m.size, 56, `${where}: wide hero 56px`);
+      }
     }
   }).finally(() => { if (process.env.CHROME_RULES_REPORT) console.log(JSON.stringify(report)); });
 });

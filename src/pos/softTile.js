@@ -1,3 +1,5 @@
+import { formatGhs } from "../lib/money.js";
+
 // The one soft tile look (rules_global.soft_tiles, 23 Nov 2026): fill #F1F5F9, no border, 20px radius.
 // For blocks the owner only reads. Row dividers inside are #E2E8F0 and tags are white. Things the owner
 // presses keep a white fill and a border.
@@ -10,6 +12,18 @@ export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
 export const SOFT_HERO = "rounded-[24px] bg-[#F1F5F9] text-[#0F172A]";
 export const SOFT_HERO_LABEL = "text-[#334155]";
 export const SOFT_HERO_EYE = "border-[#94A3B8] bg-white text-[#0F172A]";
+// The soft hero amount on the phone (Home 22, My money 33): the .amount-fit-hero size (14cqi, 44px at
+// most), smaller when a long figure (GH₵1,000,045.00) would not fit the tile width, so it is never cut
+// off. Short figures are unchanged. Takes the pesewas; the size comes from the formatted length.
+const fitCqi = (pesewas) => `${(100 / (formatGhs(pesewas).length * 0.66)).toFixed(1)}cqi`;
+export function phoneHeroSize(pesewas) {
+  return `clamp(0.75rem, min(14cqi, ${fitCqi(pesewas)}), 2.75rem)`;
+}
+// The wide hero amount: 56px (the one hero number), smaller only when a long figure would run past
+// a narrow card (wide My money beside the profit card).
+export function wideHeroSize(pesewas) {
+  return `min(56px, ${fitCqi(pesewas)})`;
+}
 // Wide Home hero (rules_global.soft_tiles, 24 Nov 2026): on the grey wide page the hero is a white card
 // with a 2px #CBD5E1 border and 20px radius; the Money in and Spent chips inside are #F1F5F9.
 export const WIDE_HERO = "flex flex-col rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4 text-[#0F172A]";
