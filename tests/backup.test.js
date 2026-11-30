@@ -107,6 +107,21 @@ test("rejects records without IDs and product IDs of the wrong type", () => {
   assert.throws(() => validateBackupData(invalidProductId), /product with an invalid ID/);
 });
 
+test("1H-1: refuses a record that still carries a removed field", () => {
+  const cases = [
+    ["debts", { total_owed: 2500 }],
+    ["debts", { created_at: 1 }],
+    ["debts", { last_reminder_date: null }],
+    ["transactions", { timestamp: 1 }],
+    ["transactions", { debtBefore: { amountPesewas: 0, total_owed: 0 } }]
+  ];
+  for (const [tableName, extra] of cases) {
+    const backup = makeBackup();
+    Object.assign(backup.data[tableName][0], extra);
+    assert.throws(() => validateBackupData(backup), /removed field/, `${tableName} ${Object.keys(extra)[0]}`);
+  }
+});
+
 test("rejects duplicate IDs and broken backup relationships", () => {
   const duplicate = makeBackup();
   duplicate.data.products = [product({ id: productIdFor(1) }), product({ id: productIdFor(1) })];

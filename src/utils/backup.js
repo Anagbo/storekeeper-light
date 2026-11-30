@@ -8,6 +8,7 @@ import { recomputeOnHand } from "../db/stock.js";
 import { stockEventProblem } from "./derivedStock.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts } from "../db/preferences.js";
 import { REMINDER_CHANNELS } from "../db/reminders.js";
+import { removedFieldOf } from "../db/removedFields.js";
 import { isCreditEvent } from "../lib/creditReason.js";
 import { isValidSignatureRecord } from "../lib/signature.js";
 
@@ -23,7 +24,8 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // that is not the country's, is refused. Format v7 (data model 1H-1): the shop record carries the
 // envelope of a thing (shopId equal to its id, deviceId, v, deletedAt null); a removed thing carries
 // its tombstone `deletedAt` (epoch ms, null while it is in use); an item's `active` only hides it
-// from Sell. Restore reads ONLY v7.
+// from Sell; debts carry no total_owed, created_at or last_reminder_date and transactions no
+// timestamp (src/db/removedFields.js), and a record that does is refused. Restore reads ONLY v7.
 export const BACKUP_FORMAT_VERSION = 7;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
@@ -94,6 +96,10 @@ function validateRecordValues(tableName, record) {
   // The amount confirmed on 62, stored next to the saved MoMo amount (brief 3.8 rule 2).
   if (record.momoConfirmedPesewas !== undefined && !isPesewas(record.momoConfirmedPesewas)) {
     throw new TypeError(`The backup contains a ${tableName} record with an invalid amount.`);
+  }
+  // Data model 1H-1: one source of truth per field; a record carrying a removed field is refused.
+  if (removedFieldOf(tableName, record)) {
+    throw new TypeError(`The backup contains a ${tableName} record with a removed field.`);
   }
   if (tableName === "transactions" && record.type !== undefined && !TRANSACTION_TYPES.has(record.type)) {
     throw new TypeError("The backup contains an unknown transaction type.");
