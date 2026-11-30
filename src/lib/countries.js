@@ -1,0 +1,63 @@
+// Data model 1G-2 (backend-and-sync-design.md section 11): the countries a shop can be in, as data.
+// A shop has `country` (ISO 3166 alpha-2), `currency` (ISO 4217) and `currencyExponent` (minor-unit
+// digits); a shop never changes currency. Phone rules come from here too (src/utils/whatsapp.js).
+// No imports, so the server can use it. Ghana is the pilot; Nigeria is ready but not shown anywhere.
+//
+// phone.nationalLengths: digits after the calling code (and after the trunk 0 when typed locally).
+// phone.mobilePrefixes: the national number starts with one of these (a mobile number).
+// phone.example: a local example for the "Enter a valid mobile number" line.
+export const COUNTRIES = Object.freeze({
+  GH: Object.freeze({
+    code: "GH",
+    name: "Ghana",
+    callingCode: "233",
+    currency: "GHS",
+    currencyExponent: 2,
+    phone: Object.freeze({ nationalLengths: Object.freeze([9]), mobilePrefixes: Object.freeze(["2", "5"]), example: "024 123 4567" })
+  }),
+  NG: Object.freeze({
+    code: "NG",
+    name: "Nigeria",
+    callingCode: "234",
+    currency: "NGN",
+    currencyExponent: 2,
+    phone: Object.freeze({ nationalLengths: Object.freeze([10]), mobilePrefixes: Object.freeze(["70", "80", "81", "90", "91"]), example: "0803 123 4567" })
+  })
+});
+
+// The symbol written before an amount (never Intl, see src/lib/formatGhs.js).
+export const CURRENCY_SYMBOLS = Object.freeze({ GHS: "GH₵", NGN: "₦" });
+
+export const DEFAULT_COUNTRY = "GH";
+
+export function isSupportedCountry(code) {
+  return typeof code === "string" && Object.hasOwn(COUNTRIES, code);
+}
+
+// The country's entry; an unknown country is refused.
+export function getCountry(code) {
+  if (!isSupportedCountry(code)) throw new TypeError(`This country is not supported: ${String(code)}.`);
+  return COUNTRIES[code];
+}
+
+// The money fields a new shop in `code` gets: { country, currency, currencyExponent }.
+export function shopCountryFields(code = DEFAULT_COUNTRY) {
+  const country = getCountry(code);
+  return { country: country.code, currency: country.currency, currencyExponent: country.currencyExponent };
+}
+
+// True when the three fields are one supported country with its own currency and exponent.
+export function isShopCountryFields({ country, currency, currencyExponent } = {}) {
+  if (!isSupportedCountry(country)) return false;
+  const entry = COUNTRIES[country];
+  return currency === entry.currency && currencyExponent === entry.currencyExponent;
+}
+
+// A shop record from before 1G-2 has no country fields: it is a Ghana shop.
+export function withShopCountryDefaults(record) {
+  if (!record || typeof record !== "object") return record;
+  if (record.country === undefined && record.currency === undefined && record.currencyExponent === undefined) {
+    return { ...record, ...shopCountryFields(DEFAULT_COUNTRY) };
+  }
+  return record;
+}

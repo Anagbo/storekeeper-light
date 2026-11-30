@@ -1,6 +1,7 @@
 // Data model 1G-1: which shop is open, without Dexie, so App.jsx can follow it from the first chunk.
 // Only src/db/shops.js changes it.
-let state = { shopId: null, name: "", generation: 0 };
+// country, currency and currencyExponent (1G-2) are the open shop's; a Ghana shop until one is open.
+let state = { shopId: null, name: "", country: "GH", currency: "GHS", currencyExponent: 2, generation: 0 };
 const listeners = new Set();
 
 export function getShopState() {

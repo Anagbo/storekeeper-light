@@ -6,7 +6,7 @@ import { createId } from "../lib/ids.js";
 // - settings: device settings (hide amounts, restore log, last-used plan payment method) and the
 //   business keys (subscription). The sidebar and sound choices stay in localStorage (read before
 //   the first render, src/pos/layout.js and src/utils/audioFeedback.js), which is per device too.
-// - shops: the list of shops on this device (id, name, country placeholder, createdAt).
+// - shops: the list of shops on this device (id, name, country code, createdAt).
 // - meta: this device's id, made once ("device" record).
 export const APP_DATABASE_NAME = "storekeeper-app";
 export const APP_SCHEMA = Object.freeze({ settings: "key", shops: "id, createdAt", meta: "key" });
