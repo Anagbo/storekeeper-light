@@ -14,7 +14,7 @@ import { appDb, getDevice } from "../src/db/appDb.js";
 import { createShopDatabase } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { putThing } from "../src/db/envelope.js";
-import { createProduct, updateProduct } from "../src/db/products.js";
+import { createProduct, removeProduct, restoreProduct, updateProduct } from "../src/db/products.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
@@ -227,12 +227,35 @@ async function joinTheShop(ctx) {
   check("5 nothing was rejected while joining", (await database.syncRejected.count()) === 0);
 }
 
+// 6. C edits a product, then A removes it (both offline); the tombstone reaches the server first and
+// the older edit after it. The tombstone wins on both; the edited price (another field) is kept.
+// Then C restores it (deletedAt null, newer), and the restore wins over the tombstone on both.
+async function deleteAndRestore(ctx) {
+  const { a, c } = ctx;
+  const milo = await on(a, () => createProduct({ name: "Milo", price: "14" }));
+  await settle(ctx, [a, c]);
+  await on(c, () => updateProduct(milo.id, { name: "Milo", price: "15" }));
+  await tick();
+  await on(a, () => removeProduct(milo.id));
+  await sync(a, ctx.shopId, a.transport, { quiet: true });
+  await settle(ctx, [c, a]);
+  let [onA, onC] = [await a.database.products.get(milo.id), await c.database.products.get(milo.id)];
+  check("6 the tombstone beats the older edit on both", Number.isFinite(onA?.deletedAt) && onA.deletedAt === onC?.deletedAt, `A=${onA?.deletedAt} C=${onC?.deletedAt}`);
+  check("6 the older edit's price is still merged", onA?.defaultPricePesewas === 1500 && onC?.defaultPricePesewas === 1500, `A=${onA?.defaultPricePesewas} C=${onC?.defaultPricePesewas}`);
+  await tick();
+  await on(c, () => restoreProduct(milo.id));
+  await settle(ctx, [c, a]);
+  [onA, onC] = [await a.database.products.get(milo.id), await c.database.products.get(milo.id)];
+  check("6 the newer restore beats the tombstone on both", onA?.deletedAt === null && onC?.deletedAt === null, `A=${onA?.deletedAt} C=${onC?.deletedAt}`);
+}
+
 const SCENARIOS = [
   ["1 same field, two devices offline", sameFieldTwoDevicesOffline],
   ["2 repeated batch", repeatedBatch],
   ["3 clock a week ahead, clock before 2020", wrongClock],
   ["4 connection breaks mid-push", brokenPush],
-  ["5 join a shop", joinTheShop]
+  ["5 join a shop", joinTheShop],
+  ["6 delete and restore", deleteAndRestore]
 ];
 
 async function main() {
