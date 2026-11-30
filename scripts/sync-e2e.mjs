@@ -9,9 +9,7 @@
 // turns. It prints whether balances, on-hand quantities and record counts match on both devices,
 // and whether any pull to the salesperson carried a cost field. Exit code 0 when all checks pass.
 import "fake-indexeddb/auto";
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { appDb, getDevice } from "../src/db/appDb.js";
-import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
 import { putThing } from "../src/db/envelope.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { createProduct } from "../src/db/products.js";
@@ -20,109 +18,11 @@ import { recordStockIn, setTrackStock } from "../src/db/stock.js";
 import { createId } from "../src/lib/ids.js";
 import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { addStaff, registerShop, setApiUrl, syncTransport } from "../src/sync/auth.js";
-import { pullOnce } from "../src/sync/pull.js";
-import { pushOnce } from "../src/sync/push.js";
+import { BASE, COUNTRY, balances, check, costKeysIn, counts, finish, makeDevice, on, phone, rawTransport, serverUp, signIn, sync } from "./sync-e2e-lib.mjs";
 
-const BASE = (process.argv[2] || process.env.SYNC_E2E_URL || "http://localhost:8080").replace(/\/+$/, "");
-const COUNTRY = "GH";
 const OWNER_PIN = "482916";
 const STAFF_TEMP_PIN = "735102";
 const STAFF_PIN = "619274";
-const COST_KEYS = ["cost_price_pesewas", "costPricePesewas", "cost_at_sale_pesewas", "unitCostPesewas", "paystackPayoutNumber", "paystackPayoutNetwork"];
-const TABLES = ["transactions", "payments", "stockEvents", "debts", "customers", "products", "suppliers", "reminders", "signatures", "shop"];
-
-const phone = () => `02${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
-const results = [];
-const check = (label, ok, detail = "") => {
-  results.push(ok);
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? `  (${detail})` : ""}`);
-};
-
-async function http(path, { method = "POST", body, token } = {}) {
-  const response = await fetch(`${BASE}/v1${path}`, {
-    method,
-    headers: { accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }), ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body)
-  });
-  const text = await response.text();
-  const json = text ? JSON.parse(text) : null;
-  if (!response.ok) {
-    const error = new Error(`${method} ${path} answered ${response.status}: ${text}`);
-    error.status = response.status;
-    error.body = json;
-    throw error;
-  }
-  return json;
-}
-
-async function serverUp() {
-  try {
-    return (await fetch(`${BASE}/healthz/live`)).ok;
-  } catch {
-    return false;
-  }
-}
-
-// A device: its own IndexedDB, its own device id, the shop's database inside it.
-async function makeDevice(label, shopId, deviceId) {
-  const database = createShopDatabase(shopId, { name: `e2e-${label}`, indexedDB: new IDBFactory(), IDBKeyRange });
-  database.deviceId = deviceId;
-  database.installId = createId();
-  await database.open();
-  return { label, database, deviceId };
-}
-
-async function on(device, work) {
-  setCurrentShopDatabase(device.database);
-  try {
-    return await work();
-  } finally {
-    setCurrentShopDatabase(null);
-  }
-}
-
-async function sync(device, shopId, transport) {
-  for (let round = 0; round < 50; round += 1) {
-    const pushed = await pushOnce(shopId, { send: transport.send, database: device.database });
-    if (pushed.error) throw pushed.error;
-    if (!pushed.remaining || !pushed.sent) break;
-  }
-  const pulled = await pullOnce(shopId, { fetchPage: transport.fetchPage, database: device.database });
-  if (pulled.error) throw pulled.error;
-  const rejected = await device.database.syncRejected.toArray();
-  if (rejected.length) console.log(`      ${device.label}: rejected so far`, rejected.map(({ table, reason }) => `${table}:${reason}`).join(", "));
-}
-
-async function balances(device) {
-  const customers = await device.database.customers.toArray();
-  const debts = await device.database.debts.toArray();
-  const products = await device.database.products.toArray();
-  return {
-    customers: Object.fromEntries(customers.map((customer) => [customer.id, customer.totalDebtPesewas ?? 0]).sort()),
-    debts: Object.fromEntries(debts.map((debt) => [debt.id, debt.amountPesewas ?? 0]).sort()),
-    onHand: Object.fromEntries(products.filter((product) => product.trackStock).map((product) => [product.id, product.onHandMilli ?? 0]).sort())
-  };
-}
-
-async function counts(device) {
-  return Object.fromEntries(await Promise.all(TABLES.map(async (table) => [table, await device.database.table(table).count()])));
-}
-
-function costKeysIn(value, path = "") {
-  if (typeof value === "string" && value.startsWith("[")) {
-    try {
-      return costKeysIn(JSON.parse(value), path);
-    } catch {
-      return [];
-    }
-  }
-  if (Array.isArray(value)) return value.flatMap((inner, index) => costKeysIn(inner, `${path}[${index}]`));
-  if (!value || typeof value !== "object") return [];
-  return Object.entries(value).flatMap(([key, inner]) => [
-    ...(COST_KEYS.includes(key) ? [`${path}.${key}`] : []),
-    ...costKeysIn(inner, `${path}.${key}`)
-  ]);
-}
 
 async function main() {
   console.log(`Sync end-to-end against ${BASE}`);
@@ -151,23 +51,10 @@ async function main() {
   // change-pin answers with a Session.
   const b = await makeDevice("B-sales", shopId, createId());
   const staffAuthPhone = toInternationalPhone(staffPhone, COUNTRY);
-  let staffSession;
-  try {
-    staffSession = await http("/auth/login", { body: { phone: staffAuthPhone, pin: STAFF_TEMP_PIN, deviceId: b.deviceId, deviceName: "E2E till" } });
-  } catch (error) {
-    if (error.body?.error !== "pin_change_required") throw error;
-    staffSession = await http("/auth/change-pin", { body: { phone: staffAuthPhone, pin: STAFF_TEMP_PIN, newPin: STAFF_PIN, deviceId: b.deviceId, deviceName: "E2E till" } });
-  }
+  const staffSession = await signIn({ phone: staffAuthPhone, pin: STAFF_TEMP_PIN, newPin: STAFF_PIN, deviceId: b.deviceId, deviceName: "E2E till" });
   check("salesperson signs in (temp PIN changed)", Boolean(staffSession?.accessToken), `role=${staffSession?.role ?? "?"}`);
   const costLeaks = [];
-  const staffTransport = {
-    send: (body) => http("/sync/push", { body, token: staffSession.accessToken }),
-    fetchPage: async ({ shopId: id, since, limit }) => {
-      const page = await http(`/sync/pull?${new URLSearchParams({ shopId: id, since: String(since), limit: String(limit) })}`, { method: "GET", token: staffSession.accessToken });
-      costLeaks.push(...costKeysIn(page));
-      return page;
-    }
-  };
+  const staffTransport = rawTransport(staffSession, { onPage: (page) => costLeaks.push(...costKeysIn(page)) });
 
   // Round 1: the owner sets up stock and a credit; both phones sync.
   const setup = await on(a, async () => {
@@ -213,9 +100,7 @@ async function main() {
   a.database.close();
   b.database.close();
   appDb.close();
-  const failed = results.filter((ok) => !ok).length;
-  console.log(failed ? `${failed} check(s) failed.` : "All checks passed.");
-  process.exit(failed ? 1 : 0);
+  finish();
 }
 
 main().catch((error) => {
