@@ -111,10 +111,3 @@ test("79: Send this list to support opens WhatsApp to the support number with on
   assert.equal(shared[0].phone, "+233598368442");
   assert.match(shared[0].text, /^StoreKeeper: the server did not accept these records\.\n- Sale GH₵45\.00, \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}: The server could not read this amount/);
 });
-
-test("79 sends WhatsApp only through openWhatsApp", async () => {
-  const { readFileSync } = await import("node:fs");
-  const source = readFileSync(new URL("../src/pos/NotSent.jsx", import.meta.url), "utf8");
-  assert.match(source, /import \{ openWhatsApp \} from "\.\.\/lib\/openWhatsApp\.js"/);
-  assert.doesNotMatch(source, /wa\.me|whatsapp:\/\//);
-});

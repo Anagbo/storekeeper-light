@@ -364,3 +364,62 @@ test("Settings > New recovery code: asks for the PIN, calls new-recovery-code wi
   assert.equal(app.heldRecoveryCode(), CODE);
   app.dropRecoveryCode();
 });
+
+// ---- Sign-in item 7: no PIN or recovery code is ever written to storage (logs: afterEach) ----
+
+async function everythingStored() {
+  const dump = {};
+  for (const name of await Dexie.getDatabaseNames()) {
+    const database = new Dexie(name);
+    await database.open();
+    for (const table of database.tables) dump[`${name}/${table.name}`] = await table.toArray();
+    database.close();
+  }
+  return JSON.stringify(dump);
+}
+
+test("after every flow (connect, sign in, PIN change, recovery, new code), no PIN or code is in any database", async () => {
+  const shopId = app.currentShopId();
+  server.registerShop(shopId);
+  routes["POST /v1/auth/register-shop"] = () => [201, registerReply([shopId])];
+  const connect = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  type(connect, inputs(connect).find((node) => node.props.autoCapitalize === "words"), "Ama");
+  type(connect, phoneInput(connect), "0244123456");
+  type(connect, pinInputs(connect)[0], PIN);
+  type(connect, pinInputs(connect)[1], PIN);
+  await submit(connect);
+  app.dropRecoveryCode();
+
+  routes["POST /v1/auth/login"] = () => [200, session([shopId])];
+  const { view } = signIn();
+  await fillSignIn(view);
+  await submit(view);
+
+  routes["POST /v1/auth/change-pin"] = () => [200, session([shopId])];
+  const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {} } });
+  type(choose, pinInputs(choose)[0], PIN);
+  type(choose, pinInputs(choose)[1], NEW_PIN);
+  type(choose, pinInputs(choose)[2], NEW_PIN);
+  await submit(choose);
+
+  routes["POST /v1/auth/recover-owner-pin"] = () => [200, { ...session([shopId]), recoveryCode: "K7MQ-4XPD-9TWF" }];
+  const forgot = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+  type(forgot, phoneInput(forgot), "0244123456");
+  type(forgot, inputs(forgot).find((node) => node.props.autoCapitalize === "characters"), "K7MQ4XPD9TWE");
+  type(forgot, pinInputs(forgot)[0], NEW_PIN);
+  type(forgot, pinInputs(forgot)[1], NEW_PIN);
+  await submit(forgot);
+  app.dropRecoveryCode();
+
+  routes["POST /v1/auth/new-recovery-code"] = () => [200, { recoveryCode: "K7MQ-4XPD-9TWG" }];
+  const ask = render({ type: app.NewRecoveryCodeAsk, props: { onCancel() {}, onNavigate() {} } });
+  type(ask, pinInputs(ask)[0], NEW_PIN);
+  await submit(ask);
+  app.dropRecoveryCode();
+
+  const stored = await everythingStored();
+  assert.ok(stored.includes("refreshToken"), "the dump really holds the auth record");
+  assert.doesNotMatch(stored, new RegExp(`${PIN}|${NEW_PIN}`), "no PIN stored");
+  assert.doesNotMatch(stored, /K7MQ-?4XPD-?9TW[EFG]/, "no recovery code stored");
+  assert.equal(app.heldRecoveryCode(), "");
+});

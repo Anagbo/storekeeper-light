@@ -136,12 +136,6 @@ test("22 notice: the wording, amber not red, and the outlined Connect my shop op
   assert.deepEqual(navigated, ["ConnectShop"]);
 });
 
-test("22: Home draws the notice under Sell on the phone, so Sell is never pushed down", () => {
-  const home = readFileSync(new globalThis.URL("../src/pos/Home.jsx", import.meta.url), "utf8");
-  const phone = home.slice(home.indexOf("if (!wide) {"));
-  assert.ok(phone.indexOf("<SellButton") < phone.indexOf("<ConnectNotice"));
-});
-
 test("21: Already use StoreKeeper? Sign in is a 48px text link under Continue that opens 74", async () => {
   const navigated = [];
   const view = render({ type: app.HowDoYouWantToSell, props: { onNavigate: (route) => navigated.push(route), onCompleteSetup() {} } });

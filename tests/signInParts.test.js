@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // Sign-in item 1: the shared PIN field (six masked boxes, Show toggle, never autofilled or stored).
-const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 async function pinField(props) {
   const { default: PinField } = await loadJsx("src/pos/PinField.jsx");
@@ -51,11 +49,4 @@ test("PinField: the Show toggle is a 48px button named Show", async () => {
   assert.equal(textOf(show), "Show");
   assert.equal(show.props["aria-pressed"], false);
   assert.match(show.props.className, /min-h-12/);
-});
-
-test("the shared parts never log, store or put a PIN in a message", () => {
-  for (const file of ["src/pos/PinField.jsx", "src/pos/AuthForm.jsx"]) {
-    const text = source(file);
-    assert.doesNotMatch(text, /console\.|localStorage|sessionStorage|appDb|indexedDB/, file);
-  }
 });
