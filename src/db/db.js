@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { isSyncedTable } from "../sync/syncedTables.js";
 
 // Data model 1G-1 (backend-and-sync-design.md section 17, target-data-model.md section 13): one
 // database per shop (`storekeeper-shop-{shopId}`) plus a small app database (src/db/appDb.js).
@@ -64,9 +65,35 @@ export const SHOP_SCHEMA = Object.freeze({
   ...SCHEMA_V18,
   transactions: "id, type, customerId, supplierId, createdAt, updatedAt, syncStatus, synced, [type+createdAt], [syncStatus+createdAt], [createdAt+id], [supplierId+createdAt]",
   debts: "id, customerId, customerName, customer_name, phone, customer_phone, status, amountPesewas, updatedAt, syncStatus, synced, [status+updatedAt], [customerName+status], [syncStatus+updatedAt], [status+updatedAt+id], [status+amountPesewas+id], nextDueDate",
-  shop: "id"
+  shop: "id",
+  // Client sync 1, version 3 (adds tables, keeps all data). Device-local, never synced, never in a
+  // backup. outbox: one row per local write to a synced table, in the same transaction as the write
+  // (src/db/envelope.js), removed when the server accepts it. syncState: one record ("sync"): the
+  // pull cursor, last push and pull times, status and last error. syncRejected: what the server
+  // refused, with its reason, so nothing is dropped silently.
+  outbox: "opId, recordId, table, createdAt",
+  syncState: "key",
+  syncRejected: "++id, recordId, table, at"
 });
-export const SHOP_SCHEMA_VERSION = 2;
+export const SHOP_SCHEMA_VERSION = 3;
+
+// Client sync 1: a read-write transaction that touches a synced table also takes the outbox, so the
+// central writer (src/db/envelope.js) queues the change in the same transaction as the record, even
+// when the caller named only its own tables.
+function includeOutboxInWrites(database) {
+  const transaction = database.transaction;
+  database.transaction = function transactionWithOutbox(mode, ...rest) {
+    if (typeof mode !== "string" || !mode.startsWith("rw") || typeof rest.at(-1) !== "function") {
+      return transaction.call(this, mode, ...rest);
+    }
+    const scope = rest.pop();
+    const tables = rest.flat();
+    const names = tables.map((table) => (typeof table === "string" ? table : table?.name));
+    if (names.some(isSyncedTable) && !names.includes("outbox")) tables.push("outbox");
+    return transaction.call(this, mode, tables, scope);
+  };
+  return database;
+}
 
 // A new, unopened Dexie for one shop. `shopId` and, once known, `deviceId` ride on the instance so
 // the local meta record (src/db/meta.js) made in it carries this shop's id and this device's id.
@@ -74,7 +101,7 @@ export function createShopDatabase(shopId, { name = shopDatabaseName(shopId) } =
   const database = new Dexie(name);
   database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA);
   database.shopId = shopId;
-  return database;
+  return includeOutboxInWrites(database);
 }
 
 // The database every test uses when no shop was opened (src/db/shops.js openShop). The app always

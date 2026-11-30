@@ -1,6 +1,7 @@
 import { createId } from "../lib/ids.js";
 import { db as defaultDb } from "./db.js";
 import { getMeta } from "./meta.js";
+import { isClockedField, syncKindOf } from "../sync/syncedTables.js";
 
 // Envelope fields (target-data-model.md section 2). Each one is filled only when it is missing
 // (undefined or null); a value already on the record is never overwritten. Events: transactions,
@@ -78,31 +79,114 @@ export function touchThing(changes, now = Date.now()) {
   return changes;
 }
 
+// Client sync 1: the central writer. Every write to a synced table (src/sync/syncedTables.js) goes
+// through the helpers below, and each one queues an outbox row in the same transaction as the record:
+// an event once when it is added; a thing once per write that really changes a merged field (the row
+// names those fields). Not queued: cache-only writes (writeCache) and records that came from the
+// server (writePulledRecords). tests/outboxWritePaths.test.js scans the source for any other write.
+function inWriteTransaction(table, work) {
+  const database = table.db;
+  return database.transaction("rw", table, database.outbox, work);
+}
+
+async function enqueue(table, recordId, kind, fields, now = Date.now()) {
+  const row = { opId: createId(), table: table.name, recordId, kind, createdAt: now, tries: 0, lastError: "" };
+  if (kind === "thing") row.fields = fields;
+  await table.db.outbox.add(row);
+}
+
+function sameValue(left, right) {
+  if (left === right) return true;
+  if (isMissing(left) && isMissing(right)) return true;
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+// The merged fields whose value differs between `before` and `after`; for a new thing (no `before`),
+// every merged field it has (deletedAt: null included). `fields` limits the check to the keys being
+// written (an update); a put checks both records.
+function changedFields(tableName, before, after, fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)])) {
+  return [...fields].filter((field) => isClockedField(tableName, field) &&
+    (before ? !sameValue(before[field], after[field]) : after[field] !== undefined));
+}
+
+async function writeNewThing(table, record, write) {
+  const fields = changedFields(table.name, undefined, record);
+  const result = await write();
+  await enqueue(table, record.id, "thing", fields);
+  return result;
+}
+
 // Write helpers: the same call as table.add / bulkAdd / update, with the envelope filled.
 export async function addEvent(table, record) {
   assertPersonLink(table.name, record);
-  return table.add(await stampEvent(record, table.db));
+  await stampEvent(record, table.db);
+  return inWriteTransaction(table, async () => {
+    const result = await table.add(record);
+    await enqueue(table, record.id, "event");
+    return result;
+  });
 }
 
 export async function addThing(table, record) {
   assertPersonLink(table.name, record);
-  return table.add(await stampThing(record, table.db));
+  await stampThing(record, table.db);
+  return inWriteTransaction(table, () => writeNewThing(table, record, () => table.add(record)));
 }
 
 export async function bulkAddThings(table, records) {
   for (const record of records) await stampThing(record, table.db);
-  return table.bulkAdd(records);
+  return inWriteTransaction(table, async () => {
+    const result = await table.bulkAdd(records);
+    for (const record of records) await enqueue(table, record.id, "thing", changedFields(table.name, undefined, record));
+    return result;
+  });
 }
 
 export function updateThing(table, id, changes) {
-  return table.update(id, touchThing(changes));
+  touchThing(changes);
+  return inWriteTransaction(table, async () => {
+    const current = await table.get(id);
+    if (!current) return table.update(id, changes);
+    const fields = changedFields(table.name, current, changes, new Set(Object.keys(changes)));
+    const result = await table.update(id, changes);
+    if (fields.length) await enqueue(table, id, "thing", fields);
+    return result;
+  });
 }
 
-// A whole saved thing written back (table.put) after a real edit: updatedAt is the time of this
-// change (a value the caller set is kept), the rest of the envelope stays as saved.
+// A whole thing written (table.put): a new one, or a saved one written back after a real edit.
+// updatedAt is the time of this change (a value the caller set is kept), the rest of the envelope
+// stays as given.
 export function putThing(table, record) {
   assertPersonLink(table.name, record);
-  return table.put(touchThing(record));
+  touchThing(record);
+  return inWriteTransaction(table, async () => {
+    const current = await table.get(record.id);
+    const fields = changedFields(table.name, current, record);
+    const result = await table.put(record);
+    if (fields.length) await enqueue(table, record.id, "thing", fields);
+    return result;
+  });
+}
+
+// Backup restore (src/utils/backup.js): records from a backup file, written as they are (envelope
+// included). Each one is queued like a new record, because the file may hold records the server
+// never received; a repeat is harmless (the server keeps events by id and merges things by clock).
+export function writeRestoredRecords(table, records, { add = false } = {}) {
+  const kind = syncKindOf(table.name);
+  return inWriteTransaction(table, async () => {
+    const result = add ? await table.bulkAdd(records) : await table.bulkPut(records);
+    for (const record of records) {
+      await enqueue(table, record.id, kind, kind === "thing" ? changedFields(table.name, undefined, record) : undefined);
+    }
+    return result;
+  });
+}
+
+// Records that came from the server (pull, client sync 2): written without an outbox row, so a pulled
+// record is never sent back (no echo).
+export function writePulledRecords(table, records) {
+  return table.bulkPut(records);
 }
 
 // Cache-only write (target-data-model.md section 5): a value worked out again from other records,

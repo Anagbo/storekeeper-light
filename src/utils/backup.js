@@ -4,6 +4,7 @@ import { getMeta, setShopIdentity } from "../db/meta.js";
 import { abandonShopReplacement, beginShopReplacement, finishShopReplacement, withShopEnvelope } from "../db/shops.js";
 import { isShopCountryFields, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
+import { writeRestoredRecords } from "../db/envelope.js";
 import { recomputeOnHand } from "../db/stock.js";
 import { stockEventProblem } from "./derivedStock.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts } from "../db/preferences.js";
@@ -381,7 +382,7 @@ export async function importDatabaseFromJson(jsonFile) {
       // The shop record (the shop name) comes back unless this phone holds a newer one.
       const incomingShop = withShopCountryDefaults(backup.shop.record);
       if (incomingShop && shouldRestoreBackupRecord(await database.shop.get(incomingShop.id), incomingShop)) {
-        await database.shop.put(incomingShop);
+        await writeRestoredRecords(database.shop, [incomingShop]);
       }
       for (const tableName of BACKUP_TABLES) {
         if (tableName === "signatures") {
@@ -413,8 +414,7 @@ export async function importDatabaseFromJson(jsonFile) {
             return shouldRestoreBackupRecord(existingRecords[index], record);
           });
           if (!records.length) continue;
-          if (isLedger) await table.bulkAdd(records);
-          else await table.bulkPut(records);
+          await writeRestoredRecords(table, records, { add: isLedger });
           added[tableName] = records.length;
         }
       }
