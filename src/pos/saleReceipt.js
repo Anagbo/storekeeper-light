@@ -37,7 +37,7 @@ export function getSaleReceiptDetails(transaction) {
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
     throw new RangeError("The recorded sale has an invalid amount.");
   }
-  const timestamp = transaction.timestamp ?? transaction.createdAt;
+  const timestamp = transaction.createdAt;
   if (!Number.isFinite(timestamp) || !Number.isFinite(new Date(timestamp).getTime())) {
     throw new RangeError("The recorded sale has an invalid time.");
   }

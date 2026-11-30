@@ -25,7 +25,7 @@ function creditSignedFields(transaction, signatures) {
 }
 
 function getTransactionTimestamp(transaction) {
-  return transaction.createdAt ?? transaction.timestamp ?? 0;
+  return transaction.createdAt ?? 0;
 }
 
 // One person's history, by id only (data model 1C): their records and the records of their debts.
@@ -83,7 +83,7 @@ export async function loadCustomerHistory(customerId) {
     events.push({
       id: `payment-${payment.id}`,
       type: "payment",
-      timestamp: payment.createdAt ?? payment.timestamp ?? 0,
+      timestamp: payment.createdAt ?? 0,
       amountPesewas: payment.amountPesewas,
       method: paymentMethod,
       collectionId: payment.collectionId,
@@ -152,7 +152,7 @@ export async function loadCustomerHistory(customerId) {
       const depositRecorded = [...payments.values()].some((payment) => (
         payment.transactionId === transaction.id ||
         (payment.amountPesewas === depositAmount &&
-          getHistoryTimestampValue(payment.createdAt ?? payment.timestamp) === getHistoryTimestampValue(timestamp))
+          getHistoryTimestampValue(payment.createdAt) === getHistoryTimestampValue(timestamp))
       ));
       if (depositAmount > 0 && !depositRecorded) {
         events.push({
@@ -186,7 +186,7 @@ export async function loadCustomerHistory(customerId) {
       const amount = transaction.amountPesewas ?? transaction.total_amount ?? 0;
       const duplicatePayment = [...payments.values()].some((payment) => (
         payment.amountPesewas === amount &&
-        getHistoryTimestampValue(payment.createdAt ?? payment.timestamp) === getHistoryTimestampValue(timestamp)
+        getHistoryTimestampValue(payment.createdAt) === getHistoryTimestampValue(timestamp)
       ));
       if (Number.isSafeInteger(amount) && amount > 0 && !duplicatePayment) {
         events.push({

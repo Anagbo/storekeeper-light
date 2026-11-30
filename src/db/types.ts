@@ -73,7 +73,6 @@ export interface Transaction {
   customer_name: string;
   customer_phone: string;
   items_json: string;
-  timestamp: number;
   synced: boolean;
   updatedAt: number;
   syncStatus: SyncStatus;

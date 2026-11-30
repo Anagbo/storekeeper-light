@@ -207,7 +207,7 @@ test("22 quiet line: shown (singular and plural) when today has a skipped sale, 
 test("22 quiet line (real query): a bad sale today is counted, one from yesterday is not", async () => {
   const bad = (id, createdAt) => ({
     id, type: "sale", paymentType: "credit", payment_method: null, amountPesewas: 12000, total_amount: 12000,
-    creditExtendedPesewas: 10000, note: "Debt added", createdAt, timestamp: createdAt, updatedAt: createdAt, items_json: "[]"
+    creditExtendedPesewas: 10000, note: "Debt added", createdAt, updatedAt: createdAt, items_json: "[]"
   });
   const { default: Home } = await loadJsx("src/pos/Home.jsx");
   const load = async () => {

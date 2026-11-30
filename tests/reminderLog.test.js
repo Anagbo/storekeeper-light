@@ -88,7 +88,7 @@ test("restore never edits a reminder already on this phone", async () => {
 
 test("an older backup without reminder events restores and keeps the reminders on this phone", async () => {
   const event = await recordReminderSent({ customerId: "c1", customerName: "Ama", now: 7_000 });
-  const old = backupWith({ transactions: [{ id: "s1", type: "sale", amountPesewas: 500, total_amount: 500, payment_method: "cash", createdAt: 10, timestamp: 10, updatedAt: 10 }] });
+  const old = backupWith({ transactions: [{ id: "s1", type: "sale", amountPesewas: 500, total_amount: 500, payment_method: "cash", createdAt: 10, updatedAt: 10 }] });
   assert.equal("reminders" in old.data, false);
   const result = await importDatabaseFromJson(file(old));
   assert.equal(result.reminders, 0);

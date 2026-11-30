@@ -400,7 +400,6 @@ export async function recordManualDebt({
           items_json: "[]",
           note: `Debt payment from ${customer.name}`,
           createdAt: now,
-          timestamp: now,
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -466,7 +465,6 @@ export async function recordManualDebt({
           items_json: "[]",
           note: `Debt payment from ${customer.name}`,
           createdAt: now,
-          timestamp: now,
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -525,7 +523,6 @@ export async function recordManualDebt({
       itemDescription: "",
       customer_name: customer.name,
       createdAt: now,
-      timestamp: now,
       updatedAt: now,
       payment_method: null,
       items_json: "[]",
@@ -712,7 +709,6 @@ export async function correctDebtBalance({
       payment_method: null,
       items_json: "[]",
       createdAt: now,
-      timestamp: now,
       updatedAt: now,
       synced: false,
       syncStatus: "pending"

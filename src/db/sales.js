@@ -51,7 +51,6 @@ export async function recordCashSale({
     items_json: JSON.stringify(items),
     note: "",
     createdAt: now,
-    timestamp: now,
     updatedAt: now,
     synced: false,
     syncStatus: "pending"

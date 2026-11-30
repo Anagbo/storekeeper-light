@@ -30,7 +30,7 @@ const contains = (root, predicate) => [...walk(root)].some(predicate);
 async function show(screen, env) {
   if (screen === "30") {
     const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx", env);
-    const transaction = { id: "s1", amountPesewas: 500, payment_method: "cash", cashReceivedPesewas: 500, momoReceivedPesewas: 0, timestamp: Date.now(), items_json: "[]" };
+    const transaction = { id: "s1", amountPesewas: 500, payment_method: "cash", cashReceivedPesewas: 500, momoReceivedPesewas: 0, createdAt: Date.now(), items_json: "[]" };
     const view = render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } });
     flushEffects(view);
     return view;
@@ -55,7 +55,7 @@ async function show(screen, env) {
       creditResult: {
         customerId: "c1", customerName: "Ama", phone: "0241234567", debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500,
         previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [],
-        debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now() }
+        debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() }
       }
     };
     const view = render({ type: CreditScreens, props: { route: "CreditSaved", params, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } });

@@ -85,6 +85,7 @@ test("1H-1 GUARD: a version 1 shop database opens at version 2 and keeps its rec
   assert.equal((await db.debts.get("debt-1")).amountPesewas, 500);
   assert.equal(await db.transactions.count(), 1);
   assert.equal(db.debts.schema.indexes.some((index) => index.name.includes("created_at")), false);
+  assert.equal(db.transactions.schema.indexes.some((index) => index.name.includes("timestamp")), false);
 });
 
 test("GUARD: a later version on top of version 1 keeps the data", async () => {

@@ -119,7 +119,7 @@ test("appends manual debt events and orders backdated history by timestamp", asy
   assert.equal(history.currentBalancePesewas, 1500);
   assert.equal(history.totalCreditPesewas, 1500);
   assert.equal(history.unaccountedCreditPesewas, 0);
-  assert.equal(second.event.timestamp, 1000);
+  assert.equal(second.event.createdAt, 1000);
 });
 
 test("accepts a small add-on amount when the inherited installment amount exceeds the add-on", async () => {

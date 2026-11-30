@@ -51,8 +51,8 @@ async function seed() {
     sale({ id: "s1", amountPesewas: 123456, createdAt: now }),
     sale({ id: "s2", amountPesewas: 4000, paymentType: "momo", createdAt: now }),
     sale({ id: "y1", amountPesewas: 1000, createdAt: now - DAY }),
-    { id: "e1", type: "expense", category: "stock", amountPesewas: 6000, paidAmountPesewas: 6000, payment_method: "cash", createdAt: now, timestamp: now },
-    { id: "e2", type: "expense", category: "transport", amountPesewas: 2500, paidAmountPesewas: 2500, payment_method: "momo", createdAt: now, timestamp: now }
+    { id: "e1", type: "expense", category: "stock", amountPesewas: 6000, paidAmountPesewas: 6000, payment_method: "cash", createdAt: now },
+    { id: "e2", type: "expense", category: "transport", amountPesewas: 2500, paidAmountPesewas: 2500, payment_method: "momo", createdAt: now }
   ]);
   await db.suppliers.add(supplier({ id: "sup-1", name: "Kofi Supplies", balancePesewas: 3300 }));
   await recordCreditSale({ name: "Ama Owes", amountPesewas: 7700, now: now - 3 * DAY });

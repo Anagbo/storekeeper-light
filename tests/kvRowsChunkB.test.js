@@ -42,7 +42,7 @@ async function saleHtml(env, extra = {}) {
   const transaction = {
     id: "s1", amountPesewas: 1534500, total_amount: 1534500, payment_method: "split", cashReceivedPesewas: 200000, momoReceivedPesewas: 100000,
     paymentType: "credit", customer_name: LONG_NAME, customerName: LONG_NAME, creditExtendedPesewas: 1234500, momoVerification: "merchant_confirmed",
-    items_json: JSON.stringify([saleLine({ name: "Rice 50kg bag", totalPesewas: 1534500 })]), timestamp: Date.now(), ...extra
+    items_json: JSON.stringify([saleLine({ name: "Rice 50kg bag", totalPesewas: 1534500 })]), createdAt: Date.now(), ...extra
   };
   return toHtml(render({ type: SaleRecorded, props: { transaction, creditResult: { previousDebtPesewas: 100, totalDebtPesewas: 1234600 }, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
 }

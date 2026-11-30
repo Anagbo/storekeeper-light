@@ -30,7 +30,7 @@ function assertFlag(tree, on, screen) {
 // 30 Sale recorded
 const SALE = {
   id: "sale-1", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0,
-  timestamp: Date.now(), items_json: "[]"
+  createdAt: Date.now(), items_json: "[]"
 };
 
 async function show30(env) {
@@ -55,7 +55,7 @@ function creditParams(phone) {
       amountPesewas: 2500, addedDebtPesewas: 2500, previousDebtPesewas: 0, totalDebtPesewas: 2500,
       initialPaymentPesewas: 0, initialPaymentParts: [],
       debtAfter: { isInstallmentPlan: false },
-      saleTransaction: { timestamp: Date.now() }
+      saleTransaction: { createdAt: Date.now() }
     }
   };
 }

@@ -114,7 +114,7 @@ test("3.11: with fewer than 4 weeks of data there is no average", async () => {
 test("3.11: a quiet week inside the span counts as zero, and the stock and other costs are taken off", async () => {
   await db.transactions.bulkAdd([
     sale({ id: "a", amountPesewas: 20000, createdAt: at(9, 12) }),
-    { id: "b", type: "expense", category: "stock", amountPesewas: 4000, paidAmountPesewas: 4000, createdAt: at(9, 13), timestamp: at(9, 13) },
+    { id: "b", type: "expense", category: "stock", amountPesewas: 4000, paidAmountPesewas: 4000, createdAt: at(9, 13) },
     sale({ id: "c", amountPesewas: 8000, createdAt: at(10, 4) })
   ]);
   // Weeks: 12 Oct 16000, 19 Oct 0, 26 Oct 0, 2 Nov 8000 → 24000 / 4.

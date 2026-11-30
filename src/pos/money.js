@@ -10,7 +10,7 @@ import { formatDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 
 function timestampOf(record) {
-  const timestamp = record.createdAt ?? record.timestamp;
+  const timestamp = record.createdAt;
   const parsed = timestamp instanceof Date
     ? timestamp.getTime()
     : typeof timestamp === "number"

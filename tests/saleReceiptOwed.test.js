@@ -32,7 +32,7 @@ const JUJU_SALE = {
   creditSaleGrossPesewas: 800,
   creditExtendedPesewas: 800,
   createdAt: Date.now(),
-  timestamp: Date.now(),
+  createdAt: Date.now(),
   updatedAt: Date.now(),
   synced: false,
   syncStatus: "pending"
@@ -60,7 +60,7 @@ test("30: a credit sale partly paid shows only the paid part and what is still o
 });
 
 test("30: a plain cash sale and a Cash + MoMo split look as before", async () => {
-  const cash = { id: "c1", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0, timestamp: Date.now(), items_json: "[]" };
+  const cash = { id: "c1", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0, createdAt: Date.now(), items_json: "[]" };
   assert.match(await show(cash), /CashGH₵8\.00/);
   assert.doesNotMatch(await show(cash), /owe/i);
   const split = { ...cash, payment_method: "split", cashReceivedPesewas: 500, momoReceivedPesewas: 300 };

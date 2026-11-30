@@ -5,7 +5,7 @@ import { saleLine } from "./helpers/builders.js";
 
 // Wiring 30 "Receipts offline": the Sale line and every amount in the panel use formatGhs (GH₵5.00).
 
-const base = { id: "sale-1", amountPesewas: 500, payment_method: "cash", cashReceivedPesewas: 500, momoReceivedPesewas: 0, timestamp: Date.now() };
+const base = { id: "sale-1", amountPesewas: 500, payment_method: "cash", cashReceivedPesewas: 500, momoReceivedPesewas: 0, createdAt: Date.now() };
 
 async function show(transaction) {
   const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx", { VITE_ENABLE_POS_RECEIPTS: "true" });

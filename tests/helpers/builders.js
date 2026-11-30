@@ -54,7 +54,7 @@ export function stockEvent(overrides = {}) {
 // otherwise. The money fields follow the method: paymentType or payment_method "momo" is all MoMo,
 // "credit" is neither cash nor MoMo (a credit sale also needs its debtId, customerId and
 // signedAmountPesewas from the test). `items` is the sale lines as stored in items_json (passed through
-// as is; the saleLine() builder comes in 1E). createdAt sets timestamp and updatedAt unless given.
+// as is; the saleLine() builder comes in 1E). createdAt sets updatedAt unless given.
 export function sale(overrides = {}) {
   const { items, ...rest } = overrides;
   const now = rest.createdAt ?? Date.now();
@@ -74,7 +74,6 @@ export function sale(overrides = {}) {
     items_json: JSON.stringify(items ?? []),
     note: "",
     createdAt: now,
-    timestamp: now,
     updatedAt: now,
     ...rest
   };
@@ -214,7 +213,6 @@ export function openingCredit(onDebt, overrides = {}) {
     note: onDebt.note ?? "",
     items_json: "[]",
     createdAt: onDebt.createdAt ?? Date.now(),
-    timestamp: onDebt.createdAt ?? Date.now(),
     updatedAt: onDebt.createdAt ?? Date.now(),
     ...overrides
   };

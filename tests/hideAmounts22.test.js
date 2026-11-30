@@ -47,7 +47,7 @@ const eyeButton = (tree) => [...walk(tree)].find((node) => node.type === "button
 
 async function seed() {
   await db.transactions.add(sale({ id: "sale-1", amountPesewas: 123456 }));
-  await db.transactions.add({ id: "exp-1", type: "expense", category: "transport", amountPesewas: 2500, paidAmountPesewas: 2500, payment_method: "cash", createdAt: Date.now(), timestamp: Date.now() });
+  await db.transactions.add({ id: "exp-1", type: "expense", category: "transport", amountPesewas: 2500, paidAmountPesewas: 2500, payment_method: "cash", createdAt: Date.now() });
   await recordCreditSale({ name: "Ama Owes", amountPesewas: 7700, now: Date.now() - 3 * DAY });
 }
 

@@ -26,7 +26,7 @@ function setOnline(onLine) {
 const sale = (extra = {}) => ({
   id: "s1", amountPesewas: 800, total_amount: 800, payment_method: "cash", cashReceivedPesewas: 300, momoReceivedPesewas: 0,
   paymentType: "credit", customer_name: "Juju", customerName: "Juju", creditExtendedPesewas: 500,
-  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), timestamp: Date.now(), ...extra
+  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now(), ...extra
 });
 
 async function show(env, transaction = sale()) {

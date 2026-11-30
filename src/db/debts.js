@@ -533,7 +533,6 @@ export async function recordCreditSale({
         items_json: "[]",
         note: `Debt payment from ${customer.name}`,
         createdAt: now,
-        timestamp: now,
         updatedAt: now,
         synced: false,
         syncStatus: "pending"
@@ -602,7 +601,6 @@ export async function recordCreditSale({
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
       signatureRequired: needsSignature(amountPesewas - salePaymentPesewas),
       createdAt: now,
-      timestamp: now,
       updatedAt: now,
       synced: false,
       syncStatus: "pending"
@@ -726,7 +724,6 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         items_json: "[]",
         note: `Debt payment from ${customerName}${remainingPesewas ? ` · ${formatGhs(remainingPesewas)} remaining` : ""}`,
         createdAt: now,
-        timestamp: now,
         updatedAt: now,
         synced: false,
         syncStatus: "pending"
@@ -835,7 +832,6 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
         items_json: "[]",
         note: `Reversal of debt payment from ${customerName}`,
         createdAt: now,
-        timestamp: now,
         updatedAt: now,
         synced: false,
         syncStatus: "pending"

@@ -58,9 +58,11 @@ export const SCHEMA_V18 = Object.freeze({
 // `draftSales` tables; drafts and save attempts are never synced. Device settings and business keys
 // live in the app database (src/db/appDb.js).
 // 1H-1, version 2 (keeps all data, index changes only): the indexes on duplicate fields that were
-// removed (debts.created_at; createdAt is the one creation time) are dropped. None was read.
+// removed (debts.created_at and transactions.timestamp; createdAt is the one creation time) are
+// dropped. None was read.
 export const SHOP_SCHEMA = Object.freeze({
   ...SCHEMA_V18,
+  transactions: "id, type, customerId, supplierId, createdAt, updatedAt, syncStatus, synced, [type+createdAt], [syncStatus+createdAt], [createdAt+id], [supplierId+createdAt]",
   debts: "id, customerId, customerName, customer_name, phone, customer_phone, status, amountPesewas, updatedAt, syncStatus, synced, [status+updatedAt], [customerName+status], [syncStatus+updatedAt], [status+updatedAt+id], [status+amountPesewas+id], nextDueDate",
   shop: "id"
 });

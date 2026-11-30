@@ -34,7 +34,7 @@ import { compactLine, describeWideRow, TransactionTable, WhatText } from "./Tran
 export function countUncountedInPeriod(skipped = [], range, transactions = []) {
   const byId = new Map(transactions.map((record) => [record.id, record]));
   const inPeriod = skipped.map((entry) => byId.get(entry?.id) ?? entry).filter((record) => {
-    const when = record?.createdAt ?? record?.timestamp;
+    const when = record?.createdAt;
     return typeof when === "number" && when >= range.start && when < range.end;
   });
   return { sales: inPeriod.filter((record) => isSaleRecord(record)).length, other: inPeriod.filter((record) => !isSaleRecord(record)).length };

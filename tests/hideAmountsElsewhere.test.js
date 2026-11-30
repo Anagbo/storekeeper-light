@@ -120,7 +120,7 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43 and 24 still show every 
 
 test("hide_amounts: the sale receipt (VITE_ENABLE_POS_RECEIPTS on) keeps its amounts while hidden", async () => {
   const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx", { VITE_ENABLE_POS_RECEIPTS: "true" });
-  const sale = { id: "sale-1", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0, timestamp: Date.now(), items_json: "[]" };
+  const sale = { id: "sale-1", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0, createdAt: Date.now(), items_json: "[]" };
   const tree = render({ type: SaleRecorded, props: { transaction: sale, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree;
   assert.equal(hiddenCount(tree), 0);
   assert.match(textOf(tree), /GH₵8\.00/);

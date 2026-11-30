@@ -190,7 +190,7 @@ export function buildSaleReceiptFromTransaction(transaction, shopName, { items, 
   }
   return buildSaleReceipt({
     shopName,
-    timestamp: transaction.timestamp ?? transaction.createdAt,
+    timestamp: transaction.createdAt,
     items: (items ?? []).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
       name,
       quantityMilli,
@@ -235,12 +235,12 @@ export function buildCreditSaleReceipt(result, shopName) {
     : { isInstallmentPlan: false, dueDate: result.installmentPlan ? "" : result.dueDate ?? "" };
   return [
     `Receipt from ${shop}`,
-    formatDateTime(transaction.timestamp ?? transaction.createdAt),
+    formatDateTime(transaction.createdAt),
     `This sale: ${amount(result.amountPesewas)}`,
     ...(paidPesewas > 0
       ? [`Paid today: ${amount(paidPesewas)} (${paymentParts(cashPesewas, momoPesewas).join(", ")})`]
       : []),
-    `Balance owed as of ${formatDateTime(transaction.timestamp ?? transaction.createdAt)}: ${amount(result.totalDebtPesewas)}`,
+    `Balance owed as of ${formatDateTime(transaction.createdAt)}: ${amount(result.totalDebtPesewas)}`,
     ...receiptDueLines(debt, result.totalDebtPesewas),
     "Thank you!"
   ].join("\n");
