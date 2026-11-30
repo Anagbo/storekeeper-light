@@ -179,11 +179,11 @@ test("two phones that each collect the whole balance: no next date and no carry"
     { id: "b", debtId: "debt-1", amountPesewas: 10000, createdAt: 2000 }
   ];
   assert.deepEqual(derivePlanProgress({ debt, balancePesewas: -10000, paidPesewas: 20000, payments }), {
-    installmentsRemaining: 0, totalInstallments: 0, installmentPaymentCarryPesewas: 0, nextDueDate: ""
+    isInstallmentPlan: false, installmentsRemaining: 0, totalInstallments: 0, installmentPaymentCarryPesewas: 0, nextDueDate: ""
   });
   // A payment that was undone (its id in reversedPaymentIds) does not count.
   assert.deepEqual(
     derivePlanProgress({ debt, balancePesewas: 8000, paidPesewas: 2000, payments: [payments[0], { ...payments[1], amountPesewas: 2000 }], reversedPaymentIds: new Set(["a"]) }),
-    { installmentsRemaining: 4, totalInstallments: 5, installmentPaymentCarryPesewas: 0, nextDueDate: "2026-12-14" }
+    { isInstallmentPlan: true, installmentsRemaining: 4, totalInstallments: 5, installmentPaymentCarryPesewas: 0, nextDueDate: "2026-12-14" }
   );
 });

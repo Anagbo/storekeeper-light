@@ -70,9 +70,11 @@ function getDebtBalance(debt) {
 
 // The fields of a debt that are caches (target-data-model.md section 5): written only by
 // recomputeDebtCache, through writeCache. A writer never puts them in an edit of the debt.
-// Data model 1H-2: the plan's carry and next due date are caches too (derivePlanProgress).
+// Data model 1H-2: the plan's carry and next due date are caches too (derivePlanProgress), and so is
+// isInstallmentPlan (delta fix 11: plan terms and a balance above zero, isPlanActive).
 export const DEBT_CACHE_FIELDS = Object.freeze([
-  "amountPesewas", "status", "installmentsRemaining", "totalInstallments", "installmentPaymentCarryPesewas", "nextDueDate"
+  "amountPesewas", "status", "isInstallmentPlan", "installmentsRemaining", "totalInstallments",
+  "installmentPaymentCarryPesewas", "nextDueDate"
 ]);
 
 export function withoutDebtCacheFields(changes) {
@@ -81,17 +83,12 @@ export function withoutDebtCacheFields(changes) {
   return copy;
 }
 
-// A payment that pays a plan's debt off ends the plan (isInstallmentPlan false), as before 1H-2; the
-// undo of that payment puts it back. Written without moving updatedAt: a payment is not an edit.
-export function endPaidPlan(debtId, database = db) {
-  return writeCache(database.debts, debtId, { isInstallmentPlan: false, synced: false, syncStatus: "pending" });
-}
-
 // The one rule (data model 1D): sums the person's records that carry signedAmountPesewas and writes,
 // only through writeCache, customers.totalDebtPesewas and each of their debts' balance
 // (amountPesewas, the one balance field since 1H-1), status (paid at zero) and plan progress (installmentsRemaining = balance ÷ installment
 // rounded up; totalInstallments = getPlanProgress paid + left, owner rule 11 Nov 2026), the plan's carry
-// and next due date (derivePlanProgress, 1H-2). Every write that changes what a person owes or a plan
+// and next due date (derivePlanProgress, 1H-2), and isInstallmentPlan (true while the debt has plan terms
+// and a balance above zero, delta fix 11). Every write that changes what a person owes or a plan
 // ends with this call, and so do restore and the undo of a payment. Not derived: the plan terms and the
 // due date (the agreement); a paid debt keeps its due date (readers ignore it once paid).
 // Returns the person and their debts as saved.
@@ -502,12 +499,8 @@ export async function recordManualDebt({
         }
       }
     }
-    // The customer's other open entries that the extra payment reached.
-    for (const { debt: otherDebt, balancePesewas, paidPesewas } of extraToOthers) {
-      // This entry only receives a payment: its balance, status and plan progress are
-      // recomputeDebtCache's (derived from the payment rows above). A plan it pays off ends.
-      if (balancePesewas - paidPesewas === 0 && otherDebt.isInstallmentPlan) await endPaidPlan(otherDebt.id);
-    }
+    // The customer's other open entries that the extra payment reached only receive a payment: their
+    // balance, status and plan progress (a plan paid off ends) are recomputeDebtCache's.
 
     const event = {
       id: createId(),

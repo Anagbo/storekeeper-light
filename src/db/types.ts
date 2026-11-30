@@ -88,6 +88,7 @@ export interface Debt {
   customerId?: string;
   amountPesewas?: number;
   dueDate?: string;
+  // Cache (delta fix 11, recomputeDebtCache): plan terms (installmentAmount > 0) and a balance above zero.
   isInstallmentPlan?: boolean;
   installmentAmount?: number;
   frequency?: string;

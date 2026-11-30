@@ -216,22 +216,34 @@ function hasPlanStart(debt) {
     Number.isSafeInteger(debt.planStartCarryPesewas ?? 0);
 }
 
+// Delta fix 11: a debt has plan terms when it has an installment amount (installmentAmount > 0); a plan
+// set off writes installmentAmount 0. isInstallmentPlan is a cache of isPlanActive (terms and a balance
+// above zero), written only by recomputeDebtCache: a plan two phones pay off together ends on both, and
+// the undo of the payment that paid it off brings it back.
+export function hasPlanTerms(debt) {
+  return Number.isSafeInteger(debt?.installmentAmount) && debt.installmentAmount > 0;
+}
+
+export function isPlanActive(debt, balancePesewas) {
+  return hasPlanTerms(debt) && Number.isSafeInteger(balancePesewas) && balancePesewas > 0;
+}
+
 // Data model 1H-2: the plan's progress, worked out from the plan terms and the debt's payment events only,
 // so every phone holding the same records gets the same values whatever order they arrived in. Payments
 // (rows of the payments table for this debt; not the ones in reversedPaymentIds) after the plan start,
 // in createdAt then id order, add to the start carry: each whole installment moves the next due date one
 // cycle on; the rest is the carry. A debt with nothing left to pay has no next date and no carry.
 // installmentsRemaining and totalInstallments count from money (getPlanProgress: balance and paidPesewas,
-// all money paid against the debt). A plan without a start (a record from before 1H-2) gets only its counts.
+// all money paid against the debt), and isInstallmentPlan (isPlanActive). A plan without a start (a record
+// from before 1H-2) gets only its counts.
 // Pure: the caches recomputeDebtCache writes through writeCache.
 export function derivePlanProgress({ debt, balancePesewas, paidPesewas = 0, payments = [], reversedPaymentIds = new Set() }) {
   const installment = debt?.installmentAmount;
-  if (!debt?.isInstallmentPlan || !Number.isSafeInteger(installment) || installment <= 0 ||
-    !Number.isSafeInteger(balancePesewas) || balancePesewas <= 0) {
-    return { installmentsRemaining: 0, totalInstallments: 0, installmentPaymentCarryPesewas: 0, nextDueDate: "" };
+  if (!isPlanActive(debt, balancePesewas)) {
+    return { isInstallmentPlan: false, installmentsRemaining: 0, totalInstallments: 0, installmentPaymentCarryPesewas: 0, nextDueDate: "" };
   }
   const progress = getPlanProgress({ balancePesewas, installmentAmountPesewas: installment, paidPesewas });
-  const counts = { installmentsRemaining: progress.left, totalInstallments: progress.total };
+  const counts = { isInstallmentPlan: true, installmentsRemaining: progress.left, totalInstallments: progress.total };
   if (!hasPlanStart(debt) || !isPaymentFrequency(debt.frequency)) return counts;
   const counted = payments
     .filter((payment) => payment.debtId === debt.id && !reversedPaymentIds.has(payment.id) &&
