@@ -61,13 +61,13 @@ export const CACHE_FIELDS = Object.freeze({
 // - fieldClock: the local per-field clock of a thing (sent as each change's `at`, never as a field);
 // - syncStatus, synced: the old sync markers (nothing reads them; removed later);
 // - nameLower: a search aid made from the name;
-// - ghanaCardNumber: device-local (target-data-model.md decision 3);
+// - ghanaCardNumber: device-local on every record (target-data-model.md decision 3), also inside an
+//   event's debt snapshots (src/sync/wire.js);
 // - a signature's strokes (rules_global.customer_proof.sync: the drawing stays on this phone and in
 //   backup files).
-const LOCAL_EVERYWHERE = Object.freeze(["fieldClock", "syncStatus", "synced"]);
+export const LOCAL_EVERYWHERE = Object.freeze(["fieldClock", "syncStatus", "synced", "ghanaCardNumber"]);
 export const LOCAL_ONLY_FIELDS = Object.freeze({
-  customers: Object.freeze(["nameLower", "ghanaCardNumber"]),
-  debts: Object.freeze(["ghanaCardNumber"]),
+  customers: Object.freeze(["nameLower"]),
   suppliers: Object.freeze(["nameLower"]),
   reminders: Object.freeze(["nameLower"]),
   signatures: Object.freeze(["strokes"])
