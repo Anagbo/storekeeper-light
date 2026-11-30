@@ -44,7 +44,7 @@ async function ledger(name) {
   return {
     debts,
     unpaid,
-    balancePesewas: unpaid.reduce((sum, debt) => sum + (debt.amountPesewas ?? debt.total_owed), 0),
+    balancePesewas: unpaid.reduce((sum, debt) => sum + (debt.amountPesewas), 0),
     customerTotalPesewas: customers[0]?.totalDebtPesewas,
     customers,
     sales: transactions.filter((row) => row.paymentType === "credit"),

@@ -37,8 +37,8 @@ test("loads unpaid debts in bounded descending pages with a stable cursor", asyn
   assert.equal(second.nextCursor, null);
 });
 
-test("creates cursors from legacy total_owed balances and rejects invalid paging", async () => {
-  assert.deepEqual(getOwedCursor({ id: "legacy", total_owed: 1250 }), {
+test("creates cursors from balances and rejects invalid paging", async () => {
+  assert.deepEqual(getOwedCursor({ id: "legacy", amountPesewas: 1250 }), {
     amountPesewas: 1250,
     id: "legacy"
   });

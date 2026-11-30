@@ -202,7 +202,7 @@ export async function loadCustomerHistory(customerId) {
   }
 
   const currentBalancePesewas = [...debts.values()].reduce((sum, debt) => (
-    debt.status === "unpaid" ? sum + (debt.amountPesewas ?? debt.total_owed ?? 0) : sum
+    debt.status === "unpaid" ? sum + (debt.amountPesewas ?? 0) : sum
   ), 0);
   return summarizeCustomerHistory(events, currentBalancePesewas);
 }

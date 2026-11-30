@@ -124,7 +124,7 @@ test("6b: restore never changes a stored debt balance, even with a newer updated
   // Data model 1D: the phone's balance comes from its events, never from the file's debt record.
   await db.transactions.add(openingCredit(debt));
   await importDatabaseFromJson(file(backupWith({
-    debts: [{ ...debt, amountPesewas: 100, total_owed: 100, status: "paid", updatedAt: 999 }]
+    debts: [{ ...debt, amountPesewas: 100, status: "paid", updatedAt: 999 }]
   })));
   const stored = await db.debts.get("debt-1");
   assert.equal(stored.amountPesewas, 5000);
@@ -132,7 +132,7 @@ test("6b: restore never changes a stored debt balance, even with a newer updated
 });
 
 test("6b: restore still adds debts the phone does not have", async () => {
-  const added = { ...debt, id: "debt-new", amountPesewas: 1200, total_owed: 1200 };
+  const added = { ...debt, id: "debt-new", amountPesewas: 1200 };
   await importDatabaseFromJson(file(backupWith({ debts: [added], transactions: [openingCredit(added)] })));
   assert.equal((await db.debts.get("debt-new")).amountPesewas, 1200);
 });
@@ -152,7 +152,7 @@ test("6b: a customer's total owed is recalculated from debts, not taken from the
 test("6b: a customer with no name in the backup does not break the restore", async () => {
   await importDatabaseFromJson(file(backupWith({
     customers: [{ id: "customer-1", totalDebtPesewas: 999999 }],
-    debts: [{ ...debt, id: "debt-nameless", amountPesewas: 700, total_owed: 700 }],
+    debts: [{ ...debt, id: "debt-nameless", amountPesewas: 700 }],
     transactions: [openingCredit({ ...debt, id: "debt-nameless", amountPesewas: 700 })]
   })));
   assert.equal((await db.customers.get("customer-1")).totalDebtPesewas, 700);

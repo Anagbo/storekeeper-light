@@ -172,7 +172,6 @@ test("Start Today reduces a new GHS 100 installment debt by the GHS 20 paid toda
   const [payment] = await db.payments.toArray();
 
   assert.equal(debt.amountPesewas, 8000);
-  assert.equal(debt.total_owed, 8000);
   assert.equal(debt.installmentsRemaining, 4);
   // Stored total = paid + left from money (owner rule, 11 Nov 2026): the GH₵20.00 pays the sale,
   // not the debt, so 0 + 4.

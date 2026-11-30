@@ -64,8 +64,8 @@ async function addDebt(overrides = {}, { opening } = {}) {
 
 test("recalculates customer balance from all unpaid debts", async () => {
   await addCustomer();
-  await addDebt({ id: "debt-1", amountPesewas: 1000, total_owed: 1000 });
-  await addDebt({ id: "debt-2", amountPesewas: 2500, total_owed: 2500 });
+  await addDebt({ id: "debt-1", amountPesewas: 1000 });
+  await addDebt({ id: "debt-2", amountPesewas: 2500 });
   await addDebt({ id: "paid-debt", amountPesewas: 9000, status: "paid", updatedAt: 1 });
 
   const { customer } = await recomputeDebtCache("customer-1");
@@ -120,7 +120,7 @@ test("corrects a balance atomically and creates a non-cash adjustment", async ()
 
 test("supports a downward correction without recording cash or income", async () => {
   await addCustomer();
-  const debt = await addDebt({ amountPesewas: 2500, total_owed: 2500 });
+  const debt = await addDebt({ amountPesewas: 2500 });
   await recomputeDebtCache("customer-1");
   await db.transactions.bulkAdd([
     sale({ id: "cash-sale", amountPesewas: 5000 }),
@@ -230,7 +230,7 @@ test("allows a zero balance for a forgiven debt without recording cash", async (
 
 test("allows zero forgiveness after a consistent payment and prior correction history", async () => {
   await addCustomer();
-  const debt = await addDebt({ amountPesewas: 1000, total_owed: 1000 }, { opening: false });
+  const debt = await addDebt({ amountPesewas: 1000 }, { opening: false });
   await db.transactions.add({
     id: "original-credit",
     type: "manual_debt",
@@ -265,7 +265,7 @@ test("allows zero forgiveness after a consistent payment and prior correction hi
 
 test("rejects zero forgiveness when recorded payments leave an unreconciled balance", async () => {
   await addCustomer();
-  const debt = await addDebt({ amountPesewas: 1000, total_owed: 1000 }, { opening: false });
+  const debt = await addDebt({ amountPesewas: 1000 }, { opening: false });
   await db.transactions.add({
     id: "original-credit",
     type: "manual_debt",
@@ -298,7 +298,6 @@ test("closes an installment plan when a correction forgives the full balance", a
   await addCustomer();
   const debt = await addDebt({
     amountPesewas: 10000,
-    total_owed: 10000,
     isInstallmentPlan: true,
     installmentAmount: 2500,
     frequency: "weekly",
@@ -327,7 +326,6 @@ test("closes an event-backed installment plan at zero after reconciliation", asy
   await addCustomer();
   const debt = await addDebt({
     amountPesewas: 10000,
-    total_owed: 10000,
     isInstallmentPlan: true,
     installmentAmount: 2500,
     frequency: "weekly",
@@ -391,8 +389,8 @@ test("stores correction actor metadata and reconciles event-backed balances", as
 
 test("reconciles a correction across customer events allocated to different debts", async () => {
   const customer = await addCustomer({ totalDebtPesewas: 9000 });
-  const firstDebt = await addDebt({ id: "debt-1", amountPesewas: 6000, total_owed: 6000 }, { opening: false });
-  await addDebt({ id: "debt-2", amountPesewas: 3000, total_owed: 3000 }, { opening: false });
+  const firstDebt = await addDebt({ id: "debt-1", amountPesewas: 6000 }, { opening: false });
+  await addDebt({ id: "debt-2", amountPesewas: 3000 }, { opening: false });
   await db.transactions.bulkAdd([
     {
       id: "sale-1",
@@ -509,7 +507,6 @@ test("corrects an installment balance while preserving completed payments and sc
   await addCustomer();
   const debt = await addDebt({
     amountPesewas: 10000,
-    total_owed: 10000,
     isInstallmentPlan: true,
     installmentAmount: 2500,
     frequency: "weekly",
@@ -538,7 +535,6 @@ test("preserves a valid partial-installment carry during a correction", async ()
   await addCustomer();
   const debt = await addDebt({
     amountPesewas: 8000,
-    total_owed: 8000,
     isInstallmentPlan: true,
     installmentAmount: 2500,
     frequency: "weekly",
@@ -566,7 +562,6 @@ test("rejects a non-zero correction below the recorded partial-installment carry
   await addCustomer();
   const debt = await addDebt({
     amountPesewas: 8000,
-    total_owed: 8000,
     isInstallmentPlan: true,
     installmentAmount: 2500,
     frequency: "weekly",

@@ -162,7 +162,7 @@ function personFields(who) {
 
 // A debt (the agreement) always carries customerId. Pass the person as the second argument to take
 // the id, name and phone from them; without one the debt gets a fresh customerId (a person the test
-// does not need to see). total_owed follows amountPesewas unless the test sets it.
+// does not need to see).
 export function debt(overrides = {}, who = null) {
   const now = Date.now();
   const amountPesewas = overrides.amountPesewas ?? 1000;
@@ -176,7 +176,6 @@ export function debt(overrides = {}, who = null) {
     ghanaCardNumber: "",
     status: "unpaid",
     amountPesewas,
-    total_owed: amountPesewas,
     note: "",
     dueDate: "",
     isInstallmentPlan: false,
@@ -200,7 +199,7 @@ export function debt(overrides = {}, who = null) {
 // event too: an Add to debt for the debt's amount, so recomputeDebtCache and the consistency check give
 // the same balance as the seeded cache.
 export function openingCredit(onDebt, overrides = {}) {
-  const amountPesewas = overrides.signedAmountPesewas ?? onDebt.amountPesewas ?? onDebt.total_owed ?? 0;
+  const amountPesewas = overrides.signedAmountPesewas ?? onDebt.amountPesewas ?? 0;
   return {
     id: createId(),
     type: "manual_debt",

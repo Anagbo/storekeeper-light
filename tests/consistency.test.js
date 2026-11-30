@@ -115,8 +115,8 @@ test("two debts of one person: each debt is its own sum; the person is the sum o
   assert.deepEqual((await checkLedgerConsistency()).issues, []);
 
   // The person's total right, one debt wrong by the same amount the other is wrong the other way.
-  await db.debts.update("debt-1", { amountPesewas: 5000, total_owed: 5000 });
-  await db.debts.update("debt-2", { amountPesewas: 4000, total_owed: 4000 });
+  await db.debts.update("debt-1", { amountPesewas: 5000 });
+  await db.debts.update("debt-2", { amountPesewas: 4000 });
   const report = await checkLedgerConsistency();
   assert.deepEqual(codes(report), ["debt_balance_mismatch", "debt_balance_mismatch"]);
 });

@@ -186,7 +186,7 @@ export function addDueCycles(dateString, frequency, cycles) {
 }
 
 export function reconcileInstallmentPayment(debt, paymentPesewas, remainingPesewas) {
-  const debtAmountPesewas = debt?.amountPesewas ?? debt?.total_owed;
+  const debtAmountPesewas = debt?.amountPesewas;
   const reconciledBalancePesewas = paymentPesewas + remainingPesewas;
   if (!debt || !Number.isSafeInteger(reconciledBalancePesewas) ||
     !Number.isSafeInteger(paymentPesewas) || paymentPesewas <= 0 ||
@@ -267,7 +267,7 @@ export function reconcileInstallmentPlanChange(
   }
 
   const hasPreviousPlan = Boolean(debt?.isInstallmentPlan);
-  const previousBalancePesewas = hasPreviousPlan ? debt.amountPesewas ?? debt.total_owed : 0;
+  const previousBalancePesewas = hasPreviousPlan ? debt.amountPesewas : 0;
   const previousRemaining = hasPreviousPlan
     ? debt.installmentsRemaining ?? Math.ceil(previousBalancePesewas / debt.installmentAmount)
     : 0;
@@ -341,7 +341,7 @@ export function reconcileInstallmentBalanceCorrection(debt, nextBalancePesewas) 
   }
 
   const previousRemaining = debt.installmentsRemaining ??
-    Math.ceil((debt.amountPesewas ?? debt.total_owed) / debt.installmentAmount);
+    Math.ceil((debt.amountPesewas) / debt.installmentAmount);
   const previousTotal = debt.totalInstallments ?? previousRemaining;
   if (!Number.isSafeInteger(previousRemaining) || previousRemaining <= 0 ||
     !Number.isSafeInteger(previousTotal) || previousTotal < previousRemaining) {
@@ -367,7 +367,7 @@ export function reconcileInstallmentBalanceCorrection(debt, nextBalancePesewas) 
 // Payments left on a plan: balance ÷ installment amount, rounded up (owner rule, Batch 13).
 // The stored installmentsRemaining is only a cache of this value.
 export function getInstallmentsLeft(debt) {
-  const balance = debt?.amountPesewas ?? debt?.total_owed;
+  const balance = debt?.amountPesewas;
   if (!debt?.isInstallmentPlan || debt.status === "paid" ||
     !Number.isSafeInteger(balance) || balance <= 0 ||
     !Number.isSafeInteger(debt.installmentAmount) || debt.installmentAmount <= 0) {

@@ -144,7 +144,7 @@ test("outstanding balances sum only unpaid integer-pesewa debt and reject invali
   assert.equal(getOutstandingDebtPesewas([
     { id: "open", status: "unpaid", amountPesewas: 1250 },
     { id: "paid", status: "paid", amountPesewas: 300 },
-    { id: "legacy", status: "unpaid", total_owed: 750 }
+    { id: "legacy", status: "unpaid", amountPesewas: 750 }
   ]), 2000);
   assert.throws(
     () => getOutstandingDebtPesewas([{ id: "bad", status: "unpaid", amountPesewas: 1.5 }]),

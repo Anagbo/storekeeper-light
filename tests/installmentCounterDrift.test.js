@@ -171,7 +171,7 @@ test("getInstallmentsLeft is balance ÷ installment rounded up, 0 without an act
   const base = { isInstallmentPlan: true, status: "unpaid", installmentAmount: 1000, installmentsRemaining: 9 };
   assert.equal(getInstallmentsLeft({ ...base, amountPesewas: 2500 }), 3);
   assert.equal(getInstallmentsLeft({ ...base, amountPesewas: 1000 }), 1);
-  assert.equal(getInstallmentsLeft({ ...base, total_owed: 1 }), 1);
+  assert.equal(getInstallmentsLeft({ ...base, amountPesewas: 1 }), 1);
   assert.equal(getInstallmentsLeft({ ...base, amountPesewas: 0 }), 0);
   assert.equal(getInstallmentsLeft({ ...base, amountPesewas: 2500, isInstallmentPlan: false }), 0);
   assert.equal(getInstallmentsLeft({ ...base, amountPesewas: 2500, status: "paid" }), 0);

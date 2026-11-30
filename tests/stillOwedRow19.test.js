@@ -106,7 +106,7 @@ test("saved amounts are unchanged: Cash 4.00 + MoMo 3.00 paid, GH₵1.00 added t
   const payments = await db.payments.toArray();
   assert.equal(payments.reduce((sum, row) => sum + row.amountPesewas, 0), 700);
   const unpaid = (await db.debts.toArray()).filter((debt) => debt.status === "unpaid");
-  assert.equal(unpaid.reduce((sum, debt) => sum + (debt.amountPesewas ?? debt.total_owed), 0), 1000 + 100);
+  assert.equal(unpaid.reduce((sum, debt) => sum + (debt.amountPesewas), 0), 1000 + 100);
 });
 
 // Property-style: for several splits, the payment rows always sum to the total, and the pink row

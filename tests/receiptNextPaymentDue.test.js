@@ -28,7 +28,6 @@ const LAURA = {
   nextDueDate: "2026-11-24",
   installmentPaymentCarryPesewas: 1600,
   amountPesewas: 5000,
-  total_owed: 5000,
   status: "unpaid"
 };
 const ONE_TIME = { isInstallmentPlan: false, dueDate: "2026-12-05", amountPesewas: 5000, status: "unpaid" };

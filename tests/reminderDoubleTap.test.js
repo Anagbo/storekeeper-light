@@ -98,8 +98,8 @@ test("two quick taps on Send again record one reminder", onAndroid(async (opened
 
 test("32: a quick tap on another row's WhatsApp while the first is handled is ignored too", onAndroid(async (opened) => {
   await db.debts.bulkAdd([
-    debt({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, total_owed: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false }),
-    debt({ id: "d2", customerId: "c2", customerName: "Kofi", phone: "+233241234568", status: "unpaid", amountPesewas: 5000, total_owed: 5000, dueDate: dayOffset(-2), isInstallmentPlan: false })
+    debt({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false }),
+    debt({ id: "d2", customerId: "c2", customerName: "Kofi", phone: "+233241234568", status: "unpaid", amountPesewas: 5000, dueDate: dayOffset(-2), isInstallmentPlan: false })
   ]);
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
   const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };

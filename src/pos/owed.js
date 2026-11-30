@@ -9,7 +9,7 @@ function getDebtName(debt) {
 }
 
 function getDebtBalance(debt) {
-  return debt.amountPesewas ?? debt.total_owed ?? 0;
+  return debt.amountPesewas ?? 0;
 }
 
 // Wiring 32 and 22 "Nobody owes": a person is listed only with a balance above zero. A correction to

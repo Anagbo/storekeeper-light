@@ -84,7 +84,7 @@ async function older(amount = 3000) {
 }
 async function twoEntries() {
   const first = await older(3000);
-  await db.debts.add({ ...first.debt, id: "second-entry", amountPesewas: 2000, total_owed: 2000, createdAt: first.debt.createdAt + 1, created_at: first.debt.createdAt + 1 });
+  await db.debts.add({ ...first.debt, id: "second-entry", amountPesewas: 2000, createdAt: first.debt.createdAt + 1, created_at: first.debt.createdAt + 1 });
   return first;
 }
 const customerOf = (first, totalDebtPesewas) => ({ ...(first.customer ?? {}), name: "Ama", totalDebtPesewas, debt: first.debt });
@@ -163,7 +163,7 @@ async function newPersonView(params, navigated = []) {
 // (owes 0) is now asked about too.
 test("34: the name of someone who already owes asks the duplicate question; paid-off names too; others do not", async () => {
   await older(3000);
-  await db.debts.add(debt({ id: "paid-one", customerName: "Kofi", customer_name: "Kofi", status: "paid", amountPesewas: 0, total_owed: 0, createdAt: 1 }));
+  await db.debts.add(debt({ id: "paid-one", customerName: "Kofi", customer_name: "Kofi", status: "paid", amountPesewas: 0, createdAt: 1 }));
   const view = await newPersonView({ amountPesewas: 5000 });
   assert.doesNotMatch(textOf(view.tree), /already exists/);
   await typeName(view, "  ama ");

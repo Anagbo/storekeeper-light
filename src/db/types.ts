@@ -93,7 +93,6 @@ export interface Debt {
   installmentPaymentCarryPesewas?: number;
   customer_name: string;
   customer_phone: string;
-  total_owed: number;
   status: DebtStatus;
   last_reminder_date: number | null;
   created_at: number;

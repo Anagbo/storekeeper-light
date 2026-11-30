@@ -40,7 +40,6 @@ async function assertCachesMatch(customerId, expectedTotal) {
   for (const debt of await db.debts.where("customerId").equals(customerId).toArray()) {
     const balance = derived.byDebt.get(debt.id) ?? 0;
     assert.equal(debt.amountPesewas, balance, `debt ${debt.id} balance`);
-    assert.equal(debt.total_owed, balance);
     assert.equal(debt.status, balance > 0 ? "unpaid" : "paid");
   }
   const report = await checkLedgerConsistency();
@@ -136,7 +135,7 @@ test("restore works the caches out from the events, never from the file, and kee
   const start = await envelope(sale.customerId);
   // The file's caches are wrong: they are ignored.
   backup.data.customers[0].totalDebtPesewas = 123;
-  backup.data.debts[0] = { ...backup.data.debts[0], amountPesewas: 1, total_owed: 1, status: "paid" };
+  backup.data.debts[0] = { ...backup.data.debts[0], amountPesewas: 1, status: "paid" };
   await Promise.all(["debts", "customers", "transactions", "payments"].map((name) => db.table(name).clear()));
   await importDatabaseFromJson(file(backup));
   await assertCachesMatch(sale.customerId, 5000);

@@ -107,7 +107,7 @@ function optionalAmount(value, fallback, description) {
 }
 
 export function getDebtBalancePesewas(debt) {
-  const amount = debt.amountPesewas ?? debt.total_owed;
+  const amount = debt.amountPesewas;
   if (!Number.isSafeInteger(amount) || amount < 0) {
     throw new RangeError(`Debt ${debt.id ?? "(unknown)"} has an invalid pesewa balance.`);
   }

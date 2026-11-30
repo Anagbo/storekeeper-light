@@ -10,7 +10,7 @@ export function getLargestUnpaidBalances(debts) {
     const balance = balancesByCustomer.get(key);
 
     if (balance) {
-      balance.amountPesewas += debt.amountPesewas ?? debt.total_owed ?? 0;
+      balance.amountPesewas += debt.amountPesewas ?? 0;
       balance.phone ||= debt.phone || debt.customer_phone || "";
       balance.ghanaCardNumber ||= debt.ghanaCardNumber || "";
       if (!balance.isInstallmentPlan && debt.isInstallmentPlan) {
@@ -29,7 +29,7 @@ export function getLargestUnpaidBalances(debts) {
         customerName: customerName || "Unnamed customer",
         phone: debt.phone || debt.customer_phone || "",
         ghanaCardNumber: debt.ghanaCardNumber || "",
-        amountPesewas: debt.amountPesewas ?? debt.total_owed ?? 0,
+        amountPesewas: debt.amountPesewas ?? 0,
         ...(debt.isInstallmentPlan && {
           isInstallmentPlan: true,
           installmentAmount: debt.installmentAmount,

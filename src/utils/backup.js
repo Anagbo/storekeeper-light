@@ -83,7 +83,7 @@ function isPesewas(value, { positive = false } = {}) {
 }
 
 function validateRecordValues(tableName, record) {
-  const amountFields = { transactions: ["amountPesewas", "total_amount"], payments: ["amountPesewas"], debts: ["amountPesewas", "total_owed"] }[tableName] ?? [];
+  const amountFields = { transactions: ["amountPesewas", "total_amount"], payments: ["amountPesewas"], debts: ["amountPesewas"] }[tableName] ?? [];
   for (const field of amountFields) {
     const required = tableName === "payments";
     if (record[field] === undefined && !required) continue;

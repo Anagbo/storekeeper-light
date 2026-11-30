@@ -112,7 +112,7 @@ test("phone repro: GH₵8.00 to KOFI MENSAH, 2.00 today split Cash 1.00 + MoMo 1
   const owes31 = cedis(shown(app).match(/owes (GH₵[\d,.]+)/)[1]);
   assert.equal(owes31, 600, "31 owes");
   const unpaid = (await db.debts.toArray()).filter((debt) => debt.status !== "paid");
-  const balance = unpaid.reduce((sum, debt) => sum + (debt.amountPesewas ?? debt.total_owed), 0);
+  const balance = unpaid.reduce((sum, debt) => sum + (debt.amountPesewas), 0);
   assert.equal(balance, 600, "stored balance");
   assert.equal(box.owedPesewas, owes31);
 });

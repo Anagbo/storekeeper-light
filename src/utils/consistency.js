@@ -58,7 +58,7 @@ function checkReference(issues, records, record, field, targetName) {
 }
 
 function checkInstallment(issues, debt) {
-  const balance = debt.amountPesewas ?? debt.total_owed;
+  const balance = debt.amountPesewas;
   if (!debt.isInstallmentPlan) {
     if ((debt.installmentsRemaining ?? 0) !== 0 || (debt.totalInstallments ?? 0) !== 0) {
       addIssue(issues, "installment_schedule_mismatch", `Debt ${debt.id} has installment counts without an active plan.`, debt.id);
@@ -188,7 +188,7 @@ export async function checkLedgerConsistency(database = defaultDb) {
   };
 
   for (const debt of debts) {
-    const balance = debt.amountPesewas ?? debt.total_owed;
+    const balance = debt.amountPesewas;
     if (!isPesewaAmount(balance)) {
       addIssue(issues, "negative_or_invalid_balance", `Debt ${debt.id} has an invalid balance.`, debt.id);
     }
