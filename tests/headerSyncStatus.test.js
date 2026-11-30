@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+
+// Sign-in item 5: the header sync status (rules_global.sync_status), in today's "Saved" spot on the
+// phone header and at the bottom of the sidebar or rail.
+
+globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+globalThis.navigator ??= { onLine: true };
+
+const view = await loadJsx("src/pos/syncStatusView.js");
+const { PosHeader, PosSideNav } = await loadJsx("src/pos/PosComponents.jsx");
+const kind = (input) => view.headerSyncKind(input).kind;
+
+test("the six states, and offline as today", () => {
+  assert.equal(kind({ status: { state: "signedOut" }, connected: false }), "device", "no account: Saved on this device");
+  assert.equal(kind({ status: { state: "idle" }, connected: false }), "device");
+  assert.equal(kind({ status: { state: "idle" }, connected: true }), "saved", "synced: Saved ✓");
+  assert.equal(kind({ status: { state: "syncing" }, connected: true, syncingLong: false }), "saved", "a short sync shows nothing new");
+  assert.equal(kind({ status: { state: "syncing" }, connected: true, syncingLong: true }), "syncing", "after one second: Syncing…");
+  assert.deepEqual(view.headerSyncKind({ status: { state: "waiting", pending: 3 }, connected: true }), { kind: "waiting", count: 3 });
+  assert.deepEqual(view.headerSyncKind({ status: { state: "idle", rejected: 2 }, connected: true }), { kind: "notSent", count: 2 });
+  assert.equal(kind({ status: { state: "signedOut" }, connected: true }), "signIn", "session ended: Sign in to sync");
+  assert.equal(kind({ status: { state: "offline" }, connected: true, online: false }), "offline");
+  assert.equal(kind({ status: { state: "signedOut", rejected: 1 }, connected: true }), "notSent", "a refusal is shown first");
+});
+
+test("chip words and where they go: Not sent opens 79, Sign in to sync opens 74, Waiting explains in place", () => {
+  assert.equal(view.syncChipLabel({ kind: "notSent", count: 2 }), "Not sent (2)");
+  assert.equal(view.syncChipLabel({ kind: "waiting", count: 3 }), "Waiting to sync (3)");
+  assert.equal(view.syncChipLabel({ kind: "signIn" }), "Sign in to sync");
+  assert.equal(view.syncChipRoute("notSent"), "NotSent");
+  assert.equal(view.syncChipRoute("signIn"), "SignIn");
+  assert.equal(view.syncChipRoute("waiting"), "");
+});
+
+function header(sync, extra = {}) {
+  const opened = [];
+  const tree = render({ type: PosHeader, props: { shopName: "Ama’s Provision Store and Cold Drinks", statusLabel: "", onMenu() {}, sync, onSyncChip: (target) => opened.push(target), ...extra } });
+  return { tree, opened };
+}
+const chipOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-sync-chip"] !== undefined);
+const shopOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-header-shop"] !== undefined);
+
+test("phone header: an amber chip 40px tall in a 48px target, never red; the shop name shrinks first but keeps 48px", () => {
+  for (const [sync, label] of [[{ kind: "notSent", count: 2 }, "Not sent (2)"], [{ kind: "waiting", count: 3 }, "Waiting to sync (3)"], [{ kind: "signIn", count: 0 }, "Sign in to sync"]]) {
+    const { tree } = header(sync);
+    const chip = chipOf(tree);
+    assert.equal(textOf(chip), label);
+    assert.match(chip.props.className, /min-h-12/);
+    const pill = chip.props.children;
+    assert.match(pill.props.className, /\bh-10\b/);
+    assert.match(pill.props.className, /#F59E0B/);
+    assert.doesNotMatch(pill.props.className, /rose|red/);
+    assert.match(shopOf(tree).props.className, /min-w-12/);
+    assert.match(shopOf(tree).props.className, /truncate/);
+  }
+});
+
+test("phone header: Not sent opens 79 and Sign in to sync opens 74; Waiting shows its explanation", () => {
+  const notSent = header({ kind: "notSent", count: 1 });
+  chipOf(notSent.tree).props.onClick();
+  assert.deepEqual(notSent.opened, ["notSent"]);
+  const signIn = header({ kind: "signIn", count: 0 });
+  chipOf(signIn.tree).props.onClick();
+  assert.deepEqual(signIn.opened, ["signIn"]);
+  const waiting = header({ kind: "waiting", count: 3 });
+  chipOf(waiting.tree).props.onClick();
+  waiting.tree.rerender();
+  assert.deepEqual(waiting.opened, []);
+  assert.match(textOf(waiting.tree.tree), /These records are saved on this phone\. They are sent when the connection is back\./);
+});
+
+test("phone header: today’s two wordings stay (grey dot Saved on this device, green Saved ✓) and Syncing… is neutral", () => {
+  const device = header({ kind: "device", count: 0 });
+  assert.match(textOf(device.tree.tree), /Saved on this device/);
+  assert.ok([...walk(device.tree.tree)].some((node) => node.props?.["data-status-dot"] === "device"));
+  const saved = header({ kind: "saved", count: 0 });
+  assert.match(textOf(saved.tree.tree), /Saved ✓/);
+  const syncing = header({ kind: "syncing", count: 0 });
+  const line = [...walk(syncing.tree.tree)].find((node) => node.props?.["data-syncing"] !== undefined);
+  assert.equal(textOf(line), "Syncing…");
+  assert.match(line.props.className, /text-slate-700/);
+});
+
+test("sidebar and rail: the chip sits in the status spot; the rail keeps its words as the name", () => {
+  const opened = [];
+  const sidebar = render({ type: PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate() {}, sync: { kind: "notSent", count: 2 }, onSyncChip: (target) => opened.push(target) } });
+  const chip = chipOf(sidebar);
+  assert.equal(textOf(chip), "Not sent (2)");
+  chip.props.onClick();
+  assert.deepEqual(opened, ["notSent"]);
+  const rail = render({ type: PosSideNav, props: { mode: "rail", current: "Home", onNavigate() {}, sync: { kind: "signIn", count: 0 } } });
+  const square = chipOf(rail);
+  assert.equal(square.props["aria-label"], "Sign in to sync");
+  assert.match(square.props.className, /h-12 w-12/);
+  const synced = render({ type: PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate() {}, sync: { kind: "saved", count: 0 } } });
+  assert.match(textOf(synced.tree), /Saved ✓/);
+});

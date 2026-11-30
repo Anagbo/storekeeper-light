@@ -15,6 +15,12 @@ const ENGLISH = Object.freeze({
   "status.messageOnline": "You are online. Everything is saved on this phone.",
   "status.messageOffline": "You are offline. Everything is still saved on this phone. Sending by WhatsApp will wait until you are back online.",
   "app.syncing": "Syncing…",
+  // rules_global.sync_status (sign-in mock, 30 Nov 2026): the amber chips and their explanations.
+  "status.notSent": "Not sent ({count})",
+  "status.signInToSync": "Sign in to sync",
+  "status.waiting": "Waiting to sync ({count})",
+  "status.messageWaiting": "These records are saved on this phone. They are sent when the connection is back.",
+  "status.messageSynced": "Everything is copied to the server.",
   "app.readyToSync": "Ready to sync",
   "app.syncedAt": "Synced {time}",
   "app.loadingScreen": "Loading this screen…",
