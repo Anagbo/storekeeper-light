@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
+import Dexie from "dexie";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
@@ -33,19 +34,29 @@ after(async () => {
   await db.delete();
 });
 
+// Live queries re-run once the stored data has changed (Dexie's storagemutated event after each
+// write), so 29 and Home show what is stored now. Re-running them on every render kept the fake
+// database busy every settle() round, so settle never saw a quiet screen and ran to its 20 s limit.
+let dataVersion = 0;
+Dexie.on("storagemutated", () => { dataVersion += 1; });
+let liveCache = new Map();
+
 beforeEach(async () => {
   resetBrowserBack();
   await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
-  // Live queries re-run on every render, so 29 and Home show what is stored now.
+  liveCache = new Map();
   setLiveQuery((deps, query) => {
     const key = `${String(query)}|${JSON.stringify(deps)}`;
-    liveCache.has(key) || liveCache.set(key, undefined);
-    Promise.resolve().then(query).then((value) => liveCache.set(key, value), () => liveCache.set(key, null));
-    return liveCache.get(key);
+    const last = liveCache.get(key);
+    if (!last || last.version !== dataVersion) {
+      const entry = { value: last?.value, version: dataVersion };
+      liveCache.set(key, entry);
+      Promise.resolve().then(query).then((value) => { entry.value = value; }, () => { entry.value = null; });
+    }
+    return liveCache.get(key).value;
   });
 });
-const liveCache = new Map();
 
 const nodes = (tree) => [...walk(tree)].filter((node) => node.props);
 const inDays = (days) => {
