@@ -1,4 +1,5 @@
-export type TransactionType = "sale" | "installment_sale" | "installment_addon" | "expense" | "supplier_payment" | "income" | "debt_payment" | "income_reversal" | "debt_adjustment";
+// The types the app writes today (1H-1). Restore also accepts older names (backup.js TRANSACTION_TYPES).
+export type TransactionType = "sale" | "installment_sale" | "installment_addon" | "manual_debt" | "debt_adjustment" | "income" | "income_reversal" | "expense" | "supplier_payment";
 export type PaymentMethod = "cash" | "momo";
 export type MomoMethod = "direct" | "paystack";
 export type MomoVerification = "merchant_confirmed" | "verified";
@@ -9,7 +10,7 @@ export type DebtStatus = "unpaid" | "paid";
 export type SyncStatus = "pending" | "synced";
 
 export interface Product {
-  id?: number;
+  id: string;
   name: string;
   defaultPricePesewas: number;
   unit: string;
@@ -17,6 +18,10 @@ export interface Product {
   // Data model 1F: stock is kept only when trackStock is true; onHandMilli is a cache (stock.js).
   trackStock: boolean;
   onHandMilli?: number;
+  // Hides the item from Sell; removal is deletedAt (1H-1).
+  active: boolean;
+  createdAt: number;
+  deletedAt: number | null;
   synced: boolean;
   updatedAt: number;
   syncStatus: SyncStatus;
