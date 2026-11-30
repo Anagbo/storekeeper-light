@@ -10,3 +10,7 @@ export { stopShopSync } from "../../src/sync/engine.js";
 export { closeShop, createShop, currentShopId, listShops, openShop, startShops } from "../../src/db/shops.js";
 export { recordCashSale } from "../../src/db/sales.js";
 export { appDb } from "../../src/db/appDb.js";
+export { SettingsProfitTools } from "../../src/pos/SettingsScreens.jsx";
+export { HowDoYouWantToSell } from "../../src/pos/SetupScreens.jsx";
+export { default as ConnectNotice } from "../../src/pos/ConnectNotice.jsx";
+export { connectNoticeDue, isShopConnected, rememberConnectedShops } from "../../src/sync/connection.js";

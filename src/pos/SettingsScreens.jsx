@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { CreditCard, Database, Home, Smartphone } from "lucide-react";
+import { Cloud, CreditCard, Database, Home, LogIn, Smartphone } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { formatDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
-import { PosPage, PosPrimaryButton, PosBackButton } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { logout } from "../sync/auth.js";
+import { useShopConnection } from "../sync/connection.js";
+import { NewRecoveryCodeAsk } from "./ConnectScreens.jsx";
 import { useFormErrors } from "./formErrors.js";
 import { PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan } from "./PlanScreens.jsx";
@@ -74,6 +77,49 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick }) {
       </span>
       {tag}
     </button>
+  );
+}
+
+// Wiring 47 (sign-in mock, 30 Nov 2026), in the Shop group on the phone and the Shop pane on wide:
+// not connected, Connect my shop (75) and Sign in (74); connected and signed in, Signed in as {name} with
+// Sign out and (owner) New recovery code, which asks for the PIN, then opens 76; connected but signed
+// out, Sign in (74).
+function AccountRows({ onNavigate, wide = false }) {
+  const { connected, auth } = useShopConnection();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (connected === null) return null;
+  async function signOut() {
+    setBusy(true);
+    setAsking(false);
+    try {
+      await logout();
+    } catch {
+      console.warn("The server could not be told about the sign-out; this phone is signed out.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const pad = wide ? "py-2" : "px-4 py-3";
+  if (connected && auth.state === "signedIn") {
+    return (
+      <div data-settings-account="" className={`flex flex-col gap-3 ${pad}`}>
+        <p id="settings-signed-in" className={`min-w-0 break-words font-extrabold text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signedInAs", { name: auth.name || auth.phone })}</p>
+        <div className="flex flex-wrap gap-2">
+          <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="min-w-0 max-w-60 flex-1">{t("settings.signOut")}</PosSecondaryButton>
+          {auth.role === "owner" && !asking && (
+            <PosSecondaryButton type="button" onClick={() => setAsking(true)} className="min-w-0 max-w-60 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>
+          )}
+        </div>
+        {asking && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
+      </div>
+    );
+  }
+  return (
+    <div data-settings-account="" className={wide ? "" : "divide-y divide-slate-200"}>
+      {!connected && <LinkRow id="settings-connect" icon={Cloud} title={t("auth.connect")} onClick={() => onNavigate("ConnectShop")} />}
+      <LinkRow id="settings-sign-in" icon={LogIn} title={t("auth.signIn")} onClick={() => onNavigate("SignIn")} />
+    </div>
   );
 }
 
@@ -217,6 +263,9 @@ export function SettingsProfitTools({
         </form>
         {saved && <p role="status" className="text-[17px] font-bold text-emerald-900">{t("settings.saved")}</p>}
         {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{shopNameErrors.message || error}</p>}
+        <div className="border-t-2 border-[#E2E8F0] pt-2">
+          <AccountRows wide onNavigate={onNavigate} />
+        </div>
         <div className="border-t-2 border-[#E2E8F0] pt-4">
           <h3 id="settings-preferences" className="text-[15px] font-extrabold uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
           <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
@@ -260,6 +309,7 @@ export function SettingsProfitTools({
             {t("settings.save")}
           </button>
         </form>
+        <AccountRows onNavigate={onNavigate} />
       </SettingsGroup>
       {saved && <p role="status" className="px-1 text-base font-bold text-emerald-900">{t("settings.saved")}</p>}
 

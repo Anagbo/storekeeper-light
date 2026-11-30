@@ -851,7 +851,12 @@ const ENGLISH = Object.freeze({
   "auth.copyCode": "Copy code",
   "auth.writtenDown": "I have written it down",
   "auth.lostBoth": "Lost both your PIN and this code? Contact StoreKeeper support.",
-  "auth.newRecoveryCode": "New recovery code"
+  "auth.newRecoveryCode": "New recovery code",
+  "settings.signedInAs": "Signed in as {name}",
+  "settings.signOut": "Sign out",
+  "home.connectNoticeTitle": "Your shop is only on this phone.",
+  "home.connectNoticeLine": "Connect it to keep a safe copy and use it on more phones.",
+  "setup.alreadyUseSignIn": "Already use StoreKeeper? Sign in"
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of

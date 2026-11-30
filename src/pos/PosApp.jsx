@@ -138,8 +138,7 @@ const CONFIRM_RETURNS = {
 
 export default function PosApp() {
   // A remount after sign-in opened a joined shop starts on the screen the flow asked for (signInFlow.js).
-  const [startRoute] = useState(() => takeStartRoute());
-  const [routeState, setRouteState] = useState(() => createRouteState(startRoute ?? POS_ROUTES.Home));
+  const [routeState, setRouteState] = useState(() => createRouteState(takeStartRoute() ?? POS_ROUTES.Home));
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
   // as it did when it came back from 61, so it shows the new part.
   const [pickRemount, setPickRemount] = useState(0);
@@ -199,7 +198,8 @@ export default function PosApp() {
 
   useEffect(() => {
     let active = true;
-    if (startRoute) {
+    // Started on a sign-in screen (76 after a PIN recovery on a new phone): no first-run setup check.
+    if (routeRef.current.current !== POS_ROUTES.Home) {
       setSetupReady(true);
       return () => { active = false; };
     }

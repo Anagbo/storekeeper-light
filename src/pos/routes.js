@@ -253,7 +253,12 @@ export const POS_LINKS = Object.freeze([
   { from: "ConnectShop", action: "connected", to: "RecoveryCode" },
   // Settings > New recovery code (asks for the PIN first).
   { from: "SettingsProfitTools", action: "newRecoveryCode", to: "RecoveryCode" },
-  { from: "RecoveryCode", action: "done", to: "Home", via: "flow" }
+  { from: "RecoveryCode", action: "done", to: "Home", via: "flow" },
+  // Entry points: 21 "Already use StoreKeeper? Sign in", the Home 22 notice, Settings 47 rows.
+  { from: "HowDoYouWantToSell", action: "signIn", to: "SignIn" },
+  { from: "Home", action: "connectShop", to: "ConnectShop" },
+  { from: "SettingsProfitTools", action: "connectShop", to: "ConnectShop" },
+  { from: "SettingsProfitTools", action: "signIn", to: "SignIn" }
 ]);
 
 // The sign-in screens (74 to 78). Leaving the flow (signed in, Done on 76) returns to the screen

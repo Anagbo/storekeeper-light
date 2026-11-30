@@ -24,6 +24,7 @@ import { Amount, HiddenAmount, HideAmountsButton } from "./HiddenAmount.jsx";
 import { hasSavedPhone, PersonRow } from "./PartyCard.jsx";
 import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { useReminderCheck } from "./ReminderCheck.jsx";
+import ConnectNotice, { useConnectNotice } from "./ConnectNotice.jsx";
 import { phoneHeroSize, SOFT_HERO, SOFT_HERO_EYE, SOFT_HERO_LABEL, WIDE_HERO } from "./softTile.js";
 import { createPosTransactionRows } from "./transactionFeed.js";
 import { compactLine, describeWideRow, TransactionTable, WhatText } from "./TransactionTable.jsx";
@@ -312,6 +313,8 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       urgentMore: more.map((debt) => { const person = personOf(debt); return { debt, person, lastReminderAt: lastReminder(person) }; }),
       owed: summarizeOwedPeople(debts),
       uncounted: countUncountedInPeriod(skipped, range, transactions),
+      // Wiring 22: the Connect my shop notice waits for the first sale.
+      hasSale: Boolean(await db.transactions.where("type").equals("sale").first()),
       table: wide ? await loadHomeTable(transactions) : undefined
     };
   }, [range.start, range.end, wide], null);
@@ -338,6 +341,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const toggleHidden = () => saveHideAmounts(!hidden).catch(() => {});
   const noticeLine = notice && <p role="status" className="rounded-xl border-2 border-emerald-900 bg-emerald-100 p-3 text-base font-bold text-emerald-950">{notice}</p>;
   const loading = <PosCard><p className="text-base font-semibold">{t("home.loading")}</p></PosCard>;
+  const showConnect = useConnectNotice(Boolean(data?.hasSale));
 
   if (!wide) {
     return (
@@ -351,6 +355,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
               <SellButton onNavigate={onNavigate} className="h-[76px]" />
               <SpentButton onNavigate={onNavigate} className="h-14" />
             </div>
+            {showConnect && <ConnectNotice onNavigate={onNavigate} />}
             {/* "Nobody owes" (14 Nov 2026): no Owed card; Spent money is followed by Today's transactions. */}
             {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} />}
             {/* rules_global.button_system.open_text_sweep: "Today’s transactions" is an other button (22 only). */}
@@ -386,6 +391,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
               <SpentButton wide onNavigate={onNavigate} className={sidebar ? "min-h-16 self-end" : "h-24 max-w-none!"} />
             </div>
           </div>
+          {showConnect && <ConnectNotice wide onNavigate={onNavigate} />}
           <Uncounted data={data} />
           {/* Row 2: Owed to you; row 3: Today's transactions full width (wiring 22 Home, 21 Nov 2026: five-digit
               amounts do not fit beside the Owed card at 17px). Nobody owes: the table is the only card. */}
