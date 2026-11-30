@@ -108,7 +108,8 @@ test("correct to zero: the correction event is still appended and the sale is ke
   assert.equal(stored.debtBefore.status, "unpaid");
   assert.equal(stored.debtAfter.status, "paid");
   assert.equal(stored.debtBefore.dueDate, DUE, "the cleared due date is kept in the event");
-  assert.equal(stored.debtAfter.dueDate, "");
+  // 1H-2: like a payment, the correction keeps the agreed date (a paid debt is due on no date).
+  assert.equal(stored.debtAfter.dueDate, DUE);
 });
 
 test("correct to zero: Home, 32, Collect first and the history all agree nobody owes", async () => {

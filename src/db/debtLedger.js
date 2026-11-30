@@ -672,8 +672,8 @@ export async function correctDebtBalance({
       customerId: customer.id,
       amountPesewas: newBalancePesewas,
       // A correction to zero settles the debt exactly like a full payment (14 Nov 2026), so every
-      // view agrees.
-      ...(newBalancePesewas === 0 ? { status: "paid", dueDate: "" } : {}),
+      // view agrees. Like a payment (1H-2) it keeps the agreed due date; a paid debt is due on no date.
+      ...(newBalancePesewas === 0 ? { status: "paid" } : {}),
       ...installmentUpdates,
       updatedAt: now,
       synced: false,
