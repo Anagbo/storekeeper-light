@@ -13,6 +13,7 @@ import { maskGhanaCard } from "../utils/formatters.js";
 import { loadCustomerHistory } from "../utils/loadCustomerDebtHistory.js";
 import { getOutstandingDebtPesewas } from "../lib/money.js";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
+import { currentShopCountry } from "../db/shopState.js";
 import { buildWhatsAppReminderText, normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
 import { buildLatestPaymentReceipt, getCollectionReceiptText, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
@@ -529,7 +530,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
   // on (FEATURE_FLAGS.SHOW_POS_RECEIPTS).
   const receiptsOn = isReceiptTemplatesEnabled();
   const receiptMessage = getCollectionReceiptText(result, shopName);
-  const receiptPhone = normalizeWhatsAppPhone(contact.phone);
+  const receiptPhone = normalizeWhatsAppPhone(contact.phone, currentShopCountry());
   const actions = useReceiptActions(receiptMessage, receiptPhone ?? "");
   // Undo is open for a while: the receipt is held back until it has passed, so a payment that is undone is never receipted.
   const receiptReady = remainingSeconds <= 0 && !undone;
@@ -735,7 +736,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       setContactEditorOpen(true);
     }
   }, [params?.editContact, data]);
-  const phone = normalizeWhatsAppPhone(data?.phone);
+  const phone = normalizeWhatsAppPhone(data?.phone, currentShopCountry());
   const lastReminderAt = data?.lastReminderAt ?? 0;
   const lastReminder = lastReminderValue(lastReminderAt);
   // rules_global.reminders: both WhatsApp reminder controls go through the shared path, which

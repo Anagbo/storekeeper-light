@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { isValidPhone } from "../lib/phoneNumber.js";
+import { currentShopCountry } from "../db/shopState.js";
+import { isValidPhone, phoneExample } from "../lib/phoneNumber.js";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 
@@ -8,16 +9,18 @@ import { useLayoutContext } from "./layout.js";
 // still being typed. A bad number blocks Save and shows "Enter a valid mobile number, like 024 123 4567"
 // directly under the field (red border, red text), linked with aria-describedby and aria-invalid. The
 // message goes as soon as the number is valid. What was typed stays as typed.
+// 1G-2: the rule and the example are the open shop's country (Ghana: 024 123 4567).
 export function usePhoneCheck(phone) {
   const [checked, setChecked] = useState(false);
-  const valid = isValidPhone(phone ?? "");
+  const country = currentShopCountry();
+  const valid = isValidPhone(phone ?? "", country);
   // Valid again: forget the check, so a new mistake waits for the next leave or Save.
   if (checked && valid) setChecked(false);
   const showError = checked && !valid;
   return {
     valid,
     showError,
-    error: showError ? t("contact.invalidPhone") : "",
+    error: showError ? t("contact.invalidPhone", { example: phoneExample(country) }) : "",
     onBlur() { if (!valid) setChecked(true); },
     // Call on Save: shows the message and returns false for a bad number, true otherwise.
     check() {

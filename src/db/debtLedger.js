@@ -6,6 +6,7 @@ import { runIdempotentSave } from "./saveAttempts.js";
 import { createId } from "../lib/ids.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCardNumber.js";
+import { currentShopCountry } from "./shopState.js";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
 import { INVALID_PHONE_MESSAGE, isValidPhone } from "../lib/phoneNumber.js";
 import { needsSignature } from "../config/features.js";
@@ -574,7 +575,7 @@ export async function updateCustomerProfile({
   }
   const normalizedPhone = cleanPhone === undefined
     ? undefined
-    : normalizeWhatsAppPhone(cleanPhone) || "";
+    : normalizeWhatsAppPhone(cleanPhone, currentShopCountry()) || "";
 
   if (!customerId) throw new TypeError("A customer is required to update a profile.");
   return runTransactionWithTimeout(db, [db.customers, db.debts], async () => {
@@ -742,7 +743,7 @@ export async function updateCustomerPhone({
   updateAllMatching = false,
   now = Date.now()
 }) {
-  const normalizedPhone = normalizeWhatsAppPhone(phone);
+  const normalizedPhone = normalizeWhatsAppPhone(phone, currentShopCountry());
   if (!normalizedPhone) throw new TypeError(INVALID_PHONE_MESSAGE);
   if (updateAllMatching) {
     if (!debt.customerId) throw new Error("The debt has no customer.");

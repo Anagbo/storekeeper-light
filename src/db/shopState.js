@@ -1,5 +1,7 @@
 // Data model 1G-1: which shop is open, without Dexie, so App.jsx can follow it from the first chunk.
 // Only src/db/shops.js changes it.
+import { DEFAULT_COUNTRY } from "../lib/countries.js";
+
 // country, currency and currencyExponent (1G-2) are the open shop's; null until a shop is opened, which
 // formatGhs and the phone rule read as Ghana (src/lib/countries.js DEFAULT_COUNTRY).
 let state = { shopId: null, name: "", country: null, currency: null, currencyExponent: null, generation: 0 };
@@ -12,6 +14,11 @@ export function getShopState() {
 export function updateShopState(changes) {
   state = { ...state, ...changes };
   for (const listener of [...listeners]) listener();
+}
+
+// The open shop's country code (ISO 3166 alpha-2) for the phone rule; Ghana when none is open.
+export function currentShopCountry() {
+  return state.country ?? DEFAULT_COUNTRY;
 }
 
 export function subscribeShop(listener) {
