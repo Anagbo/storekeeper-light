@@ -54,7 +54,7 @@ export function stockEvent(overrides = {}) {
 // otherwise. The money fields follow the method: paymentType or payment_method "momo" is all MoMo,
 // "credit" is neither cash nor MoMo (a credit sale also needs its debtId, customerId and
 // signedAmountPesewas from the test). `items` is the sale lines as stored in items_json (passed through
-// as is; the saleLine() builder comes in 1E). createdAt sets timestamp and updatedAt unless given.
+// as is; the saleLine() builder comes in 1E). createdAt sets updatedAt unless given.
 export function sale(overrides = {}) {
   const { items, ...rest } = overrides;
   const now = rest.createdAt ?? Date.now();
@@ -74,7 +74,6 @@ export function sale(overrides = {}) {
     items_json: JSON.stringify(items ?? []),
     note: "",
     createdAt: now,
-    timestamp: now,
     updatedAt: now,
     ...rest
   };
@@ -162,7 +161,7 @@ function personFields(who) {
 
 // A debt (the agreement) always carries customerId. Pass the person as the second argument to take
 // the id, name and phone from them; without one the debt gets a fresh customerId (a person the test
-// does not need to see). total_owed follows amountPesewas unless the test sets it.
+// does not need to see).
 export function debt(overrides = {}, who = null) {
   const now = Date.now();
   const amountPesewas = overrides.amountPesewas ?? 1000;
@@ -176,7 +175,6 @@ export function debt(overrides = {}, who = null) {
     ghanaCardNumber: "",
     status: "unpaid",
     amountPesewas,
-    total_owed: amountPesewas,
     note: "",
     dueDate: "",
     isInstallmentPlan: false,
@@ -200,7 +198,7 @@ export function debt(overrides = {}, who = null) {
 // event too: an Add to debt for the debt's amount, so recomputeDebtCache and the consistency check give
 // the same balance as the seeded cache.
 export function openingCredit(onDebt, overrides = {}) {
-  const amountPesewas = overrides.signedAmountPesewas ?? onDebt.amountPesewas ?? onDebt.total_owed ?? 0;
+  const amountPesewas = overrides.signedAmountPesewas ?? onDebt.amountPesewas ?? 0;
   return {
     id: createId(),
     type: "manual_debt",
@@ -215,7 +213,6 @@ export function openingCredit(onDebt, overrides = {}) {
     note: onDebt.note ?? "",
     items_json: "[]",
     createdAt: onDebt.createdAt ?? Date.now(),
-    timestamp: onDebt.createdAt ?? Date.now(),
     updatedAt: onDebt.createdAt ?? Date.now(),
     ...overrides
   };

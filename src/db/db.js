@@ -12,7 +12,7 @@ export function shopDatabaseName(shopId) {
 }
 
 // The shop tables grew in steps before 1G-1 (v15 to v18, kept below as the record of what each
-// step added). A shop database starts directly at the full schema, as version 1.
+// step added). A shop database starts directly at the full schema (version 2 since 1H-1).
 // The v14 tables and indexes, except products: string id (UUID v7) and defaultPricePesewas.
 // reminders (rules_global.reminders): one "reminder sent" event per tap on a WhatsApp reminder
 // button. Local only, appended, never edited. A person is matched by customerId only (data model 1C).
@@ -57,8 +57,16 @@ export const SCHEMA_V18 = Object.freeze({
 // profit, signature threshold), draft sales and save attempts stay in its `settings` and
 // `draftSales` tables; drafts and save attempts are never synced. Device settings and business keys
 // live in the app database (src/db/appDb.js).
-export const SHOP_SCHEMA = Object.freeze({ ...SCHEMA_V18, shop: "id" });
-export const SHOP_SCHEMA_VERSION = 1;
+// 1H-1, version 2 (keeps all data, index changes only): the indexes on duplicate fields that were
+// removed (debts.created_at and transactions.timestamp; createdAt is the one creation time) are
+// dropped. None was read.
+export const SHOP_SCHEMA = Object.freeze({
+  ...SCHEMA_V18,
+  transactions: "id, type, customerId, supplierId, createdAt, updatedAt, syncStatus, synced, [type+createdAt], [syncStatus+createdAt], [createdAt+id], [supplierId+createdAt]",
+  debts: "id, customerId, customerName, customer_name, phone, customer_phone, status, amountPesewas, updatedAt, syncStatus, synced, [status+updatedAt], [customerName+status], [syncStatus+updatedAt], [status+updatedAt+id], [status+amountPesewas+id], nextDueDate",
+  shop: "id"
+});
+export const SHOP_SCHEMA_VERSION = 2;
 
 // A new, unopened Dexie for one shop. `shopId` and, once known, `deviceId` ride on the instance so
 // the local meta record (src/db/meta.js) made in it carries this shop's id and this device's id.

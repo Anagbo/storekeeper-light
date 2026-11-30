@@ -46,7 +46,9 @@ test("backup v2: formatVersion 2 with a shop header (shopId, localOwnerActorId, 
   const { record, ...header } = backup.shop;
   assert.deepEqual(header, { shopId: meta.shopId, localOwnerActorId: meta.localOwnerActorId });
   assert.equal(record.id, meta.shopId);
-  assert.equal(JSON.stringify(backup.shop).includes(meta.deviceId), false);
+  // 1H-1: the shop record carries its own envelope (deviceId = the device that made it), as every
+  // record does; the header itself still never names this device.
+  assert.equal(JSON.stringify(header).includes(meta.deviceId), false);
   assert.equal(backup.data.transactions[0].shopId, meta.shopId, "whole records travel with their envelope");
 });
 

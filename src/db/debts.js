@@ -29,7 +29,6 @@ export const COLLECTION_UNDO_WINDOW_MS = 10_000;
 
 const DEBT_STATE_FIELDS = [
   "amountPesewas",
-  "total_owed",
   "status",
   "dueDate",
   "isInstallmentPlan",
@@ -92,7 +91,7 @@ async function getUnpaidCustomerDebts(customerId) {
 async function getUnpaidCustomerBalance(customerId) {
   const debts = await getUnpaidCustomerDebts(customerId);
   return debts.reduce((total, debt) => {
-    const amount = debt.amountPesewas ?? debt.total_owed;
+    const amount = debt.amountPesewas;
     if (!Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(total + amount)) {
       throw new RangeError("The customer's current debt has an invalid or unsupported amount.");
     }
@@ -159,7 +158,7 @@ async function addDebtToCustomer({
 
   const existingDebt = existingDebts[0];
   if (existingDebt) {
-    const existingAmount = existingDebt.amountPesewas ?? existingDebt.total_owed ?? 0;
+    const existingAmount = existingDebt.amountPesewas ?? 0;
     if (!Number.isSafeInteger(existingAmount) || existingAmount < 0) {
       throw new RangeError("The customer's current debt has an invalid amount.");
     }
@@ -226,7 +225,7 @@ async function addDebtToCustomer({
     });
     // A credit added to an open debt edits it (note, plan): updatedAt moves.
     await updateThing(db.debts, existingDebt.id, updatedDebt);
-    return { ...existingDebt, ...updatedDebt, amountPesewas: combinedAmount, total_owed: combinedAmount, isAddon: true };
+    return { ...existingDebt, ...updatedDebt, amountPesewas: combinedAmount, isAddon: true };
   }
 
   if (amountPesewas === 0) return null;
@@ -260,20 +259,17 @@ async function addDebtToCustomer({
     dueDate: installmentPlan ? "" : dueDate,
     // Caches: recomputeDebtCache works them out from the sale event.
     amountPesewas: 0,
-    total_owed: 0,
     note: note.trim(),
     signatureRequired,
     status: "unpaid",
     createdAt: now,
-    created_at: now,
-    last_reminder_date: null,
     updatedAt: now,
     synced: false,
     syncStatus: "pending"
   };
   // The debt is a thing: stamped with the envelope when made.
   await addThing(db.debts, newDebt);
-  return { ...newDebt, amountPesewas, total_owed: amountPesewas, isAddon: false };
+  return { ...newDebt, amountPesewas, isAddon: false };
 }
 
 // customerId: the person picked on 17 or "Use this person" on 34. Without one, the sale is for a new
@@ -425,7 +421,7 @@ export async function recordCreditSale({
     );
     for (const debt of unpaidDebts) {
       // The sale's own debt owes this credit too (its event is written below).
-      const currentAmount = (debt.amountPesewas ?? debt.total_owed) + (debt.id === debtResult.id ? amountPesewas : 0);
+      const currentAmount = (debt.amountPesewas) + (debt.id === debtResult.id ? amountPesewas : 0);
       if (!Number.isSafeInteger(currentAmount) || currentAmount < 0) {
         throw new RangeError("The customer's current debt has an invalid amount.");
       }
@@ -536,7 +532,6 @@ export async function recordCreditSale({
         items_json: "[]",
         note: `Debt payment from ${customer.name}`,
         createdAt: now,
-        timestamp: now,
         updatedAt: now,
         synced: false,
         syncStatus: "pending"
@@ -605,7 +600,6 @@ export async function recordCreditSale({
       // The threshold as it is now, for this credit event only (rules_global.customer_proof.threshold_scope).
       signatureRequired: needsSignature(amountPesewas - salePaymentPesewas),
       createdAt: now,
-      timestamp: now,
       updatedAt: now,
       synced: false,
       syncStatus: "pending"
@@ -657,7 +651,7 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
     now
   }, async () => {
     const currentDebt = await db.debts.get(debtId);
-    const currentAmount = currentDebt?.amountPesewas ?? currentDebt?.total_owed;
+    const currentAmount = currentDebt?.amountPesewas;
     if (!currentDebt || currentDebt.status !== "unpaid" ||
       !Number.isSafeInteger(currentAmount) || currentAmount < 0 || totalPesewas > currentAmount) {
       throw new Error("The debt changed before the payment could be recorded.");
@@ -729,7 +723,6 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         items_json: "[]",
         note: `Debt payment from ${customerName}${remainingPesewas ? ` · ${formatGhs(remainingPesewas)} remaining` : ""}`,
         createdAt: now,
-        timestamp: now,
         updatedAt: now,
         synced: false,
         syncStatus: "pending"
@@ -838,7 +831,6 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
         items_json: "[]",
         note: `Reversal of debt payment from ${customerName}`,
         createdAt: now,
-        timestamp: now,
         updatedAt: now,
         synced: false,
         syncStatus: "pending"
@@ -849,7 +841,7 @@ export async function undoDebtCollection({ collectionId, now = Date.now() }) {
       collectionId,
       debtId,
       amountPesewas: totalPesewas,
-      remainingPesewas: debtBefore.amountPesewas ?? debtBefore.total_owed,
+      remainingPesewas: debtBefore.amountPesewas,
       customerName,
       customerId: updatedCustomer?.id ?? customerId
     };

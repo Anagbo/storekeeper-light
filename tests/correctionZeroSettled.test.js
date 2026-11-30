@@ -112,7 +112,7 @@ test("54 single debt with a plan and a reminder, corrected to 0: settled exactly
   // Stored: paid, no plan left, exactly as the twin paid in full.
   const amaAfter = await db.debts.get(amaDebt);
   const kofiAfter = await db.debts.get(kofiDebt);
-  for (const field of ["status", "amountPesewas", "total_owed", "dueDate", "isInstallmentPlan", "nextDueDate", "installmentsRemaining", "installmentAmount"]) {
+  for (const field of ["status", "amountPesewas", "dueDate", "isInstallmentPlan", "nextDueDate", "installmentsRemaining", "installmentAmount"]) {
     assert.deepEqual(amaAfter[field], kofiAfter[field], `debt ${field} as for a paid-off debt`);
   }
   assert.equal(amaAfter.status, "paid");
@@ -167,8 +167,8 @@ test("54 one entry among several corrected to 0: that entry is settled, the rest
   // A second open entry with its own credit sale behind it (as older or synced data can hold).
   const sale = (await db.transactions.toArray()).find((record) => record.debtId === debtId);
   const at = Date.now() - 86_400_000;
-  await db.transactions.add({ ...sale, id: "second-sale", debtId: "second-entry", amountPesewas: 5000, total_amount: 5000, pricePesewas: 5000, creditSaleGrossPesewas: 5000, creditExtendedPesewas: 5000, signedAmountPesewas: 5000, items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 5000 })]), createdAt: at, timestamp: at, updatedAt: at });
-  await db.debts.add({ ...first, id: "second-entry", transactionId: "second-sale", amountPesewas: 5000, total_owed: 5000, note: "Second entry", createdAt: at, created_at: at, updatedAt: at });
+  await db.transactions.add({ ...sale, id: "second-sale", debtId: "second-entry", amountPesewas: 5000, total_amount: 5000, pricePesewas: 5000, creditSaleGrossPesewas: 5000, creditExtendedPesewas: 5000, signedAmountPesewas: 5000, items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 5000 })]), createdAt: at, updatedAt: at });
+  await db.debts.add({ ...first, id: "second-entry", transactionId: "second-sale", amountPesewas: 5000, note: "Second entry", createdAt: at, updatedAt: at });
   await recomputeDebtCache(first.customerId);
   const moneyBefore = await money();
 

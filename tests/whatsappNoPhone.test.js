@@ -98,7 +98,7 @@ test("sale on credit saved (31), receipts on, no phone: the add-phone button ope
   setLiveQuery(() => null);
   const params = {
     customer: { id: "c1", name: "ama", phone: "" },
-    creditResult: { customerId: "c1", customerName: "ama", phone: "", debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500, previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [], debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now() } }
+    creditResult: { customerId: "c1", customerName: "ama", phone: "", debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500, previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [], debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() } }
   };
   const view = render({ type: CreditScreens, props: { route: "CreditSaved", params, onHome() {}, onNavigate() {}, onSaveCustomerContact: async (details) => details, shopName: "Shop" } });
   // polish 6: the receipt is always sendable (no phone: the contact chooser), with the add-phone button too.

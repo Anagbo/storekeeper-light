@@ -26,10 +26,10 @@ test("two people with the same name are two balances", () => {
   assert.deepEqual(balances.map((balance) => [balance.id, balance.amountPesewas]), [["ama-1", 3000], ["ama-2", 1000]]);
 });
 
-test("keeps unnamed debt records separate and supports legacy debt fields", () => {
+test("keeps unnamed debt records separate", () => {
   const balances = getLargestUnpaidBalances([
-    { id: "legacy-1", total_owed: 200 },
-    { id: "legacy-2", total_owed: 300 }
+    { id: "legacy-1", amountPesewas: 200 },
+    { id: "legacy-2", amountPesewas: 300 }
   ]);
 
   assert.deepEqual(balances, [

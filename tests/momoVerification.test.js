@@ -104,7 +104,7 @@ function assertPlainMomo(text) {
 
 test("C2 (owner): default receipts (VITE_ENABLE_POS_RECEIPTS off) say plain MoMo", () => {
   for (const momoVerification of RECEIPT_VERIFICATIONS) {
-    const sale = { amountPesewas: 2000, total_amount: 2000, payment_method: "momo", cashReceivedPesewas: 0, momoReceivedPesewas: 2000, momoVerification, items_json: "[]", timestamp: Date.now() };
+    const sale = { amountPesewas: 2000, total_amount: 2000, payment_method: "momo", cashReceivedPesewas: 0, momoReceivedPesewas: 2000, momoVerification, items_json: "[]", createdAt: Date.now() };
     const single = buildSaleReceiptMessage(sale, "Shop");
     assert.match(single, /Payment: MoMo\n/);
     assertPlainMomo(single);
@@ -122,7 +122,7 @@ test("C2 (owner): default receipts (VITE_ENABLE_POS_RECEIPTS off) say plain MoMo
 
 test("C2 (owner): receipt templates (VITE_ENABLE_POS_RECEIPTS on) say plain MoMo", () => {
   for (const momoVerification of RECEIPT_VERIFICATIONS) {
-    const sale = { amountPesewas: 2000, total_amount: 2000, payment_method: "split", paymentType: "split", cashReceivedPesewas: 500, momoReceivedPesewas: 1500, momoVerification, items_json: "[]", timestamp: Date.now() };
+    const sale = { amountPesewas: 2000, total_amount: 2000, payment_method: "split", paymentType: "split", cashReceivedPesewas: 500, momoReceivedPesewas: 1500, momoVerification, items_json: "[]", createdAt: Date.now() };
     const saleText = getSaleReceiptText(sale, "Shop", {}, true);
     assert.match(saleText, /Paid: Cash GH₵5\.00, MoMo GH₵15\.00/);
     assertPlainMomo(saleText);
@@ -135,7 +135,7 @@ test("C2 (owner): receipt templates (VITE_ENABLE_POS_RECEIPTS on) say plain MoMo
     const creditText = buildCreditSaleReceipt({
       amountPesewas: 3000, initialPaymentPesewas: 1000, totalDebtPesewas: 2000, debtAfter: null,
       initialPaymentParts: [{ paymentMethod: "momo", amountPesewas: 1000 }],
-      saleTransaction: { timestamp: Date.now(), momoVerification }
+      saleTransaction: { createdAt: Date.now(), momoVerification }
     }, "Shop");
     assert.match(creditText, /Paid today: GH₵10\.00 \(MoMo GH₵10\.00\)/);
     assertPlainMomo(creditText);

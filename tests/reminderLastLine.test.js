@@ -89,7 +89,7 @@ for (const late of [false, true]) {
 test("the detail reads the latest reminder for this person from the reminder log (real query)", async () => {
   await db.customers.add(person({ id: "c1", name: "Ama", nameLower: "ama", phone: "" }));
   await db.customers.add(person({ id: "c2", name: "Kofi", nameLower: "kofi", phone: "" }));
-  await db.debts.add(debt({ id: "d1", customerId: "c1", customerName: "Ama", status: "unpaid", amountPesewas: 8000, total_owed: 8000 }));
+  await db.debts.add(debt({ id: "d1", customerId: "c1", customerName: "Ama", status: "unpaid", amountPesewas: 8000 }));
   await recordReminderSent({ customerId: "c1", customerName: "Ama", now: 1_000 });
   await recordReminderSent({ customerId: "c1", customerName: "Ama", now: 2_000 });
   await recordReminderSent({ customerId: "c2", customerName: "Kofi", now: 9_000 });

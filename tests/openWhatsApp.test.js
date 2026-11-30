@@ -213,7 +213,7 @@ async function owedRow(phone) {
   const { db } = await import("../src/db/db.js");
   const { loadUnpaidDebtPage } = await import("../src/pos/owed.js");
   await db.debts.clear();
-  await db.debts.put(debt({ id: "d1", customerId: "c1", customerName: "Ama", phone, status: "unpaid", amountPesewas: 8000, total_owed: 8000, dueDate: "2026-01-01", isInstallmentPlan: false }));
+  await db.debts.put(debt({ id: "d1", customerId: "c1", customerName: "Ama", phone, status: "unpaid", amountPesewas: 8000, dueDate: "2026-01-01", isInstallmentPlan: false }));
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
   const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
   const customerResult = { status: "ready", customers: [{ id: "c1", name: "Ama", nameLower: "ama", phone }], reminderEvents: [] };

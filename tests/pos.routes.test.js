@@ -168,7 +168,7 @@ test("credit saved (31) shows the payment taken today as the Paid today row, and
   setLiveQuery(() => null);
   try {
     const rows = (paid) => {
-      const creditResult = { customerId: "c1", customerName: "Ama", phone: "", debtId: "d1", amountPesewas: 8000, addedDebtPesewas: 8000, previousDebtPesewas: 0, totalDebtPesewas: 8000 - paid, initialPaymentPesewas: paid, initialPaymentParts: paid ? [{ paymentMethod: "cash", amountPesewas: paid }] : [], debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now(), payment_method: "credit" } };
+      const creditResult = { customerId: "c1", customerName: "Ama", phone: "", debtId: "d1", amountPesewas: 8000, addedDebtPesewas: 8000, previousDebtPesewas: 0, totalDebtPesewas: 8000 - paid, initialPaymentPesewas: paid, initialPaymentParts: paid ? [{ paymentMethod: "cash", amountPesewas: paid }] : [], debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now(), payment_method: "credit" } };
       const view = render({ type: CreditScreens, props: { route: "CreditSaved", params: { creditResult, customer: { id: "c1", name: "Ama" } }, onHome() {}, onNavigate() {}, shopName: "Shop" } });
       return [...walk(view.tree)].filter((node) => node.props?.["data-event-detail"] !== undefined).map((node) => [node.props["data-event-detail"], textOf(node)]);
     };

@@ -35,7 +35,7 @@ function setNavigator({ share = false, clipboard = false, onLine = true, userAge
 
 const SALE = {
   id: "sale-1", amountPesewas: 500, payment_method: "cash", cashReceivedPesewas: 500, momoReceivedPesewas: 0,
-  timestamp: Date.now(), items_json: "[]"
+  createdAt: Date.now(), items_json: "[]"
 };
 
 async function show30(done = () => {}) {
@@ -168,7 +168,7 @@ test("31 Send receipt and Copy receipt send and copy the same GH₵ text", async
       creditResult: {
         customerId: "c1", customerName: "Ama", phone: "0241234567", debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500,
         previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [],
-        debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now() }
+        debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() }
       }
     };
     const view = render({ type: CreditScreens, props: { route: "CreditSaved", params, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } });
@@ -342,7 +342,7 @@ test("31 with a saved number goes to that number; without one, no Send receipt b
         creditResult: {
           customerId: "c1", customerName: "Ama", phone, debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500,
           previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [],
-          debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now() }
+          debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() }
         }
       };
       const view = render({ type: CreditScreens, props: { route: "CreditSaved", params, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } });
@@ -373,7 +373,7 @@ test("28, 30 and 31 offline with a saved number: Send receipt opens the share sh
   const creditResult = {
     customerId: "c1", customerName: "Ama", phone: "0241234567", debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500,
     previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [],
-    debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now() }
+    debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() }
   };
   const screens = {
     28: { type: PaymentReceived, props: { params: { collectionId: "col-1", debtId: "d1", customerId: "c1", customerName: "Ama", phone: "0241234567", amountPesewas: 1250, remainingPesewas: 875, createdAt: Date.now(), undoExpiresAt: Date.now() - 1000, parts: [{ paymentMethod: "cash", amountPesewas: 1250 }], debtAfter: { isInstallmentPlan: false } }, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } },

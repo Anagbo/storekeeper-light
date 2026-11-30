@@ -28,7 +28,6 @@ const LAURA = {
   nextDueDate: "2026-11-24",
   installmentPaymentCarryPesewas: 1600,
   amountPesewas: 5000,
-  total_owed: 5000,
   status: "unpaid"
 };
 const ONE_TIME = { isInstallmentPlan: false, dueDate: "2026-12-05", amountPesewas: 5000, status: "unpaid" };
@@ -104,7 +103,7 @@ test("flag on and flag off give the same Next payment / Due on line for the same
 });
 
 test("31 credit sale: Still needed on a plan, Due on for a one-time debt, nothing without a date", () => {
-  const sale = { amountPesewas: 5000, initialPaymentPesewas: 0, initialPaymentParts: [], totalDebtPesewas: 5000, saleTransaction: { timestamp: AT } };
+  const sale = { amountPesewas: 5000, initialPaymentPesewas: 0, initialPaymentParts: [], totalDebtPesewas: 5000, saleTransaction: { createdAt: AT } };
   assert.match(buildCreditSaleReceipt({ ...sale, debtAfter: LAURA, installmentPlan: LAURA, dueDate: LAURA.nextDueDate }, "Shop"),
     /\nBalance owed as of 21\/11\/2026, 10:15: GH₵50\.00\nNext payment: GH₵4\.00 on 24\/11\/2026\nThank you!$/);
   assert.match(buildCreditSaleReceipt({ ...sale, debtAfter: null, installmentPlan: null, dueDate: "2026-12-05" }, "Shop"),
@@ -123,7 +122,7 @@ test("customer balance receipt: Still needed on a plan, Due on for a one-time de
 });
 
 test("item 5 scan: no ' · ' joins two facts in these receipt texts", () => {
-  const sale = { amountPesewas: 5000, initialPaymentPesewas: 0, initialPaymentParts: [], totalDebtPesewas: 5000, saleTransaction: { timestamp: AT } };
+  const sale = { amountPesewas: 5000, initialPaymentPesewas: 0, initialPaymentParts: [], totalDebtPesewas: 5000, saleTransaction: { createdAt: AT } };
   const texts = [
     ...[LAURA, ONE_TIME, NO_DATE, null].flatMap((debt) => [true, false].map((on) => getCollectionReceiptText(collection(debt), "Shop", on))),
     buildCreditSaleReceipt({ ...sale, debtAfter: LAURA, installmentPlan: LAURA }, "Shop"),

@@ -25,7 +25,7 @@ async function seed(now) {
     { id: "t8", type: "expense", category: "rent", amountPesewas: 2500, paidAmountPesewas: 2500, createdAt: at(20) },
     sale({ id: "t9", amountPesewas: 9000, createdAt: at(80) })
   ];
-  await db.transactions.bulkPut(rows.map((row) => ({ ...row, total_amount: row.amountPesewas, timestamp: row.createdAt, updatedAt: row.createdAt, items_json: "[]" })));
+  await db.transactions.bulkPut(rows.map((row) => ({ ...row, total_amount: row.amountPesewas, updatedAt: row.createdAt, items_json: "[]" })));
 }
 
 beforeEach(async () => {
@@ -113,10 +113,9 @@ test("A: the month before this month is the previous calendar month, even from J
   await db.transactions.clear();
   const jan = new Date("2027-01-15T12:00:00");
   await db.transactions.bulkPut([
-    // timestamp 1: the period is read from createdAt.
-    sale({ id: "dec", amountPesewas: 7000, createdAt: new Date("2026-12-20T10:00:00").getTime(), timestamp: 1, updatedAt: 1 }),
-    sale({ id: "jan", amountPesewas: 10000, createdAt: new Date("2027-01-10T10:00:00").getTime(), timestamp: 1, updatedAt: 1 }),
-    sale({ id: "nov", amountPesewas: 99000, createdAt: new Date("2026-11-20T10:00:00").getTime(), timestamp: 1, updatedAt: 1 })
+    sale({ id: "dec", amountPesewas: 7000, createdAt: new Date("2026-12-20T10:00:00").getTime(), updatedAt: 1 }),
+    sale({ id: "jan", amountPesewas: 10000, createdAt: new Date("2027-01-10T10:00:00").getTime(), updatedAt: 1 }),
+    sale({ id: "nov", amountPesewas: 99000, createdAt: new Date("2026-11-20T10:00:00").getTime(), updatedAt: 1 })
   ]);
   const report = await loadMyMoneyReport({ period: "month", now: jan });
   assert.equal(report.summary.moneyLeft, 10000);

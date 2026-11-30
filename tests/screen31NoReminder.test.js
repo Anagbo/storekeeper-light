@@ -31,7 +31,7 @@ async function show31(env, phone) {
     creditResult: {
       customerId: "c1", customerName: "ama", phone, debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500,
       previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [],
-      debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now() }
+      debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() }
     }
   };
   const view = render({ type: CreditScreens, props: { route: "CreditSaved", params, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } });

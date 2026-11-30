@@ -142,7 +142,7 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
 
 export async function loadAverageWeeklyProfit(currentRange, database = defaultDb) {
   const oldest = await database.transactions.orderBy("createdAt").first();
-  const oldestAt = oldest?.createdAt ?? oldest?.timestamp;
+  const oldestAt = oldest?.createdAt;
   if (!Number.isFinite(oldestAt)) return null;
   const weeks = [];
   let end = currentRange.start;

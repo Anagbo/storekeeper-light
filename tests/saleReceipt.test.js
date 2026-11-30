@@ -7,7 +7,7 @@ import { saleLine } from "./helpers/builders.js";
 const transaction = {
   amountPesewas: 1300,
   payment_method: "cash",
-  timestamp: Date.parse("2026-11-02T09:30:00"),
+  createdAt: Date.parse("2026-11-02T09:30:00"),
   items_json: JSON.stringify([
     saleLine({ name: "Bread", quantity: 2, totalPesewas: 1000 }),
     saleLine({ name: "Water", totalPesewas: 300 })
@@ -17,7 +17,7 @@ const transaction = {
 test("sale receipt details preserve item quantities, totals, payment method and timestamp", () => {
   assert.deepEqual(getSaleReceiptDetails(transaction), {
     amountPesewas: 1300,
-    timestamp: transaction.timestamp,
+    timestamp: transaction.createdAt,
     paymentMethod: "cash",
     cashReceivedPesewas: 1300,
     momoReceivedPesewas: 0,
@@ -52,7 +52,7 @@ test("credit split sale receipts reconcile paid Cash and MoMo against the owed r
 
   assert.deepEqual(getSaleReceiptDetails(creditSplit), {
     amountPesewas: 10000,
-    timestamp: transaction.timestamp,
+    timestamp: transaction.createdAt,
     paymentMethod: "split",
     cashReceivedPesewas: 2000,
     momoReceivedPesewas: 3000,

@@ -12,7 +12,7 @@ export function getSupplierBalances(transactions, suppliers, today = localDateSt
   const purchases = new Map();
   for (const transaction of transactions
     .filter((record) => record.type === "expense" && record.category === "stock")
-    .sort((left, right) => (left.createdAt ?? left.timestamp) - (right.createdAt ?? right.timestamp))) {
+    .sort((left, right) => (left.createdAt) - (right.createdAt))) {
     if (transaction.supplierId && balances.has(transaction.supplierId)) {
       const owed = transaction.owedAmountPesewas ?? Math.max(
         0,
@@ -31,7 +31,7 @@ export function getSupplierBalances(transactions, suppliers, today = localDateSt
 
   for (const transaction of transactions
     .filter((record) => record.type === "supplier_payment")
-    .sort((left, right) => (left.createdAt ?? left.timestamp) - (right.createdAt ?? right.timestamp))) {
+    .sort((left, right) => (left.createdAt) - (right.createdAt))) {
     if (!transaction.supplierId || !balances.has(transaction.supplierId)) continue;
     const amount = transaction.amountPesewas ?? transaction.total_amount;
     if (!Number.isSafeInteger(amount) || amount <= 0) {
@@ -101,7 +101,7 @@ export function orderSuppliersByRecentUse(suppliers, transactions = []) {
   const lastUsed = new Map();
   for (const transaction of transactions) {
     if (!transaction?.supplierId) continue;
-    const when = timeOf(transaction.createdAt ?? transaction.timestamp);
+    const when = timeOf(transaction.createdAt);
     if (when > (lastUsed.get(transaction.supplierId) ?? -Infinity)) lastUsed.set(transaction.supplierId, when);
   }
   const usedAt = (supplier) => lastUsed.get(supplier.id) ?? timeOf(supplier.createdAt);

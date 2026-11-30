@@ -36,8 +36,23 @@ export async function listShops() {
 
 // 1G-2: every shop record has country, currency and currencyExponent (src/lib/countries.js); an
 // unknown country is refused. No screen changes them yet.
-function newShopRecord(id, name, now, country = DEFAULT_COUNTRY) {
-  return { id, name, ...shopCountryFields(country), createdAt: now, updatedAt: now, v: 1 };
+// 1H-1: the shop record carries the envelope of a thing (target-data-model.md section 2): shopId (its
+// own id), deviceId (the device that made it), v (record schema version, 1) and deletedAt (null).
+function newShopRecord(id, name, now, deviceId, country = DEFAULT_COUNTRY) {
+  return { id, shopId: id, deviceId, name, ...shopCountryFields(country), createdAt: now, updatedAt: now, v: 1, deletedAt: null };
+}
+
+// Fills the envelope fields a shop record is missing (a value already there is kept), as stampThing
+// does for other things.
+export function withShopEnvelope(record, deviceId) {
+  if (!record) return record;
+  return {
+    ...record,
+    shopId: record.shopId ?? record.id,
+    deviceId: record.deviceId ?? deviceId,
+    v: Number.isSafeInteger(record.v) ? record.v : 1,
+    deletedAt: record.deletedAt ?? null
+  };
 }
 
 // The money and phone side of the open shop (formatGhs, the phone rule) follows its record.
@@ -56,8 +71,9 @@ function withDevice(database, device) {
 // open it. `name` may be empty (the app then shows My shop, as before a name is saved).
 export async function createShop(name = "", { now = Date.now(), id = createId(), country = DEFAULT_COUNTRY } = {}) {
   const cleanName = String(name ?? "").trim();
-  const record = newShopRecord(id, cleanName, now, country);
-  const database = withDevice(createShopDatabase(id), await getDevice());
+  const device = await getDevice();
+  const record = newShopRecord(id, cleanName, now, device.deviceId, country);
+  const database = withDevice(createShopDatabase(id), device);
   try {
     await database.open();
     await database.shop.put(record);
@@ -77,7 +93,7 @@ export async function openShop(shopId) {
   await database.open();
   let record = await database.shop.get(shopId);
   if (!record) {
-    record = newShopRecord(shopId, row.name ?? "", Date.now());
+    record = newShopRecord(shopId, row.name ?? "", Date.now(), database.deviceId);
     await database.shop.put(record);
   }
   const previous = openedDatabase;
@@ -130,12 +146,13 @@ export async function loadShopName() {
 export async function saveShopName(name, { now = Date.now() } = {}) {
   const cleanName = String(name ?? "").trim();
   const database = currentShopDatabase();
-  const { shopId } = await getMeta(database);
+  const { shopId, deviceId } = await getMeta(database);
   await database.transaction("rw", database.shop, async () => {
-    const stored = withShopCountryDefaults(await database.shop.get(shopId));
+    const stored = withShopEnvelope(withShopCountryDefaults(await database.shop.get(shopId)), deviceId);
+    // An edit moves updatedAt only; v is the record schema version, as on other things.
     await database.shop.put(stored
-      ? { ...stored, name: cleanName, updatedAt: now, v: (Number.isSafeInteger(stored.v) ? stored.v : 0) + 1 }
-      : newShopRecord(shopId, cleanName, now));
+      ? { ...stored, name: cleanName, updatedAt: now }
+      : newShopRecord(shopId, cleanName, now, deviceId));
   });
   await appDb.shops.update(shopId, { name: cleanName });
   emit({ name: cleanName });
@@ -156,7 +173,7 @@ export async function beginShopReplacement(shopId) {
 }
 
 export async function finishShopReplacement(database) {
-  const record = withShopCountryDefaults(await database.shop.get(database.shopId)) ?? newShopRecord(database.shopId, "", Date.now());
+  const record = withShopCountryDefaults(await database.shop.get(database.shopId)) ?? newShopRecord(database.shopId, "", Date.now(), database.deviceId);
   const old = openedDatabase;
   const oldId = getShopState().shopId;
   await appDb.transaction("rw", appDb.shops, appDb.settings, async () => {

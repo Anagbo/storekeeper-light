@@ -19,7 +19,7 @@ const dayOffset = (days) => {
   date.setDate(date.getDate() + days);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
-const entry = (id, amountPesewas, late = false) => ({ id, customerId: "c1", customerName: "Ama", amountPesewas, total_owed: amountPesewas, status: amountPesewas > 0 ? "unpaid" : "paid", isInstallmentPlan: false, dueDate: dayOffset(late ? -3 : 7), createdAt: Date.now() - 3_600_000, note: `Entry ${id}` });
+const entry = (id, amountPesewas, late = false) => ({ id, customerId: "c1", customerName: "Ama", amountPesewas, status: amountPesewas > 0 ? "unpaid" : "paid", isInstallmentPlan: false, dueDate: dayOffset(late ? -3 : 7), createdAt: Date.now() - 3_600_000, note: `Entry ${id}` });
 
 function detailData(entries, { balancePesewas = entries.filter((debt) => debt.status === "unpaid").reduce((sum, debt) => sum + debt.amountPesewas, 0), shown = entries[0] } = {}) {
   const unpaidDebts = entries.filter((debt) => debt.status === "unpaid");

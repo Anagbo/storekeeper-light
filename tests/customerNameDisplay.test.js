@@ -127,7 +127,7 @@ test("30: \"Junior owes GH₵5.00 from this sale\"", async () => {
   const transaction = {
     id: "t1", amountPesewas: 800, total_amount: 800, payment_method: "momo", cashReceivedPesewas: 0, momoReceivedPesewas: 300,
     paymentType: "credit", customer_name: "junior", customerName: "junior", creditExtendedPesewas: 500,
-    items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now(), timestamp: Date.now()
+    items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now()
   };
   const text = textOf(render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
   assert.match(text, /Junior owesfrom this saleGH₵5.00/);
@@ -138,7 +138,7 @@ test("30: \"Junior owes GH₵5.00 from this sale\"", async () => {
 test("24: the transaction chip names the person with a capital", () => {
   const rows = createPosTransactionRows([{
     id: "t1", type: "sale", paymentType: "credit", amountPesewas: 800, total_amount: 800, creditExtendedPesewas: 800,
-    customer_name: "juju", customerName: "juju", createdAt: Date.now(), timestamp: Date.now()
+    customer_name: "juju", customerName: "juju", createdAt: Date.now()
   }], new Map());
   const text = JSON.stringify(rows.map(describeTransactionRow));
   assert.match(text, /"label":"Juju owes GH₵8\.00"/); // the chip carries the amount (15 Nov 2026)

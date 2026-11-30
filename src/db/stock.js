@@ -1,5 +1,5 @@
 import { db as defaultDb } from "./db.js";
-import { addEvent, updateThing, writeCache } from "./envelope.js";
+import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { isRecordId } from "../lib/ids.js";
 import { deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
@@ -48,7 +48,7 @@ export async function recomputeOnHand(productIds = null, database = defaultDb) {
 async function trackedProduct(productId, database) {
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   const product = await database.products.get(productId);
-  if (!product || product.active === false) throw new TypeError("This item is no longer available.");
+  if (!product || isDeleted(product)) throw new TypeError("This item is no longer available.");
   if (!isTracked(product)) throw new TypeError(NOT_TRACKED);
   return product;
 }
@@ -147,7 +147,7 @@ export async function setTrackStock(productId, trackStock, database = defaultDb)
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
     const product = await database.products.get(productId);
-    if (!product || product.active === false) throw new TypeError("This item is no longer available.");
+    if (!product || isDeleted(product)) throw new TypeError("This item is no longer available.");
     if (product.trackStock !== trackStock) {
       await updateThing(database.products, productId, { trackStock, synced: false, syncStatus: "pending" });
     }

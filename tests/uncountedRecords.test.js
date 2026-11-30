@@ -21,7 +21,7 @@ function badCreditSale(createdAt = Date.now() - DAY) {
   return {
     id: BAD_ID, type: "sale", paymentType: "credit", payment_method: null,
     amountPesewas: 12000, total_amount: 12000, creditExtendedPesewas: 10000,
-    note: "Debt added", createdAt, timestamp: createdAt, updatedAt: createdAt, items_json: "[]"
+    note: "Debt added", createdAt, updatedAt: createdAt, items_json: "[]"
   };
 }
 function normal(id, createdAt, extra = {}) {

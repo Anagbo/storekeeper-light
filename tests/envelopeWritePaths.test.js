@@ -125,7 +125,9 @@ test("envelope: an update to a thing changes updatedAt only (products, customers
   await nextMs(edited.updatedAt);
   await removeProduct(saved.id);
   const removed = await db.products.get(saved.id);
-  assert.deepEqual(envelopeOf(removed), envelopeOf(saved));
+  // 1H-1: removing sets the tombstone (deletedAt); the rest of the envelope stays.
+  assert.deepEqual({ ...envelopeOf(removed), deletedAt: null }, envelopeOf(saved));
+  assert.ok(Number.isSafeInteger(removed.deletedAt));
   assert.ok(removed.updatedAt > edited.updatedAt);
 
   const ama = await upsertCustomer({ name: "Ama", now: 100 });

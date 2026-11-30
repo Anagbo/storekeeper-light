@@ -110,5 +110,5 @@ test("42 on wide: Escape and the scrim are Keep; an unsaved edit in the pane sur
   await app.tap("Yes, delete");
   assert.equal(app.route, "MyItems");
   assert.equal(app.params.itemsSelected, undefined, "nothing selected");
-  assert.equal((await db.products.toArray())[0].active, false);
+  assert.ok(Number.isSafeInteger((await db.products.toArray())[0].deletedAt), "removed by its tombstone, still stored");
 });

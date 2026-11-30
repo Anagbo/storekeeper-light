@@ -138,8 +138,8 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
             ghanaCardNumber: debt.ghanaCardNumber ?? "",
             totalDebtPesewas: 0
           };
-          customer.totalDebtPesewas += debt.amountPesewas ?? debt.total_owed ?? 0;
-          if (!customer.debt || (debt.amountPesewas ?? debt.total_owed ?? 0) > (customer.debt.amountPesewas ?? 0)) {
+          customer.totalDebtPesewas += debt.amountPesewas ?? 0;
+          if (!customer.debt || (debt.amountPesewas ?? 0) > (customer.debt.amountPesewas ?? 0)) {
             customer.debt = debt;
           }
           byId.set(debt.customerId, customer);

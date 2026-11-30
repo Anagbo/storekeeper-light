@@ -9,7 +9,7 @@ import { saleLine } from "./helpers/builders.js";
 
 const GOOD = {
   id: "sale-1", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0,
-  timestamp: Date.now(), items_json: "[]"
+  createdAt: Date.now(), items_json: "[]"
 };
 
 const BROKEN = {
@@ -17,7 +17,7 @@ const BROKEN = {
   "parts that do not add up": { ...GOOD, cashReceivedPesewas: 500 },
   "item lines that do not match the total": { ...GOOD, items_json: JSON.stringify([saleLine({ name: "Rice", totalPesewas: 300 })]) },
   "items that are not JSON": { ...GOOD, items_json: "{oops" },
-  "no time": { ...GOOD, timestamp: undefined, createdAt: undefined }
+  "no time": { ...GOOD, createdAt: undefined }
 };
 
 async function show(transaction) {

@@ -1,13 +1,14 @@
 import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
-import { abandonShopReplacement, beginShopReplacement, finishShopReplacement } from "../db/shops.js";
+import { abandonShopReplacement, beginShopReplacement, finishShopReplacement, withShopEnvelope } from "../db/shops.js";
 import { isShopCountryFields, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
 import { recomputeOnHand } from "../db/stock.js";
 import { stockEventProblem } from "./derivedStock.js";
 import { HIDE_AMOUNTS_PREFERENCE, loadHideAmounts } from "../db/preferences.js";
 import { REMINDER_CHANNELS } from "../db/reminders.js";
+import { removedFieldOf } from "../db/removedFields.js";
 import { isCreditEvent } from "../lib/creditReason.js";
 import { isValidSignatureRecord } from "../lib/signature.js";
 
@@ -20,8 +21,12 @@ import { isValidSignatureRecord } from "../lib/signature.js";
 // updatedAt, v), so a restore on a new phone keeps the shop name. Restore reads ONLY v6; an older file
 // gets OLDER_BACKUP_MESSAGE. 1G-2 (still v6): the shop record also carries country, currency and
 // currencyExponent; a record without all three is a Ghana shop, and an unknown country, or a currency
-// that is not the country's, is refused.
-export const BACKUP_FORMAT_VERSION = 6;
+// that is not the country's, is refused. Format v7 (data model 1H-1): the shop record carries the
+// envelope of a thing (shopId equal to its id, deviceId, v, deletedAt null); a removed thing carries
+// its tombstone `deletedAt` (epoch ms, null while it is in use); an item's `active` only hides it
+// from Sell; debts carry no total_owed, created_at or last_reminder_date and transactions no
+// timestamp (src/db/removedFields.js), and a record that does is refused. Restore reads ONLY v7.
+export const BACKUP_FORMAT_VERSION = 7;
 
 // A StoreKeeper backup of another format version: refused before anything is written.
 export const OLDER_BACKUP_MESSAGE = "This backup was made by an older version of the app and can’t be restored. Make a new backup on the phone that has the shop’s records.";
@@ -64,6 +69,7 @@ const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "stockEve
 const LEDGER_TABLES = new Set(["transactions", "payments", "debts", "reminders", "stockEvents", "signatures"]);
 // Ledger tables the restore message does not count as "already on this phone".
 const QUIET_LEDGER_TABLES = new Set(["reminders", "stockEvents", "signatures"]);
+const THING_TABLES = new Set(["products", "customers", "suppliers", "debts"]);
 const TRANSACTION_TYPES = new Set([
   "sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon",
   "income", "income_reversal", "debt_payment", "expense", "supplier_payment",
@@ -79,7 +85,7 @@ function isPesewas(value, { positive = false } = {}) {
 }
 
 function validateRecordValues(tableName, record) {
-  const amountFields = { transactions: ["amountPesewas", "total_amount"], payments: ["amountPesewas"], debts: ["amountPesewas", "total_owed"] }[tableName] ?? [];
+  const amountFields = { transactions: ["amountPesewas", "total_amount"], payments: ["amountPesewas"], debts: ["amountPesewas"] }[tableName] ?? [];
   for (const field of amountFields) {
     const required = tableName === "payments";
     if (record[field] === undefined && !required) continue;
@@ -90,6 +96,10 @@ function validateRecordValues(tableName, record) {
   // The amount confirmed on 62, stored next to the saved MoMo amount (brief 3.8 rule 2).
   if (record.momoConfirmedPesewas !== undefined && !isPesewas(record.momoConfirmedPesewas)) {
     throw new TypeError(`The backup contains a ${tableName} record with an invalid amount.`);
+  }
+  // Data model 1H-1: one source of truth per field; a record carrying a removed field is refused.
+  if (removedFieldOf(tableName, record)) {
+    throw new TypeError(`The backup contains a ${tableName} record with a removed field.`);
   }
   if (tableName === "transactions" && record.type !== undefined && !TRANSACTION_TYPES.has(record.type)) {
     throw new TypeError("The backup contains an unknown transaction type.");
@@ -119,6 +129,11 @@ function validateRecordValues(tableName, record) {
   if (tableName === "products" && record.trackStock !== undefined && typeof record.trackStock !== "boolean") {
     throw new TypeError("The backup contains an invalid item.");
   }
+  // Data model 1H-1: a thing's tombstone is null (in use) or the epoch ms it was removed.
+  if (THING_TABLES.has(tableName) && record.deletedAt !== undefined && record.deletedAt !== null &&
+    !(Number.isSafeInteger(record.deletedAt) && record.deletedAt > 0)) {
+    throw new TypeError(`The backup contains a ${tableName} record with an invalid removal time.`);
+  }
 }
 
 export function shouldRestoreBackupRecord(existing, incoming) {
@@ -144,7 +159,8 @@ function isIdText(value) {
 
 function isShopRecord(record, shopId) {
   return Boolean(record) && typeof record === "object" && !Array.isArray(record) &&
-    record.id === shopId && typeof record.name === "string" &&
+    record.id === shopId && record.shopId === shopId && isIdText(record.deviceId) && record.deletedAt === null &&
+    typeof record.name === "string" &&
     Number.isFinite(record.createdAt) && Number.isFinite(record.updatedAt) && Number.isSafeInteger(record.v) &&
     isShopCountryFields(withShopCountryDefaults(record));
 }
@@ -259,8 +275,8 @@ export async function sanitizeBackupSignatures(signatures, { findTarget, hasSign
 // the settings section (optional on restore).
 export async function buildBackup(now = new Date()) {
   const meta = await getMeta(db);
-  const record = withShopCountryDefaults(await db.shop.get(meta.shopId)) ??
-    { id: meta.shopId, name: "", ...shopCountryFields(), createdAt: now.getTime(), updatedAt: now.getTime(), v: 1 };
+  const record = withShopEnvelope(withShopCountryDefaults(await db.shop.get(meta.shopId)) ??
+    { id: meta.shopId, name: "", ...shopCountryFields(), createdAt: now.getTime(), updatedAt: now.getTime() }, meta.deviceId);
   const data = {};
   await db.transaction("r", ...BACKUP_TABLES.map((tableName) => db.table(tableName)), async () => {
     for (const tableName of BACKUP_TABLES) {

@@ -63,12 +63,12 @@ function getCustomerName(record) {
 }
 
 function getDebtBalance(debt) {
-  return debt?.amountPesewas ?? debt?.total_owed;
+  return debt?.amountPesewas;
 }
 
 // The fields of a debt that are caches (target-data-model.md section 5): written only by
 // recomputeDebtCache, through writeCache. A writer never puts them in an edit of the debt.
-export const DEBT_CACHE_FIELDS = Object.freeze(["amountPesewas", "total_owed", "status", "installmentsRemaining", "totalInstallments"]);
+export const DEBT_CACHE_FIELDS = Object.freeze(["amountPesewas", "status", "installmentsRemaining", "totalInstallments"]);
 
 export function withoutDebtCacheFields(changes) {
   const copy = { ...changes };
@@ -77,8 +77,8 @@ export function withoutDebtCacheFields(changes) {
 }
 
 // The one rule (data model 1D): sums the person's records that carry signedAmountPesewas and writes,
-// only through writeCache, customers.totalDebtPesewas and each of their debts' balance (amountPesewas,
-// total_owed), status (paid at zero) and plan progress (installmentsRemaining = balance ÷ installment
+// only through writeCache, customers.totalDebtPesewas and each of their debts' balance
+// (amountPesewas, the one balance field since 1H-1), status (paid at zero) and plan progress (installmentsRemaining = balance ÷ installment
 // rounded up; totalInstallments = getPlanProgress paid + left, owner rule 11 Nov 2026). Every write
 // that changes what a person owes ends with this call, and so do restore and the undo of a payment.
 // Not derived, kept by the writers: the plan's carry toward the next installment and its next due
@@ -97,7 +97,7 @@ export async function recomputeDebtCache(customerId, database = db) {
   for (const debt of debts) {
     const balancePesewas = derived.byDebt.get(debt.id) ?? 0;
     if (balancePesewas < 0) throw new RangeError(`Debt ${debt.id} would be paid more than it owes.`);
-    const changes = { amountPesewas: balancePesewas, total_owed: balancePesewas, status: balancePesewas > 0 ? "unpaid" : "paid" };
+    const changes = { amountPesewas: balancePesewas, status: balancePesewas > 0 ? "unpaid" : "paid" };
     if (debt.isInstallmentPlan && Number.isSafeInteger(debt.installmentAmount) && debt.installmentAmount > 0) {
       const progress = getPlanProgress({
         balancePesewas,
@@ -354,14 +354,11 @@ export async function recordManualDebt({
           dueDate: appliedPlan ? "" : dueDate,
           // Caches: recomputeDebtCache works them out from the events below.
           amountPesewas: 0,
-          total_owed: 0,
           note: cleanNote,
           signatureRequired: needsSignature(amountPesewas),
           ...(takenOn && { takenOn }),
           status: "unpaid",
           createdAt: now,
-          created_at: now,
-          last_reminder_date: null,
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -402,7 +399,6 @@ export async function recordManualDebt({
           items_json: "[]",
           note: `Debt payment from ${customer.name}`,
           createdAt: now,
-          timestamp: now,
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -468,7 +464,6 @@ export async function recordManualDebt({
           items_json: "[]",
           note: `Debt payment from ${customer.name}`,
           createdAt: now,
-          timestamp: now,
           updatedAt: now,
           synced: false,
           syncStatus: "pending"
@@ -527,7 +522,6 @@ export async function recordManualDebt({
       itemDescription: "",
       customer_name: customer.name,
       createdAt: now,
-      timestamp: now,
       updatedAt: now,
       payment_method: null,
       items_json: "[]",
@@ -669,7 +663,6 @@ export async function correctDebtBalance({
     const debtUpdates = {
       customerId: customer.id,
       amountPesewas: newBalancePesewas,
-      total_owed: newBalancePesewas,
       // A correction to zero settles the debt exactly like a full payment (14 Nov 2026), so every
       // view agrees.
       ...(newBalancePesewas === 0 ? { status: "paid", dueDate: "" } : {}),
@@ -680,7 +673,6 @@ export async function correctDebtBalance({
     };
     const debtBefore = {
       amountPesewas: previousBalancePesewas,
-      total_owed: debt.total_owed ?? previousBalancePesewas,
       status: debt.status,
       dueDate: debt.dueDate ?? "",
       isInstallmentPlan: debt.isInstallmentPlan ?? false,
@@ -716,7 +708,6 @@ export async function correctDebtBalance({
       payment_method: null,
       items_json: "[]",
       createdAt: now,
-      timestamp: now,
       updatedAt: now,
       synced: false,
       syncStatus: "pending"

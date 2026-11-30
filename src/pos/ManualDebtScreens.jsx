@@ -49,7 +49,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   const amountValid = Number.isSafeInteger(amountPesewas) && amountPesewas > 0;
   const debt = params.customer?.debt;
   const hasPlanRecord = Boolean(debt?.isInstallmentPlan && debt.installmentAmount > 0);
-  const existingBalancePesewas = debt?.amountPesewas ?? debt?.total_owed ?? 0;
+  const existingBalancePesewas = debt?.amountPesewas ?? 0;
   const hasValidPlan = hasPlanRecord &&
     isValidInstallmentPlanForBalance(debt, existingBalancePesewas);
   const hasPlan = hasPlanRecord && hasValidPlan;

@@ -116,7 +116,7 @@ const backupFile = () => new File([JSON.stringify({
   formatVersion: BACKUP_FORMAT_VERSION,
   shop: TEST_SHOP,
   exportedAt: "2026-11-09T00:00:00.000Z",
-  data: { transactions: [{ id: "sale-1", type: "sale", amountPesewas: 1_234_500, total_amount: 1_234_500, payment_method: "cash", cashReceivedPesewas: 1_234_500, momoReceivedPesewas: 0, createdAt: 100, timestamp: 100, updatedAt: 100 }], customers: [], debts: [], products: [], payments: [], suppliers: [] }
+  data: { transactions: [{ id: "sale-1", type: "sale", amountPesewas: 1_234_500, total_amount: 1_234_500, payment_method: "cash", cashReceivedPesewas: 1_234_500, momoReceivedPesewas: 0, createdAt: 100, updatedAt: 100 }], customers: [], debts: [], products: [], payments: [], suppliers: [] }
 })], "backup.json", { type: "application/json" });
 
 async function askRestore(app) {

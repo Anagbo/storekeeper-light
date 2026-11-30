@@ -40,10 +40,10 @@ async function shopBackup() {
 
 beforeEach(freshDevice);
 
-test("v6: the backup carries the shop record in its shop header", async () => {
+test("v7: the backup carries the shop record in its shop header", async () => {
   const backup = await shopBackup();
-  assert.equal(BACKUP_FORMAT_VERSION, 6);
-  assert.equal(backup.formatVersion, 6);
+  assert.equal(BACKUP_FORMAT_VERSION, 7);
+  assert.equal(backup.formatVersion, 7);
   assert.equal(backup.shop.shopId, currentShopId());
   assert.deepEqual(backup.shop.record, await getShopRecord());
   assert.equal(backup.shop.record.name, "Ama Stores");
@@ -125,7 +125,7 @@ test("1G-2: the shop's own earlier backup restores over its current data on the 
   assert.equal((await listShops()).length, 1);
 
   // A different shop's backup on this phone that holds data: refused, nothing written.
-  const other = { ...backup, shop: { ...backup.shop, shopId: "other-shop", record: { ...backup.shop.record, id: "other-shop" } } };
+  const other = { ...backup, shop: { ...backup.shop, shopId: "other-shop", record: { ...backup.shop.record, id: "other-shop", shopId: "other-shop" } } };
   await assert.rejects(importDatabaseFromJson(file(other)), BackupShopError);
   assert.equal(await db.transactions.count(), 2);
   assert.equal(currentShopId(), shopId);
@@ -140,6 +140,29 @@ test("a version 5 backup (before 1G-1) is refused with the older-backup message"
   assert.equal(error.message, OLDER_BACKUP_MESSAGE);
   assert.equal(await db.products.count(), 0);
   assert.equal((await listShops()).length, 1);
+});
+
+test("1H-1: a version 6 backup (shop record without its envelope) is refused with the older-backup message", async () => {
+  const backup = await shopBackup();
+  await freshDevice();
+  await startShops();
+  const error = await importDatabaseFromJson(file({ ...backup, formatVersion: 6 })).catch((caught) => caught);
+  assert.ok(error instanceof BackupVersionError);
+  assert.equal(error.message, OLDER_BACKUP_MESSAGE);
+  assert.equal(await db.products.count(), 0);
+});
+
+test("1H-1: the shop record in a backup must carry its envelope (shopId = id, deviceId, v, deletedAt null)", async () => {
+  const backup = await shopBackup();
+  const { record } = backup.shop;
+  assert.equal(record.shopId, record.id);
+  assert.equal(record.deviceId, (await getMeta()).deviceId);
+  assert.equal(record.v, 1);
+  assert.equal(record.deletedAt, null);
+  for (const change of [{ shopId: "another-shop" }, { deviceId: "" }, { deletedAt: 5 }, { v: "1" }]) {
+    const bad = { ...backup, shop: { ...backup.shop, record: { ...record, ...change } } };
+    await assert.rejects(importDatabaseFromJson(file(bad)), TypeError, JSON.stringify(change));
+  }
 });
 
 test("a shop record that is not this backup's shop is refused before anything is written", async () => {

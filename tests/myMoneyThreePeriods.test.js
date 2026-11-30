@@ -28,7 +28,7 @@ beforeEach(async () => {
 // Wednesday 18 Nov 2026, 15:00. This week starts Monday 16 Nov.
 const NOW = new Date(2026, 10, 18, 15, 0);
 const at = (day, hour = 10, month = 10) => new Date(2026, month, day, hour).getTime();
-const row = (id, createdAt, fields) => ({ id, createdAt, timestamp: createdAt, updatedAt: createdAt, ...fields });
+const row = (id, createdAt, fields) => ({ id, createdAt, updatedAt: createdAt, ...fields });
 
 const cashSale = (id, when, amount) => sale({ id, createdAt: when, amountPesewas: amount });
 const splitSale = (id, when, cash, momo) => sale({ id, createdAt: when, amountPesewas: cash + momo, paymentType: "split", cashReceivedPesewas: cash, momoReceivedPesewas: momo });

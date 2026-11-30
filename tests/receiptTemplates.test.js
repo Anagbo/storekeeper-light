@@ -19,7 +19,7 @@ const cashSale = {
   type: "sale",
   amountPesewas: 1300,
   payment_method: "cash",
-  timestamp,
+  createdAt: timestamp,
   cashReceivedPesewas: 1300,
   momoReceivedPesewas: 0,
   customer_phone: "0241234567",
@@ -34,7 +34,7 @@ const splitCreditSale = {
   paymentType: "credit",
   amountPesewas: 8000,
   payment_method: null,
-  timestamp,
+  createdAt: timestamp,
   cashReceivedPesewas: 2000,
   momoReceivedPesewas: 3000,
   creditExtendedPesewas: 3000,
@@ -141,7 +141,7 @@ test("credit sale receipt uses the full initial payment split when an older bala
       installmentAmount: 5000,
       nextDueDate: "2026-11-10"
     },
-    saleTransaction: { timestamp }
+    saleTransaction: { createdAt: timestamp }
   }, "My shop");
 
   assert.equal(receipt, [

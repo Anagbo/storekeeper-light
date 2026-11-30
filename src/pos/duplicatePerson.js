@@ -46,7 +46,7 @@ export async function loadKnownCustomers() {
       totalDebtPesewas: 0
     };
     if (debt.status === "unpaid") {
-      const amount = debt.amountPesewas ?? debt.total_owed ?? 0;
+      const amount = debt.amountPesewas ?? 0;
       person.totalDebtPesewas += amount;
       if (!person.debt || amount > (person.debt.amountPesewas ?? 0)) person.debt = debt;
     }

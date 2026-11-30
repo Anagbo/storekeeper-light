@@ -86,7 +86,7 @@ test("correct to zero: the debt is stored as paid, like a full payment", async (
   await recordDebtPayment({ debtId: paid.id, amountPesewas: 1000, paymentMethod: "cash" });
   const afterPayment = await db.debts.get(paid.id);
 
-  for (const field of ["status", "amountPesewas", "total_owed", "dueDate"]) {
+  for (const field of ["status", "amountPesewas", "dueDate"]) {
     assert.deepEqual(afterCorrection[field], afterPayment[field], field);
   }
   assert.equal(afterCorrection.status, "paid");

@@ -99,7 +99,7 @@ test("a whole-number sale looks unchanged: the stepper shows 2, the receipt and 
   assert.deepEqual(updates.at(-1).saleItems.map((line) => line.quantityMilli), [1000]);
 
   const saved = saleLine({ productId: productIdFor(1), name: "Bread", quantity: 2, unitPricePesewas: 500 }, { saved: true });
-  const transaction = { id: "t1", type: "sale", amountPesewas: 1000, total_amount: 1000, payment_method: "cash", cashReceivedPesewas: 1000, momoReceivedPesewas: 0, items_json: JSON.stringify([saved]), timestamp: Date.now(), createdAt: Date.now() };
+  const transaction = { id: "t1", type: "sale", amountPesewas: 1000, total_amount: 1000, payment_method: "cash", cashReceivedPesewas: 1000, momoReceivedPesewas: 0, items_json: JSON.stringify([saved]), createdAt: Date.now() };
   assert.match(buildSaleReceiptMessage(transaction, "Shop"), /Bread × 2: GH₵10\.00/);
   const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx");
   const text = textOf(render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);

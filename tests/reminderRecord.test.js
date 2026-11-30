@@ -65,7 +65,7 @@ async function homeView() {
 }
 
 async function owedView(reminderEvents = []) {
-  await db.debts.add(debt({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, total_owed: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false }));
+  await db.debts.add(debt({ id: "d1", customerId: "c1", customerName: "Ama", phone: PHONE, status: "unpaid", amountPesewas: 8000, dueDate: dayOffset(-3), isInstallmentPlan: false }));
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
   const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
   const customerResult = { status: "ready", customers: [{ id: "c1", name: "Ama", nameLower: "ama", phone: PHONE }], reminderEvents };

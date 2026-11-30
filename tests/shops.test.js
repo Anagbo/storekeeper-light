@@ -43,8 +43,12 @@ test("first start: the old single database is deleted (no migration), one defaul
   assert.equal(db.name, `storekeeper-shop-${shop.id}`);
   assert.equal(await db.products.count(), 0, "nothing came over from the old database");
   const record = await db.shop.get(shop.id);
-  assert.deepEqual(Object.keys(record).sort(), ["country", "createdAt", "currency", "currencyExponent", "id", "name", "updatedAt", "v"]);
+  assert.deepEqual(Object.keys(record).sort(), ["country", "createdAt", "currency", "currencyExponent", "deletedAt", "deviceId", "id", "name", "shopId", "updatedAt", "v"]);
   assert.equal(record.v, 1);
+  // 1H-1: the envelope of a thing.
+  assert.equal(record.shopId, shop.id);
+  assert.equal(record.deviceId, (await getMeta()).deviceId);
+  assert.equal(record.deletedAt, null);
   assert.equal((await getMeta()).shopId, shop.id, "records are stamped with this shop's id");
 
   // The next start opens the same shop and deletes nothing.
@@ -137,7 +141,9 @@ test("the shop name lives in the shop record (and the list of shops), never in l
   await saveShopName("  Ama Stores  ", { now: before.createdAt + 1000 });
   const after = await getShopRecord();
   assert.equal(after.name, "Ama Stores");
-  assert.equal(after.v, before.v + 1);
+  // 1H-1: v is the record schema version, as on other things; an edit moves updatedAt only.
+  assert.equal(after.v, 1);
+  assert.deepEqual([after.shopId, after.deviceId, after.deletedAt], [before.shopId, before.deviceId, null]);
   assert.equal(after.updatedAt, before.createdAt + 1000);
   assert.equal(currentShopName(), "Ama Stores");
   assert.equal((await listShops())[0].name, "Ama Stores");

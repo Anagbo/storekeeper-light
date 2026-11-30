@@ -46,7 +46,7 @@ async function seed({ several = false } = {}) {
   await recordCreditSale({ name: "Ama", amountPesewas: several ? 15000 : 20000, now: Date.now() - 3 * 86_400_000 });
   const first = (await db.debts.toArray())[0];
   if (several) {
-    const second = { ...first, id: "second-entry", amountPesewas: 5000, total_owed: 5000, note: "Second entry", createdAt: Date.now() - 86_400_000, updatedAt: Date.now() - 86_400_000 };
+    const second = { ...first, id: "second-entry", amountPesewas: 5000, note: "Second entry", createdAt: Date.now() - 86_400_000, updatedAt: Date.now() - 86_400_000 };
     await db.debts.add(second);
     await db.transactions.add(openingCredit(second));
     await recomputeDebtCache(first.customerId);

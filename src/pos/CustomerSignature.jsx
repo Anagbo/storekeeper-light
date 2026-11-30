@@ -19,7 +19,7 @@ import { SOFT_TILE } from "./softTile.js";
 // (PosApp finishSignature). The phone is in the customer's hand: text 18px or more, buttons 52px or more.
 function takenDate(event) {
   if (event?.type === "manual_debt" && isValidDateString(event.takenOn ?? "")) return formatDate(event.takenOn);
-  return formatDate(event?.createdAt ?? event?.timestamp);
+  return formatDate(event?.createdAt);
 }
 
 function payByDate(event, debt) {

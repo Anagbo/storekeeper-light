@@ -185,8 +185,8 @@ test("a payment that is not more than the amount added is recorded exactly as be
 
 async function twoEntries() {
   const first = await olderDebt("dueDate", 3000);
-  await db.debts.add({ ...first.debt, id: "second-entry", amountPesewas: 2000, total_owed: 2000, createdAt: first.debt.createdAt + 1, created_at: first.debt.createdAt + 1 });
-  await db.transactions.add({ id: "second-event", type: "manual_debt", debtId: "second-entry", customerId: first.customer.id, amountPesewas: 0, total_amount: 0, creditExtendedPesewas: 2000, signedAmountPesewas: 2000, customer_name: "Ama", createdAt: first.debt.createdAt + 1, timestamp: first.debt.createdAt + 1, items_json: "[]", payment_method: null });
+  await db.debts.add({ ...first.debt, id: "second-entry", amountPesewas: 2000, createdAt: first.debt.createdAt + 1 });
+  await db.transactions.add({ id: "second-event", type: "manual_debt", debtId: "second-entry", customerId: first.customer.id, amountPesewas: 0, total_amount: 0, creditExtendedPesewas: 2000, signedAmountPesewas: 2000, customer_name: "Ama", createdAt: first.debt.createdAt + 1, items_json: "[]", payment_method: null });
   return first;
 }
 

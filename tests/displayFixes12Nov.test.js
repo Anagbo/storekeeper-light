@@ -168,7 +168,7 @@ test("31 after a cash-only payment lists no MoMo GH₵0.00 row", async () => {
 const sale = (extra = {}) => ({
   id: "t1", amountPesewas: 800, total_amount: 800, payment_method: "cash", cashReceivedPesewas: 300, momoReceivedPesewas: 0,
   paymentType: "credit", customer_name: "Juju", customerName: "Juju", creditExtendedPesewas: 500,
-  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now(), timestamp: Date.now(), ...extra
+  items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now(), ...extra
 });
 
 async function screen30(props) {

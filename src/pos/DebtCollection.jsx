@@ -98,7 +98,7 @@ function useCollectionDebt(debtId, customerName) {
       ...debt,
       customerName: name,
       phone: customer?.phone || debt.phone || debt.customer_phone || "",
-      amountPesewas: debt.amountPesewas ?? debt.total_owed
+      amountPesewas: debt.amountPesewas
     };
   }, [debtId, customerName], undefined);
 }
@@ -719,7 +719,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       debt: shownDebt,
       planPaidPesewas,
       unpaidDebts: unpaidDebts.sort((left, right) => (
-        (right.createdAt ?? right.created_at ?? 0) - (left.createdAt ?? left.created_at ?? 0)
+        (right.createdAt ?? 0) - (left.createdAt ?? 0)
       )),
       unpaidDebtCount: unpaidDebts.length,
       lastReminderAt,
@@ -781,7 +781,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const dueLine = data?.debt && !data.debt.isInstallmentPlan && dueDate ? getDebtDueLine(dueDate) : "";
   // Plan card (wiring 25/43): paid, left and the bar from money only, never the stored counters.
   const planProgress = getPlanProgress({
-    balancePesewas: getInstallmentsLeft(data?.debt) > 0 ? data.debt.amountPesewas ?? data.debt.total_owed : 0,
+    balancePesewas: getInstallmentsLeft(data?.debt) > 0 ? data.debt.amountPesewas : 0,
     installmentAmountPesewas: data?.debt?.installmentAmount,
     paidPesewas: data?.planPaidPesewas ?? 0
   });
@@ -803,7 +803,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     (correctionReason !== "other" || correctionNote.trim() !== "");
   const correctionCanSave = correctionAmountValid && correctionReasonValid && !correctionSaving;
   const singleDebtMatchesTotal = data?.unpaidDebtCount === 1 &&
-    (data.debt?.amountPesewas ?? data.debt?.total_owed ?? 0) === data?.balancePesewas;
+    (data.debt?.amountPesewas ?? 0) === data?.balancePesewas;
   const correctionTargetGuidance = correctionDebtSnapshot?.openDebtCount > 1
     ? "This customer has multiple open debt records. Choose an individual entry below to correct it."
     : "The selected debt record does not match the customer total. Choose the individual entry below to correct it.";
@@ -823,7 +823,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   ]);
 
   function openCorrection(targetDebt = data?.debt, individual = false) {
-    const targetAmountPesewas = targetDebt?.amountPesewas ?? targetDebt?.total_owed ?? 0;
+    const targetAmountPesewas = targetDebt?.amountPesewas ?? 0;
     const debtSnapshot = targetDebt ? {
       id: targetDebt.id,
       updatedAt: targetDebt.updatedAt,
@@ -1031,7 +1031,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               <h2 className="mb-2 text-[22px] font-extrabold leading-tight">Open debt entries</h2>
               <ul className="overflow-hidden rounded-[18px] border-2 border-slate-500 bg-white">
                 {data.unpaidDebts.map((debt) => {
-                  const amountPesewas = debt.amountPesewas ?? debt.total_owed ?? 0;
+                  const amountPesewas = debt.amountPesewas ?? 0;
                   // Each entry shows its own reason, generated words hidden, or "No reason written".
                   const detail = getDebtEntryReason(debt) || t("creditRow.noReason");
                   return (
@@ -1039,7 +1039,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                       <span className="min-w-0 flex-1">
                         <strong className="block text-lg">{formatGhs(amountPesewas)}</strong>
                         <span className="block text-sm text-slate-800">
-                          {detail} · {formatHistoryRowTimestamp(debt.createdAt ?? debt.created_at)}
+                          {detail} · {formatHistoryRowTimestamp(debt.createdAt)}
                         </span>
                       </span>
                       <PosSecondaryButton type="button" onClick={() => openCorrection(debt, true)} className="shrink-0">

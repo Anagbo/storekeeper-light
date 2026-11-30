@@ -65,6 +65,12 @@ export async function stampThing(record, database = defaultDb, now = Date.now())
   return record;
 }
 
+// Data model 1H-1: a thing is removed by a tombstone (deletedAt, epoch ms), never by a physical
+// delete; it keeps its id and history. Every list and lookup leaves a removed thing out with this.
+export function isDeleted(record) {
+  return record?.deletedAt !== undefined && record?.deletedAt !== null;
+}
+
 // The changes of an update to a thing: updatedAt is the time of this change (a value the caller
 // already set is kept). Nothing else in the envelope changes.
 export function touchThing(changes, now = Date.now()) {

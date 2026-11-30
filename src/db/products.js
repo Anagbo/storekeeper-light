@@ -1,5 +1,5 @@
 ﻿import { db } from "./db.js";
-import { addThing, bulkAddThings, updateThing } from "./envelope.js";
+import { addThing, bulkAddThings, isDeleted, updateThing } from "./envelope.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
@@ -68,7 +68,7 @@ async function assertUniqueProductName(name, excludedId) {
   const products = await db.products.toArray();
   const duplicate = products.find((product) =>
     product.id !== excludedId &&
-    product.active !== false &&
+    !isDeleted(product) &&
     product.name.trim().toLowerCase() === name.toLowerCase()
   );
   if (duplicate) throw new TypeError("An item with this name already exists.");
@@ -89,7 +89,9 @@ function pendingProduct(details, current = {}) {
     unit: normalizeUnit(current.unit),
     // Data model 1F: stock is off unless the owner turns it on (setTrackStock).
     trackStock: current.trackStock === true,
-    active: true,
+    // `active` hides an item from Sell (target-data-model.md decision 4); removal is deletedAt only.
+    // No screen hides an item yet, so it is true unless it was set.
+    active: current.active ?? true,
     createdAt: current.createdAt ?? now,
     updatedAt: now,
     synced: false,
@@ -111,24 +113,42 @@ export async function updateProduct(productId, input) {
   const details = normalizeProductInput(input);
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
-    if (!current || current.active === false) throw new TypeError("This item is no longer available.");
+    if (!current || isDeleted(current)) throw new TypeError("This item is no longer available.");
     await assertUniqueProductName(details.name, productId);
     await updateThing(db.products, productId, pendingProduct(details, current));
     return db.products.get(productId);
   });
 }
 
-export async function removeProduct(productId) {
+// Data model 1H-1: removing an item sets its tombstone (deletedAt); the record, its id and every sale
+// and stock event that names it stay. Restoring clears the tombstone. Both are edits (updatedAt moves).
+export async function removeProduct(productId, { now = Date.now() } = {}) {
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
-    if (!current || current.active === false) throw new TypeError("This item is no longer available.");
+    if (!current || isDeleted(current)) throw new TypeError("This item is no longer available.");
     await updateThing(db.products, productId, {
-      active: false,
-      updatedAt: Date.now(),
+      deletedAt: now,
+      updatedAt: now,
       synced: false,
       syncStatus: "pending"
     });
+  });
+}
+
+export async function restoreProduct(productId) {
+  if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
+  return runTransactionWithTimeout(db, [db.products], async () => {
+    const current = await db.products.get(productId);
+    if (!current) throw new TypeError("This item is no longer available.");
+    if (!isDeleted(current)) return current;
+    await assertUniqueProductName(current.name.trim(), productId);
+    await updateThing(db.products, productId, {
+      deletedAt: null,
+      synced: false,
+      syncStatus: "pending"
+    });
+    return db.products.get(productId);
   });
 }
 
@@ -147,7 +167,7 @@ export async function addStarterProducts(names) {
   return runTransactionWithTimeout(db, [db.products], async () => {
     const existing = await db.products.toArray();
     const existingNames = new Set(existing
-      .filter((product) => product.active !== false)
+      .filter((product) => !isDeleted(product))
       .map((product) => product.name.trim().toLowerCase()));
     const newItems = [...selectedItems.values()].filter((item) => !existingNames.has(item.name.toLowerCase()));
     const products = newItems.map(({ name, category }) => pendingProduct({ name, category, defaultPricePesewas: 0 }));

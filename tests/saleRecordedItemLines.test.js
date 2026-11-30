@@ -10,7 +10,7 @@ import { saleLine } from "./helpers/builders.js";
 
 const sale = (items, extra = {}) => ({
   id: "t1", type: "sale", amountPesewas: 1300, total_amount: 1300, payment_method: "cash", cashReceivedPesewas: 1300, momoReceivedPesewas: 0,
-  items_json: JSON.stringify(items), timestamp: Date.now(), createdAt: Date.now(), ...extra
+  items_json: JSON.stringify(items), createdAt: Date.now(), ...extra
 });
 
 async function lines(transaction) {

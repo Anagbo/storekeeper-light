@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check, Search, Trash2, X } from "lucide-react";
 import { db } from "../db/db.js";
+import { isDeleted } from "../db/envelope.js";
 import { createProduct, normalizeProductInput, removeProduct, updateProduct, addStarterProducts } from "../db/products.js";
 import { getAllStarterItems, groupCoreItemsByCategory, mergeStarterItems, starterChipCategories, starterItemsForChip } from "../db/starterItems.js";
 import { loadStarterCategories } from "../db/preferences.js";
@@ -41,7 +42,7 @@ function useActiveProducts() {
   return useLiveQuery(async () => {
     try {
       const products = await db.products.toArray();
-      return { products: products.filter((product) => product.active !== false).sort((a, b) => a.name.localeCompare(b.name)), error: "" };
+      return { products: products.filter((product) => !isDeleted(product)).sort((a, b) => a.name.localeCompare(b.name)), error: "" };
     } catch (error) {
       console.error("Could not load items.", error);
       return { products: [], error: t("items.loadFailed") };
@@ -779,11 +780,11 @@ function EditItem({ itemId, onBack, onNavigate, pane = false, onSaved, onDelete,
   const item = useLiveQuery(() => isRecordId(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
   if (pane) {
     if (item === undefined) return <p role="status" className="text-[17px]">{t("items.loading")}</p>;
-    if (!item || item.active === false) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{t("items.notFound")}</p>;
+    if (!item || isDeleted(item)) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{t("items.notFound")}</p>;
     return <ItemEditor key={item.id} pane item={item} savedNotice={savedNotice} onSave={(input) => updateProduct(item.id, input)} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={() => onDelete?.(item)} />;
   }
   if (item === undefined) return <PosPage><p role="status">{t("items.loading")}</p></PosPage>;
-  if (!item || item.active === false) {
+  if (!item || isDeleted(item)) {
     return <PosPage className="flex flex-col gap-3"><ScreenHeader title={t("items.title")} onBack={onBack} /><p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{t("items.notFound")}</p></PosPage>;
   }
   return <ItemEditor key={item.id} item={item} onBack={onBack} onNavigate={onNavigate} onSave={(input) => updateProduct(item.id, input)} />;

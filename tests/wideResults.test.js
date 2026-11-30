@@ -35,7 +35,7 @@ async function show(screen, { wide, env = ON, onNewSale = () => {} } = {}) {
   const screens = await loadJsx("tests/helpers/resultScreensEntry.js", env);
   let element;
   if (screen === "30") {
-    const transaction = { id: "s1", amountPesewas: 1234500, payment_method: "cash", cashReceivedPesewas: 1234500, momoReceivedPesewas: 0, timestamp: Date.now(), items_json: "[]" };
+    const transaction = { id: "s1", amountPesewas: 1234500, payment_method: "cash", cashReceivedPesewas: 1234500, momoReceivedPesewas: 0, createdAt: Date.now(), items_json: "[]" };
     element = { type: screens.SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale } };
   } else if (screen === "28") {
     setLiveQuery(() => null);
@@ -52,7 +52,7 @@ async function show(screen, { wide, env = ON, onNewSale = () => {} } = {}) {
       creditResult: {
         customerId: "c1", customerName: "Ama", phone: "0241234567", debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500,
         previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [],
-        debtAfter: { isInstallmentPlan: false }, saleTransaction: { timestamp: Date.now() }
+        debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() }
       }
     };
     element = { type: screens.CreditScreens, props: { route: "CreditSaved", params, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } };
