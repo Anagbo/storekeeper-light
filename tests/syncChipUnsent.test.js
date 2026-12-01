@@ -6,7 +6,7 @@ import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { createSyncEngine } from "../src/sync/engine.js";
 import { resetServerAwake } from "../src/sync/push.js";
-import { deriveSyncStatus, readSyncCounts, WAITING_AFTER_MS } from "../src/sync/status.js";
+import { deriveSyncStatus, followSyncCounts, readSyncCounts, WAITING_AFTER_MS } from "../src/sync/status.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 import { loadJsx } from "./helpers/renderJsx.js";
 
@@ -97,4 +97,25 @@ test("6. Sign in to sync and Not sent (N) are unchanged, also with records unsen
   assert.equal((await chip(engine, { auth: { state: "signedOut" } })).kind, "signIn", "signed out: Sign in to sync");
   await database.syncRejected.add({ recordId: "x", table: "transactions", reason: "future_time", at: Date.now() });
   assert.deepEqual((({ kind, count }) => ({ kind, count }))(await chip(engine)), { kind: "notSent", count: 1 }, "a refused record: Not sent (1)");
+});
+
+test("7. right after a save the chip is grey with pending 1 on the very next tick, not after a re-read", async () => {
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  let latest = null;
+  const follow = followSyncCounts((next) => { latest = next; }, { database: () => database });
+  try {
+    for (let i = 0; i < 50 && !latest; i += 1) await tick();
+    const kindOf = () => {
+      const status = deriveSyncStatus({ auth: SIGNED_IN, counts: latest });
+      return [headerSyncKind({ status, connected: true }).kind, status.pending];
+    };
+    assert.deepEqual(kindOf(), ["saved", 0], "nothing unsent yet: green");
+    await save();
+    await tick();
+    assert.deepEqual(kindOf(), ["device", 1], "the very next tick: grey, 1 unsent");
+    for (let i = 0; i < 5; i += 1) await tick();
+    assert.deepEqual(kindOf(), ["device", 1], "the read after the commit agrees");
+  } finally {
+    follow.stop();
+  }
 });
