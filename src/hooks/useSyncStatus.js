@@ -51,6 +51,8 @@ export function useSyncStatus() {
     // The save signal comes inside the save's transaction: read once it has committed.
     const stopSave = onLocalSave(() => setTimeout(read, 500));
     const timer = setInterval(read, RECHECK_MS);
+    // Like the engine's interval: never the one thing that keeps a Node process (the tests) alive.
+    timer?.unref?.();
     return () => {
       live = false;
       stopSave();
