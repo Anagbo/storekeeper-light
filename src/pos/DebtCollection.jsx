@@ -40,7 +40,7 @@ import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { displayName } from "../lib/displayName.js";
 import { DueTag } from "./PartyCard.jsx";
 import { useFormErrors } from "./formErrors.js";
-import AmountTextInput from "./AmountTextInput.jsx";
+import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
 import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
@@ -1137,12 +1137,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             </div>
             <form onSubmit={saveCorrection} className="space-y-3">
               <label className="block text-[19px] font-extrabold" htmlFor="pos-correction-amount">New balance
-                {/* rules_global.amount_entry: right-aligned, GH₵ on the left, focus selects the amount. */}
-                <span className="mt-1 flex h-14 items-center gap-2 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20">
-                  <span className="shrink-0 text-lg font-bold text-slate-700">GH₵</span>
-                  {/* Focused on open, so the shared field selects the pre-filled balance (the first digit replaces it). */}
-                  <AmountTextInput id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} className="h-full w-full min-w-0 bg-transparent text-[28px] font-extrabold outline-none" />
-                </span>
+                {/* rules_global.money_fields: the shop symbol right next to the number, both right-aligned.
+                    Focused on open, so the shared field selects the pre-filled balance (the first digit replaces it). */}
+                <MoneyField label="New balance" id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} boxClassName="mt-1 h-14 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20" textClassName="text-[28px] font-extrabold" />
               </label>
               {/* Wiring 54 (16 Nov 2026): no line when the sheet first opens (until the value changes) and
                   none for an empty field; Save correction is only disabled. */}

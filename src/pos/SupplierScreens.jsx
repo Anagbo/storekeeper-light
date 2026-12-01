@@ -9,7 +9,7 @@ import { localDateString } from "../utils/installments.js";
 import { getSupplierBalances, orderSuppliersByRecentUse, orderSuppliersByUrgency, SUPPLIER_CATEGORIES } from "../utils/suppliers.js";
 import { NoteInput, PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
-import AmountTextInput from "./AmountTextInput.jsx";
+import MoneyField from "./MoneyField.jsx";
 import { PartyCard, callHrefFor, dueTag } from "./PartyCard.jsx";
 import { AddButton, ChoiceChip, PosBackButton, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
@@ -57,15 +57,7 @@ function AmountInput({ label, value, onChange }) {
   return (
     <label data-field-box="" className="block rounded-[18px] border-2 border-slate-600 bg-white px-3 py-2">
       <span className="block text-base font-bold">{label}</span>
-      <span className="flex items-center gap-2 text-3xl font-extrabold">
-        <span aria-hidden="true">GH₵</span>
-        <AmountTextInput
-          value={value}
-          onValue={onChange}
-          placeholder="0.00"
-          className="w-full min-w-0 bg-transparent outline-none"
-        />
-      </span>
+      <MoneyField label={label} value={value} onValue={onChange} textClassName="text-3xl font-extrabold" />
     </label>
   );
 }
@@ -279,10 +271,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
       <section data-card="paid-now" className={card}>
         <label className="block">
           <span className="mb-1.5 block text-base font-extrabold">{t("expense.paidNow")}</span>
-          <span className="flex h-14 items-center gap-2 rounded-[14px] border-2 border-slate-500 bg-white px-3.5">
-            <span className="shrink-0 text-lg font-bold text-slate-700">GH₵</span>
-            <AmountTextInput value={paidAmount} onValue={(value) => { setPaidAmount(value); onUpdateParams?.({ stockPaidNow: value }); }} placeholder="0.00" className="h-full w-full min-w-0 bg-transparent text-2xl font-extrabold outline-none" />
-          </span>
+          <MoneyField label={t("expense.paidNow")} value={paidAmount} onValue={(value) => { setPaidAmount(value); onUpdateParams?.({ stockPaidNow: value }); }} boxClassName="h-14 rounded-[14px] border-2 border-slate-500 bg-white px-3.5" textClassName="text-2xl font-extrabold" />
         </label>
       </section>
       {validPaidAmount && paidPesewas > 0 && (

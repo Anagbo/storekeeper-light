@@ -158,7 +158,7 @@ const ENGLISH = Object.freeze({
   "items.starterEmpty": "All starter items are already in your list.",
   "items.priceLater": "No prices yet. You can add each price the first time you sell it.",
   "items.name": "Item name",
-  "items.price": "Price (GH₵)",
+  "items.price": "Price",
   // Wiring 40/41 COST PRICE and 39 COST NOT SET (24 Nov 2026).
   "items.cost": "What you paid for one",
   "items.optional": "(optional)",
@@ -879,6 +879,7 @@ const ENGLISH = Object.freeze({
   "placeholder.thing.business": "your business",
   "placeholder.note": "Add a note (optional)",
   "placeholder.quantity": "1",
+  "money.fieldName": "{label}, {currency}",
   "placeholder.freeText.creditReason": "For example: Rice, school fees",
   "placeholder.freeText.whatFor": "What for? (optional)",
   "placeholder.freeText.ghanaCard": "GHA-000000000-0",

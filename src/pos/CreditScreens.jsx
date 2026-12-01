@@ -29,7 +29,7 @@ import { useSaveAttempt } from "./useSaveAttempt.js";
 import { getCarriedPaymentParts, getMomoPickParams, getPaidPaymentPesewas } from "./paymentAmount.js";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
-import AmountTextInput from "./AmountTextInput.jsx";
+import MoneyField from "./MoneyField.jsx";
 import { confirmDirectMomoParts, describeSplitPart, isLockedMomoRow, isUnconfirmedDirectMomo } from "./splitTender.js";
 import { CREDIT_REASON_MAX, reasonChipSelected, toggleReasonChip } from "../lib/creditReason.js";
 import { findDuplicatePerson, loadKnownCustomers } from "./duplicatePerson.js";
@@ -839,10 +839,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       {reasonOn19 && (wide ? <div className="col-span-2"><ReasonForRow text={reasonOn19} /></div> : <ReasonForRow text={reasonOn19} />)}
       <label className="block">
         <span className="mb-1 block text-lg font-extrabold">{t("credit.howMuchEachTime")}</span>
-        <span className="flex min-h-16 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-4">
-          <span className="shrink-0 text-lg font-bold text-slate-700">GH₵</span>
-          <AmountTextInput
-            aria-label={t("credit.howMuchEachTime")}
+        <MoneyField
+            label={t("credit.howMuchEachTime")}
+            boxClassName="min-h-16 rounded-2xl border-[3px] border-slate-500 px-4"
+            textClassName="text-2xl font-extrabold sm:text-3xl"
             value={installmentAmount}
             onValue={(nextValue) => {
               const nextPesewas = toPesewas(nextValue);
@@ -854,10 +854,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               setError("");
             }}
             aria-describedby="installment-amount-limit"
-            placeholder="0.00"
-            className="w-full min-w-0 bg-transparent text-2xl font-extrabold outline-none placeholder:text-slate-400 sm:text-3xl"
           />
-        </span>
         <span id="installment-amount-limit" className="mt-1 block text-sm font-semibold text-slate-700">
           {t("credit.installmentMaximum", { amount: formatGhs(maxInstallmentPesewas) })}
         </span>
@@ -924,10 +921,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       {startToday && !paymentAlreadyMadeToday && (
         <label className="block">
           <span className="mb-1 block text-lg font-extrabold">{t("credit.amountPaidToday")}</span>
-          <span className={`flex min-h-14 items-center gap-2 rounded-2xl border-[3px] px-4 ${todayAmountError ? "border-rose-800" : "border-slate-500"}`}>
-            <span className="shrink-0 text-lg font-bold text-slate-700">GH₵</span>
-            <AmountTextInput
-              aria-label={t("credit.amountPaidToday")}
+            <MoneyField
+              label={t("credit.amountPaidToday")}
+              boxClassName={`min-h-14 rounded-2xl border-[3px] px-4 ${todayAmountError ? "border-rose-800" : "border-slate-500"}`}
+              textClassName="text-xl font-extrabold disabled:cursor-not-allowed disabled:opacity-70"
               aria-describedby="today-payment-limit"
               aria-invalid={Boolean(todayAmountError)}
               value={todayPaymentInput}
@@ -939,10 +936,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 setTodayPaymentTyped(true);
                 setError("");
               }}
-              placeholder="0.00"
-              className="w-full min-w-0 bg-transparent text-right text-xl font-extrabold outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-70"
             />
-          </span>
           <span id="today-payment-limit" className="mt-1 block text-sm font-semibold text-slate-700">
             {recordedParts.length > 0
               ? t("credit.paidTodayHint")

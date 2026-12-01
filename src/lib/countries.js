@@ -5,6 +5,7 @@
 //
 // phone.nationalLengths: digits after the calling code (and after the trunk 0 when typed locally).
 // phone.mobilePrefixes: the national number starts with one of these (a mobile number).
+// currencyName: the currency's name, read after a money field's label ("Price, Ghana cedis").
 // phone.example: a local example for the "Enter a valid mobile number" line.
 // phone.nationalExample: the same number without the trunk 0, the placeholder of a field that shows
 // the country prefix ("GH +233").
@@ -14,6 +15,7 @@ export const COUNTRIES = Object.freeze({
     name: "Ghana",
     callingCode: "233",
     currency: "GHS",
+    currencyName: "Ghana cedis",
     currencyExponent: 2,
     phone: Object.freeze({ nationalLengths: Object.freeze([9]), mobilePrefixes: Object.freeze(["2", "5"]), example: "024 123 4567", nationalExample: "24 123 4567" })
   }),
@@ -22,6 +24,7 @@ export const COUNTRIES = Object.freeze({
     name: "Nigeria",
     callingCode: "234",
     currency: "NGN",
+    currencyName: "Nigerian naira",
     currencyExponent: 2,
     phone: Object.freeze({ nationalLengths: Object.freeze([10]), mobilePrefixes: Object.freeze(["70", "80", "81", "90", "91"]), example: "0803 123 4567", nationalExample: "803 123 4567" })
   })

@@ -1,0 +1,38 @@
+import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
+import { formatMoneySymbol } from "../lib/formatGhs.js";
+import { getShopState } from "../db/shopState.js";
+import AmountTextInput from "./AmountTextInput.jsx";
+import { fieldPlaceholder } from "./fieldPlaceholder.js";
+import { posText as t } from "./i18n.js";
+
+// rules_global.money_fields (decided 1 Dec 2026, mock currency-field-mock.png "Proposed"): every field
+// that takes an amount of money. The shop's currency symbol sits inside the field directly in front of
+// the number, both right-aligned; the symbol is slate and the same size and weight as the number. Empty,
+// the symbol and the placeholder (0.00 in the shop's exponent) are both placeholder grey. The symbol
+// comes from the shop currency through the money formatter (formatMoneySymbol), never typed by hand, so
+// another country needs no change here. The accessible name is the label plus the currency name
+// ("Price, Ghana cedis"). Typing is the shared AmountTextInput (amount_entry).
+//
+// boxClassName: the field box (border, height, padding: each screen keeps its own size); textClassName:
+// the number's size and weight, given to the symbol too. Other props go to the input.
+export default function MoneyField({ label, boxClassName = "", textClassName = "", value, ...inputProps }) {
+  const shop = getShopState();
+  const country = COUNTRIES[shop.country] ?? COUNTRIES[DEFAULT_COUNTRY];
+  const symbol = formatMoneySymbol(shop.currency ? shop : undefined);
+  const text = typeof value === "string" ? value : value == null ? "" : String(value);
+  const empty = text === "";
+  // The input is as wide as its text, so the number sits right next to the symbol.
+  const chars = Math.max((empty ? fieldPlaceholder("money") : text).length, 1);
+  return (
+    <span data-money-field="" className={`flex min-w-0 items-center justify-end gap-1 ${boxClassName}`}>
+      <span aria-hidden="true" data-money-symbol="" className={`shrink-0 ${textClassName} ${empty ? "text-[#64748B]" : "text-[#475569]"}`}>{symbol}</span>
+      <AmountTextInput
+        {...inputProps}
+        value={text}
+        aria-label={t("money.fieldName", { label, currency: country.currencyName })}
+        style={{ width: `${chars + 0.5}ch` }}
+        className={`min-w-0 max-w-full bg-transparent outline-none ${textClassName}`}
+      />
+    </span>
+  );
+}

@@ -82,7 +82,7 @@ for (const zero of ["0", "0.00"]) {
     const { default: CreditScreens } = await loadJsx("src/pos/CreditScreens.jsx");
     const params = { amountPesewas: 800, customer: { name: "Kofi" }, startToday: false, installmentAmount: "4.00" };
     const view = render({ type: CreditScreens, props: { route: "ALittleAtATime", params, onBack() {}, onNavigate() {}, onUpdateParams() {}, onSaveCredit: async () => {} } });
-    const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"] === "How much each time?");
+    const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("How much each time?"));
     const savePlan = () => nodes(view.tree).filter((node) => node.type === "button" && /Save plan/.test(textOf(node))).at(-1);
     assert.equal(await type(view, field, zero), zero);
     assert.equal(savePlan().props.disabled, true);
@@ -118,7 +118,7 @@ for (const zero of ["0", "0.00"]) {
     const { default: CreditScreens } = await loadJsx("src/pos/CreditScreens.jsx");
     const params = { amountPesewas: 800, customer: { name: "Kofi" }, startToday: true, installmentAmount: "4.00" };
     const view = render({ type: CreditScreens, props: { route: "ALittleAtATime", params, onBack() {}, onNavigate() {}, onUpdateParams() {}, onSaveCredit: async () => {} } });
-    const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"] === "Amount paid today");
+    const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("Amount paid today"));
     const savePlan = () => nodes(view.tree).filter((node) => node.type === "button" && /Save plan/.test(textOf(node))).at(-1);
     assert.equal(await type(view, field, "2"), "2");
     assert.equal(savePlan().props.disabled, false, "control: GH₵2 paid today can be saved");
