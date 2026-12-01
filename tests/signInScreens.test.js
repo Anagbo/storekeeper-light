@@ -531,3 +531,49 @@ test("nationalPhoneDigits: typing digit by digit, a trunk 0 and Nigeria", async 
   assert.equal(nationalPhoneDigits("+2348031234567", "NG"), "8031234567");
   assert.equal(nationalPhoneDigits("08031234567", "NG"), "8031234567");
 });
+
+// ---- UI polish 3, item 6: the recovery code field types the hyphens for you ----
+
+test("77: typing, pasting and backspace in the recovery code field", async () => {
+  const { nextRecoveryCode } = await loadJsx("src/pos/RecoveryCodeField.jsx");
+  let shown = "";
+  for (const char of "em8swxs55gey") shown = nextRecoveryCode(shown, shown + char);
+  assert.equal(shown, "EM8S-WXS5-5GEY", "12 characters typed one by one");
+  assert.equal(nextRecoveryCode(shown, `${shown}Z`), "EM8S-WXS5-5GEY", "stops at 12");
+  let partial = "";
+  for (const char of "em8s") partial = nextRecoveryCode(partial, partial + char);
+  assert.equal(partial, "EM8S-", "the hyphen comes by itself after four");
+  assert.equal(nextRecoveryCode(partial, `${partial}-`), "EM8S-", "a typed hyphen is not doubled");
+  assert.equal(nextRecoveryCode(partial, "EM8S"), "EM8", "backspace over the hyphen removes the character before it");
+  assert.equal(nextRecoveryCode("EM8S-W", "EM8S-"), "EM8S", "backspace after a hyphen leaves no stuck hyphen");
+  for (const paste of ["em8s-wxs5-5gey", "EM8S WXS5 5GEY", " em8s wxs5-5GEY ", "em8sWXS55gey"]) assert.equal(nextRecoveryCode("", paste), "EM8S-WXS5-5GEY", paste);
+  assert.equal(nextRecoveryCode("", "e!m8s_w.x"), "EM8S-WX", "characters that cannot be in a code are dropped");
+});
+
+test("77: the field's attributes; Set new PIN waits for 12 characters and both PINs", async () => {
+  routes["POST /v1/auth/recover-owner-pin"] = () => [401, { error: "invalid_credentials" }];
+  const view = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+  const code = () => inputs(view).find((node) => node.props.autoCapitalize === "characters");
+  assert.deepEqual(
+    { autoCorrect: code().props.autoCorrect, spellCheck: code().props.spellCheck, autoComplete: code().props.autoComplete, placeholder: code().props.placeholder },
+    { autoCorrect: "off", spellCheck: false, autoComplete: "off", placeholder: "XXXX-XXXX-XXXX" }
+  );
+  const classes = classSet(code());
+  assert.ok(classes.has("font-mono") && classes.has("h-14"), "monospace, 56px");
+  const button = () => submitButton(view, "Set new PIN");
+  type(view, phoneInput(view), "0244123456");
+  const [pin, again] = pinInputs(view);
+  type(view, pin, NEW_PIN);
+  type(view, again, NEW_PIN);
+  type(view, code(), "em8swxs55ge");
+  assert.equal(code().props.value, "EM8S-WXS5-5GE");
+  assert.equal(button().props.disabled, true, "11 characters");
+  type(view, code(), `${code().props.value}y`);
+  assert.equal(button().props.disabled, false, "12 characters and matching PINs");
+  type(view, pinInputs(view)[1], "905173");
+  assert.equal(button().props.disabled, true, "the PINs differ");
+  type(view, pinInputs(view)[1], NEW_PIN);
+  await submit(view);
+  assert.equal(calls.find((call) => call.path === "/v1/auth/recover-owner-pin").body.recoveryCode, "EM8S-WXS5-5GEY", "sent as before");
+  for (const line of logged) assert.equal(/EM8S/.test(line), false, "the code is not logged");
+});

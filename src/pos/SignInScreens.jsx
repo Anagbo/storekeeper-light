@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { authErrorKind, changePin, getAuthState, login, recoverOwnerPin } from "../sync/auth.js";
 import { afterSignIn, holdRecoveryCode } from "../sync/signInFlow.js";
-import { AuthErrorLine, AuthHelper, AuthNotice, AuthPage, AuthPhoneField, AuthTextField, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import { AuthErrorLine, AuthHelper, AuthNotice, AuthPage, AuthPhoneField, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin } from "./PinField.jsx";
 import { PosPrimaryButton } from "./PosComponents.jsx";
@@ -18,15 +19,8 @@ export function signInFailure(error) {
   return RED_LINE_KINDS.has(authErrorKind(error)) ? "wrong" : "offline";
 }
 
-// The recovery code as XXXX-XXXX-XXXX while typing: dashes, spaces and case do not matter.
-export function formatRecoveryCode(value) {
-  const plain = String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-  return plain.match(/.{1,4}/g)?.join("-") ?? "";
-}
-
-export function isFullRecoveryCode(value) {
-  return formatRecoveryCode(value).replace(/-/g, "").length === 12;
-}
+// The recovery code field and its format live in RecoveryCodeField.jsx (UI polish 3).
+export { formatRecoveryCode, isFullRecoveryCode };
 
 function FailureLine({ failure, id }) {
   if (failure === "wrong") return <AuthErrorLine id={id}>{t("auth.wrongPhoneOrPin")}</AuthErrorLine>;
@@ -124,12 +118,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
       <IntroTile before={t("auth.forgotIntroBefore")} strong={t("auth.forgotIntroStrong")} after={t("auth.forgotIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
-        <AuthTextField
-          label={t("auth.recoveryCode")}
-          value={code}
-          onChange={(value) => { setCode(formatRecoveryCode(value)); setFailure(null); }}
-          inputProps={{ autoCapitalize: "characters", spellCheck: false, "data-lpignore": "true", "data-1p-ignore": "", maxLength: 14, placeholder: t("placeholder.recoveryCode") }}
-        />
+        <RecoveryCodeField value={code} onChange={(value) => { setCode(value); setFailure(null); }} />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
         <FailureLine failure={failure} id="forgot-pin-error" />
