@@ -424,3 +424,28 @@ test("after every flow (connect, sign in, PIN change, recovery, new code), no PI
   assert.doesNotMatch(stored, /K7MQ-?4XPD-?9TW[EFG]/, "no recovery code stored");
   assert.equal(app.heldRecoveryCode(), "");
 });
+
+// ---- UI polish 3, item 3: "Could not reach the server" is the soft amber notice ----
+
+const classSet = (node) => new Set(String(node?.props?.className ?? "").split(/\s+/).filter(Boolean));
+
+test("74: an offline failure renders the amber notice; a wrong PIN renders the red error, not the notice", async () => {
+  app.setAuthFetch(async () => { throw new TypeError("Failed to fetch"); });
+  const offline = signIn();
+  await fillSignIn(offline.view);
+  await submit(offline.view);
+  const amber = notice(offline.view);
+  assert.ok(amber, "the notice is shown");
+  assert.notEqual(amber.props["data-amber-notice"], undefined, "it is the amber notice");
+  for (const name of ["bg-[#FEF3C7]", "border-[#F59E0B]", "text-[#92400E]"]) assert.ok(classSet(amber).has(name), `${name} in ${[...classSet(amber)]}`);
+  assert.equal(textOf(amber), "Could not reach the server. Try again when you are online.");
+  assert.equal(errorLine(offline.view), undefined);
+
+  app.setAuthFetch(stubFetch());
+  routes["POST /v1/auth/login"] = () => [401, { error: "invalid_credentials" }];
+  const wrong = signIn();
+  await fillSignIn(wrong.view);
+  await submit(wrong.view);
+  assert.ok(errorLine(wrong.view), "the red error");
+  assert.equal(notice(wrong.view), undefined, "not the notice");
+});

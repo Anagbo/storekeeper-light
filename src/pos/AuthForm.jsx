@@ -5,7 +5,7 @@ import { currentShopCountry } from "../db/shopState.js";
 import { posText as t } from "./i18n.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
-import { SOFT_TILE } from "./softTile.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 
 // The shared layout of the sign-in screens (74 to 79, sign-in mock 30 Nov 2026): a title row (Back
 // only where the wiring has one), then one column. No bottom bar. On wide screens the same column is
@@ -60,9 +60,10 @@ export function AuthErrorLine({ id, children }) {
   );
 }
 
-// Any other failure: a neutral line, the form is kept.
+// The request never got an answer (offline, refused, timeout): the soft amber notice the sync notices
+// use, the form is kept. Never red.
 export function AuthNotice({ children }) {
-  return <p role="status" data-auth-notice="" className="text-[17px] font-semibold text-[#0F172A]">{children}</p>;
+  return <p role="status" data-auth-notice="" data-amber-notice="" className={`${AMBER_NOTICE} px-4 py-3 text-[17px] font-semibold ${AMBER_NOTICE_TEXT}`}>{children}</p>;
 }
 
 // The 15px helper line under a button (#475569, normal weight, centred).

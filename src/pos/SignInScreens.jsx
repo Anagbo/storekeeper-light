@@ -8,12 +8,12 @@ import { PosPrimaryButton } from "./PosComponents.jsx";
 
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
 // green button each. Errors (authErrorKind): wrong PIN, unknown number and locked are one red line
-// (the PIN boxes outlined red); any other failure is a neutral line and the form stays as it is. The
+// (the PIN boxes outlined red); a failure with no answer is the amber notice; the form stays. The
 // PINs live only in this screen's state. A message goes as soon as a field changes (form_errors).
 
 const RED_LINE_KINDS = new Set(["wrongPhoneOrPin"]);
 
-// "wrong" (the red line) or "offline" (the neutral line) for a failure.
+// "wrong" (the red line) or "offline" (the amber notice) for a failure.
 export function signInFailure(error) {
   return RED_LINE_KINDS.has(authErrorKind(error)) ? "wrong" : "offline";
 }
