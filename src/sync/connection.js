@@ -4,6 +4,7 @@
 // session does not bring the Connect my shop notice back: the header chip asks to sign in instead.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { appDb } from "../db/appDb.js";
+import { formatDate } from "../lib/formatDate.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
 
@@ -71,7 +72,7 @@ export async function connectNoticeDue({ shopId, hasSale, connected, now = Date.
   const key = `${CONNECT_NOTICE_KEY}:${shopId}`;
   const shownAt = (await appDb.settings.get(key))?.value;
   if (Number.isFinite(shownAt)) {
-    if (new Date(shownAt).toDateString() === new Date(now).toDateString()) return true;
+    if (formatDate(shownAt) === formatDate(now)) return true;
     if (now - shownAt < CONNECT_NOTICE_EVERY_MS) return false;
   }
   await appDb.settings.put({ key, value: now });
