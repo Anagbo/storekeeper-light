@@ -52,6 +52,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
             );
           })}
           <input
+            data-field-exempt="pin"
             id={inputId}
             type="text"
             inputMode="numeric"
