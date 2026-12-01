@@ -50,3 +50,27 @@ test("PinField: the Show toggle is a 48px button named Show", async () => {
   assert.equal(show.props["aria-pressed"], false);
   assert.match(show.props.className, /min-h-12/);
 });
+
+// UI polish 3, item 2: the focus ring follows the boxes (the active box, rounded), not a square
+// around the whole row; the input draws no outline of its own.
+test("PinField: focus rings the active box only", async () => {
+  const { default: PinField } = await loadJsx("src/pos/PinField.jsx");
+  const root = render({ type: PinField, props: { label: "Your PIN (6 digits)", value: "12", onChange: () => {} } });
+  const classSet = (node) => new Set(node.props.className.split(/\s+/));
+  const before = boxesOf(root.tree).map(classSet);
+  assert.equal(boxesOf(root.tree).filter((box) => box.props["data-pin-active"] !== undefined).length, 0);
+  inputOf(root.tree).props.onFocus();
+  const tree = root.rerender().tree;
+  const boxes = boxesOf(tree);
+  const active = boxes.filter((box) => box.props["data-pin-active"] !== undefined);
+  assert.equal(active.length, 1);
+  assert.equal(boxes.indexOf(active[0]), 2, "the box the next digit goes into");
+  const ring = classSet(active[0]);
+  assert.ok(ring.has("ring-2") && ring.has("ring-[#0F172A]") && ring.has("rounded-[12px]"));
+  assert.notDeepEqual(ring, before[2]);
+  for (const [index, box] of boxes.entries()) if (index !== 2) assert.deepEqual(classSet(box), before[index], `box ${index} unchanged`);
+  assert.equal(inputOf(tree).props.style.outline, "none");
+  assert.ok(!/(^|\s)outline-none(\s|$)/.test(inputOf(tree).props.className), "no outline-none class, so the global rule does not ring the row");
+  inputOf(tree).props.onBlur();
+  assert.equal(boxesOf(root.rerender().tree).filter((box) => box.props["data-pin-active"] !== undefined).length, 0);
+});
