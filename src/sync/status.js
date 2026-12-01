@@ -2,8 +2,10 @@
 // state: signedOut (no sign-in: sync paused, selling goes on), offline (the browser says so),
 // syncing (a run is in flight), waiting (the outbox has held a row for more than 5 minutes: the
 // quiet "Waiting to sync (N)" of backend-and-sync-design.md 3.5), idle (nothing to say).
+import Dexie from "dexie";
 import { currentShopDatabase } from "../db/db.js";
 import { readSyncState } from "./push.js";
+import { onLocalSave } from "./saveSignal.js";
 
 export const WAITING_AFTER_MS = 5 * 60_000;
 
@@ -21,6 +23,47 @@ export async function readSyncCounts(database = currentShopDatabase()) {
     oldestPendingAt: oldest?.createdAt ?? null,
     rejected,
     lastSyncedAt: state.lastPullAt ?? state.lastPushAt ?? null
+  };
+}
+
+// The counts behind the header chip, kept current for `onCounts`: read now; on a save, counted up in
+// the same step (the save signal comes inside the save's transaction, so the chip goes grey at once),
+// then read again when that transaction commits (or aborts). A read started before a save is dropped,
+// so it cannot put the chip back to green. `read` reads again (the hook's 30-second recheck).
+export function followSyncCounts(onCounts, { database = currentShopDatabase, now = () => Date.now() } = {}) {
+  let counts = null;
+  let version = 0;
+  let stopped = false;
+  const read = () => {
+    const mine = version;
+    readSyncCounts(database())
+      .then((next) => {
+        if (stopped || mine !== version) return;
+        counts = next;
+        onCounts(counts);
+      })
+      .catch((error) => console.warn("The sync status could not be read.", error));
+  };
+  const stopSave = onLocalSave(() => {
+    if (stopped) return;
+    version += 1;
+    counts = { ...counts, pending: (counts?.pending ?? 0) + 1, oldestPendingAt: counts?.oldestPendingAt ?? now() };
+    onCounts(counts);
+    const native = Dexie.currentTransaction?.idbtrans;
+    if (!native) {
+      read();
+      return;
+    }
+    native.addEventListener("complete", read, { once: true });
+    native.addEventListener("abort", read, { once: true });
+  });
+  read();
+  return {
+    read,
+    stop() {
+      stopped = true;
+      stopSave();
+    }
   };
 }
 

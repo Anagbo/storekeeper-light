@@ -1,0 +1,121 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
+import { recordCashSale } from "../src/db/sales.js";
+import { createSyncEngine } from "../src/sync/engine.js";
+import { resetServerAwake } from "../src/sync/push.js";
+import { deriveSyncStatus, followSyncCounts, readSyncCounts, WAITING_AFTER_MS } from "../src/sync/status.js";
+import { createFakeServer } from "./helpers/fakeServer.js";
+import { loadJsx } from "./helpers/renderJsx.js";
+
+// rules_global.sync_status: the header chip is green "Saved ✓" only when nothing is unsent. With records
+// unsent it is grey "Saved on this device" (also after a send fails because the server cannot be
+// reached), amber "Waiting to sync (N)" after 5 minutes, and green again once the records are sent.
+
+globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+globalThis.navigator ??= { onLine: true };
+const { headerSyncKind } = await loadJsx("src/pos/syncStatusView.js");
+
+const SHOP = "0193a8c0-0000-7000-8000-0000000000c7";
+const NAME = "chip-unsent-device";
+const SIGNED_IN = { state: "signedIn", needsRecoveryCode: false };
+const unreachable = async () => { throw new TypeError("Failed to fetch"); };
+let database;
+
+beforeEach(async () => {
+  await Dexie.delete(NAME);
+  database = createShopDatabase(SHOP, { name: NAME });
+  database.deviceId = "device-chip";
+  await database.open();
+  resetServerAwake();
+});
+afterEach(() => database.close());
+
+function engineWith(transport, extra = {}) {
+  const timers = { setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {} };
+  return createSyncEngine({ shopId: SHOP, database, transport, isSignedIn: () => true, isOnline: () => true, prepare: async () => {}, random: () => 1, timers, ...extra });
+}
+
+// What the header shows, from the real outbox counts and the engine's status.
+async function chip(engine, { auth = SIGNED_IN, now = Date.now() } = {}) {
+  const counts = await readSyncCounts(database);
+  const status = deriveSyncStatus({ auth, engine: engine.getStatus(), counts, now });
+  return { ...headerSyncKind({ status, connected: true }), pending: status.pending, oldest: counts.oldestPendingAt };
+}
+
+async function save() {
+  setCurrentShopDatabase(database);
+  try {
+    await recordCashSale({ amountPesewas: 1200 });
+  } finally {
+    setCurrentShopDatabase(null);
+  }
+}
+
+test("a save with the server unreachable: grey with pending N, still grey after a failed send, amber after 5 minutes, green once sent", async () => {
+  const server = createFakeServer({ shops: [SHOP] });
+  let down = true;
+  const transport = { send: (body) => (down ? unreachable() : server.send(body)), fetchPage: (query) => (down ? unreachable() : server.fetchPage(query)) };
+  const engine = engineWith(transport);
+  await save();
+  await save();
+
+  const before = await chip(engine);
+  assert.deepEqual([before.kind, before.pending], ["device", 2], "1. right after the saves: grey, 2 unsent");
+
+  const failed = await engine.run("save");
+  assert.match(String(failed.error?.message), /Failed to fetch/, "the send could not reach the server");
+  const afterFail = await chip(engine);
+  assert.deepEqual([afterFail.kind, afterFail.pending], ["device", 2], "2. after the failed send: still grey, not green");
+
+  const later = await chip(engine, { now: afterFail.oldest + WAITING_AFTER_MS + 1 });
+  assert.deepEqual([later.kind, later.count], ["waiting", 2], "3. after 5 minutes: amber Waiting to sync (2)");
+
+  down = false;
+  assert.deepEqual(await engine.run("retry"), { ok: true });
+  const sent = await chip(engine);
+  assert.deepEqual([sent.kind, sent.pending], ["saved", 0], "4. after a successful send: green, nothing unsent");
+  assert.equal(engine.getStatus().failures, 0);
+});
+
+test("5. a failed pull or refresh with nothing unsent stays green", async () => {
+  const server = createFakeServer({ shops: [SHOP] });
+  const pullFails = engineWith({ send: server.send, fetchPage: unreachable });
+  assert.match(String((await pullFails.run()).error?.message), /Failed to fetch/);
+  assert.deepEqual([(await chip(pullFails)).kind, (await chip(pullFails)).pending], ["saved", 0], "failed pull, pending 0: green");
+
+  const refreshFails = engineWith({ send: server.send, fetchPage: server.fetchPage }, { prepare: unreachable });
+  assert.match(String((await refreshFails.run()).error?.message), /Failed to fetch/);
+  assert.equal((await chip(refreshFails)).kind, "saved", "failed refresh, pending 0: green");
+});
+
+test("6. Sign in to sync and Not sent (N) are unchanged, also with records unsent", async () => {
+  const engine = engineWith({ send: unreachable, fetchPage: unreachable });
+  await save();
+  assert.equal((await chip(engine, { auth: { state: "signedOut" } })).kind, "signIn", "signed out: Sign in to sync");
+  await database.syncRejected.add({ recordId: "x", table: "transactions", reason: "future_time", at: Date.now() });
+  assert.deepEqual((({ kind, count }) => ({ kind, count }))(await chip(engine)), { kind: "notSent", count: 1 }, "a refused record: Not sent (1)");
+});
+
+test("7. right after a save the chip is grey with pending 1 on the very next tick, not after a re-read", async () => {
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  let latest = null;
+  const follow = followSyncCounts((next) => { latest = next; }, { database: () => database });
+  try {
+    for (let i = 0; i < 50 && !latest; i += 1) await tick();
+    const kindOf = () => {
+      const status = deriveSyncStatus({ auth: SIGNED_IN, counts: latest });
+      return [headerSyncKind({ status, connected: true }).kind, status.pending];
+    };
+    assert.deepEqual(kindOf(), ["saved", 0], "nothing unsent yet: green");
+    await save();
+    await tick();
+    assert.deepEqual(kindOf(), ["device", 1], "the very next tick: grey, 1 unsent");
+    for (let i = 0; i < 5; i += 1) await tick();
+    assert.deepEqual(kindOf(), ["device", 1], "the read after the commit agrees");
+  } finally {
+    follow.stop();
+  }
+});

@@ -7,8 +7,8 @@ import { useOnline } from "./useOnline.js";
 // rules_global.sync_status (sign-in mock, 30 Nov 2026): what the header shows next to the shop name,
 // from useSyncStatus(). Today's two wordings stay; amber chips appear only when something needs the
 // owner. Selling never waits for any of these.
-// - device: no account or never connected: grey dot, "Saved on this device"
-// - saved: connected and synced: green dot, "Saved ✓"
+// - device: no account or never connected, or connected with records not sent yet: grey dot, "Saved on this device"
+// - saved: connected, signed in and nothing unsent (pending 0): green dot, "Saved ✓"
 // - syncing: a sync running for more than one second: "Syncing…" (neutral, small spinner)
 // - waiting: records unsent for more than 5 minutes: amber chip "Waiting to sync (N)"
 // - notSent: records the server refused: amber chip "Not sent (N)", opens 79
@@ -23,7 +23,8 @@ export function headerSyncKind({ status = {}, connected = false, online = true, 
   if (connected && status.state === "waiting") return { kind: "waiting", count: status.pending ?? 0 };
   if (!online) return { kind: "offline", count: 0 };
   if (connected && status.state === "syncing" && syncingLong) return { kind: "syncing", count: 0 };
-  if (connected && status.state !== "signedOut") return { kind: "saved", count: 0 };
+  if (connected && status.state !== "signedOut" && (status.pending ?? 0) === 0) return { kind: "saved", count: 0 };
+  // Connected with records still unsent (and younger than 5 minutes): grey, as on a device alone.
   return { kind: "device", count: 0 };
 }
 
