@@ -7,6 +7,7 @@ import { formatDate } from "../lib/formatDate.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { localDateString } from "../utils/installments.js";
 import { getSupplierBalances, orderSuppliersByRecentUse, orderSuppliersByUrgency, SUPPLIER_CATEGORIES } from "../utils/suppliers.js";
+import { NoteInput, PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import AmountTextInput from "./AmountTextInput.jsx";
 import { PartyCard, callHrefFor, dueTag } from "./PartyCard.jsx";
@@ -131,7 +132,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       </fieldset>
       <label className="block space-y-1">
         <span className="text-base font-bold">{t("expense.note")}</span>
-        <input value={note} placeholder={t("expense.notePlaceholder")} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ expenseNote: event.target.value }); }} className="min-h-12 w-full rounded-xl border-2 border-slate-500 px-3" />
+        <NoteInput value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ expenseNote: event.target.value }); }} className="min-h-12 w-full rounded-xl border-2 border-slate-500 px-3" />
       </label>
       <fieldset>
         <legend className="mb-1 text-lg font-extrabold">{t("expense.paidAllNow")}</legend>
@@ -318,9 +319,9 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
             </div>
             {isNew && (
               <div data-new-supplier-fields="" className="flex flex-col gap-2.5 pt-1">
-                <label className="block"><span className="mb-1.5 block text-[15px] font-bold text-slate-600">{t("expense.supplierName")}</span><input ref={nameInput} autoComplete="off" autoCapitalize="words" data-example-placeholder="" placeholder={t("credit.supplierNamePlaceholder")} value={supplierName} onChange={(event) => { setSupplierName(event.target.value); onUpdateParams?.({ stockSupplierName: event.target.value }); }} className={field} /></label>
+                <label className="block"><span className="mb-1.5 block text-[15px] font-bold text-slate-600">{t("expense.supplierName")}</span><TextInput fieldType="supplierName" ref={nameInput} autoCapitalize="words" value={supplierName} onChange={(event) => { setSupplierName(event.target.value); onUpdateParams?.({ stockSupplierName: event.target.value }); }} className={field} /></label>
                 {duplicate?.by === "name" && question}
-                <label className="block"><span className="mb-1.5 block text-[15px] font-bold text-slate-600">{t("expense.supplierPhone")}</span><input type="tel" inputMode="tel" autoComplete="off" data-example-placeholder="" placeholder={t("credit.phonePlaceholder")} value={supplierPhone} onChange={(event) => { setSupplierPhone(event.target.value); onUpdateParams?.({ stockSupplierPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-supplier-phone-message")} className={phoneCheck.showError ? field.replace("border-slate-500", "border-rose-900") : field} /><PhoneFieldMessage id="new-supplier-phone-message" check={phoneCheck} /></label>
+                <label className="block"><span className="mb-1.5 block text-[15px] font-bold text-slate-600">{t("expense.supplierPhone")}</span><PhoneInput value={supplierPhone} onChange={(event) => { setSupplierPhone(event.target.value); onUpdateParams?.({ stockSupplierPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-supplier-phone-message")} className={phoneCheck.showError ? field.replace("border-slate-500", "border-rose-900") : field} /><PhoneFieldMessage id="new-supplier-phone-message" check={phoneCheck} /></label>
                 {duplicate?.by === "phone" && question}
               </div>
             )}

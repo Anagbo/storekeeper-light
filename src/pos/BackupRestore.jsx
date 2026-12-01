@@ -139,7 +139,7 @@ export default function BackupRestore({ onBack }) {
         >
           {t("backup.choose")}
         </button>
-        <input ref={fileInput} type="file" accept="application/json,.json" onChange={(event) => void chooseFile(event)} className="hidden" tabIndex={-1} />
+        <input data-field-exempt="file" ref={fileInput} type="file" accept="application/json,.json" onChange={(event) => void chooseFile(event)} className="hidden" tabIndex={-1} />
       </section>
 
       {pending && (() => {
