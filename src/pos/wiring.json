@@ -644,6 +644,14 @@
      "disabled_initially": false,
      "type": "navigate",
      "to": "22"
+    },
+    {
+     "label": "Already use StoreKeeper? Sign in",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "74",
+     "note": "Quiet text link under Continue (decided 30 Nov 2026), 48px target, shown only on first run while the local shop is untouched. After a successful sign-in the untouched empty local shop is replaced by the server shop; if the local shop already has records it is kept and the server shop is added beside it."
     }
    ],
    "inputs": [],
