@@ -108,7 +108,8 @@ test("cost price in Edge: Edit item field, saving, clearing, Cost not set and th
       if (visit.wide) {
         await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-saved]")?.textContent.trim()`), `${at}: Saved`);
         await app.click("^Sugar");
-        await waitFor(() => app.evaluate(`!!document.querySelector("#item-pane-title")?.textContent.includes("Sugar")`), `${at}: Sugar open`);
+        // 60s: on a busy machine opening Sugar after the save ran past the 20s default (passes alone).
+        await waitFor(() => app.evaluate(`!!document.querySelector("#item-pane-title")?.textContent.includes("Sugar")`), `${at}: Sugar open`, 60_000);
         await app.click("^Bread");
         await waitFor(() => app.evaluate(`!!document.querySelector("#item-pane-title")?.textContent.includes("Bread")`), `${at}: Bread open again`);
       } else {
