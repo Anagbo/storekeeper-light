@@ -242,7 +242,8 @@ test("Saved as credit after a payment today: one Paid today row, method in the l
       await app.open("base", width, 900);
       await app.steps(["^Sell$", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "A little at a time", "type:2", "^Today$"]);
       await sleep(300);
-      await app.evaluate(`document.querySelector("[aria-label='Amount paid today']").focus()`);
+      // MoneyField: the accessible name is "Amount paid today, Ghana cedis".
+      await app.evaluate(`document.querySelector("input[aria-label^='Amount paid today']").focus()`);
       await app.type("3");
       await sleep(200);
       await app.steps(["^Save plan$"]);
@@ -282,7 +283,8 @@ test("Stock on credit, New supplier: grey example placeholders on Supplier name 
       const byLabel = (re) => m.fields.find((f) => re.test(f.label));
       assert.equal(byLabel(/name/i)?.placeholder, "For example: Kofi", `${width}: the supplier name example`);
       assert.equal(byLabel(/phone/i)?.placeholder, "For example: 024 123 4567", `${width}: the phone example`);
-      for (const field of m.fields) assert.equal(field.color, "rgb(100, 116, 139)", `${width}: the placeholder is #64748B`);
+      // Only these two: the empty Pay by DateField hides its native text and shows its own grey "Choose a date".
+      for (const field of [byLabel(/name/i), byLabel(/phone/i)]) assert.equal(field.color, "rgb(100, 116, 139)", `${width} ${field.label}: the placeholder is #64748B`);
       assert.ok(m.scroll, `${width}: no sideways scroll`);
     }
   });
