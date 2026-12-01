@@ -31,7 +31,8 @@ export function fieldPlaceholder(type, { country, thing, hint } = {}) {
     case "supplierName": return t("placeholder.supplierName");
     case "shopName": return t("placeholder.shopName");
     case "itemName": return t("placeholder.itemName");
-    case "money": return formatMoneyAmount(0, shopCountryFields(entry.code));
+    // The open shop's exponent (its record) unless a country is asked for.
+    case "money": return country ? formatMoneyAmount(0, shopCountryFields(entry.code)) : formatMoneyAmount(0);
     case "phone": return t("placeholder.phone", { example: entry.phone.example });
     case "phonePrefixed": return t("placeholder.phoneNational", { example: entry.phone.nationalExample });
     case "recoveryCode": return t("placeholder.recoveryCode");

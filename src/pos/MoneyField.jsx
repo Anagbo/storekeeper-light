@@ -21,8 +21,10 @@ export default function MoneyField({ label, boxClassName = "", textClassName = "
   const symbol = formatMoneySymbol(shop.currency ? shop : undefined);
   const text = typeof value === "string" ? value : value == null ? "" : String(value);
   const empty = text === "";
-  // The input is as wide as its text, so the number sits right next to the symbol.
-  const chars = Math.max((empty ? fieldPlaceholder("money") : text).length, 1);
+  // The input is as wide as its text, so the number sits right next to the symbol: field-sizing:
+  // content where the browser has it (styles.css), else digits at 1ch and "." or "," at about 0.4ch.
+  const shown = empty ? fieldPlaceholder("money") : text;
+  const chars = Math.max([...shown].reduce((sum, char) => sum + (/[.,]/.test(char) ? 0.4 : 1), 0), 1);
   return (
     <span data-money-field="" className={`flex min-w-0 items-center justify-end gap-1 ${boxClassName}`}>
       <span aria-hidden="true" data-money-symbol="" className={`shrink-0 ${textClassName} ${empty ? "text-[#64748B]" : "text-[#475569]"}`}>{symbol}</span>
@@ -30,7 +32,7 @@ export default function MoneyField({ label, boxClassName = "", textClassName = "
         {...inputProps}
         value={text}
         aria-label={t("money.fieldName", { label, currency: country.currencyName })}
-        style={{ width: `${chars + 0.5}ch` }}
+        style={{ width: `${chars + 0.2}ch` }}
         className={`min-w-0 max-w-full bg-transparent outline-none ${textClassName}`}
       />
     </span>
