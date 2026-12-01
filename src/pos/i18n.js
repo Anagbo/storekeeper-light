@@ -159,7 +159,7 @@ const ENGLISH = Object.freeze({
   "items.starterEmpty": "All starter items are already in your list.",
   "items.priceLater": "No prices yet. You can add each price the first time you sell it.",
   "items.name": "Item name",
-  "items.namePlaceholder": "e.g. Bread",
+  "items.namePlaceholder": "For example: Bread",
   "items.price": "Price (GH₵)",
   // Wiring 40/41 COST PRICE and 39 COST NOT SET (24 Nov 2026).
   "items.cost": "What you paid for one",
@@ -858,6 +858,10 @@ const ENGLISH = Object.freeze({
   "auth.writtenDown": "I have written it down",
   "auth.lostBoth": "Lost both your PIN and this code? Contact StoreKeeper support.",
   "auth.newRecoveryCode": "New recovery code",
+  // rules_global.field_placeholders: the placeholder of each field type.
+  "placeholder.personName": "For example: Ama",
+  "placeholder.phoneNational": "{example}",
+  "placeholder.recoveryCode": "XXXX-XXXX-XXXX",
   "settings.signedInAs": "Signed in as {name}",
   "settings.signOut": "Sign out",
   "home.connectNoticeTitle": "Your shop is only on this phone.",

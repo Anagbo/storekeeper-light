@@ -128,7 +128,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
           label={t("auth.recoveryCode")}
           value={code}
           onChange={(value) => { setCode(formatRecoveryCode(value)); setFailure(null); }}
-          inputProps={{ autoCapitalize: "characters", spellCheck: false, "data-lpignore": "true", "data-1p-ignore": "", maxLength: 14 }}
+          inputProps={{ autoCapitalize: "characters", spellCheck: false, "data-lpignore": "true", "data-1p-ignore": "", maxLength: 14, placeholder: t("placeholder.recoveryCode") }}
         />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />

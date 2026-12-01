@@ -3,7 +3,7 @@ import { AlertCircle } from "lucide-react";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { posText as t } from "./i18n.js";
-import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
+import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 
@@ -45,7 +45,7 @@ export function AuthTextField({ label, value, onChange, inputProps = {} }) {
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <input id={id} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off" {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
+      <input id={id} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off" data-example-placeholder="" {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
     </div>
   );
 }
@@ -72,8 +72,8 @@ export function AuthHelper({ children }) {
 }
 
 // The phone number for sign-in: the shared phone rule and message (PhoneField.jsx) with the shop's
-// country shown before it ("GH +233"). The number is required here. What is typed stays as typed; the
-// auth client sends the international form.
+// country shown before it ("GH +233"). The number is required here. The field shows only the national
+// digits (nationalPhoneDigits, UI polish 3); the auth client sends the international form.
 export function useAuthPhone(phone) {
   const check = usePhoneCheck(phone);
   return { ...check, ready: Boolean(String(phone ?? "").trim()) && check.valid };
@@ -93,8 +93,10 @@ export function AuthPhoneField({ label, value, onChange, check }) {
           type="tel"
           inputMode="tel"
           autoComplete="off"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          data-example-placeholder=""
+          placeholder={t("placeholder.phoneNational", { example: country.phone.nationalExample })}
+          value={nationalPhoneDigits(value, country.code)}
+          onChange={(event) => onChange(nationalPhoneDigits(event.target.value, country.code))}
           {...phoneInputProps(check, messageId)}
           className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3 text-[19px] font-semibold text-[#0F172A] outline-none"
         />

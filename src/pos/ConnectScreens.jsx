@@ -64,7 +64,7 @@ export function ConnectShop({ onBack, onNavigate }) {
             <span className="shrink-0 text-[17px] text-[#475569]">{country.name}</span>
           </div>
         </div>
-        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} inputProps={{ autoCapitalize: "words", maxLength: 100 }} />
+        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} inputProps={{ autoCapitalize: "words", maxLength: 100, placeholder: t("placeholder.personName") }} />
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
         <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
@@ -143,13 +143,13 @@ export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
   }
 
   return (
-    <form onSubmit={submit} data-new-code-ask="" className="flex flex-col gap-3 px-4 py-3" autoComplete="off">
+    <form onSubmit={submit} data-new-code-ask="" className="flex flex-col gap-3" autoComplete="off">
       <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure === "wrong"} describedBy={failure === "wrong" ? "new-code-error" : undefined} autoFocus />
       {failure === "wrong" && <AuthErrorLine id="new-code-error">{t("auth.wrongPhoneOrPin")}</AuthErrorLine>}
       {failure === "offline" && <AuthNotice>{t("auth.offline")}</AuthNotice>}
       <div className="flex flex-wrap gap-2">
-        <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="min-w-0 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>
-        <LeaveButton onClick={onCancel} className="min-w-0 flex-1">{t("backup.cancel")}</LeaveButton>
+        <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="min-w-0 max-w-60 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>
+        <LeaveButton onClick={onCancel} className="min-w-0 max-w-60 flex-1">{t("backup.cancel")}</LeaveButton>
       </div>
     </form>
   );

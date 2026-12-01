@@ -171,7 +171,7 @@ test("74 to 78: a temporary PIN opens Choose your own PIN with the phone only; S
   const { view, done } = signIn();
   await fillSignIn(view);
   await submit(view);
-  assert.deepEqual(done.navigated, [["ChoosePin", { phone: "024 412 3456" }]], "no PIN in the route params");
+  assert.deepEqual(done.navigated, [["ChoosePin", { phone: "244123456" }]], "no PIN in the route params (the phone as the field holds it, UI polish 3)");
 
   routes["POST /v1/auth/change-pin"] = () => [200, session([shopId], { role: "salesperson", needsRecoveryCode: undefined })];
   let signedIn = 0;
@@ -482,4 +482,52 @@ test("76: Copy code shows Copied for two seconds, then Copy code; a failed copy 
   for (const line of logged) assert.equal(line.includes(CODE), false, "the code is not in any log call");
   t.mock.timers.reset();
   app.dropRecoveryCode();
+});
+
+// ---- UI polish 3, item 5: placeholders, and the prefixed phone field holds the national digits ----
+
+const placeholderOf = (node) => node?.props?.placeholder;
+
+test("74, 75, 77: name, phone and recovery code have placeholders; PIN boxes have none", async () => {
+  const sign = signIn().view;
+  assert.equal(placeholderOf(phoneInput(sign)), "24 123 4567");
+  const connect = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  assert.equal(placeholderOf(inputs(connect).find((node) => node.props.autoCapitalize === "words")), "For example: Ama");
+  assert.equal(placeholderOf(phoneInput(connect)), "24 123 4567");
+  const forgot = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+  assert.equal(placeholderOf(phoneInput(forgot)), "24 123 4567");
+  assert.equal(placeholderOf(inputs(forgot).find((node) => node.props.autoCapitalize === "characters")), "XXXX-XXXX-XXXX");
+  for (const view of [sign, connect, forgot]) {
+    for (const pin of pinInputs(view)) assert.equal(placeholderOf(pin), undefined, "no placeholder on PIN boxes");
+    for (const input of inputs(view).filter((node) => node.props.inputMode !== "numeric" && node.props.type !== "checkbox")) {
+      assert.notEqual(input.props["data-example-placeholder"], undefined, "grey like the other examples");
+    }
+  }
+});
+
+test("74: +233…, 233… and 0… all show the national digits and send the same number", async () => {
+  const sent = [];
+  for (const typed of ["+233598368442", "233598368442", "0598368442", "+233 59 836 8442"]) {
+    routes["POST /v1/auth/login"] = (body) => { sent.push(body.phone); return [401, { error: "invalid_credentials" }]; };
+    const { view } = signIn();
+    type(view, phoneInput(view), typed);
+    assert.equal(phoneInput(view).props.value, "598368442", typed);
+    type(view, pinInputs(view)[0], PIN);
+    await submit(view);
+  }
+  assert.deepEqual(sent, Array(4).fill("+233598368442"));
+});
+
+test("nationalPhoneDigits: typing digit by digit, a trunk 0 and Nigeria", async () => {
+  const { nationalPhoneDigits } = await loadJsx("src/pos/PhoneField.jsx");
+  let shown = "";
+  for (const char of "+233598368442") shown = nationalPhoneDigits(shown + char, "GH");
+  assert.equal(shown, "598368442", "typed one key at a time with the plus");
+  shown = "";
+  for (const char of "0598368442") shown = nationalPhoneDigits(shown + char, "GH");
+  assert.equal(shown, "598368442");
+  assert.equal(nationalPhoneDigits("0", "GH"), "");
+  assert.equal(nationalPhoneDigits("00233598368442", "GH"), "598368442");
+  assert.equal(nationalPhoneDigits("+2348031234567", "NG"), "8031234567");
+  assert.equal(nationalPhoneDigits("08031234567", "NG"), "8031234567");
 });

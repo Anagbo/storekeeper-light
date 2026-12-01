@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { currentShopCountry } from "../db/shopState.js";
-import { isValidPhone, phoneExample } from "../lib/phoneNumber.js";
+import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
+import { isValidPhone, phoneExample, toInternationalPhone } from "../lib/phoneNumber.js";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 
@@ -28,6 +29,22 @@ export function usePhoneCheck(phone) {
       return valid;
     }
   };
+}
+
+// A field that shows the country prefix ("GH +233") holds only the national digits: +233598368442,
+// 233598368442 and 0598368442 all show 598368442. A complete number goes through the one rule
+// (toInternationalPhone); while typing, the digits are kept without a leading trunk 0, and a calling
+// code is dropped once the digits are longer than a national number. Sending is unchanged: the auth
+// client makes the international form from these digits.
+export function nationalPhoneDigits(value, country = currentShopCountry()) {
+  const entry = COUNTRIES[country] ?? COUNTRIES[DEFAULT_COUNTRY];
+  const international = toInternationalPhone(String(value ?? ""), entry.code);
+  if (international) return international.slice(1 + entry.callingCode.length);
+  let digits = String(value ?? "").replace(/\D/g, "");
+  const longest = Math.max(...entry.phone.nationalLengths);
+  if (digits.startsWith(`00${entry.callingCode}`)) digits = digits.slice(2 + entry.callingCode.length);
+  else if (digits.length > longest && digits.startsWith(entry.callingCode)) digits = digits.slice(entry.callingCode.length);
+  return digits.replace(/^0+/, "");
 }
 
 // Props for the <input>: the red border is the caller's (each form has its own border width).

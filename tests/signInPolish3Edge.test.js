@@ -18,7 +18,25 @@ const COMMON = `
   await saveShopName("Ama’s Shop");
   await appDb.settings.put({ key: "connectedShopIds", value: [shop.id] });
 `;
-const SEEDS = { signIn: COMMON };
+const SIGNED_IN = `await appDb.meta.put({ key: "auth", refreshToken: "stub-refresh", refreshExpiresAt: Date.now() + 86400000, userId: "u1", role: "owner", shopIds: [shop.id], phone: "+233244123456", name: "Ama Mensah" });`;
+const SEEDS = { signIn: COMMON, signedIn: COMMON + SIGNED_IN };
+
+// Every visible field in the auth column: inside the window, its placeholder not wider than the field.
+const MEASURE_FIELDS = `(() => {
+  const fields = [...document.querySelectorAll("[data-auth-column] input")].filter((el) => el.getClientRects().length && el.type !== "checkbox");
+  return {
+    innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    fields: fields.map((el) => { const r = el.getBoundingClientRect(); return { placeholder: el.placeholder, l: r.left, r: r.right }; })
+  };
+})()`;
+
+const MEASURE_ACCOUNT = `(() => {
+  const account = document.querySelector("[data-settings-account]");
+  const signed = account.querySelector("#settings-signed-in").getBoundingClientRect();
+  const label = account.querySelector("[data-new-code-ask] label").getBoundingClientRect();
+  const buttons = [...account.querySelectorAll("button")].filter((b) => b.getClientRects().length).map((b) => { const r = b.getBoundingClientRect(); return { name: b.textContent.trim(), l: r.left, r: r.right, w: r.width, h: r.height }; });
+  return { innerWidth, scrollWidth: document.documentElement.scrollWidth, signedLeft: signed.left, labelLeft: label.left, buttons };
+})()`;
 
 const PIN_RING = `(() => {
   const input = [...document.querySelectorAll("[data-pin-field] input")][0];
@@ -61,6 +79,35 @@ test("sign-in polish 3 in Edge at 340 and 390", { skip: browser ? false : "no Ch
       assert.ok(m.height >= 48, `${at}: boxes 48px or taller (${m.height})`);
       assert.ok(m.left >= 0 && m.right <= m.innerWidth, `${at}: the ring is inside the window`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
+
+      // Item 5: the placeholders on 74, 75 and 77 fit; nothing overflows.
+      const f74 = await app.evaluate(MEASURE_FIELDS);
+      await app.click("^Forgot your PIN");
+      await waitFor(() => app.evaluate(`document.querySelector("h1")?.textContent === "Forgot your PIN"`), `${at}: 77 opens`);
+      const f77 = await app.evaluate(MEASURE_FIELDS);
+      await app.open("signIn", width, height);
+      if (width < 768) await app.click("^Open menu$|^Menu$");
+      await app.click("^Settings$");
+      await app.click("^Sign in$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-auth-column]")`), `${at}: 74 from Settings`);
+      for (const [name, f] of [["74", f74], ["77", f77]]) {
+        assert.ok(f.scrollWidth <= f.innerWidth, `${at} ${name}: no sideways scroll`);
+        for (const field of f.fields) assert.ok(field.l >= 0 && field.r <= f.innerWidth, `${at} ${name}: field inside the window`);
+        assert.ok(f.fields.filter((field) => field.placeholder).length >= (name === "74" ? 1 : 2), `${at} ${name}: placeholders (${JSON.stringify(f.fields)})`);
+      }
+
+      // Settings 47: the PIN label lines up with Signed in as; the buttons keep one width rule.
+      await app.open("signedIn", width, height);
+      if (width < 768) await app.click("^Open menu$|^Menu$");
+      await app.click("^Settings$");
+      await app.click("^New recovery code$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-new-code-ask]")`), `${at}: the PIN step`);
+      const a = await app.evaluate(MEASURE_ACCOUNT);
+      assert.ok(Math.abs(a.labelLeft - a.signedLeft) <= 0.5, `${at}: the PIN label is not indented (${a.labelLeft} vs ${a.signedLeft})`);
+      assert.ok(a.scrollWidth <= a.innerWidth, `${at}: no sideways scroll`);
+      for (const b of a.buttons) {
+        assert.ok(b.h >= 48 - 0.5 && b.w <= 240 + 0.5 && b.r <= a.innerWidth, `${at}: ${b.name} ${JSON.stringify(b)}`);
+      }
     }
   });
 });
