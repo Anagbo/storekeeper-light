@@ -77,7 +77,7 @@ test("hide_amounts: the wiring puts the Hide amounts control on 22 and 33 only",
   assert.deepEqual(withControl.sort(), ["22", "33"]);
 });
 
-test("hide_amounts: with amounts hidden, 15, 25, 29, 43 and 24 still show every amount", async () => {
+test("hide_amounts: with amounts hidden, 15, 25, 29, 43, 24 and 79 still show every amount", async () => {
   await recordCreditSale({ name: "Ama Late", amountPesewas: 4200, now: Date.now() - 40 * DAY });
   await recordCreditSale({ name: "Kojo Soon", amountPesewas: 3100, now: Date.now() - DAY, dueDate: new Date(Date.now() + 10 * DAY).toISOString().slice(0, 10) });
   const app = await openPosApp();
@@ -116,6 +116,17 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43 and 24 still show every 
   assert.equal(app.route, "TodaysTransactions");
   assert.equal(hiddenCount(app.view.tree), 0, "24: nothing hidden");
   assert.ok(showsMoney(app.text()), "24: amounts shown");
+  await app.goHome();
+
+  // 79: a refused record keeps its amount.
+  await db.syncRejected.clear();
+  await db.transactions.put({ id: "refused-79", type: "sale", amountPesewas: 5600, createdAt: Date.now() });
+  await db.syncRejected.add({ recordId: "refused-79", table: "transactions", reason: "future_time", at: Date.now() });
+  home().props.onNavigate("NotSent");
+  await app.settle();
+  assert.equal(app.route, "NotSent");
+  assert.equal(hiddenCount(app.view.tree), 0, "79: nothing hidden");
+  assert.match(app.text(), /GH₵56\.00/, "79: the refused record’s amount is shown");
 });
 
 test("hide_amounts: the sale receipt (VITE_ENABLE_POS_RECEIPTS on) keeps its amounts while hidden", async () => {

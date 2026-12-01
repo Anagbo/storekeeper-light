@@ -2,14 +2,12 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { currentShopDatabase, db } from "../db/db.js";
 import { requeueRejected } from "../db/envelope.js";
-import { loadHideAmounts } from "../db/preferences.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { activeSyncEngine } from "../sync/engine.js";
 import { AuthPage, IntroTile } from "./AuthForm.jsx";
-import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
 
@@ -72,13 +70,13 @@ export function supportText(cards, now = Date.now()) {
   return [t("notSent.supportIntro"), ...lines].join("\n");
 }
 
-function Card({ card, hidden, now, onTryAgain, onGotIt, busy }) {
+function Card({ card, now, onTryAgain, onGotIt, busy }) {
   return (
     <li data-not-sent-card="" data-reason={card.kind} className="flex flex-col gap-2 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
         <span className="text-[19px] font-bold text-[#0F172A]">{t(card.typeKey)}</span>
         <span className="min-w-0 truncate text-[19px] font-bold text-[#0F172A]">
-          {card.amount !== null ? <Amount pesewas={card.amount} hidden={hidden} /> : card.name}
+          {card.amount !== null ? formatGhs(card.amount) : card.name}
         </span>
       </div>
       <span className="text-[15px] text-[#475569]">{formatDate(card.time)}, {formatTime(card.time)}</span>
@@ -95,9 +93,8 @@ function Card({ card, hidden, now, onTryAgain, onGotIt, busy }) {
 
 export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp }) {
   const [busy, setBusy] = useState(false);
-  const data = useLiveQuery(async () => ({ cards: await loadRejected(), hidden: await loadHideAmounts() }), [], null);
+  const data = useLiveQuery(async () => ({ cards: await loadRejected() }), [], null);
   const now = Date.now();
-  const hidden = data?.hidden !== false;
   const cards = data?.cards ?? [];
 
   async function tryAgain(card) {
@@ -121,7 +118,7 @@ export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(
       <IntroTile before={t("notSent.introBefore")} strong={t("notSent.introStrong")} after={t("notSent.introAfter")} />
       {!data ? <p role="status" className="text-[17px]">{t("app.loadingScreen")}</p> : (
         <ul className="flex flex-col gap-3">
-          {cards.map((card) => <Card key={card.row.id} card={card} hidden={hidden} now={now} busy={busy} onTryAgain={tryAgain} onGotIt={gotIt} />)}
+          {cards.map((card) => <Card key={card.row.id} card={card} now={now} busy={busy} onTryAgain={tryAgain} onGotIt={gotIt} />)}
         </ul>
       )}
       {supportNumber && cards.length > 0 && (
