@@ -62,7 +62,7 @@ async function openOwed() {
   view.rerender();
   return view;
 }
-const searchField = (view) => [...walk(view.tree)].find((node) => node.type === "input" && node.props.placeholder === posText("credit.search"));
+const searchField = (view) => [...walk(view.tree)].find((node) => node.type === "input" && node.props["aria-label"] === posText("credit.searchLabel"));
 const type = (view, value) => { searchField(view).props.onChange({ target: { value } }); view.rerender(); };
 const names = (view) => [...walk(view.tree)].filter((node) => node.type === "article").map((node) => textOf([...walk(node)].find((child) => child.props?.["data-party-name"] !== undefined)));
 const tab = (view, label) => [...walk(view.tree)].find((node) => node.props?.role === "tab" && textOf(node) === label);
@@ -95,7 +95,8 @@ test("17 and 32 share the one search field component, and the accessible name is
   assert.match(credit, /<SearchField /);
   assert.match(field, /aria-label=\{t\("credit\.searchLabel"\)\}/);
   assert.equal(posText("credit.searchLabel"), "Search by name or phone");
-  assert.equal(posText("credit.search"), "Search name or phone", "the visible hint is unchanged");
+  // UI polish 3 (field_placeholders): the visible hint is the search rule's "Find customer".
+  assert.match(field, /<SearchInput\s+thing="customer"/);
 });
 
 // ---- filtering as the merchant types: every open debt -----------------------------------------------------------------
@@ -272,7 +273,7 @@ test("17 matches like 32: case and spaces ignored, by name or phone", async () =
   await settle();
   view.rerender();
   const choices = () => [...walk(view.tree)].filter((node) => typeof node.type === "function" && node.type.name === "CustomerChoice").map((node) => node.props.customer.name);
-  const field = () => [...walk(view.tree)].find((node) => node.type === "input" && node.props.placeholder === posText("credit.search"));
+  const field = () => [...walk(view.tree)].find((node) => node.type === "input" && node.props["aria-label"] === posText("credit.searchLabel"));
   assert.equal(field().props["aria-label"], "Search by name or phone");
   assert.equal(choices().length, 5, "no search: the top five");
   for (const typed of ["kofi", "KOFI", "ko fi", "kofi b", "  kofiboateng ", "Kofi   Boateng", "055 111 2222", "0551112222", "5111"]) {

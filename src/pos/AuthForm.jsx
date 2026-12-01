@@ -5,6 +5,7 @@ import { currentShopCountry } from "../db/shopState.js";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { posText as t } from "./i18n.js";
+import { PhoneInput, TextInput } from "./fields.jsx";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
@@ -41,13 +42,13 @@ export function FieldLabel({ htmlFor, children }) {
   return <label htmlFor={htmlFor} className="text-[17px] font-semibold text-[#334155]">{children}</label>;
 }
 
-// A plain 56px text field with its label (name, recovery code).
-export function AuthTextField({ label, value, onChange, inputProps = {} }) {
+// A plain 56px text field with its label (the owner's name: fieldType personName).
+export function AuthTextField({ label, value, onChange, fieldType, inputProps = {} }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <input id={id} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off" data-example-placeholder="" {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
+      <TextInput fieldType={fieldType} id={id} value={value} onChange={(event) => onChange(event.target.value)} {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
     </div>
   );
 }
@@ -120,13 +121,10 @@ export function AuthPhoneField({ label, value, onChange, check }) {
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-800 ${check.showError ? "border-rose-900" : "border-[#0F172A]"}`}>
         <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-[#E2E8F0] pr-3 text-[19px] font-semibold text-[#0F172A]">{country.code} +{country.callingCode}</span>
-        <input
+        <PhoneInput
+          prefixed
+          country={country.code}
           id={id}
-          type="tel"
-          inputMode="tel"
-          autoComplete="off"
-          data-example-placeholder=""
-          placeholder={t("placeholder.phoneNational", { example: country.phone.nationalExample })}
           value={nationalPhoneDigits(value, country.code)}
           onChange={(event) => onChange(nationalPhoneDigits(event.target.value, country.code))}
           {...phoneInputProps(check, messageId)}

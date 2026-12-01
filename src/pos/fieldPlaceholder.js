@@ -1,0 +1,50 @@
+// rules_global.field_placeholders (decided 1 Dec 2026): the ONE place a field's placeholder comes from.
+// Every field a person types into is a shared field component (src/pos/fields.js lists them) that
+// takes its placeholder from fieldPlaceholder(type, options); no screen writes one by hand. Plain
+// wording "For example: …" everywhere; the texts are i18n keys (placeholder.*), the phone example and
+// the money exponent come from the shop country (src/lib/countries.js, through the money formatter).
+import { COUNTRIES, DEFAULT_COUNTRY, shopCountryFields } from "../lib/countries.js";
+import { formatMoneyAmount } from "../lib/formatGhs.js";
+import { currentShopCountry } from "../db/shopState.js";
+import { posText as t } from "./i18n.js";
+
+export const FIELD_TYPES = Object.freeze([
+  "personName", "supplierName", "shopName", "itemName", "money", "phone", "phonePrefixed",
+  "recoveryCode", "search", "note", "date", "quantity", "freeText"
+]);
+
+// search: what is searched ("Find {thing}").
+export const SEARCH_THINGS = Object.freeze(["item", "customer", "supplier", "starterItem", "business"]);
+// freeText: the short plain hint of each free text field.
+export const FREE_TEXT_HINTS = Object.freeze(["creditReason", "ghanaCard", "code"]);
+
+function countryOf(country) {
+  return COUNTRIES[country] ?? COUNTRIES[currentShopCountry()] ?? COUNTRIES[DEFAULT_COUNTRY];
+}
+
+// type: one of FIELD_TYPES. options: country (default the open shop's), thing (search), hint
+// (freeText). An unknown type, thing or hint is a programming error.
+export function fieldPlaceholder(type, { country, thing, hint } = {}) {
+  const entry = countryOf(country);
+  switch (type) {
+    case "personName": return t("placeholder.personName");
+    case "supplierName": return t("placeholder.supplierName");
+    case "shopName": return t("placeholder.shopName");
+    case "itemName": return t("placeholder.itemName");
+    case "money": return formatMoneyAmount(0, shopCountryFields(entry.code));
+    case "phone": return t("placeholder.phone", { example: entry.phone.example });
+    case "phonePrefixed": return t("placeholder.phoneNational", { example: entry.phone.nationalExample });
+    case "recoveryCode": return t("placeholder.recoveryCode");
+    case "search":
+      if (!SEARCH_THINGS.includes(thing)) throw new TypeError(`A search field needs one of ${SEARCH_THINGS.join(", ")}: ${String(thing)}.`);
+      return t("placeholder.search", { thing: t(`placeholder.thing.${thing}`) });
+    case "note": return t("placeholder.note");
+    case "date": return t("form.chooseDate");
+    case "quantity": return t("placeholder.quantity");
+    case "freeText":
+      if (!FREE_TEXT_HINTS.includes(hint)) throw new TypeError(`A free text field needs one of ${FREE_TEXT_HINTS.join(", ")}: ${String(hint)}.`);
+      return t(`placeholder.freeText.${hint}`);
+    default:
+      throw new TypeError(`Unknown field type: ${String(type)}.`);
+  }
+}

@@ -65,7 +65,7 @@ export function ConnectShop({ onBack, onNavigate }) {
             <span className="shrink-0 text-[17px] text-[#475569]">{country.name}</span>
           </div>
         </div>
-        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} inputProps={{ autoCapitalize: "words", maxLength: 100, placeholder: t("placeholder.personName") }} />
+        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} fieldType="personName" inputProps={{ autoCapitalize: "words", maxLength: 100 }} />
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
         <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
@@ -108,7 +108,7 @@ export function RecoveryCode({ onDone, clipboard = globalThis.navigator?.clipboa
       <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-bold tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
       <CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} />
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-bold text-[#0F172A]">
-        <input type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
+        <input data-field-exempt="checkbox" type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
         <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800 ${written ? "border-[#03543F] bg-[#03543F] text-white" : "border-[#0F172A] bg-white"}`}>
           {written && <Check size={24} strokeWidth={3} />}
         </span>

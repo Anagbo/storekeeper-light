@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { fieldTypeProps } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 
 // Forgot your PIN (77): the recovery code is 12 letters and digits shown as three groups of four
@@ -47,8 +48,7 @@ export default function RecoveryCodeField({ value, onChange, label = t("auth.rec
         type="text"
         value={value}
         onChange={(event) => onChange(nextRecoveryCode(value, event.target.value))}
-        placeholder={t("placeholder.recoveryCode")}
-        data-example-placeholder=""
+        {...fieldTypeProps("recoveryCode")}
         autoCapitalize="characters"
         autoCorrect="off"
         spellCheck={false}
