@@ -3,6 +3,7 @@ import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCa
 import { formatGhanaCard } from "../utils/formatters.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
@@ -55,15 +56,10 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
         <form onSubmit={(event) => void submit(event)} className="mt-4 flex flex-col gap-3">
           <label className="block font-bold">
             {t("credit.phone")}
-            <input
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
+            <PhoneInput
               maxLength="30"
               value={phone}
               onChange={(event) => { setPhone(event.target.value); setError(""); }}
-              data-example-placeholder=""
-              placeholder={t("credit.phonePlaceholder")}
               {...phoneInputProps(phoneCheck, "contact-phone-hint", { hint: true })}
               className={`mt-1 h-14 w-full rounded-2xl border-[3px] px-3 text-lg font-normal ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`}
             />
@@ -71,12 +67,13 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
           </label>
           <label className="block font-bold">
             {t("credit.ghanaCard")}
-            <input
+            <TextInput
+              fieldType="freeText"
+              hint="ghanaCard"
               autoCapitalize="characters"
               maxLength="15"
               value={ghanaCardNumber}
               onChange={(event) => { setGhanaCardNumber(formatGhanaCard(event.target.value)); setError(""); }}
-              placeholder={t("credit.ghanaCardPlaceholder")}
               className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-normal"
             />
             <span className="block text-[15px] font-normal text-[#475569]">{t("credit.ghanaCardHint")}</span>
