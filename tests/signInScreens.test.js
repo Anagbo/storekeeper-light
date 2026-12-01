@@ -148,8 +148,9 @@ for (const [name, why] of [["wrong PIN", "wrong"], ["unknown number", "unknown"]
   });
 }
 
-test("74: any other failure is the neutral line, never red", async () => {
-  for (const reply of [[429, { error: "too_many_attempts" }], [503, undefined]]) {
+// UI polish 3, item 7: too_many_attempts is a server answer now (red, below); a reply with no code is not.
+test("74: a failure with no answer (or no error code) is the amber notice, never red", async () => {
+  for (const reply of [[503, undefined]]) {
     routes["POST /v1/auth/login"] = () => reply;
     const { view } = signIn();
     await fillSignIn(view);
@@ -297,17 +298,21 @@ test("75: Connect my shop registers the open shop (id, name, country), keeps the
   app.dropRecoveryCode();
 });
 
-test("75: a failed registration keeps the form and shows the neutral line", async () => {
+// UI polish 3, item 7: registration_failed is the phone already registered (red, with Sign in), not offline.
+test("75: a refused registration keeps the form and says the number already has an account, with Sign in", async () => {
   routes["POST /v1/auth/register-shop"] = () => [409, { error: "registration_failed" }];
-  const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  const navigated = [];
+  const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate: (route, params) => navigated.push([route, params]) } });
   type(view, inputs(view).find((node) => node.props.autoCapitalize === "words"), "Ama");
   type(view, phoneInput(view), "0244123456");
   type(view, pinInputs(view)[0], PIN);
   type(view, pinInputs(view)[1], PIN);
   await submit(view);
-  assert.equal(textOf(notice(view)), "Could not reach the server. Try again when you are online.");
-  assert.equal(errorLine(view), undefined);
+  assert.equal(textOf(errorLine(view)), "This number already has a StoreKeeper account. Use Sign in.");
+  assert.equal(notice(view), undefined);
   assert.equal(pinInputs(view)[0].props.value, PIN);
+  [...walk(view.tree)].find((node) => node.props?.["data-sign-in-link"] !== undefined).props.onClick();
+  assert.deepEqual(navigated, [["SignIn", { phone: "244123456" }]], "the phone is kept, never the PIN");
 });
 
 test("76: the code shows once; Done waits for the tick, then the code is kept nowhere; no Back", async () => {
@@ -576,4 +581,91 @@ test("77: the field's attributes; Set new PIN waits for 12 characters and both P
   await submit(view);
   assert.equal(calls.find((call) => call.path === "/v1/auth/recover-owner-pin").body.recoveryCode, "EM8S-WXS5-5GEY", "sent as before");
   for (const line of logged) assert.equal(/EM8S/.test(line), false, "the code is not logged");
+});
+
+// ---- UI polish 3, item 7: a refusal the server answered with is red and honest; no answer is amber ----
+
+async function fillConnect(view) {
+  type(view, inputs(view).find((node) => node.props.autoCapitalize === "words"), "Ama");
+  type(view, phoneInput(view), "0244123456");
+  type(view, pinInputs(view)[0], PIN);
+  type(view, pinInputs(view)[1], PIN);
+}
+
+const CONNECT_CASES = [
+  [[409, { error: "registration_failed" }], "This number already has a StoreKeeper account. Use Sign in."],
+  [[400, { error: "invalid_name" }], "Check your name."],
+  [[400, { error: "invalid_phone" }], "Check your phone number."],
+  [[400, { error: "invalid_pin" }], "Check your PIN. It must be 6 digits."],
+  [[429, { error: "too_many_attempts" }], "Too many tries. Wait a few minutes, then try again."],
+  [[403, { error: "device_revoked" }], "We could not connect your shop. Try again in a moment. If it keeps happening, contact support."],
+  [[400, { error: "invalid_shopName" }], "We could not connect your shop. Try again in a moment. If it keeps happening, contact support."],
+  [[418, { error: "some_new_code" }], "We could not connect your shop. Try again in a moment. If it keeps happening, contact support."]
+];
+
+test("75: offline is the amber notice; each server code gives its red sentence; an unknown code the generic one", async () => {
+  app.setAuthFetch(async () => { throw new TypeError("Failed to fetch"); });
+  const offline = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  await fillConnect(offline);
+  await submit(offline);
+  assert.notEqual(notice(offline)?.props["data-amber-notice"], undefined);
+  assert.equal(errorLine(offline), undefined);
+  app.setAuthFetch(stubFetch());
+  for (const [reply, sentence] of CONNECT_CASES) {
+    routes["POST /v1/auth/register-shop"] = () => reply;
+    const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+    await fillConnect(view);
+    await submit(view);
+    assert.equal(textOf(errorLine(view)), sentence, reply[1].error);
+    assert.equal(notice(view), undefined, `${reply[1].error}: not the notice`);
+    assert.doesNotMatch(textOf(view.tree), new RegExp(reply[1].error), "never the server's code");
+  }
+});
+
+test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", async () => {
+  const cases = [
+    [[401, { error: "invalid_credentials" }], "Check the number and PIN, or try again in 15 minutes."],
+    [[429, { error: "too_many_attempts" }], "Too many tries. Wait a few minutes, then try again."],
+    [[403, { error: "device_revoked" }], null],
+    [[400, { error: "invalid_newPin" }], "Check the new PIN. It must be 6 digits and not the same as the old one."]
+  ];
+  for (const [reply, sentence] of cases) {
+    routes["POST /v1/auth/login"] = () => reply;
+    routes["POST /v1/auth/recover-owner-pin"] = () => reply;
+    routes["POST /v1/auth/change-pin"] = () => reply;
+    const sign = signIn().view;
+    await fillSignIn(sign);
+    await submit(sign);
+    const forgot = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+    type(forgot, phoneInput(forgot), "0244123456");
+    type(forgot, inputs(forgot).find((node) => node.props.autoCapitalize === "characters"), "K7MQ4XPD9TWE");
+    type(forgot, pinInputs(forgot)[0], NEW_PIN);
+    type(forgot, pinInputs(forgot)[1], NEW_PIN);
+    await submit(forgot);
+    const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {} } });
+    type(choose, pinInputs(choose)[0], PIN);
+    type(choose, pinInputs(choose)[1], NEW_PIN);
+    type(choose, pinInputs(choose)[2], NEW_PIN);
+    await submit(choose);
+    const expected = (generic) => sentence ?? generic;
+    assert.equal(textOf(errorLine(sign)), expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
+    assert.equal(textOf(errorLine(forgot)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `77 ${reply[1].error}`);
+    assert.equal(textOf(errorLine(choose)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `78 ${reply[1].error}`);
+    for (const view of [sign, forgot, choose]) assert.equal(notice(view), undefined);
+  }
+});
+
+test("the generic red line offers support only when a support number is set", async () => {
+  const { AuthFailureLine } = await loadJsx("src/pos/AuthForm.jsx");
+  const shared = [];
+  const withNumber = render({ type: AuthFailureLine, props: { failure: { kind: "refused" }, id: "e", refused: "auth.refused.connect", supportNumber: "+233598368442", share: (args) => { shared.push(args); } } });
+  const link = [...walk(withNumber.tree)].find((node) => node.props?.["data-support-link"] !== undefined);
+  assert.equal(textOf(link), "Contact support");
+  link.props.onClick();
+  assert.equal(shared[0].phone, "+233598368442");
+  assert.doesNotMatch(shared[0].text, new RegExp(`${PIN}|K7MQ`), "no PIN or code in the message");
+  const without = render({ type: AuthFailureLine, props: { failure: { kind: "refused" }, id: "e", refused: "auth.refused.connect", supportNumber: "" } });
+  assert.equal([...walk(without.tree)].some((node) => node.props?.["data-support-link"] !== undefined), false);
+  const wrong = render({ type: AuthFailureLine, props: { failure: { kind: "wrong" }, id: "e", refused: "auth.refused.connect", supportNumber: "+233598368442" } });
+  assert.equal([...walk(wrong.tree)].some((node) => node.props?.["data-support-link"] !== undefined), false, "support only with the generic line");
 });

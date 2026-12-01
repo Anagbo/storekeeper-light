@@ -3,10 +3,11 @@ import { Check } from "lucide-react";
 import { currentShopCountry, getShopState } from "../db/shopState.js";
 import { currentShopName } from "../db/shops.js";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
-import { authErrorKind, newRecoveryCode, registerShop } from "../sync/auth.js";
+import { newRecoveryCode, registerShop } from "../sync/auth.js";
+import { authFailure } from "./authFailure.js";
 import { startShopSync } from "../sync/engine.js";
 import { dropRecoveryCode, heldRecoveryCode, holdRecoveryCode } from "../sync/signInFlow.js";
-import { AuthErrorLine, AuthHelper, AuthNotice, AuthPage, AuthPhoneField, AuthTextField, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, AuthTextField, IntroTile, useAuthPhone } from "./AuthForm.jsx";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin } from "./PinField.jsx";
@@ -27,7 +28,7 @@ export function ConnectShop({ onBack, onNavigate }) {
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
   const phoneCheck = useAuthPhone(phone);
   const ready = Boolean(name.trim()) && phoneCheck.ready && isFullPin(pin) && pin === again;
@@ -36,7 +37,7 @@ export function ConnectShop({ onBack, onNavigate }) {
     event.preventDefault();
     if (!ready || busy) return;
     setBusy(true);
-    setFailed(false);
+    setFailure(null);
     try {
       const shopId = getShopState().shopId;
       const reply = await registerShop({ name: name.trim(), shopId, shopName, phone, pin, country: country.code });
@@ -45,14 +46,14 @@ export function ConnectShop({ onBack, onNavigate }) {
       holdRecoveryCode(reply.recoveryCode);
       void startShopSync(shopId).run("signIn");
       onNavigate("RecoveryCode");
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailure(authFailure(error));
     } finally {
       setBusy(false);
     }
   }
 
-  const change = (setter) => (value) => { setter(value); setFailed(false); };
+  const change = (setter) => (value) => { setter(value); setFailure(null); };
   return (
     <AuthPage title={t("auth.connectTitle")} onBack={onBack}>
       <IntroTile before={t("auth.connectIntroBefore")} strong={t("auth.connectIntroStrong")} after={t("auth.connectIntroAfter")} />
@@ -68,7 +69,7 @@ export function ConnectShop({ onBack, onNavigate }) {
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
         <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
-        {failed && <AuthNotice>{t("auth.offline")}</AuthNotice>}
+        <AuthFailureLine failure={failure} id="connect-error" refused="auth.refused.connect" onSignIn={() => onNavigate("SignIn", { phone })} />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.connect")}</PosPrimaryButton>
       </form>
     </AuthPage>
@@ -136,7 +137,7 @@ export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
       holdRecoveryCode(reply.recoveryCode);
       onNavigate("RecoveryCode");
     } catch (error) {
-      setFailure(authErrorKind(error) === "wrongPhoneOrPin" ? "wrong" : "offline");
+      setFailure(authFailure(error));
     } finally {
       setBusy(false);
     }
@@ -144,9 +145,8 @@ export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
 
   return (
     <form onSubmit={submit} data-new-code-ask="" className="flex flex-col gap-3" autoComplete="off">
-      <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure === "wrong"} describedBy={failure === "wrong" ? "new-code-error" : undefined} autoFocus />
-      {failure === "wrong" && <AuthErrorLine id="new-code-error">{t("auth.wrongPhoneOrPin")}</AuthErrorLine>}
-      {failure === "offline" && <AuthNotice>{t("auth.offline")}</AuthNotice>}
+      <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure?.kind === "wrong"} describedBy={failure?.kind === "wrong" ? "new-code-error" : undefined} autoFocus />
+      <AuthFailureLine failure={failure} id="new-code-error" refused="auth.refused.newCode" />
       <div className="flex flex-wrap gap-2">
         <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="min-w-0 max-w-60 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>
         <LeaveButton onClick={onCancel} className="min-w-0 max-w-60 flex-1">{t("backup.cancel")}</LeaveButton>

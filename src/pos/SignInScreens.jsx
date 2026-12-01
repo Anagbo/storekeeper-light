@@ -1,37 +1,20 @@
 import { useState } from "react";
 import { authErrorKind, changePin, getAuthState, login, recoverOwnerPin } from "../sync/auth.js";
+import { authFailure } from "./authFailure.js";
 import { afterSignIn, holdRecoveryCode } from "../sync/signInFlow.js";
-import { AuthErrorLine, AuthHelper, AuthNotice, AuthPage, AuthPhoneField, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin } from "./PinField.jsx";
 import { PosPrimaryButton } from "./PosComponents.jsx";
 
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
-// green button each. Errors (authErrorKind): wrong PIN, unknown number and locked are one red line
-// (the PIN boxes outlined red); a failure with no answer is the amber notice; the form stays. The
-// PINs live only in this screen's state. A message goes as soon as a field changes (form_errors).
-
-const RED_LINE_KINDS = new Set(["wrongPhoneOrPin"]);
-
-// "wrong" (the red line) or "offline" (the amber notice) for a failure.
-export function signInFailure(error) {
-  return RED_LINE_KINDS.has(authErrorKind(error)) ? "wrong" : "offline";
-}
+// green button each. Errors (authFailure.js): no answer is the amber notice; a server refusal is a red
+// line (wrong PIN, unknown number and locked are one line, with the PIN boxes outlined red); the form
+// stays. The PINs live only in this screen's state. A message goes as soon as a field changes.
 
 // The recovery code field and its format live in RecoveryCodeField.jsx (UI polish 3).
 export { formatRecoveryCode, isFullRecoveryCode };
-
-function FailureLine({ failure, id }) {
-  if (failure === "wrong") return <AuthErrorLine id={id}>{t("auth.wrongPhoneOrPin")}</AuthErrorLine>;
-  if (failure === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
-  return null;
-}
-
-// A Forgot your PIN? style text link: 48px target, green, no fill.
-function TextLink({ children, ...props }) {
-  return <button type="button" {...props} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
-}
 
 // 74 Sign in. onBack only when opened from the header chip, Settings or 21. onSignedIn: the sign-in is
 // done here (the app leaves the flow); onNavigate opens 77 or 78.
@@ -59,20 +42,21 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         onNavigate("ChoosePin", { phone });
         return;
       }
-      setFailure(signInFailure(error));
+      setFailure(authFailure(error));
     } finally {
       setBusy(false);
     }
   }
 
   const change = (setter) => (value) => { setter(value); setFailure(null); };
+  const wrong = failure?.kind === "wrong";
   return (
     <AuthPage title={t("auth.signInTitle")} onBack={onBack}>
       <IntroTile strong={t("auth.signInIntroStrong")} after={t("auth.signInIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
-        <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={failure === "wrong"} describedBy={failure === "wrong" ? "sign-in-error" : undefined} />
-        <FailureLine failure={failure} id="sign-in-error" />
+        <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={wrong} describedBy={wrong ? "sign-in-error" : undefined} />
+        <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.signIn")}</PosPrimaryButton>
       </form>
       <TextLink onClick={() => onNavigate("ForgotPin", { phone })}>{t("auth.forgotPin")}</TextLink>
@@ -106,7 +90,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
       const result = await afterSignIn(reply, { next: "RecoveryCode" });
       if (!result.opened) onNavigate("RecoveryCode");
     } catch (error) {
-      setFailure(signInFailure(error));
+      setFailure(authFailure(error));
     } finally {
       setBusy(false);
     }
@@ -121,7 +105,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
         <RecoveryCodeField value={code} onChange={(value) => { setCode(value); setFailure(null); }} />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
-        <FailureLine failure={failure} id="forgot-pin-error" />
+        <AuthFailureLine failure={failure} id="forgot-pin-error" refused="auth.refused.pin" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.setNewPin")}</PosPrimaryButton>
       </form>
     </AuthPage>
@@ -151,7 +135,7 @@ export function ChoosePin({ params = {}, onSignedIn }) {
       const result = await afterSignIn(reply);
       if (!result.opened) onSignedIn?.();
     } catch (error) {
-      setFailure(signInFailure(error));
+      setFailure(authFailure(error));
     } finally {
       setBusy(false);
     }
@@ -162,10 +146,10 @@ export function ChoosePin({ params = {}, onSignedIn }) {
     <AuthPage title={t("auth.choosePinTitle")}>
       <IntroTile before={t("auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
-        <PinField label={t("auth.temporaryPin")} value={temporary} onChange={change(setTemporary)} invalid={failure === "wrong"} describedBy={failure === "wrong" ? "choose-pin-error" : undefined} />
+        <PinField label={t("auth.temporaryPin")} value={temporary} onChange={change(setTemporary)} invalid={failure?.kind === "wrong"} describedBy={failure?.kind === "wrong" ? "choose-pin-error" : undefined} />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
-        <FailureLine failure={failure} id="choose-pin-error" />
+        <AuthFailureLine failure={failure} id="choose-pin-error" refused="auth.refused.pin" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.saveMyPin")}</PosPrimaryButton>
       </form>
       <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>

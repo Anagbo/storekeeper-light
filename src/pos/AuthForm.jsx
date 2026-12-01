@@ -2,6 +2,8 @@ import { useId } from "react";
 import { AlertCircle } from "lucide-react";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
 import { currentShopCountry } from "../db/shopState.js";
+import { openWhatsApp } from "../lib/openWhatsApp.js";
+import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { posText as t } from "./i18n.js";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
@@ -50,7 +52,7 @@ export function AuthTextField({ label, value, onChange, inputProps = {} }) {
   );
 }
 
-// The red sign-in error line (74): only for wrong PIN, unknown number and locked. Nothing else is red.
+// The red sign-in error line: a refusal the server answered with (AuthFailureLine).
 export function AuthErrorLine({ id, children }) {
   return (
     <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-semibold text-[#B91C1C]">
@@ -64,6 +66,36 @@ export function AuthErrorLine({ id, children }) {
 // use, the form is kept. Never red.
 export function AuthNotice({ children }) {
   return <p role="status" data-auth-notice="" data-amber-notice="" className={`${AMBER_NOTICE} px-4 py-3 text-[17px] font-semibold ${AMBER_NOTICE_TEXT}`}>{children}</p>;
+}
+
+// A Forgot your PIN? style text link: 48px target, green, no fill.
+export function TextLink({ children, ...props }) {
+  return <button type="button" {...props} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
+}
+
+// UI polish 3, item 7: the one failure line of 74, 75, 77, 78 and the new recovery code PIN step
+// (failure from authFailure.js). No answer: the amber notice. A refusal: the red line with an honest
+// sentence; "refused" is the i18n key of the screen's own generic sentence, which offers support (the
+// screen 79 support number, hidden when VITE_SUPPORT_WHATSAPP is empty). onSignIn: the Sign in link
+// under "already has an account" (75).
+export function AuthFailureLine({ failure, id, refused, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
+  if (!failure) return null;
+  if (failure.kind === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
+  const text = {
+    wrong: () => t("auth.wrongPhoneOrPin"),
+    tooManyAttempts: () => t("auth.tooManyAttempts"),
+    alreadyRegistered: () => t("auth.alreadyRegistered"),
+    field: () => t(`auth.invalidField.${failure.field}`)
+  }[failure.kind]?.() ?? t(refused);
+  return (
+    <div data-auth-failure={failure.kind} className="flex flex-col gap-1">
+      <AuthErrorLine id={id}>{text}</AuthErrorLine>
+      {failure.kind === "alreadyRegistered" && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
+      {failure.kind === "refused" && supportNumber && (
+        <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
+      )}
+    </div>
+  );
 }
 
 // The 15px helper line under a button (#475569, normal weight, centred).
