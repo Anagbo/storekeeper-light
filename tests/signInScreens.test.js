@@ -83,7 +83,8 @@ const phoneInput = (view) => inputs(view).find((node) => node.props.type === "te
 const type = (view, input, value) => { input.props.onChange({ target: { value } }); view.rerender(); };
 const submitButton = (view, label) => [...walk(view.tree)].find((node) => node.type === "button" && node.props.type === "submit" && textOf(node) === label);
 async function submit(view) {
-  [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  // Wait for the whole submit (a join, open and delete can outlast a fixed number of settle rounds).
+  await [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   await settle(view);
 }
 const errorLine = (view) => [...walk(view.tree)].find((node) => node.props?.["data-auth-error"] !== undefined);
