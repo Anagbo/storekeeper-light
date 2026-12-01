@@ -14,6 +14,7 @@ import { AddButton } from "./PosComponents.jsx";
 function stepLine(line, steps) {
   return { ...line, quantityMilli: line.quantityMilli + steps * QUANTITY_SCALE };
 }
+import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
@@ -123,7 +124,7 @@ export function ItemSearch({ query, onChange }) {
     <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
       <Search size={24} aria-hidden="true" />
       <span className="sr-only">{t("sellItems.find")}</span>
-      <input value={query} onChange={(event) => onChange(event.target.value)} placeholder={t("sellItems.find")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+      <SearchInput thing="item" value={query} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
     </label>
   );
 }

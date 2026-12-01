@@ -9,6 +9,7 @@ import { loadStarterCategories } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
+import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
@@ -73,7 +74,7 @@ function MyItems({ onBack, onNavigate }) {
       <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("items.find")}</span>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.find")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+        <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
       </label>
       {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green). */}
       <AddButton onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>
@@ -197,7 +198,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     <>
       <label className="block">
         <span className="mb-1 block text-lg font-extrabold">{t("items.name")}</span>
-        <input autoComplete="off" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder={t("items.namePlaceholder")} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+        <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
       </label>
       <label className="block">
         <span className="mb-1 block text-lg font-extrabold">{t("items.price")}</span>
@@ -410,7 +411,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
             <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
               <Search size={24} aria-hidden="true" />
               <span className="sr-only">{t("items.starterSearch")}</span>
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.starterSearch")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+              <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
             </label>
           )}
           {grouped && isSetup ? groupedCore.map(({ category, items }) => {
@@ -569,7 +570,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
           <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.starterSearch")}</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.starterSearch")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+            <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
           </label>
           {items.map((item) => {
             if (isAdded(item)) {
@@ -690,7 +691,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
           <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.find")}</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.find")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+            <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
           </label>
           {result === undefined ? (
             <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-semibold">{t("items.loading")}</p>
