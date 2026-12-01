@@ -15,14 +15,26 @@ function WhatsAppIcon({ size = 26 }) {
   );
 }
 
+// The one "Copied" flag of every Copy button: show() turns it on for two seconds (a second tap starts
+// the two seconds again); the timer is cleared when the screen goes. Copy receipt, and Copy code on 76.
+export function useCopiedFlag() {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  function show() {
+    setCopied(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+  }
+  return [copied, show];
+}
+
 // State for the receipt buttons on 28, 30 and 31: Send receipt, Copy receipt ("Copied" for two
 // seconds) and the offline line. `text` is the exact receipt text; `phone` addresses the app link.
 export function useReceiptActions(text, phone = "") {
   const online = useOnline();
-  const [copied, setCopied] = useState(false);
+  const [copied, showCopied] = useCopiedFlag();
   const [failed, setFailed] = useState("");
-  const timer = useRef(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   async function send() {
     setFailed("");
@@ -40,9 +52,7 @@ export function useReceiptActions(text, phone = "") {
       setFailed(t("receipt.copyFailed"));
       return;
     }
-    setCopied(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+    showCopied();
   }
 
   return { online, copied, failed, send, copy };

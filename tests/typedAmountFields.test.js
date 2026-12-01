@@ -131,14 +131,14 @@ async function show19() {
 
 test("19 How much each time?: replace, no third decimal, one \".\"", async () => {
   const view = await show19();
-  const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"] === "How much each time?");
+  const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("How much each time?"));
   assertSignOnLeft("19 each time", view.tree, field());
   await checkField("19 each time", field, () => view.rerender(), { start: "4.00" });
 });
 
 test("19 Amount paid today: replace, no third decimal, one \".\"", async () => {
   const view = await show19();
-  const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"] === "Amount paid today");
+  const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("Amount paid today"));
   assertSignOnLeft("19 paid today", view.tree, field());
   await checkField("19 paid today", field, () => view.rerender(), { start: "4.00" });
 });
@@ -203,7 +203,7 @@ test("New item price: the same field (replace, no third decimal, one \".\"), GHâ
 
 test("19 How much each time?: the capped notice is live under the field, not in the box, and goes once changed", async () => {
   const view = await show19();
-  const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"] === "How much each time?");
+  const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("How much each time?"));
   const notice = () => nodes(view.tree).find((node) => node.props["data-installment-capped"] !== undefined);
   assert.equal(notice(), undefined, "fresh: no notice");
   field().props.onChange({ target: { value: "99" } });

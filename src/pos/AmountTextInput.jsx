@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { typeAmountText } from "./amountKeypad.js";
+import { fieldTypeProps } from "./fields.jsx";
 
 // The one typed amount field (wiring rules_global.amount_entry, 16 Nov 2026), used on the split field
 // (16/27), 19 How much each time and Amount paid today, 44, 45, 46 and the balance correction.
@@ -8,6 +9,7 @@ import { typeAmountText } from "./amountKeypad.js";
 // right-aligned; the screen puts the GH₵ label on its left.
 //
 // onValue(nextText) gets the cleaned text; the field never shows anything else.
+// rules_global.field_placeholders: a money field; its placeholder is the shop's 0.00 (fieldPlaceholder).
 export default function AmountTextInput({ value, onValue, onFocus, className = "", ...rest }) {
   // A tap that focuses the field must not drop the selection on mouse up (Safari and some Chrome builds).
   const keepSelection = useRef(false);
@@ -33,6 +35,7 @@ export default function AmountTextInput({ value, onValue, onFocus, className = "
       }}
       onChange={(event) => onValue(typeAmountText(event.target.value, text))}
       className={`text-right ${className}`}
+      {...fieldTypeProps("money")}
     />
   );
 }

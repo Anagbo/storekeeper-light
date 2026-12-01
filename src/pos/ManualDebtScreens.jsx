@@ -12,6 +12,8 @@ import { getPlanPeriodFigures, isValidInstallmentPlanForBalance, localDateString
 import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, useTaskColumn } from "./PosComponents.jsx";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { getDebtDueLabel } from "./money.js";
+import DateField from "./DateField.jsx";
+import { TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -141,15 +143,14 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
       {!typingNote && <AmountKeypad label="Amount keypad" onKey={pressAmount} />}
       <label className="block">
         <span className="sr-only">What for (optional)</span>
-        <input onFocus={noteFocus} onBlur={noteBlur} value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ note: event.target.value }); }} placeholder="What for? (optional)" className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+        <TextInput fieldType="freeText" hint="whatFor" onFocus={noteFocus} onBlur={noteBlur} value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ note: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
       </label>
       <button type="button" aria-expanded={pickingDate} onClick={() => setPickingDate((open) => !open)} className="flex h-14 w-full items-center justify-between rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg font-bold">
         <span>{t("manualDebt.takenOn", { date: takenOn === today ? t("manualDebt.today") : formatDate(takenOn) })}</span>
         <CalendarDays size={24} aria-hidden="true" />
       </button>
       {pickingDate && (
-        <input
-          type="date"
+        <DateField
           aria-label={t("manualDebt.takenOnLabel")}
           value={takenOn}
           max={today}

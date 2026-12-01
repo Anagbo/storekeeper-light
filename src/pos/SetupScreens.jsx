@@ -9,6 +9,7 @@ import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, quantityMilliFromCount } from "../lib/quantity.js";
 import { normalizeUnit } from "../lib/units.js";
 import { amountTextToPesewas, COUNT_KEYPAD, countFromKeypadText, MONEY_KEYPAD, pressAmountKey } from "./amountKeypad.js";
+import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import AmountKeypad from "./AmountKeypad.jsx";
 import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx";
@@ -161,7 +162,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
       <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("setup.findBusiness")}</span>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("setup.findBusiness")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+        <SearchInput thing="business" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
       </label>
       <p className="text-base text-slate-700">{t("setup.itemsHint")}</p>
       {searchText ? (

@@ -24,8 +24,10 @@ function makeApp(route, params) {
   };
   return app;
 }
-// The input itself (19's amount fields are drawn by AmountTextInput, which also carries the label).
-const byLabel = (tree, label) => [...walk(tree)].find((node) => typeof node.type === "string" && node.props?.["aria-label"] === label);
+// The input itself, by its accessible name. 19's amount fields are MoneyFields: the name is the label plus
+// the shop currency ("How much each time?, Ghana cedis", rules_global.money_fields).
+const byLabel = (tree, label) => [...walk(tree)].find((node) => node.type === "input" && node.props?.["aria-label"] === label);
+const EACH_TIME = "How much each time?, Ghana cedis";
 const dateInput = (tree) => [...walk(tree)].find((node) => node.type === "input" && node.props?.type === "date");
 const pressed = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && "aria-pressed" in (node.props ?? {}) && textOf(node).startsWith(label));
 const settle = async () => { for (let index = 0; index < 5; index += 1) await new Promise((resolve) => setImmediate(resolve)); };
@@ -46,18 +48,18 @@ test("19: How much each time survives Menu > Settings > Back", async () => {
   const app = makeApp("ALittleAtATime", base19);
   const mount = await mount19(app);
   let view = mount();
-  byLabel(view.tree, "How much each time?").props.onChange({ target: { value: "12.50" } });
+  byLabel(view.tree, EACH_TIME).props.onChange({ target: { value: "12.50" } });
   assert.equal(app.state.params.installmentAmount, "12.50", "kept in the route params");
   app.tripToSettings();
   assert.equal(app.state.current, "ALittleAtATime");
   view = mount();
-  assert.equal(byLabel(view.tree, "How much each time?").props.value, "12.50");
+  assert.equal(byLabel(view.tree, EACH_TIME).props.value, "12.50");
 });
 
 test("19: an amount above the maximum is kept as the capped value that is shown", async () => {
   const app = makeApp("ALittleAtATime", base19);
   const view = (await mount19(app))();
-  byLabel(view.tree, "How much each time?").props.onChange({ target: { value: "99" } });
+  byLabel(view.tree, EACH_TIME).props.onChange({ target: { value: "99" } });
   assert.equal(app.state.params.installmentAmount, "60.00");
 });
 
@@ -108,12 +110,12 @@ test("19: all four together come back, and Save plan then uses them", async () =
   const saved = [];
   const mount = await mount19(app, { onSaveCredit: async (content) => { saved.push(content); } });
   let view = mount();
-  byLabel(view.tree, "How much each time?").props.onChange({ target: { value: "12.50" } });
+  byLabel(view.tree, EACH_TIME).props.onChange({ target: { value: "12.50" } });
   pressed(view.tree, "Every month").props.onClick();
   dateInput(view.tree).props.onChange({ target: { value: FAR } });   // after the frequency: it sets its own date
   app.tripToSettings();
   view = mount();
-  assert.equal(byLabel(view.tree, "How much each time?").props.value, "12.50");
+  assert.equal(byLabel(view.tree, EACH_TIME).props.value, "12.50");
   assert.equal(pressed(view.tree, "Every month").props["aria-pressed"], true);
   assert.equal(dateInput(view.tree).props.value, FAR);
   const save = [...walk(view.tree)].find((node) => node.type === "button" && textOf(node).includes("Save plan"));
@@ -129,13 +131,13 @@ test("19: Back from the next screen (MoMo or the split) shows the four values ag
   const app = makeApp("ALittleAtATime", { ...base19, startToday: true, todayPaymentAmount: "5.00" });
   const mount = await mount19(app);
   let view = mount();
-  byLabel(view.tree, "How much each time?").props.onChange({ target: { value: "20" } });
+  byLabel(view.tree, EACH_TIME).props.onChange({ target: { value: "20" } });
   pressed(view.tree, "Every 2 weeks").props.onClick();
   dateInput(view.tree).props.onChange({ target: { value: FAR } });
   app.navigate("MoMoChoice", { ...app.state.params, pickOnly: true });
   app.back();
   view = mount();
-  assert.equal(byLabel(view.tree, "How much each time?").props.value, "20");
+  assert.equal(byLabel(view.tree, EACH_TIME).props.value, "20");
   assert.equal(pressed(view.tree, "Every 2 weeks").props["aria-pressed"], true);
   assert.equal(dateInput(view.tree).props.value, FAR);
 });

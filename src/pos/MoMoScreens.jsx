@@ -11,6 +11,7 @@ import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
+import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -293,7 +294,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         </button>
       </div>
       {enabled && <>
-        <label className="mt-2 block font-bold">My MoMo number<input aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} type="tel" inputMode="tel" autoComplete="tel" data-example-placeholder="" placeholder={t("credit.phonePlaceholder")} className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
+        <label className="mt-2 block font-bold">My MoMo number<PhoneInput aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} autoComplete="tel" className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-extrabold">Network</legend>
           <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl border-[3px] px-1 text-sm font-bold ${settings.network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>
@@ -352,12 +353,12 @@ export function MoMoSetup({ params = {}, onBack, onNavigate, onUpdateParams, sho
     <BackTitle title="Receive MoMo payments" onBack={onBack} />
     <p className="text-lg text-slate-800">Customers pay by MoMo. The money goes to the account below.</p>
     <div className="flex items-center gap-2 text-lg"><span className="font-extrabold">Status</span><PosStatusTag>Not set up</PosStatusTag></div>
-    <label className="font-bold">Business name<input value={shopName} readOnly className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-xl" /></label>
+    <label className="font-bold">Business name<input data-field-exempt="readOnly" value={shopName} readOnly className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-xl" /></label>
     <fieldset>
       <legend className="mb-2 text-lg font-extrabold">Payout network</legend>
       <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Payout ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ payoutNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-2xl border-[3px] px-2 font-extrabold ${network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>
     </fieldset>
-    <label className="font-bold">Payout MoMo number<input value={number} onChange={(event) => { setNumber(event.target.value); onUpdateParams?.({ payoutNumber: event.target.value }); }} type="tel" inputMode="tel" data-example-placeholder="" placeholder={t("credit.phonePlaceholder")} className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-xl" /></label>
+    <label className="font-bold">Payout MoMo number<PhoneInput value={number} onChange={(event) => { setNumber(event.target.value); onUpdateParams?.({ payoutNumber: event.target.value }); }} className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-xl" /></label>
     <p className="text-base text-slate-800">Payouts come on Paystack’s schedule, not the moment a customer pays.</p>
     <div className="flex-1" />
     <PosPrimaryButton type="button" onClick={async () => {
@@ -396,7 +397,7 @@ export function MoMoPayment({ params = {}, onBack, onNavigate, onUpdateParams })
       <legend className="mb-2 text-lg font-extrabold">Customer’s network</legend>
       <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Network ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ requestNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-xl border-[3px] px-2 font-bold ${network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>
     </fieldset>
-    <label className="font-bold">Customer’s MoMo number<input aria-label="Customer’s MoMo number" value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ requestPhone: event.target.value }); }} type="tel" inputMode="tel" autoComplete="off" data-example-placeholder="" placeholder={t("credit.phonePlaceholder")} className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
+    <label className="font-bold">Customer’s MoMo number<PhoneInput aria-label="Customer’s MoMo number" value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ requestPhone: event.target.value }); }} className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
     <PosPrimaryButton type="button" disabled={!PHONE_REQUEST_ENABLED} onClick={() => onNavigate(network === "Telecel" ? "MoMoCode" : "MoMoWaiting", { ...params, network, phone })}><Smartphone size={24} aria-hidden="true" />Send request</PosPrimaryButton>
     <PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("MoMoDirect", params)}>Customer already paid me directly</PosSecondaryButton>
     <p className="-mt-2 text-center text-sm text-slate-700">Saved as MoMo · you confirmed.</p>
@@ -447,7 +448,7 @@ export function MoMoCode({ params = {}, onBack, onNavigate }) {
     <BackTitle title="Enter the code" onBack={onBack} />
     {/* 58 is reached only from a customer sale (56), so the customer wording applies (K15). */}
     <p className="text-lg font-semibold">The customer got a code by SMS. Ask them for it.</p>
-    <label className="font-bold">Code<input value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" className="mt-1 h-14 w-full rounded-xl border-2 border-slate-500 px-3 text-xl" /></label>
+    <label className="font-bold">Code<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" className="mt-1 h-14 w-full rounded-xl border-2 border-slate-500 px-3 text-xl" /></label>
     {/* L3: the code stays in this screen's own state. It is not copied into the route params,
         where it would sit in the history. The backend call will send it from here. */}
     <PosPrimaryButton type="button" disabled={!code.trim()} onClick={() => onNavigate("MoMoWaiting", params)}>Submit code</PosPrimaryButton>

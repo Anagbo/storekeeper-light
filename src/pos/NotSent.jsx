@@ -2,10 +2,13 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { currentShopDatabase, db } from "../db/db.js";
 import { requeueRejected } from "../db/envelope.js";
+import { currentShopName } from "../db/shops.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
+import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
+import { getAuthState } from "../sync/auth.js";
 import { activeSyncEngine } from "../sync/engine.js";
 import { AuthPage, IntroTile } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
@@ -61,13 +64,18 @@ async function loadRejected() {
   }));
 }
 
-// The WhatsApp text: one line per record (the support person needs the amounts).
-export function supportText(cards, now = Date.now()) {
+// The WhatsApp text: the shop name and the owner's phone (international form), then one line per
+// record with its type, date, amount and reason (the support person needs the amounts). Never a
+// customer or supplier name or phone, never a PIN, recovery code or token.
+export function supportText(cards, { shopName = "", ownerPhone = "", now = Date.now() } = {}) {
+  const shop = String(shopName ?? "").trim() || t("app.defaultShopName");
+  const phone = toInternationalPhone(String(ownerPhone ?? "")) ?? "";
+  const intro = phone ? t("notSent.supportIntroPhone", { shop, phone }) : t("notSent.supportIntro", { shop });
   const lines = cards.map((card) => {
-    const what = card.amount !== null ? formatGhs(card.amount) : card.name;
-    return `- ${t(card.typeKey)}${what ? ` ${what}` : ""}, ${formatDate(card.time)} ${formatTime(card.time)}: ${reasonText(card.kind, now)}`;
+    const amount = card.amount !== null ? `, ${formatGhs(card.amount)}` : "";
+    return `- ${t(card.typeKey)}, ${formatDate(card.time)}${amount}: ${reasonText(card.kind, now)}`;
   });
-  return [t("notSent.supportIntro"), ...lines].join("\n");
+  return [intro, ...lines].join("\n");
 }
 
 function Card({ card, now, onTryAgain, onGotIt, busy }) {
@@ -91,7 +99,7 @@ function Card({ card, now, onTryAgain, onGotIt, busy }) {
   );
 }
 
-export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp }) {
+export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp, shopName = currentShopName(), ownerPhone = getAuthState().phone }) {
   const [busy, setBusy] = useState(false);
   const data = useLiveQuery(async () => ({ cards: await loadRejected() }), [], null);
   const now = Date.now();
@@ -125,7 +133,7 @@ export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(
         <button
           type="button"
           data-support-link=""
-          onClick={() => void share({ text: supportText(cards, now), phone: supportNumber, title: t("notSent.sendToSupport") })}
+          onClick={() => void share({ text: supportText(cards, { shopName, ownerPhone, now }), phone: supportNumber, title: t("notSent.sendToSupport") })}
           className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
         >
           {t("notSent.sendToSupport")}

@@ -148,8 +148,9 @@ for (const [name, why] of [["wrong PIN", "wrong"], ["unknown number", "unknown"]
   });
 }
 
-test("74: any other failure is the neutral line, never red", async () => {
-  for (const reply of [[429, { error: "too_many_attempts" }], [503, undefined]]) {
+// UI polish 3, item 7: too_many_attempts is a server answer now (red, below); a reply with no code is not.
+test("74: a failure with no answer (or no error code) is the amber notice, never red", async () => {
+  for (const reply of [[503, undefined]]) {
     routes["POST /v1/auth/login"] = () => reply;
     const { view } = signIn();
     await fillSignIn(view);
@@ -171,7 +172,7 @@ test("74 to 78: a temporary PIN opens Choose your own PIN with the phone only; S
   const { view, done } = signIn();
   await fillSignIn(view);
   await submit(view);
-  assert.deepEqual(done.navigated, [["ChoosePin", { phone: "024 412 3456" }]], "no PIN in the route params");
+  assert.deepEqual(done.navigated, [["ChoosePin", { phone: "244123456" }]], "no PIN in the route params (the phone as the field holds it, UI polish 3)");
 
   routes["POST /v1/auth/change-pin"] = () => [200, session([shopId], { role: "salesperson", needsRecoveryCode: undefined })];
   let signedIn = 0;
@@ -297,17 +298,21 @@ test("75: Connect my shop registers the open shop (id, name, country), keeps the
   app.dropRecoveryCode();
 });
 
-test("75: a failed registration keeps the form and shows the neutral line", async () => {
+// UI polish 3, item 7: registration_failed is the phone already registered (red, with Sign in), not offline.
+test("75: a refused registration keeps the form and says the number already has an account, with Sign in", async () => {
   routes["POST /v1/auth/register-shop"] = () => [409, { error: "registration_failed" }];
-  const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  const navigated = [];
+  const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate: (route, params) => navigated.push([route, params]) } });
   type(view, inputs(view).find((node) => node.props.autoCapitalize === "words"), "Ama");
   type(view, phoneInput(view), "0244123456");
   type(view, pinInputs(view)[0], PIN);
   type(view, pinInputs(view)[1], PIN);
   await submit(view);
-  assert.equal(textOf(notice(view)), "Could not reach the server. Try again when you are online.");
-  assert.equal(errorLine(view), undefined);
+  assert.equal(textOf(errorLine(view)), "This number already has a StoreKeeper account. Use Sign in.");
+  assert.equal(notice(view), undefined);
   assert.equal(pinInputs(view)[0].props.value, PIN);
+  [...walk(view.tree)].find((node) => node.props?.["data-sign-in-link"] !== undefined).props.onClick();
+  assert.deepEqual(navigated, [["SignIn", { phone: "244123456" }]], "the phone is kept, never the PIN");
 });
 
 test("76: the code shows once; Done waits for the tick, then the code is kept nowhere; no Back", async () => {
@@ -423,4 +428,244 @@ test("after every flow (connect, sign in, PIN change, recovery, new code), no PI
   assert.doesNotMatch(stored, new RegExp(`${PIN}|${NEW_PIN}`), "no PIN stored");
   assert.doesNotMatch(stored, /K7MQ-?4XPD-?9TW[EFG]/, "no recovery code stored");
   assert.equal(app.heldRecoveryCode(), "");
+});
+
+// ---- UI polish 3, item 3: "Could not reach the server" is the soft amber notice ----
+
+const classSet = (node) => new Set(String(node?.props?.className ?? "").split(/\s+/).filter(Boolean));
+
+test("74: an offline failure renders the amber notice; a wrong PIN renders the red error, not the notice", async () => {
+  app.setAuthFetch(async () => { throw new TypeError("Failed to fetch"); });
+  const offline = signIn();
+  await fillSignIn(offline.view);
+  await submit(offline.view);
+  const amber = notice(offline.view);
+  assert.ok(amber, "the notice is shown");
+  assert.notEqual(amber.props["data-amber-notice"], undefined, "it is the amber notice");
+  for (const name of ["bg-[#FEF3C7]", "border-[#F59E0B]", "text-[#92400E]"]) assert.ok(classSet(amber).has(name), `${name} in ${[...classSet(amber)]}`);
+  assert.equal(textOf(amber), "Could not reach the server. Try again when you are online.");
+  assert.equal(errorLine(offline.view), undefined);
+
+  app.setAuthFetch(stubFetch());
+  routes["POST /v1/auth/login"] = () => [401, { error: "invalid_credentials" }];
+  const wrong = signIn();
+  await fillSignIn(wrong.view);
+  await submit(wrong.view);
+  assert.ok(errorLine(wrong.view), "the red error");
+  assert.equal(notice(wrong.view), undefined, "not the notice");
+});
+
+// ---- UI polish 3, item 4: Copy code shows "Copied" for two seconds (the Copy receipt flag) ----
+
+test("76: Copy code shows Copied for two seconds, then Copy code; a failed copy keeps the label; the code is never logged", async (t) => {
+  app.resetBrowserBack();
+  app.holdRecoveryCode(CODE);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const view = render({ type: app.RecoveryCode, props: { onDone() {}, clipboard: { writeText: async () => {} } } });
+  const copyButton = () => [...walk(view.tree)].find((node) => node.type === "button" && /^(Copy code|Copied)$/.test(textOf(node)));
+  assert.equal(textOf(copyButton()), "Copy code");
+  copyButton().props.onClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  view.rerender();
+  assert.equal(textOf(copyButton()), "Copied");
+  t.mock.timers.tick(1999);
+  view.rerender();
+  assert.equal(textOf(copyButton()), "Copied");
+  t.mock.timers.tick(1);
+  view.rerender();
+  assert.equal(textOf(copyButton()), "Copy code");
+
+  const failing = render({ type: app.RecoveryCode, props: { onDone() {}, clipboard: { writeText: async () => { throw new Error("denied"); } } } });
+  const failButton = () => [...walk(failing.tree)].find((node) => node.type === "button" && /^(Copy code|Copied)$/.test(textOf(node)));
+  failButton().props.onClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  failing.rerender();
+  assert.equal(textOf(failButton()), "Copy code");
+  assert.equal(textOf(failing.tree).includes("denied"), false, "nothing else is shown");
+  for (const line of logged) assert.equal(line.includes(CODE), false, "the code is not in any log call");
+  t.mock.timers.reset();
+  app.dropRecoveryCode();
+});
+
+// ---- UI polish 3, item 5: placeholders, and the prefixed phone field holds the national digits ----
+
+const placeholderOf = (node) => node?.props?.placeholder;
+
+test("74, 75, 77: name, phone and recovery code have placeholders; PIN boxes have none", async () => {
+  const sign = signIn().view;
+  assert.equal(placeholderOf(phoneInput(sign)), "24 123 4567");
+  const connect = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  assert.equal(placeholderOf(inputs(connect).find((node) => node.props.autoCapitalize === "words")), "For example: Ama");
+  assert.equal(placeholderOf(phoneInput(connect)), "24 123 4567");
+  const forgot = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+  assert.equal(placeholderOf(phoneInput(forgot)), "24 123 4567");
+  assert.equal(placeholderOf(inputs(forgot).find((node) => node.props.autoCapitalize === "characters")), "XXXX-XXXX-XXXX");
+  for (const view of [sign, connect, forgot]) {
+    for (const pin of pinInputs(view)) assert.equal(placeholderOf(pin), undefined, "no placeholder on PIN boxes");
+    for (const input of inputs(view).filter((node) => node.props.inputMode !== "numeric" && node.props.type !== "checkbox")) {
+      assert.notEqual(input.props["data-example-placeholder"], undefined, "grey like the other examples");
+    }
+  }
+});
+
+test("74: +233…, 233… and 0… all show the national digits and send the same number", async () => {
+  const sent = [];
+  for (const typed of ["+233598368442", "233598368442", "0598368442", "+233 59 836 8442"]) {
+    routes["POST /v1/auth/login"] = (body) => { sent.push(body.phone); return [401, { error: "invalid_credentials" }]; };
+    const { view } = signIn();
+    type(view, phoneInput(view), typed);
+    assert.equal(phoneInput(view).props.value, "598368442", typed);
+    type(view, pinInputs(view)[0], PIN);
+    await submit(view);
+  }
+  assert.deepEqual(sent, Array(4).fill("+233598368442"));
+});
+
+test("nationalPhoneDigits: typing digit by digit, a trunk 0 and Nigeria", async () => {
+  const { nationalPhoneDigits } = await loadJsx("src/pos/PhoneField.jsx");
+  let shown = "";
+  for (const char of "+233598368442") shown = nationalPhoneDigits(shown + char, "GH");
+  assert.equal(shown, "598368442", "typed one key at a time with the plus");
+  shown = "";
+  for (const char of "0598368442") shown = nationalPhoneDigits(shown + char, "GH");
+  assert.equal(shown, "598368442");
+  assert.equal(nationalPhoneDigits("0", "GH"), "");
+  assert.equal(nationalPhoneDigits("00233598368442", "GH"), "598368442");
+  assert.equal(nationalPhoneDigits("+2348031234567", "NG"), "8031234567");
+  assert.equal(nationalPhoneDigits("08031234567", "NG"), "8031234567");
+});
+
+// ---- UI polish 3, item 6: the recovery code field types the hyphens for you ----
+
+test("77: typing, pasting and backspace in the recovery code field", async () => {
+  const { nextRecoveryCode } = await loadJsx("src/pos/RecoveryCodeField.jsx");
+  let shown = "";
+  for (const char of "em8swxs55gey") shown = nextRecoveryCode(shown, shown + char);
+  assert.equal(shown, "EM8S-WXS5-5GEY", "12 characters typed one by one");
+  assert.equal(nextRecoveryCode(shown, `${shown}Z`), "EM8S-WXS5-5GEY", "stops at 12");
+  let partial = "";
+  for (const char of "em8s") partial = nextRecoveryCode(partial, partial + char);
+  assert.equal(partial, "EM8S-", "the hyphen comes by itself after four");
+  assert.equal(nextRecoveryCode(partial, `${partial}-`), "EM8S-", "a typed hyphen is not doubled");
+  assert.equal(nextRecoveryCode(partial, "EM8S"), "EM8", "backspace over the hyphen removes the character before it");
+  assert.equal(nextRecoveryCode("EM8S-W", "EM8S-"), "EM8S", "backspace after a hyphen leaves no stuck hyphen");
+  for (const paste of ["em8s-wxs5-5gey", "EM8S WXS5 5GEY", " em8s wxs5-5GEY ", "em8sWXS55gey"]) assert.equal(nextRecoveryCode("", paste), "EM8S-WXS5-5GEY", paste);
+  assert.equal(nextRecoveryCode("", "e!m8s_w.x"), "EM8S-WX", "characters that cannot be in a code are dropped");
+});
+
+test("77: the field's attributes; Set new PIN waits for 12 characters and both PINs", async () => {
+  routes["POST /v1/auth/recover-owner-pin"] = () => [401, { error: "invalid_credentials" }];
+  const view = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+  const code = () => inputs(view).find((node) => node.props.autoCapitalize === "characters");
+  assert.deepEqual(
+    { autoCorrect: code().props.autoCorrect, spellCheck: code().props.spellCheck, autoComplete: code().props.autoComplete, placeholder: code().props.placeholder },
+    { autoCorrect: "off", spellCheck: false, autoComplete: "off", placeholder: "XXXX-XXXX-XXXX" }
+  );
+  const classes = classSet(code());
+  assert.ok(classes.has("font-mono") && classes.has("h-14"), "monospace, 56px");
+  const button = () => submitButton(view, "Set new PIN");
+  type(view, phoneInput(view), "0244123456");
+  const [pin, again] = pinInputs(view);
+  type(view, pin, NEW_PIN);
+  type(view, again, NEW_PIN);
+  type(view, code(), "em8swxs55ge");
+  assert.equal(code().props.value, "EM8S-WXS5-5GE");
+  assert.equal(button().props.disabled, true, "11 characters");
+  type(view, code(), `${code().props.value}y`);
+  assert.equal(button().props.disabled, false, "12 characters and matching PINs");
+  type(view, pinInputs(view)[1], "905173");
+  assert.equal(button().props.disabled, true, "the PINs differ");
+  type(view, pinInputs(view)[1], NEW_PIN);
+  await submit(view);
+  assert.equal(calls.find((call) => call.path === "/v1/auth/recover-owner-pin").body.recoveryCode, "EM8S-WXS5-5GEY", "sent as before");
+  for (const line of logged) assert.equal(/EM8S/.test(line), false, "the code is not logged");
+});
+
+// ---- UI polish 3, item 7: a refusal the server answered with is red and honest; no answer is amber ----
+
+async function fillConnect(view) {
+  type(view, inputs(view).find((node) => node.props.autoCapitalize === "words"), "Ama");
+  type(view, phoneInput(view), "0244123456");
+  type(view, pinInputs(view)[0], PIN);
+  type(view, pinInputs(view)[1], PIN);
+}
+
+const CONNECT_CASES = [
+  [[409, { error: "registration_failed" }], "This number already has a StoreKeeper account. Use Sign in."],
+  [[400, { error: "invalid_name" }], "Check your name."],
+  [[400, { error: "invalid_phone" }], "Check your phone number."],
+  [[400, { error: "invalid_pin" }], "Check your PIN. It must be 6 digits."],
+  [[429, { error: "too_many_attempts" }], "Too many tries. Wait a few minutes, then try again."],
+  [[403, { error: "device_revoked" }], "We could not connect your shop. Try again in a moment. If it keeps happening, contact support."],
+  [[400, { error: "invalid_shopName" }], "We could not connect your shop. Try again in a moment. If it keeps happening, contact support."],
+  [[418, { error: "some_new_code" }], "We could not connect your shop. Try again in a moment. If it keeps happening, contact support."]
+];
+
+test("75: offline is the amber notice; each server code gives its red sentence; an unknown code the generic one", async () => {
+  app.setAuthFetch(async () => { throw new TypeError("Failed to fetch"); });
+  const offline = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  await fillConnect(offline);
+  await submit(offline);
+  assert.notEqual(notice(offline)?.props["data-amber-notice"], undefined);
+  assert.equal(errorLine(offline), undefined);
+  app.setAuthFetch(stubFetch());
+  for (const [reply, sentence] of CONNECT_CASES) {
+    routes["POST /v1/auth/register-shop"] = () => reply;
+    const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+    await fillConnect(view);
+    await submit(view);
+    assert.equal(textOf(errorLine(view)), sentence, reply[1].error);
+    assert.equal(notice(view), undefined, `${reply[1].error}: not the notice`);
+    assert.doesNotMatch(textOf(view.tree), new RegExp(reply[1].error), "never the server's code");
+  }
+});
+
+test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", async () => {
+  const cases = [
+    [[401, { error: "invalid_credentials" }], "Check the number and PIN, or try again in 15 minutes."],
+    [[429, { error: "too_many_attempts" }], "Too many tries. Wait a few minutes, then try again."],
+    [[403, { error: "device_revoked" }], null],
+    [[400, { error: "invalid_newPin" }], "Check the new PIN. It must be 6 digits and not the same as the old one."]
+  ];
+  for (const [reply, sentence] of cases) {
+    routes["POST /v1/auth/login"] = () => reply;
+    routes["POST /v1/auth/recover-owner-pin"] = () => reply;
+    routes["POST /v1/auth/change-pin"] = () => reply;
+    const sign = signIn().view;
+    await fillSignIn(sign);
+    await submit(sign);
+    const forgot = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+    type(forgot, phoneInput(forgot), "0244123456");
+    type(forgot, inputs(forgot).find((node) => node.props.autoCapitalize === "characters"), "K7MQ4XPD9TWE");
+    type(forgot, pinInputs(forgot)[0], NEW_PIN);
+    type(forgot, pinInputs(forgot)[1], NEW_PIN);
+    await submit(forgot);
+    const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {} } });
+    type(choose, pinInputs(choose)[0], PIN);
+    type(choose, pinInputs(choose)[1], NEW_PIN);
+    type(choose, pinInputs(choose)[2], NEW_PIN);
+    await submit(choose);
+    const expected = (generic) => sentence ?? generic;
+    assert.equal(textOf(errorLine(sign)), expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
+    assert.equal(textOf(errorLine(forgot)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `77 ${reply[1].error}`);
+    assert.equal(textOf(errorLine(choose)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `78 ${reply[1].error}`);
+    for (const view of [sign, forgot, choose]) assert.equal(notice(view), undefined);
+  }
+});
+
+test("the generic red line offers support only when a support number is set", async () => {
+  const { AuthFailureLine } = await loadJsx("src/pos/AuthForm.jsx");
+  const shared = [];
+  const withNumber = render({ type: AuthFailureLine, props: { failure: { kind: "refused" }, id: "e", refused: "auth.refused.connect", supportNumber: "+233598368442", share: (args) => { shared.push(args); } } });
+  const link = [...walk(withNumber.tree)].find((node) => node.props?.["data-support-link"] !== undefined);
+  assert.equal(textOf(link), "Contact support");
+  link.props.onClick();
+  assert.equal(shared[0].phone, "+233598368442");
+  assert.doesNotMatch(shared[0].text, new RegExp(`${PIN}|K7MQ`), "no PIN or code in the message");
+  const without = render({ type: AuthFailureLine, props: { failure: { kind: "refused" }, id: "e", refused: "auth.refused.connect", supportNumber: "" } });
+  assert.equal([...walk(without.tree)].some((node) => node.props?.["data-support-link"] !== undefined), false);
+  const wrong = render({ type: AuthFailureLine, props: { failure: { kind: "wrong" }, id: "e", refused: "auth.refused.connect", supportNumber: "+233598368442" } });
+  assert.equal([...walk(wrong.tree)].some((node) => node.props?.["data-support-link"] !== undefined), false, "support only with the generic line");
 });

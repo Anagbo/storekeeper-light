@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { connectNoticeDue, useShopConnection } from "../sync/connection.js";
 import { posText as t } from "./i18n.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
 
 // Wiring 22 (sign-in mock, 30 Nov 2026): the quiet amber notice "Your shop is only on this phone."
 // with an outlined Connect my shop (opens 75). Shown after the first sale, then at most once a week
@@ -22,10 +23,10 @@ export function useConnectNotice(hasSale) {
 
 export default function ConnectNotice({ onNavigate, wide = false }) {
   return (
-    <section data-connect-notice="" aria-labelledby="connect-notice-title" className={`flex gap-3 rounded-[20px] border-2 border-[#F59E0B] bg-[#FEF3C7] p-4 ${wide ? "flex-row items-center justify-between" : "flex-col"}`}>
+    <section data-connect-notice="" aria-labelledby="connect-notice-title" className={`flex gap-3 ${AMBER_NOTICE} p-4 ${wide ? "flex-row items-center justify-between" : "flex-col"}`}>
       <div className="min-w-0">
         <h2 id="connect-notice-title" className="text-[18px] font-bold text-[#0F172A]">{t("home.connectNoticeTitle")}</h2>
-        <p className="text-[17px] text-[#92400E]">{t("home.connectNoticeLine")}</p>
+        <p className={`text-[17px] ${AMBER_NOTICE_TEXT}`}>{t("home.connectNoticeLine")}</p>
       </div>
       <button
         type="button"

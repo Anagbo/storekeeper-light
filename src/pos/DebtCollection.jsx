@@ -22,6 +22,7 @@ import { pressAmountKey } from "./amountKeypad.js";
 import { getDebtDueLabel, getDebtDueLine } from "./money.js";
 import { getInstallmentsLeft, getPlanPeriodFigures, getPlanProgress } from "../utils/installments.js";
 import { getCustomerLedgerRecords, getPlanPaidPesewas } from "../utils/debtLedgerMath.js";
+import { NoteInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { getDebtEntryReason } from "../lib/creditReason.js";
 import { AddButton, ChoiceChip, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
@@ -39,7 +40,7 @@ import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { displayName } from "../lib/displayName.js";
 import { DueTag } from "./PartyCard.jsx";
 import { useFormErrors } from "./formErrors.js";
-import AmountTextInput from "./AmountTextInput.jsx";
+import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
 import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
@@ -147,9 +148,8 @@ function CollectionError({ children }) {
 
 function SheetAmount({ amountPesewas }) {
   return (
-    <div className="amount-fit-container amount-fit-row flex min-h-16 items-center justify-between gap-2 rounded-2xl border-[3px] border-slate-500 px-4">
-      <span className="text-lg font-bold text-slate-700">GH₵</span>
-      <span className="amount-fit text-right font-extrabold">{formatGhs(amountPesewas)}</span>
+    <div className="amount-fit-container amount-fit-row flex min-h-16 items-center justify-end gap-2 rounded-2xl border-[3px] border-slate-500 px-4">
+      <span data-sheet-amount="" className="amount-fit text-right font-extrabold">{formatGhs(amountPesewas)}</span>
     </div>
   );
 }
@@ -1136,12 +1136,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             </div>
             <form onSubmit={saveCorrection} className="space-y-3">
               <label className="block text-[19px] font-extrabold" htmlFor="pos-correction-amount">New balance
-                {/* rules_global.amount_entry: right-aligned, GH₵ on the left, focus selects the amount. */}
-                <span className="mt-1 flex h-14 items-center gap-2 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20">
-                  <span className="shrink-0 text-lg font-bold text-slate-700">GH₵</span>
-                  {/* Focused on open, so the shared field selects the pre-filled balance (the first digit replaces it). */}
-                  <AmountTextInput id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} className="h-full w-full min-w-0 bg-transparent text-[28px] font-extrabold outline-none" />
-                </span>
+                {/* rules_global.money_fields: the shop symbol right next to the number, both right-aligned.
+                    Focused on open, so the shared field selects the pre-filled balance (the first digit replaces it). */}
+                <MoneyField label="New balance" id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} boxClassName="mt-1 h-14 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20" textClassName="text-[28px] font-extrabold" />
               </label>
               {/* Wiring 54 (16 Nov 2026): no line when the sheet first opens (until the value changes) and
                   none for an empty field; Save correction is only disabled. */}
@@ -1172,7 +1169,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               </fieldset>
               {correctionReason === "other" && (
                 <label className={`block ${wideDialog ? "text-[17px]" : "text-sm"} font-bold`} htmlFor="pos-correction-note">Correction note
-                  <textarea id="pos-correction-note" rows="3" value={correctionNote} onChange={(event) => setCorrectionNote(event.target.value)} className="mt-1 w-full rounded-xl border-2 border-slate-300 px-3 py-2 outline-none focus:border-emerald-800" />
+                  <NoteInput multiline id="pos-correction-note" rows="3" value={correctionNote} onChange={(event) => setCorrectionNote(event.target.value)} className="mt-1 w-full rounded-xl border-2 border-slate-300 px-3 py-2 outline-none focus:border-emerald-800" />
                 </label>
               )}
               {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-950">{correctionTargetGuidance}</p>}

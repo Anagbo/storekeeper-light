@@ -54,6 +54,12 @@ export function formatMoney(minorUnits = 0, shop = currentMoneyShop()) {
   return `${parts.negative ? "-" : ""}${symbolOf(shop)}${figure({ ...parts, negative: false })}`;
 }
 
+// The symbol alone ("GH₵", "₦"), for the money field that draws it beside the typed number
+// (rules_global.money_fields): the same symbol formatMoney writes, never typed by hand.
+export function formatMoneySymbol(shop = currentMoneyShop()) {
+  return symbolOf(shop);
+}
+
 // The figure without the symbol, for text that writes the symbol itself: "1,234.50".
 export function formatMoneyAmount(minorUnits = 0, shop = currentMoneyShop()) {
   return figure(splitMinorUnits(minorUnits, exponentOf(shop)));

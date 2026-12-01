@@ -18,6 +18,7 @@ import { SOFT_TILE } from "./softTile.js";
 import { shortSaveName } from "./saveLabel.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { buildCreditSaleReceipt, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
+import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { isSaveOutcomeUnknown } from "../lib/saveAttempt.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
@@ -28,7 +29,7 @@ import { useSaveAttempt } from "./useSaveAttempt.js";
 import { getCarriedPaymentParts, getMomoPickParams, getPaidPaymentPesewas } from "./paymentAmount.js";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
-import AmountTextInput from "./AmountTextInput.jsx";
+import MoneyField from "./MoneyField.jsx";
 import { confirmDirectMomoParts, describeSplitPart, isLockedMomoRow, isUnconfirmedDirectMomo } from "./splitTender.js";
 import { CREDIT_REASON_MAX, reasonChipSelected, toggleReasonChip } from "../lib/creditReason.js";
 import { findDuplicatePerson, loadKnownCustomers } from "./duplicatePerson.js";
@@ -294,19 +295,19 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         {!params.manualDebt && <OwesFromSale amountPesewas={amountOwedPesewas} />}
         <label className="block">
           <span className="mb-1 block font-extrabold">{t("credit.name")}</span>
-          <input ref={nameInput} data-person-name="" autoComplete="off" autoCapitalize="words" data-example-placeholder="" placeholder={t("credit.namePlaceholder")} value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+          <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
           <span className="text-sm text-slate-700">{t("credit.nameHint")}</span>
         </label>
         {duplicate?.by === "name" && question}
         <label className="block">
           <span className="mb-1 block font-extrabold">{t("credit.phone")}</span>
-          <input type="tel" inputMode="tel" autoComplete="off" data-example-placeholder="" placeholder={t("credit.phonePlaceholder")} value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ newPersonPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-person-phone-hint", { hint: true })} className={`h-14 w-full rounded-2xl border-[3px] px-3 text-lg ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`} />
+          <PhoneInput value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ newPersonPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-person-phone-hint", { hint: true })} className={`h-14 w-full rounded-2xl border-[3px] px-3 text-lg ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`} />
           <PhoneFieldMessage id="new-person-phone-hint" check={phoneCheck} hint={t("credit.phoneHint")} />
         </label>
         {duplicate?.by === "phone" && question}
         <label className="block">
           <span className="mb-1 block font-extrabold">{t("credit.ghanaCard")}</span>
-          <input autoCapitalize="characters" maxLength="15" placeholder={t("credit.ghanaCardPlaceholder")} value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+          <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
           <span className="text-[15px] font-normal text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
         {formErrors.message && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{formErrors.message}</p>}
@@ -404,11 +405,11 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
       {reasonCase.kind === "field" ? (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="credit-reason" className="-mb-0.5 text-[17px] font-extrabold text-slate-950">{t("credit.whatFor")}</label>
-          <input
+          <TextInput
+            fieldType="freeText"
+            hint="creditReason"
             id="credit-reason"
             maxLength={CREDIT_REASON_MAX}
-            autoComplete="off"
-            placeholder={t("credit.whatForPlaceholder")}
             value={reason}
             onChange={(event) => changeReason(event.target.value)}
             className="h-[52px] w-full min-w-0 rounded-[14px] border-2 border-slate-500 px-3 text-lg"
@@ -838,10 +839,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       {reasonOn19 && (wide ? <div className="col-span-2"><ReasonForRow text={reasonOn19} /></div> : <ReasonForRow text={reasonOn19} />)}
       <label className="block">
         <span className="mb-1 block text-lg font-extrabold">{t("credit.howMuchEachTime")}</span>
-        <span className="flex min-h-16 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-4">
-          <span className="shrink-0 text-lg font-bold text-slate-700">GH₵</span>
-          <AmountTextInput
-            aria-label={t("credit.howMuchEachTime")}
+        <MoneyField
+            label={t("credit.howMuchEachTime")}
+            boxClassName="min-h-16 rounded-2xl border-[3px] border-slate-500 px-4"
+            textClassName="text-2xl font-extrabold sm:text-3xl"
             value={installmentAmount}
             onValue={(nextValue) => {
               const nextPesewas = toPesewas(nextValue);
@@ -853,10 +854,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               setError("");
             }}
             aria-describedby="installment-amount-limit"
-            placeholder="0.00"
-            className="w-full min-w-0 bg-transparent text-2xl font-extrabold outline-none placeholder:text-slate-400 sm:text-3xl"
           />
-        </span>
         <span id="installment-amount-limit" className="mt-1 block text-sm font-semibold text-slate-700">
           {t("credit.installmentMaximum", { amount: formatGhs(maxInstallmentPesewas) })}
         </span>
@@ -923,10 +921,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       {startToday && !paymentAlreadyMadeToday && (
         <label className="block">
           <span className="mb-1 block text-lg font-extrabold">{t("credit.amountPaidToday")}</span>
-          <span className={`flex min-h-14 items-center gap-2 rounded-2xl border-[3px] px-4 ${todayAmountError ? "border-rose-800" : "border-slate-500"}`}>
-            <span className="shrink-0 text-lg font-bold text-slate-700">GH₵</span>
-            <AmountTextInput
-              aria-label={t("credit.amountPaidToday")}
+            <MoneyField
+              label={t("credit.amountPaidToday")}
+              boxClassName={`min-h-14 rounded-2xl border-[3px] px-4 ${todayAmountError ? "border-rose-800" : "border-slate-500"}`}
+              textClassName="text-xl font-extrabold disabled:cursor-not-allowed disabled:opacity-70"
               aria-describedby="today-payment-limit"
               aria-invalid={Boolean(todayAmountError)}
               value={todayPaymentInput}
@@ -938,10 +936,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 setTodayPaymentTyped(true);
                 setError("");
               }}
-              placeholder="0.00"
-              className="w-full min-w-0 bg-transparent text-right text-xl font-extrabold outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-70"
             />
-          </span>
           <span id="today-payment-limit" className="mt-1 block text-sm font-semibold text-slate-700">
             {recordedParts.length > 0
               ? t("credit.paidTodayHint")

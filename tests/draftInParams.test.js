@@ -32,8 +32,10 @@ function makeApp(route, params) {
   };
   return app;
 }
-// The input itself (19's amount fields are drawn by AmountTextInput, which also carries the label).
+// The element itself (an input or a button), by its accessible name. 19's amount fields are MoneyFields:
+// the name is the label plus the shop currency ("Amount paid today, Ghana cedis", rules_global.money_fields).
 const byLabel = (tree, label) => [...walk(tree)].find((node) => typeof node.type === "string" && node.props?.["aria-label"] === label);
+const PAID_TODAY = "Amount paid today, Ghana cedis";
 const exact = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && textOf(node) === label);
 const pressedButton = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && "aria-pressed" in (node.props ?? {}) && textOf(node) === label);
 
@@ -52,12 +54,12 @@ test("19: the amount paid today survives Menu > Settings > Back", async () => {
   const app = makeApp("ALittleAtATime", params19);
   const mount = await mount19(app);
   let view = mount();
-  byLabel(view.tree, "Amount paid today").props.onChange({ target: { value: "15.50" } });
+  byLabel(view.tree, PAID_TODAY).props.onChange({ target: { value: "15.50" } });
   assert.equal(app.state.params.todayPaymentAmount, "15.50", "kept in the route params");
   app.tripToSettings();
   assert.equal(app.state.current, "ALittleAtATime");
   view = mount();
-  assert.equal(byLabel(view.tree, "Amount paid today").props.value, "15.50");
+  assert.equal(byLabel(view.tree, PAID_TODAY).props.value, "15.50");
 });
 
 test("19: how it is paid (Cash chosen after MoMo) survives the same trip", async () => {

@@ -124,14 +124,14 @@ async function openNineteen({ existing, sale = 8000, each = "40" }) {
   assert.equal(a.state.current, "WhenWillTheyPay");
   findButton(a.tree, "A little at a time").props.onClick();
   assert.equal(a.state.current, "ALittleAtATime");
-  input(a.tree, (props) => props["aria-label"] === "How much each time?").props.onChange({ target: { value: each } });
+  input(a.tree, (props) => props["aria-label"]?.startsWith("How much each time?")).props.onChange({ target: { value: each } });
   a.rerender();
   return { a, status };
 }
 
 const choose = (a, label) => { button(a.tree, (_props, text) => text === label).props.onClick(); a.rerender(); };
 const chooseNextCycle = (a) => { button(a.tree, (_props, text) => /^Next cycle/.test(text)).props.onClick(); a.rerender(); };
-const typeToday = (a, value) => { input(a.tree, (props) => props["aria-label"] === "Amount paid today").props.onChange({ target: { value } }); a.rerender(); };
+const typeToday = (a, value) => { input(a.tree, (props) => props["aria-label"]?.startsWith("Amount paid today")).props.onChange({ target: { value } }); a.rerender(); };
 const openSplit = async (a) => { button(a.tree, (props) => props["aria-label"] === "Split payment").props.onClick(); await waitFor(() => a.state.current === "SplitPayment", "27 to open"); assert.equal(a.state.current, "SplitPayment"); };
 // The MoMo part as received on 62 (these 19 tests save without opening 62).
 const cashMoMo = (cash, momo) => [

@@ -147,7 +147,8 @@ test("D8 Save: the saved row stays selected with the new price, and the pane sho
   const app = await openItems(1280);
   await app.tap(/^Sugar/);
   assert.equal(savedLine(app), "", "no Saved line before Save");
-  const price = nodes(app.view.tree).find((node) => node.props.placeholder === "0.00");
+  // The Price money field (MoneyField, rules_global.money_fields).
+  const price = nodes(app.view.tree).find((node) => node.props.label === "Price" && typeof node.props.onValue === "function");
   price.props.onValue("9.50");
   await app.settle();
   await save(app);

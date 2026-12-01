@@ -9,12 +9,13 @@ import { loadStarterCategories } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
+import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
-import AmountTextInput from "./AmountTextInput.jsx";
+import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import { useLeaveGuard } from "./leaveGuard.js";
 
@@ -73,7 +74,7 @@ function MyItems({ onBack, onNavigate }) {
       <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("items.find")}</span>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.find")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+        <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
       </label>
       {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green). */}
       <AddButton onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>
@@ -197,22 +198,16 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     <>
       <label className="block">
         <span className="mb-1 block text-lg font-extrabold">{t("items.name")}</span>
-        <input autoComplete="off" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder={t("items.namePlaceholder")} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+        <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
       </label>
       <label className="block">
         <span className="mb-1 block text-lg font-extrabold">{t("items.price")}</span>
-        <span className="flex h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
-          <span className={`shrink-0 font-bold text-slate-700${pane ? " text-lg" : ""}`}>GH₵</span>
-          <AmountTextInput value={price} onValue={(value) => { setPrice(value); setError(""); }} placeholder="0.00" className="w-full min-w-0 bg-transparent text-lg font-bold outline-none" />
-        </span>
+        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-bold" />
       </label>
       {/* Wiring 40/41 COST PRICE: optional, under Price; on the wide pane half the pane width. */}
       <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
         <span className="mb-1 block text-lg font-extrabold">{t("items.cost")} <span className="text-[15px] font-normal text-[#475569]">{t("items.optional")}</span></span>
-        <span className="flex h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
-          <span className={`shrink-0 font-bold text-slate-700${pane ? " text-lg" : ""}`}>GH₵</span>
-          <AmountTextInput value={cost} onValue={(value) => { setCost(value); setError(""); }} placeholder="0.00" aria-describedby={`cost-helper${pane ? "-pane" : ""}`} className="w-full min-w-0 bg-transparent text-lg font-bold outline-none" />
-        </span>
+        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-bold" />
         <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-normal leading-snug text-[#475569]">{t("items.costHelper")}</span>
       </label>
       {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
@@ -226,7 +221,8 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     return (
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-slate-300 bg-white">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
-          <h2 id="item-pane-title" className="line-clamp-2 break-words text-[24px] font-bold leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
+          {/* shrink-0: line-clamp hides overflow, so without it the flex column squeezes the title away. */}
+          <h2 id="item-pane-title" className="line-clamp-2 shrink-0 break-words text-[24px] font-bold leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
           {fields}
         </div>
         <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-slate-200 px-6 py-4">
@@ -409,7 +405,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
             <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
               <Search size={24} aria-hidden="true" />
               <span className="sr-only">{t("items.starterSearch")}</span>
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.starterSearch")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+              <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
             </label>
           )}
           {grouped && isSetup ? groupedCore.map(({ category, items }) => {
@@ -568,7 +564,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
           <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.starterSearch")}</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.starterSearch")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+            <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
           </label>
           {items.map((item) => {
             if (isAdded(item)) {
@@ -689,7 +685,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
           <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.find")}</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("items.find")} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+            <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
           </label>
           {result === undefined ? (
             <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-semibold">{t("items.loading")}</p>

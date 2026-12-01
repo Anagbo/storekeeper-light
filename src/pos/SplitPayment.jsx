@@ -8,7 +8,7 @@ import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import StillOwedRow from "./StillOwedRow.jsx";
 import { addRemainingToPart, isLockedMomoRow, removePart, setPartAmount } from "./splitTender.js";
 import { useFormErrors } from "./formErrors.js";
-import AmountTextInput from "./AmountTextInput.jsx";
+import MoneyField from "./MoneyField.jsx";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 
 const METHOD_ICONS = { cash: Banknote, momo: Smartphone, owe: UserRound };
@@ -205,16 +205,15 @@ export default function SplitPayment({
       {draft && (
         <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border-[3px] border-emerald-900 p-3">
           <label className="block text-lg font-extrabold" htmlFor="split-draft-amount">{t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}</label>
-          <div className="flex items-center gap-2 rounded-xl border-2 border-slate-500 px-3">
-            <span className="font-bold text-slate-700">GH₵</span>
-            <AmountTextInput
-              id="split-draft-amount"
-              autoFocus
-              value={draft.value}
-              onValue={(value) => setDraft({ ...draft, value })}
-              className="h-14 w-full min-w-0 bg-transparent text-2xl font-extrabold outline-none"
-            />
-          </div>
+          <MoneyField
+            label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}
+            id="split-draft-amount"
+            autoFocus
+            value={draft.value}
+            onValue={(value) => setDraft({ ...draft, value })}
+            boxClassName="h-14 rounded-xl border-2 border-slate-500 px-3"
+            textClassName="text-2xl font-extrabold"
+          />
           {draftErrors.message && <p role="alert" className="font-semibold text-rose-900">{draftErrors.message}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" onClick={() => { setDraft(null); draftErrors.clear(); }}>{t("credit.cancel")}</PosSecondaryButton>

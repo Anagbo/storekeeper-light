@@ -27,6 +27,8 @@ const daysAgo = (days, from = new Date()) => {
   return date;
 };
 const findByLabel = (tree, label) => [...walk(tree)].find((node) => node.props?.["aria-label"] === label);
+// The rendered field itself (a shared field component passes its accessible name down to the input).
+const inputByLabel = (tree, label) => [...walk(tree)].find((node) => node.type === "input" && node.props?.["aria-label"] === label);
 
 // ---- 37 Save price goes to 20 ----
 test("37: Save price returns to 20 with the item in the sale, not to 38", async () => {
@@ -77,7 +79,7 @@ test("53: Taken on: Today is shown, can be changed to an older date, and goes wi
   assert.ok(takenOn, "Taken on: Today");
   takenOn.props.onClick();
   view.rerender();
-  const dateInput = findByLabel(view.tree, "Taken on");
+  const dateInput = inputByLabel(view.tree, "Taken on");
   assert.ok(dateInput, "a date field opens");
   assert.equal(dateInput.props.type, "date");
   assert.equal(dateInput.props.max, localDateString(), "no future dates");

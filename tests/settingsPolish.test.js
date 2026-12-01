@@ -87,12 +87,14 @@ test("47 Shop name: starts with the saved name", async () => {
   assert.equal(shopInput(view.tree).props.value, "Ama Stores");
 });
 
-test("47 Shop name: with no saved name it shows My shop as grey placeholder text, and typing enables Save", async () => {
+// UI polish 3 (field_placeholders): the grey example is the shop name rule's, no longer My shop.
+test("47 Shop name: with no saved name it shows the grey shop name example, and typing enables Save", async () => {
   const { view, saved } = await mountSettings({ shopName: "My shop", savedShopName: "" });
   const input = shopInput(view.tree);
   assert.equal(input.props.value, "", "empty, not My shop typed in");
-  assert.equal(input.props.placeholder, "My shop");
-  assert.match(input.props.className, /placeholder:text-slate-(400|500)/, "grey");
+  assert.equal(input.props.placeholder, "For example: Ama’s Provisions");
+  assert.equal(input.props["data-field-type"], "shopName");
+  assert.notEqual(input.props["data-example-placeholder"], undefined, "grey (#64748B)");
   assert.equal(saveButton(view.tree).props.disabled, true, "nothing to save yet");
   type(view, "Kofi Shop");
   assert.equal(saveButton(view.tree).props.disabled, false);

@@ -141,7 +141,9 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     },
     input(name) {
       for (const node of walk(view.tree)) {
-        if (node.type === "input" && (node.props?.["aria-label"] === name || node.props?.id === name)) return node;
+        // A money field (MoneyField) is named "{label}, {currency name}": its label finds it too.
+        const label = node.props?.["aria-label"];
+        if (node.type === "input" && (label === name || (typeof label === "string" && node.props?.["data-field-type"] === "money" && label.startsWith(`${name}, `)) || node.props?.id === name)) return node;
       }
       throw new Error(`No input "${name}" on ${app.route}`);
     },

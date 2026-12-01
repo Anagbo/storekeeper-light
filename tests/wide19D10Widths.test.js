@@ -53,8 +53,9 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       await app.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: `Digit${k}`, text: k, windowsVirtualKeyCode: k.charCodeAt(0) });
       await app.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: `Digit${k}`, windowsVirtualKeyCode: k.charCodeAt(0) });
     };
+    // MoneyField names are "{label}, Ghana cedis": find the input by the start of its accessible name.
     const field = async (label, text) => {
-      await waitFor(() => app.evaluate(`(() => { const el = document.querySelector('input[aria-label="${label}"]'); if (!el) return false; el.focus(); el.select?.(); return true; })()`), label);
+      await waitFor(() => app.evaluate(`(() => { const el = document.querySelector('input[aria-label^="${label}"]'); if (!el) return false; el.focus(); el.select?.(); return true; })()`), label);
       await app.type(text);
       await sleep(200);
     };

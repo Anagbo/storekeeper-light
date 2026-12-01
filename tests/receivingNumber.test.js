@@ -5,6 +5,8 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import * as momoConfig from "../src/pos/momoConfig.js";
 import { getPreference } from "../src/db/preferences.js";
+import { fieldPlaceholder } from "../src/pos/fieldPlaceholder.js";
+import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 after(async () => {
   db.close();
@@ -70,12 +72,22 @@ test("5b: each change is recorded with old number, new number and time; an uncha
   assert.equal(await getPreference("momoReceivingNumber"), "");
 });
 
-test("5b: screen 63 has the My MoMo number input and the Network selector from the contract", () => {
-  const settings = section("PaymentSettings", "MoMoSetup");
-  assert.match(settings, /aria-label="My MoMo number"/);
-  assert.match(settings, /type="tel"/);
-  assert.match(settings, /RECEIVING_NETWORKS\.map/);
-  assert.match(settings, /<legend[^>]*>Network<\/legend>/);
+test("5b: screen 63 has the My MoMo number input and the Network selector from the contract", async () => {
+  // The rendered screen, with the switch already on (as a draft), not the source text.
+  const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx");
+  const view = render({ type: PaymentSettings, props: { params: { momoSettingsDraft: { enabled: true } }, onBack() {}, onNavigate() {}, onUpdateParams() {} } });
+  const number = () => [...walk(view.tree)].find((node) => node.type === "input" && node.props?.["aria-label"] === "My MoMo number");
+  assert.ok(number(), "found by its accessible name");
+  assert.equal(number().props.type, "tel");
+  assert.equal(number().props.inputMode, "tel", "the phone keypad");
+  assert.equal(number().props.placeholder, fieldPlaceholder("phone"));
+  number().props.onChange({ target: { value: "024 123 4567" } });
+  view.rerender();
+  assert.equal(number().props.value, "024 123 4567", "the typed number is shown");
+  const fieldset = [...walk(view.tree)].find((node) => node.type === "fieldset" && [...walk(node)].some((child) => child.type === "legend" && textOf(child) === "Network"));
+  assert.ok(fieldset, "the Network selector with its legend");
+  const choices = [...walk(fieldset)].filter((node) => node.type === "button" && "aria-pressed" in (node.props ?? {})).map((node) => textOf(node));
+  assert.deepEqual(choices, [...momoConfig.RECEIVING_NETWORKS]);
 });
 
 test("5b: screen 63 asks for a masked confirmation before saving a new number", () => {

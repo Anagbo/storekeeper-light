@@ -157,3 +157,13 @@ input[data-example-placeholder]::placeholder {
   color: #64748B;
   opacity: 1;
 }
+
+/* rules_global.money_fields: the money field's input is exactly as wide as its number, so the shop
+   symbol sits right next to it (MoneyField.jsx sets a ch width for browsers without field-sizing). */
+@supports (field-sizing: content) {
+  [data-money-field] input {
+    field-sizing: content;
+    width: auto !important;
+    min-width: 1ch;
+  }
+}

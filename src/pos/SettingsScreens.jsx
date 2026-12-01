@@ -3,6 +3,7 @@ import { Cloud, CreditCard, Database, Home, LogIn, Smartphone } from "lucide-rea
 import { getPreference, setPreference } from "../db/preferences.js";
 import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { formatDate } from "../lib/formatDate.js";
+import { TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
@@ -35,7 +36,7 @@ function SwitchRow({ id, label, helper, checked, onChange, wide = false }) {
         <span id={`${id}-help`} className={`block text-slate-700 ${wide ? "text-[17px]" : "text-sm"}`}>{helper}</span>
       </span>
       <span className="relative inline-flex h-8 w-14 shrink-0 items-center">
-        <input id={id} type="checkbox" role="switch" aria-checked={checked} aria-labelledby={`${id}-label`} aria-describedby={`${id}-help`} checked={checked} onChange={onChange} className="peer sr-only" />
+        <input data-field-exempt="switch" id={id} type="checkbox" role="switch" aria-checked={checked} aria-labelledby={`${id}-label`} aria-describedby={`${id}-help`} checked={checked} onChange={onChange} className="peer sr-only" />
         <span aria-hidden="true" className="h-8 w-14 rounded-full bg-slate-400 transition-colors peer-checked:bg-emerald-900 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800" />
         <span aria-hidden="true" className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white transition-transform ${checked ? "translate-x-6" : ""}`} />
       </span>
@@ -251,7 +252,7 @@ export function SettingsProfitTools({
         <form onSubmit={saveShopName} className="flex flex-col gap-1">
           <label htmlFor="settings-shop-name" className="block text-[17px] font-extrabold">{t("settings.shopName")}</label>
           <div className="flex items-center gap-3">
-            <input id="settings-shop-name" maxLength={60} value={draft} placeholder={t("app.defaultShopName")} onChange={(event) => changeDraft(event.target.value)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
             <button
               type="submit"
               disabled={!nameChanged}
@@ -298,7 +299,7 @@ export function SettingsProfitTools({
         <form onSubmit={saveShopName} className="flex items-end gap-2 px-4 py-3">
           <label className="block min-w-0 flex-1">
             <span className="mb-1 block text-base font-extrabold">{t("settings.shopName")}</span>
-            <input maxLength={60} value={draft} placeholder={t("app.defaultShopName")} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           </label>
           {/* Grey while there is nothing to save, green (#03543F) with white bold text once the name changes. */}
           <button

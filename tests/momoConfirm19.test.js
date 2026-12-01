@@ -135,7 +135,7 @@ test("19 MoMo: a failed save after Money received stays on 19 with nothing saved
   assert.equal((await juju()).sales.length, 0, "nothing saved");
   assert.equal(app.params.verification, "merchant_confirmed");
   // Locked: the amount paid today, the method and Next cycle cannot change; "Received" shows.
-  const amountInput = nodes(app.view.tree).find((node) => node.type === "input" && node.props["aria-label"] === "Amount paid today");
+  const amountInput = nodes(app.view.tree).find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("Amount paid today"));
   assert.equal(amountInput.props.disabled, true);
   assert.ok(!nodes(app.view.tree).some((node) => node.type === "button" && textOf(node).trim() === "MoMo" && !node.props.disabled), "no MoMo method button to change");
   const nextCycle = nodes(app.view.tree).find((node) => node.type === "button" && /^Next cycle/.test(textOf(node).trim()));

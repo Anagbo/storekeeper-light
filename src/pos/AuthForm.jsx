@@ -2,10 +2,13 @@ import { useId } from "react";
 import { AlertCircle } from "lucide-react";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
 import { currentShopCountry } from "../db/shopState.js";
+import { openWhatsApp } from "../lib/openWhatsApp.js";
+import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { posText as t } from "./i18n.js";
-import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
+import { PhoneInput, TextInput } from "./fields.jsx";
+import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
-import { SOFT_TILE } from "./softTile.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 
 // The shared layout of the sign-in screens (74 to 79, sign-in mock 30 Nov 2026): a title row (Back
 // only where the wiring has one), then one column. No bottom bar. On wide screens the same column is
@@ -39,18 +42,18 @@ export function FieldLabel({ htmlFor, children }) {
   return <label htmlFor={htmlFor} className="text-[17px] font-semibold text-[#334155]">{children}</label>;
 }
 
-// A plain 56px text field with its label (name, recovery code).
-export function AuthTextField({ label, value, onChange, inputProps = {} }) {
+// A plain 56px text field with its label (the owner's name: fieldType personName).
+export function AuthTextField({ label, value, onChange, fieldType, inputProps = {} }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <input id={id} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off" {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
+      <TextInput fieldType={fieldType} id={id} value={value} onChange={(event) => onChange(event.target.value)} {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
     </div>
   );
 }
 
-// The red sign-in error line (74): only for wrong PIN, unknown number and locked. Nothing else is red.
+// The red sign-in error line: a refusal the server answered with (AuthFailureLine).
 export function AuthErrorLine({ id, children }) {
   return (
     <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-semibold text-[#B91C1C]">
@@ -60,9 +63,40 @@ export function AuthErrorLine({ id, children }) {
   );
 }
 
-// Any other failure: a neutral line, the form is kept.
+// The request never got an answer (offline, refused, timeout): the soft amber notice the sync notices
+// use, the form is kept. Never red.
 export function AuthNotice({ children }) {
-  return <p role="status" data-auth-notice="" className="text-[17px] font-semibold text-[#0F172A]">{children}</p>;
+  return <p role="status" data-auth-notice="" data-amber-notice="" className={`${AMBER_NOTICE} px-4 py-3 text-[17px] font-semibold ${AMBER_NOTICE_TEXT}`}>{children}</p>;
+}
+
+// A Forgot your PIN? style text link: 48px target, green, no fill.
+export function TextLink({ children, ...props }) {
+  return <button type="button" {...props} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
+}
+
+// UI polish 3, item 7: the one failure line of 74, 75, 77, 78 and the new recovery code PIN step
+// (failure from authFailure.js). No answer: the amber notice. A refusal: the red line with an honest
+// sentence; "refused" is the i18n key of the screen's own generic sentence, which offers support (the
+// screen 79 support number, hidden when VITE_SUPPORT_WHATSAPP is empty). onSignIn: the Sign in link
+// under "already has an account" (75).
+export function AuthFailureLine({ failure, id, refused, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
+  if (!failure) return null;
+  if (failure.kind === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
+  const text = {
+    wrong: () => t("auth.wrongPhoneOrPin"),
+    tooManyAttempts: () => t("auth.tooManyAttempts"),
+    alreadyRegistered: () => t("auth.alreadyRegistered"),
+    field: () => t(`auth.invalidField.${failure.field}`)
+  }[failure.kind]?.() ?? t(refused);
+  return (
+    <div data-auth-failure={failure.kind} className="flex flex-col gap-1">
+      <AuthErrorLine id={id}>{text}</AuthErrorLine>
+      {failure.kind === "alreadyRegistered" && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
+      {failure.kind === "refused" && supportNumber && (
+        <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
+      )}
+    </div>
+  );
 }
 
 // The 15px helper line under a button (#475569, normal weight, centred).
@@ -71,8 +105,8 @@ export function AuthHelper({ children }) {
 }
 
 // The phone number for sign-in: the shared phone rule and message (PhoneField.jsx) with the shop's
-// country shown before it ("GH +233"). The number is required here. What is typed stays as typed; the
-// auth client sends the international form.
+// country shown before it ("GH +233"). The number is required here. The field shows only the national
+// digits (nationalPhoneDigits, UI polish 3); the auth client sends the international form.
 export function useAuthPhone(phone) {
   const check = usePhoneCheck(phone);
   return { ...check, ready: Boolean(String(phone ?? "").trim()) && check.valid };
@@ -87,13 +121,12 @@ export function AuthPhoneField({ label, value, onChange, check }) {
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-800 ${check.showError ? "border-rose-900" : "border-[#0F172A]"}`}>
         <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-[#E2E8F0] pr-3 text-[19px] font-semibold text-[#0F172A]">{country.code} +{country.callingCode}</span>
-        <input
+        <PhoneInput
+          prefixed
+          country={country.code}
           id={id}
-          type="tel"
-          inputMode="tel"
-          autoComplete="off"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          value={nationalPhoneDigits(value, country.code)}
+          onChange={(event) => onChange(nationalPhoneDigits(event.target.value, country.code))}
           {...phoneInputProps(check, messageId)}
           className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3 text-[19px] font-semibold text-[#0F172A] outline-none"
         />
