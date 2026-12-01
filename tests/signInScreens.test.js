@@ -449,3 +449,37 @@ test("74: an offline failure renders the amber notice; a wrong PIN renders the r
   assert.ok(errorLine(wrong.view), "the red error");
   assert.equal(notice(wrong.view), undefined, "not the notice");
 });
+
+// ---- UI polish 3, item 4: Copy code shows "Copied" for two seconds (the Copy receipt flag) ----
+
+test("76: Copy code shows Copied for two seconds, then Copy code; a failed copy keeps the label; the code is never logged", async (t) => {
+  app.resetBrowserBack();
+  app.holdRecoveryCode(CODE);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const view = render({ type: app.RecoveryCode, props: { onDone() {}, clipboard: { writeText: async () => {} } } });
+  const copyButton = () => [...walk(view.tree)].find((node) => node.type === "button" && /^(Copy code|Copied)$/.test(textOf(node)));
+  assert.equal(textOf(copyButton()), "Copy code");
+  copyButton().props.onClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  view.rerender();
+  assert.equal(textOf(copyButton()), "Copied");
+  t.mock.timers.tick(1999);
+  view.rerender();
+  assert.equal(textOf(copyButton()), "Copied");
+  t.mock.timers.tick(1);
+  view.rerender();
+  assert.equal(textOf(copyButton()), "Copy code");
+
+  const failing = render({ type: app.RecoveryCode, props: { onDone() {}, clipboard: { writeText: async () => { throw new Error("denied"); } } } });
+  const failButton = () => [...walk(failing.tree)].find((node) => node.type === "button" && /^(Copy code|Copied)$/.test(textOf(node)));
+  failButton().props.onClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  failing.rerender();
+  assert.equal(textOf(failButton()), "Copy code");
+  assert.equal(textOf(failing.tree).includes("denied"), false, "nothing else is shown");
+  for (const line of logged) assert.equal(line.includes(CODE), false, "the code is not in any log call");
+  t.mock.timers.reset();
+  app.dropRecoveryCode();
+});

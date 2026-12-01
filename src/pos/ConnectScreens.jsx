@@ -10,6 +10,7 @@ import { AuthErrorLine, AuthHelper, AuthNotice, AuthPage, AuthPhoneField, AuthTe
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin } from "./PinField.jsx";
+import { CopyReceiptButton, useCopiedFlag } from "./ReceiptActions.jsx";
 import { LeaveButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
 
@@ -79,10 +80,19 @@ export function ConnectShop({ onBack, onNavigate }) {
 export function RecoveryCode({ onDone, clipboard = globalThis.navigator?.clipboard }) {
   const [code] = useState(() => heldRecoveryCode());
   const [written, setWritten] = useState(false);
+  // UI polish 3: "Copied" for two seconds, the same flag as Copy receipt. A failed copy keeps the label
+  // and shows nothing else; the code is never logged.
+  const [copied, showCopied] = useCopiedFlag();
   useBackHandler(true, () => {});
 
-  function copy() {
-    clipboard?.writeText?.(code)?.catch?.(() => {});
+  async function copy() {
+    if (!clipboard?.writeText) return;
+    try {
+      await clipboard.writeText(code);
+      showCopied();
+    } catch {
+      // Not copied: the label stays Copy code.
+    }
   }
 
   function done() {
@@ -95,7 +105,7 @@ export function RecoveryCode({ onDone, clipboard = globalThis.navigator?.clipboa
     <AuthPage title={t("auth.recoveryTitle")}>
       <IntroTile strong={t("auth.recoveryIntroStrong")} after={t("auth.recoveryIntroAfter")} />
       <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-bold tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
-      <PosSecondaryButton type="button" onClick={copy} className="w-full">{t("auth.copyCode")}</PosSecondaryButton>
+      <CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} />
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-bold text-[#0F172A]">
         <input type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
         <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800 ${written ? "border-[#03543F] bg-[#03543F] text-white" : "border-[#0F172A] bg-white"}`}>
