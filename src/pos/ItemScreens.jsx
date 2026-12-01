@@ -226,7 +226,8 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     return (
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-slate-300 bg-white">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
-          <h2 id="item-pane-title" className="line-clamp-2 break-words text-[24px] font-bold leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
+          {/* shrink-0: line-clamp hides overflow, so without it the flex column squeezes the title away. */}
+          <h2 id="item-pane-title" className="line-clamp-2 shrink-0 break-words text-[24px] font-bold leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
           {fields}
         </div>
         <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-slate-200 px-6 py-4">
