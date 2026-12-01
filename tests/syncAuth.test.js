@@ -98,7 +98,7 @@ test("auth: register-shop sends exactly the contract body (name, country, intern
   assert.equal(stored.refreshExpiresAt, fixture("register-shop").response.refreshExpiresAt);
   assert.equal(stored.phone, "+233244123456");
   assert.equal("accessToken" in stored, false, "the access token is never stored");
-  assert.deepEqual(getAuthState(), { state: "signedIn", userId: "5f0c2d7e-8a41-4b6e-9c3a-1e2f4d6b8a90", role: "owner", shopIds: ["0193a8c0-0000-7000-8000-0000000000a1"], needsRecoveryCode: false, phone: "+233244123456" });
+  assert.deepEqual(getAuthState(), { state: "signedIn", userId: "5f0c2d7e-8a41-4b6e-9c3a-1e2f4d6b8a90", role: "owner", shopIds: ["0193a8c0-0000-7000-8000-0000000000a1"], needsRecoveryCode: false, phone: "+233244123456", name: "Ama Mensah" });
 });
 
 test("auth: a phone that is not a valid number for the country is refused here and never sent", async () => {
@@ -205,7 +205,7 @@ test("auth: a reused refresh token (401 invalid_refresh) signs out, phone kept; 
   assertMatchesFixture(calls.at(-1), "errors/refresh_reused", "/auth/refresh");
   assert.equal(getAuthState().state, "signedOut");
   assert.equal(seen.indexOf("signedOut"), seen.length - 1, "signedOut only after the 401");
-  assert.deepEqual(await appDb.meta.get("auth"), { key: "auth", phone: "+233244123456" });
+  assert.deepEqual(await appDb.meta.get("auth"), { key: "auth", phone: "+233244123456", name: "" });
   await assert.rejects(syncTransport.send({ events: [], things: [] }), (caught) => caught.code === "signed_out");
 });
 

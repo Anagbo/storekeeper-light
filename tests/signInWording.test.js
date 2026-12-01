@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { posText } from "../src/pos/i18n.js";
+import wiring from "../src/pos/wiring.json" with { type: "json" };
+
+// Sign-in item 7: the wording of 74 to 79, the Home 22 notice and the header chips is the wiring's,
+// word for word (curly quotes in the rules), and the screens' labels and intro tiles are the mock's.
+
+const i18nSource = readFileSync(new URL("../src/pos/i18n.js", import.meta.url), "utf8");
+const keys = [...i18nSource.matchAll(/^\s*"([a-zA-Z0-9.]+)":/gm)].map((match) => match[1]);
+const sample = { date: "{}", count: "{}", name: "{}" };
+const values = keys.map((key) => posText(key, sample));
+// The intro tiles are stored as before / strong / after (the bold part); the sentence is the three joined.
+for (const key of keys.filter((name) => /IntroStrong$|introStrong$/.test(name))) {
+  const base = key.replace(/Strong$/, "");
+  const part = (suffix) => (keys.includes(`${base}${suffix}`) ? posText(`${base}${suffix}`, sample) : "");
+  values.push([part("Before"), posText(key, sample), part("After")].filter(Boolean).join(" "));
+}
+const normalize = (text) => text.replace(/\{[a-z]+\}/g, "{}").replace(/\(N\)/g, "({})");
+
+function quotesOf(texts) {
+  const found = new Set();
+  for (const text of texts) for (const match of text.matchAll(/“([^”]+)”/g)) found.add(match[1]);
+  return [...found];
+}
+
+test("every quoted line in the wiring for 74 to 79, the Home notice and the sync status is in i18n word for word", () => {
+  const texts = [];
+  for (const id of ["74", "75", "76", "77", "78", "79"]) texts.push(...wiring.screens[id].rules);
+  texts.push(...wiring.screens["22"].rules.filter((rule) => rule.includes("Connect my shop")), wiring.rules_global.sync_status);
+  const quotes = quotesOf(texts);
+  assert.ok(quotes.length >= 15, `found ${quotes.length} quoted lines`);
+  const missing = quotes.filter((quote) => !values.includes(normalize(quote)));
+  assert.deepEqual(missing, []);
+});
+
+test("every control and input label of 74 to 79 is an i18n string", () => {
+  const labels = [];
+  for (const id of ["74", "75", "76", "77", "78", "79"]) {
+    const screen = wiring.screens[id];
+    labels.push(...screen.controls.map((control) => control.label), ...(screen.inputs ?? []).map((input) => input.label));
+  }
+  labels.push(...wiring.screens["21"].controls.map((control) => control.label), "New recovery code", "Sign out");
+  const missing = [...new Set(labels)].filter((label) => !values.includes(label));
+  assert.deepEqual(missing, []);
+  assert.ok(values.includes("Signed in as {}"));
+});
+
+test("the mock's intro tiles and titles", () => {
+  assert.equal(posText("auth.signInIntroStrong") + " " + posText("auth.signInIntroAfter"), "Use your shop on this phone. Sign in to copy your shop here. You can sell without signing in.");
+  assert.equal([posText("auth.forgotIntroBefore"), posText("auth.forgotIntroStrong"), posText("auth.forgotIntroAfter")].join(" "), "Use your recovery code to set a new PIN. You get a new recovery code afterwards.");
+  assert.equal([posText("auth.choosePinIntroBefore"), posText("auth.choosePinIntroStrong"), posText("auth.choosePinIntroAfter")].join(" "), "Your owner gave you a temporary PIN. Choose your own PIN to continue.");
+  assert.equal(posText("auth.recoveryIntroStrong") + " " + posText("auth.recoveryIntroAfter"), "Write this code on paper. If you forget your PIN, this code lets you set a new one. We show it only once.");
+  for (const [key, title] of [["auth.signInTitle", "Sign in"], ["auth.connectTitle", "Connect my shop"], ["auth.recoveryTitle", "Your recovery code"], ["auth.forgotTitle", "Forgot your PIN"], ["auth.choosePinTitle", "Choose your own PIN"], ["notSent.title", "Not sent"]]) {
+    assert.equal(posText(key), title);
+  }
+});
+
+test("no PIN or recovery code is part of any string, and apostrophes are curly", () => {
+  const signIn = keys.filter((key) => /^(auth|notSent|status|settings\.signedInAs|settings\.signOut|home\.connectNotice|setup\.alreadyUseSignIn)/.test(key));
+  for (const key of signIn) {
+    const text = posText(key, sample);
+    assert.doesNotMatch(text, /\d{6}|[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/, key);
+    assert.doesNotMatch(text, /'/, `${key}: straight apostrophe`);
+  }
+});

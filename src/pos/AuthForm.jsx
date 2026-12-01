@@ -1,0 +1,104 @@
+import { useId } from "react";
+import { AlertCircle } from "lucide-react";
+import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
+import { currentShopCountry } from "../db/shopState.js";
+import { posText as t } from "./i18n.js";
+import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
+import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { SOFT_TILE } from "./softTile.js";
+
+// The shared layout of the sign-in screens (74 to 79, sign-in mock 30 Nov 2026): a title row (Back
+// only where the wiring has one), then one column. No bottom bar. On wide screens the same column is
+// centred in the content area, 480px at most (layout only; the phone controls and names stay).
+export const AUTH_COLUMN_MAX_PX = 480;
+
+export function AuthPage({ title, onBack, children }) {
+  return (
+    <PosPage className="flex flex-col">
+      <div data-auth-column="" className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: AUTH_COLUMN_MAX_PX }}>
+        <div className="flex min-h-[52px] items-center gap-3">
+          {onBack && <PosBackButton onClick={onBack} />}
+          <h1 className="min-w-0 text-[24px] font-bold leading-tight text-[#0F172A]">{title}</h1>
+        </div>
+        {children}
+      </div>
+    </PosPage>
+  );
+}
+
+// The soft intro tile: text with one bold part (as in the mock), before and after it.
+export function IntroTile({ before = "", strong = "", after = "" }) {
+  return (
+    <p data-auth-intro="" className={`${SOFT_TILE} px-5 py-4 text-[17px] leading-snug text-[#0F172A]`}>
+      {before}{before && strong && " "}{strong && <strong className="font-bold">{strong}</strong>}{(before || strong) && after && " "}{after}
+    </p>
+  );
+}
+
+export function FieldLabel({ htmlFor, children }) {
+  return <label htmlFor={htmlFor} className="text-[17px] font-semibold text-[#334155]">{children}</label>;
+}
+
+// A plain 56px text field with its label (name, recovery code).
+export function AuthTextField({ label, value, onChange, inputProps = {} }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <input id={id} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off" {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
+    </div>
+  );
+}
+
+// The red sign-in error line (74): only for wrong PIN, unknown number and locked. Nothing else is red.
+export function AuthErrorLine({ id, children }) {
+  return (
+    <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-semibold text-[#B91C1C]">
+      <AlertCircle size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+// Any other failure: a neutral line, the form is kept.
+export function AuthNotice({ children }) {
+  return <p role="status" data-auth-notice="" className="text-[17px] font-semibold text-[#0F172A]">{children}</p>;
+}
+
+// The 15px helper line under a button (#475569, normal weight, centred).
+export function AuthHelper({ children }) {
+  return <p data-auth-helper="" className="text-center text-[15px] font-normal text-[#475569]">{children}</p>;
+}
+
+// The phone number for sign-in: the shared phone rule and message (PhoneField.jsx) with the shop's
+// country shown before it ("GH +233"). The number is required here. What is typed stays as typed; the
+// auth client sends the international form.
+export function useAuthPhone(phone) {
+  const check = usePhoneCheck(phone);
+  return { ...check, ready: Boolean(String(phone ?? "").trim()) && check.valid };
+}
+
+export function AuthPhoneField({ label, value, onChange, check }) {
+  const id = useId();
+  const messageId = `${id}-message`;
+  const country = COUNTRIES[currentShopCountry()] ?? COUNTRIES[DEFAULT_COUNTRY];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-800 ${check.showError ? "border-rose-900" : "border-[#0F172A]"}`}>
+        <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-[#E2E8F0] pr-3 text-[19px] font-semibold text-[#0F172A]">{country.code} +{country.callingCode}</span>
+        <input
+          id={id}
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          {...phoneInputProps(check, messageId)}
+          className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3 text-[19px] font-semibold text-[#0F172A] outline-none"
+        />
+      </div>
+      <PhoneFieldMessage id={messageId} check={check} />
+    </div>
+  );
+}

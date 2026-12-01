@@ -106,6 +106,15 @@ export async function openShop(shopId) {
   return row;
 }
 
+// Sign-in (wiring 21): removes a shop that is not open, its row and its database. Used only for the
+// untouched first-run shop once the server shop is open.
+export async function deleteShop(shopId) {
+  if (typeof shopId !== "string" || !shopId) throw new TypeError("Choose a shop to remove.");
+  if (getShopState().shopId === shopId) throw new Error("The open shop cannot be removed.");
+  await appDb.shops.delete(shopId);
+  await Dexie.delete(createShopDatabase(shopId).name);
+}
+
 // Closes the open shop; `db` has no shop until the next openShop.
 export async function closeShop() {
   const previous = openedDatabase;

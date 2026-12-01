@@ -90,6 +90,11 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
       <PosPrimaryButton type="button" disabled={saving || loading || !sellMode || Boolean(error)} onClick={() => void continueSetup()} className="mt-auto h-[68px] rounded-[20px] text-2xl">
         {saving ? t("sell.saving") : t("setup.continue")}
       </PosPrimaryButton>
+      {/* Wiring 21 (30 Nov 2026): a quiet text link under Continue, 48px target. 21 shows only on first
+          run with the local shop untouched; after a sign-in that shop is replaced by the server shop. */}
+      <button type="button" data-setup-sign-in="" disabled={saving} onClick={() => onNavigate("SignIn")} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[17px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+        {t("setup.alreadyUseSignIn")}
+      </button>
     </main>
   );
 }

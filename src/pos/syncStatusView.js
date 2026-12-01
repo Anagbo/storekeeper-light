@@ -1,0 +1,59 @@
+import { useEffect, useState } from "react";
+import { useSyncStatus } from "../hooks/useSyncStatus.js";
+import { useShopConnection } from "../sync/connection.js";
+import { posText as t } from "./i18n.js";
+import { useOnline } from "./useOnline.js";
+
+// rules_global.sync_status (sign-in mock, 30 Nov 2026): what the header shows next to the shop name,
+// from useSyncStatus(). Today's two wordings stay; amber chips appear only when something needs the
+// owner. Selling never waits for any of these.
+// - device: no account or never connected: grey dot, "Saved on this device"
+// - saved: connected and synced: green dot, "Saved ✓"
+// - syncing: a sync running for more than one second: "Syncing…" (neutral, small spinner)
+// - waiting: records unsent for more than 5 minutes: amber chip "Waiting to sync (N)"
+// - notSent: records the server refused: amber chip "Not sent (N)", opens 79
+// - signIn: connected but signed out (session ended, device removed): amber chip "Sign in to sync", opens 74
+// - offline: the browser is offline (rules_global.connection_status, as today)
+export const SYNCING_AFTER_MS = 1000;
+export const CHIP_KINDS = new Set(["notSent", "signIn", "waiting"]);
+
+export function headerSyncKind({ status = {}, connected = false, online = true, syncingLong = false }) {
+  if (connected && (status.rejected ?? 0) > 0) return { kind: "notSent", count: status.rejected };
+  if (connected && status.state === "signedOut") return { kind: "signIn", count: 0 };
+  if (connected && status.state === "waiting") return { kind: "waiting", count: status.pending ?? 0 };
+  if (!online) return { kind: "offline", count: 0 };
+  if (connected && status.state === "syncing" && syncingLong) return { kind: "syncing", count: 0 };
+  if (connected && status.state !== "signedOut") return { kind: "saved", count: 0 };
+  return { kind: "device", count: 0 };
+}
+
+export function syncChipLabel({ kind, count }) {
+  if (kind === "notSent") return t("status.notSent", { count });
+  if (kind === "signIn") return t("status.signInToSync");
+  if (kind === "waiting") return t("status.waiting", { count });
+  return "";
+}
+
+// The route a chip opens ("" for the waiting chip: it explains in place).
+export function syncChipRoute(kind) {
+  if (kind === "notSent") return "NotSent";
+  if (kind === "signIn") return "SignIn";
+  return "";
+}
+
+export function useHeaderSyncStatus() {
+  const status = useSyncStatus();
+  const { connected } = useShopConnection();
+  const online = useOnline();
+  const [syncingLong, setSyncingLong] = useState(false);
+  const syncing = status.state === "syncing";
+  useEffect(() => {
+    if (!syncing) {
+      setSyncingLong(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setSyncingLong(true), SYNCING_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [syncing]);
+  return headerSyncKind({ status, connected: connected === true, online, syncingLong });
+}

@@ -33,7 +33,7 @@ export class ApiError extends Error {
 
 let accessToken = null;
 let accessExpiresAt = 0;
-let state = { state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "" };
+let state = { state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "" };
 let loaded = null;
 let refreshing = null;
 const listeners = new Set();
@@ -62,7 +62,7 @@ export function resetAuthMemory() {
   accessExpiresAt = 0;
   loaded = null;
   refreshing = null;
-  state = { state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "" };
+  state = { state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "" };
 }
 
 // The stored sign-in, read once per app start: with a refresh token the device counts as signed in
@@ -76,7 +76,8 @@ export function loadAuth() {
         role: stored.role ?? null,
         shopIds: stored.shopIds ?? [],
         needsRecoveryCode: Boolean(stored.needsRecoveryCode),
-        phone: stored.phone ?? ""
+        phone: stored.phone ?? "",
+        name: stored.name ?? ""
       };
       emit();
     }
@@ -187,10 +188,12 @@ async function saveSession(reply, extra = {}) {
     role: reply.role,
     shopIds: reply.shopIds,
     needsRecoveryCode: reply.role === "owner" && reply.needsRecoveryCode === true,
-    phone: extra.phone ?? stored.phone ?? ""
+    phone: extra.phone ?? stored.phone ?? "",
+    // The owner's name from register-shop (Settings: Signed in as {name}); kept while the phone is the same.
+    name: extra.name ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : "")
   };
   await appDb.meta.put(next);
-  state = { state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone };
+  state = { state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name };
   emit();
   return reply;
 }
@@ -201,7 +204,7 @@ async function endSession() {
   accessToken = null;
   accessExpiresAt = 0;
   const stored = await appDb.meta.get(AUTH_KEY);
-  await appDb.meta.put({ key: AUTH_KEY, phone: stored?.phone ?? "" });
+  await appDb.meta.put({ key: AUTH_KEY, phone: stored?.phone ?? "", name: stored?.name ?? "" });
   state = { ...state, state: "signedOut", needsRecoveryCode: false };
   emit();
 }
@@ -222,7 +225,7 @@ export async function registerShop({ name, shopId, shopName, phone, pin, country
   const reply = await request("/auth/register-shop", {
     body: { phone: international, pin, name, shopId, shopName, country, deviceId, deviceName: deviceNameOf(deviceName) }
   });
-  await saveSession(reply, { phone: international });
+  await saveSession(reply, { phone: international, name: String(name ?? "").trim() });
   return reply;
 }
 
@@ -297,12 +300,13 @@ export async function getAccessToken() {
   return accessToken;
 }
 
-// A request with the bearer token; a 401 refreshes once and tries again.
+// A request with the bearer token; a 401 about the token refreshes once and tries again. A 401
+// invalid_credentials is about the PIN in the body (new-recovery-code): no refresh, the caller shows it.
 export async function authorizedRequest(path, options = {}) {
   try {
     return await request(path, { ...options, token: await getAccessToken() });
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401 || error.code === "signed_out") throw error;
+    if (!(error instanceof ApiError) || error.status !== 401 || error.code === "signed_out" || error.code === "invalid_credentials") throw error;
     await refresh();
     return request(path, { ...options, token: accessToken });
   }

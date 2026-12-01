@@ -45,6 +45,7 @@ Client variables (`VITE_*`) are baked in at build time. Production values:
 | `VITE_ENABLE_POS_RECEIPTS` | `false` unless receipts are under review | Shows the POS receipt screens when `true`. |
 | `VITE_STOREKEEPER_RECEIVING_NUMBER` | the MoMo number that receives plan payments | Number customers pay My plan to. Empty by default. |
 | `VITE_STOREKEEPER_RECEIVING_NAME` | `StoreKeeper` (default) | Name shown with the receiving number. |
+| `VITE_SUPPORT_WHATSAPP` | empty until support has a number | WhatsApp number for "Send this list to support" on Not sent (79). Accepts `0598368442`, `+233598368442` or `233598368442`; a leading 0 takes the shop country's calling code. Empty hides the button. |
 | `VITE_SYNC_ENDPOINT` | empty until the sync backend is ready | HTTPS endpoint for optional cloud sync (see below). Empty means local-only. |
 | `VITE_ENABLE_SUBSCRIPTION` | `false` (OFF) | Subscription UI and payment-return verification. Enable only when subscription monetization launches. |
 | `VITE_SUBSCRIPTION_TRIAL_DAYS` | `30` | Free trial length in days; `0` disables it. |

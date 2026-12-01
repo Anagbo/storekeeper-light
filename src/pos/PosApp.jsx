@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { recordCashSale } from "../db/sales.js";
 import { saveStarterCategories, setPreference, shouldShowPosSetup } from "../db/preferences.js";
 import { currentShopName, loadShopName, subscribeShop } from "../db/shops.js";
-import { useShopSync } from "../hooks/useShopSync.js";
+import { syncChipRoute, useHeaderSyncStatus } from "./syncStatusView.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { getSaleCreditReason } from "./creditDraft.js";
@@ -28,8 +28,14 @@ import {
   VIA_SIDEBAR,
   backFromCombinedSale,
   combinedSaleOn20,
-  updateCombinedSaleParams
+  updateCombinedSaleParams,
+  AUTH_FLOW_ROUTES,
+  leaveAuthFlowState
 } from "./routes.js";
+import { takeStartRoute } from "../sync/signInFlow.js";
+import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
+import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
+import NotSent from "./NotSent.jsx";
 import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
@@ -84,11 +90,6 @@ function getSavedShopName() {
   return currentShopName() || t("app.defaultShopName");
 }
 
-// What the header shows in place of the connection status: only while a sync runs. Online, offline
-// and saved are the header's own job (it follows navigator.onLine).
-function getStatusLabel(sync) {
-  return sync.running ? t("app.syncing") : "";
-}
 
 // wide_layout.page_types.dashboard: Home (22, also behind the Collect sheet 25) and My money (33) sit on
 // the grey page background with white cards (D1, D7). Other screens keep theirs until their wide step.
@@ -132,7 +133,8 @@ const CONFIRM_RETURNS = {
 };
 
 export default function PosApp() {
-  const [routeState, setRouteState] = useState(() => createRouteState());
+  // A remount after sign-in opened a joined shop starts on the screen the flow asked for (signInFlow.js).
+  const [routeState, setRouteState] = useState(() => createRouteState(takeStartRoute() ?? POS_ROUTES.Home));
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
   // as it did when it came back from 61, so it shows the new part.
   const [pickRemount, setPickRemount] = useState(0);
@@ -182,7 +184,9 @@ export default function PosApp() {
     loadShopName().catch((error) => console.warn("The saved shop name could not be read.", error));
     return stop;
   }, []);
-  const sync = useShopSync();
+  // rules_global.sync_status: the header status (it also starts the open shop's sync engine).
+  const headerSync = useHeaderSyncStatus();
+  const openSyncChip = (kind) => { const target = syncChipRoute(kind); if (target && target !== routeRef.current.current) navigate(target); };
   const {
     subscriptionExpiry,
     hasActiveSubscription,
@@ -192,6 +196,11 @@ export default function PosApp() {
 
   useEffect(() => {
     let active = true;
+    // Started on a sign-in screen (76 after a PIN recovery on a new phone): no first-run setup check.
+    if (routeRef.current.current !== POS_ROUTES.Home) {
+      setSetupReady(true);
+      return () => { active = false; };
+    }
     shouldShowPosSetup()
       .then((showSetup) => {
         if (active && showSetup) commit(createRouteState(POS_ROUTES.HowDoYouWantToSell));
@@ -308,6 +317,12 @@ export default function PosApp() {
 
   function navigateBack() {
     backFromScreen(backRoute);
+  }
+
+  // Signed in (74, 78) or Done on 76: back to the screen that opened the sign-in screens, or Home.
+  function leaveAuthFlow() {
+    commit(leaveAuthFlowState);
+    setNotice("");
   }
 
   function returnToItemList() {
@@ -727,6 +742,18 @@ export default function PosApp() {
     <PlanPayPhone onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.PlanPaymentResult ? (
     <PlanPaymentResult params={routeState.params} onNavigate={navigate} />
+  ) : route === POS_ROUTES.SignIn ? (
+    <SignIn params={routeState.params} onBack={routeState.history.length ? navigateBack : undefined} onNavigate={navigate} onSignedIn={leaveAuthFlow} />
+  ) : route === POS_ROUTES.ForgotPin ? (
+    <ForgotPin params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
+  ) : route === POS_ROUTES.ChoosePin ? (
+    <ChoosePin params={routeState.params} onSignedIn={leaveAuthFlow} />
+  ) : route === POS_ROUTES.ConnectShop ? (
+    <ConnectShop onBack={navigateBack} onNavigate={navigate} />
+  ) : route === POS_ROUTES.RecoveryCode ? (
+    <RecoveryCode onDone={leaveAuthFlow} />
+  ) : route === POS_ROUTES.NotSent ? (
+    <NotSent onBack={navigateBack} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}
@@ -914,13 +941,14 @@ export default function PosApp() {
         <PosHeader
           shopName={shopName}
           // Wiring 62: never "Saved" on Customer sends (nothing is recorded before Money received).
-          statusLabel={getStatusLabel(sync)}
+          sync={headerSync}
+          onSyncChip={openSyncChip}
           hideSaved={route === POS_ROUTES.MoMoDirect}
           onHome={() => switchTab(POS_ROUTES.Home)}
           onMenu={openMenu}
           menuOpen={menuOpen}
           menuButtonRef={menuButtonRef}
-          hideMenu={isFocusedCollectionScreen || isSetupFlow || isCustomerScreen || route === POS_ROUTES.PeopleWhoOweYou}
+          hideMenu={isFocusedCollectionScreen || isSetupFlow || isCustomerScreen || AUTH_FLOW_ROUTES.has(route) || route === POS_ROUTES.PeopleWhoOweYou}
         />
       )}
       <div className="flex min-h-0 flex-1">
@@ -933,7 +961,8 @@ export default function PosApp() {
             current={route}
             onNavigate={chooseFromSidebar}
             shopName={shopName}
-            statusLabel={getStatusLabel(sync)}
+            sync={headerSync}
+            onSyncChip={openSyncChip}
             hideSaved={route === POS_ROUTES.MoMoDirect}
           />
         )}

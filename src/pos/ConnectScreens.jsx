@@ -1,0 +1,146 @@
+import { useState } from "react";
+import { Check } from "lucide-react";
+import { currentShopCountry, getShopState } from "../db/shopState.js";
+import { currentShopName } from "../db/shops.js";
+import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
+import { authErrorKind, newRecoveryCode, registerShop } from "../sync/auth.js";
+import { startShopSync } from "../sync/engine.js";
+import { dropRecoveryCode, heldRecoveryCode, holdRecoveryCode } from "../sync/signInFlow.js";
+import { AuthErrorLine, AuthHelper, AuthNotice, AuthPage, AuthPhoneField, AuthTextField, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import { useBackHandler } from "./browserBack.js";
+import { posText as t } from "./i18n.js";
+import PinField, { isFullPin } from "./PinField.jsx";
+import { LeaveButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { SOFT_TILE } from "./softTile.js";
+
+// Sign-in screens 75 (Connect my shop) and 76 (Your recovery code), and the PIN question before
+// Settings > New recovery code (sign-in mock, 30 Nov 2026). The PINs live only in screen state; the
+// recovery code only in memory (signInFlow.js) until Done. Nothing here is a draft.
+
+// 75. The shop (id, name and country) is the one open on this phone; the owner adds name, phone and
+// a PIN. On success the tokens are kept by the auth client, the sync engine starts and 76 opens.
+export function ConnectShop({ onBack, onNavigate }) {
+  const shopName = currentShopName() || t("app.defaultShopName");
+  const country = COUNTRIES[currentShopCountry()] ?? COUNTRIES[DEFAULT_COUNTRY];
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [pin, setPin] = useState("");
+  const [again, setAgain] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const phoneCheck = useAuthPhone(phone);
+  const ready = Boolean(name.trim()) && phoneCheck.ready && isFullPin(pin) && pin === again;
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!ready || busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const shopId = getShopState().shopId;
+      const reply = await registerShop({ name: name.trim(), shopId, shopName, phone, pin, country: country.code });
+      setPin("");
+      setAgain("");
+      holdRecoveryCode(reply.recoveryCode);
+      void startShopSync(shopId).run("signIn");
+      onNavigate("RecoveryCode");
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const change = (setter) => (value) => { setter(value); setFailed(false); };
+  return (
+    <AuthPage title={t("auth.connectTitle")} onBack={onBack}>
+      <IntroTile before={t("auth.connectIntroBefore")} strong={t("auth.connectIntroStrong")} after={t("auth.connectIntroAfter")} />
+      <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
+        <div className="flex flex-col gap-1.5">
+          <span id="connect-shop-label" className="text-[17px] font-semibold text-[#334155]">{t("auth.shop")}</span>
+          <div role="group" aria-labelledby="connect-shop-label" data-connect-shop="" className={`${SOFT_TILE} flex min-h-14 min-w-0 items-center justify-between gap-3 px-4 py-2`}>
+            <span className="min-w-0 truncate text-[19px] font-bold text-[#0F172A]">{shopName}</span>
+            <span className="shrink-0 text-[17px] text-[#475569]">{country.name}</span>
+          </div>
+        </div>
+        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} inputProps={{ autoCapitalize: "words", maxLength: 100 }} />
+        <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
+        <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
+        <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
+        {failed && <AuthNotice>{t("auth.offline")}</AuthNotice>}
+        <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.connect")}</PosPrimaryButton>
+      </form>
+    </AuthPage>
+  );
+}
+
+// 76. Shown once: Copy code, the tick row, Done (off until ticked). No Back, and the phone's back does
+// nothing here, so the code cannot be skipped by accident. After Done the code is kept nowhere.
+export function RecoveryCode({ onDone, clipboard = globalThis.navigator?.clipboard }) {
+  const [code] = useState(() => heldRecoveryCode());
+  const [written, setWritten] = useState(false);
+  useBackHandler(true, () => {});
+
+  function copy() {
+    clipboard?.writeText?.(code)?.catch?.(() => {});
+  }
+
+  function done() {
+    if (!written) return;
+    dropRecoveryCode();
+    onDone();
+  }
+
+  return (
+    <AuthPage title={t("auth.recoveryTitle")}>
+      <IntroTile strong={t("auth.recoveryIntroStrong")} after={t("auth.recoveryIntroAfter")} />
+      <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-bold tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
+      <PosSecondaryButton type="button" onClick={copy} className="w-full">{t("auth.copyCode")}</PosSecondaryButton>
+      <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-bold text-[#0F172A]">
+        <input type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
+        <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800 ${written ? "border-[#03543F] bg-[#03543F] text-white" : "border-[#0F172A] bg-white"}`}>
+          {written && <Check size={24} strokeWidth={3} />}
+        </span>
+        {t("auth.writtenDown")}
+      </label>
+      <PosPrimaryButton type="button" disabled={!written} onClick={done}>{t("credit.done")}</PosPrimaryButton>
+      <AuthHelper>{t("auth.lostBoth")}</AuthHelper>
+    </AuthPage>
+  );
+}
+
+// Settings > New recovery code: the PIN first, then new-recovery-code, then 76.
+export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
+  const [pin, setPin] = useState("");
+  const [failure, setFailure] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!isFullPin(pin) || busy) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      const reply = await newRecoveryCode({ pin });
+      setPin("");
+      holdRecoveryCode(reply.recoveryCode);
+      onNavigate("RecoveryCode");
+    } catch (error) {
+      setFailure(authErrorKind(error) === "wrongPhoneOrPin" ? "wrong" : "offline");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} data-new-code-ask="" className="flex flex-col gap-3 px-4 py-3" autoComplete="off">
+      <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure === "wrong"} describedBy={failure === "wrong" ? "new-code-error" : undefined} autoFocus />
+      {failure === "wrong" && <AuthErrorLine id="new-code-error">{t("auth.wrongPhoneOrPin")}</AuthErrorLine>}
+      {failure === "offline" && <AuthNotice>{t("auth.offline")}</AuthNotice>}
+      <div className="flex flex-wrap gap-2">
+        <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="min-w-0 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>
+        <LeaveButton onClick={onCancel} className="min-w-0 flex-1">{t("backup.cancel")}</LeaveButton>
+      </div>
+    </form>
+  );
+}
