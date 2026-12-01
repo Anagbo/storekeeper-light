@@ -10,11 +10,12 @@ import { posText as t } from "./i18n.js";
 
 export const FIELD_TYPES = Object.freeze([
   "personName", "supplierName", "shopName", "itemName", "money", "phone", "phonePrefixed",
-  "recoveryCode", "search", "note", "date", "quantity", "freeText"
+  "recoveryCode", "search", "peopleSearch", "note", "date", "quantity", "freeText"
 ]);
 
-// search: what is searched ("Find {thing}").
-export const SEARCH_THINGS = Object.freeze(["item", "customer", "supplier", "starterItem", "business"]);
+// search: what is searched ("Find {thing}"). A search that finds people by name or phone is the
+// peopleSearch type ("Find name or phone"), not a search thing.
+export const SEARCH_THINGS = Object.freeze(["item", "supplier", "starterItem", "business"]);
 // freeText: the short plain hint of each free text field.
 export const FREE_TEXT_HINTS = Object.freeze(["creditReason", "whatFor", "ghanaCard", "code"]);
 
@@ -39,6 +40,7 @@ export function fieldPlaceholder(type, { country, thing, hint } = {}) {
     case "search":
       if (!SEARCH_THINGS.includes(thing)) throw new TypeError(`A search field needs one of ${SEARCH_THINGS.join(", ")}: ${String(thing)}.`);
       return t("placeholder.search", { thing: t(`placeholder.thing.${thing}`) });
+    case "peopleSearch": return t("placeholder.peopleSearch");
     case "note": return t("placeholder.note");
     case "date": return t("form.chooseDate");
     case "quantity": return t("placeholder.quantity");

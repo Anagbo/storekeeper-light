@@ -32,9 +32,14 @@ export function PhoneInput({ prefixed = false, country, ...props }) {
   return <input type="tel" inputMode="tel" autoComplete="off" {...props} {...typeProps(prefixed ? "phonePrefixed" : "phone", { country })} />;
 }
 
-// A search field: "Find {thing}" (item, customer, supplier, starterItem, business).
+// A search field: "Find {thing}" (item, supplier, starterItem, business).
 export function SearchInput({ thing, ...props }) {
   return <input type="text" autoComplete="off" {...props} {...typeProps("search", { thing })} />;
+}
+
+// A search that finds people by name or phone number (17, 32): "Find name or phone".
+export function PeopleSearchInput(props) {
+  return <input type="text" autoComplete="off" {...props} {...typeProps("peopleSearch")} />;
 }
 
 // A note: "Add a note (optional)". multiline: a textarea.

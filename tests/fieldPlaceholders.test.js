@@ -28,16 +28,18 @@ test("(a) fieldPlaceholder gives every type its placeholder, Ghana and Nigeria p
     recoveryCode: "XXXX-XXXX-XXXX",
     note: "Add a note (optional)",
     date: "Choose a date",
-    quantity: "1"
+    quantity: "1",
+    peopleSearch: "Find name or phone"
   };
   for (const [type, text] of Object.entries(expected)) assert.equal(fieldPlaceholder(type, { country: "GH" }), text, type);
   assert.equal(fieldPlaceholder("phone", { country: "NG" }), "For example: 0803 123 4567");
   assert.equal(fieldPlaceholder("phonePrefixed", { country: "NG" }), "803 123 4567");
   assert.equal(fieldPlaceholder("money", { country: "NG" }), "0.00");
   assert.equal(fieldPlaceholder("search", { thing: "item" }), "Find item");
-  assert.equal(fieldPlaceholder("search", { thing: "customer" }), "Find customer");
   assert.equal(fieldPlaceholder("search", { thing: "supplier" }), "Find supplier");
   assert.equal(fieldPlaceholder("search", { thing: "starterItem" }), "Find starter item");
+  // A people search is its own type, never "Find customer".
+  assert.throws(() => fieldPlaceholder("search", { thing: "customer" }));
   for (const thing of SEARCH_THINGS) assert.match(fieldPlaceholder("search", { thing }), /^Find \S/);
   for (const hint of FREE_TEXT_HINTS) assert.ok(fieldPlaceholder("freeText", { hint }).length > 0, hint);
   for (const type of FIELD_TYPES) {
@@ -75,6 +77,17 @@ test("(b) no raw input, textarea or select outside the shared field components a
     }
   }
   assert.deepEqual(problems, [], "use a shared field component (src/pos/fields.jsx) or an exemption in src/pos/fieldRules.js");
+});
+
+test("(b) a search that finds people by name or phone uses the peopleSearch type, never a search thing", () => {
+  const problems = [];
+  for (const path of sourceFiles("src")) {
+    const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    if (/thing="(customer|person|people)"/.test(source)) problems.push(path);
+  }
+  assert.deepEqual(problems, []);
+  const field = readFileSync(new URL("../src/pos/SearchField.jsx", import.meta.url), "utf8");
+  assert.match(field, /<PeopleSearchInput\b/);
 });
 
 // (c) The main screens through the real PosApp.
@@ -143,4 +156,5 @@ test("(c) the main screens: every text field declares its type and shows that ty
   assert.ok(seen.get("NewItem").includes("money") && seen.get("NewItem").includes("itemName"));
   assert.ok(seen.get("ConnectShop").includes("phonePrefixed") && seen.get("ConnectShop").includes("personName"));
   assert.ok(seen.get("ForgotPin").includes("recoveryCode"));
+  assert.ok(seen.get("WhoOwesYou").includes("peopleSearch") && seen.get("PeopleWhoOweYou").includes("peopleSearch"));
 });

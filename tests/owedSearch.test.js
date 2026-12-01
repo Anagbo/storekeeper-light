@@ -95,8 +95,9 @@ test("17 and 32 share the one search field component, and the accessible name is
   assert.match(credit, /<SearchField /);
   assert.match(field, /aria-label=\{t\("credit\.searchLabel"\)\}/);
   assert.equal(posText("credit.searchLabel"), "Search by name or phone");
-  // UI polish 3 (field_placeholders): the visible hint is the search rule's "Find customer".
-  assert.match(field, /<SearchInput\s+thing="customer"/);
+  // UI polish 4 (field_placeholders): the visible hint is the people search's "Find name or phone".
+  assert.match(field, /<PeopleSearchInput\b/);
+  assert.equal(posText("placeholder.peopleSearch"), "Find name or phone");
 });
 
 // ---- filtering as the merchant types: every open debt -----------------------------------------------------------------
