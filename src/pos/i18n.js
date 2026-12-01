@@ -535,7 +535,7 @@ const ENGLISH = Object.freeze({
   "amounts.hide": "Hide amounts",
   "amounts.show": "Show amounts",
   "amounts.hidden": "Amount hidden",
-  "amounts.hiddenText": "GH₵ ••••",
+  "amounts.hiddenText": "{symbol} ••••",
   "money.stockOther": "Stock {stock} · Other {other}",
   "money.estimatedProfit": "Estimated profit",
   "money.profitSum": "Sales {sales} − stock {stock} − other costs {other}",

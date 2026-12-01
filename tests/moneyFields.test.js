@@ -95,3 +95,21 @@ test("(c) money field labels and every placeholder are free of currency signs", 
   }
   for (const type of ["money", "personName", "itemName", "note", "quantity"]) assert.doesNotMatch(fieldPlaceholder(type), SIGN, type);
 });
+
+test("(d) the hidden amount takes the shop currency symbol from the money formatter: Ghana, then Nigeria", async () => {
+  const entry = await loadJsx("tests/helpers/moneyFieldEntry.js");
+  const shown = () => [...walk(render({ type: entry.HiddenAmount, props: {} }).tree)]
+    .find((node) => node.props?.["data-hidden-amount"] !== undefined);
+  const textOfNode = (node) => [node.props.children].flat().join("");
+  try {
+    entry.updateShopState(GH);
+    assert.equal(textOfNode(shown()), "GH₵ ••••");
+    assert.equal(shown().props["aria-label"], "Amount hidden");
+    entry.updateShopState(NG);
+    assert.equal(textOfNode(shown()), "₦ ••••");
+    assert.equal(entry.hiddenAmountText(), "₦ ••••");
+    assert.doesNotMatch(textOfNode(shown()), /GH₵|₵/);
+  } finally {
+    entry.updateShopState(GH);
+  }
+});

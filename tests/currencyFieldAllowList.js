@@ -7,11 +7,8 @@ export const CURRENCY_ALLOW_FILES = Object.freeze({
   "src/lib/formatGhs.js": "the money formatter",
   "src/pos/amountKeypad.js": "typed or pasted text is cleaned of GH₵, GHS and ₵ before it is read",
   "src/pos/TransactionTable.jsx": "finds a formatted amount inside a row's text",
-  "src/pos/DebtCollection.jsx": "SheetAmount on the collect sheet writes GH₵ before a formatted amount (a display, not a field); listed for the owner",
   "src/pos/wiring.json": "the contract text"
 });
 
 // i18n strings (src/pos/i18n.js) that may hold a symbol: none of them is a field label or placeholder.
-export const CURRENCY_ALLOW_I18N_KEYS = Object.freeze({
-  "amounts.hiddenText": "a hidden amount (GH₵ ••••), not a field; listed for the owner"
-});
+export const CURRENCY_ALLOW_I18N_KEYS = Object.freeze({});

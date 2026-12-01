@@ -1,14 +1,19 @@
 import { Eye, EyeOff } from "lucide-react";
-import { formatGhs } from "../lib/money.js";
+import { formatGhs, formatMoneySymbol } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 
 // rules_global.hide_amounts: the one rendering every hidden shop figure on Home (22) and My money (33)
-// uses. The text is always the same "GH₵ ••••" whatever the amount, so the length of the number is
-// never leaked; screen readers hear "Amount hidden".
+// uses. The text is always the same "GH₵ ••••" (the shop currency symbol from the money formatter,
+// "₦ ••••" in Nigeria) whatever the amount, so the length of the number is never leaked; screen
+// readers hear "Amount hidden".
+export function hiddenAmountText() {
+  return t("amounts.hiddenText", { symbol: formatMoneySymbol() });
+}
+
 export function HiddenAmount() {
   return (
     <span data-hidden-amount="" role="img" aria-label={t("amounts.hidden")} className="inline-block whitespace-nowrap">
-      {t("amounts.hiddenText")}
+      {hiddenAmountText()}
     </span>
   );
 }
