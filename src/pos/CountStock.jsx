@@ -2,7 +2,7 @@ import { useState } from "react";
 import { recordStockCounts } from "../db/stock.js";
 import { cleanQuantityText, formatQuantity, parseQuantityMilli } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
-import { unitAllowsFraction } from "../lib/units.js";
+import { DEFAULT_UNIT, unitAllowsFraction, unitLabel } from "../lib/units.js";
 import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
 import { useFormErrors } from "./formErrors.js";
@@ -16,6 +16,11 @@ import { STOCK_SAVE_WIDE } from "./StockArrived.jsx";
 // Wiring 81 Count stock: one number field per counted item. A different number shows as an amber chip;
 // a lower one needs a reason. Empty means not counted now. A reason is STOCK_ADJUST_REASONS's own value.
 const REASONS = ["damaged", "lost", "expired", "own_use", "other"];
+
+// The word in the number box. "Other" has no word of its own.
+function countUnit(unit) {
+  return (unit ?? DEFAULT_UNIT) === DEFAULT_UNIT ? t("stock.pieces") : unitLabel(unit, false);
+}
 
 // One item's entry: { text, reason }. difference is null while empty, not valid or the same.
 function readEntry(product, entry) {
@@ -40,15 +45,19 @@ function CountRow({ product, entry, busy, onChange }) {
             {t(lower ? "stock.less" : "stock.more", { quantity: formatQuantity(Math.abs(difference), product.unit) })}
           </span>
         )}
-        <QuantityInput
-          aria-label={t("stock.counted", { name: product.name })}
-          aria-invalid={invalid || undefined}
-          inputMode={unitAllowsFraction(product.unit) ? "decimal" : "numeric"}
-          disabled={busy}
-          value={entry?.text ?? ""}
-          onChange={(event) => onChange({ text: cleanQuantityText(event.target.value, product.unit) })}
-          className="h-12 w-24 shrink-0 rounded-2xl border-[3px] border-slate-500 px-3 text-right text-lg font-input tabular-nums"
-        />
+        <label className="flex h-14 w-36 shrink-0 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+          <QuantityInput
+            placeholderException="stockCount"
+            aria-label={t("stock.counted", { name: product.name })}
+            aria-invalid={invalid || undefined}
+            inputMode={unitAllowsFraction(product.unit) ? "decimal" : "numeric"}
+            disabled={busy}
+            value={entry?.text ?? ""}
+            onChange={(event) => onChange({ text: cleanQuantityText(event.target.value, product.unit) })}
+            className="h-full min-w-0 flex-1 bg-transparent text-right text-lg font-input tabular-nums outline-none"
+          />
+          <span data-count-unit="" className="shrink-0 text-[17px] font-body text-[#475569]">{countUnit(product.unit)}</span>
+        </label>
       </div>
       {lower && (
         <div role="group" aria-label={t("stock.why", { name: product.name })} className="flex flex-wrap gap-2">

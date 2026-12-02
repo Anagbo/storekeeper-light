@@ -164,6 +164,7 @@ const ENGLISH = Object.freeze({
   "stock.saveMany": "Save · {count} items",
   "stock.saveFailed": "The stock could not be saved. Nothing was changed. Try again.",
   "stock.countHint": "Count what is on your shelf and type it in. We correct the numbers for you.",
+  "stock.pieces": "pieces",
   "stock.weHave": "We have {quantity}",
   "stock.counted": "Counted {name}",
   "stock.less": "{quantity} less",

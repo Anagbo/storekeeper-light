@@ -31,7 +31,7 @@ const WIDTHS = [340, 390, 768, 1280];
 const MEASURE = `(() => {
   const seen = (selector) => [...document.querySelectorAll(selector)].filter((el) => el.offsetParent);
   const name = (el) => (el.getAttribute("aria-label") || el.textContent).trim().slice(0, 40);
-  const controls = seen("[data-item-filter], [data-stock-buttons] button, [data-unit], [data-reason], [data-stock-line] button, [data-stock-line] input:not([data-field-type=money]), [data-count-row] input, [data-stock-notice] button, [data-item-tile]");
+  const controls = seen("[data-item-filter], [data-stock-buttons] button, [data-unit], [data-reason], [data-stock-line] button, [data-stock-line] input:not([data-field-type=money]), [data-count-row] input, [data-count-row] label, [data-stock-notice] button, [data-item-tile]");
   const chips = seen("[data-stock-chip], [data-difference]");
   return {
     small: controls.filter((el) => el.getBoundingClientRect().height < 47.5).map(name),

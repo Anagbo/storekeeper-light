@@ -96,6 +96,16 @@ test("screen: a lower number needs a reason, none is chosen at the start", async
   assert.equal(screen.alert(), "", "gone once a reason is chosen");
 });
 
+test("screen: the boxes are empty with the unit shown, no example number; other quantity fields keep theirs", async () => {
+  const { fieldPlaceholder } = await import("../src/pos/fieldPlaceholder.js");
+  const screen = await show();
+  const boxes = screen.attr("data-field-type").filter((node) => node.props["data-field-type"] === "quantity");
+  assert.deepEqual(boxes.map((node) => [node.props.value, node.props.placeholder]), [["", ""], ["", ""]]);
+  assert.deepEqual(screen.attr("data-count-unit").map((node) => textOf(node)), ["pieces", "kg"]);
+  assert.equal(fieldPlaceholder("quantity", { exception: "stockCount" }), "");
+  assert.equal(fieldPlaceholder("quantity"), "1");
+});
+
 test("screen: decimals only for kg and litre", async () => {
   const screen = await show();
   screen.type("Coffee", "1.5");

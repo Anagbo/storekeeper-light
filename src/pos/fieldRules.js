@@ -16,7 +16,9 @@ export const SHARED_FIELD_FILES = Object.freeze([
 // for it by name (fieldPlaceholder(type, { exception })). settingsShopName: the Shop name field in
 // Settings 47 while no name was saved shows the default "My shop" (the rule on 47 wins).
 export const PLACEHOLDER_EXCEPTIONS = Object.freeze({
-  settingsShopName: Object.freeze({ type: "shopName", textKey: "app.defaultShopName", rule: "Settings 47: while no name was saved, the default shop name" })
+  settingsShopName: Object.freeze({ type: "shopName", textKey: "app.defaultShopName", rule: "Settings 47: while no name was saved, the default shop name" }),
+  // textKey null: no placeholder at all.
+  stockCount: Object.freeze({ type: "quantity", textKey: null, rule: "Count stock 81: an empty box means not counted, so no example number; the unit is shown in the box" })
 });
 
 // Not placeholders (the rule's list), each written as the element's FIRST attribute:

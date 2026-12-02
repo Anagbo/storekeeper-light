@@ -31,7 +31,7 @@ export function fieldPlaceholder(type, { country, thing, hint, exception } = {})
   if (exception !== undefined) {
     const rule = PLACEHOLDER_EXCEPTIONS[exception];
     if (!rule || rule.type !== type) throw new TypeError(`No placeholder exception ${String(exception)} for a ${String(type)} field.`);
-    return t(rule.textKey);
+    return rule.textKey === null ? "" : t(rule.textKey);
   }
   const entry = countryOf(country);
   switch (type) {

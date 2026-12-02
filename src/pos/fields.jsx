@@ -50,9 +50,9 @@ export function NoteInput({ multiline = false, ...props }) {
   return <input type="text" autoComplete="off" {...props} {...typeProps("note")} />;
 }
 
-// A quantity typed in a field: "1".
-export function QuantityInput(props) {
-  return <input type="text" inputMode="numeric" autoComplete="off" {...props} {...typeProps("quantity")} />;
+// A quantity typed in a field: "1". placeholderException: as on TextInput.
+export function QuantityInput({ placeholderException, ...props }) {
+  return <input type="text" inputMode="numeric" autoComplete="off" {...props} {...typeProps("quantity", { exception: placeholderException })} />;
 }
 
 // For the other shared field files (money, date, recovery code): the same type props.

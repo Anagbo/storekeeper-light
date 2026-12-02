@@ -13,7 +13,7 @@ import { loadJsx, render, walk } from "./helpers/renderJsx.js";
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 
 test("the exception is listed once and served by the shared placeholder function", () => {
-  assert.deepEqual(Object.keys(PLACEHOLDER_EXCEPTIONS), ["settingsShopName"]);
+  assert.deepEqual(Object.keys(PLACEHOLDER_EXCEPTIONS), ["settingsShopName", "stockCount"]);
   assert.equal(PLACEHOLDER_EXCEPTIONS.settingsShopName.type, "shopName");
   assert.equal(fieldPlaceholder("shopName", { exception: "settingsShopName" }), "My shop");
   assert.equal(fieldPlaceholder("shopName"), "For example: Ama’s Provisions", "every other shop name field keeps the example");
