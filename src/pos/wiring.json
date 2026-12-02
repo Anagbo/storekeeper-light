@@ -2266,6 +2266,7 @@
    ],
    "bottom_bar": false,
    "rules": [
+    "PHONE LAYOUT (decided 2 Dec 2026, owner, option B; phone only, below 768px; wide is unchanged): top to bottom: the title row (Back, My items, and a compact button \"+ New item\" on the right: white, green border and text, 48px high, accessible name \"New item\"; below 400px (layout.narrow) its label shortens to \"+ New\"); then Find item with the filter chips (All, Low stock, None left, with counts) directly under it as one group; then the item list; then the dashed \"+ Add from starter list\". The two buttons Stock arrived and Count stock sit in a bottom bar: same pattern as the other phone bottom bars (white, 1px #E2E8F0 rule above), two equal outlined buttons, 48px high, never saturated, and the list scrolls above it with room so the last row is never hidden. The bar and the \"+ New item\" button show under the same conditions as today (no stock buttons while there are no items). A filter chip whose count is 0 is dimmed (lighter border and text) but keeps its count and stays tappable. Rows, texts, filters and navigation do not change.",
     "Empty list on 39 (decided 17 Nov 2026): the hint \"You have no items yet. Add one or choose from the starter list.\" is plain text (17px, no box) directly under the Back and \"My items\" row, above the Find item field, so it is read first. Under it, top to bottom: Find item, \"+ New item\", \"+ Add from starter list\" (the two add buttons together, full width, add look). When the list has items there is no hint; the order is Find item, \"+ New item\", the item list, then \"+ Add from starter list\" at the end.",
     "COST NOT SET (decided 24 Nov 2026, mock approved): an item with no cost shows the small grey line \"Cost not set\" (15px, #475569, normal weight, no colour, no icon) under its name on the phone list and the wide list. Items with a cost (including 0) show nothing extra. The cost amount itself is never shown on the list."
    ]
@@ -4364,6 +4365,7 @@
    "inputs": [],
    "bottom_bar": false,
    "notes": [
+    "Decided 2 Dec 2026 (owner): the badge on a selected Stock arrived tile keeps its plus: \"+1\" for pieces and \"+1.5 kg\" for kg and litre items, because here the plus means stock added (Sell shows the plain quantity, \"2.5 kg\", without a plus).",
     "Decided 30 Nov 2026. Reached from My items (39) 'Stock arrived'. Same tap-and-count pattern as Sell with items; reuse its tile and line components. Live screens win over the mock wherever they differ."
    ]
   },
