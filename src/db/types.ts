@@ -18,6 +18,8 @@ export interface Product {
   // Data model 1F: stock is kept only when trackStock is true; onHandMilli is a cache (stock.js).
   trackStock: boolean;
   onHandMilli?: number;
+  // At or below this the item is low; null or absent = no warning.
+  lowStockAtMilli?: number | null;
   // Hides the item from Sell; removal is deletedAt (1H-1).
   active: boolean;
   createdAt: number;

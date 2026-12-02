@@ -1,4 +1,4 @@
-import { DEFAULT_UNIT, unitLabel } from "./units.js";
+import { DEFAULT_UNIT, unitAllowsFraction, unitLabel } from "./units.js";
 
 // Data model 1E: a quantity is an integer of thousandths, quantityMilli (1000 = 1 unit), never a
 // float. The screens still count in whole numbers; they step by one unit (QUANTITY_SCALE).
@@ -47,6 +47,29 @@ export function formatQuantity(quantityMilli, unit = DEFAULT_UNIT) {
     : String(whole));
   const label = unitLabel(unit, quantityMilli === QUANTITY_SCALE);
   return label ? `${number} ${label}` : number;
+}
+
+// A typed quantity as quantityMilli, from its digits only (never a float): "" is null, "3" is 3000,
+// "2.5" is 2500 for kg and litre. NaN when it is not a quantity of that unit (a fraction of a piece).
+export function parseQuantityMilli(text, unit = DEFAULT_UNIT) {
+  const clean = String(text ?? "").trim();
+  if (!clean) return null;
+  const match = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(clean);
+  if (!match || (match[2] !== undefined && !unitAllowsFraction(unit))) return NaN;
+  return Number(match[1]) * QUANTITY_SCALE + Number((match[2] ?? "").padEnd(3, "0"));
+}
+
+// What a quantity field keeps of what was typed: digits, and one point for kg and litre (so a stray
+// letter never shows). Text left from another unit is kept and parseQuantityMilli says if it is wrong.
+export function cleanQuantityText(text, unit = DEFAULT_UNIT) {
+  const digits = String(text ?? "").replace(/,/g, ".").replace(unitAllowsFraction(unit) ? /[^\d.]/g : /[^\d]/g, "");
+  const [whole, ...rest] = digits.split(".");
+  return rest.length ? `${whole || "0"}.${rest.join("").slice(0, 3)}` : whole;
+}
+
+// The text of a saved quantity in a field ("2.5"); "" when there is none or it is below zero.
+export function quantityText(quantityMilli) {
+  return Number.isSafeInteger(quantityMilli) && quantityMilli >= 0 ? formatQuantity(quantityMilli) : "";
 }
 
 // An item in a reason or a note: "Rice × 2"; one piece is the name alone ("Rice"); a measured or

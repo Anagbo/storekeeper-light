@@ -38,6 +38,8 @@ export function stockEventProblem(record) {
   }
   if (record.kind === "in" && !isQuantity(record.signedQuantityMilli, { positive: true })) return "stock in must be more than zero";
   if (record.kind === "count" && !isQuantity(record.countedQuantityMilli)) return "invalid countedQuantityMilli";
+  // A count may say why it was lower, in the same field as an adjustment's reason.
+  if (record.kind === "count" && record.reason !== undefined && !STOCK_ADJUST_REASONS.includes(record.reason)) return "unknown reason";
   if (record.kind === "adjust") {
     if (!STOCK_ADJUST_REASONS.includes(record.reason)) return "unknown reason";
     if (record.signedQuantityMilli === 0) return "an adjustment cannot be zero";

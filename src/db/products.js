@@ -1,10 +1,12 @@
 ﻿import { db } from "./db.js";
-import { addThing, bulkAddThings, isDeleted, updateThing } from "./envelope.js";
+import { addThing, bulkAddThings, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
 import { createId, isRecordId } from "../lib/ids.js";
-import { normalizeUnit } from "../lib/units.js";
+import { normalizeUnit, unitAllowsFraction } from "../lib/units.js";
+import { QUANTITY_SCALE } from "../lib/quantity.js";
+import { addStockCount, recomputeOnHand } from "./stock.js";
 
 import { findStarterItem, STARTER_CATEGORIES } from "./starterItems.js";
 
@@ -51,6 +53,48 @@ export function normalizeProductInput({ name, price = "", pricePesewas: givenPes
   };
 }
 
+const STOCK_INPUT_PROBLEM = "Check how many you have and the number to tell you at.";
+
+function checkStockQuantity(quantityMilli, unit) {
+  if (quantityMilli === null) return;
+  const fraction = !unitAllowsFraction(unit) && quantityMilli % QUANTITY_SCALE !== 0;
+  if (!Number.isSafeInteger(quantityMilli) || quantityMilli < 0 || fraction) throw new TypeError(STOCK_INPUT_PROBLEM);
+}
+
+// The stock part of the item forms (40, 41); undefined = not sent, and nothing about stock changes.
+// Off only turns counting off: the unit, the warning level and the stock events stay as they are.
+// countedQuantityMilli is what the owner typed in "How many do I have now?" (null = not typed or not
+// changed).
+export function normalizeStockInput(stock) {
+  if (stock === undefined) return null;
+  if (typeof stock?.trackStock !== "boolean") throw new TypeError(STOCK_INPUT_PROBLEM);
+  if (!stock.trackStock) return { fields: { trackStock: false }, countedQuantityMilli: null };
+  const unit = normalizeUnit(stock.unit);
+  const lowStockAtMilli = stock.lowStockAtMilli ?? null;
+  const countedQuantityMilli = stock.countedQuantityMilli ?? null;
+  checkStockQuantity(lowStockAtMilli, unit);
+  checkStockQuantity(countedQuantityMilli, unit);
+  return { fields: { trackStock: true, unit, lowStockAtMilli }, countedQuantityMilli };
+}
+
+// The tables one item save needs, and the stock half of it, inside that same transaction: the on-hand
+// cache, then one count event for the typed number (none when it is what we already have).
+function productTables(stock) {
+  return stock ? [db.products, db.stockEvents, db.transactions] : [db.products];
+}
+
+async function saveStockOf(productId, stock) {
+  if (!stock) return;
+  if (!stock.fields.trackStock) {
+    await writeCache(db.products, productId, { onHandMilli: undefined });
+    return;
+  }
+  await recomputeOnHand([productId]);
+  if (stock.countedQuantityMilli !== null) {
+    await addStockCount({ productId, countedQuantityMilli: stock.countedQuantityMilli, skipSame: true });
+  }
+}
+
 // The cost snapshot for each sale line (wiring COST IS PRIVATE): the item's cost now, looked up by
 // productId; null when the line has no item or the item has no cost. Old sales are never given one.
 // Runs inside the sale's own transaction, so db.products must be in its table list.
@@ -86,9 +130,9 @@ function pendingProduct(details, current = {}) {
     id: current.id ?? createId(),
     category: current.category ?? details.category ?? "Other",
     // Data model 1E: every item has a unit (src/lib/units.js); a piece unless it was set.
-    unit: normalizeUnit(current.unit),
-    // Data model 1F: stock is off unless the owner turns it on (setTrackStock).
-    trackStock: current.trackStock === true,
+    unit: normalizeUnit(details.unit ?? current.unit),
+    // Data model 1F: stock is off unless the owner turns it on (the item form, or setTrackStock).
+    trackStock: details.trackStock ?? (current.trackStock === true),
     // `active` hides an item from Sell (target-data-model.md decision 4); removal is deletedAt only.
     // No screen hides an item yet, so it is true unless it was set.
     active: current.active ?? true,
@@ -99,9 +143,11 @@ function pendingProduct(details, current = {}) {
 
 export async function createProduct(input) {
   const details = normalizeProductInput(input);
-  return runTransactionWithTimeout(db, [db.products], async () => {
+  const stock = normalizeStockInput(input.stock);
+  return runTransactionWithTimeout(db, productTables(stock), async () => {
     await assertUniqueProductName(details.name);
-    const id = await addThing(db.products, pendingProduct(details));
+    const id = await addThing(db.products, pendingProduct({ ...details, ...stock?.fields }));
+    await saveStockOf(id, stock);
     return db.products.get(id);
   });
 }
@@ -109,11 +155,13 @@ export async function createProduct(input) {
 export async function updateProduct(productId, input) {
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   const details = normalizeProductInput(input);
-  return runTransactionWithTimeout(db, [db.products], async () => {
+  const stock = normalizeStockInput(input.stock);
+  return runTransactionWithTimeout(db, productTables(stock), async () => {
     const current = await db.products.get(productId);
     if (!current || isDeleted(current)) throw new TypeError("This item is no longer available.");
     await assertUniqueProductName(details.name, productId);
-    await updateThing(db.products, productId, pendingProduct(details, current));
+    await updateThing(db.products, productId, pendingProduct({ ...details, ...stock?.fields }, current));
+    await saveStockOf(productId, stock);
     return db.products.get(productId);
   });
 }

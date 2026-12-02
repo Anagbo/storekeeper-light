@@ -86,20 +86,29 @@ export async function recordStockIn({ productId, quantityMilli, supplierId = nul
 
 // The owner counted the item: the event keeps the count and, as its signed quantity, the count minus
 // the on-hand at this moment (so the sum gives the count now and stays valid as events arrive later).
-export async function recordStockCount({ productId, countedQuantityMilli, note = "", now = Date.now() }, database = defaultDb) {
-  return runTransactionWithTimeout(database, stockTables(database), async () => {
-    await trackedProduct(productId, database);
-    const onHandMilli = (await derivedOnHandFor([productId], database)).get(productId);
-    if (!Number.isSafeInteger(countedQuantityMilli) || countedQuantityMilli < 0) throw new TypeError(STOCK_PROBLEM);
-    return saveStockEvent({
-      productId,
-      kind: "count",
-      countedQuantityMilli,
-      signedQuantityMilli: countedQuantityMilli - onHandMilli,
-      note: optionalText(note),
-      createdAt: now
-    }, database);
-  });
+// A count that is lower may carry why (`reason`, one of STOCK_ADJUST_REASONS) on the same event; there
+// is never a second event for it.
+export async function recordStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now() }, database = defaultDb) {
+  return runTransactionWithTimeout(database, stockTables(database), () =>
+    addStockCount({ productId, countedQuantityMilli, reason, note, now }, database));
+}
+
+// recordStockCount inside a transaction that is already open (products, stockEvents, transactions).
+// skipSame: a count equal to the on-hand writes nothing and returns null.
+export async function addStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now(), skipSame = false }, database = defaultDb) {
+  await trackedProduct(productId, database);
+  if (!Number.isSafeInteger(countedQuantityMilli) || countedQuantityMilli < 0) throw new TypeError(STOCK_PROBLEM);
+  const onHandMilli = (await derivedOnHandFor([productId], database)).get(productId);
+  if (skipSame && countedQuantityMilli === onHandMilli) return null;
+  return saveStockEvent({
+    productId,
+    kind: "count",
+    countedQuantityMilli,
+    signedQuantityMilli: countedQuantityMilli - onHandMilli,
+    ...(reason !== null && { reason }),
+    note: optionalText(note),
+    createdAt: now
+  }, database);
 }
 
 // Damaged, lost, expired, own use, a correction or other: plus or minus signedQuantityMilli, never zero.

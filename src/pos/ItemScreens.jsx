@@ -18,6 +18,7 @@ import { useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
+import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
 
@@ -174,7 +175,7 @@ function hasNoCost(item) {
 }
 
 function itemValues(item) {
-  return { name: item?.name ?? "", price: priceText(item), cost: costText(item) };
+  return { name: item?.name ?? "", price: priceText(item), cost: costText(item), stock: itemStockValues(item) };
 }
 
 // pane (wide D8): the same form, fields, checks and save as 40 and 41, drawn inside the Items page's right
@@ -186,12 +187,13 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   const [price, setPrice] = useState(() => priceText(item));
   // Wiring 40/41 COST PRICE: part of the draft, so the leave question covers it too.
   const [cost, setCost] = useState(() => costText(item));
+  const [stock, setStock] = useState(() => itemStockValues(item));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   useBackBlock(saving);
   // The saved values (what the owner would lose); typing a value back to them is not a change.
   const [baseline, setBaseline] = useState(() => itemValues(item));
-  const dirty = name !== baseline.name || price !== baseline.price || cost !== baseline.cost;
+  const dirty = name !== baseline.name || price !== baseline.price || cost !== baseline.cost || !sameStockValues(stock, baseline.stock);
   const [showSaved, setShowSaved] = useState(savedNotice);
   // rules_global.leave_question: the phone 40 and 41 ask before an exit drops the typed values (on wide
   // the Items page asks for its pane).
@@ -206,7 +208,8 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   const formErrors = useFormErrors([
     ["name", productInputProblem({ name, price: "" })],
     ["price", productInputProblem({ name: "x", price })],
-    ["cost", productInputProblem({ name: "x", cost })]
+    ["cost", productInputProblem({ name: "x", cost })],
+    ...itemStockProblems(stock)
   ]);
 
   async function submit(event) {
@@ -218,10 +221,12 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     setError("");
     try {
       // An empty cost is sent as "" and saved as null (Cost not set), never as zero.
-      const saved = await onSave({ name, price, cost });
+      const stockInput = itemStockInput(stock, baseline.stock);
+      const saved = await onSave({ name, price, cost, ...(stockInput && { stock: stockInput }) });
       if (pane) {
         // The pane stays on the saved item showing what was saved; the values are the new baseline.
-        const next = saved ? itemValues(saved) : { name, price, cost };
+        const next = saved ? itemValues(saved) : { name, price, cost, stock };
+        setStock(next.stock);
         setName(next.name);
         setPrice(next.price);
         setCost(next.cost);
@@ -260,6 +265,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
         <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
       </label>
+      <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} />
       {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
     </>
   );
