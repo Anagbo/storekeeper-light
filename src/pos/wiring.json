@@ -4311,6 +4311,107 @@
     "Reasons: future_time or a time before 2020 → “The date on this phone looks wrong. It says {date}. Fix the date and time, then try again.” (Try again). Invalid or non-integer money → “The server could not read this amount. Open the record and check it.” Signature conflict → “Two phones signed this credit. The first signature was kept.” (Got it). Anything else → “The server did not accept this record. Send this list to support.”",
     "Intro tile: “These records are saved on this phone, but the server did not accept them. Nothing is lost.”"
    ]
+  },
+  "80": {
+   "name": "Stock arrived",
+   "component": "StockArrived",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK"
+    },
+    {
+     "label": "Find item",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Filters the item tiles."
+    },
+    {
+     "label": "Item tile",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Adds one to this delivery; the tile shows the quantity badge like Sell. Only items that count stock are listed."
+    },
+    {
+     "label": "Quantity (Less, number, More, bin)",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Edits the quantity of a delivery line. The line shows 'before → after'."
+    },
+    {
+     "label": "Paid for one",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Optional per line, owner only (hidden for a salesperson). Empty keeps the old cost."
+    },
+    {
+     "label": "Save",
+     "role": null,
+     "disabled_initially": true,
+     "type": "navigate",
+     "to": "39",
+     "effect": "Writes one stock event of kind 'in' per line. Disabled until at least one line has a quantity."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Decided 30 Nov 2026. Reached from My items (39) 'Stock arrived'. Same tap-and-count pattern as Sell with items; reuse its tile and line components. Live screens win over the mock wherever they differ."
+   ]
+  },
+  "81": {
+   "name": "Count stock",
+   "component": "CountStock",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK"
+    },
+    {
+     "label": "Find item",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Filters the list."
+    },
+    {
+     "label": "Counted",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "One number field per counted item showing 'We have {n}'. Empty means not counted now."
+    },
+    {
+     "label": "Reason",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Shown only when the counted number is lower than we have: Damaged, Lost, Expired, Own use, Other. Higher needs no reason (kind 'count')."
+    },
+    {
+     "label": "Save count",
+     "role": null,
+     "disabled_initially": true,
+     "type": "navigate",
+     "to": "39",
+     "effect": "Writes one stock event per changed item (kind 'count' or 'adjust' with the reason). Items left the same write nothing. Disabled until one number differs."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Decided 30 Nov 2026. Reached from My items (39) 'Count stock'. Difference shows as an amber chip ('2 less' / '2 more'), never red."
+   ]
   }
  },
  "integration": {
