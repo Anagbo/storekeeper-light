@@ -81,6 +81,7 @@ export default function ItemStockFields({ values, onChange, pane = false }) {
             <span className="mb-1 block text-lg font-name">{t("stock.lowAt")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
             <span className={BOX}>
               <QuantityInput inputMode={inputMode} data-stock-low="" value={values.lowAt} onChange={(event) => set({ lowAt: cleanQuantityText(event.target.value, values.unit) })} className={INPUT} />
+              <span className="shrink-0 text-[17px] font-body text-[#475569]">{t(`stock.unit.${values.unit}`).toLowerCase()}</span>
             </span>
           </label>
         </>

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { product } from "./helpers/builders.js";
 
-// Home (22): the amber Needs attention card. Its place under the sync notice is in stockScreensEdge.test.js.
+// Home (22): the amber Needs attention card. Its place above the sync notice is in stockScreensEdge.test.js.
 const item = (name, onHandMilli) => product({ name, trackStock: true, onHandMilli, lowStockAtMilli: 3000 });
 
 async function show(products) {

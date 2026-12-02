@@ -197,7 +197,7 @@ const ENGLISH = Object.freeze({
   "stock.countSwitch": "Count how many I have",
   "stock.countSwitchHelp": "We take away each sale for you.",
   "stock.haveNow": "How many do I have now?",
-  "stock.lowAt": "Tell me when fewer than",
+  "stock.lowAt": "Tell me when I have this many or fewer",
   "stock.unit": "Unit",
   "stock.unit.piece": "Piece",
   "stock.unit.kg": "Kg",

@@ -64,7 +64,15 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await app.open("stock", width, 900);
       await until(`document.querySelector("[data-stock-notice]")`, "the Needs attention card");
       await until(`document.querySelector("[data-connect-notice]")`, "the sync notice");
-      assert.equal(await app.evaluate(`Boolean(document.querySelector("[data-connect-notice]").compareDocumentPosition(document.querySelector("[data-stock-notice]")) & Node.DOCUMENT_POSITION_FOLLOWING)`), true, `${width}: under the sync notice`);
+      const order = await app.evaluate(`(() => {
+        const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;
+        const notice = document.querySelector("[data-connect-notice]");
+        const lowest = Math.max(...[...document.querySelectorAll("main button")].filter((b) => b.offsetParent && !notice.contains(b)).map((b) => b.getBoundingClientRect().bottom));
+        const spent = [...document.querySelectorAll("main button")].find((b) => /^Money spent|^Spent money/.test(b.textContent.trim()));
+        return { spent: spent.getBoundingClientRect().bottom, stock: top("[data-stock-notice]"), notice: top("[data-connect-notice]"), lowest };
+      })()`);
+      assert.ok(order.spent <= order.stock && order.stock < order.notice, `${width}: Needs attention below Money spent, above the sync notice`);
+      assert.ok(order.lowest <= order.notice, `${width}: the sync notice is last (${JSON.stringify(order)})`);
       await check(`${width} Home`);
 
       await app.click("^See low stock$");

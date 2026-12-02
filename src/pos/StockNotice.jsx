@@ -23,7 +23,7 @@ function attentionText({ low, none, names }) {
   return `${parts.join(" ")}: ${list}.`;
 }
 
-// Wiring 22: the amber Needs attention card, under the Connect my shop notice when that shows. Same look.
+// Wiring 22: the amber Needs attention card, below Money spent. Same look as the Connect my shop notice, which is last on Home.
 export default function StockNotice({ attention, onNavigate, wide = false }) {
   if (!attention || attention.low + attention.none === 0) return null;
   // Only finished items: None left, so the list that opens is never empty.

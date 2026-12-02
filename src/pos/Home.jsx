@@ -368,7 +368,6 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
               <SellButton onNavigate={onNavigate} className="h-[76px]" />
               <SpentButton onNavigate={onNavigate} className="h-14" />
             </div>
-            {showConnect && <ConnectNotice onNavigate={onNavigate} />}
             <StockNotice attention={data.stock} onNavigate={onNavigate} />
             {/* "Nobody owes" (14 Nov 2026): no Owed card; Spent money is followed by Today's transactions. */}
             {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} />}
@@ -376,6 +375,8 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
             <PosSecondaryButton type="button" onClick={() => onNavigate("TodaysTransactions")} className="w-full">
               {t("home.transactionsLink")}
             </PosSecondaryButton>
+            {/* Last in the Home stack (wiring, 1 and 2 Dec 2026). */}
+            {showConnect && <ConnectNotice onNavigate={onNavigate} />}
           </>
         )}
         {reminders.sheet}
@@ -405,7 +406,6 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
               <SpentButton wide onNavigate={onNavigate} className={sidebar ? "min-h-16 self-end" : "h-24 max-w-none!"} />
             </div>
           </div>
-          {showConnect && <ConnectNotice wide onNavigate={onNavigate} />}
           <StockNotice wide attention={data.stock} onNavigate={onNavigate} />
           <Uncounted data={data} />
           {/* Row 2: Owed to you; row 3: Today's transactions full width (wiring 22 Home, 21 Nov 2026: five-digit
@@ -420,6 +420,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
               <TransactionsCard rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} layout={layout} rail={!sidebar} />
             )}
           </div>
+          {showConnect && <ConnectNotice wide onNavigate={onNavigate} />}
         </>
       )}
       {reminders.sheet}

@@ -41,6 +41,8 @@ test("on: the fields, the units with More, and the save input", async () => {
   form.tap("More");
   assert.deepEqual(units(), ["Piece", "Kg", "Litre", "Pack", "Bag", "Dozen", "Bottle", "Other"]);
   form.tap("Kg");
+  const lowLabel = nodes(form.view).find((node) => node.type === "label" && /this many or fewer/.test(textOf(node)));
+  assert.match(textOf(lowLabel), /^Tell me when I have this many or fewer \(optional\)kg$/, "the unit is on the field");
   form.type("data-stock-count", "2.5");
   form.type("data-stock-low", "3");
   assert.deepEqual(itemStockInput(form.values, itemStockValues(undefined)), { trackStock: true, unit: "kg", lowStockAtMilli: 3000, countedQuantityMilli: 2500 });
