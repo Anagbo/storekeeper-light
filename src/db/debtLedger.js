@@ -1,5 +1,6 @@
 import { db } from "./db.js";
 import { addEvent, addThing, updateThing, writeCache } from "./envelope.js";
+import { assertOwner } from "./ownerOnly.js";
 import { upsertCustomer } from "./customers.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
@@ -216,6 +217,7 @@ export async function recordManualDebt({
   attemptId,
   now = Date.now()
 }) {
+  assertOwner();
   const cleanName = name.trim();
   const cleanNote = note.trim();
   // Taken on (53): the day the debt was taken, today or earlier. The record times stay
@@ -604,6 +606,7 @@ export async function correctDebtBalance({
   actorId,
   now = Date.now()
 }) {
+  assertOwner();
   assertPesewasAmount(newBalancePesewas, "The corrected balance");
   assertCorrectionReason(reasonCode, reasonNote);
   if (!Number.isFinite(expectedUpdatedAt)) {

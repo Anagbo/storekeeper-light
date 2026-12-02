@@ -176,9 +176,9 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
           scrolls clear above it. */}
       {products.length > 0 && (
         <div data-stock-buttons="" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-4 pt-3">
-          <div className="mx-auto grid max-w-3xl grid-cols-2 gap-2">
+          <div className={`mx-auto grid max-w-3xl ${owner ? "grid-cols-2" : ""} gap-2`}>
             <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.arrived")}</PosSecondaryButton>
-            <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.count")}</PosSecondaryButton>
+            {owner && <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.count")}</PosSecondaryButton>}
           </div>
         </div>
       )}
@@ -764,7 +764,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
           {products.length > 0 && (
             <>
               <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("StockArrived"))} className="whitespace-nowrap">{t("stock.arrived")}</PosSecondaryButton>
-              <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>
+              {owner && <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>}
             </>
           )}
           {owner && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">

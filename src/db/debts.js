@@ -1,5 +1,6 @@
 import { db } from "./db.js";
 import { addEvent, addThing, updateThing } from "./envelope.js";
+import { assertOwner } from "./ownerOnly.js";
 import { upsertCustomer } from "./customers.js";
 import { recomputeDebtCache, withoutDebtCacheFields } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
@@ -740,6 +741,7 @@ export async function recordDebtPayment({ debtId, amountPesewas, paymentMethod, 
 }
 
 export async function undoDebtCollection({ collectionId, now = Date.now() }) {
+  assertOwner();
   if (!collectionId) throw new TypeError("A collection is required to undo a payment.");
 
   return runTransactionWithTimeout(db, [db.debts, db.payments, db.transactions, db.customers], async () => {

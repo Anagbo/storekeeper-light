@@ -40,6 +40,7 @@ import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { displayName } from "../lib/displayName.js";
 import { DueTag } from "./PartyCard.jsx";
 import { useFormErrors } from "./formErrors.js";
+import { useIsOwner } from "../sync/role.js";
 import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
 import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
@@ -509,7 +510,10 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
 export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerContact, shopName }) {
   const result = params;
   const wide = Boolean(useTaskColumn());
-  const [remainingSeconds, setRemainingSeconds] = useState(() => Math.max(0, Math.ceil((result.undoExpiresAt - Date.now()) / 1000)));
+  const owner = useIsOwner();
+  const [undoSeconds, setRemainingSeconds] = useState(() => Math.max(0, Math.ceil((result.undoExpiresAt - Date.now()) / 1000)));
+  // A salesperson cannot undo a payment, so there is no Undo and the receipt does not wait for it.
+  const remainingSeconds = owner ? undoSeconds : 0;
   const [busy, setBusy] = useState(false);
   useBackBlock(busy);
   const [error, setError] = useState("");
@@ -610,9 +614,9 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
           pair (the phone's buttons; Undo stays the only thing that holds the receipt back). */}
       {wide && (
         <>
-          <PosSecondaryButton type="button" disabled={busy || remainingSeconds <= 0 || undone} onClick={() => void undo()} tone="danger" aria-label={t("collect.undo")} className="w-full">
+          {owner && <PosSecondaryButton type="button" disabled={busy || remainingSeconds <= 0 || undone} onClick={() => void undo()} tone="danger" aria-label={t("collect.undo")} className="w-full">
             <Undo2 size={22} aria-hidden="true" /> {t("collect.undo")}{countdown}
-          </PosSecondaryButton>
+          </PosSecondaryButton>}
           {receiptsOn && (
             <ReceiptPair
               send={<SendReceiptButton onClick={() => void actions.send()} disabled={!receiptReady} label={sendLabel} ariaLabel={t("collect.receiptShare")} />}
@@ -624,10 +628,10 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         </>
       )}
       {!wide && <>
-      <div className={`grid gap-2 ${receiptsOn ? "grid-cols-2" : "grid-cols-1"}`}>
-        <PosSecondaryButton type="button" disabled={busy || remainingSeconds <= 0 || undone} onClick={() => void undo()} tone="danger" aria-label={t("collect.undo")}>
+      <div className={`grid gap-2 ${receiptsOn && owner ? "grid-cols-2" : "grid-cols-1"}`}>
+        {owner && <PosSecondaryButton type="button" disabled={busy || remainingSeconds <= 0 || undone} onClick={() => void undo()} tone="danger" aria-label={t("collect.undo")}>
           <Undo2 size={22} aria-hidden="true" /> {t("collect.undo")}{countdown}
-        </PosSecondaryButton>
+        </PosSecondaryButton>}
         {/* Without a valid phone, Send receipt opens the share sheet (receiptShare.sendReceipt). Only the Undo window holds it back. */}
         {receiptsOn && <SendReceiptButton onClick={() => void actions.send()} disabled={!receiptReady} label={sendLabel} ariaLabel={t("collect.receiptShare")} />}
         {receiptsOn && receiptReady && <ReceiptOfflineLine online={actions.online} className="col-span-full" />}
@@ -668,6 +672,8 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
 // row under the Last reminder row; Collect is the widest action; Call only with a valid number. Every
 // other control, rule and destination is the phone's.
 export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCustomerContact, shopName, embedded = false }) {
+  // Salesperson limits: no corrections and no Add to debt.
+  const owner = useIsOwner();
   const [contactEditorOpen, setContactEditorOpen] = useState(false);
   const editContactOpened = useRef(false);
   const [correctionOpen, setCorrectionOpen] = useState(false);
@@ -886,7 +892,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     </PosSecondaryButton>
   );
   const Page = embedded ? EmbeddedPane : PosPage;
-  const correctBalanceShown = data && singleDebtMatchesTotal;
+  const correctBalanceShown = owner && data && singleDebtMatchesTotal;
   const correctBalanceButton = correctBalanceShown && (
     <PosSecondaryButton type="button" onClick={() => openCorrection()} disabled={!data.debt?.id || data.balancePesewas <= 0} className={embedded ? "min-w-0 flex-[1_1_12rem] whitespace-nowrap" : "mt-2 w-full"}>
       Correct balance
@@ -1043,9 +1049,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                           {detail} · {formatHistoryRowTimestamp(debt.createdAt)}
                         </span>
                       </span>
-                      <PosSecondaryButton type="button" onClick={() => openCorrection(debt, true)} className="shrink-0">
+                      {owner && <PosSecondaryButton type="button" onClick={() => openCorrection(debt, true)} className="shrink-0">
                         Correct this entry
-                      </PosSecondaryButton>
+                      </PosSecondaryButton>}
                     </li>
                   );
                 })}
@@ -1056,7 +1062,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             {/* rules_global.button_system.add: "+ Add to debt" is the shared AddButton, full width and 52px, on
                 its own line above the What happened heading. */}
             <div className="mb-2 flex flex-col gap-2">
-              <AddButton
+              {owner && <AddButton
                 onClick={() => onNavigate("ManualDebtAmount", {
                   manualDebt: true,
                   customer: {
@@ -1071,7 +1077,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 })}
               >
                 Add to debt
-              </AddButton>
+              </AddButton>}
               <h2 className="mt-1 text-[22px] font-name leading-tight">{t("collect.onTimeHistory")}</h2>
             </div>
             {data.history.length ? (
@@ -1116,7 +1122,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           }}
         />
       )}
-      {correctionOpen && data?.debt && (() => {
+      {owner && correctionOpen && data?.debt && (() => {
         // wide_layout.page_types.dialog: on wide the same content in the shared WideDialog (no sheet
         // handle); Escape and a scrim click are Cancel, not while the correction is saving.
         const correctionBody = (

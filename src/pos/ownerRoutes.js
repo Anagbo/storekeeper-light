@@ -9,7 +9,9 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
     POS_ROUTES.HowDoYouWantToSell, POS_ROUTES.WhatDoYouSell, POS_ROUTES.MoreCategories
   ],
   // Money: what the shop keeps, spends and owes.
-  money: [POS_ROUTES.MyMoney, POS_ROUTES.YouOweSuppliers, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit]
+  money: [POS_ROUTES.MyMoney, POS_ROUTES.YouOweSuppliers, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit],
+  // Stock and debt: counting stock, and adding a debt that is not a sale (also any step with manualDebt).
+  stockAndDebt: [POS_ROUTES.CountStock, POS_ROUTES.ManualDebtAmount, POS_ROUTES.ManualDebtSaved]
 });
 
 const OWNER_ONLY = new Set(Object.values(OWNER_ONLY_ROUTES).flat());
@@ -19,6 +21,6 @@ export function rowsFor(rows, owner) {
   return owner ? rows : rows.filter(({ route }) => !OWNER_ONLY.has(route));
 }
 
-export function isOwnerOnlyScreen({ current }) {
-  return OWNER_ONLY.has(current);
+export function isOwnerOnlyScreen({ current, params }) {
+  return OWNER_ONLY.has(current) || params?.manualDebt === true;
 }

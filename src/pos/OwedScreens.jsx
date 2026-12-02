@@ -15,6 +15,7 @@ import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
 import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
 import { useReminderCheck } from "./ReminderCheck.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
+import { useIsOwner } from "../sync/role.js";
 
 // wide_layout.screens "32, 29, 43 Owed" (D3, list_with_detail): on wide layouts (layout.js, the one
 // decision) the list sits on the left and the selected person on the right. The selection lives in
@@ -168,7 +169,9 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     onNavigate("WhoOwesYou", { manualDebt: true });
   }
 
-  const addDebtButton = (
+  // Salesperson limits: a debt that is not a sale is the owner's to add.
+  const owner = useIsOwner();
+  const addDebtButton = owner && (
     <AddButton onClick={openAddDebt}>Add debt</AddButton>
   );
 

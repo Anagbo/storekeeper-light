@@ -49,7 +49,8 @@ export async function openAs(m, shopId, role, options = {}) {
 
 // Opens a screen the way any button does: the page's own onNavigate.
 export async function goTo(app, route, params) {
-  const node = [...walk(app.view.tree)].find((entry) => typeof entry.props?.onNavigate === "function");
+  // Not the sidebar or the bottom bar: they do not pass the params on.
+  const node = [...walk(app.view.tree)].find((entry) => typeof entry.props?.onNavigate === "function" && !/Nav$|^SideRow$/.test(entry.type?.name ?? ""));
   assert.ok(node, `a screen with onNavigate on ${app.route}`);
   reloadQueries();
   node.props.onNavigate(route, params);
