@@ -49,8 +49,8 @@ test("39 empty: + New item in the title row, the hint under it, then Find item, 
   assert.doesNotMatch(hint.props.className, /border|bg-|rounded|p-\d/, "plain text, no box");
 });
 
-test("39 with items: no hint; + New item in the title row, Find item, the stock buttons, the filters, the list, + Add from starter list at the end", async () => {
+test("39 with items: no hint; + New item in the title row, the stock buttons, Find item, the filters, the list, + Add from starter list at the end", async () => {
   const view = await show([product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 500 }), product({ id: productIdFor(2), name: "Water", defaultPricePesewas: 0 })]);
-  assert.deepEqual(order(view.tree), ["title", "+ New item", "Find item", "Stock arrived", "Count stock", "filter all", "filter low", "filter none", "item", "+ Add from starter list"]);
+  assert.deepEqual(order(view.tree), ["title", "+ New item", "Stock arrived", "Count stock", "Find item", "filter all", "filter low", "filter none", "item", "+ Add from starter list"]);
   assert.doesNotMatch(textOf(view.tree), /You have no items yet/);
 });

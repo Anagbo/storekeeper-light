@@ -74,13 +74,14 @@ function useItemFilter(products, query, params, onUpdateParams) {
   return { filter, choose, items };
 }
 
-function ItemFilterChips({ products, filter, onChoose }) {
+// dimZero (the phone): a filter that counts 0 is dimmed.
+function ItemFilterChips({ products, filter, onChoose, dimZero = false }) {
   const levels = countStockLevels(products);
   const counts = { all: products.length, low: levels.low, none: levels.none };
   return (
     <div role="group" data-item-filters="" aria-label={t("stock.filters")} className="flex shrink-0 flex-wrap gap-2">
       {ITEM_FILTERS.map(([id, key]) => (
-        <ChoiceChip key={id} kind="view" data-item-filter={id} selected={filter === id} onClick={() => onChoose(id)} className="px-2.5 text-[17px]">
+        <ChoiceChip key={id} kind="view" data-item-filter={id} dimmed={dimZero && counts[id] === 0} selected={filter === id} onClick={() => onChoose(id)} className="px-2.5 text-[17px]">
           {t(key, { count: counts[id] })}
         </ChoiceChip>
       ))}
@@ -118,19 +119,22 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("items.title")} onBack={onBack} action={newItemButton} />
-      {empty &&<p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
-      <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
-        <Search size={24} aria-hidden="true" />
-        <span className="sr-only">{t("items.find")}</span>
-        <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
-      </label>
+      {empty && <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
       {products.length > 0 && (
         <div data-stock-buttons="" className="grid grid-cols-2 gap-2">
           <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")}>{t("stock.arrived")}</PosSecondaryButton>
           <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")}>{t("stock.count")}</PosSecondaryButton>
         </div>
       )}
-      {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
+      {/* Find item and the filters are one group: nothing sits between them. */}
+      <div data-find-group="" className="flex flex-col gap-2">
+        <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+          <Search size={24} aria-hidden="true" />
+          <span className="sr-only">{t("items.find")}</span>
+          <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
+        </label>
+        {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} dimZero />}
+      </div>
       {empty ? starterButton : result === undefined ? (
         <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (

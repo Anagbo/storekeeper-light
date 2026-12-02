@@ -58,3 +58,40 @@ test("39 phone title row: Back, My items and the 48px New item button on one lin
     }
   });
 });
+
+test("39 phone: Find item, the filters and the list as one run; a filter counting 0 is dimmed and still tappable", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of [340, 411]) {
+      await openItems(app, "five", width);
+      const read = () => app.evaluate(`(() => {
+        document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+        const search = document.querySelector("main input");
+        const chips = [...document.querySelectorAll("[data-item-filter]")];
+        const rows = [...document.querySelectorAll("main button")].filter((b) => /^Item [0-9]/.test(b.textContent));
+        const all = [...document.querySelectorAll("main input, main button")];
+        const between = all.slice(all.indexOf(search) + 1, all.indexOf(chips[0]));
+        return {
+          between: between.map((el) => el.getAttribute("aria-label") || el.textContent).filter((text) => !/clear/i.test(text)),
+          afterChips: all.indexOf(rows[0]) - all.indexOf(chips.at(-1)),
+          gap: chips[0].getBoundingClientRect().top - search.closest("label").getBoundingClientRect().bottom,
+          rows: rows.length,
+          chips: chips.map((chip) => { const cs = getComputedStyle(chip); return { text: chip.textContent.trim(), dimmed: chip.hasAttribute("data-dimmed"), classes: chip.className.split(" "), border: cs.borderTopColor, color: cs.color, disabled: chip.disabled, height: chip.getBoundingClientRect().height }; })
+        };
+      })()`);
+      const before = await read();
+      assert.deepEqual(before.between, [], `${width}: nothing between Find item and the filters`);
+      assert.equal(before.afterChips, 1, `${width}: the first row follows the filters`);
+      assert.ok(before.gap >= 0 && before.gap <= 12, `${width}: the filters are directly under Find item (${before.gap})`);
+      assert.deepEqual(before.chips.map((chip) => [chip.text, chip.dimmed]), [["All 5", false], ["Low stock 0", true], ["None left 1", false]]);
+      const [, zero, some] = before.chips;
+      assert.ok(new Set(zero.classes).has("border-[#CBD5E1]") && !new Set(some.classes).has("border-[#CBD5E1]"), `${width}: the dimmed classes`);
+      assert.ok(zero.border !== some.border && zero.color !== some.color, `${width}: lighter border and text`);
+      assert.ok(!zero.disabled && zero.height >= 47.5, `${width}: still a 48px control`);
+      await app.click("^None left 1$");
+      await waitFor(async () => (await read()).rows === 1, "None left");
+      await app.click("^Low stock 0$");
+      await waitFor(() => app.evaluate(`Boolean(document.querySelector('[data-item-filter="low"][aria-pressed="true"]')) && !/Item 0/.test(document.querySelector("main").textContent)`), "Low stock");
+      assert.equal(await app.evaluate(`document.querySelector('[data-item-filter="low"]').hasAttribute("data-dimmed")`), false, `${width}: selected is not dimmed`);
+    }
+  });
+});
