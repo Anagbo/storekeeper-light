@@ -21,6 +21,7 @@ import StockChip from "./StockChip.jsx";
 import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
+import { useLayoutContext } from "./layout.js";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
 function productInputProblem(input) {
@@ -32,11 +33,14 @@ function productInputProblem(input) {
   }
 }
 
-function ScreenHeader({ title, onBack }) {
+// action (39): a compact button at the right end of the title row; the row's gap is then 8px so Back,
+// the title and the button stay on one line at 340px.
+function ScreenHeader({ title, onBack, action }) {
   return (
-    <div className="flex items-center gap-3">
+    <div data-screen-header="" className={`flex items-center ${action ? "gap-2" : "gap-3"}`}>
       <PosBackButton onClick={onBack} />
-      <h1 className="line-clamp-2 min-w-0 break-words text-2xl font-title leading-tight">{title}</h1>
+      <h1 className={`line-clamp-2 min-w-0 break-words text-2xl font-title leading-tight${action ? " flex-1" : ""}`}>{title}</h1>
+      {action}
     </div>
   );
 }
@@ -97,9 +101,14 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   const products = result?.products ?? NO_PRODUCTS;
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
 
-  // Empty list on 39 (17 Nov 2026): with no items the hint is plain text (17px, no box) right under the Back
-  // and title row, then Find item, "+ New item" and "+ Add from starter list" together. With items the order
-  // is Find item, "+ New item", the list, then "+ Add from starter list" at the end.
+  // PHONE LAYOUT (39, 2 Dec 2026): "+ New item" is a compact button in the title row ("+ New" below 400px).
+  // With no items the hint is plain text (17px, no box) right under that row, then Find item and
+  // "+ Add from starter list". With items: Find item, the filters, the list, "+ Add from starter list".
+  const { narrow } = useLayoutContext();
+  // rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green).
+  const newItemButton = (
+    <AddButton size="title" className={narrow ? "px-1.5" : "px-3"} aria-label={t("items.new")} onClick={() => onNavigate("NewItem")}>{narrow ? t("items.newShort") : t("items.new")}</AddButton>
+  );
   const empty = Boolean(result) && !result.error && result.products.length === 0;
   const starterButton = (
     // rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look.
@@ -108,8 +117,8 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <ScreenHeader title={t("items.title")} onBack={onBack} />
-      {empty && <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
+      <ScreenHeader title={t("items.title")} onBack={onBack} action={newItemButton} />
+      {empty &&<p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
       <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("items.find")}</span>
@@ -121,8 +130,6 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
           <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")}>{t("stock.count")}</PosSecondaryButton>
         </div>
       )}
-      {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green). */}
-      <AddButton onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>
       {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
       {empty ? starterButton : result === undefined ? (
         <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>

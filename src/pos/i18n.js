@@ -214,6 +214,7 @@ const ENGLISH = Object.freeze({
   "items.title": "My items",
   "items.find": "Find item",
   "items.new": "New item",
+  "items.newShort": "New",
   // The wide Items page (list with detail) is titled Items; the phone page keeps My items.
   "items.wideTitle": "Items",
   "items.loading": "Loading items…",

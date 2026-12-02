@@ -312,14 +312,17 @@ export function PosSecondaryButton({ children, tone = "other", className = "", .
 // The "add" look (rules_global.button_system.add): dashed 2px dark-green border, 14px corners, bold
 // dark-green "+ Label", no fill. The "+" is shown but hidden from screen readers, so the accessible name
 // is the word ("Add items"); plus={false} leaves it out ("Get signature"). Sizes (button_system.sizes):
-// "standard" full width and 52px or taller; "compact" 44px, on 15 only; "tile" the 72px grid tile on 20.
+// "standard" full width and 52px or taller; "compact" 44px, on 15 only; "tile" the 72px grid tile on 20;
+// "title" the 48px white button at the right of 39's title row.
 // role="radio" (button_system.add_variants) is a choice inside a list (45 "+ New supplier"): same border,
 // corners, height and text, left aligned like the rows beside it; when chosen the border turns solid on
 // a light green fill, like the other chosen rows.
 const ADD_SIZES = {
   standard: "min-h-[52px] w-full justify-center px-4 py-1.5 text-center",
   compact: "h-[44px] w-full justify-center px-4 text-center",
-  tile: "min-h-[72px] justify-center px-2 text-center"
+  tile: "min-h-[72px] justify-center px-2 text-center",
+  // 39 title row (2 Dec 2026): 48px, only as wide as its words, on white.
+  title: "h-12 shrink-0 justify-center whitespace-nowrap bg-white! text-center"
 };
 
 // pressed (split_payment_look, 21 Nov 2026): a choice tile with a selected state (Split payment on 19)

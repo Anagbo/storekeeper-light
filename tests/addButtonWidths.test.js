@@ -24,7 +24,7 @@ const VISITS = [
   // 45: "+ New supplier" is the add radio variant (60px like the rows), "Show all 5 suppliers" is other.
   { name: "45 Stock on credit", seed: "suppliers", steps: ["^Money spent", "type:10", "^Stock$", "^No$"], add: [{ text: "+ New supplier", height: 60, sameWidthAs: "Kofi Wholesale" }], other: ["Show all 5 suppliers"] },
   // 39: both actions add (no solid green button on 39, accepted 17 Nov 2026).
-  { name: "39 My items", seed: "base", steps: ["^Menu", "^Items"], add: [{ text: "+ New item", height: 52, full: true }, { text: "+ Add from starter list", height: 52, full: true }] },
+  { name: "39 My items", seed: "base", steps: ["^Menu", "^Items"], add: [{ text: "+ New", height: 48, white: true }, { text: "+ Add from starter list", height: 52, full: true }] },
   // 28 (receipts on, no phone saved): "+ Add phone number".
   { name: "28 Payment received", seed: "base", steps: ["^Owed$", "^Collect from Amoto", "^Received$"], add: [{ text: "+ Add phone number", height: 52, full: true }] },
   // 29: "+ Add to debt" on its own line under What happened; GH₵27 is under the signature threshold.
@@ -86,7 +86,7 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
           }
           if (!expected.disabled) assert.match(c.color, GREEN, `${what}: dark-green text`);
           assert.equal(Number(c.fontWeight), roleWeight("button"), `${what}: the button weight (600)`);
-          assert.equal(c.background, "rgba(0, 0, 0, 0)", `${what}: no fill`);
+          assert.equal(c.background, expected.white ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", `${what}: ${expected.white ? "white" : "no fill"}`);
           assert.ok(!c.underline, `${what}: not underlined`);
           assert.equal(c.lines, expected.lines ?? 1, `${what}: ${expected.lines ?? 1} line(s): the words on one line`);
           assert.ok(!c.overflow, `${what}: no overflow`);

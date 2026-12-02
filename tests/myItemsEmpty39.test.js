@@ -6,8 +6,8 @@ import { product, productIdFor } from "./helpers/builders.js";
 
 // Wiring 39, "Empty list on 39" (decided 17 Nov 2026): with no items the hint "You have no items yet. Add one
 // or choose from the starter list." is plain text (17px, no box) directly under the Back and "My items" row,
-// above Find item; then Find item, "+ New item", "+ Add from starter list" (the two add buttons together).
-// With items: no hint; Find item, "+ New item", the item list, then "+ Add from starter list" at the end.
+// above Find item. PHONE LAYOUT (2 Dec 2026): "+ New item" is in that title row. Empty: hint, Find item,
+// "+ Add from starter list". With items: no hint; Find item, the item list, "+ Add from starter list" at the end.
 
 const HINT = "You have no items yet. Add one or choose from the starter list.";
 afterEach(() => setLiveQuery(null));
@@ -39,9 +39,9 @@ function order(tree) {
   return out.filter((entry, index, all) => entry !== "item" || all[index - 1] !== "item");
 }
 
-test("39 empty: hint under the title, then Find item, + New item, + Add from starter list", async () => {
+test("39 empty: + New item in the title row, the hint under it, then Find item, + Add from starter list", async () => {
   const view = await show([]);
-  assert.deepEqual(order(view.tree), ["title", "hint", "Find item", "+ New item", "+ Add from starter list"]);
+  assert.deepEqual(order(view.tree), ["title", "+ New item", "hint", "Find item", "+ Add from starter list"]);
   const hint = [...walk(view.tree)].find((node) => node.props?.["data-empty-hint"] !== undefined);
   assert.equal(textOf(hint), HINT);
   assert.equal(hint.type, "p");
@@ -49,8 +49,8 @@ test("39 empty: hint under the title, then Find item, + New item, + Add from sta
   assert.doesNotMatch(hint.props.className, /border|bg-|rounded|p-\d/, "plain text, no box");
 });
 
-test("39 with items: no hint; Find item, the stock buttons, + New item, the filters, the list, + Add from starter list at the end", async () => {
+test("39 with items: no hint; + New item in the title row, Find item, the stock buttons, the filters, the list, + Add from starter list at the end", async () => {
   const view = await show([product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 500 }), product({ id: productIdFor(2), name: "Water", defaultPricePesewas: 0 })]);
-  assert.deepEqual(order(view.tree), ["title", "Find item", "Stock arrived", "Count stock", "+ New item", "filter all", "filter low", "filter none", "item", "+ Add from starter list"]);
+  assert.deepEqual(order(view.tree), ["title", "+ New item", "Find item", "Stock arrived", "Count stock", "filter all", "filter low", "filter none", "item", "+ Add from starter list"]);
   assert.doesNotMatch(textOf(view.tree), /You have no items yet/);
 });
