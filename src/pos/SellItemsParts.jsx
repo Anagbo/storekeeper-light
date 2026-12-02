@@ -22,7 +22,7 @@ import { posText as t } from "./i18n.js";
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
 // item tiles with Find item, and the sale lines. Same markup, labels and handlers on every width.
 
-const STEP_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
+const STEP_CLASS = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 const BIN_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 
 export function useSellableProducts() {

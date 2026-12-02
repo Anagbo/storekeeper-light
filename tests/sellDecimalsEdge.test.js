@@ -66,6 +66,9 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       assert.deepEqual(badges, ["1.5 kg", "2.5 kg", "×2"], at);
       const badgesOut = await app.evaluate(`[...document.querySelectorAll("[data-count-badge]")].filter((b) => { const r = b.getBoundingClientRect(); return r.right > innerWidth || r.height > 24.5; }).length`);
       assert.equal(badgesOut, 0, `${at}: every badge is on one line and inside the page`);
+      const steps = await app.evaluate(`[...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^(Less|More) /.test(b.getAttribute("aria-label") ?? "")).map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })`);
+      assert.equal(steps.length, 6, `${at}: − and + on three lines`);
+      for (const [w, h] of steps) assert.ok(w >= 47.5 && h >= 47.5, `${at}: − and + are 48px (${w} x ${h})`);
       await fits("20");
       await shot("cart-kg");
 

@@ -51,8 +51,8 @@ const DIALOG = `(() => { const d = document.querySelector("[role=dialog][aria-mo
 const FOCUS = `(() => [...document.querySelectorAll("main button, main input")].filter((el) => el.getClientRects().length && !el.disabled).map((el) => { el.focus(); const target = el.matches("input") ? el.closest("label") : el; const cs = getComputedStyle(target); return { label: el.getAttribute("aria-label") || el.placeholder || el.textContent.trim(), visible: el.matches(":focus-visible"), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) }; }))()`;
 
 const SIZES = [[768, 1024], [1024, 768], [1280, 800], [1440, 900]];
-// The phone line controls of 20 are 44px (wiring 20 "Line controls and amounts").
-const LINE_CONTROL = /^(Less|More|Quantity|Remove) /;
+// On 20 the quantity and the bin are 44px; Less and More are 48px like every other control.
+const LINE_CONTROL = /^(Quantity|Remove) /;
 
 test("wide Sell with items (D9) at 768, 1024, 1280 and 1440: fits, amounts whole, labels on one line, 38 as a dialog, focus rings", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {

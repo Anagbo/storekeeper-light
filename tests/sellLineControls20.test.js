@@ -7,7 +7,7 @@ import { screenMoney } from "./helpers/money.js";
 // Wiring 20 "Line controls and amounts" (14 Nov 2026). Every amount is written in full through
 // formatGhs (GH₵10.00). PHONE: an item line has two rows: row 1 the name (wraps) and the amount on
 // the right; row 2 Less, quantity, More on the left and the bin on the right. Less is disabled at
-// quantity 1; buttons are 44px. The Other amount line has no stepper and stays one row: title and
+// quantity 1; Less and More are 48px (owner, 2 Dec 2026), the quantity and the bin 44px. The Other amount line has no stepper and stays one row: title and
 // "From Sell" on the left, the amount, then the bin. Nothing overflows at 340px.
 
 const LONG = "Extra large imported long grain parboiled rice in a sack";
@@ -58,10 +58,13 @@ test("20 item line has two rows: row 1 name then amount; row 2 stepper group on 
   }
 });
 
-test("20 buttons are 44px and the name wraps instead of being cut", async () => {
+test("20 Less and More are 48px, the quantity and the bin 44px, and the name wraps instead of being cut", async () => {
   const tree = await show();
   for (const name of ["Bread", LONG]) {
-    for (const label of [`Less ${name}`, `Quantity ${name}`, `More ${name}`, `Remove ${name}`]) {
+    for (const label of [`Less ${name}`, `More ${name}`]) {
+      for (const cls of ["h-12", "w-12"]) assert.ok(classes(byLabel(tree, label)).includes(cls), `${label}: ${cls}`);
+    }
+    for (const label of [`Quantity ${name}`, `Remove ${name}`]) {
       const button = byLabel(tree, label);
       assert.ok(classes(button).includes("h-11"), `${label} is 44px high`);
       assert.ok(classes(button).includes("w-11") || classes(button).includes("min-w-11"), `${label} is 44px wide`);
@@ -98,13 +101,13 @@ test("20 Other amount stays one row with no stepper: title and From Sell, the am
 });
 
 // Width budget at the three phone widths: page padding 16px each side, section border 2px each side
-// and padding 12px each side. Row 2 holds three 44px controls, 4px gaps, the 8px gap and the bin;
+// and padding 12px each side. Row 2 holds Less and More (48px), the 44px quantity, 4px gaps, the 8px gap and the bin;
 // row 1 holds the amount (about 10px a character at 16px bold) and leaves the name room.
 for (const viewport of [340, 360, 393]) {
   test(`20 nothing overflows at ${viewport}px with a long name and ${screenMoney(12000)}`, async () => {
     const tree = await show();
     const inner = viewport - 32 - 4 - 24;
-    const row2 = 44 * 3 + 2 * 4 + 8 + 44;
+    const row2 = 48 * 2 + 44 + 2 * 4 + 8 + 44;
     assert.ok(row2 <= inner, `row 2 needs ${row2}px, has ${inner}px`);
     const amountWidth = `${screenMoney(12000)}`.length * 10;
     assert.ok(inner - amountWidth - 8 >= 100, "the name keeps room");
