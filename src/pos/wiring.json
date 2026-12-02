@@ -736,6 +736,7 @@
    "inputs": [],
    "bottom_bar": true,
    "rules": [
+    "Salesperson variant (approved 2 Dec 2026, mock): Home (live app, confirmed 2 Dec 2026) shows Money in today with the hide button (the owner’s “Money left” becomes “Money in today” because money left would reveal what was spent), Sell, the low-stock notice, Owed to you and Today’s transactions without money spent. No Money spent card, no profit, no estimated profit, no My money. “Add debt” on Owed and Undo after a payment are blocked. An item with no price shows “No price yet” and cannot be tapped on Sell. With no MoMo number saved a salesperson sees “not set up yet” and no set-up button. A salesperson skips the first-time shop setup. Needs attention shows only what a salesperson can act on.",
     "Tapping the debtor name opens 43 (brief line 122).",
     "Built extras kept: People-who-owe link, Add contact.",
     "SUPERSEDED on the edge (24 Nov 2026): the Owed card on Home has no coloured left edge, only the 2px light grey border. Owed card on Home (redesign 11 Nov 2026, layout and wording only): a white card with a 2px light grey border and a thicker red left edge (the same style as the debt tiles on My money), not a pink block. Top: the label \"Owed to you\" (17px, grey), the total in bold dark text (30px, never red or pink), a quiet line \"{n} people · {m} late\" (\"1 person\"; leave out \"· {m} late\" when none is late), and \"See all\" in green on the right. The whole top part is one tappable area that opens 32 (accessible name \"Owed to you, see all\"). Under a thin line and the small heading \"Collect first\": the most urgent debtor (same ordering as today) with the name (bold 19px, up to 2 lines, capital first letter), the amount (bold 22px, never clipped, at the right), and the due tag under the name in the same wording and colours as the Owed list (\"Late 1 day\" red, \"Due today\" and \"Due in n days\" amber, grey when far). Then one row of buttons: a green \"Collect\" button with a small cash icon and the word Collect (52px, takes the remaining width, accessible name \"Collect payment from {name}\", opens 25), a square WhatsApp button (52px, green outline) and a square Call button (52px, dark outline) shown only when the person has a valid phone number (never a greyed disabled Call button). Icon-only buttons keep their accessible names.",
@@ -801,6 +802,7 @@
    "inputs": [],
    "bottom_bar": false,
    "rules": [
+    "Owner with two or more shops (approved 2 Dec 2026, mock): the shop block at the top shows the shop name, town and a chevron and opens Your shops (85). Salesperson variant (live app, confirmed 2 Dec 2026): the block shows shop and person name with no chevron; phone Menu rows: Home, Today’s transactions, Items (view only), Settings (Sell is the big button on Home); sidebar on wide: Home, Sell, Owed, Today’s transactions, Items, Settings. No My money, Suppliers you owe or Staff and devices.",
     "23 is no longer a page. It is a drawer that slides in from the left over the page the owner is on (decided 14 Nov 2026, from the owner's request and a reference design). The page stays visible and untouched behind a dimmed layer (rgba 15,23,42 at 55%).",
     "The Menu button sits at the LEFT of the header on every screen that had it (Home 22; on 25 the sheet dims it and it is not tappable): hamburger icon plus the word Menu, 48px high, dark border, in the place where the green home tile used to be. Then the shop name (truncates with an ellipsis on a long name), then the connection status on the right.",
     "Drawer: 320px wide, at most 86% of the screen, full height, white, a soft shadow on the right edge, slides in 200ms (no animation when the phone asks for reduced motion). Top: green home tile, shop name, the date (dd/mm/yyyy with the weekday) and a 48px Close button with an X. Then rows of at least 60px: icon, label (19px bold) and a short line under it: Home, Today’s transactions (Money in, spent, owed), My money (Week and month report), Items (Things you sell), a divider, Settings (the Language row was removed on 10 Nov 2026). The row for the page the owner came from is highlighted in light green with a green bar on the left and green text.",
@@ -2266,7 +2268,7 @@
    ],
    "bottom_bar": false,
    "rules": [
-    "PHONE LAYOUT (decided 2 Dec 2026, owner, option B; phone only, below 768px; wide is unchanged): top to bottom: the title row (Back, My items, and a compact button \"+ New item\" on the right: white, green border and text, 48px high, accessible name \"New item\"; below 400px (layout.narrow) its label shortens to \"+ New\"); then Find item with the filter chips (All, Low stock, None left, with counts) directly under it as one group; then the item list; then the dashed \"+ Add from starter list\". The two buttons Stock arrived and Count stock sit in a bottom bar: same pattern as the other phone bottom bars (white, 1px #E2E8F0 rule above), two equal outlined buttons, 48px high, never saturated, and the list scrolls above it with room so the last row is never hidden. The bar and the \"+ New item\" button show under the same conditions as today (no stock buttons while there are no items). A filter chip whose count is 0 is dimmed (lighter border and text) but keeps its count and stays tappable. Rows, texts, filters and navigation do not change.",
+    "PHONE LAYOUT (decided 2 Dec 2026, owner, option B; phone only, below 768px; wide is unchanged): top to bottom: the title row (Back, My items, and a compact button \"+ New item\" on the right: white, dashed green border and green text (dashed is the app's \"add something\" look, and it keeps the button apart from the solid-outlined Back beside it), 48px high, accessible name \"New item\"; below 400px (layout.narrow) its label shortens to \"+ New\"); then Find item with the filter chips (All, Low stock, None left, with counts) directly under it as one group; then the item list; then the dashed \"+ Add from starter list\". The two buttons Stock arrived and Count stock sit in a bottom bar: same pattern as the other phone bottom bars (white, 1px #E2E8F0 rule above), two equal outlined buttons, 48px high, never saturated, and the list scrolls above it with room so the last row is never hidden. The bar and the \"+ New item\" button show under the same conditions as today (no stock buttons while there are no items). A filter chip whose count is 0 is dimmed (lighter border and text) but keeps its count and stays tappable. Rows, texts, filters and navigation do not change.",
     "Empty list on 39 (decided 17 Nov 2026): the hint \"You have no items yet. Add one or choose from the starter list.\" is plain text (17px, no box) directly under the Back and \"My items\" row, above the Find item field, so it is read first. Under it, top to bottom: Find item, \"+ New item\", \"+ Add from starter list\" (the two add buttons together, full width, add look). When the list has items there is no hint; the order is Find item, \"+ New item\", the item list, then \"+ Add from starter list\" at the end.",
     "COST NOT SET (decided 24 Nov 2026, mock approved): an item with no cost shows the small grey line \"Cost not set\" (15px, #475569, normal weight, no colour, no icon) under its name on the phone list and the wide list. Items with a cost (including 0) show nothing extra. The cost amount itself is never shown on the list."
    ]
@@ -2728,6 +2730,7 @@
    ],
    "bottom_bar": false,
    "rules": [
+    "Owner rows added 2 Dec 2026: Staff and devices (opens 82) and, for an owner with one shop, Add a shop (opens 86). Salesperson variant: only Signed in as {name} · Salesperson, Language (if the live Settings has it) and Sign out; no shop name, profit switch, MoMo, plan, backup or Staff and devices.",
     "Layout: four groups, each one white card with a small heading above it: Shop (shop name field with Save beside it), Preferences (the Show estimated profit switch), Payments and plan (MoMo payments, My plan), Your records (Backup and restore). Rows inside a card are separated by a thin line, not separate boxes.",
     "Use a switch (role switch), not a tick box, for Show estimated profit, with a one-line helper under it.",
     "My plan row shows the status in words (\"Active until dd/mm/yyyy\") and a small green \"Active\" tag when active. The old separate \"View subscription\" button and its Paystack plans pop-up are removed (decision 10 Nov 2026): paying for the plan goes only through Pay now on 64 (screen 65: Cash, Mobile money, later Phone request).",
@@ -4159,6 +4162,7 @@
    "rules": [
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
     "Opens from Settings 47 (row Connect my shop) and from the Home 22 notice. The shop is already on the phone and keeps working if this screen is abandoned; the form is not kept as a draft (the PINs must never be stored).",
+    "Sign-up errors added 2 Dec 2026: user_id_taken → “This shop already has a StoreKeeper account. Use Sign in.” with a Sign in link. invalid_userId → “This shop could not be connected from this phone. Contact support.” with a support link when a support number is set.",
     "Intro tile: “Your shop is only on this phone. Connect it to keep a safe copy online and use it on more phones.”"
    ]
   },
@@ -4311,6 +4315,7 @@
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
     "Opens from the amber header chip Not sent (N). Lists the records the server refused (syncRejected). Nothing is hidden or deleted; each card shows the record type, amount or name, date and time (dd/mm/yyyy, formatTime) and one reason in plain words.",
     "Reasons: future_time or a time before 2020 → “The date on this phone looks wrong. It says {date}. Fix the date and time, then try again.” (Try again). Invalid or non-integer money → “The server could not read this amount. Open the record and check it.” Signature conflict → “Two phones signed this credit. The first signature was kept.” (Got it). Anything else → “The server did not accept this record. Send this list to support.”",
+    "Reasons added 2 Dec 2026 (no Try again, not fixable by the user): invalid_actor → “Another person made this record, so it cannot be sent from your account.” owner_only → “Only the shop owner can make this record, so it was not sent.”",
     "Intro tile: “These records are saved on this phone, but the server did not accept them. Nothing is lost.”"
    ]
   },
@@ -4414,6 +4419,198 @@
    "bottom_bar": false,
    "notes": [
     "Decided 30 Nov 2026. Reached from My items (39) 'Count stock'. Difference shows as an amber chip ('2 less' / '2 more'), never red."
+   ]
+  },
+  "82": {
+   "name": "Staff and devices",
+   "component": "StaffAndDevices",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK"
+    },
+    {
+     "label": "Salesperson row",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "83",
+     "effect": "Opens that person’s page."
+    },
+    {
+     "label": "+ Add a salesperson",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "84",
+     "effect": "Dashed green border, 48px high."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 2 Dec 2026 (mock). Owner only: reached from a Settings (47) row Staff and devices; a salesperson never sees the row or the route. Shows the shop that is open only.",
+    "STAFF card (SETTINGS_CARD border and radius): the owner first (“You”, Owner, phone), then each salesperson (name, Salesperson, phone, chevron). Several salespersons per shop are fine. PHONES card: one row per phone with “Last seen today, 17:20” / “Last seen yesterday, 18:05” / dd/mm/yyyy; the owner’s phone shows the tag “This one”. Phones are read-only in this version.",
+    "Needs a connection: when offline show a soft grey tile “Connect to the internet to see your staff.” instead of the cards. Nothing here is cached or editable offline.",
+    "Placeholders: avatar letters and names are examples. Live screens win over the mock."
+   ]
+  },
+  "83": {
+   "name": "Salesperson",
+   "component": "StaffMember",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK"
+    },
+    {
+     "label": "Move to another shop",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "to": "85",
+     "effect": "Only shown when the owner has two or more shops. Opens a sheet with the owner’s other shops; asks to confirm. Outlined button."
+    },
+    {
+     "label": "Remove {name}",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "to": "82",
+     "effect": "Asks first: “Remove {name}? Their phone will stop selling. Sales they already made stay.” (Cancel / Remove). Then returns to 82. Red outlined button: the one allowed use of red for a destructive action."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 2 Dec 2026 (mock). Owner only. SETTINGS_CARD rows: Role, Phone number, Shop, Phone (last seen).",
+    "Soft grey note above the buttons: “Before you move or remove {name}, ask them to open StoreKeeper and wait for Saved ✓. Sales not sent yet cannot be sent to the old shop afterwards.”",
+    "Backend: a removed salesperson’s phone is blocked at once for sync; their earlier sales stay. Their phone number stays taken (support must re-add it): decide a rule before the pilot."
+   ]
+  },
+  "84": {
+   "name": "Add a salesperson",
+   "component": "AddSalesperson",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK"
+    },
+    {
+     "label": "Name",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Required. Placeholder “For example: Kwabena”."
+    },
+    {
+     "label": "Phone number",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "PhoneInput, GH +233, accepts 0…, +233… and spaces (nationalPhoneDigits, max 9 digits). Placeholder “24 123 4567”."
+    },
+    {
+     "label": "Temporary PIN",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Six digits, PinField, masked. Never stored in drafts, logs, i18n keys or snapshots."
+    },
+    {
+     "label": "Add salesperson",
+     "role": null,
+     "disabled_initially": true,
+     "type": "navigate",
+     "to": "82",
+     "effect": "Creates the account through the owner’s staff call, then returns to 82. Disabled until name, phone and a 6-digit PIN are filled."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 2 Dec 2026 (mock). Owner only. Soft grey note: “They sign in on their own phone with this number and PIN. A salesperson can sell, take payments and see today’s transactions. They can’t see what you paid for items, your profit or My money.”",
+    "The person is asked to change the PIN at first sign-in (backend rule). Error phone_in_use → “This phone number already has a StoreKeeper account.” under the Phone field; other errors → one plain line above the button.",
+    "An account is an owner or a salesperson, never both; a salesperson belongs to one shop; one phone per person (no shared phones in the pilot)."
+   ]
+  },
+  "85": {
+   "name": "Your shops (sheet)",
+   "component": "ShopSwitcher",
+   "controls": [
+    {
+     "label": "Shop row",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Switches to that shop and returns to Home. The open shop is selected (green tint, radio)."
+    },
+    {
+     "label": "+ Add another shop",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "86",
+     "effect": "Dashed green border."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 2 Dec 2026 (mock). A bottom sheet over Menu (23) on phone; on rail and sidebar the shop block at the top opens the same list as a dialog (layout only). Shown only to an owner with two or more shops; a one-shop owner and every salesperson see a plain shop block (no chevron, no sheet). The header always shows the shop name.",
+    "Each row: shop name, town, and “{n} sales not sent” when records wait on this phone for that shop. Only the open shop syncs, so this tells the owner what is waiting.",
+    "Switching: wait for any save in progress, close the old shop database, open the new one, reload the screens. If the current screen has input that is not saved, ask first: “You have something not saved here. Switch anyway?” (Stay / Switch) (proposed). Nothing is deleted.",
+    "Sign-in opens the last shop used, not the first in the list. A sale is always saved in the shop that is open."
+   ]
+  },
+  "86": {
+   "name": "Add a shop",
+   "component": "AddShop",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK"
+    },
+    {
+     "label": "Shop name",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Required. Placeholder “For example: Kumasi shop”."
+    },
+    {
+     "label": "Town",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Optional. Placeholder “For example: Kumasi”."
+    },
+    {
+     "label": "Add shop",
+     "role": null,
+     "disabled_initially": true,
+     "type": "navigate",
+     "to": "22",
+     "effect": "Creates the shop (the new access token the server returns is used straight away), opens it empty on Home."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 2 Dec 2026 (mock). Owner only. Reached from the sheet 85 and, for an owner with one shop, from a Settings (47) row Add a shop. Soft grey note: “You can sell in every shop you own and add salespersons to each one. Each shop has its own items, sales and customers.”",
+    "One plan covers all of an owner’s shops. Needs a connection; offline shows “Connect to the internet to add a shop.”"
    ]
   }
  },
