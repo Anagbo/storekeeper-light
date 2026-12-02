@@ -161,7 +161,8 @@ button {
 }
 
 @media (max-width: 480px) {
-  input[inputmode="decimal"] {
+  /* Amounts only: a quantity (kg, litre) keeps its field's own size, like a whole-number one. */
+  input[inputmode="decimal"]:where(:not([data-field-type="quantity"])) {
     min-width: 0;
     font-size: clamp(1rem, 7vw, 2.125rem);
   }

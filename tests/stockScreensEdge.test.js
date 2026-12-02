@@ -100,6 +100,15 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await app.click("^Sugar, ");
       await until(`document.querySelector('[data-stock-line="Sugar"]')`, "a delivery line");
       await check(`${width} 80`, 4);
+      // A kg number is the size of a piece's number.
+      const sameSize = async (where, selector) => {
+        const sizes = await app.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((el) => getComputedStyle(el).fontSize)`);
+        assert.ok(sizes.length >= 2, `${where}: ${sizes.length} number fields`);
+        assert.deepEqual([...new Set(sizes)], ["18px"], `${where}: one number size`);
+      };
+      await app.click("^Coffee, ");
+      await until(`document.querySelector('[data-stock-line="Coffee"]')`, "a second line");
+      await sameSize(`${width} 80`, "[data-stock-line] input[data-field-type=quantity]");
       await app.click("^Back$");
 
       await app.click("^Count stock$");
@@ -108,6 +117,7 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await app.type("1");
       await until(`document.querySelector("[data-reason]")`, "the reasons");
       await check(`${width} 81`, 1);
+      await sameSize(`${width} 81`, "[data-count-row] input");
 
       await app.open("stock", width, 900);
       await app.click("^Sell$");
