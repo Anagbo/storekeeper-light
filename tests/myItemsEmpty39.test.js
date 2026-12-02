@@ -30,6 +30,8 @@ function order(tree) {
       const text = textOf(node).replace(/\s+/g, " ").trim();
       if (/New item$/.test(text)) out.push("+ New item");
       else if (/Add from starter list$/.test(text)) out.push("+ Add from starter list");
+      else if (node.props["data-item-filter"] !== undefined) out.push(`filter ${node.props["data-item-filter"]}`);
+      else if (/^(Stock arrived|Count stock)$/.test(text)) out.push(text);
       else if (/^(Back|Menu)/.test(text) || node.props["aria-label"] === "Back") continue;
       else out.push("item");
     }
@@ -47,8 +49,8 @@ test("39 empty: hint under the title, then Find item, + New item, + Add from sta
   assert.doesNotMatch(hint.props.className, /border|bg-|rounded|p-\d/, "plain text, no box");
 });
 
-test("39 with items: no hint; Find item, + New item, the list, + Add from starter list at the end", async () => {
+test("39 with items: no hint; Find item, the stock buttons, + New item, the filters, the list, + Add from starter list at the end", async () => {
   const view = await show([product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 500 }), product({ id: productIdFor(2), name: "Water", defaultPricePesewas: 0 })]);
-  assert.deepEqual(order(view.tree), ["title", "Find item", "+ New item", "item", "+ Add from starter list"]);
+  assert.deepEqual(order(view.tree), ["title", "Find item", "Stock arrived", "Count stock", "+ New item", "filter all", "filter low", "filter none", "item", "+ Add from starter list"]);
   assert.doesNotMatch(textOf(view.tree), /You have no items yet/);
 });

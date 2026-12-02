@@ -12,11 +12,13 @@ import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
-import { AddButton, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
+import StockChip from "./StockChip.jsx";
+import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
@@ -50,13 +52,49 @@ function useActiveProducts() {
   }, [], undefined);
 }
 
-function MyItems({ onBack, onNavigate }) {
+// 39 stock filters: All, Low stock and None left, together with Find item. The choice is kept in the
+// route's params (itemsFilter), so Home can open 39 on one and a trip away and Back keeps it.
+const ITEM_FILTERS = [["all", "stock.filterAll"], ["low", "stock.filterLow"], ["none", "stock.filterNone"]];
+
+function useItemFilter(products, query, params, onUpdateParams) {
+  const [filter, setFilter] = useState(() => (params.itemsFilter === "low" || params.itemsFilter === "none" ? params.itemsFilter : "all"));
+  const items = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return products.filter((item) => item.name.toLowerCase().includes(normalizedQuery) && (filter === "all" || stockLevel(item) === filter));
+  }, [products, query, filter]);
+  const choose = (next) => {
+    setFilter(next);
+    onUpdateParams?.({ itemsFilter: next });
+  };
+  return { filter, choose, items };
+}
+
+function ItemFilterChips({ products, filter, onChoose }) {
+  const levels = countStockLevels(products);
+  const counts = { all: products.length, low: levels.low, none: levels.none };
+  return (
+    <div role="group" data-item-filters="" aria-label={t("stock.filters")} className="flex shrink-0 flex-wrap gap-2">
+      {ITEM_FILTERS.map(([id, key]) => (
+        <ChoiceChip key={id} kind="view" data-item-filter={id} selected={filter === id} onClick={() => onChoose(id)} className="px-2.5 text-[17px]">
+          {t(key, { count: counts[id] })}
+        </ChoiceChip>
+      ))}
+    </div>
+  );
+}
+
+// Nothing to show: a search that matches nothing, or an empty Low stock or None left.
+function noItemsText(query, filter) {
+  return t(query.trim() || filter === "all" ? "items.noMatches" : "stock.noneInFilter");
+}
+
+const NO_PRODUCTS = [];
+
+function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   const [query, setQuery] = useState("");
   const result = useActiveProducts();
-  const filteredItems = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return (result?.products ?? []).filter((item) => item.name.toLowerCase().includes(normalizedQuery));
-  }, [query, result]);
+  const products = result?.products ?? NO_PRODUCTS;
+  const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
 
   // Empty list on 39 (17 Nov 2026): with no items the hint is plain text (17px, no box) right under the Back
   // and title row, then Find item, "+ New item" and "+ Add from starter list" together. With items the order
@@ -76,8 +114,15 @@ function MyItems({ onBack, onNavigate }) {
         <span className="sr-only">{t("items.find")}</span>
         <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
       </label>
+      {products.length > 0 && (
+        <div data-stock-buttons="" className="grid grid-cols-2 gap-2">
+          <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")}>{t("stock.arrived")}</PosSecondaryButton>
+          <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")}>{t("stock.count")}</PosSecondaryButton>
+        </div>
+      )}
       {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green). */}
       <AddButton onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>
+      {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
       {empty ? starterButton : result === undefined ? (
         <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
@@ -90,14 +135,17 @@ function MyItems({ onBack, onNavigate }) {
                 <strong className="truncate text-lg font-name">{item.name}</strong>
                 {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
               </span>
-              <span className={`shrink-0 font-amount ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
-                {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
+              <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
+                <span className={`font-amount ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
+                  {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
+                </span>
+                <StockChip product={item} showUncounted />
               </span>
             </button>
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.noMatches")}</p>
+        <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
       {!empty && starterButton}
     </PosPage>
@@ -628,7 +676,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 // Add from starter list (36) and Delete item (42) are WideDialogs over this page.
 // Unsaved changes: another row, New item, Back or another page (useLeaveGuard) with values that
 // differ from the saved ones asks the leave question first; with nothing changed it just goes.
-function ItemsWide({ mode, params, onUpdateParams }) {
+function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState(null);
   // The item just removed by 42: left out of the rows in the same render that closes the dialog, so its
@@ -644,10 +692,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
   const blocked = Boolean(deleting || asking || starterOpen);
   const result = useActiveProducts();
   const products = useMemo(() => (result?.products ?? []).filter((item) => item.id !== removedId), [result, removedId]);
-  const filteredItems = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return products.filter((item) => item.name.toLowerCase().includes(normalizedQuery));
-  }, [query, products]);
+  const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
   const rail = mode !== "sidebar";
   const selected = params.itemsSelected;
   const ready = Boolean(result) && !result.error;
@@ -665,7 +710,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
 
   return (
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
-      <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 items-center justify-between gap-4">
+      <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-baseline gap-3">
           <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("items.wideTitle")}</h1>
           {count !== null && (
@@ -674,7 +719,13 @@ function ItemsWide({ mode, params, onUpdateParams }) {
             </p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {products.length > 0 && (
+            <>
+              <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("StockArrived"))} className="whitespace-nowrap">{t("stock.arrived")}</PosSecondaryButton>
+              <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>
+            </>
+          )}
           <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
             {rail ? t("items.starterShort") : t("items.starterList")}
           </PosSecondaryButton>
@@ -689,6 +740,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
             <span className="sr-only">{t("items.find")}</span>
             <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
           </label>
+          {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
           {result === undefined ? (
             <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("items.loading")}</p>
           ) : result.error ? (
@@ -712,15 +764,18 @@ function ItemsWide({ mode, params, onUpdateParams }) {
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>
                       {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
                     </span>
-                    <span className="shrink-0 text-[17px] font-amount text-[#0F172A]">
-                      {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
+                    <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
+                      <span className="text-[17px] font-amount text-[#0F172A]">
+                        {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
+                      </span>
+                      <StockChip product={item} showUncounted />
                     </span>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 text-[17px] font-body">{t("items.noMatches")}</p>
+            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 text-[17px] font-body">{noItemsText(query, filter)}</p>
           )}
         </section>
         <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
@@ -752,8 +807,8 @@ function ItemsWide({ mode, params, onUpdateParams }) {
 }
 
 export default function ItemScreens({ route, params = {}, onBack, onNavigate, onReturnToItems, onCompleteSetup, onUpdateParams, wide = false, layoutMode = "phone" }) {
-  if (wide && route === "MyItems") return <ItemsWide mode={layoutMode} params={params} onUpdateParams={onUpdateParams} />;
-  if (route === "MyItems") return <MyItems onBack={onBack} onNavigate={onNavigate} />;
+  if (wide && route === "MyItems") return <ItemsWide mode={layoutMode} params={params} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
+  if (route === "MyItems") return <MyItems params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "NewItem") return <ItemEditor onBack={onBack} onSave={createProduct} onNavigate={onNavigate} setupFlow={params.setupFlow === true} onCompleteSetup={onCompleteSetup} />;
   // Wide: 40 and 42 become 39 with the item selected (PosApp); nothing is drawn for the moment between.
   if (wide && (route === "EditItem" || route === "DeleteItem")) return null;

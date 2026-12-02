@@ -1,0 +1,30 @@
+import { formatQuantity } from "../lib/quantity.js";
+import { onHandOf, stockLevel } from "../lib/stockLevel.js";
+import { posText as t } from "./i18n.js";
+
+const LOOKS = {
+  ok: "bg-[#F1F5F9] text-[#0F172A]",
+  low: "bg-[#FEF3C7] text-[#92400E] ring-2 ring-inset ring-[#F59E0B]",
+  none: "bg-[#E2E8F0] text-[#0F172A]",
+  uncounted: "bg-[#F1F5F9] text-[#475569]"
+};
+
+// "3 left", "2.5 kg left", "None left"; "" for an item that is not counted.
+export function stockText(product) {
+  const level = stockLevel(product);
+  if (level === "uncounted") return "";
+  if (level === "none") return t("stock.noneLeft");
+  return t("stock.left", { quantity: formatQuantity(onHandOf(product), product.unit) });
+}
+
+// The one stock chip. Amber = low, never red, and the text always says it too. An item that is not
+// counted draws nothing, or "Not counted" where showUncounted is set (My items).
+export default function StockChip({ product, showUncounted = false, className = "" }) {
+  const level = stockLevel(product);
+  if (level === "uncounted" && !showUncounted) return null;
+  return (
+    <span data-stock-chip={level} className={`inline-block shrink-0 whitespace-nowrap rounded-[10px] px-2 py-0.5 text-[15px] font-button leading-snug tabular-nums ${LOOKS[level]} ${className}`}>
+      {level === "uncounted" ? t("stock.notCounted") : stockText(product)}
+    </span>
+  );
+}

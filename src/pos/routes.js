@@ -64,6 +64,8 @@ export const POS_ROUTES = Object.freeze({
   ,ConnectShop: "ConnectShop"
   ,RecoveryCode: "RecoveryCode"
   ,NotSent: "NotSent"
+  ,StockArrived: "StockArrived"
+  ,CountStock: "CountStock"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -173,6 +175,10 @@ export const POS_LINKS = Object.freeze([
   { from: "MyItems", action: "newItem", to: "NewItem" },
   { from: "MyItems", action: "starterList", to: "YourStarterList" },
   { from: "MyItems", action: "editItem", to: "EditItem" },
+  { from: "MyItems", action: "stockArrived", to: "StockArrived" },
+  { from: "MyItems", action: "countStock", to: "CountStock" },
+  { from: "StockArrived", action: "save", to: "MyItems" },
+  { from: "CountStock", action: "save", to: "MyItems" },
   { from: "EditItem", action: "delete", to: "DeleteItem" },
   { from: "EditItem", action: "save", to: "MyItems" },
   { from: "NewItem", action: "save", to: "MyItems" },
