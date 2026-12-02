@@ -136,3 +136,13 @@ test("wire: records the app writes go out without caches, local-only fields or o
   const changes = toWire("customers", customer);
   assert.ok(changes.length >= 2, "the phone edit travels with its own later time");
 });
+
+test("wire: the fixture's Other amount line is exactly the line the app sends", async () => {
+  const fixture = JSON.parse(read("events/transaction.json").payload.items_json).find((line) => line.productId === null);
+  await recordCashSale({
+    amountPesewas: 900,
+    saleItems: [{ productId: null, name: "Other amount", subtitle: "From Sell", quantityMilli: 1000, unit: "piece", unitPricePesewas: 900 }]
+  });
+  const [sale] = await db.transactions.toArray();
+  assert.deepEqual(JSON.parse(eventToWire("transactions", sale).payload.items_json), [fixture]);
+});

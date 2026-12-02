@@ -8,6 +8,7 @@ wire format and the merge rules.
 - `events/` – one file per event type (`transaction`, `payment`, `reminder`, `signature`, `stockEvent`, `attentionAck`).
 - `things/` – one file per thing kind (`product`, `customer`, `supplier`, `debt`, `shop`).
 - `batches/` – scenarios: a merge of two devices, a tombstone against an older update, cache fields that get stripped, a debt collection (payment and income pair).
+- `auth/` – one file per sign-in endpoint (`method`, `path`, `bearer` (`null`, `owner` or `salesperson`), `request`, `status`, `response`; `null` means no body), and `auth/errors/` one per error the client must handle (wrong PIN, locked, rate limited, revoked device, reused refresh token, unregistered shop, a user id that is taken, `unauthorized` for a missing or invalid token, `forbidden` for a salesperson on an owner endpoint or a shop not in the token). Every error body is `{"error": "<code>"}`. `AuthContractTest` calls each endpoint with the request (ids, phones, PINs and tokens swapped for live ones) and checks the answer has exactly the fixture's status, field names and JSON types; values may differ, except an error's code, which must match. The tables are in `docs/auth.md`.
 
 Payload fields follow what the app stores. The server stores payloads as JSON and only checks
 times, money and `items_json`. Ids are fixed, so tests replace them (and `shopId`) with fresh
@@ -20,8 +21,14 @@ ones before pushing.
 4. **Deletion is `deletedAt` only.** A product with `active: false` is not deleted (the app is dropping `active`).
 5. **A debt collection writes two events for the same money:** a `payment` (it carries `signedAmountPesewas`) and an `income` transaction (it does not). Only records with `signedAmountPesewas` count toward balances. Never add the payment and the income together: the income is money in, the payment is the debt going down. See `batches/debt-collection.json`.
 
+## Decisions (owner, 2 Dec 2026)
+6. **The owner's phone id is the owner's user id.** `register-shop` sends `userId`, the id the phone already writes as `actorId` on its records, and the server keeps it as the user id. It must be a full UUID (`400 invalid_userId`) that no user has (`409 user_id_taken`). A salesperson's user id is made by the server.
+7. **One account, one role.** An account is an owner or a salesperson, never both, and a salesperson belongs to exactly one shop. Adding a salesperson with a phone that already has an account (an owner's included) is `409 phone_in_use`; signing up as owner with a salesperson's phone is `409 registration_failed`. The database enforces both rules.
+8. **Shops list.** Every sign-in and refresh returns `shops: [{ id, name, role }]` next to `shopIds` (same shops, same order). `POST /v1/shops` returns an access token that already covers the new shop.
+
 ## Rules
 - Money is integer minor units (pesewas). Every field whose name ends in `Pesewas` or `_pesewas`, plus `total_amount` and `installmentAmount`, must be an integer or null, at any depth, including in every line inside `items_json`. Otherwise the record is rejected (`non_integer_money`). An `items_json` that is not a string holding a JSON array of objects is `invalid`.
+- Item lines (a line in `items_json` whose `productId` is not null) need `quantityMilli`, a JSON integer from 1 to 1,000,000,000 (thousandths of the unit: 2.5 kg is `2500`), and `unit`, a non-empty string. Otherwise the record is rejected (`invalid_quantity`). Lines without a `productId`, such as "Other amount", are not checked. The server does not recompute or compare totals (decision 2 Dec 2026): the app works them out.
 - Times (`createdAt`, `updatedAt`, `deletedAt`, a debt's `planStartedAt`, a thing change's `at`, field-clock `t`, pulled `receivedAt`) are epoch milliseconds in device time, as JSON integers (`1796025600000`). An ISO string, a decimal or a value before 2020 (seconds sent by mistake) is `invalid`. Not more than one day (86 400 000 ms) ahead of the server, else `future_time`.
 - **Device-only data is never expected.** The customer's Ghana Card number and the drawn signature strokes stay on the device and are not part of any record. If a record arrives carrying a field named like them (a name containing `ghanaCard` or `stroke`, any case or separator, at any depth), the server strips it, counts it in `sync.push.cache.stripped` (field tag `ghanaCardNumber` or `signatureStrokes`) and keeps the record. A `signature` event with strokes is the exception: it is `invalid` (see below).
 - Ids are UUIDs (v7) made on the device. JSON is camelCase except the names in decision 2.
@@ -30,9 +37,9 @@ ones before pushing.
 ```json
 { "deviceId": "uuid", "batchId": "uuid", "shopId": "uuid", "events": [], "things": [] }
 ```
-At most 200 records and 256 KB (after gzip) per batch, otherwise 413. A `shopId` not in the token is 403. A shop that was never registered (`POST /v1/auth/register-shop` or `POST /v1/shops`) is 404 `{"error": "shop_not_registered"}` for the whole batch: a push never creates a shop.
+At most 200 records and 256 KB (after gzip) per batch, otherwise 413. A missing or invalid token is 401 `{"error": "unauthorized"}`; a `shopId` not in the token is 403 `{"error": "forbidden"}`. Push and pull also check the database: a removed or moved salesperson (for the old shop) and a blocked device get 403 `forbidden` at once, even with a token that has not expired. On a 403 the client refreshes its token and reads `shopIds` again. A shop that was never registered (`POST /v1/auth/register-shop` or `POST /v1/shops`) is 404 `{"error": "shop_not_registered"}` for the whole batch: a push never creates a shop.
 
-Event: `{ id, shopId, deviceId, actorId, type, v, createdAt, reversalOf, payload: {...} }`. Immutable. A repeat with identical content is accepted. Different content under an existing id is rejected (`conflict`).
+Event: `{ id, shopId, deviceId, actorId, type, v, createdAt, reversalOf, payload: {...} }`. `actorId` must be the signed-in user's id, else the record is rejected (`invalid_actor`); a thing change need not carry one, but if it does the same rule applies. Records made before sign-up pass because the phone's id becomes the user id (decision 6). Immutable. A repeat with identical content is accepted. Different content under an existing id is rejected (`conflict`).
 
 A `signature` payload is `{ targetType, targetId, method, source }`: `targetType` is `transaction` or `debt` and `targetId` is that record's id. It never holds the drawn strokes or any image; a payload with a field named like them (`strokes`, `image…`, `…png`, `…svg`, `dataUrl`, at any depth) or a `data:` URL value is `invalid`. See `events/signature.json`.
 
@@ -42,8 +49,26 @@ Response:
 ```json
 { "acceptedIds": ["uuid"], "rejected": [{ "id": "uuid", "reason": "conflict" }], "cursor": 123 }
 ```
-Reasons: `invalid`, `shop_not_allowed`, `shop_mismatch` (record shop is not the batch shop), `unknown_type`, `unknown_kind`, `future_time`, `non_integer_money`, `conflict`.
+Reasons: `invalid`, `shop_not_allowed`, `shop_mismatch` (record shop is not the batch shop), `unknown_type`, `unknown_kind`, `future_time`, `non_integer_money`, `invalid_quantity`, `invalid_actor`, `owner_only` (see "What a salesperson may push"), `conflict`.
 `cursor` is the shop's latest seq after the batch. It is for information only: **the client never moves its pull cursor to the push cursor**, or records other devices pushed in between are skipped for good. Only a pull response moves the pull cursor.
+
+### What a salesperson may push
+An owner may push everything. A salesperson may push only what is in this table; anything else is rejected with `owner_only`. The list lives in `RolePermissions.java`.
+
+| Record | Salesperson |
+|---|---|
+| transaction `sale`, `installment_sale`, `installment_addon` | yes, if no amount is negative |
+| transaction `income`, `payment` (debt payments) | yes, if the amount is not negative and `signedAmountPesewas` is not positive |
+| `reminder`, `signature` | yes |
+| `stockEvent` kind `in` (Stock arrived) | yes, if `signedQuantityMilli` is above 0 and there is no cost |
+| thing `customer`, `debt` | yes, except deleting (`deletedAt` set) |
+| transaction `expense` (money spent, stock on credit), `supplier_payment` | no |
+| transaction `manual_debt`, `debt_adjustment`, `income_reversal` | no |
+| `stockEvent` kind `count`, `adjust` | no |
+| `attentionAck` | no |
+| thing `product` (prices and everything else), `supplier`, `shop` | no |
+| any event with `reversalOf`, `reversalOfTransactionId` or `reversalOfCollectionId` set | no |
+| any owner-only field (listed under Pull) | no. In an event `null` is fine: a salesperson's sale line may carry `cost_at_sale_pesewas: null`. In a thing change even `null` is refused, because it would clear the owner's value |
 
 ## Pull: `GET /v1/sync/pull?shopId=&since=0&limit=500`
 ```json
@@ -54,6 +79,6 @@ Reasons: `invalid`, `shop_not_allowed`, `shop_mismatch` (record shop is not the 
   "hasMore": false
 }
 ```
-Both lists are in `seq` order, and tombstones are included. Store `cursor` per shop and pass it as `since` next time; keep pulling while `hasMore` is true. Never set it from a push response.
+Both lists are in `seq` order, and tombstones are included. Store `cursor` per shop and pass it as `since` next time; keep pulling while `hasMore` is true. Never set it from a push response. A successful push or pull updates the device's last seen time (the device in the token), at most once every 5 minutes.
 
 A `salesperson` pull hides owner-only data (the list lives in `OwnerOnly.java`): product `cost_price_pesewas` (and `costPricePesewas`); `cost_at_sale_pesewas` in every line of a transaction's `items_json` (the string is parsed, the key removed, and re-serialised; lines without it come back unchanged); stockEvent `unitCostPesewas`; shop `paystackPayoutNumber` and `paystackPayoutNetwork`. `attentionAck` events are not delivered at all, but the cursor still moves past them. The shop's `momoReceivingNumber` and `momoReceivingNetwork` stay visible. So a salesperson's own sale lines come back without cost; the owner's device estimates profit for such lines from the product's cost.
