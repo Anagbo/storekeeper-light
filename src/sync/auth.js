@@ -9,6 +9,7 @@
 // shop's country; a number that cannot be converted is refused here (invalid_phone) and never sent.
 import { appDb, getDevice } from "../db/appDb.js";
 import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js";
+import { openedBySomeoneElse } from "../db/shopOpener.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 
@@ -212,6 +213,21 @@ async function saveSession(reply, extra = {}) {
   return reply;
 }
 
+// The refusal of a person who is not the one this phone belongs to in one of the reply's shops.
+export const PHONE_USED_BY_OTHER = "phone_used_by_other";
+
+// A sign-in by an existing user (login, recover, change-pin; not sign-up, whose user id is this phone's
+// own). Refused before anything is kept: the session just made is ended on the server, when it can be
+// told, and the sign-in before it, its tokens and all local data stay as they are.
+async function saveSignIn(reply, phone) {
+  if (isSession(reply) && await openedBySomeoneElse(reply.shopIds, reply.userId)) {
+    const body = { refreshToken: reply.refreshToken, ...(await deviceBody()) };
+    request("/auth/logout", { body }).catch(() => {});
+    throw new ApiError(0, PHONE_USED_BY_OTHER);
+  }
+  await saveSession(reply, { phone });
+}
+
 // The sign-in is over (refresh 401, logout, a revoked device): tokens gone, the phone number kept
 // for the next sign-in. Local data is untouched.
 async function endSession() {
@@ -254,7 +270,7 @@ export async function login({ phone, pin, country, deviceName }) {
   const international = authPhone(phone, country);
   const { deviceId } = await deviceBody();
   const reply = await request("/auth/login", { body: { phone: international, pin, deviceId, deviceName: deviceNameOf(deviceName) } });
-  await saveSession(reply, { phone: international });
+  await saveSignIn(reply, international);
   return reply;
 }
 
@@ -296,7 +312,7 @@ export async function recoverOwnerPin({ phone, recoveryCode, newPin, country, de
   const reply = await request("/auth/recover-owner-pin", {
     body: { phone: international, recoveryCode, newPin, deviceId, deviceName: deviceNameOf(deviceName) }
   });
-  await saveSession(reply, { phone: international });
+  await saveSignIn(reply, international);
   return reply;
 }
 
@@ -307,7 +323,7 @@ export async function changePin({ phone, pin, newPin, country, deviceName }) {
   const reply = await request("/auth/change-pin", {
     body: { phone: international, pin, newPin, deviceId, deviceName: deviceNameOf(deviceName) }
   });
-  await saveSession(reply, { phone: international });
+  await saveSignIn(reply, international);
   return reply;
 }
 

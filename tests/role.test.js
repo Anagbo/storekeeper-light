@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { appDb } from "../src/db/appDb.js";
+import { getMeta, setShopIdentity } from "../src/db/meta.js";
 import { closeShop, startShops } from "../src/db/shops.js";
 import { login, logout, refresh, resetAuthMemory, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
 import { currentRole, isOwner, roleFor } from "../src/sync/role.js";
@@ -16,7 +17,7 @@ let shopId;
 function replyWith(role, extra = {}) {
   setAuthFetch(async () => ({
     ok: true, status: 200,
-    text: async () => JSON.stringify({ accessToken: "a", accessExpiresAt: Date.now() + 900_000, refreshToken: "r", refreshExpiresAt: Date.now() + 9_000_000, userId: `u-${role}`, role, shopIds: [shopId], ...extra })
+    text: async () => JSON.stringify({ accessToken: "a", accessExpiresAt: Date.now() + 900_000, refreshToken: "r", refreshExpiresAt: Date.now() + 9_000_000, userId: "u-1", role, shopIds: [shopId], ...extra })
   }));
 }
 
@@ -38,6 +39,9 @@ beforeEach(async () => {
   resetAuthMemory();
   await setApiUrl("http://sync.test");
   shopId = (await startShops()).id;
+  // The one person this phone belongs to (src/db/shopOpener.js).
+  await getMeta();
+  await setShopIdentity({ shopId, localOwnerActorId: "u-1" });
 });
 afterEach(() => resetAuthMemory());
 

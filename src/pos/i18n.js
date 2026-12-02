@@ -930,6 +930,7 @@ const ENGLISH = Object.freeze({
   "auth.alreadyRegistered": "This number already has a StoreKeeper account. Use Sign in.",
   "auth.shopHasAccount": "This shop already has a StoreKeeper account. Use Sign in.",
   "auth.phoneNotReady": "This shop could not be connected from this phone. Contact support.",
+  "auth.phoneUsedByOther": "This phone is already used by another person in this shop. Use your own phone.",
   "auth.invalidField.name":"Check your name.",
   "auth.invalidField.phone": "Check your phone number.",
   "auth.invalidField.pin": "Check your PIN. It must be 6 digits.",

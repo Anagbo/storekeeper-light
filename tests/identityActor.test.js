@@ -6,6 +6,7 @@ import { appDb } from "../src/db/appDb.js";
 import { currentShopDatabase } from "../src/db/db.js";
 import { getMeta } from "../src/db/meta.js";
 import { recordCashSale } from "../src/db/sales.js";
+import { rememberShopAccounts } from "../src/db/shopAccounts.js";
 import { closeShop, createShop, openShop, startShops } from "../src/db/shops.js";
 import { login, logout, registerShop, resetAuthMemory, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
 import { createSyncEngine } from "../src/sync/engine.js";
@@ -21,7 +22,9 @@ let shopId;
 let server;
 let signedInId;
 
+// Who used this phone before is not known (an older app), so any user may sign in (src/db/shopOpener.js).
 async function signInAs(userId, role = "owner") {
+  await rememberShopAccounts([shopId], { userId: null, role: null }, { replace: true });
   signedInId = userId;
   setAuthFetch(async () => ({
     ok: true, status: 200,

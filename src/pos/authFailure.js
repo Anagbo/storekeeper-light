@@ -1,4 +1,4 @@
-import { authErrorKind } from "../sync/auth.js";
+import { authErrorKind, PHONE_USED_BY_OTHER } from "../sync/auth.js";
 
 // UI polish 3, item 7: why a sign-in request failed, from the contract's error codes (docs/handoff/auth.md,
 // tests/fixtures/contract/auth/errors). Only codes that exist are mapped.
@@ -20,6 +20,8 @@ export function authFailure(error) {
   if (kind === "tooManyAttempts") return { kind: "tooManyAttempts" };
   if (error.code === "registration_failed") return { kind: "alreadyRegistered" };
   if (error.code === "user_id_taken") return { kind: "shopHasAccount" };
+  // Not from the server: this phone belongs to someone else in this shop (src/sync/auth.js).
+  if (error.code === PHONE_USED_BY_OTHER) return { kind: "phoneUsedByOther" };
   if (error.code === "invalid_userId") return { kind: "phoneNotReady" };
   if (Object.hasOwn(FIELD_CODES, error.code)) return { kind: "field", field: FIELD_CODES[error.code] };
   return { kind: "refused" };

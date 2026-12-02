@@ -58,7 +58,10 @@ beforeEach(async () => {
   for (const name of consoleMethods) console[name] = (...args) => logged.push(args.map(String).join(" "));
   app.setAuthFetch(stubFetch());
   await app.setApiUrl(URL);
-  await app.startShops();
+  const { id } = await app.startShops();
+  // The phone belongs to the person in the sign-in replies (src/db/shopOpener.js).
+  await app.getMeta();
+  await app.setShopIdentity({ shopId: id, localOwnerActorId: fixture("login").response.userId });
 });
 
 afterEach(() => {

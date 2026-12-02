@@ -88,6 +88,7 @@ export function AuthFailureLine({ failure, id, refused, onSignIn, supportNumber 
     alreadyRegistered: () => t("auth.alreadyRegistered"),
     shopHasAccount: () => t("auth.shopHasAccount"),
     phoneNotReady: () => t("auth.phoneNotReady"),
+    phoneUsedByOther: () => t("auth.phoneUsedByOther"),
     field: () => t(`auth.invalidField.${failure.field}`)
   }[failure.kind]?.() ?? t(refused);
   return (
