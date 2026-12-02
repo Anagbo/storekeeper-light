@@ -2152,7 +2152,7 @@
      "role": null,
      "disabled_initially": true,
      "type": "selection_or_edit",
-     "effect": "Shown on every pad. For pieces, packs and bags it is greyed out and disabled (whole numbers only). For kg, litre and any unit that allows decimals it works (decided 2 Dec 2026): up to 3 decimals, a fourth is ignored, typing "." first gives "0.", no leading zeros, a quantity of 0 cannot be added, and a quantity whose line total rounds to ₵0.00 is blocked with "This amount is too small to sell." The big number and the Add button show the unit ("2.5 kg", "Add 2.5 kg"); the price line reads "₵10.45 for 1 kg" for decimal units and "₵3.00 each" for pieces. Line total = round half up of (price x quantity / 1000) in whole pesewas, sale total = sum of the rounded lines. The cart − and + step by 1 whole unit (1.5 becomes 0.5; at 1 or less − is off and the bin removes the line)."
+     "effect": "Shown so the last row matches every other pad, but greyed out and disabled: a count has no decimals."
     },
     {
      "label": "00",
@@ -2189,7 +2189,7 @@
     "Button reads \"Add {quantity}\".",
     "Uses the number pad.",
     "Extra kept: \"{amount} each\" line.",
-    "Quantity pad (decided 15 Nov 2026): the pad has the same four-key last row as every money pad, but \".\" is shown greyed out and disabled for whole-number units (see the rule above); for kg and litre it works and the number fills from the left with up to 3 decimals."
+    "Quantity pad (decided 15 Nov 2026): the pad has the same four-key last row as every money pad, but \".\" is shown greyed out and disabled because a count has no decimals. The count fills whole numbers from the left."
    ]
   },
   "39": {
