@@ -80,6 +80,14 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await app.click("^All 5$");
       await until(`document.querySelectorAll("[data-stock-chip]").length === 5`, "all five chips");
       await check(`${width} 39`, 5);
+      if (wide) {
+        // The four header buttons: one height, + New item never stretched, one row at 1280.
+        const buttons = await app.evaluate(`[...document.querySelectorAll("[data-items-top] button")].map((b) => { const r = b.getBoundingClientRect(); return { w: r.width, h: Math.round(r.height), t: Math.round(r.top) }; })`);
+        assert.equal(buttons.length, 4, `${width} 39: four header buttons`);
+        assert.equal(new Set(buttons.map((b) => b.h)).size, 1, `${width} 39: one height (${JSON.stringify(buttons)})`);
+        assert.ok(buttons.every((b) => b.w <= 240.5), `${width} 39: no stretched button (${JSON.stringify(buttons)})`);
+        if (width === 1280) assert.equal(new Set(buttons.map((b) => b.t)).size, 1, `${width} 39: one row`);
+      }
 
       await app.click("^Coffee");
       await until(`document.querySelector("[data-stock-count]")`, "40");
