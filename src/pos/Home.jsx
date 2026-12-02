@@ -25,6 +25,8 @@ import { hasSavedPhone, PersonRow } from "./PartyCard.jsx";
 import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { useReminderCheck } from "./ReminderCheck.jsx";
 import ConnectNotice, { useConnectNotice } from "./ConnectNotice.jsx";
+import StockNotice, { stockAttention } from "./StockNotice.jsx";
+import { isDeleted } from "../db/envelope.js";
 import { phoneHeroSize, SOFT_HERO, SOFT_HERO_EYE, SOFT_HERO_LABEL, WIDE_HERO } from "./softTile.js";
 import { createPosTransactionRows } from "./transactionFeed.js";
 import { compactLine, describeWideRow, TransactionTable, WhatText } from "./TransactionTable.jsx";
@@ -59,6 +61,16 @@ async function loadHomeTable(transactions) {
     return rows.slice(0, HOME_TABLE_LOADED_ROWS);
   } catch (error) {
     console.error("Could not show today’s transactions on Home.", error);
+    return null;
+  }
+}
+
+// Stock that cannot be read must not stop Home loading: the card is then not shown.
+async function loadStockAttention() {
+  try {
+    return stockAttention((await db.products.toArray()).filter((product) => !isDeleted(product)));
+  } catch (error) {
+    console.error("Could not check the stock for Home.", error);
     return null;
   }
 }
@@ -315,6 +327,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       uncounted: countUncountedInPeriod(skipped, range, transactions),
       // Wiring 22: the Connect my shop notice waits for the first sale.
       hasSale: Boolean(await db.transactions.where("type").equals("sale").first()),
+      stock: await loadStockAttention(),
       table: wide ? await loadHomeTable(transactions) : undefined
     };
   }, [range.start, range.end, wide], null);
@@ -356,6 +369,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
               <SpentButton onNavigate={onNavigate} className="h-14" />
             </div>
             {showConnect && <ConnectNotice onNavigate={onNavigate} />}
+            <StockNotice attention={data.stock} onNavigate={onNavigate} />
             {/* "Nobody owes" (14 Nov 2026): no Owed card; Spent money is followed by Today's transactions. */}
             {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} />}
             {/* rules_global.button_system.open_text_sweep: "Today’s transactions" is an other button (22 only). */}
@@ -392,6 +406,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
             </div>
           </div>
           {showConnect && <ConnectNotice wide onNavigate={onNavigate} />}
+          <StockNotice wide attention={data.stock} onNavigate={onNavigate} />
           <Uncounted data={data} />
           {/* Row 2: Owed to you; row 3: Today's transactions full width (wiring 22 Home, 21 Nov 2026: five-digit
               amounts do not fit beside the Owed card at 17px). Nobody owes: the table is the only card. */}

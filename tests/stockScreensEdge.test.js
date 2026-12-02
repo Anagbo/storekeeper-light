@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { ENV } from "./helpers/lookChecks.js";
+
+// The stock screens in a real browser at 340, 390, 768 and 1280: Home, 39, 40, 80, 81 and the tiles on 20.
+// Nothing goes past the page, the new controls are 48px or taller, and every chip is whole and readable.
+const stock = (count, unit = "piece", low = 5000) => `{ trackStock: true, unit: "${unit}", lowStockAtMilli: ${low}, countedQuantityMilli: ${count} }`;
+const SEEDS = {
+  // A real shop (as signInScreensEdge.test.js), so the sync notice shows after the first sale.
+  stock: `
+  for (const info of await indexedDB.databases()) {
+    if (info.name && info.name.startsWith("storekeeper") && info.name !== "storekeeper-shop-test") {
+      await new Promise((done) => { const request = indexedDB.deleteDatabase(info.name); request.onsuccess = request.onerror = request.onblocked = () => done(); });
+    }
+  }
+  const { startShops, saveShopName } = await import("./src/db/shops.js");
+  await startShops();
+  await saveShopName("My shop");
+  await setPreference("posSetupCompleted", true);
+  const bread = await createProduct({ name: "Bread", pricePesewas: 500, stock: ${stock(20000)} });
+  await createProduct({ name: "Coffee", pricePesewas: 300, stock: ${stock(3000)} });
+  await createProduct({ name: "Rice perfumed long grain 25kg", pricePesewas: 125000, stock: ${stock(0)} });
+  await createProduct({ name: "Sugar", pricePesewas: 104500, stock: ${stock(2500, "kg")} });
+  await createProduct({ name: "Soap", pricePesewas: 400 });
+  await recordCashSale({ amountPesewas: 500, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 1000, unit: "piece", unitPricePesewas: 500 }] });`
+};
+const WIDTHS = [340, 390, 768, 1280];
+
+// New controls (48px), chips (whole, 15px or more) and anything in the page past its right or left edge.
+const MEASURE = `(() => {
+  const seen = (selector) => [...document.querySelectorAll(selector)].filter((el) => el.offsetParent);
+  const name = (el) => (el.getAttribute("aria-label") || el.textContent).trim().slice(0, 40);
+  const controls = seen("[data-item-filter], [data-stock-buttons] button, [data-unit], [data-reason], [data-stock-line] button, [data-stock-line] input:not([data-field-type=money]), [data-count-row] input, [data-stock-notice] button, [data-item-tile]");
+  const chips = seen("[data-stock-chip], [data-difference]");
+  return {
+    small: controls.filter((el) => el.getBoundingClientRect().height < 47.5).map(name),
+    badChips: chips.filter((el) => el.scrollWidth > el.clientWidth + 1 || parseFloat(getComputedStyle(el).fontSize) < 15).map(name),
+    chips: chips.length,
+    over: seen("main *").filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && !el.closest(".sr-only") && (r.right > innerWidth + 1 || r.left < -1); }).map(name).slice(0, 5),
+    tileOver: seen("[data-item-tile], [data-item-row], [data-stock-line], [data-count-row]").filter((el) => {
+      // The count badge hangs over the tile's corner on purpose; everything else stays inside.
+      const right = el.getBoundingClientRect().right;
+      return [...el.querySelectorAll("*")].some((part) => !part.closest("[data-count-badge], .sr-only") && part.getBoundingClientRect().right > right + 1);
+    }).map(name),
+    page: document.documentElement.scrollWidth - innerWidth
+  };
+})()`;
+
+test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    const until = (expression, what) => waitFor(() => app.evaluate(`Boolean(${expression})`), what);
+    const check = async (where, minChips = 0) => {
+      const found = await app.evaluate(MEASURE);
+      assert.deepEqual(found.small, [], `${where}: controls under 48px`);
+      assert.deepEqual(found.badChips, [], `${where}: chips cut off or too small`);
+      assert.deepEqual(found.over, [], `${where}: past the edge`);
+      assert.deepEqual(found.tileOver, [], `${where}: content wider than its row`);
+      assert.ok(found.page <= 0, `${where}: the page is ${found.page}px too wide`);
+      assert.ok(found.chips >= minChips, `${where}: ${found.chips} chips`);
+    };
+    for (const width of WIDTHS) {
+      const wide = width >= 768;
+      await app.open("stock", width, 900);
+      await until(`document.querySelector("[data-stock-notice]")`, "the Needs attention card");
+      await until(`document.querySelector("[data-connect-notice]")`, "the sync notice");
+      assert.equal(await app.evaluate(`Boolean(document.querySelector("[data-connect-notice]").compareDocumentPosition(document.querySelector("[data-stock-notice]")) & Node.DOCUMENT_POSITION_FOLLOWING)`), true, `${width}: under the sync notice`);
+      await check(`${width} Home`);
+
+      await app.click("^See low stock$");
+      await until(`document.querySelector('[data-item-filter="low"][aria-pressed="true"]')`, "39 on Low stock");
+      await app.click("^All 5$");
+      await until(`document.querySelectorAll("[data-stock-chip]").length === 5`, "all five chips");
+      await check(`${width} 39`, 5);
+
+      await app.click("^Coffee");
+      await until(`document.querySelector("[data-stock-count]")`, "40");
+      await app.click("^More$");
+      await until(`document.querySelector('[data-unit="bottle"]')`, "the other units");
+      await check(`${width} 40`);
+      if (!wide) await app.click("^Back$");
+
+      await app.click("^Stock arrived$");
+      await app.click("^Sugar, ");
+      await until(`document.querySelector('[data-stock-line="Sugar"]')`, "a delivery line");
+      await check(`${width} 80`, 4);
+      await app.click("^Back$");
+
+      await app.click("^Count stock$");
+      await until(`document.querySelector('[data-count-row="Coffee"] input')`, "81");
+      await app.evaluate(`document.querySelector('[data-count-row="Coffee"] input').focus()`);
+      await app.type("1");
+      await until(`document.querySelector("[data-reason]")`, "the reasons");
+      await check(`${width} 81`, 1);
+
+      await app.open("stock", width, 900);
+      await app.click("^Sell$");
+      await app.click("(Add items|With items|items)");
+      await until(`document.querySelector('[data-item-tile="Coffee"] [data-stock-chip]')`, "20");
+      await check(`${width} 20`, 4);
+    }
+  });
+});
