@@ -18,6 +18,7 @@ import { SearchInput } from "./fields.jsx";
 import StockChip, { stockText } from "./StockChip.jsx";
 import { overStockLine } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
+import { useIsOwner } from "../sync/role.js";
 
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
 // item tiles with Find item, and the sale lines. Same markup, labels and handlers on every width.
@@ -139,7 +140,11 @@ export function ItemSearch({ query, onChange }) {
 // states"). gridClassName, newItemClassName and emptyClassName let D9 set its own columns; children
 // come after + New item (the wide Other amount tile). Stock arrived (80) has no + New item (no onNewItem)
 // and its badge reads +n (badgeSign).
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem, gridClassName, newItemClassName, emptyClassName, tileClassName = "", badgeSign = "×", children }) {
+// A salesperson never sets a price or adds an item: on Sell a tile without a price is off ("No price
+// yet") and there is no + New item. On Stock arrived no price is needed, so its tiles stay on.
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", badgeSign = "×", children }) {
+  const owner = useIsOwner();
+  const onNewItem = owner ? onNewItemAsked : undefined;
   if (result === undefined) return <p role="status">{t("items.loading")}</p>;
   if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>;
   return (
@@ -147,7 +152,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
       {products.map((product) => {
         const unitPrice = product.defaultPricePesewas;
         const hasPrice = Number.isSafeInteger(unitPrice) && unitPrice > 0;
-        const priceText = hasPrice ? formatGhs(unitPrice) : t("items.setPrice");
+        const priceText = hasPrice ? formatGhs(unitPrice) : t(owner ? "items.setPrice" : "items.noPrice");
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
         // green border) with a ×n badge, never colour alone; the name says it too.
         const inSaleLine = cart.find((line) => line.productId === product.id);
@@ -158,14 +163,16 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale", { name: product.name, price: priceText, count: inSale })
           : t("sellItems.tileName", { name: product.name, price: priceText });
         const left = stockText(product);
+        const off = !owner && !hasPrice && !inSaleLine && badgeSign === "×";
         return (
           <button
             key={product.id}
             type="button"
             data-item-tile={product.name}
             aria-label={left ? `${tileName}, ${left}` : tileName}
+            disabled={off}
             onClick={() => onChoose(product)}
-            className={`relative flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"}${tileClassName ? ` ${tileClassName}` : ""}`}
+            className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"}${tileClassName ? ` ${tileClassName}` : ""}`}
           >
             {/* Row 1: the letter and the name (the name wraps to two lines rather than squeeze the
                 price). Row 2: the price on one line across the whole tile (a four-digit price fits at 340px). */}
@@ -204,7 +211,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           "+ New item" is a <strong> in the tile label's dark green; the rest is regular weight. */}
       {!products.length && (
         <p className={emptyClassName ?? "col-span-2 sm:col-span-3 rounded-xl border-2 border-slate-300 bg-white p-3"}>
-          {normalizedQuery ? t("sellItems.noMatches") : (
+          {normalizedQuery ? t("sellItems.noMatches") : !owner ? t("items.emptyForSalesperson") : (
             <>
               {t("sellItems.noItemsYetStart")}{" "}
               <strong className="font-button text-emerald-900">+ {t("sellItems.newItem")}</strong>{" "}

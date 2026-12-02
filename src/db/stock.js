@@ -1,5 +1,6 @@
 import { db as defaultDb } from "./db.js";
 import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
+import { assertOwner } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { isRecordId } from "../lib/ids.js";
 import { deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
@@ -70,6 +71,7 @@ function stockTables(database) {
 
 // Stock arrived: adds quantityMilli. Optional supplierId and what was paid for one (unitCostPesewas).
 export async function recordStockIn({ productId, quantityMilli, supplierId = null, unitCostPesewas = null, note = "", now = Date.now() }, database = defaultDb) {
+  if (unitCostPesewas !== null) assertOwner();
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     await trackedProduct(productId, database);
     return saveStockEvent({
@@ -115,6 +117,8 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
 // (unitCostPesewas) also makes it the item's current cost; a line without one leaves the cost alone.
 export async function recordStockArrived({ lines, now = Date.now() }, database = defaultDb) {
   if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
+  // A salesperson records what arrived, never what was paid for it.
+  if (lines.some(({ unitCostPesewas = null }) => unitCostPesewas !== null)) assertOwner();
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     const saved = [];
     for (const { productId, quantityMilli, unitCostPesewas = null } of lines) {

@@ -33,6 +33,8 @@ import {
   leaveAuthFlowState,
   withoutStockDraft
 } from "./routes.js";
+import { isOwnerOnlyScreen } from "./ownerRoutes.js";
+import { isOwner, useIsOwner } from "../sync/role.js";
 import { takeStartRoute } from "../sync/signInFlow.js";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
@@ -147,12 +149,19 @@ export default function PosApp() {
 
   // Every route change goes through here so the browser history stays in step (browserBack.js).
   function commit(update) {
-    const next = typeof update === "function" ? update(routeRef.current) : update;
+    let next = typeof update === "function" ? update(routeRef.current) : update;
+    if (!isOwner() && isOwnerOnlyScreen(next)) next = createRouteState(POS_ROUTES.Home);
     if (next === routeRef.current) return;
     routeRef.current = next;
     setRouteState(next);
     browserBackRef.current?.sync(next);
   }
+
+  // Salesperson limits: an owner-only screen already showing when the person becomes a salesperson (a
+  // sign-in on it, or the start route) closes too; nothing of it is drawn meanwhile.
+  const owner = useIsOwner();
+  const blocked = !owner && isOwnerOnlyScreen(routeState);
+  useEffect(() => { if (blocked) commit(createRouteState(POS_ROUTES.Home)); }, [blocked]);
 
   // The phone's back button and the browser / swipe back: the same as the on-screen Back.
   useEffect(() => {
@@ -200,7 +209,8 @@ export default function PosApp() {
   useEffect(() => {
     let active = true;
     // Started on a sign-in screen (76 after a PIN recovery on a new phone): no first-run setup check.
-    if (routeRef.current.current !== POS_ROUTES.Home) {
+    // Setting up the shop is the owner's: a salesperson starts on Home.
+    if (routeRef.current.current !== POS_ROUTES.Home || !isOwner()) {
       setSetupReady(true);
       return () => { active = false; };
     }
@@ -934,7 +944,7 @@ export default function PosApp() {
   const page = (
     <PosErrorBoundary key={`${route}:${pickRemount}`} onBack={navigateBack}>
       <Suspense fallback={<PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}>
-        {setupReady ? content : <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}
+        {setupReady && !blocked ? content : <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}
       </Suspense>
     </PosErrorBoundary>
   );

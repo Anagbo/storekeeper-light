@@ -222,6 +222,8 @@ const ENGLISH = Object.freeze({
   "items.noMatches": "No items match that search.",
   "items.empty": "You have no items yet. Add one or choose from the starter list.",
   "items.setPrice": "Set price",
+  "items.noPrice": "No price yet",
+  "items.emptyForSalesperson": "There are no items yet. The owner adds them.",
   "items.starterList": "Add from starter list",
   "items.starterTitle": "Your starter list",
   "items.starterHint": "Untick what you don’t sell.",

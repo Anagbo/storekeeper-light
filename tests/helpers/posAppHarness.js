@@ -77,7 +77,7 @@ if (!LEGACY_SETTLE) {
 const turnQueued = () => process.getActiveResourcesInfo().includes("Immediate");
 
 // Phone request is on by default here so 61 still asks when the owner has to choose; pass { env: {} } for it off.
-export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" }, width } = {}) {
+export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" }, width, entry = "src/pos/PosApp.jsx" } = {}) {
   installWindow(width);
   const errors = [];
   const warnings = [];
@@ -85,7 +85,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
   const originalWarn = console.warn;
   console.error = (...args) => { errors.push(args); };
   console.warn = (...args) => { warnings.push(args); };
-  const { default: PosApp } = await loadJsx("src/pos/PosApp.jsx", env);
+  const { default: PosApp } = await loadJsx(entry, env);
   const view = render({ type: PosApp, props: {} }, { unmount: true });
 
   const app = {

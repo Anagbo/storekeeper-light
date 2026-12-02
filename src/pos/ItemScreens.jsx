@@ -22,6 +22,7 @@ import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sa
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
 import { useLayoutContext } from "./layout.js";
+import { useIsOwner } from "../sync/role.js";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
 function productInputProblem(input) {
@@ -96,7 +97,17 @@ function noItemsText(query, filter) {
 
 const NO_PRODUCTS = [];
 
+// A row of 39: the owner opens the item; for a salesperson it is plain text (view only).
+function ItemRow({ owner, onOpen, className, ...props }) {
+  return owner ? <button type="button" onClick={onOpen} className={className} {...props} /> : <div className={className} {...props} />;
+}
+
+function itemPriceText(item, owner) {
+  return item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t(owner ? "items.setPrice" : "items.noPrice");
+}
+
 function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
+  const owner = useIsOwner();
   const [query, setQuery] = useState("");
   const result = useActiveProducts();
   const products = result?.products ?? NO_PRODUCTS;
@@ -125,8 +136,8 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <ScreenHeader title={t("items.title")} onBack={onBack} action={empty ? null : newItemButton} />
-      {empty && <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
+      <ScreenHeader title={t("items.title")} onBack={onBack} action={empty || !owner ? null : newItemButton} />
+      {empty && <p data-empty-hint="" className="text-[17px] font-body">{t(owner ? "items.empty" : "items.emptyForSalesperson")}</p>}
       {/* Find item and the filters are one group: nothing sits between them. */}
       <div data-find-group="" className="flex flex-col gap-2">
         <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
@@ -136,31 +147,31 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
         </label>
         {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} dimZero />}
       </div>
-      {empty ? emptyAddButtons : result === undefined ? (
+      {empty ? (owner && emptyAddButtons) : result === undefined ? (
         <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
         <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>
       ) : filteredItems.length ? (
         <div className="flex flex-col gap-2">
           {filteredItems.map((item) => (
-            <button key={item.id} type="button" onClick={() => onNavigate("EditItem", { itemId: item.id })} className="flex min-h-[60px] items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left">
+            <ItemRow key={item.id} owner={owner} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className="flex min-h-[60px] items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left">
               <span className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate text-lg font-name">{item.name}</strong>
-                {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
+                {owner && hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
                 <span className={`font-amount ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
-                  {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
+                  {itemPriceText(item, owner)}
                 </span>
                 <StockChip product={item} showUncounted />
               </span>
-            </button>
+            </ItemRow>
           ))}
         </div>
       ) : (
         <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
-      {!empty && starterButton}
+      {!empty && owner && starterButton}
       {/* The phone bottom bar (as 56 and 63): the page's bottom padding is taller than it, so the list's end
           scrolls clear above it. */}
       {products.length > 0 && (
@@ -704,7 +715,9 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 // Add from starter list (36) and Delete item (42) are WideDialogs over this page.
 // Unsaved changes: another row, New item, Back or another page (useLeaveGuard) with values that
 // differ from the saved ones asks the leave question first; with nothing changed it just goes.
+// A salesperson views the list only: no pane, no New item, no starter list.
 function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
+  const owner = useIsOwner();
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState(null);
   // The item just removed by 42: left out of the rows in the same render that closes the dialog, so its
@@ -722,7 +735,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
   const products = useMemo(() => (result?.products ?? []).filter((item) => item.id !== removedId), [result, removedId]);
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
   const rail = mode !== "sidebar";
-  const selected = params.itemsSelected;
+  const selected = owner ? params.itemsSelected : undefined;
   const ready = Boolean(result) && !result.error;
   const count = ready ? products.length : null;
   const select = (next) => { setJustSaved(null); onUpdateParams?.({ itemsSelected: next }); };
@@ -754,14 +767,14 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
               <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>
             </>
           )}
-          <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
+          {owner && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
             {rail ? t("items.starterShort") : t("items.starterList")}
-          </PosSecondaryButton>
+          </PosSecondaryButton>}
           {/* Wide: + New item is the one solid green primary button; while its form is open it keeps a darker, ringed pressed look. */}
-          <PosPrimaryButton type="button" aria-pressed={selected === "new"} onClick={() => choose("new")} className={`min-h-[52px]! w-auto! max-w-60 whitespace-nowrap ${selected === "new" ? "bg-emerald-950! ring-4 ring-emerald-300" : ""}`}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>
+          {owner && <PosPrimaryButton type="button" aria-pressed={selected === "new"} onClick={() => choose("new")} className={`min-h-[52px]! w-auto! max-w-60 whitespace-nowrap ${selected === "new" ? "bg-emerald-950! ring-4 ring-emerald-300" : ""}`}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>}
         </div>
       </div>
-      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
+      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: !owner ? "minmax(0, 640px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
         <section data-items-list="" aria-label={t("items.wideTitle")} className="flex min-h-0 min-w-0 flex-col gap-3">
           <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
@@ -774,31 +787,31 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
           ) : result.error ? (
             <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{result.error}</p>
           ) : products.length === 0 ? (
-            <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>
+            <p data-empty-hint="" className="text-[17px] font-body">{t(owner ? "items.empty" : "items.emptyForSalesperson")}</p>
           ) : filteredItems.length ? (
             <div data-items-rows="" className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
               {filteredItems.map((item) => {
                 const current = selected === item.id;
                 return (
-                  <button
+                  <ItemRow
                     key={item.id}
-                    type="button"
+                    owner={owner}
                     data-item-row={item.id}
                     aria-current={current ? "true" : undefined}
-                    onClick={() => choose(item.id)}
-                    className={`flex min-h-[60px] shrink-0 items-center gap-3 rounded-2xl px-3 text-left ${current ? "border-[3px] border-emerald-900 bg-green-50" : "border-2 border-slate-300 bg-white hover:bg-slate-50"}`}
+                    onOpen={() => choose(item.id)}
+                    className={`flex min-h-[60px] shrink-0 items-center gap-3 rounded-2xl px-3 text-left ${current ? "border-[3px] border-emerald-900 bg-green-50" : `border-2 border-slate-300 bg-white ${owner ? "hover:bg-slate-50" : ""}`}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>
-                      {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
+                      {owner && hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
                       <span className="text-[17px] font-amount text-[#0F172A]">
-                        {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
+                        {itemPriceText(item, owner)}
                       </span>
                       <StockChip product={item} showUncounted />
                     </span>
-                  </button>
+                  </ItemRow>
                 );
               })}
             </div>
@@ -806,7 +819,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
             <p className="rounded-xl border-2 border-slate-300 bg-white p-4 text-[17px] font-body">{noItemsText(query, filter)}</p>
           )}
         </section>
-        <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
+        {owner && <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (
             <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} />
           ) : isRecordId(selected) ? (
@@ -815,7 +828,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
             // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner.
             <p data-items-choose="" className="px-2 py-6 text-[19px] font-body text-[#334155]">{t("items.choose")}</p>
           )}
-        </div>
+        </div>}
       </div>
       {deleting && (
         <DeleteItem

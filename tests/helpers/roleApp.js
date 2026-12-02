@@ -1,0 +1,69 @@
+// Salesperson limits: the real PosApp on a fresh shop, opened as the owner or as a salesperson.
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { openPosApp } from "./posAppHarness.js";
+import { loadJsx, setLiveQuery, textOf, walk } from "./renderJsx.js";
+
+const ENTRY = "tests/helpers/roleAppEntry.js";
+const ENV = {};
+
+// Screens read the real database: each query runs once, and again after reloadQueries().
+let answers = new Map();
+export const reloadQueries = () => { answers = new Map(); };
+function liveQueries() {
+  reloadQueries();
+  setLiveQuery((deps, query) => {
+    const key = `${query}|${JSON.stringify(deps)}`;
+    const cache = answers;
+    if (!cache.has(key)) {
+      cache.set(key, undefined);
+      Promise.resolve(query()).then((value) => cache.set(key, value), () => {});
+    }
+    return cache.get(key);
+  });
+}
+
+export const loadRoleApp = () => loadJsx(ENTRY, ENV);
+
+// A fresh shop, set up by its owner (nobody signed in yet).
+export async function freshShop() {
+  const m = await loadRoleApp();
+  await m.shops.closeShop();
+  for (const name of await Dexie.getDatabaseNames()) if (name !== m.appDb.name) await Dexie.delete(name);
+  for (const table of m.appDb.tables) await table.clear();
+  m.resetAuthMemory();
+  const { id } = await m.shops.startShops();
+  await m.preferences.setPreference("posSetupCompleted", true);
+  return { m, shopId: id };
+}
+
+export async function becomeRole(m, shopId, role) {
+  await m.rememberShopAccounts([shopId], { userId: "u-1", role }, { replace: true });
+}
+
+export async function openAs(m, shopId, role, options = {}) {
+  await becomeRole(m, shopId, role);
+  liveQueries();
+  return openPosApp({ env: ENV, entry: ENTRY, ...options });
+}
+
+// Opens a screen the way any button does: the page's own onNavigate.
+export async function goTo(app, route, params) {
+  const node = [...walk(app.view.tree)].find((entry) => typeof entry.props?.onNavigate === "function");
+  assert.ok(node, `a screen with onNavigate on ${app.route}`);
+  reloadQueries();
+  node.props.onNavigate(route, params);
+  return app.settle();
+}
+
+export function has(app, label) {
+  return [...walk(app.view.tree)].some((node) => node.type === "button" && (label instanceof RegExp ? label.test(textOf(node).trim()) || label.test(node.props?.["aria-label"] ?? "") : textOf(node).trim() === label || node.props?.["aria-label"] === label));
+}
+
+// The save is refused as a promise and nothing is written: no record, nothing waiting to be sent.
+export async function refusesSave(m, save, name = "") {
+  const dump = async () => Object.fromEntries(await Promise.all(m.db.tables.filter((table) => table.name !== "meta").map(async (table) => [table.name, await table.toArray()])));
+  const before = await dump();
+  await assert.rejects(save, { name: "OwnerOnlyError" }, name);
+  assert.deepEqual(await dump(), before, `${name}: nothing written`);
+}

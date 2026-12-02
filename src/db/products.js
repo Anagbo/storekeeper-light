@@ -1,6 +1,8 @@
 ﻿import { db } from "./db.js";
 import { addThing, bulkAddThings, isDeleted, updateThing, writeCache } from "./envelope.js";
+import { assertOwner } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
+import { isOwner } from "../sync/role.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
 import { createId, isRecordId } from "../lib/ids.js";
@@ -102,7 +104,8 @@ export async function withCostAtSale(items) {
   const lines = [];
   for (const item of items) {
     const product = isRecordId(item.productId) ? await db.products.get(item.productId) : null;
-    const cost = product?.cost_price_pesewas;
+    // Cost is the owner's: a salesperson's sale never carries one (the server refuses it).
+    const cost = isOwner() ? product?.cost_price_pesewas : null;
     lines.push({ ...item, cost_at_sale_pesewas: Number.isSafeInteger(cost) && cost >= 0 ? cost : null });
   }
   return lines;
@@ -142,6 +145,7 @@ function pendingProduct(details, current = {}) {
 }
 
 export async function createProduct(input) {
+  assertOwner();
   const details = normalizeProductInput(input);
   const stock = normalizeStockInput(input.stock);
   return runTransactionWithTimeout(db, productTables(stock), async () => {
@@ -153,6 +157,7 @@ export async function createProduct(input) {
 }
 
 export async function updateProduct(productId, input) {
+  assertOwner();
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   const details = normalizeProductInput(input);
   const stock = normalizeStockInput(input.stock);
@@ -169,6 +174,7 @@ export async function updateProduct(productId, input) {
 // Data model 1H-1: removing an item sets its tombstone (deletedAt); the record, its id and every sale
 // and stock event that names it stay. Restoring clears the tombstone. Both are edits (updatedAt moves).
 export async function removeProduct(productId, { now = Date.now() } = {}) {
+  assertOwner();
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
@@ -181,6 +187,7 @@ export async function removeProduct(productId, { now = Date.now() } = {}) {
 }
 
 export async function restoreProduct(productId) {
+  assertOwner();
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
@@ -195,6 +202,7 @@ export async function restoreProduct(productId) {
 }
 
 export async function addStarterProducts(names) {
+  assertOwner();
   if (!Array.isArray(names)) throw new TypeError("Choose items from the starter list.");
   const selectedItems = new Map();
   for (const entry of names) {

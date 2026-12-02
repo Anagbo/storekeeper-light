@@ -1,0 +1,21 @@
+// One bundle for loadJsx: PosApp and the modules a role test needs, so the test sets the role and seeds
+// the shop of the same copies the screens use.
+export { default } from "../../src/pos/PosApp.jsx";
+export { createRouteState } from "../../src/pos/routes.js";
+export { setStartRoute } from "../../src/sync/signInFlow.js";
+export { appDb } from "../../src/db/appDb.js";
+export { db } from "../../src/db/db.js";
+export { rememberShopAccounts } from "../../src/db/shopAccounts.js";
+export { resetAuthMemory } from "../../src/sync/auth.js";
+export { resetBrowserBack } from "../../src/pos/browserBack.js";
+export * as shops from "../../src/db/shops.js";
+export * as products from "../../src/db/products.js";
+export * as stock from "../../src/db/stock.js";
+export * as suppliers from "../../src/db/suppliers.js";
+export * as sales from "../../src/db/sales.js";
+export * as debts from "../../src/db/debts.js";
+export * as debtLedger from "../../src/db/debtLedger.js";
+export * as preferences from "../../src/db/preferences.js";
+export * as backup from "../../src/utils/backup.js";
+export * as momoConfig from "../../src/pos/momoConfig.js";
+export * as planPayments from "../../src/pos/planPayments.js";
