@@ -151,11 +151,11 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
         // green border) with a ×n badge, never colour alone; the name says it too.
         const inSaleLine = cart.find((line) => line.productId === product.id);
-        // Kg and litre lines on Sell say their unit, in the badge ("2.5 kg", no ×) and in the tile's name.
-        const withUnit = Boolean(inSaleLine) && badgeSign === "×" && unitAllowsFraction(inSaleLine.unit);
+        // Kg and litre lines say their unit, in the badge ("2.5 kg" on Sell, "+2.5 kg" on 80) and in the tile's name.
+        const withUnit = Boolean(inSaleLine) && unitAllowsFraction(inSaleLine.unit);
         const inSale = withUnit ? formatQuantity(inSaleLine.quantityMilli, inSaleLine.unit) : quantityText(inSaleLine?.quantityMilli);
         const tileName = inSaleLine
-          ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale",{ name: product.name, price: priceText, count: inSale })
+          ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale", { name: product.name, price: priceText, count: inSale })
           : t("sellItems.tileName", { name: product.name, price: priceText });
         const left = stockText(product);
         return (
@@ -184,7 +184,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
             {/* The badge sits on the top-right corner, over the edge, so it never covers the name
                 or the price (the tile's top padding keeps the name below it). */}
             {inSaleLine && (
-              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{withUnit ? "" : badgeSign}{inSale}</span>
+              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
             )}
           </button>
         );

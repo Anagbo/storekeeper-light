@@ -84,6 +84,8 @@ test("screen: decimals for kg; More, Less and the bin", async () => {
   screen.tap("Sugar");
   screen.type("Quantity Sugar", "1.5");
   assert.equal(textOf(screen.attr("data-before-after")[0]), "2.5 → 4 kg");
+  assert.equal(textOf(screen.attr("data-count-badge")[0]), "+1.5 kg");
+  assert.match(screen.attr("data-item-tile").find((node) => node.props["data-item-tile"] === "Sugar").props["aria-label"], /1\.5 kg arrived/);
   screen.press("More Sugar");
   assert.equal(screen.params.stockLines[0].quantity, "2.5");
   screen.press("Less Sugar");

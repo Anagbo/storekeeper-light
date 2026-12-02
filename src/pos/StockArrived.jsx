@@ -95,7 +95,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
   const normalizedQuery = query.trim().toLowerCase();
   const products = counted.filter((product) => product.name.toLowerCase().includes(normalizedQuery));
   const ready = lines.filter((line) => addedMilli(line, byId.get(line.productId)) > 0);
-  const tileCart = ready.map((line) => ({ productId: line.productId, quantityMilli: addedMilli(line, byId.get(line.productId)) }));
+  const tileCart = ready.map((line) => ({ productId: line.productId, unit: byId.get(line.productId)?.unit, quantityMilli: addedMilli(line, byId.get(line.productId)) }));
 
   const formErrors = useFormErrors([
     ["quantity", lines.some((line) => Number.isNaN(milliOf(line, byId.get(line.productId)))) ? t("stock.invalidQuantity") : ""],
