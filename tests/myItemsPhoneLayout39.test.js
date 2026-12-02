@@ -36,15 +36,16 @@ const TITLE_ROW = `(() => {
   };
 })()`;
 
-test("39 phone title row: Back, My items and the 48px New item button on one line at 340, 390 and 411px", { skip, timeout: 600_000 }, async () => {
+test("39 phone title row: Back, My items and the 48px New item button on one row at 320, 340, 390 and 411px (the title may wrap at 320)", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    for (const width of [340, 390, 411]) {
+    for (const width of [320, 340, 390, 411]) {
         const seed = "five";
         const at = `${seed} ${width}px`;
         await openItems(app, seed, width);
         const row = await app.evaluate(TITLE_ROW);
         assert.ok(row.back.right <= row.title.left && row.title.right <= row.add.left, `${at}: in order, no overlap (${JSON.stringify(row)})`);
-        assert.ok(row.title.height <= row.lineHeight + 1, `${at}: the title is one line (${row.title.height})`);
+        const lines = width < 340 ? 2 : 1;
+        assert.ok(row.title.height <= lines * row.lineHeight + 1, `${at}: the title takes ${lines} line(s) at most (${row.title.height})`);
         assert.ok(row.title.top < row.add.bottom && row.title.bottom > row.add.top, `${at}: one row`);
         for (const part of ["back", "title", "add"]) assert.ok(!row[part].cut && row[part].left >= 0 && row[part].right <= row.width + 0.5, `${at}: ${part} is whole (${JSON.stringify(row[part])})`);
         assert.ok(Math.abs(row.add.height - 48) < 0.5, `${at}: 48px (${row.add.height})`);
