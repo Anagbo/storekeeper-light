@@ -107,8 +107,8 @@ async function sell(saleItems) {
 test("20: 2.5 is never cut down: the badge, the tile's name, and opening the line again", async () => {
   const { view, opened } = await sell([sugarLine(2500)]);
   const badge = [...walk(view.tree)].find((node) => node.props?.["data-count-badge"] !== undefined);
-  assert.equal(textOf(badge), "×2.5");
-  assert.ok(buttons(view).some((node) => /2\.5 in the sale/.test(node.props["aria-label"] ?? "")));
+  assert.equal(textOf(badge), "2.5 kg");
+  assert.ok(buttons(view).some((node) => /2\.5 kg in the sale/.test(node.props["aria-label"] ?? "")));
   labelled(view, "Quantity Sugar").props.onClick();
   const [route, params] = opened[0];
   assert.equal(route, "HowManyItem");
@@ -120,7 +120,7 @@ test("20: 2.5 is never cut down: the badge, the tile's name, and opening the lin
 
 test("20: half a kg still marks its tile", async () => {
   const { view } = await sell([sugarLine(500)]);
-  assert.equal(textOf([...walk(view.tree)].find((node) => node.props?.["data-count-badge"] !== undefined)), "×0.5");
+  assert.equal(textOf([...walk(view.tree)].find((node) => node.props?.["data-count-badge"] !== undefined)), "0.5 kg");
 });
 
 test("20: − and + step by one whole unit; − is off at 1 or less", async () => {

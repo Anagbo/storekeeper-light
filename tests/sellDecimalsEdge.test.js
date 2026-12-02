@@ -63,7 +63,9 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       // 2.5 x 10.45 = 26.125, so 26.13; 1.5 x 3.33 = 4.995, so 5.00; 2 x 5.00 = 10.00.
       for (const amount of ["26.13", "5.00", "10.00", "41.13"]) assert.ok(text.includes(amount), `${at}: ${amount} in the cart`);
       const badges = await app.evaluate(`[...document.querySelectorAll("[data-count-badge]")].map((b) => b.textContent).sort()`);
-      assert.deepEqual(badges, ["×1.5", "×2", "×2.5"], at);
+      assert.deepEqual(badges, ["1.5 kg", "2.5 kg", "×2"], at);
+      const badgesOut = await app.evaluate(`[...document.querySelectorAll("[data-count-badge]")].filter((b) => { const r = b.getBoundingClientRect(); return r.right > innerWidth || r.height > 24.5; }).length`);
+      assert.equal(badgesOut, 0, `${at}: every badge is on one line and inside the page`);
       await fits("20");
       await shot("cart-kg");
 

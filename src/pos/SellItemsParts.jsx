@@ -6,7 +6,7 @@ import { isDeleted } from "../db/envelope.js";
 import { formatGhs } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, formatQuantity, isTooSmallToSell, quantityText } from "../lib/quantity.js";
-import { DEFAULT_UNIT, normalizeUnit } from "../lib/units.js";
+import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction } from "../lib/units.js";
 import { AddButton } from "./PosComponents.jsx";
 
 // Less and More (and a tap on a tile already in the sale) move a line by one whole unit (data
@@ -151,7 +151,9 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
         // green border) with a ×n badge, never colour alone; the name says it too.
         const inSaleLine = cart.find((line) => line.productId === product.id);
-        const inSale = quantityText(inSaleLine?.quantityMilli);
+        // Kg and litre lines on Sell say their unit, in the badge ("2.5 kg", no ×) and in the tile's name.
+        const withUnit = Boolean(inSaleLine) && badgeSign === "×" && unitAllowsFraction(inSaleLine.unit);
+        const inSale = withUnit ? formatQuantity(inSaleLine.quantityMilli, inSaleLine.unit) : quantityText(inSaleLine?.quantityMilli);
         const tileName = inSaleLine
           ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale",{ name: product.name, price: priceText, count: inSale })
           : t("sellItems.tileName", { name: product.name, price: priceText });
@@ -182,7 +184,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
             {/* The badge sits on the top-right corner, over the edge, so it never covers the name
                 or the price (the tile's top padding keeps the name below it). */}
             {inSaleLine && (
-              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{badgeSign}{inSale}</span>
+              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{withUnit ? "" : badgeSign}{inSale}</span>
             )}
           </button>
         );
