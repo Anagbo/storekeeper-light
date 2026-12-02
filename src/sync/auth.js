@@ -8,6 +8,7 @@
 // numbers go to the server only in the international form (+233…), made from the local form with the
 // shop's country; a number that cannot be converted is refused here (invalid_phone) and never sent.
 import { appDb, getDevice } from "../db/appDb.js";
+import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 
@@ -62,6 +63,7 @@ export function resetAuthMemory() {
   accessExpiresAt = 0;
   loaded = null;
   refreshing = null;
+  forgetShopAccounts();
   state = { state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "" };
 }
 
@@ -200,7 +202,11 @@ async function saveSession(reply, extra = {}) {
     // phone is the same.
     name: extra.name ?? replyName(reply) ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : "")
   };
-  await appDb.meta.put(next);
+  // A refresh passes no phone: it is not a sign-in, so it never replaces the account kept for a shop.
+  await appDb.transaction("rw", appDb.meta, async () => {
+    await appDb.meta.put(next);
+    await rememberShopAccounts(next.shopIds, { userId: next.userId, role: next.role }, { replace: extra.phone !== undefined });
+  });
   state = { state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name };
   emit();
   return reply;
@@ -212,7 +218,11 @@ async function endSession() {
   accessToken = null;
   accessExpiresAt = 0;
   const stored = await appDb.meta.get(AUTH_KEY);
-  await appDb.meta.put({ key: AUTH_KEY, phone: stored?.phone ?? "", name: stored?.name ?? "" });
+  await appDb.transaction("rw", appDb.meta, async () => {
+    // A session from before the accounts were kept: keep who was signed in.
+    if (stored?.userId) await rememberShopAccounts(stored.shopIds ?? [], { userId: stored.userId, role: stored.role ?? null });
+    await appDb.meta.put({ key: AUTH_KEY, phone: stored?.phone ?? "", name: stored?.name ?? "" });
+  });
   state = { ...state, state: "signedOut", needsRecoveryCode: false };
   emit();
 }

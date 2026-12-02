@@ -5,10 +5,11 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { appDb } from "../db/appDb.js";
 import { formatDate } from "../lib/formatDate.js";
+import { CONNECTED_SHOPS_KEY } from "../db/shopAccounts.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
 
-export const CONNECTED_SHOPS_KEY = "connectedShopIds";
+export { CONNECTED_SHOPS_KEY };
 // The Home notice: when it was last shown, per shop (at most once a week until connected).
 export const CONNECT_NOTICE_KEY = "connectNoticeShownAt";
 export const CONNECT_NOTICE_EVERY_MS = 7 * 86_400_000;

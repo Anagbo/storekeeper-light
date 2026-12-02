@@ -1,6 +1,8 @@
 import { createId } from "../lib/ids.js";
 import { db as defaultDb } from "./db.js";
 import { getMeta } from "./meta.js";
+import { shopAccount } from "./shopAccounts.js";
+import { getAuthState } from "../sync/auth.js";
 import { isClockedField, syncKindOf } from "../sync/syncedTables.js";
 import { signalLocalSave } from "../sync/saveSignal.js";
 
@@ -49,13 +51,36 @@ function stampCommon(record, meta, now) {
   fill(record, "v", RECORD_VERSION);
 }
 
-// An event: id, shopId, deviceId, actorId (the local owner now), createdAt, v. Fills the record in
-// place and returns it.
+// Who a new record is by: the signed-in user; signed out, the user who last signed in to this shop;
+// never signed in, the local owner (whose id becomes the user id at sign-up).
+function actorIdNow(meta) {
+  const auth = getAuthState();
+  if (auth.state === "signedIn" && auth.userId) return auth.userId;
+  return shopAccount(meta.shopId)?.userId ?? meta.localOwnerActorId;
+}
+
+// An event: id, shopId, deviceId, actorId (actorIdNow), createdAt, v. Fills the record in place and
+// returns it.
 export async function stampEvent(record, database = defaultDb, now = Date.now()) {
   const meta = await getMeta(database);
   stampCommon(record, meta, now);
-  fill(record, "actorId", meta.localOwnerActorId);
+  fill(record, "actorId", () => actorIdNow(meta));
   return record;
+}
+
+// Before a push: an event still waiting in the outbox under another id is given to the signed-in user,
+// because the server takes only that user's records. Returns the record to send. Only an event made
+// here (this device, or this shop's local owner before sign-up) is changed: one restored from a backup
+// that another person made on another phone may already be on the server, so it stays as it is.
+export async function claimUnsentEvent(table, record, actorId, opId) {
+  const meta = await getMeta(table.db);
+  if (!actorId || record.actorId === actorId || record.shopId !== meta.shopId) return record;
+  if (record.deviceId !== meta.deviceId && record.actorId !== meta.localOwnerActorId) return record;
+  return inWriteTransaction(table, async () => {
+    if (!(await table.db.outbox.get(opId))) return record;
+    await table.update(record.id, { actorId });
+    return { ...record, actorId };
+  });
 }
 
 // A new thing: id, shopId, deviceId, createdAt, v, updatedAt (createdAt when missing), deletedAt null.

@@ -67,6 +67,7 @@ export async function signIn({ phone: authPhone, pin, newPin, deviceId, deviceNa
 // push's send and pull's fetchPage for a raw session. `onPage` sees every pull reply.
 export function rawTransport(session, { onPage } = {}) {
   return {
+    actorId: session.userId,
     send: (body) => http("/sync/push", { body, token: session.accessToken }),
     fetchPage: async ({ shopId, since, limit }) => {
       const page = await http(`/sync/pull?${new URLSearchParams({ shopId, since: String(since), limit: String(limit) })}`, { method: "GET", token: session.accessToken });
@@ -97,7 +98,7 @@ export async function on(device, work) {
 // Push until the outbox is empty (or nothing more goes), then pull. Throws on a failure.
 export async function sync(device, shopId, transport, { quiet = false } = {}) {
   for (let round = 0; round < 50; round += 1) {
-    const pushed = await pushOnce(shopId, { send: transport.send, database: device.database });
+    const pushed = await pushOnce(shopId, { send: transport.send, actorId: transport.actorId ?? null, database: device.database });
     if (pushed.error) throw pushed.error;
     if (!pushed.remaining || !pushed.sent) break;
   }

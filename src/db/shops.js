@@ -5,6 +5,7 @@ import { appDb, getDevice } from "./appDb.js";
 import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase } from "./db.js";
 import { getMeta } from "./meta.js";
 import { putThing, updateThing } from "./envelope.js";
+import { loadShopAccounts } from "./shopAccounts.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
 
 export { shopGeneration, subscribeShop };
@@ -92,6 +93,7 @@ export async function openShop(shopId) {
   if (!row) throw new TypeError("This shop is not on this phone.");
   const database = withDevice(createShopDatabase(shopId), await getDevice());
   await database.open();
+  await loadShopAccounts();
   let record = await database.shop.get(shopId);
   if (!record) {
     record = newShopRecord(shopId, row.name ?? "", Date.now(), database.deviceId);

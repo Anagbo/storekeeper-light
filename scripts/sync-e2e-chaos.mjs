@@ -199,8 +199,8 @@ async function brokenPush(ctx) {
     }
   };
   const outboxBefore = await c.database.outbox.count();
-  const first = await pushOnce(ctx.shopId, { send: breaking.send, database: c.database });
-  const second = await pushOnce(ctx.shopId, { send: breaking.send, database: c.database });
+  const first = await pushOnce(ctx.shopId, { send: breaking.send, actorId: c.transport.actorId, database: c.database });
+  const second = await pushOnce(ctx.shopId, { send: breaking.send, actorId: c.transport.actorId, database: c.database });
   check("4 both broken pushes keep every row in the outbox", Boolean(first.error) && Boolean(second.error) && (await c.database.outbox.count()) === outboxBefore, `outbox=${await c.database.outbox.count()} of ${outboxBefore}`);
   await sync(c, ctx.shopId, breaking, { quiet: true });
   check("4 the retry empties the outbox", (await c.database.outbox.count()) === 0);

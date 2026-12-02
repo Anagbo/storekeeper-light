@@ -64,7 +64,9 @@ export function createSyncEngine({
 
   async function syncOnce() {
     for (let batch = 0; batch < MAX_PUSH_BATCHES; batch += 1) {
-      const pushed = await pushOnce(shopId, { send: transport.send, database, now });
+      const auth = getAuthState();
+      const actorId = auth.state === "signedIn" ? auth.userId : null;
+      const pushed = await pushOnce(shopId, { send: transport.send, actorId, database, now });
       if (pushed.error) throw pushed.error;
       if (!pushed.remaining || pushed.sent === 0) break;
     }

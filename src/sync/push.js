@@ -4,6 +4,7 @@
 // only, because moving the pull cursor to it would skip what other phones pushed in between.
 import { createId } from "../lib/ids.js";
 import { currentShopDatabase } from "../db/db.js";
+import { claimUnsentEvent } from "../db/envelope.js";
 import { getMeta } from "../db/meta.js";
 import { toWire } from "./wire.js";
 
@@ -78,7 +79,7 @@ export async function saveSyncState(database, changes) {
 // The next batch: outbox rows in the order they were made, as wire records, up to 200 records and
 // 256 KB (measured before gzip, so always within the server's limit). Rows of one thing are sent as
 // one set of changes. A record that alone is too big, or that is gone, is set aside with its reason.
-async function buildBatch(database, shopId, deviceId) {
+async function buildBatch(database, shopId, deviceId, actorId) {
   const rows = await database.outbox.orderBy("opId").toArray();
   const events = [];
   const things = [];
@@ -87,11 +88,12 @@ async function buildBatch(database, shopId, deviceId) {
   const thingRows = new Map();
   let bytes = byteLength({ deviceId, batchId: createId(), shopId, events: [], things: [] });
   for (const row of rows) {
-    const record = await database.table(row.table).get(row.recordId);
+    let record = await database.table(row.table).get(row.recordId);
     if (!record) {
       unsendable.push({ row, reason: "missing_record" });
       continue;
     }
+    if (row.kind === "event") record = await claimUnsentEvent(database.table(row.table), record, actorId, row.opId);
     let fields = null;
     if (row.kind === "thing") {
       const earlier = thingRows.get(row.recordId);
@@ -138,11 +140,12 @@ async function setAside(database, entries, now) {
 // rejected ones are recorded in syncRejected with the server's reason and removed (never dropped
 // silently, never retried forever); on a failure every row sent keeps its place with tries + 1 and
 // the error. Sending the same batch again is harmless: the server keeps events by id and merges things.
-export async function pushOnce(shopId, { send, database = currentShopDatabase(), now = () => Date.now() } = {}) {
+// actorId is the signed-in user's id: unsent events under another id are given it (claimUnsentEvent).
+export async function pushOnce(shopId, { send, actorId = null, database = currentShopDatabase(), now = () => Date.now() } = {}) {
   if (typeof send !== "function") throw new TypeError("pushOnce needs a send function.");
   const meta = await getMeta(database);
   if (meta.shopId !== shopId) throw new TypeError("This shop is not the one open on this phone.");
-  const { events, things, included, unsendable } = await buildBatch(database, shopId, meta.deviceId);
+  const { events, things, included, unsendable } = await buildBatch(database, shopId, meta.deviceId, actorId);
   if (unsendable.length) {
     await database.transaction("rw", database.outbox, database.syncRejected, () => setAside(database, unsendable, now()));
   }

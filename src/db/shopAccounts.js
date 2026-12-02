@@ -1,0 +1,59 @@
+// Identity (owner decision, 2 Dec 2026): who last signed in to each shop on this phone, { userId, role }.
+// Kept through sign-out and restart, and replaced only by the next sign-in to that shop. Stored on the
+// device (appDb.meta "shopAccounts", keyed by shop id) so it can be written in one step with the session,
+// before a joined shop is on the phone. Never synced. A shop with no entry was never signed in.
+// The copy in memory is read before the first render (openShop), so a save and a screen read it at once.
+import { appDb } from "./appDb.js";
+
+const ACCOUNTS_KEY = "shopAccounts";
+const AUTH_KEY = "auth";
+// Device setting (appDb.settings): the shops a session has named (src/sync/connection.js).
+export const CONNECTED_SHOPS_KEY = "connectedShopIds";
+
+let accounts = {};
+const listeners = new Set();
+
+function setAccounts(next) {
+  accounts = next;
+  for (const listener of [...listeners]) listener();
+}
+
+// { userId, role } or null (never signed in). role is null when it is not known.
+export function shopAccount(shopId) {
+  return (shopId && accounts[shopId]) || null;
+}
+
+export function subscribeShopAccounts(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// Reads the stored accounts. A phone that signed in before they were kept gets them from its stored
+// session; a shop that was connected but is now signed out has an unknown role (until a sign-in).
+export async function loadShopAccounts() {
+  const [stored, auth, connected] = await Promise.all([
+    appDb.meta.get(ACCOUNTS_KEY), appDb.meta.get(AUTH_KEY), appDb.settings.get(CONNECTED_SHOPS_KEY)
+  ]);
+  const next = { ...(stored?.shops ?? {}) };
+  if (auth?.refreshToken) {
+    for (const id of auth.shopIds ?? []) next[id] ??= { userId: auth.userId ?? null, role: auth.role ?? null };
+  }
+  for (const id of Array.isArray(connected?.value) ? connected.value : []) next[id] ??= { userId: null, role: null };
+  setAccounts(next);
+}
+
+// A session names these shops. A sign-in (replace) overwrites what was kept; a refresh only fills a gap.
+export async function rememberShopAccounts(shopIds, { userId, role }, { replace = false } = {}) {
+  const next = await appDb.transaction("rw", appDb.meta, async () => {
+    const shops = { ...((await appDb.meta.get(ACCOUNTS_KEY))?.shops ?? {}) };
+    for (const id of shopIds) if (replace || !shops[id]) shops[id] = { userId, role };
+    await appDb.meta.put({ key: ACCOUNTS_KEY, shops });
+    return shops;
+  });
+  setAccounts({ ...accounts, ...next });
+}
+
+// Tests only: as before the app started.
+export function forgetShopAccounts() {
+  setAccounts({});
+}
