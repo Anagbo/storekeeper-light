@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatQuantity, lineTotalPesewas, nameWithQuantity, quantityMilliFromCount } from "../src/lib/quantity.js";
+import { formatQuantity, isTooSmallToSell, lineTotalPesewas, nameWithQuantity, quantityMilliFromCount } from "../src/lib/quantity.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../src/lib/saleItems.js";
 import { getItemProfit } from "../src/lib/itemProfit.js";
 import { buildSaleReceiptMessage } from "../src/pos/saleReceipt.js";
@@ -23,6 +23,32 @@ test("the line-total rule rounds half up in whole pesewas", () => {
   assert.throws(() => lineTotalPesewas(Number.MAX_SAFE_INTEGER, 2000), RangeError);
   assert.throws(() => lineTotalPesewas(100, 1.5), TypeError);
   assert.throws(() => lineTotalPesewas(1.5, 1000), TypeError);
+});
+
+test("the line-total rule: the owner's cases, the smallest and the largest", () => {
+  assert.equal(lineTotalPesewas(1000, 1000), 1000, "1 piece");
+  assert.equal(lineTotalPesewas(1045, 2500), 2613, "2612.5 rounds up");
+  assert.equal(lineTotalPesewas(1000, 333), 333);
+  assert.equal(lineTotalPesewas(1, 1), 0, "0.001 kg at 1 pesewa");
+  assert.equal(lineTotalPesewas(10_000_000, 100_000), 1_000_000_000);
+  assert.equal(lineTotalPesewas(9_999_999, 99_999), 999_989_900, "999989900.001 rounds down");
+  // The same answer as floor((price x quantity + 500) / 1000) wherever plain numbers are exact.
+  for (const price of [1, 7, 333, 1045, 9_999_999]) {
+    for (const quantityMilli of [1, 499, 500, 501, 1499, 2500, 99_999]) {
+      const sum = price * quantityMilli + 500;
+      assert.equal(lineTotalPesewas(price, quantityMilli), (sum - sum % 1000) / 1000, `${price} x ${quantityMilli}`);
+    }
+  }
+});
+
+test("a sale total is the sum of the rounded lines, never one rounding of the sum", () => {
+  const lines = Array.from({ length: 200 }, (_, index) => saleLine({ productId: productIdFor(index + 1), name: `Item ${index}`, quantityMilli: 1500, unit: "kg", unitPricePesewas: 333 }));
+  assert.equal(totalSaleItemsPesewas(lines), 100_000, "200 x 500; rounding the sum would give 99900");
+});
+
+test("a line that rounds to nothing is too small to sell", () => {
+  assert.equal(isTooSmallToSell({ unitPricePesewas: 1, quantityMilli: 499 }), true);
+  assert.equal(isTooSmallToSell({ unitPricePesewas: 1, quantityMilli: 500 }), false);
 });
 
 test("a sale line stores quantityMilli and unit, and its total follows the rule", () => {

@@ -34,6 +34,11 @@ export function lineTotalPesewas(unitPricePesewas, quantityMilli) {
   return Number(total);
 }
 
+// A line whose total rounds to nothing cannot be sold ("This amount is too small to sell.").
+export function isTooSmallToSell(line) {
+  return lineTotalPesewas(line.unitPricePesewas, line.quantityMilli) === 0;
+}
+
 // The quantity as people read it: 2000 is "2", 2500 kg is "2.5 kg", 1000 bag is "1 bag". A piece
 // shows the number only, so a whole-number sale reads as it always did.
 export function formatQuantity(quantityMilli, unit = DEFAULT_UNIT) {
