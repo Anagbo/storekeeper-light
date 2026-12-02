@@ -33,7 +33,9 @@ export function checkControls(m, label, { looks = ["other"], minHeight = 52 } = 
     assert.ok(!c.overflow, `${what} does not overflow`);
     assert.ok(c.lines <= 2, `${what} takes at most two lines (${c.lines})`);
     // Icon-only tiles (Collect, WhatsApp, Call on 32) keep their own size; they are left as they are.
-    if (c.text) assert.ok(c.height >= minHeight - 0.5, `${what} is ${minHeight}px or taller (${c.height})`);
+    // 39 phone bottom bar (2 Dec 2026): its two buttons are 48px.
+    const floor = /^39 My items/.test(label) && /^(Stock arrived|Count stock)$/.test(c.text) ? 48 : minHeight;
+    if (c.text) assert.ok(c.height >= floor - 0.5, `${what} is ${floor}px or taller (${c.height})`);
     if (c.lines === 2) notes.push(`${what} wraps to 2 lines at ${m.innerWidth}px`);
   }
   return notes;

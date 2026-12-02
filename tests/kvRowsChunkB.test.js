@@ -182,7 +182,8 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
     }
     if (result.page === "39 items") {
       assert.equal(result.hint, null, `${where}: no hint with items`);
-      const last = result.buttons.at(-1);
+      // The bottom bar (Stock arrived, Count stock) comes after the page's own controls.
+      const last = result.buttons.filter((button) => !/^(Stock arrived|Count stock)$/.test(button.text)).at(-1);
       assert.match(last.text, /Add from starter list$/, `${where}: the starter list button is last`);
     }
     if (result.page === "24") {

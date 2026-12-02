@@ -95,3 +95,79 @@ test("39 phone: Find item, the filters and the list as one run; a filter countin
     }
   });
 });
+
+// Scrolls everything that scrolls to its end, then reads the bar and what sits at the end of the list.
+const AT_END = `(() => {
+  document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+  for (const el of [document.scrollingElement, ...document.querySelectorAll("*")]) if (el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+  const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+  const buttons = [...document.querySelectorAll("main button")];
+  const bar = document.querySelector("[data-stock-buttons]");
+  const row = buttons.filter((b) => /^Item [0-9]/.test(b.textContent)).at(-1);
+  const starter = buttons.find((b) => /Add from starter list$/.test(b.textContent.trim()));
+  const hit = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+  const style = bar && getComputedStyle(bar);
+  return {
+    bar: bar && box(bar),
+    look: bar && { position: style.position, background: style.backgroundColor, rule: style.borderTopWidth + " " + style.borderTopColor },
+    buttons: bar ? [...bar.querySelectorAll("button")].map((b) => ({ ...box(b), text: b.textContent.trim(), look: b.dataset.look, background: getComputedStyle(b).backgroundColor, cut: b.scrollWidth > b.clientWidth + 0.5, hit: hit(b) })) : [],
+    row: row && { ...box(row), hit: hit(row) },
+    starter: starter && { ...box(starter), hit: hit(starter) },
+    stockButtons: buttons.filter((b) => /^(Stock arrived|Count stock)$/.test(b.textContent.trim())).length,
+    page: document.documentElement.scrollWidth - innerWidth,
+    width: innerWidth, height: innerHeight
+  };
+})()`;
+
+test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end scrolls clear above it", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    const check = (found, at) => {
+      assert.ok(Math.abs(found.bar.bottom - found.height) < 1 && found.bar.left === 0 && Math.abs(found.bar.width - found.width) < 1, `${at}: the bar is at the bottom (${JSON.stringify(found.bar)})`);
+      assert.deepEqual(found.look, { position: "fixed", background: "rgb(255, 255, 255)", rule: "1px rgb(226, 232, 240)" }, at);
+      assert.deepEqual(found.buttons.map((b) => b.text), ["Stock arrived", "Count stock"], at);
+      for (const b of found.buttons) assert.ok(Math.abs(b.height - 48) < 0.5 && !b.cut && b.hit && b.look === "other" && b.background === "rgb(255, 255, 255)", `${at}: ${JSON.stringify(b)}`);
+      assert.ok(Math.abs(found.buttons[0].width - found.buttons[1].width) < 0.5, `${at}: equal widths`);
+      assert.equal(found.stockButtons, 2, `${at}: only in the bar`);
+      for (const part of ["row", "starter"]) assert.ok(found[part].bottom <= found.bar.top + 0.5 && found[part].top >= 0 && found[part].hit, `${at}: the last ${part} is whole above the bar (${JSON.stringify(found[part])})`);
+      assert.ok(found.page <= 0, `${at}: no sideways scroll`);
+    };
+    for (const width of [340, 390, 411]) {
+      await openItems(app, "thirty", width);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 30`), "30 items");
+      check(await app.evaluate(AT_END), `${width}px`);
+      // The keyboard takes about half the screen: with Find item focused the end is still reachable.
+      await openItems(app, "thirty", width, 420);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 30`), "30 items");
+      await app.evaluate(`document.querySelector("main input").focus()`);
+      check(await app.evaluate(AT_END), `${width}px, keyboard`);
+
+      await openItems(app, "none", width);
+      const none = await app.evaluate(AT_END);
+      assert.equal(none.bar, null, `${width}px: no bar without items`);
+      assert.equal(none.stockButtons, 0, `${width}px: no stock buttons without items`);
+    }
+    await openItems(app, "thirty", 390);
+    await app.click("^Stock arrived$");
+    await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Stock arrived"`), "80");
+    await openItems(app, "thirty", 390);
+    await app.click("^Count stock$");
+    await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Count stock"`), "81");
+  });
+});
+
+test("39 wide at 768 and 1280: no bottom bar; the header row keeps its four buttons", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of [768, 1280]) {
+      await app.open("five", width, 800);
+      await app.click("^Items$");
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-row]").length === 5`), "39 wide");
+      const wide = await app.evaluate(`({
+        header: [...document.querySelectorAll("[data-items-top] button")].map((b) => b.getAttribute("aria-label") || b.textContent.replace("+", "").trim()),
+        bar: document.querySelectorAll("[data-stock-buttons]").length,
+        fixed: [...document.querySelectorAll("main *")].filter((el) => getComputedStyle(el).position === "fixed").length,
+        dimmed: document.querySelectorAll("[data-dimmed]").length
+      })`);
+      assert.deepEqual(wide, { header: ["Stock arrived", "Count stock", "Add from starter list", "New item"], bar: 0, fixed: 0, dimmed: 0 }, `${width}px`);
+    }
+  });
+});

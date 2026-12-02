@@ -120,12 +120,6 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("items.title")} onBack={onBack} action={newItemButton} />
       {empty && <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
-      {products.length > 0 && (
-        <div data-stock-buttons="" className="grid grid-cols-2 gap-2">
-          <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")}>{t("stock.arrived")}</PosSecondaryButton>
-          <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")}>{t("stock.count")}</PosSecondaryButton>
-        </div>
-      )}
       {/* Find item and the filters are one group: nothing sits between them. */}
       <div data-find-group="" className="flex flex-col gap-2">
         <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
@@ -160,6 +154,16 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
         <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
       {!empty && starterButton}
+      {/* The phone bottom bar (as 56 and 63): the page's bottom padding is taller than it, so the list's end
+          scrolls clear above it. */}
+      {products.length > 0 && (
+        <div data-stock-buttons="" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-4 pt-3">
+          <div className="mx-auto grid max-w-3xl grid-cols-2 gap-2">
+            <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.arrived")}</PosSecondaryButton>
+            <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.count")}</PosSecondaryButton>
+          </div>
+        </div>
+      )}
     </PosPage>
   );
 }
