@@ -111,6 +111,11 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
         assert.ok(wide ? box.w >= 159.5 && box.w <= 240.5 : Math.abs(box.full) <= 1, `${where}: Save width (${JSON.stringify(box)})`);
       };
       await saveButton(`${width} 80`);
+      if (wide) {
+        const tiles = await app.evaluate(`[...document.querySelectorAll("[data-item-tile]")].map((tile) => { const r = tile.getBoundingClientRect(); return { t: Math.round(r.top), h: Math.round(r.height) }; })`);
+        assert.ok(new Set(tiles.map((tile) => tile.t)).size >= 2, `${width} 80: more than one row`);
+        assert.equal(new Set(tiles.map((tile) => tile.h)).size, 1, `${width} 80: every tile row the same height (${JSON.stringify(tiles)})`);
+      }
       // A kg number is the size of a piece's number.
       const sameSize = async (where, selector) => {
         const sizes = await app.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((el) => getComputedStyle(el).fontSize)`);
