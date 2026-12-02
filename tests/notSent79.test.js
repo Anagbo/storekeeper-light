@@ -55,6 +55,23 @@ test("the reasons in plain words, by the server's code", () => {
   assert.equal(app.notSentReason({ reason: "unknown_type", table: "reminders" }), "other");
 });
 
+test("79: invalid_actor and owner_only have their own line, no Try again and no server code", async () => {
+  const lines = {
+    invalid_actor: "Another person made this record, so it cannot be sent from your account.",
+    owner_only: "Only the shop owner can make this record, so it was not sent."
+  };
+  for (const reason of Object.keys(lines)) await refused(reason);
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "" } });
+  await settle(view);
+  const shown = cards(view);
+  assert.equal(shown.length, 2);
+  for (const line of Object.values(lines)) assert.ok(shown.some((card) => textOf(card).includes(line)), line);
+  for (const card of shown) {
+    assert.equal([...walk(card)].some((node) => node.type === "button"), false);
+    assert.doesNotMatch(textOf(card), /invalid_actor|owner_only/);
+  }
+});
+
 async function refused(reason) {
   const sale = await app.recordCashSale({ amountPesewas: 4500, cashReceivedPesewas: 4500 });
   const database = app.currentShopDatabase();

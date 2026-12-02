@@ -32,9 +32,12 @@ const TYPE_KEYS = {
   shop: "notSent.type.shop"
 };
 
-// "date" (a time in the future or before 2020), "money", "signature" (a signature conflict) or "other".
+// "actor" (another person's record), "ownerOnly", "date" (a time in the future or before 2020), "money",
+// "signature" (a signature conflict) or "other".
 export function notSentReason(row) {
   const reason = String(row?.reason ?? "");
+  if (reason === "invalid_actor") return "actor";
+  if (reason === "owner_only") return "ownerOnly";
   if (/time|date|2020/.test(reason)) return "date";
   if (/money|amount|integer/.test(reason)) return "money";
   if (reason === "conflict" && row.table === "signatures") return "signature";
