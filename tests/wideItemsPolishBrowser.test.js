@@ -16,7 +16,7 @@ const PANE = `(() => {
   const pane = document.querySelector("[data-items-pane]");
   const save = pane.querySelector("button[type=submit]");
   const del = pane.querySelector("[data-delete-item]");
-  const inputs = [...pane.querySelectorAll("input")];
+  const inputs = [...pane.querySelectorAll("input:not([role=switch])")];
   const prefix = [...pane.querySelectorAll("span")].filter((s) => s.textContent.trim() === "${SCREEN_SYMBOL}").pop();
   const size = (e) => parseFloat(getComputedStyle(e).fontSize);
   return { pane: box(pane), save: box(save), del: box(del), scroll: document.documentElement.scrollWidth <= innerWidth, inputs: inputs.map(size), prefix: size(prefix) };
