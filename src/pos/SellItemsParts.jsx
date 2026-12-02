@@ -23,7 +23,7 @@ import { posText as t } from "./i18n.js";
 // item tiles with Find item, and the sale lines. Same markup, labels and handlers on every width.
 
 const STEP_CLASS = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
-const BIN_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
+const BIN_CLASS = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 
 export function useSellableProducts() {
   return useLiveQuery(async () => {
@@ -264,7 +264,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-lg font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:text-[22px]"
+                className="flex h-12 min-w-12 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-lg font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:text-[22px]"
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>
@@ -346,7 +346,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-[22px] font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
+                className="flex h-12 min-w-12 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-[22px] font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>
