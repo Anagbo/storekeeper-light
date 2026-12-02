@@ -30,7 +30,8 @@ import {
   combinedSaleOn20,
   updateCombinedSaleParams,
   AUTH_FLOW_ROUTES,
-  leaveAuthFlowState
+  leaveAuthFlowState,
+  withoutStockDraft
 } from "./routes.js";
 import { takeStartRoute } from "../sync/signInFlow.js";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
@@ -55,6 +56,7 @@ import { POS_THEME } from "./theme.js";
 import { LayoutContext, useLayout, useSidebarCollapsed, WIDE_CONTENT_MAX_PX } from "./layout.js";
 import { SpentMoney, StockOnCredit, YouOweSuppliers } from "./SupplierScreens.jsx";
 import ItemScreens from "./ItemScreens.jsx";
+import StockArrived from "./StockArrived.jsx";
 import SellWithItems from "./SellWithItems.jsx";
 import SellWithItemsWide from "./SellWithItemsWide.jsx";
 import WideDialog from "./WideDialog.jsx";
@@ -107,7 +109,7 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.ManualDebtAmount, POS_ROUTES.ManualDebtSaved, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit,
   POS_ROUTES.MoMoChoice, POS_ROUTES.MoMoDirect, POS_ROUTES.PaymentSettings, POS_ROUTES.MoMoSetup,
   POS_ROUTES.MoMoPayment, POS_ROUTES.MoMoWaiting, POS_ROUTES.MoMoCode, POS_ROUTES.MoMoNotCompleted,
-  POS_ROUTES.BackupRestore,
+  POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult
 ]);
@@ -327,6 +329,11 @@ export default function PosApp() {
 
   function returnToItemList() {
     commit(itemListState);
+  }
+
+  function finishStock() {
+    releaseLeaveGuard();
+    commit((current) => withoutStockDraft(itemListState(current)));
   }
 
   // Wide D8 is one page on the 39 route: 40 or 42 open when the window grows past the phone layout
@@ -877,6 +884,8 @@ export default function PosApp() {
     <StockOnCredit params={routeState.params} onBack={navigateBack} onUpdateParams={updateCurrentParams} onSaveExpense={saveStockExpense} />
   ) : route === POS_ROUTES.YouOweSuppliers ? (
     <YouOweSuppliers onBack={navigateBack} onPay={paySupplier} />
+  ) : route === POS_ROUTES.StockArrived ? (
+    <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpdateParams={updateCurrentParams} />
   ) : [
     POS_ROUTES.MyItems,
     POS_ROUTES.NewItem,

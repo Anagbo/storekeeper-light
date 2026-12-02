@@ -111,6 +111,43 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
   }, database);
 }
 
+// Stock arrived (80): one "in" event per line, all saved together or not at all. A line with a cost
+// (unitCostPesewas) also makes it the item's current cost; a line without one leaves the cost alone.
+export async function recordStockArrived({ lines, now = Date.now() }, database = defaultDb) {
+  if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    const saved = [];
+    for (const { productId, quantityMilli, unitCostPesewas = null } of lines) {
+      const product = await trackedProduct(productId, database);
+      saved.push(await saveStockEvent({
+        productId,
+        kind: "in",
+        signedQuantityMilli: quantityMilli,
+        ...(unitCostPesewas !== null && { unitCostPesewas }),
+        note: "",
+        createdAt: now
+      }, database));
+      if (unitCostPesewas !== null && product.cost_price_pesewas !== unitCostPesewas) {
+        await updateThing(database.products, productId, { cost_price_pesewas: unitCostPesewas });
+      }
+    }
+    return saved;
+  });
+}
+
+// Count stock (81): one "count" event per item whose number differs, all saved together or not at all.
+export async function recordStockCounts({ counts, now = Date.now() }, database = defaultDb) {
+  if (!Array.isArray(counts) || !counts.length) throw new TypeError(STOCK_PROBLEM);
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    const saved = [];
+    for (const { productId, countedQuantityMilli, reason = null } of counts) {
+      const event = await addStockCount({ productId, countedQuantityMilli, reason, now, skipSame: true }, database);
+      if (event) saved.push(event);
+    }
+    return saved;
+  });
+}
+
 // Damaged, lost, expired, own use, a correction or other: plus or minus signedQuantityMilli, never zero.
 export async function recordStockAdjust({ productId, signedQuantityMilli, reason, note = "", now = Date.now() }, database = defaultDb) {
   return runTransactionWithTimeout(database, stockTables(database), async () => {

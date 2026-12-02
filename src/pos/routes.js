@@ -384,8 +384,16 @@ export const KEPT_ON_BACK = Object.freeze({
   [POS_ROUTES.ALittleAtATime]: ["installmentAmount", "frequency", "startToday", "nextDueDate", "todayPaymentAmount", "paymentMethod", "momoMethod", "installmentSplitDraft"],
   // 20: the item lines of the cart (decided 16 Nov 2026). Kept in 15's params only, never in 15's own
   // saleItems: 15 keeps its typed amount, no item list and its keypad. See restoreKeptCart.
-  [POS_ROUTES.SellWithItems]: ["saleItems"]
+  [POS_ROUTES.SellWithItems]: ["saleItems"],
+  // 80: the delivery lines, kept in 39's params like 20's cart is in 15's.
+  [POS_ROUTES.StockArrived]: ["stockLines"]
 });
+
+// 80 and 81 saved: back to My items (39) with no kept delivery, so the next one starts empty.
+export function withoutStockDraft(state) {
+  const { [POS_ROUTES.StockArrived]: _saved, ...keptDrafts } = state.params?.keptDrafts ?? {};
+  return { ...state, params: { ...state.params, keptDrafts } };
+}
 
 // 20's kept cart has its own task key: 20 rewrites amountPesewas with the cart total, and 15's amount
 // may change (or be cleared) while the cart is kept. There is one sale on 15 at a time, and a fresh

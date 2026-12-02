@@ -5,7 +5,7 @@ import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { formatGhs } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { QUANTITY_SCALE, countFromQuantityMilli, formatQuantity } from "../lib/quantity.js";
+import { QUANTITY_SCALE, countFromQuantityMilli, formatQuantity, quantityText } from "../lib/quantity.js";
 import { DEFAULT_UNIT, normalizeUnit } from "../lib/units.js";
 import { AddButton } from "./PosComponents.jsx";
 
@@ -25,7 +25,7 @@ import { posText as t } from "./i18n.js";
 const STEP_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 const BIN_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 
-function useSellableProducts() {
+export function useSellableProducts() {
   return useLiveQuery(async () => {
     try {
       const products = await db.products.toArray();
@@ -133,8 +133,9 @@ export function ItemSearch({ query, onChange }) {
 
 // The tiles, + New item and the empty and search states (wiring 20 "Item tiles", "Empty and search
 // states"). gridClassName, newItemClassName and emptyClassName let D9 set its own columns; children
-// come after + New item (the wide Other amount tile).
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem, gridClassName, newItemClassName, emptyClassName, tileClassName = "", children }) {
+// come after + New item (the wide Other amount tile). Stock arrived (80) has no + New item (no onNewItem)
+// and its badge reads +n (badgeSign).
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem, gridClassName, newItemClassName, emptyClassName, tileClassName = "", badgeSign = "×", children }) {
   if (result === undefined) return <p role="status">{t("items.loading")}</p>;
   if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>;
   return (
@@ -146,9 +147,9 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
         // green border) with a ×n badge, never colour alone; the name says it too.
         const inSaleLine = cart.find((line) => line.productId === product.id);
-        const inSale = inSaleLine ? countFromQuantityMilli(inSaleLine.quantityMilli) : 0;
+        const inSale = inSaleLine ? (badgeSign === "+" ? quantityText(inSaleLine.quantityMilli) : countFromQuantityMilli(inSaleLine.quantityMilli)) : 0;
         const tileName = inSale > 0
-          ? t("sellItems.tileNameInSale", { name: product.name, price: priceText, count: inSale })
+          ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale",{ name: product.name, price: priceText, count: inSale })
           : t("sellItems.tileName", { name: product.name, price: priceText });
         const left = stockText(product);
         return (
@@ -177,7 +178,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
             {/* The badge sits on the top-right corner, over the edge, so it never covers the name
                 or the price (the tile's top padding keeps the name below it). */}
             {inSale > 0 && (
-              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">×{inSale}</span>
+              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{badgeSign}{inSale}</span>
             )}
           </button>
         );
@@ -186,9 +187,11 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           (zero included, and a search that matches nothing) it spans the whole row; with an odd
           number it is the last tile, beside the last item. One rule on the tile count. */}
       {/* rules_global.button_system.add: the shared AddButton as the 72px grid tile. */}
-      <AddButton size="tile" onClick={onNewItem} className={newItemClassName ?? (products.length % 2 === 0 ? "col-span-full" : "")}>
-        {t("sellItems.newItem")}
-      </AddButton>
+      {onNewItem && (
+        <AddButton size="tile" onClick={onNewItem} className={newItemClassName ?? (products.length % 2 === 0 ? "col-span-full" : "")}>
+          {t("sellItems.newItem")}
+        </AddButton>
+      )}
       {children}
       {/* Wiring 20 "Empty and search states": no items at all and nothing typed says how to add
           the first one; "No items match that search." only when something typed matches nothing.
