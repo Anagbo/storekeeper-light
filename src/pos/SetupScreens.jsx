@@ -317,9 +317,12 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
 
   function addToSale() {
     if (!product || !isRecordId(product.id) ||
-      !Number.isSafeInteger(unitPricePesewas) || unitPricePesewas <= 0 ||
-      !isQuantityMilli(quantityMilli)) {
+      !Number.isSafeInteger(unitPricePesewas) || unitPricePesewas <= 0) {
       setError(t("sellItems.updateFailed"));
+      return;
+    }
+    if (!isQuantityMilli(quantityMilli)) {
+      setError(t("sellItems.aboveZero"));
       return;
     }
     try {

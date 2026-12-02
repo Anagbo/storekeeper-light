@@ -444,6 +444,7 @@ const ENGLISH = Object.freeze({
   "sellItems.more": "More {name}",
   "sellItems.each": "{amount} each",
   "sellItems.forOne": "{amount} for 1 {unit}",
+  "sellItems.aboveZero": "Enter an amount above 0.",
   "sellItems.tooSmall": "This amount is too small to sell.",
   "sellItems.back": "Back",
   "sellItems.next": "Next · {amount}",

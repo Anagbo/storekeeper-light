@@ -66,7 +66,7 @@ test("38 for kg: '.' replaces the starting number; 0 cannot be added", async () 
   assert.equal(screen.big(), "0. kg");
   screen.tapAdd();
   assert.equal(screen.added.length, 0);
-  assert.notEqual(screen.alert(), "");
+  assert.equal(screen.alert(), "Enter an amount above 0.");
   screen.press("5");
   screen.tapAdd();
   assert.equal(screen.added[0][1].saleItems[0].quantityMilli, 500);
