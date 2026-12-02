@@ -7,7 +7,8 @@ import { authErrorKind } from "../sync/auth.js";
 // - The server answered with a code: a red line.
 //   invalid_credentials (wrong PIN, unknown number, wrong recovery code, locked: one answer by design):
 //   "wrong"; too_many_attempts: "tooManyAttempts"; registration_failed (register-shop: the phone is
-//   already registered): "alreadyRegistered"; invalid_name, invalid_phone, invalid_pin, invalid_newPin:
+//   already registered): "alreadyRegistered"; user_id_taken (this phone's owner id has an account):
+//   "shopHasAccount", with Sign in; invalid_userId: "phoneNotReady", with support; invalid_name, invalid_phone, invalid_pin, invalid_newPin:
 //   "field" with the field; any other code: "refused" (the screen's generic sentence and support).
 // The server's own text is never shown.
 const FIELD_CODES = Object.freeze({ invalid_name: "name", invalid_phone: "phone", invalid_pin: "pin", invalid_newPin: "newPin" });
@@ -18,6 +19,8 @@ export function authFailure(error) {
   if (kind === "wrongPhoneOrPin") return { kind: "wrong" };
   if (kind === "tooManyAttempts") return { kind: "tooManyAttempts" };
   if (error.code === "registration_failed") return { kind: "alreadyRegistered" };
+  if (error.code === "user_id_taken") return { kind: "shopHasAccount" };
+  if (error.code === "invalid_userId") return { kind: "phoneNotReady" };
   if (Object.hasOwn(FIELD_CODES, error.code)) return { kind: "field", field: FIELD_CODES[error.code] };
   return { kind: "refused" };
 }

@@ -10,6 +10,7 @@
 // and whether any pull to the salesperson carried a cost field. Exit code 0 when all checks pass.
 import "fake-indexeddb/auto";
 import { appDb, getDevice } from "../src/db/appDb.js";
+import { getMeta } from "../src/db/meta.js";
 import { putThing } from "../src/db/envelope.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { createProduct } from "../src/db/products.js";
@@ -41,7 +42,7 @@ async function main() {
   const now = Date.now();
   await putThing(a.database.shop, { id: shopId, shopId, name: "E2E Provisions", country: COUNTRY, currency: "GHS", currencyExponent: 2, createdAt: now, v: 1, deletedAt: null });
 
-  const registered = await registerShop({ name: "Ama Owner", shopId, shopName: "E2E Provisions", phone: ownerPhone, pin: OWNER_PIN, country: COUNTRY, deviceName: "E2E owner phone" });
+  const registered = await registerShop({ name: "Ama Owner", userId: (await getMeta(a.database)).localOwnerActorId, shopId, shopName: "E2E Provisions", phone: ownerPhone, pin: OWNER_PIN, country: COUNTRY, deviceName: "E2E owner phone" });
   check("register-shop returns tokens and a recovery code", Boolean(registered.recoveryCode), `needsRecoveryCode=${registered.needsRecoveryCode}`);
   await addStaff(shopId, { name: "Kofi Sales", phone: staffPhone, tempPin: STAFF_TEMP_PIN, country: COUNTRY });
   const ownerTransport = syncTransport;

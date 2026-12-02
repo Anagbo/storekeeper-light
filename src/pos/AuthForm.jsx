@@ -86,13 +86,15 @@ export function AuthFailureLine({ failure, id, refused, onSignIn, supportNumber 
     wrong: () => t("auth.wrongPhoneOrPin"),
     tooManyAttempts: () => t("auth.tooManyAttempts"),
     alreadyRegistered: () => t("auth.alreadyRegistered"),
+    shopHasAccount: () => t("auth.shopHasAccount"),
+    phoneNotReady: () => t("auth.phoneNotReady"),
     field: () => t(`auth.invalidField.${failure.field}`)
   }[failure.kind]?.() ?? t(refused);
   return (
     <div data-auth-failure={failure.kind} className="flex flex-col gap-1">
       <AuthErrorLine id={id}>{text}</AuthErrorLine>
-      {failure.kind === "alreadyRegistered" && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
-      {failure.kind === "refused" && supportNumber && (
+      {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
+      {["refused", "phoneNotReady"].includes(failure.kind) && supportNumber && (
         <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
       )}
     </div>

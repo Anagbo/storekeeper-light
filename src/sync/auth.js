@@ -114,7 +114,7 @@ export function authErrorKind(error) {
   if (code === "device_revoked") return "deviceRevoked";
   if (code === "pin_change_required") return "pinChangeRequired";
   if (code === "invalid_refresh" || code === "signed_out") return "signedOut";
-  if (code === "registration_failed" || code === "shop_exists" || code === "phone_in_use") return "alreadyExists";
+  if (code === "registration_failed" || code === "shop_exists" || code === "phone_in_use" || code === "user_id_taken") return "alreadyExists";
   if (code === "shop_not_registered") return "shopNotRegistered";
   if (code.startsWith("invalid_")) return "invalidField";
   if (code === "forbidden" || code === "owner_only" || status === 403) return "forbidden";
@@ -225,13 +225,14 @@ async function deviceBody() {
 // --- Endpoints ---
 
 // POST /auth/register-shop: the user, the shop (its id made on this device), the owner membership and
-// this device. name is the owner's name; country the shop's (default: the open shop's). Returns the
-// reply (201, with the recovery code, shown once).
-export async function registerShop({ name, shopId, shopName, phone, pin, country = currentShopCountry(), deviceName }) {
+// this device. name is the owner's name; country the shop's (default: the open shop's). userId is the
+// shop's localOwnerActorId: the id already on its records becomes the owner's user id on the server
+// (400 invalid_userId, 409 user_id_taken). Returns the reply (201, with the recovery code, shown once).
+export async function registerShop({ name, userId, shopId, shopName, phone, pin, country = currentShopCountry(), deviceName }) {
   const international = authPhone(phone, country);
   const { deviceId } = await deviceBody();
   const reply = await request("/auth/register-shop", {
-    body: { phone: international, pin, name, shopId, shopName, country, deviceId, deviceName: deviceNameOf(deviceName) }
+    body: { phone: international, pin, name, userId, shopId, shopName, country, deviceId, deviceName: deviceNameOf(deviceName) }
   });
   await saveSession(reply, { phone: international, name: String(name ?? "").trim() });
   return reply;

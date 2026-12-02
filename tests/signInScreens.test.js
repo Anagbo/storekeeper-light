@@ -287,6 +287,7 @@ test("75: Connect my shop registers the open shop (id, name, country), keeps the
     { shopId: register.body.shopId, shopName: register.body.shopName, country: register.body.country, name: register.body.name, phone: register.body.phone, pin: register.body.pin },
     { shopId, shopName: "Ama’s Provision Store", country: "GH", name: "Ama Mensah", phone: "+233244123456", pin: PIN }
   );
+  assert.equal(register.body.userId, (await app.getMeta()).localOwnerActorId, "the id already on this shop's records");
   assert.deepEqual(navigated, [["RecoveryCode", undefined]], "no code or PIN in the route params");
   assert.equal(app.getAuthState().state, "signedIn");
   assert.equal(app.getAuthState().name, "Ama Mensah");
@@ -296,6 +297,16 @@ test("75: Connect my shop registers the open shop (id, name, country), keeps the
   const stored = await app.appDb.meta.get("auth");
   assert.doesNotMatch(JSON.stringify(stored), new RegExp(`${PIN}|${CODE}`), "no PIN or code stored");
   app.dropRecoveryCode();
+});
+
+test("75: user_id_taken offers Sign in; invalid_userId does not", async () => {
+  for (const [status, error, hasSignIn] of [[409, "user_id_taken", true], [400, "invalid_userId", false]]) {
+    routes["POST /v1/auth/register-shop"] = () => [status, { error }];
+    const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+    await fillConnect(view);
+    await submit(view);
+    assert.equal([...walk(view.tree)].some((node) => node.props?.["data-sign-in-link"] !== undefined), hasSignIn, error);
+  }
 });
 
 // UI polish 3, item 7: registration_failed is the phone already registered (red, with Sign in), not offline.
@@ -594,6 +605,8 @@ async function fillConnect(view) {
 
 const CONNECT_CASES = [
   [[409, { error: "registration_failed" }], "This number already has a StoreKeeper account. Use Sign in."],
+  [[409, { error: "user_id_taken" }], "This shop already has a StoreKeeper account. Use Sign in."],
+  [[400, { error: "invalid_userId" }], "This shop could not be connected from this phone. Contact support."],
   [[400, { error: "invalid_name" }], "Check your name."],
   [[400, { error: "invalid_phone" }], "Check your phone number."],
   [[400, { error: "invalid_pin" }], "Check your PIN. It must be 6 digits."],

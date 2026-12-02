@@ -89,7 +89,7 @@ test("auth: the server address is the device override (trailing slash removed), 
 test("auth: register-shop sends exactly the contract body (name, country, international phone) and keeps the 201 Session", async () => {
   const { deviceId } = await getDevice();
   routes["POST /v1/auth/register-shop"] = () => reply(201, session("register-shop"));
-  const result = await registerShop({ name: "Ama Mensah", shopId: "0193a8c0-0000-7000-8000-0000000000a1", shopName: "Ama’s Provisions", phone: "024 412 3456", pin: "482913", country: "GH", deviceName: "Tecno Spark 10" });
+  const result = await registerShop({ name: "Ama Mensah", userId: "5f0c2d7e-8a41-4b6e-9c3a-1e2f4d6b8a90", shopId: "0193a8c0-0000-7000-8000-0000000000a1", shopName: "Ama’s Provisions", phone: "024 412 3456", pin: "482913", country: "GH", deviceName: "Tecno Spark 10" });
   assertMatchesFixture(calls[0], "register-shop", "/auth/register-shop");
   assert.deepEqual(calls[0].body, { ...fixture("register-shop").request, shopName: "Ama’s Provisions", deviceId });
   assert.equal(result.recoveryCode, "7KQM-H4XP-2RTW");
@@ -239,6 +239,14 @@ test("auth: sign-in errors from the contract are read as their codes; a locked u
   assert.equal(authErrorKind(await login({ phone: "0208765432", pin: "305718" }).catch((caught) => caught)), "pinChangeRequired");
   routes["POST /v1/auth/register-shop"] = () => reply(409, { error: "registration_failed" });
   assert.equal(authErrorKind(await registerShop({ name: "Ama", shopId: "s", shopName: "Shop", phone: "0244123456", pin: "482913", country: "GH" }).catch((caught) => caught)), "alreadyExists");
+  const taken = fixture("errors/user_id_taken");
+  routes["POST /v1/auth/register-shop"] = answer("errors/user_id_taken");
+  calls = [];
+  const { userId, shopId, shopName, name, phone, pin, country, deviceName } = taken.request;
+  assert.equal(authErrorKind(await registerShop({ userId, shopId, shopName, name, phone, pin, country, deviceName }).catch((caught) => caught)), "alreadyExists");
+  assertMatchesFixture(calls[0], "errors/user_id_taken", "/auth/register-shop");
+  routes["POST /v1/auth/register-shop"] = () => reply(400, { error: "invalid_userId" });
+  assert.equal(authErrorKind(await registerShop({ userId: "not-a-uuid", shopId, shopName, name, phone, pin, country }).catch((caught) => caught)), "invalidField");
   routes["POST /v1/auth/register-shop"] = () => reply(400, { error: "invalid_name" });
   assert.equal(authErrorKind(await registerShop({ name: "", shopId: "s", shopName: "Shop", phone: "0244123456", pin: "482913", country: "GH" }).catch((caught) => caught)), "invalidField");
 });

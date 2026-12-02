@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { getMeta } from "../db/meta.js";
 import { currentShopCountry, getShopState } from "../db/shopState.js";
 import { currentShopName } from "../db/shops.js";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
@@ -40,7 +41,8 @@ export function ConnectShop({ onBack, onNavigate }) {
     setFailure(null);
     try {
       const shopId = getShopState().shopId;
-      const reply = await registerShop({ name: name.trim(), shopId, shopName, phone, pin, country: country.code });
+      const { localOwnerActorId } = await getMeta();
+      const reply = await registerShop({ name: name.trim(), userId: localOwnerActorId, shopId, shopName, phone, pin, country: country.code });
       setPin("");
       setAgain("");
       holdRecoveryCode(reply.recoveryCode);

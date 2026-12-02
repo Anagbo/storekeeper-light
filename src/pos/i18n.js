@@ -928,7 +928,9 @@ const ENGLISH = Object.freeze({
   // UI polish 3: a refusal the server answered with (red), never the server's own text.
   "auth.tooManyAttempts": "Too many tries. Wait a few minutes, then try again.",
   "auth.alreadyRegistered": "This number already has a StoreKeeper account. Use Sign in.",
-  "auth.invalidField.name": "Check your name.",
+  "auth.shopHasAccount": "This shop already has a StoreKeeper account. Use Sign in.",
+  "auth.phoneNotReady": "This shop could not be connected from this phone. Contact support.",
+  "auth.invalidField.name":"Check your name.",
   "auth.invalidField.phone": "Check your phone number.",
   "auth.invalidField.pin": "Check your PIN. It must be 6 digits.",
   "auth.invalidField.newPin": "Check the new PIN. It must be 6 digits and not the same as the old one.",

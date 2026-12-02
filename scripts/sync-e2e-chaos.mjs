@@ -11,6 +11,7 @@
 // when every check passed.
 import "fake-indexeddb/auto";
 import { appDb, getDevice } from "../src/db/appDb.js";
+import { getMeta } from "../src/db/meta.js";
 import { createShopDatabase } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { putThing } from "../src/db/envelope.js";
@@ -64,7 +65,7 @@ async function setup() {
   const { deviceId } = await getDevice();
   const a = await makeDevice("A-owner", shopId, deviceId);
   await putThing(a.database.shop, { id: shopId, shopId, name: "E2E Chaos Provisions", country: COUNTRY, currency: "GHS", currencyExponent: 2, createdAt: Date.now(), v: 1, deletedAt: null });
-  await registerShop({ name: "Ama Owner", shopId, shopName: "E2E Chaos Provisions", phone: ownerPhone, pin: OWNER_PIN, country: COUNTRY, deviceName: "E2E owner phone" });
+  await registerShop({ name: "Ama Owner", userId: (await getMeta(a.database)).localOwnerActorId, shopId, shopName: "E2E Chaos Provisions", phone: ownerPhone, pin: OWNER_PIN, country: COUNTRY, deviceName: "E2E owner phone" });
   await addStaff(shopId, { name: "Kofi Sales", phone: staffPhone, tempPin: STAFF_TEMP_PIN, country: COUNTRY });
   a.transport = syncTransport;
   const ctx = {
