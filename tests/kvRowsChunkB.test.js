@@ -177,7 +177,7 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
       assert.ok(result.hint.box.bottom <= result.hint.inputTop, `${where}: the hint is above Find item`);
       const add = result.buttons.filter((button) => /New item|starter list/.test(button.text));
       assert.equal(add.length, 2);
-      assert.ok(add[0].box.bottom <= result.hint.box.top, `${where}: New item is in the title row, above the hint`);
+      assert.ok(add[1].box.top - add[0].box.bottom < 16, `${where}: the two add buttons sit together`);
       for (const button of add) assert.equal(button.lines, 1, `${where} / ${button.text}: one line`);
     }
     if (result.page === "39 items") {

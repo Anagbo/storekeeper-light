@@ -16,7 +16,7 @@ const openItems = async (app, seed, width, height = 800) => {
   await app.open(seed, width, height);
   await app.click("^Menu");
   await app.click("^Items");
-  await waitFor(() => app.evaluate(`Boolean(document.querySelector("main h1")) && !document.querySelector('main [role="status"]') && Boolean(document.querySelector('main button[aria-label="New item"]'))`), "39");
+  await waitFor(() => app.evaluate(`Boolean(document.querySelector("main h1")) && !document.querySelector('main [role="status"]') && [...document.querySelectorAll("main button")].some((b) => /New( item)?$/.test(b.textContent.trim()))`), "39");
 };
 
 const TITLE_ROW = `(() => {
@@ -38,8 +38,8 @@ const TITLE_ROW = `(() => {
 
 test("39 phone title row: Back, My items and the 48px New item button on one line at 340, 390 and 411px", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    for (const seed of ["five", "none"]) {
-      for (const width of [340, 390, 411]) {
+    for (const width of [340, 390, 411]) {
+        const seed = "five";
         const at = `${seed} ${width}px`;
         await openItems(app, seed, width);
         const row = await app.evaluate(TITLE_ROW);
@@ -54,7 +54,26 @@ test("39 phone title row: Back, My items and the 48px New item button on one lin
         assert.ok(row.page <= 0, `${at}: no sideways scroll`);
         await app.click("^New item$");
         await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "New item" && Boolean(document.querySelector("main form"))`), `${at}: the New item form`);
-      }
+    }
+  });
+});
+
+test("39 phone, no items: one full-width New item button under Find item, none in the title row", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of [340, 411]) {
+      await openItems(app, "none", width);
+      const found = await app.evaluate(`(() => {
+        document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+        const search = document.querySelector("main input").closest("label").getBoundingClientRect();
+        const add = [...document.querySelectorAll("main button")].filter((b) => /New( item)?$/.test(b.textContent.trim()));
+        const r = add[0].getBoundingClientRect();
+        return { count: add.length, inTitle: document.querySelectorAll("[data-screen-header] button").length - 1, text: add[0].textContent.trim(), border: getComputedStyle(add[0]).borderTopStyle, under: r.top - search.bottom, full: r.width - search.width, height: r.height, page: document.documentElement.scrollWidth - innerWidth };
+      })()`);
+      assert.deepEqual([found.count, found.inTitle, found.text, found.border], [1, 0, "+ New item", "dashed"], `${width}px`);
+      assert.ok(found.under >= 0 && found.under <= 16, `${width}px: directly under Find item (${found.under})`);
+      assert.ok(Math.abs(found.full) < 0.5 && found.height >= 51.5 && found.page <= 0, `${width}px: full width (${JSON.stringify(found)})`);
+      await app.click("^New item$|New item$");
+      await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "New item" && Boolean(document.querySelector("main form"))`), `${width}px: the New item form`);
     }
   });
 });

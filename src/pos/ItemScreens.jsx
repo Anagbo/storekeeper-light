@@ -102,9 +102,10 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   const products = result?.products ?? NO_PRODUCTS;
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
 
-  // PHONE LAYOUT (39, 2 Dec 2026): "+ New item" is a compact button in the title row ("+ New" below 400px).
-  // With no items the hint is plain text (17px, no box) right under that row, then Find item and
-  // "+ Add from starter list". With items: Find item, the filters, the list, "+ Add from starter list".
+  // PHONE LAYOUT (39, 2 Dec 2026): with items, "+ New item" is a compact button in the title row ("+ New"
+  // below 400px), then Find item, the filters, the list, "+ Add from starter list".
+  // Empty list on 39 (17 Nov 2026): with no items the hint is plain text (17px, no box) right under the title
+  // row, then Find item, a full-width "+ New item" and "+ Add from starter list"; the title row has no button.
   const { narrow } = useLayoutContext();
   // rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green).
   const newItemButton = (
@@ -115,10 +116,16 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
     // rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look.
     <AddButton onClick={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })}>{t("items.starterList")}</AddButton>
   );
+  const emptyAddButtons = (
+    <>
+      <AddButton onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>
+      {starterButton}
+    </>
+  );
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <ScreenHeader title={t("items.title")} onBack={onBack} action={newItemButton} />
+      <ScreenHeader title={t("items.title")} onBack={onBack} action={empty ? null : newItemButton} />
       {empty && <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
       {/* Find item and the filters are one group: nothing sits between them. */}
       <div data-find-group="" className="flex flex-col gap-2">
@@ -129,7 +136,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
         </label>
         {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} dimZero />}
       </div>
-      {empty ? starterButton : result === undefined ? (
+      {empty ? emptyAddButtons : result === undefined ? (
         <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
         <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>
