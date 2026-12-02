@@ -4,6 +4,8 @@ import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
+import { rowsFor } from "./ownerRoutes.js";
+import { useIsOwner } from "../sync/role.js";
 import { useOnline } from "./useOnline.js";
 
 // rules_global.connection_status: offline is normal for this app, so it is amber-brown, never red.
@@ -227,8 +229,9 @@ function SideRow({ route, label, icon: Icon, mode, active, onNavigate }) {
 export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
-  const top = SIDEBAR_ROWS.filter((row) => !row.bottom);
-  const bottom = SIDEBAR_ROWS.filter((row) => row.bottom);
+  const rows = rowsFor(SIDEBAR_ROWS, useIsOwner());
+  const top = rows.filter((row) => !row.bottom);
+  const bottom = rows.filter((row) => row.bottom);
   // Sidebar mode only (layout.js decides): a 48px button folds the sidebar into the 84px rail (same rail
   // component and styles) and back. Expanded it ends the brand row; folded it sits under the logo.
   const toggle = collapsible && onToggleCollapse ? (

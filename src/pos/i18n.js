@@ -42,6 +42,7 @@ const ENGLISH = Object.freeze({
   "start.tryAgain": "Try again",
   "home.cashLeftToday": "Money left today",
   "home.moneyIn": "Money in",
+  "home.moneyInToday": "Money in today",
   "home.moneySpent": "Spent",
   "home.spentMoneyAction": "Money spent",
   "home.peopleWhoOwe": "People who owe you",

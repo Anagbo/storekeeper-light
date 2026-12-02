@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { BarChart3, Home as HomeIcon, List, Package, Settings, X } from "lucide-react";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
+import { rowsFor } from "./ownerRoutes.js";
+import { useIsOwner } from "../sync/role.js";
 
 // Wiring 23 (14 Nov 2026): the Menu is a drawer over the current page, never a page of its own.
 // Opening it adds nothing to the in-app history and keeps every draft; the page behind is untouched.
@@ -21,6 +23,7 @@ function focusables(root) {
 }
 
 export default function MenuDrawer({ current, shopName, onClose, onChoose, now = Date.now() }) {
+  const owner = useIsOwner();
   const panelRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -78,7 +81,7 @@ export default function MenuDrawer({ current, shopName, onClose, onChoose, now =
           </button>
         </div>
         <nav aria-label={t("app.menu")} className="flex-1 overflow-y-auto py-2">
-          {MENU_ROWS.map(({ route, label, detail, icon: Icon, divider }) => {
+          {rowsFor(MENU_ROWS, owner).map(({ route, label, detail, icon: Icon, divider }) => {
             const active = route === current;
             return (
               <div key={route}>

@@ -300,6 +300,11 @@ function categoryLabel(category) {
   return ["stock", "transport", "rent", "utilities", "other"].includes(text.toLowerCase()) ? t(key) : text;
 }
 
+// What a salesperson may see of the records: no money spent, stock on credit or paid to a supplier.
+export function withoutMoneySpent(transactions) {
+  return transactions.filter(({ type }) => type !== "expense" && type !== "supplier_payment");
+}
+
 export function filterPosTransactionRows(rows, filter) {
   if (filter === "sold") return rows.filter((row) => row.isSale);
   if (filter === "spent") return rows.filter((row) => row.kind === "spent");

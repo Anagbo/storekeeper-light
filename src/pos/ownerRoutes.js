@@ -7,10 +7,17 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
     POS_ROUTES.NewItem, POS_ROUTES.EditItem, POS_ROUTES.DeleteItem, POS_ROUTES.HowMuchIsItem,
     POS_ROUTES.YourStarterList, POS_ROUTES.YourStarterListGrouped,
     POS_ROUTES.HowDoYouWantToSell, POS_ROUTES.WhatDoYouSell, POS_ROUTES.MoreCategories
-  ]
+  ],
+  // Money: what the shop keeps, spends and owes.
+  money: [POS_ROUTES.MyMoney, POS_ROUTES.YouOweSuppliers, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit]
 });
 
 const OWNER_ONLY = new Set(Object.values(OWNER_ONLY_ROUTES).flat());
+
+// The Menu and sidebar rows a person sees.
+export function rowsFor(rows, owner) {
+  return owner ? rows : rows.filter(({ route }) => !OWNER_ONLY.has(route));
+}
 
 export function isOwnerOnlyScreen({ current }) {
   return OWNER_ONLY.has(current);
