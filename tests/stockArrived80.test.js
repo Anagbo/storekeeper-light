@@ -99,11 +99,11 @@ test("screen: signed out sees Paid for one", async () => {
   assert.equal(screen.attr("data-line-cost").length, 1);
 });
 
-test("screen: a salesperson sees no cost field; the owner and a signed-out phone do", async () => {
-  const { StockLine, seesCost } = await loadJsx("src/pos/StockArrived.jsx");
-  for (const [auth, sees] of [[{ role: "salesperson" }, false], [{ role: "owner" }, true], [{ role: null }, true]]) {
-    assert.equal(seesCost(auth), sees);
-    const view = render({ type: StockLine, props: { line: { productId: ITEMS[0].id, quantity: "2", cost: "" }, product: ITEMS[0], showCost: seesCost(auth), onChange() {}, onRemove() {} } });
+// Who the owner is: tests/role.test.js.
+test("screen: the cost field shows only with showCost", async () => {
+  const { StockLine } = await loadJsx("src/pos/StockArrived.jsx");
+  for (const sees of [false, true]) {
+    const view = render({ type: StockLine, props: { line: { productId: ITEMS[0].id, quantity: "2", cost: "" }, product: ITEMS[0], showCost: sees, onChange() {}, onRemove() {} } });
     assert.equal([...walk(view.tree)].some((node) => node.props?.["data-line-cost"] !== undefined), sees);
   }
 });

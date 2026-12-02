@@ -184,6 +184,7 @@ async function brokenPush(ctx) {
   const half = (list) => list.slice(0, Math.ceil(list.length / 2));
   let calls = 0;
   const breaking = {
+    actorId: c.transport.actorId,
     fetchPage: c.transport.fetchPage,
     async send(body) {
       calls += 1;

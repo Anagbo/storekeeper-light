@@ -5,7 +5,7 @@ import { recordStockArrived } from "../db/stock.js";
 import { QUANTITY_SCALE, cleanQuantityText, formatQuantity, parseQuantityMilli, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { unitAllowsFraction } from "../lib/units.js";
-import { useShopConnection } from "../sync/connection.js";
+import { useIsOwner } from "../sync/role.js";
 import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
 import { useFormErrors } from "./formErrors.js";
@@ -33,11 +33,6 @@ function costProblem(text) {
   } catch (error) {
     return error.message;
   }
-}
-
-// The cost is owner-only. Signed out counts as the owner.
-export function seesCost(auth) {
-  return auth?.role !== "salesperson";
 }
 
 export function StockLine({ line, product, showCost, busy, onChange, onRemove }) {
@@ -81,7 +76,8 @@ export function StockLine({ line, product, showCost, busy, onChange, onRemove })
 
 export default function StockArrived({ params = {}, onBack, onSaved, onUpdateParams }) {
   const result = useSellableProducts();
-  const showCost = seesCost(useShopConnection().auth);
+  // The cost is owner-only.
+  const showCost = useIsOwner();
   const wide = useLayoutContext().mode !== "phone";
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);

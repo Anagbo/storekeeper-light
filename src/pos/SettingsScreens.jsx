@@ -12,6 +12,7 @@ import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
 import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { logout } from "../sync/auth.js";
 import { useShopConnection } from "../sync/connection.js";
+import { useIsOwner } from "../sync/role.js";
 import { NewRecoveryCodeAsk } from "./ConnectScreens.jsx";
 import { useFormErrors } from "./formErrors.js";
 import { PaymentSettings } from "./MoMoScreens.jsx";
@@ -74,6 +75,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick }) {
 // out, Sign in (74).
 function AccountRows({ onNavigate, wide = false }) {
   const { connected, auth } = useShopConnection();
+  const owner = useIsOwner();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const { narrow } = useLayoutContext();
@@ -109,7 +111,7 @@ function AccountRows({ onNavigate, wide = false }) {
         </div>
         <div className={narrow ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
           <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("settings.signOut")}</PosSecondaryButton>
-          {auth.role === "owner" && !asking && (
+          {owner && !asking && (
             <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
           )}
         </div>
