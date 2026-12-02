@@ -48,7 +48,7 @@ test("pad: up to 3 decimals, a fourth is ignored, '.' first is '0.', no leading 
 
 test("38 for kg: the wording, the live point, and 2.5 kg goes in the sale", async () => {
   const screen = await howMany({ product: sugar() });
-  assert.match(textOf(screen.view.tree), /10\.45 for 1 kg/);
+  assert.match(textOf(screen.view.tree), /How much Sugar\?.*10\.45 for 1 kg.*Amount of Sugar/);
   assert.equal(screen.big(), "1 kg");
   assert.equal(labelled(screen.view, ".")?.props.disabled ?? buttons(screen.view).find((node) => textOf(node) === ".").props.disabled, false);
   screen.press("2", ".", "5");
@@ -78,7 +78,7 @@ test("38: litres read 1 litre and 1.5 litres; a piece keeps its wording and a di
   oil.press("1", ".", "5");
   assert.equal(textOf(oil.add()), "Add 1.5 litres");
   const bread = await howMany({ product: sugar({ name: "Bread", unit: "piece" }) });
-  assert.match(textOf(bread.view.tree), /10\.45 each/);
+  assert.match(textOf(bread.view.tree), /How many Bread\?.*10\.45 each.*Number of Bread/);
   assert.equal(bread.big(), "1");
   assert.equal(buttons(bread.view).find((node) => textOf(node) === ".").props.disabled, true);
 });

@@ -297,6 +297,8 @@ const ENGLISH = Object.freeze({
   "pad.delete": "Delete last digit",
   "setup.priceFor": "Price for one",
   "setup.quantityFor": "Number of {name}",
+  "setup.amountTitle": "How much {name}?",
+  "setup.amountFor": "Amount of {name}",
   "setup.quantityLess": "Remove one",
   "setup.quantityMore": "Add one",
   "setup.addQuantity": "Add {quantity}",

@@ -44,6 +44,9 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
         await fits(`38 ${item}`);
         if (item === "Sugar") {
           assert.match(await pageText(), /10\.45 for 1 kg/, `${at}: the price line`);
+          assert.match(await pageText(), /How much Sugar\?/, `${at}: the title`);
+          const dialogName = await app.evaluate(`document.querySelector("[role=dialog]")?.getAttribute("aria-label") ?? ""`);
+          if (dialogName) assert.equal(dialogName, "How much Sugar?", `${at}: the dialog's name`);
           await shot("how-many-kg");
         }
         await app.click(`^${label.replace(".", "\\.")}$`);

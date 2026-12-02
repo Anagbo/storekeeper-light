@@ -65,7 +65,7 @@ import SaleRecorded from "./SaleRecorded.jsx";
 import SaleSplitPayment from "./SaleSplitPayment.jsx";
 import ReviewAndPay from "./ReviewAndPay.jsx";
 import InstallmentSplitPayment from "./InstallmentSplitPayment.jsx";
-import { HowDoYouWantToSell, HowManyItem, HowMuchIsItem, MoreCategories, WhatDoYouSell } from "./SetupScreens.jsx";
+import { HowDoYouWantToSell, HowManyItem, HowMuchIsItem, MoreCategories, quantityTitleKey, WhatDoYouSell } from "./SetupScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
 import { SettingsProfitTools } from "./SettingsScreens.jsx";
 import PeopleWhoOweYou from "./OwedScreens.jsx";
@@ -645,7 +645,7 @@ export default function PosApp() {
         {combinedSale(combinedBelow.params, { background: true })}
       </div>
       <WideDialog
-        label={t(route === POS_ROUTES.HowMuchIsItem ? "setup.priceTitle" : "setup.quantityTitle", { name: routeState.params.product?.name ?? "" })}
+        label={t(route === POS_ROUTES.HowMuchIsItem ? "setup.priceTitle" : quantityTitleKey(routeState.params.product), { name: routeState.params.product?.name ?? "" })}
         onClose={navigateBack}
       >
         {route === POS_ROUTES.HowMuchIsItem

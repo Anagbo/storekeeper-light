@@ -282,6 +282,11 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
   );
 }
 
+// 38's title, also its dialog's name on wide: kg and litre ask how much, the others how many.
+export function quantityTitleKey(product) {
+  return unitAllowsFraction(product?.unit) ? "setup.amountTitle" : "setup.quantityTitle";
+}
+
 export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
   const product = params.product;
@@ -347,7 +352,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
     <Page className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("setup.quantityTitle", { name: product?.name ?? "" })}</h1>
+        <h1 className="text-2xl font-title">{t(quantityTitleKey(product), { name: product?.name ?? "" })}</h1>
       </div>
       {product && (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -358,7 +363,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
         </div>
       )}
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
-        <p className="text-[17px] font-name text-slate-800">{t("setup.quantityFor", { name: product?.name ?? "" })}</p>
+        <p className="text-[17px] font-name text-slate-800">{t(decimals ? "setup.amountFor" : "setup.quantityFor", { name: product?.name ?? "" })}</p>
         <output aria-live="polite" className="block break-words text-5xl font-amount-big">{`${pad.text || "0"}${typedUnit}`}</output>
       </PosCard>
       {/* Never blocks: Add stays as it is whatever is left. */}
