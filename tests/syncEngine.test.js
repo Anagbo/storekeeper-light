@@ -8,6 +8,7 @@ import { recordCashSale } from "../src/db/sales.js";
 import { login, resetAuthMemory, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
 import { createSyncEngine, PERIODIC_SYNC_MS, SAVE_DEBOUNCE_MS, startShopSync, stopShopSync } from "../src/sync/engine.js";
 import { BACKOFF_BASE_MS, readSyncState, resetServerAwake } from "../src/sync/push.js";
+import { deriveSyncStatus } from "../src/sync/status.js";
 import { createFakeServer, FakeServerError } from "./helpers/fakeServer.js";
 
 // Client sync 2, step 3: the sync engine (one run at a time, push then pull, triggers, backoff).
@@ -175,6 +176,73 @@ test("engine: a sleeping server is retried with backoff; the retry sends the row
   assert.equal(server.eventCount(), 1);
   assert.equal(engine.getStatus().failures, 0);
   assert.ok(engine.getStatus().lastSyncedAt);
+});
+
+// A 403: one refresh, one more try, then this shop stops until a sign-in. `refuse()` says whether the
+// stub server still answers 403.
+async function refusedEngine(refuse, extra = {}) {
+  const [a] = devices;
+  const server = createFakeServer({ shops: [SHOP] });
+  const timers = manualTimers();
+  const seen = { sends: 0, refreshes: 0 };
+  const send = async (body) => {
+    seen.sends += 1;
+    if (refuse(seen)) throw new FakeServerError(403, { error: "forbidden" });
+    return server.send(body);
+  };
+  await on(a, () => recordCashSale({ amountPesewas: 1200 }));
+  const engine = engineFor(a, server, { timers, transport: { send, fetchPage: server.fetchPage }, refreshSession: async () => { seen.refreshes += 1; }, ...extra });
+  return { a, server, timers, seen, engine };
+}
+const chipState = (engine) => deriveSyncStatus({ auth: { state: "signedIn" }, engine: engine.getStatus() }).state;
+
+test("engine: a 403 that stays stops this shop after one refresh, shows Sign in to sync and deletes nothing", async () => {
+  let refusing = true;
+  const { a, server, timers, seen, engine } = await refusedEngine(() => refusing);
+  assert.equal((await engine.run()).error.status, 403);
+  assert.deepEqual(seen, { sends: 2, refreshes: 1 });
+  assert.equal(chipState(engine), "signedOut");
+  assert.equal(timers.pending().length, 0, "no retry");
+  assert.deepEqual(await engine.run("periodic"), { skipped: "refused" });
+  assert.deepEqual(seen, { sends: 2, refreshes: 1 }, "nothing more is sent");
+  assert.deepEqual([await a.transactions.count(), await a.outbox.count(), await a.syncRejected.count()], [1, 1, 0]);
+  refusing = false;
+  assert.deepEqual(await engine.run("signIn"), { ok: true }, "a sign-in starts it again");
+  assert.equal(server.eventCount(), 1);
+  assert.equal(chipState(engine), "idle");
+});
+
+test("engine: a 403 that the refresh fixes goes on as usual", async () => {
+  const { seen, engine, server } = await refusedEngine(({ refreshes }) => refreshes === 0);
+  assert.deepEqual(await engine.run(), { ok: true });
+  assert.deepEqual(seen, { sends: 2, refreshes: 1 });
+  assert.equal(server.eventCount(), 1);
+});
+
+test("engine: when the refreshed shops list no longer has the shop, it stops without another try", async () => {
+  let listed = true;
+  const { seen, engine } = await refusedEngine(() => true, { isSignedIn: () => listed, refreshSession: async () => { listed = false; } });
+  await engine.run();
+  assert.equal(seen.sends, 1);
+  assert.equal(chipState(engine), "signedOut");
+});
+
+test("engine: a 403 on pull is handled too; no connection during the refresh is retried later", async () => {
+  const [a] = devices;
+  const server = createFakeServer({ shops: [SHOP] });
+  const timers = manualTimers();
+  const fetchPage = async () => { throw new FakeServerError(403, { error: "forbidden" }); };
+  let offline = true;
+  const refreshSession = async () => { if (offline) throw new TypeError("Failed to fetch"); };
+  const engine = engineFor(a, server, { timers, transport: { send: server.send, fetchPage }, refreshSession });
+  await engine.run();
+  assert.equal(timers.pending().length, 1, "tried again later");
+  assert.equal(chipState(engine), "idle");
+  offline = false;
+  timers.fire("timeout");
+  await settle();
+  await engine.idle();
+  assert.equal(chipState(engine), "signedOut");
 });
 
 test("engine: startShopSync runs at start, on a save, coming online, every 5 minutes and on sign-in", async () => {

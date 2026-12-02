@@ -4,8 +4,11 @@
 // and a sign-in. One run at a time per shop (a trigger during a run asks for one more run after it).
 // Never blocks the UI: runs are background promises and every failure is caught. Offline or signed
 // out, it waits quietly; after a failure it tries again with backoff (5 s doubling to 15 minutes).
+// A 403 (a removed or moved salesperson, a blocked device): one refresh, which reads the shops list
+// again; when the shop is gone from it or the answer is still 403, this shop stops syncing and shows
+// Sign in to sync until a sign-in or a restart. Nothing on the phone is deleted.
 import { currentShopDatabase } from "../db/db.js";
-import { getAuthState, loadAuth, subscribeAuth, syncTransport } from "./auth.js";
+import { getAuthState, loadAuth, refresh, subscribeAuth, syncTransport } from "./auth.js";
 import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
@@ -27,7 +30,7 @@ function browserOnline() {
 
 function signedInFor(shopId) {
   const auth = getAuthState();
-  return auth.state === "signedIn" && (!auth.shopIds?.length || auth.shopIds.includes(shopId));
+  return auth.state === "signedIn" && Boolean(auth.shopIds?.includes(shopId));
 }
 
 export function createSyncEngine({
@@ -37,13 +40,15 @@ export function createSyncEngine({
   isSignedIn = () => signedInFor(shopId),
   isOnline = browserOnline,
   prepare = loadAuth,
+  refreshSession = refresh,
   now = () => Date.now(),
   random = Math.random,
   timers = globalThis
 } = {}) {
   let status = { running: false, failures: 0, lastError: "", lastSyncedAt: null, waitingFor: "" };
   let current = null;
-  let again = false;
+  let again = "";
+  let refused = false;
   let saveTimer = null;
   let retryTimer = null;
   let stopped = false;
@@ -74,9 +79,22 @@ export function createSyncEngine({
     if (pulled.error) throw pulled.error;
   }
 
+  // One sync; on a 403 the session is refreshed once and the sync tried again if the shop is still ours.
+  async function syncWithRefresh() {
+    try {
+      await syncOnce();
+    } catch (error) {
+      if (error?.status !== 403) throw error;
+      await refreshSession();
+      if (!isSignedIn()) throw error;
+      await syncOnce();
+    }
+  }
+
   async function runInner() {
     await prepare();
     if (stopped) return { skipped: "stopped" };
+    if (refused) return { skipped: "refused" };
     if (!isSignedIn()) {
       emit({ waitingFor: "signIn" });
       return { skipped: "signedOut" };
@@ -87,11 +105,12 @@ export function createSyncEngine({
     }
     emit({ running: true, waitingFor: "" });
     try {
-      await syncOnce();
+      await syncWithRefresh();
       emit({ running: false, failures: 0, lastError: "", lastSyncedAt: now() });
       return { ok: true };
     } catch (error) {
-      const signedOut = error?.status === 401 || error?.code === "signed_out";
+      refused = error?.status === 403;
+      const signedOut = refused || error?.status === 401 || error?.code === "signed_out";
       emit({ running: false, failures: status.failures + 1, lastError: String(error?.message ?? error), waitingFor: signedOut ? "signIn" : "" });
       // A sleeping or unreachable server is retried with backoff; a sign-in ending waits for sign-in.
       if (!signedOut && !stopped) scheduleRetry();
@@ -103,16 +122,19 @@ export function createSyncEngine({
   function run(reason = "manual") {
     if (stopped) return Promise.resolve({ skipped: "stopped" });
     if (current) {
-      again = true;
+      // A sign-in asked for during a run is kept as one: it lifts a refusal.
+      if (again !== "signIn") again = reason;
       return current;
     }
+    if (reason === "signIn") refused = false;
     current = runInner()
       .catch((error) => ({ error }))
       .finally(() => {
         current = null;
         if (again && !stopped) {
-          again = false;
-          void run(`${reason}+again`);
+          const next = again;
+          again = "";
+          void run(next);
         }
       });
     return current;

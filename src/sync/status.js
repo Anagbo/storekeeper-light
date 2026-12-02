@@ -70,7 +70,8 @@ export function followSyncCounts(onCounts, { database = currentShopDatabase, now
 export function deriveSyncStatus({ auth, online = true, engine = {}, counts = {}, now = Date.now() }) {
   const pending = counts.pending ?? 0;
   let state = "idle";
-  if (auth?.state !== "signedIn") state = "signedOut";
+  // Also signed in, but not to this shop any more (the engine waits for a sign-in after a 403).
+  if (auth?.state !== "signedIn" || engine.waitingFor === "signIn") state = "signedOut";
   else if (!online) state = "offline";
   else if (engine.running) state = "syncing";
   else if (pending > 0 && Number.isFinite(counts.oldestPendingAt) && now - counts.oldestPendingAt > WAITING_AFTER_MS) state = "waiting";
