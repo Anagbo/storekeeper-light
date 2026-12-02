@@ -15,6 +15,8 @@ function stepLine(line, steps) {
   return { ...line, quantityMilli: line.quantityMilli + steps * QUANTITY_SCALE };
 }
 import { SearchInput } from "./fields.jsx";
+import StockChip, { stockText } from "./StockChip.jsx";
+import { overStockLine } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
 
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
@@ -145,14 +147,16 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
         // green border) with a ×n badge, never colour alone; the name says it too.
         const inSaleLine = cart.find((line) => line.productId === product.id);
         const inSale = inSaleLine ? countFromQuantityMilli(inSaleLine.quantityMilli) : 0;
+        const tileName = inSale > 0
+          ? t("sellItems.tileNameInSale", { name: product.name, price: priceText, count: inSale })
+          : t("sellItems.tileName", { name: product.name, price: priceText });
+        const left = stockText(product);
         return (
           <button
             key={product.id}
             type="button"
             data-item-tile={product.name}
-            aria-label={inSale > 0
-              ? t("sellItems.tileNameInSale", { name: product.name, price: priceText, count: inSale })
-              : t("sellItems.tileName", { name: product.name, price: priceText })}
+            aria-label={left ? `${tileName}, ${left}` : tileName}
             onClick={() => onChoose(product)}
             className={`relative flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSale > 0 ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"}${tileClassName ? ` ${tileClassName}` : ""}`}
           >
@@ -164,7 +168,12 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
               </span>
               <strong data-tile-name="" className="line-clamp-2 min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900">{product.name}</strong>
             </span>
-            <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>
+            {left ? (
+              <span className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>
+                <StockChip product={product} compact />
+              </span>
+            ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>}
             {/* The badge sits on the top-right corner, over the edge, so it never covers the name
                 or the price (the tile's top padding keeps the name below it). */}
             {inSale > 0 && (
@@ -281,7 +290,9 @@ const LINE_NAME = "min-w-[40%] flex-1 [overflow-wrap:break-word] text-[19px] fon
 const LINE_AMOUNT = "shrink-0 whitespace-nowrap text-right text-[19px] font-amount tabular-nums text-slate-900";
 const LINE_CLASS = "flex flex-col gap-2 border-b border-slate-200 pb-2 last:border-b-0 last:pb-0";
 
-export function StackedSaleLines({ cart, onUpdateCart, onQuantity, className = "space-y-2" }) {
+// products: the items on offer; D9 is also Review and pay, so a line shows the "Only 3 were in stock" line.
+export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = [], className = "space-y-2" }) {
+  const overStock = (line) => overStockLine(products.find((product) => product.id === line.productId), line.quantityMilli);
   return (
     <section className={className}>
       {cart.map((line) => line.productId === null ? (
@@ -310,6 +321,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, className = "
             <strong data-line-name="" className={LINE_NAME}>{line.name}</strong>
             <b className={LINE_AMOUNT}>{formatGhs(line.total_amount)}</b>
           </div>
+          {overStock(line) && <p data-over-stock="" className="text-[15px] font-body text-[#92400E]">{overStock(line)}</p>}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <button

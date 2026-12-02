@@ -19,12 +19,16 @@ export function stockText(product) {
 
 // The one stock chip. Amber = low, never red, and the text always says it too. An item that is not
 // counted draws nothing, or "Not counted" where showUncounted is set (My items).
-export default function StockChip({ product, showUncounted = false, className = "" }) {
+// compact (Sell tiles): a measured or packed unit drops "left" ("2.5 kg"), so it fits beside the price.
+export default function StockChip({ product, showUncounted = false, compact = false, className = "" }) {
   const level = stockLevel(product);
   if (level === "uncounted" && !showUncounted) return null;
+  const amount = formatQuantity(onHandOf(product), product.unit);
+  const text = level === "uncounted" ? t("stock.notCounted")
+    : compact && level !== "none" && /[a-z]/.test(amount) ? amount : stockText(product);
   return (
     <span data-stock-chip={level} className={`inline-block shrink-0 whitespace-nowrap rounded-[10px] px-2 py-0.5 text-[15px] font-button leading-snug tabular-nums ${LOOKS[level]} ${className}`}>
-      {level === "uncounted" ? t("stock.notCounted") : stockText(product)}
+      {text}
     </span>
   );
 }

@@ -91,7 +91,7 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
         <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border-2 border-slate-300 bg-white p-4">
           <h2 id="this-sale" className="text-[17px] font-name text-slate-600">{t("sellItems.thisSale")}</h2>
           {cart.length > 0
-            ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} />
+            ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} />
             : <p className="text-[17px] text-slate-600">{t("sellItems.emptySale")}</p>}
           {/* Total: label and amount side by side while they fit; a long amount wraps the label above it, and
               the amount shrinks (never below 28px) so it is never clipped. */}

@@ -6,7 +6,11 @@ import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searc
 import { formatGhs } from "../lib/money.js";
 import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { QUANTITY_SCALE, quantityMilliFromCount } from "../lib/quantity.js";
+import { QUANTITY_SCALE, formatQuantity, quantityMilliFromCount } from "../lib/quantity.js";
+import { onHandOf } from "../lib/stockLevel.js";
+import StockChip from "./StockChip.jsx";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
+import { isOverStock, useStockOf } from "./useStockOf.js";
 import { normalizeUnit } from "../lib/units.js";
 import { amountTextToPesewas, COUNT_KEYPAD, countFromKeypadText, MONEY_KEYPAD, pressAmountKey } from "./amountKeypad.js";
 import { SearchInput } from "./fields.jsx";
@@ -292,6 +296,11 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   }));
   const [error, setError] = useState("");
   const quantity = countFromKeypadText(pad.text);
+  // What is left now, and what this would sell in all (Add to an item already in the sale adds to it).
+  const stockProduct = useStockOf([product?.id]).find((row) => row.id === product?.id);
+  const alreadyMilli = isEditingExisting ? 0 : (params.saleItems ?? []).find((item) => item.productId === product?.id)?.quantityMilli ?? 0;
+  const sellingMilli = (Number.isSafeInteger(quantity) ? quantity : 0) * QUANTITY_SCALE + alreadyMilli;
+  const overStock = isOverStock(stockProduct, sellingMilli);
   const pressCount = (key) => setPad((current) => ({
     text: pressAmountKey(current.fresh && key !== "Delete" && key !== "." ? "" : current.text, key, COUNT_KEYPAD),
     fresh: key === "." ? current.fresh : false
@@ -334,11 +343,25 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
         <PosBackButton onClick={onBack} />
         <h1 className="text-2xl font-title">{t("setup.quantityTitle", { name: product?.name ?? "" })}</h1>
       </div>
-      {product && <p className="text-lg font-amount">{t("sellItems.each", { amount: formatGhs(unitPricePesewas) })}</p>}
+      {product && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-lg font-amount">{t("sellItems.each", { amount: formatGhs(unitPricePesewas) })}</p>
+          <StockChip product={stockProduct} />
+        </div>
+      )}
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
         <p className="text-[17px] font-name text-slate-800">{t("setup.quantityFor", { name: product?.name ?? "" })}</p>
         <output aria-live="polite" className="block text-5xl font-amount-big">{quantity}</output>
       </PosCard>
+      {/* Never blocks: Add stays as it is whatever is left. */}
+      {overStock && (
+        <div role="status" data-over-stock-notice="" className={`${AMBER_NOTICE} px-4 py-3`}>
+          <p className="text-[18px] font-name text-[#0F172A]">{onHandOf(stockProduct) > 0
+            ? t("stock.overTitle", { quantity: formatQuantity(onHandOf(stockProduct), stockProduct.unit), name: product.name })
+            : t("stock.overTitleNone", { name: product.name })}</p>
+          <p className={`text-[17px] ${AMBER_NOTICE_TEXT}`}>{t("stock.overLine", { quantity: formatQuantity(sellingMilli, stockProduct.unit) })}</p>
+        </div>
+      )}
       <AmountKeypad decimalDisabled onKey={(key) => { pressCount(key); setError(""); }} />
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className="mt-auto">{t("setup.addQuantity", { quantity })}</PosPrimaryButton>

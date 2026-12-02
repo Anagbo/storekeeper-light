@@ -5,6 +5,7 @@ import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons,
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import { formatQuantity } from "../lib/quantity.js";
+import { overStockLine, useStockOf } from "./useStockOf.js";
 
 const paymentChoices = [
   { value: "cash", label: "sell.cash", icon: Banknote },
@@ -16,6 +17,8 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
   const saleItems = normalizeSaleItems(params.saleItems ?? []);
   const totalPesewas = totalSaleItemsPesewas(saleItems);
   const { paymentMethod, choosePayment, openSplit, saveSale, busy, error, largeAmount } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale });
+  const products = useStockOf(saleItems.map((item) => item.productId));
+  const overStock = (item) => overStockLine(products.find((product) => product.id === item.productId), item.quantityMilli);
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -30,6 +33,7 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
             <span className="min-w-0 flex-1">
               <span className="block truncate font-name">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
               {item.subtitle && <span className="block text-sm text-slate-700">{item.subtitle}</span>}
+              {overStock(item) && <span data-over-stock="" className="block text-[15px] font-body text-[#92400E]">{overStock(item)}</span>}
             </span>
             {/* Wiring 55 "Amounts on Review and pay" (16 Nov 2026): every line amount keeps GH₵. */}
             <strong className="shrink-0 whitespace-nowrap font-amount">{formatGhs(item.total_amount)}</strong>
