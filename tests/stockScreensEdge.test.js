@@ -100,6 +100,17 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await app.click("^Sugar, ");
       await until(`document.querySelector('[data-stock-line="Sugar"]')`, "a delivery line");
       await check(`${width} 80`, 4);
+      // Save: wide 240px at most at the right edge of the search field; phone full width.
+      const saveButton = async (where) => {
+        const box = await app.evaluate(`(() => {
+          const save = [...document.querySelectorAll("main button")].find((b) => b.offsetParent && /^Save/.test(b.textContent)).getBoundingClientRect();
+          const search = document.querySelector("main input").closest("label").getBoundingClientRect();
+          return { w: save.width, h: save.height, right: save.right - search.right, full: save.width - search.width };
+        })()`);
+        assert.ok(box.h >= 47.5 && Math.abs(box.right) <= 1, `${where}: Save at the right (${JSON.stringify(box)})`);
+        assert.ok(wide ? box.w >= 159.5 && box.w <= 240.5 : Math.abs(box.full) <= 1, `${where}: Save width (${JSON.stringify(box)})`);
+      };
+      await saveButton(`${width} 80`);
       // A kg number is the size of a piece's number.
       const sameSize = async (where, selector) => {
         const sizes = await app.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((el) => getComputedStyle(el).fontSize)`);
@@ -118,6 +129,7 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await until(`document.querySelector("[data-reason]")`, "the reasons");
       await check(`${width} 81`, 1);
       await sameSize(`${width} 81`, "[data-count-row] input");
+      await saveButton(`${width} 81`);
 
       await app.open("stock", width, 900);
       await app.click("^Sell$");
