@@ -1,25 +1,11 @@
 import { DEFAULT_UNIT, unitAllowsFraction, unitLabel } from "./units.js";
 
 // Data model 1E: a quantity is an integer of thousandths, quantityMilli (1000 = 1 unit), never a
-// float. The screens still count in whole numbers; they step by one unit (QUANTITY_SCALE).
+// float. − and + on the screens step by one whole unit (QUANTITY_SCALE).
 export const QUANTITY_SCALE = 1000;
 
 export function isQuantityMilli(quantityMilli) {
   return Number.isSafeInteger(quantityMilli) && quantityMilli > 0;
-}
-
-// A whole count from a screen (1, 2, 3) as quantityMilli.
-export function quantityMilliFromCount(count) {
-  if (!Number.isSafeInteger(count) || count <= 0) throw new TypeError("Item quantities must be positive whole numbers.");
-  const quantityMilli = count * QUANTITY_SCALE;
-  if (!Number.isSafeInteger(quantityMilli)) throw new RangeError("The item quantity is too large.");
-  return quantityMilli;
-}
-
-// The whole count a stepper or the 38 pad shows: 2000 is 2. A fraction is cut down (screens only
-// show whole numbers until the measured-item screens exist).
-export function countFromQuantityMilli(quantityMilli) {
-  return Math.trunc(quantityMilli / QUANTITY_SCALE);
 }
 
 // The one line-total rule: round half up of unitPricePesewas x quantityMilli / 1000, in integer
@@ -62,6 +48,11 @@ export function parseQuantityMilli(text, unit = DEFAULT_UNIT) {
   const match = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(clean);
   if (!match || (match[2] !== undefined && !unitAllowsFraction(unit))) return NaN;
   return Number(match[1]) * QUANTITY_SCALE + Number((match[2] ?? "").padEnd(3, "0"));
+}
+
+// The 38 pad's text as quantityMilli: 0 for an empty pad, and "2." while typing is 2.
+export function quantityMilliFromPad(text, unit = DEFAULT_UNIT) {
+  return parseQuantityMilli(String(text ?? "").replace(/\.$/, ""), unit) || 0;
 }
 
 // What a quantity field keeps of what was typed: digits, and one point for kg and litre (so a stray

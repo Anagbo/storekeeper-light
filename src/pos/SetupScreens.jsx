@@ -6,13 +6,13 @@ import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searc
 import { formatGhs } from "../lib/money.js";
 import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { QUANTITY_SCALE, formatQuantity, quantityMilliFromCount } from "../lib/quantity.js";
+import { QUANTITY_SCALE, formatQuantity, isQuantityMilli, isTooSmallToSell, quantityMilliFromPad, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import StockChip from "./StockChip.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
 import { isOverStock, useStockOf } from "./useStockOf.js";
-import { normalizeUnit } from "../lib/units.js";
-import { amountTextToPesewas, COUNT_KEYPAD, countFromKeypadText, MONEY_KEYPAD, pressAmountKey } from "./amountKeypad.js";
+import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction, unitLabel } from "../lib/units.js";
+import { amountTextToPesewas, COUNT_KEYPAD, MONEY_KEYPAD, pressAmountKey, QUANTITY_KEYPAD } from "./amountKeypad.js";
 import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import AmountKeypad from "./AmountKeypad.jsx";
@@ -288,34 +288,36 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const unitPricePesewas = params.unitPricePesewas ??
     (product ? product.defaultPricePesewas : null);
   const isEditingExisting = params.mode === "edit" || params.setQuantity === true;
-  // The count is typed on the shared keypad (whole numbers, "." does nothing); the first digit
-  // replaces the starting number, Delete edits it.
+  const unit = product?.unit ?? DEFAULT_UNIT;
+  const decimals = unitAllowsFraction(unit);
+  // Typed on the shared keypad: whole numbers ("." is off), or up to 3 decimals for kg and litre. The
+  // first digit (or ".") replaces the starting number, Delete edits it.
   const [pad, setPad] = useState(() => ({
-    text: String(Number.isSafeInteger(params.quantity) && params.quantity > 0 ? params.quantity : 1),
+    text: quantityText(isQuantityMilli(params.quantityMilli) ? params.quantityMilli : QUANTITY_SCALE),
     fresh: true
   }));
   const [error, setError] = useState("");
-  const quantity = countFromKeypadText(pad.text);
+  const quantityMilli = quantityMilliFromPad(pad.text, unit);
+  // Kg and litre show their unit ("2.5 kg"); the others show the number alone.
+  const typedUnit = decimals ? ` ${unitLabel(unit, quantityMilli === QUANTITY_SCALE)}` : "";
   // What is left now, and what this would sell in all (Add to an item already in the sale adds to it).
   const stockProduct = useStockOf([product?.id]).find((row) => row.id === product?.id);
   const alreadyMilli = isEditingExisting ? 0 : (params.saleItems ?? []).find((item) => item.productId === product?.id)?.quantityMilli ?? 0;
-  const sellingMilli = (Number.isSafeInteger(quantity) ? quantity : 0) * QUANTITY_SCALE + alreadyMilli;
+  const sellingMilli = quantityMilli + alreadyMilli;
   const overStock = isOverStock(stockProduct, sellingMilli);
-  const pressCount = (key) => setPad((current) => ({
-    text: pressAmountKey(current.fresh && key !== "Delete" && key !== "." ? "" : current.text, key, COUNT_KEYPAD),
-    fresh: key === "." ? current.fresh : false
-  }));
+  const pressCount = (key) => setPad((current) => {
+    if (key === "." && !decimals) return current;
+    return { text: pressAmountKey(current.fresh && key !== "Delete" ? "" : current.text, key, decimals ? QUANTITY_KEYPAD : COUNT_KEYPAD), fresh: false };
+  });
 
   function addToSale() {
     if (!product || !isRecordId(product.id) ||
       !Number.isSafeInteger(unitPricePesewas) || unitPricePesewas <= 0 ||
-      !Number.isSafeInteger(quantity) || quantity <= 0) {
+      !isQuantityMilli(quantityMilli)) {
       setError(t("sellItems.updateFailed"));
       return;
     }
     try {
-      // 38 counts whole units; the line holds quantityMilli (data model 1E).
-      const quantityMilli = quantityMilliFromCount(quantity);
       const currentItems = normalizeSaleItems(params.saleItems ?? []);
       const existing = currentItems.find((item) => item.productId === product.id);
       const nextItems = existing
@@ -329,6 +331,10 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
           unit: normalizeUnit(product.unit),
           unitPricePesewas
         }];
+      if (nextItems.some(isTooSmallToSell)) {
+        setError(t("sellItems.tooSmall"));
+        return;
+      }
       totalSaleItemsPesewas(nextItems);
       // Back to the 20 that opened 38 (pop to it), never a second 20 on top of it.
       onReturnTo("SellWithItems", { saleItems: nextItems, amountPesewas: totalSaleItemsPesewas(nextItems) });
@@ -345,13 +351,15 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
       </div>
       {product && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-lg font-amount">{t("sellItems.each", { amount: formatGhs(unitPricePesewas) })}</p>
+          <p className="text-lg font-amount">{decimals
+            ? t("sellItems.forOne", { amount: formatGhs(unitPricePesewas), unit: unitLabel(unit, true) })
+            : t("sellItems.each", { amount: formatGhs(unitPricePesewas) })}</p>
           <StockChip product={stockProduct} />
         </div>
       )}
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
         <p className="text-[17px] font-name text-slate-800">{t("setup.quantityFor", { name: product?.name ?? "" })}</p>
-        <output aria-live="polite" className="block text-5xl font-amount-big">{quantity}</output>
+        <output aria-live="polite" className="block break-words text-5xl font-amount-big">{`${pad.text || "0"}${typedUnit}`}</output>
       </PosCard>
       {/* Never blocks: Add stays as it is whatever is left. */}
       {overStock && (
@@ -362,9 +370,9 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
           <p className={`text-[17px] ${AMBER_NOTICE_TEXT}`}>{t("stock.overLine", { quantity: formatQuantity(sellingMilli, stockProduct.unit) })}</p>
         </div>
       )}
-      <AmountKeypad decimalDisabled onKey={(key) => { pressCount(key); setError(""); }} />
+      <AmountKeypad decimalDisabled={!decimals} onKey={(key) => { pressCount(key); setError(""); }} />
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
-      <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className="mt-auto">{t("setup.addQuantity", { quantity })}</PosPrimaryButton>
+      <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className="mt-auto">{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
     </Page>
   );
 }

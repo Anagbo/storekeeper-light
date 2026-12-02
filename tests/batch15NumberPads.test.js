@@ -136,7 +136,7 @@ test("37: Back goes back", async () => {
 
 test("38: shows the pad from the wiring file in place of the plus and minus buttons", async () => {
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const view = render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }), quantity: 12 }, onBack() {}, onReturnTo() {} } });
+  const view = render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }), quantityMilli: 12000 }, onBack() {}, onReturnTo() {} } });
   for (const label of padLabels("38")) assert.ok(key(view.tree, label), `${label} key`);
   assert.ok(!key(view.tree, "Remove one") && !key(view.tree, "Add one"), "no plus or minus");
   assert.match(textOf(view.tree), /Number of Bread/);

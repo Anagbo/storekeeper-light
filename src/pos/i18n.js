@@ -441,6 +441,8 @@ const ENGLISH = Object.freeze({
   "sellItems.quantity": "Quantity {name}",
   "sellItems.more": "More {name}",
   "sellItems.each": "{amount} each",
+  "sellItems.forOne": "{amount} for 1 {unit}",
+  "sellItems.tooSmall": "This amount is too small to sell.",
   "sellItems.back": "Back",
   "sellItems.next": "Next · {amount}",
   // Wide D9 (20 and 55 on one screen, 23 Nov 2026).

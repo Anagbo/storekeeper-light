@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatQuantity, isTooSmallToSell, lineTotalPesewas, nameWithQuantity, quantityMilliFromCount } from "../src/lib/quantity.js";
+import { formatQuantity, isTooSmallToSell, lineTotalPesewas, nameWithQuantity, quantityMilliFromPad } from "../src/lib/quantity.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../src/lib/saleItems.js";
 import { getItemProfit } from "../src/lib/itemProfit.js";
 import { buildSaleReceiptMessage } from "../src/pos/saleReceipt.js";
@@ -95,8 +95,12 @@ test("formatQuantity: whole numbers read as before; a unit word only when it is 
   assert.equal(nameWithQuantity("Rice", 1000, "piece"), "Rice");
   assert.equal(nameWithQuantity("Rice", 2000, "piece"), "Rice × 2");
   assert.equal(nameWithQuantity("Rice", 1000, "bag"), "Rice × 1 bag");
-  assert.equal(quantityMilliFromCount(3), 3000);
-  assert.throws(() => quantityMilliFromCount(1.5), TypeError);
+});
+
+test("the 38 pad's text as thousandths: decimals for kg and litre only", () => {
+  assert.deepEqual(["", "0.", "2.", "2.5", "0.001", "12"].map((text) => quantityMilliFromPad(text, "kg")), [0, 0, 2000, 2500, 1, 12000]);
+  assert.equal(quantityMilliFromPad("3"), 3000);
+  assert.equal(quantityMilliFromPad("1.5", "piece"), 0);
 });
 
 test("formatQuantity: a minus amount keeps its sign, also below one", () => {

@@ -5,12 +5,12 @@ import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { formatGhs } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { QUANTITY_SCALE, countFromQuantityMilli, formatQuantity, quantityText } from "../lib/quantity.js";
+import { QUANTITY_SCALE, formatQuantity, isTooSmallToSell, quantityText } from "../lib/quantity.js";
 import { DEFAULT_UNIT, normalizeUnit } from "../lib/units.js";
 import { AddButton } from "./PosComponents.jsx";
 
 // Less and More (and a tap on a tile already in the sale) move a line by one whole unit (data
-// model 1E: 1000 thousandths), so the stepper still reads 1, 2, 3.
+// model 1E: 1000 thousandths): 1, 2, 3, or 0.5, 1.5, 2.5. Less is off at 1 or less.
 function stepLine(line, steps) {
   return { ...line, quantityMilli: line.quantityMilli + steps * QUANTITY_SCALE };
 }
@@ -74,6 +74,10 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
   function updateCart(nextCart) {
     try {
       const normalized = normalizeSaleItems(nextCart);
+      if (normalized.some(isTooSmallToSell)) {
+        setError(t("sellItems.tooSmall"));
+        return;
+      }
       const nextTotal = totalSaleItemsPesewas(normalized);
       onUpdateParams({ amountPesewas: nextTotal, saleItems: normalized });
       setError("");
@@ -111,8 +115,8 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
 
   function openQuantity(line) {
     onNavigate("HowManyItem", {
-      product: { id: line.productId, name: line.name, defaultPricePesewas: line.unitPricePesewas },
-      quantity: countFromQuantityMilli(line.quantityMilli),
+      product: { id: line.productId, name: line.name, unit: line.unit, defaultPricePesewas: line.unitPricePesewas },
+      quantityMilli: line.quantityMilli,
       saleItems: cart,
       mode: "edit"
     });
@@ -147,8 +151,8 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
         // green border) with a ×n badge, never colour alone; the name says it too.
         const inSaleLine = cart.find((line) => line.productId === product.id);
-        const inSale = inSaleLine ? (badgeSign === "+" ? quantityText(inSaleLine.quantityMilli) : countFromQuantityMilli(inSaleLine.quantityMilli)) : 0;
-        const tileName = inSale > 0
+        const inSale = quantityText(inSaleLine?.quantityMilli);
+        const tileName = inSaleLine
           ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale",{ name: product.name, price: priceText, count: inSale })
           : t("sellItems.tileName", { name: product.name, price: priceText });
         const left = stockText(product);
@@ -159,7 +163,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
             data-item-tile={product.name}
             aria-label={left ? `${tileName}, ${left}` : tileName}
             onClick={() => onChoose(product)}
-            className={`relative flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSale > 0 ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"}${tileClassName ? ` ${tileClassName}` : ""}`}
+            className={`relative flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"}${tileClassName ? ` ${tileClassName}` : ""}`}
           >
             {/* Row 1: the letter and the name (the name wraps to two lines rather than squeeze the
                 price). Row 2: the price on one line across the whole tile (a four-digit price fits at 340px). */}
@@ -177,7 +181,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
             ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>}
             {/* The badge sits on the top-right corner, over the edge, so it never covers the name
                 or the price (the tile's top padding keeps the name below it). */}
-            {inSale > 0 && (
+            {inSaleLine && (
               <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{badgeSign}{inSale}</span>
             )}
           </button>

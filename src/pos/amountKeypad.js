@@ -19,10 +19,12 @@ export const AMOUNT_KEYPAD_KEYS = [...AMOUNT_KEYPAD_DIGIT_KEYS, ...AMOUNT_KEYPAD
 export const MONEY_KEYPAD = { decimals: true, maxWholeDigits: 7 };
 // A count (38 How many): whole numbers only, up to 6 digits; the "." key is shown but does nothing.
 export const COUNT_KEYPAD = { decimals: false, maxWholeDigits: 6 };
+// A quantity of kg or litre (38): up to 3 decimals, a fourth is ignored.
+export const QUANTITY_KEYPAD = { decimals: true, maxWholeDigits: 6, maxDecimals: 3 };
 
 export function pressAmountKey(text, key, rules = MONEY_KEYPAD) {
   const current = typeof text === "string" ? text : "";
-  const { decimals = true, maxWholeDigits = 7 } = rules;
+  const { decimals = true, maxWholeDigits = 7, maxDecimals = 2 } = rules;
   const pointAt = current.indexOf(".");
   const hasPoint = pointAt !== -1;
   if (key === "Delete") {
@@ -38,7 +40,7 @@ export function pressAmountKey(text, key, rules = MONEY_KEYPAD) {
     return current.length + 2 > maxWholeDigits ? current : `${current}00`;
   }
   if (!/^[0-9]$/.test(key)) return current;
-  if (hasPoint) return current.length - pointAt - 1 >= 2 ? current : `${current}${key}`;
+  if (hasPoint) return current.length - pointAt - 1 >= maxDecimals ? current : `${current}${key}`;
   if (current === "" && key === "0") return current;
   return current.length >= maxWholeDigits ? current : `${current}${key}`;
 }
@@ -46,14 +48,6 @@ export function pressAmountKey(text, key, rules = MONEY_KEYPAD) {
 // What a pad shows and saves: whole pesewas (0 for an empty pad).
 export function amountTextToPesewas(text) {
   return parseAmountToPesewas(text) ?? 0;
-}
-
-// A count pad's text (digits only) -> a whole number, digit by digit (0 for an empty pad).
-export function countFromKeypadText(text) {
-  if (typeof text !== "string" || !/^\d+$/.test(text)) return 0;
-  let count = 0;
-  for (const digit of text) count = count * 10 + (digit.charCodeAt(0) - 48);
-  return count;
 }
 
 // Whole pesewas -> pad text, for a draft or a preset amount: 800 -> "8", 850 -> "8.5", 805 -> "8.05".

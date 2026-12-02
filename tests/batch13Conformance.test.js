@@ -59,7 +59,7 @@ test("37: Save price returns to 20 with the item in the sale, not to 38", async 
 // ---- 38 "Add {quantity}" ----
 test("38: the button reads Add {quantity}", async () => {
   const { HowManyItem } = await loadJsx("src/pos/SetupScreens.jsx");
-  const view = render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }), quantity: 12 }, onBack() {}, onReturnTo() {} } });
+  const view = render({ type: HowManyItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 }), quantityMilli: 12000 }, onBack() {}, onReturnTo() {} } });
   assert.ok(findButton(view.tree, "Add 12"), "Add 12");
   assert.doesNotMatch(textOf(view.tree), /Add to sale/);
   assert.match(wiring.screens["38"].rules[0], /Add \{quantity\}/);
