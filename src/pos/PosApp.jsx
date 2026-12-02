@@ -57,6 +57,7 @@ import { LayoutContext, useLayout, useSidebarCollapsed, WIDE_CONTENT_MAX_PX } fr
 import { SpentMoney, StockOnCredit, YouOweSuppliers } from "./SupplierScreens.jsx";
 import ItemScreens from "./ItemScreens.jsx";
 import StockArrived from "./StockArrived.jsx";
+import CountStock from "./CountStock.jsx";
 import SellWithItems from "./SellWithItems.jsx";
 import SellWithItemsWide from "./SellWithItemsWide.jsx";
 import WideDialog from "./WideDialog.jsx";
@@ -886,6 +887,8 @@ export default function PosApp() {
     <YouOweSuppliers onBack={navigateBack} onPay={paySupplier} />
   ) : route === POS_ROUTES.StockArrived ? (
     <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpdateParams={updateCurrentParams} />
+  ) : route === POS_ROUTES.CountStock ? (
+    <CountStock onBack={navigateBack} onSaved={returnToItemList} />
   ) : [
     POS_ROUTES.MyItems,
     POS_ROUTES.NewItem,

@@ -389,7 +389,7 @@ export const KEPT_ON_BACK = Object.freeze({
   [POS_ROUTES.StockArrived]: ["stockLines"]
 });
 
-// 80 and 81 saved: back to My items (39) with no kept delivery, so the next one starts empty.
+// 80 saved: back to My items (39) with no kept delivery, so the next one starts empty.
 export function withoutStockDraft(state) {
   const { [POS_ROUTES.StockArrived]: _saved, ...keptDrafts } = state.params?.keptDrafts ?? {};
   return { ...state, params: { ...state.params, keptDrafts } };
