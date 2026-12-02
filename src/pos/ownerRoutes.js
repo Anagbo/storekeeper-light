@@ -11,7 +11,13 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
   // Money: what the shop keeps, spends and owes.
   money: [POS_ROUTES.MyMoney, POS_ROUTES.YouOweSuppliers, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit],
   // Stock and debt: counting stock, and adding a debt that is not a sale (also any step with manualDebt).
-  stockAndDebt: [POS_ROUTES.CountStock, POS_ROUTES.ManualDebtAmount, POS_ROUTES.ManualDebtSaved]
+  stockAndDebt: [POS_ROUTES.CountStock, POS_ROUTES.ManualDebtAmount, POS_ROUTES.ManualDebtSaved],
+  // Settings: MoMo, plan and backup (Settings itself stays, for sign-in and sign-out).
+  settings: [
+    POS_ROUTES.PaymentSettings, POS_ROUTES.MoMoSetup, POS_ROUTES.BackupRestore, POS_ROUTES.MyPlan,
+    POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo, POS_ROUTES.PlanPayPhone,
+    POS_ROUTES.PlanPaymentResult
+  ]
 });
 
 const OWNER_ONLY = new Set(Object.values(OWNER_ONLY_ROUTES).flat());

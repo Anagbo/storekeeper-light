@@ -148,6 +148,7 @@ export function SettingsProfitTools({
   trialExpiry = ""
 }) {
   const wide = layoutMode !== "phone";
+  const owner = useIsOwner();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
   // placeholder. A caller that only passes shopName (the name in the header) starts with that name.
   const startingName = savedShopName ?? shopName;
@@ -231,6 +232,29 @@ export function SettingsProfitTools({
     setDraft(value);
     onUpdateParams?.({ shopNameDraft: value });
     setSaved(false);
+  }
+
+  // Salesperson limits: only sign-in and sign-out; no shop name, profit, MoMo, plan or backup.
+  if (!owner) {
+    return wide ? (
+      <PosPage wide rail={layoutMode === "rail"} className="flex flex-col gap-5">
+        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("settings.title")}</h1>
+        <div className="w-full max-w-[640px]">
+          <SettingsPaneContext.Provider value={layoutMode}>
+            <SettingsPane id="shop" title={t("settings.groupShop")}><AccountRows wide onNavigate={onNavigate} /></SettingsPane>
+          </SettingsPaneContext.Provider>
+        </div>
+      </PosPage>
+    ) : (
+      <PosPage className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          <h1 className="text-2xl font-title">{t("settings.title")}</h1>
+        </div>
+        <SettingsGroup id="settings-shop" title={t("settings.groupShop")}><AccountRows onNavigate={onNavigate} /></SettingsGroup>
+        <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
+      </PosPage>
+    );
   }
 
   if (wide) {

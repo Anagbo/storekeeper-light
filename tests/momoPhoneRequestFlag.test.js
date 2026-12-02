@@ -32,10 +32,18 @@ test("a saved 'Always: phone request' default falls back to Ask while Phone requ
   assert.equal(settings.defaultMethod, "ask");
 });
 
-test("screen 61 shows the Phone request tile disabled with Not available yet", () => {
-  const choice = section(momoSource, "MoMoChoice", "MoMoDirect");
-  assert.match(choice, /title="Phone request"[\s\S]*?disabled=\{!PHONE_REQUEST_ENABLED\}/);
-  assert.match(choice, /PHONE_REQUEST_ENABLED \?[\s\S]+: "Not available yet"/);
+test("screen 61 shows the Phone request tile disabled with Not available yet", async () => {
+  async function tile(env) {
+    const { MoMoChoice } = await loadJsx("src/pos/MoMoScreens.jsx", env);
+    const view = render({ type: MoMoChoice, props: { params: { amountPesewas: 500 }, onBack() {}, onNavigate() {}, onReplace() {} } });
+    return [...walk(view.tree)].find((node) => node.type === "button" && textOf(node).includes("Phone request"));
+  }
+  const off = await tile({});
+  assert.equal(off.props.disabled, true);
+  assert.match(textOf(off), /Not available yet/);
+  const on = await tile({ VITE_ENABLE_MOMO_PHONE_REQUEST: "true" });
+  assert.equal(on.props.disabled, false);
+  assert.doesNotMatch(textOf(on), /Not available yet/);
 });
 
 // Screen 63 rendered with the flag off and on (behaviour, not markup): off shows the "Coming soon" tag,

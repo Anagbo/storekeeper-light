@@ -1,4 +1,5 @@
 import { db } from "../db/db.js";
+import { assertOwner } from "../db/ownerOnly.js";
 import { getPreference, setPreference, setShopSettings } from "../db/preferences.js";
 import { runTransactionWithTimeout } from "../db/runTransactionWithTimeout.js";
 import { FEATURE_FLAGS } from "../config/features.js";
@@ -105,6 +106,7 @@ export function maskPhoneNumber(number) {
 // change (old number, new number, time). Local only: the server must keep the real
 // audit trail once there is one. Turning the option off saves an empty number.
 export async function saveReceivingNumber({ enabled, number, network }) {
+  assertOwner();
   const newNumber = enabled ? normalizeReceivingNumber(number) : "";
   if (newNumber === null) throw new TypeError("Enter a Ghana mobile number, like 024 123 4567.");
   if (!RECEIVING_NETWORKS.includes(network)) throw new TypeError("Choose the network of your MoMo number.");

@@ -15,6 +15,7 @@ import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
+import { useIsOwner } from "../sync/role.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 const NETWORKS = ["MTN", "Telecel", "AirtelTigo"];
@@ -39,7 +40,9 @@ function ChoiceTile({ icon: Icon, title, detail, disabled = false, highlighted =
   </button>;
 }
 
+// MoMo is set up by the owner: a salesperson's Phone request is off until it is, never a way to set it up.
 export function MoMoChoice({ params = {}, onBack, onNavigate, onReplace, onPick }) {
+  const owner = useIsOwner();
   const [settings, setSettings] = useState({ defaultMethod: "ask", lastUsed: "", phoneRequestAvailable: false });
   useEffect(() => { getMerchantMomoSettings().then(setSettings).catch((error) => console.error("Could not load MoMo settings.", error)); }, []);
   // MOMOPICK on 16: Direct records the method and returns to 16 "not confirmed yet"; 62 comes after
@@ -59,6 +62,7 @@ export function MoMoChoice({ params = {}, onBack, onNavigate, onReplace, onPick 
   // Only a method that was actually used before is tagged Last used (A5).
   const lastUsed = settings.lastUsed;
   const paymentAmountPesewas = getMomoAmountPesewas(params);
+  const phoneRequestOn = PHONE_REQUEST_ENABLED && (owner || settings.phoneRequestAvailable);
   return <PosPage className="flex flex-col gap-3">
     <BackTitle title="MoMo payment" onBack={onBack} />
     <p className="text-[22px] font-amount">Customer pays {formatGhs(paymentAmountPesewas)}</p>
@@ -66,14 +70,15 @@ export function MoMoChoice({ params = {}, onBack, onNavigate, onReplace, onPick 
     <ChoiceTile icon={Send} title="Customer sends to my number" detail="Free. You check the MoMo message." highlighted={lastUsed === "direct"} onClick={() => { void recordMomoLastUsed("direct"); chooseDirect(); }}>
       {lastUsed === "direct" && <PosStatusTag compact>Last used</PosStatusTag>}
     </ChoiceTile>
-    <ChoiceTile icon={Smartphone} title="Phone request" detail={PHONE_REQUEST_ENABLED ? `Customer approves on their phone. Confirmed by itself.${MOMO_CONFIG.phoneRequestFeePesewas > 0 ? ` Fee ${formatGhs(MOMO_CONFIG.phoneRequestFeePesewas)}.` : ""}` : "Not available yet"} disabled={!PHONE_REQUEST_ENABLED} highlighted={lastUsed === "phone"} onClick={() => { void recordMomoLastUsed("phone"); onNavigate(settings.phoneRequestAvailable ? "MoMoPayment" : "MoMoSetup", { ...params, momoMethod: "paystack", returnToMomo: true }); }}>
+    <ChoiceTile icon={Smartphone} title="Phone request" detail={phoneRequestOn ?`Customer approves on their phone. Confirmed by itself.${MOMO_CONFIG.phoneRequestFeePesewas > 0 ? ` Fee ${formatGhs(MOMO_CONFIG.phoneRequestFeePesewas)}.` : ""}` : "Not available yet"} disabled={!phoneRequestOn} highlighted={lastUsed === "phone"} onClick={() => { void recordMomoLastUsed("phone"); onNavigate(settings.phoneRequestAvailable ? "MoMoPayment" : "MoMoSetup", { ...params, momoMethod: "paystack", returnToMomo: true }); }}>
       {lastUsed === "phone" && <PosStatusTag compact>Last used</PosStatusTag>}
     </ChoiceTile>
-    <p className="text-sm font-body text-slate-800">Change the usual choice in Settings.</p>
+    {owner && <p className="text-sm font-body text-slate-800">Change the usual choice in Settings.</p>}
   </PosPage>;
 }
 
 export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumber }) {
+  const owner = useIsOwner();
   const taskColumn = useTaskColumn();
   const [settings, setSettings] = useState({ number: "", network: "" });
   const [settingsLoaded, setSettingsLoaded] = useState(false);
@@ -149,7 +154,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
     {isSplitPart && <p className="-mt-1 text-base font-body text-slate-600">MoMo part of a {formatGhs(splitTotalPesewas)} {partOf}</p>}
     {noNumber ? <section data-card="no-momo-number" className="flex flex-col gap-3 rounded-[18px] border-2 border-amber-500 bg-amber-50 px-3.5 py-3">
       <h2 className="text-lg font-name">Your MoMo number is not set up yet</h2>
-      <PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton>
+      {owner && <PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton>}
     </section> : <>
     <section className="flex flex-col gap-1.5 rounded-[18px] border-2 border-slate-300 bg-white px-3.5 py-3">
       <div className="flex items-center justify-between gap-2">

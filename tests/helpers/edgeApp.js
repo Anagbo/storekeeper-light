@@ -45,7 +45,19 @@ import { recordCashSale } from "./src/db/sales.js";
 import { setPreference } from "./src/db/preferences.js";
 import { createProduct } from "./src/db/products.js";
 import { recordExpense } from "./src/db/suppliers.js";
+import { startShops } from "./src/db/shops.js";
+import { rememberShopAccounts } from "./src/db/shopAccounts.js";
 import PosApp from "./src/pos/PosApp.jsx";
+// A fresh open shop, set up by its owner: \`const shopId = await openFreshShop(); ... await becomeRole(shopId, role)\`.
+async function openFreshShop() {
+  for (const { name } of await indexedDB.databases()) {
+    await new Promise((resolve) => { const request = indexedDB.deleteDatabase(name); request.onsuccess = request.onerror = request.onblocked = resolve; });
+  }
+  const { id } = await startShops();
+  await setPreference("posSetupCompleted", true);
+  return id;
+}
+const becomeRole = (shopId, role) => rememberShopAccounts([shopId], { userId: "u-1", role }, { replace: true });
 const SEEDS = {${cases}};
 (async () => {
   await db.delete();
