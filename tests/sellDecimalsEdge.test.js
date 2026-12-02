@@ -72,6 +72,15 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       await fits("20");
       await shot("cart-kg");
 
+      // The + buttons line up, also when one quantity is as long as it can be.
+      const plusLefts = () => app.evaluate(`[...new Set([...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^More /.test(b.getAttribute("aria-label") ?? "")).map((b) => Math.round(b.getBoundingClientRect().left)))]`);
+      assert.equal((await plusLefts()).length, 1, `${at}: the + buttons line up`);
+      const quantity = `document.querySelector('[aria-label="Quantity Sugar"]')`;
+      await app.evaluate(`${quantity}.firstChild.data = "999999.999 kg"`);
+      assert.equal((await plusLefts()).length, 1, `${at}: the + buttons line up beside a long quantity`);
+      await fits("20 with a long quantity");
+      await app.evaluate(`${quantity}.firstChild.data = "2.5 kg"`);
+
       // − and + keep the decimals; the line opens again on 2.5 kg.
       await app.click("^Less Sugar$");
       await has(/1\.5 kg/, `${at}: one kg less`);
