@@ -76,14 +76,14 @@ function useItemFilter(products, query, params, onUpdateParams) {
   return { filter, choose, items };
 }
 
-// dimZero (the phone): a filter that counts 0 is dimmed.
-function ItemFilterChips({ products, filter, onChoose, dimZero = false }) {
+// A filter that counts 0 is dimmed, on the phone and wide.
+function ItemFilterChips({ products, filter, onChoose }) {
   const levels = countStockLevels(products);
   const counts = { all: products.length, low: levels.low, none: levels.none };
   return (
     <div role="group" data-item-filters="" aria-label={t("stock.filters")} className="flex shrink-0 flex-wrap gap-2">
       {ITEM_FILTERS.map(([id, key]) => (
-        <ChoiceChip key={id} kind="view" data-item-filter={id} dimmed={dimZero && counts[id] === 0} selected={filter === id} onClick={() => onChoose(id)} className="px-2.5 text-[17px]">
+        <ChoiceChip key={id} kind="view" data-item-filter={id} dimmed={counts[id] === 0} selected={filter === id} onClick={() => onChoose(id)} className="px-2.5 text-[17px]">
           {t(key, { count: counts[id] })}
         </ChoiceChip>
       ))}
@@ -152,7 +152,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
           <span className="sr-only">{t("items.find")}</span>
           <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
         </label>
-        {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} dimZero />}
+        {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
       </div>
       {empty ? (owner && emptyAddButtons) : result === undefined ? (
         <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
