@@ -1020,6 +1020,8 @@ const ENGLISH = Object.freeze({
   "staff.thisOne": "This one",
   "staff.youNow": "You · now",
   "staff.phoneUser": "{name} · {seen}",
+  "staff.phoneOf": "{name}’s phone",
+  "staff.yourOtherPhone": "Your other phone",
   "staff.lastSeenToday": "Last seen today, {time}",
   "staff.lastSeenYesterday": "Last seen yesterday, {time}",
   "staff.lastSeenDate": "Last seen {date}",

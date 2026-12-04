@@ -77,6 +77,14 @@ export function StaffLine({ children, role = "status" }) {
   return <p role={role} data-staff-line="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{children}</p>;
 }
 
+// A phone is named after the person it belongs to (the first salesperson on the staff list who uses it);
+// one only the owner uses is the owner's other phone. The name the server keeps for it is not shown.
+function phoneTitle(phone, people) {
+  if (phone.thisOne) return t("staff.thisPhone");
+  const person = people.find((entry) => phone.users.some((user) => user.userId === entry.userId));
+  return person ? t("staff.phoneOf", { name: displayName(person.name) }) : t("staff.yourOtherPhone");
+}
+
 function phoneLine(phone) {
   if (phone.thisOne) return t("staff.youNow");
   const names = phone.users.map((user) => (user.owner ? t("staff.you") : displayName(user.name))).filter(Boolean).join(", ");
@@ -148,7 +156,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
         <StaffList id="staff-phones" title={t("staff.groupPhones")}>
           {state.phones.length === 0 && <Row line={t("staff.noPhones")} />}
           {state.phones.map((phone) => (
-            <Row key={phone.id} title={phone.thisOne ? t("staff.thisPhone") : phone.name} line={phoneLine(phone)} tag={phone.thisOne ? t("staff.thisOne") : null} />
+            <Row key={phone.id} title={phoneTitle(phone, state.people)} line={phoneLine(phone)} tag={phone.thisOne ? t("staff.thisOne") : null} />
           ))}
         </StaffList>
       </>
@@ -268,7 +276,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo }) {
     [t("staff.roleLabel"), t("staff.salesperson")],
     [t("staff.phoneNumber"), formatPhoneForDisplay(person.phone)],
     [t("staff.shop"), currentShopName() || t("app.defaultShopName")],
-    [t("staff.phone"), device ? `${device.name} · ${lastSeenText(device.lastSeenAt)}` : t("staff.neverSeen")]
+    [t("staff.phone"), device ? `${t("staff.phoneOf", { name })} · ${lastSeenText(device.lastSeenAt)}` : t("staff.neverSeen")]
   ];
   const ask = (
     <>
