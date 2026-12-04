@@ -226,10 +226,13 @@ function SideRow({ route, label, icon: Icon, mode, active, onNavigate }) {
 // component never reads the width. Top: the shop name with today's
 // date under it (the rail shows the shop tile; the name and date are its accessible text). Bottom:
 // Settings, then the connection status. statusLabel ("Syncing…") shows above the status while it runs.
-export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip }) {
+// bare (sign-in and first-run screens, as the phone has no Menu there): the shop block and the status
+// only, no navigation rows.
+export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
-  const rows = rowsFor(SIDEBAR_ROWS, useIsOwner());
+  const ownRows = rowsFor(SIDEBAR_ROWS, useIsOwner());
+  const rows = bare ? [] : ownRows;
   const top = rows.filter((row) => !row.bottom);
   const bottom = rows.filter((row) => row.bottom);
   // Sidebar mode only (layout.js decides): a 48px button folds the sidebar into the 84px rail (same rail

@@ -97,6 +97,9 @@ function getSavedShopName() {
 }
 
 
+// The screens before anyone has signed in (74, 77, 78): wide shows no navigation rows on them.
+const SIGN_IN_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin]);
+
 // wide_layout.page_types.dashboard: Home (22, also behind the Collect sheet 25) and My money (33) sit on
 // the grey page background with white cards (D1, D7). Other screens keep theirs until their wide step.
 // Owed (D3) also sits on the grey page: its white cards are directly on it (wiring 32, Layout).
@@ -962,7 +965,7 @@ export default function PosApp() {
     // header takes what it needs; the page area takes the rest (min-height 0) and scrolls by itself, so
     // no screen depends on a header height and a screen that fits never scrolls the document.
     // Wide screens (layout.wide): the rail or sidebar replaces the header, the bottom bar and the Menu;
-    // first-run setup shows none of them (a centred column only). The page is centred, 1160px at most.
+    // on first-run setup and the sign-in screens it has no navigation rows. The page is centred, 1160px at most.
     // The layout also reaches the sheets drawn inside a screen (WideDialog.jsx useWideDialogs).
     <LayoutContext.Provider value={layout}>
     <LeaveGuardContext.Provider value={leaveGuardContext}>
@@ -982,8 +985,9 @@ export default function PosApp() {
         />
       )}
       <div className="flex min-h-0 flex-1">
-        {layout.wide && !isSetupFlow && (
+        {layout.wide && (
           <PosSideNav
+            bare={isSetupFlow || SIGN_IN_ROUTES.has(route)}
             mode={layout.mode === "sidebar" && sidebarCollapsed ? "rail" : layout.mode}
             collapsible={layout.mode === "sidebar"}
             collapsed={sidebarCollapsed}

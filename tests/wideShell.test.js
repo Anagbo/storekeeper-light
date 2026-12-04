@@ -267,11 +267,13 @@ test("wide: the row for the page already showing does nothing", async () => {
   assert.equal(window.history.entries.length, entries, "no history entry");
 });
 
-test("wide: first-run setup shows no sidebar and no header", async () => {
+test("wide: first-run setup shows a sidebar without navigation rows, and no header", async () => {
   await setPreference("posSetupCompleted", false);
   const app = await open(1280);
   assert.equal(app.route, "HowDoYouWantToSell");
-  assert.equal(app.sideNav(), null);
+  const nav = app.sideNav();
+  assert.ok(nav, "the sidebar with the shop block and the status");
+  assert.equal([...walk(nav)].filter((node) => node.props?.["data-side-row"]).length, 0);
   assert.equal(hasHeader(app), false);
 });
 
