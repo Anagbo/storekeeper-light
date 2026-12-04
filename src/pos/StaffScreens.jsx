@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { getShopState } from "../db/shopState.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
-import { getAuthState } from "../sync/auth.js";
+import { addStaff, getAuthState } from "../sync/auth.js";
+import { AuthErrorLine, AuthPhoneField, AuthTextField, useAuthPhone } from "./AuthForm.jsx";
+import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
-import { AddButton, PosBackButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import PinField, { isFullPin } from "./PinField.jsx";
+import { AddButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
-import { lastSeenText, loadStaffAndPhones, staffLoadFailure } from "./staff.js";
+import { addStaffFailure, lastSeenText, loadStaffAndPhones, staffLoadFailure } from "./staff.js";
 import { useOnline } from "./useOnline.js";
 
 // 82 to 84 (approved 2 Dec 2026, mock). Owner only: ownerRoutes.js sends a salesperson Home. The open shop
@@ -20,11 +23,11 @@ function useWide() {
   return useLayoutContext().mode !== "phone";
 }
 
-function StaffPage({ title, onBack, children }) {
+function StaffPage({ title, onBack, busy = false, children }) {
   return (
     <PosPage className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
+        <PosBackButton onClick={onBack} disabled={busy} />
         <h1 className="min-w-0 text-2xl font-title leading-tight text-[#0F172A]">{title}</h1>
       </div>
       {children}
@@ -152,6 +155,63 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     <StaffPage title={t("staff.title")} onBack={onBack}>
       {params.staffNotice && status === "ready" && <p role="status" data-staff-notice="" className="text-[17px] font-button text-emerald-900">{params.staffNotice}</p>}
       {content}
+    </StaffPage>
+  );
+}
+
+// 84 Add a salesperson: Name, Phone number (the shop country's prefix, national digits), Temporary PIN
+// (six digits; only in this screen's state, never in params, drafts or logs). Add salesperson is disabled
+// until all three are valid and while offline. Done: back to 82, which asks the server again.
+export function AddSalesperson({ onBack, onReturnTo }) {
+  const online = useOnline();
+  const wide = useWide();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [failure, setFailure] = useState(null);
+  useBackBlock(busy);
+  const phoneCheck = useAuthPhone(phone);
+  const ready = name.trim() !== "" && phoneCheck.ready && isFullPin(pin);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!ready || !online || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailure(null);
+    const cleanName = name.trim();
+    try {
+      await addStaff(getShopState().shopId, { name: cleanName, phone, tempPin: pin });
+      setPin("");
+      onReturnTo("StaffAndDevices", { staffNotice: t("staff.added", { name: cleanName }) });
+    } catch (error) {
+      console.warn("Could not add the salesperson.", error?.message);
+      setFailure(addStaffFailure(error));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  const offline = !online || failure === "offline";
+  return (
+    <StaffPage title={t("staff.addTitle")} onBack={onBack} busy={busy}>
+      <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
+        <AuthTextField label={t("staff.name")} value={name} onChange={setName} fieldType="personName" inputProps={{ maxLength: 100 }} />
+        <div className="flex flex-col gap-1.5">
+          <AuthPhoneField label={t("staff.phoneNumber")} value={phone} onChange={(value) => { setPhone(value); if (failure === "phoneInUse") setFailure(null); }} check={phoneCheck} />
+          {failure === "phoneInUse" && <AuthErrorLine id="staff-phone-in-use">{t("staff.phoneInUse")}</AuthErrorLine>}
+        </div>
+        <PinField label={t("staff.tempPin")} value={pin} onChange={setPin} />
+        <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.addNote")}</p>
+        {offline && <StaffLine>{t("staff.addOffline")}</StaffLine>}
+        {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
+        <PosPrimaryButton type="submit" disabled={!ready || !online || busy} className={wide ? "max-w-[240px] self-end" : ""}>
+          {busy ? t("staff.adding") : t("staff.addButton")}
+        </PosPrimaryButton>
+      </form>
     </StaffPage>
   );
 }

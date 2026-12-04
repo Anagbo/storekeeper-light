@@ -19,7 +19,7 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
     POS_ROUTES.PlanPaymentResult
   ],
   // Staff and devices (82 to 84): the owner's staff of the open shop.
-  staff: [POS_ROUTES.StaffAndDevices]
+  staff: [POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson]
 });
 
 const OWNER_ONLY = new Set(Object.values(OWNER_ONLY_ROUTES).flat());

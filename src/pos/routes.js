@@ -67,6 +67,7 @@ export const POS_ROUTES = Object.freeze({
   ,StockArrived: "StockArrived"
   ,CountStock: "CountStock"
   ,StaffAndDevices: "StaffAndDevices"
+  ,AddSalesperson: "AddSalesperson"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -270,6 +271,11 @@ export const POS_LINKS = Object.freeze([
   // 82 Staff and devices (owner only): from the Settings row; Back returns there.
   { from: "SettingsProfitTools", action: "staff", to: "StaffAndDevices" },
   { from: "StaffAndDevices", action: "back", to: "SettingsProfitTools", via: "history" },
+  { from: "StaffAndDevices", action: "signIn", to: "SignIn" },
+  // 84 Add a salesperson: added returns to 82 (popToRoute), which asks the server again.
+  { from: "StaffAndDevices", action: "add", to: "AddSalesperson" },
+  { from: "AddSalesperson", action: "back", to: "StaffAndDevices", via: "history" },
+  { from: "AddSalesperson", action: "added", to: "StaffAndDevices", via: "history" },
   // 79 Not sent opens from the header chip Not sent (N) on any screen with the header; Home is the usual one.
   { from: "Home", action: "notSent", to: "NotSent" },
   { from: "NotSent", action: "back", to: "Home", via: "history" }

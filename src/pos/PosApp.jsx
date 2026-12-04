@@ -70,7 +70,7 @@ import InstallmentSplitPayment from "./InstallmentSplitPayment.jsx";
 import { HowDoYouWantToSell, HowManyItem, HowMuchIsItem, MoreCategories, quantityTitleKey, WhatDoYouSell } from "./SetupScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
 import { SettingsProfitTools } from "./SettingsScreens.jsx";
-import { StaffAndDevices } from "./StaffScreens.jsx";
+import { AddSalesperson, StaffAndDevices } from "./StaffScreens.jsx";
 import PeopleWhoOweYou from "./OwedScreens.jsx";
 import { ManualDebtAmount, ManualDebtSaved } from "./ManualDebtScreens.jsx";
 import CustomerSignature from "./CustomerSignature.jsx";
@@ -116,7 +116,7 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
-  POS_ROUTES.StaffAndDevices
+  POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson
 ]);
 
 // Wide D13: the Settings section each of 63, 64 and 71 is drawn in.
@@ -776,6 +776,8 @@ export default function PosApp() {
     <NotSent onBack={navigateBack} />
   ) : route === POS_ROUTES.StaffAndDevices ? (
     <StaffAndDevices params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} />
+  ) : route === POS_ROUTES.AddSalesperson ? (
+    <AddSalesperson onBack={navigateBack} onReturnTo={returnTo} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}
