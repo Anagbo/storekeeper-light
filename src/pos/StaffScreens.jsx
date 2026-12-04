@@ -5,7 +5,7 @@ import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { currentShopName } from "../db/shops.js";
 import { addStaff, getAuthState, removeStaff } from "../sync/auth.js";
-import { AuthErrorLine, AuthPhoneField, AuthTextField, useAuthPhone } from "./AuthForm.jsx";
+import { AuthErrorLine, AuthPhoneField, AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
@@ -200,6 +200,14 @@ export function AddSalesperson({ onBack, onReturnTo }) {
   }
 
   const offline = !online || failure === "offline";
+  // Why Add salesperson cannot be pressed, where nothing else says it. Offline, sending and a bad number
+  // already have their own words; an empty PIN box shows itself.
+  let reason = "";
+  if (online && !busy && !ready) {
+    if (isFullPin(pin) && name.trim() === "") reason = t("staff.needName");
+    else if (isFullPin(pin) && !phoneCheck.ready && !phoneCheck.showError) reason = t("staff.needPhone");
+    else if (name.trim() !== "" && phoneCheck.ready && pin !== "" && !isFullPin(pin)) reason = t("staff.needTempPin");
+  }
   return (
     <StaffPage title={t("staff.addTitle")} onBack={onBack} busy={busy}>
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
@@ -212,6 +220,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
         <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.addNote")}</p>
         {offline && <StaffLine>{t("staff.addOffline")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
+        {reason && <FieldHint>{reason}</FieldHint>}
         <PosPrimaryButton type="submit" disabled={!ready || !online || busy} className={wide ? "max-w-[240px] self-end" : ""}>
           {busy ? t("staff.adding") : t("staff.addButton")}
         </PosPrimaryButton>
@@ -264,6 +273,8 @@ export function StaffMember({ params = {}, onBack, onReturnTo }) {
   const ask = (
     <>
       <h2 id="staff-remove-title" className="text-xl font-title text-[#0F172A]">{t("staff.removeAsk", { name })}</h2>
+      {/* The wide dialog covers the page's offline line, so it says why Remove is disabled itself. */}
+      {wideDialog && !online && <FieldHint>{t("staff.removeOffline", { name })}</FieldHint>}
       <div className="grid grid-cols-2 gap-2">
         <PosSecondaryButton type="button" autoFocus onClick={() => setAsking(false)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
         <PosSecondaryButton type="button" tone="danger" data-staff-remove-confirm="" onClick={() => void remove()} disabled={busy || !online}>{busy ? t("staff.removing") : t("staff.removeConfirm")}</PosSecondaryButton>

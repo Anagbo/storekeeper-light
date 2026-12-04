@@ -153,6 +153,7 @@ export function ChoosePin({ params = {}, onSignedIn }) {
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
         {sameAsTemporary && <FieldHint>{t("auth.pinSameAsTemporary")}</FieldHint>}
         {mismatch && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
+        {busy && <FieldHint>{t("auth.savingPin")}</FieldHint>}
         <AuthFailureLine failure={failure} id="choose-pin-error" refused="auth.refused.pin" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.saveMyPin")}</PosPrimaryButton>
       </form>
