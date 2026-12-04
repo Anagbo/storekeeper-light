@@ -82,6 +82,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
   const phoneCheck = useAuthPhone(phone);
+  const mismatch = isFullPin(again) && again !== pin;
   const ready = phoneCheck.ready && isFullRecoveryCode(code) && isFullPin(pin) && pin === again;
 
   async function submit(event) {
@@ -113,6 +114,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
         <RecoveryCodeField value={code} onChange={(value) => { setCode(value); setFailure(null); }} />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
+        {mismatch && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
         <AuthFailureLine failure={failure} id="forgot-pin-error" refused="auth.refused.pin" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.setNewPin")}</PosPrimaryButton>
       </form>

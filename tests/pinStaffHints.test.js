@@ -91,6 +91,18 @@ test("78: Back when there is a screen behind; Sign out when there is none", () =
   assert.equal(nodes(root).some((node) => typeof node.type === "function" && node.type.name === "PosBackButton"), false);
 });
 
+test("77: two different new PINs say why Set new PIN is off, once the second box is full", () => {
+  const view = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+  type(view, pins(view)[0], "860241");
+  type(view, pins(view)[1], "86024");
+  assert.deepEqual(reasons(view), [], "the second box is not full yet");
+  type(view, pins(view)[1], "860242");
+  assert.deepEqual(reasons(view), [MISMATCH]);
+  assert.equal(button(view, "Set new PIN").props.disabled, true);
+  type(view, pins(view)[1], "860241");
+  assert.deepEqual(reasons(view), []);
+});
+
 test("84: a missing name or phone and a short temporary PIN each have a reason", () => {
   const view = render({ type: app.AddSalesperson, props: { onBack() {}, onReturnTo() {} } });
   const input = (match) => nodes(view).find((node) => node.type === "input" && match(node.props));
