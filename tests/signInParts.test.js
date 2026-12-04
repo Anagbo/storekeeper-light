@@ -51,6 +51,23 @@ test("PinField: the Show toggle is a 48px button named Show", async () => {
   assert.match(show.props.className, /min-h-12/);
 });
 
+test("PinField: the toggle reads Hide while the digits show, and each field toggles on its own", async () => {
+  const { default: PinField } = await loadJsx("src/pos/PinField.jsx");
+  const field = () => ({ type: PinField, props: { label: "New PIN (6 digits)", value: "482913", onChange: () => {} } });
+  const root = render({ type: "div", props: { children: [field(), field()] } });
+  const toggles = () => [...walk(root.tree)].filter((node) => node.type === "button");
+  const words = () => toggles().map((node) => [textOf(node), node.props["aria-pressed"]]);
+  const width = toggles()[0].props.className;
+  toggles()[0].props.onClick();
+  root.rerender();
+  assert.deepEqual(words(), [["Hide", true], ["Show", false]]);
+  assert.equal(boxesOf(root.tree).map(textOf).join(""), "482913");
+  assert.equal(toggles()[0].props.className, width, "the same classes: a fixed width");
+  toggles()[0].props.onClick();
+  root.rerender();
+  assert.deepEqual(words(), [["Show", false], ["Show", false]]);
+});
+
 // UI polish 3, item 2: the focus ring follows the boxes (the active box, rounded), not a square
 // around the whole row; the input draws no outline of its own.
 test("PinField: focus rings the active box only", async () => {

@@ -898,6 +898,7 @@ const ENGLISH = Object.freeze({
   "record.notFound": "This record could not be found.",
   // Sign-in screens 74 to 79 (sign-in mock, 30 Nov 2026). No PIN or code is ever part of a string.
   "auth.show": "Show",
+  "auth.hide": "Hide",
   "auth.yourPhone": "Your phone number",
   "auth.wrongPhoneOrPin": "Check the number and PIN, or try again in 15 minutes.",
   "auth.offline": "Could not reach the server. Try again when you are online.",

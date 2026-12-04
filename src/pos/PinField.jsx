@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { posText as t } from "./i18n.js";
 
-// Wiring 74 to 78 (sign-in mock, 30 Nov 2026): six PIN boxes with a Show toggle (48px). One real
+// Wiring 74 to 78 (sign-in mock, 30 Nov 2026): six PIN boxes with a Show / Hide toggle (48px, one
+// width for both words; owner, 4 Dec 2026). One real
 // input sits over the six boxes, so the whole row is the tap target and the phone opens its number
 // keyboard. The PIN lives only in the screen's own state: never in route params, drafts, storage,
 // logs or messages. Autofill and password saving are off (no password input, autocomplete off, the
@@ -129,7 +130,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
           onClick={() => setShown((open) => !open)}
           className="flex min-h-12 w-16 shrink-0 items-center justify-center rounded-[12px] border-2 border-[#0F172A] bg-white text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
         >
-          {t("auth.show")}
+          {shown ? t("auth.hide") : t("auth.show")}
         </button>
       </div>
     </div>
