@@ -9,9 +9,9 @@ import { weightRole } from "./helpers/weights.js";
 
 // Settings 47, signed in (decided 10 Dec 2026): the owner's name is the main text ("Signed in as Ama
 // Mensah"), the phone number sits under it in the helper style (15px, #475569), in the shop country's
-// local form through the shared formatter (formatPhoneForDisplay). The name typed for register-shop is
-// kept with the account; a name in a sign-in reply is kept too (the contract's replies have none
-// today), and without any name the number is the main text.
+// local form through the shared formatter (formatPhoneForDisplay). The name in a session reply is
+// kept with the account (the name typed for register-shop when the reply has none; the fixture copies
+// carry none), and without any name the number is the main text.
 
 const URL = "http://localhost:8080";
 const fixture = (name) => JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
@@ -117,4 +117,30 @@ test("the kept name survives a sign-in again with the same phone", async () => {
   await connectOwner("Ama Mensah");
   await signInFresh({});
   assert.equal(app.getAuthState().name, "Ama Mensah");
+});
+
+test("the reply's name is kept from login, replaced on refresh, and kept through sign-out", async () => {
+  await signInFresh({ role: "salesperson", name: "kofi boateng" });
+  assert.equal(app.getAuthState().name, "kofi boateng");
+  assert.equal((await signedInBlock()).main, "Signed in as Kofi Boateng · Salesperson");
+
+  const refreshed = (extra) => () => [200, { ...fixture("refresh").response, accessExpiresAt: Date.now() + 900_000, shopIds: [app.currentShopId()], role: "salesperson", ...extra }];
+  routes["POST /v1/auth/refresh"] = refreshed({ name: "Esi Owusu" });
+  await app.refresh();
+  app.stopShopSync();
+  assert.equal(app.getAuthState().name, "Esi Owusu");
+  assert.equal((await signedInBlock()).main, "Signed in as Esi Owusu · Salesperson");
+
+  routes["POST /v1/auth/logout"] = () => [204, undefined];
+  await app.logout();
+  app.resetAuthMemory();
+  app.setAuthFetch(async () => { throw new TypeError("offline"); });
+  assert.equal((await app.appDb.meta.get("auth")).name, "Esi Owusu");
+});
+
+test("an empty name in a reply replaces the kept one: the salesperson reads the role alone", async () => {
+  await signInFresh({ role: "salesperson", name: "Kofi Boateng" });
+  await signInFresh({ role: "salesperson", name: "" });
+  assert.equal(app.getAuthState().name, "");
+  assert.equal((await signedInBlock()).main, "Signed in · Salesperson");
 });

@@ -176,10 +176,11 @@ function isSession(reply) {
   );
 }
 
-// A user's name in a session reply, if the server sends one (optional; 1 to 100 characters).
+// The account's name in a session reply (top-level name, not shops[].name; up to 100 characters),
+// or null when the reply carries none.
 function replyName(reply) {
-  const name = typeof reply?.name === "string" ? reply.name.trim() : "";
-  return name && name.length <= 100 ? name : null;
+  const name = typeof reply?.name === "string" ? reply.name.trim() : null;
+  return name !== null && name.length <= 100 ? name : null;
 }
 
 // A session reply (register, login, refresh, recover, change-pin): keeps the tokens and the session
@@ -198,10 +199,10 @@ async function saveSession(reply, extra = {}) {
     shopIds: reply.shopIds,
     needsRecoveryCode: reply.role === "owner" && reply.needsRecoveryCode === true,
     phone: extra.phone ?? stored.phone ?? "",
-    // The owner's name (Settings 47: Signed in as {name}): the one typed for register-shop, else a name
-    // the reply carries (the contract's sign-in replies have none today), else the kept one while the
-    // phone is the same.
-    name: extra.name ?? replyName(reply) ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : "")
+    // The signed-in person's name (Settings 47: Signed in as {name}), kept with the role: the reply's,
+    // replaced on every sign-in and refresh; for a reply without one, the one typed for register-shop,
+    // else the kept one while the phone is the same.
+    name: replyName(reply) ?? extra.name ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : "")
   };
   // A refresh passes no phone: it is not a sign-in, so it never replaces the account kept for a shop.
   await appDb.transaction("rw", appDb.meta, async () => {

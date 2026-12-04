@@ -102,7 +102,7 @@ function AccountRows({ onNavigate, wide = false }) {
     }
   }
   const pad = wide ? "py-2" : "px-4 py-3";
-  // A salesperson reads their name and role, never the phone number (sign-in replies may carry no name).
+  // A salesperson reads their name and role, never the phone number (without a name: the role alone).
   const signedInAs = owner
     ? t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })
     : auth.name ? t("settings.signedInAsSalesperson", { name: displayName(auth.name) }) : t("settings.signedInSalesperson");
