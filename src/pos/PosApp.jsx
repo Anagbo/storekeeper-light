@@ -775,7 +775,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.NotSent ? (
     <NotSent onBack={navigateBack} />
   ) : route === POS_ROUTES.StaffAndDevices ? (
-    <StaffAndDevices onBack={navigateBack} onNavigate={navigate} />
+    <StaffAndDevices params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}

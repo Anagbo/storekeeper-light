@@ -370,6 +370,12 @@ export function addShop({ shopId, shopName, country = currentShopCountry() }) {
   return authorizedRequest("/shops", { body: { shopId, shopName, country } });
 }
 
+// GET /shops/{shopId}/staff: 200 with [{ userId, name, phone, role, devices: [{ id, name, lastSeenAt,
+// revokedAt }] }] (owner only).
+export function listStaff(shopId) {
+  return authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff`, { method: "GET" });
+}
+
 // 201 with { userId }. The salesperson's phone is sent in the international form.
 export async function addStaff(shopId, { name, phone, tempPin, country }) {
   const international = authPhone(phone, country);

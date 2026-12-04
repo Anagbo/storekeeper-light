@@ -1,14 +1,157 @@
+import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { getShopState } from "../db/shopState.js";
+import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
+import { getAuthState } from "../sync/auth.js";
 import { posText as t } from "./i18n.js";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { useLayoutContext } from "./layout.js";
+import { AddButton, PosBackButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { SETTINGS_CARD } from "./SettingsPane.jsx";
+import { SOFT_TILE } from "./softTile.js";
+import { lastSeenText, loadStaffAndPhones, staffLoadFailure } from "./staff.js";
+import { useOnline } from "./useOnline.js";
 
-// 82 Staff and devices (owner only; ownerRoutes.js sends a salesperson Home).
-export function StaffAndDevices({ onBack }) {
+// 82 to 84 (approved 2 Dec 2026, mock). Owner only: ownerRoutes.js sends a salesperson Home. The open shop
+// only. Everything comes from the server each time; offline a soft grey line says so, never a kept list.
+// Phone: each list is a card with the Settings list card's border and radius, its heading above it.
+// Wide (the task column): the same lists flat, rows separated by thin #E2E8F0 lines.
+
+function useWide() {
+  return useLayoutContext().mode !== "phone";
+}
+
+function StaffPage({ title, onBack, children }) {
   return (
     <PosPage className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("staff.title")}</h1>
+        <h1 className="min-w-0 text-2xl font-title leading-tight text-[#0F172A]">{title}</h1>
       </div>
+      {children}
     </PosPage>
+  );
+}
+
+function StaffList({ id, title, children }) {
+  const wide = useWide();
+  return (
+    <section aria-labelledby={id} data-staff-list={id}>
+      <h2 id={id} className={`mb-1.5 px-1 font-name uppercase tracking-wider text-slate-700 ${wide ? "text-[15px]" : "text-xs"}`}>{title}</h2>
+      <div className={wide ? "divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]" : `divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
+    </section>
+  );
+}
+
+// One compact row: the name (and a tag), the line under it, and at the right a chevron when it opens a page.
+function Row({ title, line, tag, onClick, label }) {
+  const wide = useWide();
+  const pad = wide ? "px-1 py-3" : "px-4 py-3";
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          {title && <span className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{title}</span>}
+          {tag && <span data-staff-tag="" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-2 text-[15px] font-button text-emerald-950">{tag}</span>}
+        </span>
+        {line && <span className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{line}</span>}
+      </span>
+      {onClick && <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />}
+    </>
+  );
+  if (!onClick) return <div data-staff-row="" className={`flex min-h-16 items-center gap-3 ${pad}`}>{body}</div>;
+  return (
+    <button type="button" data-staff-row="" aria-label={label} onClick={onClick} className={`flex min-h-16 w-full items-center gap-3 ${pad} text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800`}>
+      {body}
+    </button>
+  );
+}
+
+// The soft grey line of a screen that needs the internet (and other plain states: loading).
+export function StaffLine({ children, role = "status" }) {
+  return <p role={role} data-staff-line="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{children}</p>;
+}
+
+function phoneLine(phone) {
+  if (phone.thisOne) return t("staff.youNow");
+  const names = phone.users.map((user) => (user.owner ? t("staff.you") : user.name)).filter(Boolean).join(", ");
+  const seen = lastSeenText(phone.lastSeenAt);
+  return names ? t("staff.phoneUser", { name: names, seen }) : seen;
+}
+
+// 82 Staff and devices: STAFF (the owner first as You, then each salesperson, opening 83), + Add a
+// salesperson (84), PHONES (read-only).
+export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParams }) {
+  const online = useOnline();
+  const wide = useWide();
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState({ status: "loading" });
+  const auth = getAuthState();
+  const { shopId } = getShopState();
+
+  useEffect(() => {
+    if (!online) return undefined;
+    let active = true;
+    setState({ status: "loading" });
+    loadStaffAndPhones(shopId, auth.userId).then(
+      (loaded) => { if (active) setState({ status: "ready", ...loaded }); },
+      (error) => {
+        console.warn("Could not load the staff.", error?.message);
+        if (active) setState({ status: staffLoadFailure(error) });
+      }
+    );
+    return () => { active = false; };
+  }, [online, attempt, shopId, auth.userId]);
+
+  // The notice 84 or 83 came back with is shown once: opening another screen drops it.
+  function open(route, routeParams) {
+    if (params.staffNotice) onUpdateParams?.({ staffNotice: undefined });
+    onNavigate(route, routeParams);
+  }
+
+  const status = online ? state.status : "offline";
+  let content;
+  if (status === "offline") content = <StaffLine>{t("staff.offline")}</StaffLine>;
+  else if (status === "loading") content = <StaffLine>{t("staff.loading")}</StaffLine>;
+  else if (status === "signIn") {
+    content = (
+      <>
+        <StaffLine>{t("staff.signIn")}</StaffLine>
+        <PosSecondaryButton type="button" onClick={() => open("SignIn")} className="w-full max-w-[240px]">{t("auth.signIn")}</PosSecondaryButton>
+      </>
+    );
+  } else if (status === "failed") {
+    content = (
+      <>
+        <StaffLine role="alert">{t("staff.loadFailed")}</StaffLine>
+        <PosSecondaryButton type="button" onClick={() => setAttempt((count) => count + 1)} className="w-full max-w-[240px]">{t("staff.tryAgain")}</PosSecondaryButton>
+      </>
+    );
+  } else {
+    const ownerPhone = auth.phone ? formatPhoneForDisplay(auth.phone) : "";
+    content = (
+      <>
+        <StaffList id="staff-people" title={t("staff.groupStaff")}>
+          <Row title={t("staff.you")} line={ownerPhone ? t("staff.roleAndPhone", { role: t("staff.owner"), phone: ownerPhone }) : t("staff.owner")} />
+          {state.people.map((person) => {
+            const line = t("staff.roleAndPhone", { role: t("staff.salesperson"), phone: formatPhoneForDisplay(person.phone) });
+            return <Row key={person.userId} title={person.name} line={line} label={`${person.name}, ${line}`} onClick={() => open("StaffMember", { staffMember: person })} />;
+          })}
+        </StaffList>
+        <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
+        <StaffList id="staff-phones" title={t("staff.groupPhones")}>
+          {state.phones.length === 0 && <Row line={t("staff.noPhones")} />}
+          {state.phones.map((phone) => (
+            <Row key={phone.id} title={phone.thisOne ? t("staff.thisPhone") : phone.name} line={phoneLine(phone)} tag={phone.thisOne ? t("staff.thisOne") : null} />
+          ))}
+        </StaffList>
+      </>
+    );
+  }
+
+  return (
+    <StaffPage title={t("staff.title")} onBack={onBack}>
+      {params.staffNotice && status === "ready" && <p role="status" data-staff-notice="" className="text-[17px] font-button text-emerald-900">{params.staffNotice}</p>}
+      {content}
+    </StaffPage>
   );
 }

@@ -1,0 +1,65 @@
+// Staff and devices (82, 83, 84; owner only): the server calls the screens make and what their answers
+// mean for the owner. Nothing here is cached: every screen asks the server again, and offline it says so.
+import { getDevice } from "../db/appDb.js";
+import { formatDate, formatTime } from "../lib/formatDate.js";
+import { ApiError, authErrorKind, listDevices, listStaff } from "../sync/auth.js";
+import { posText as t } from "./i18n.js";
+
+// Why the staff could not be shown: "offline" (no answer), "signIn" (this phone is not signed in to the
+// shop on the server), or "failed" (the server answered with a refusal or an error).
+export function staffLoadFailure(error) {
+  const kind = authErrorKind(error);
+  if (kind === "offline") return "offline";
+  if (kind === "signedOut" || kind === "unauthorized" || kind === "noServer") return "signIn";
+  return "failed";
+}
+
+// Add a salesperson (84): phone_in_use goes under the Phone field; no answer is the offline line; every
+// other answer is one plain line above the button.
+export function addStaffFailure(error) {
+  if (!(error instanceof ApiError)) return "offline";
+  if (error.code === "phone_in_use") return "phoneInUse";
+  return "failed";
+}
+
+function startOfDay(ms) {
+  const date = new Date(ms);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+// "Last seen today, 17:20" / "Last seen yesterday, 18:05" / "Last seen dd/mm/yyyy".
+export function lastSeenText(lastSeenAt, now = Date.now()) {
+  if (!Number.isFinite(lastSeenAt)) return t("staff.neverSeen");
+  const today = startOfDay(now);
+  const seen = startOfDay(lastSeenAt);
+  if (seen >= today) return t("staff.lastSeenToday", { time: formatTime(lastSeenAt) });
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (seen >= yesterday.getTime()) return t("staff.lastSeenYesterday", { time: formatTime(lastSeenAt) });
+  return t("staff.lastSeenDate", { date: formatDate(lastSeenAt) });
+}
+
+// The salespersons of the open shop and the phones they and the owner use (GET /shops/{shopId}/staff and
+// GET /devices). Revoked phones and phones of people from other shops are left out; this phone first.
+export async function loadStaffAndPhones(shopId, ownerUserId) {
+  const [staff, devices, { deviceId }] = await Promise.all([listStaff(shopId), listDevices(), getDevice()]);
+  const people = (Array.isArray(staff) ? staff : []).filter((person) => person?.userId && person.role !== "owner" && person.userId !== ownerUserId);
+  const ids = new Set([ownerUserId, ...people.map((person) => person.userId)]);
+  const phones = (Array.isArray(devices) ? devices : [])
+    .filter((device) => device?.id && !device.revokedAt && (device.id === deviceId || (device.users ?? []).some((user) => ids.has(user.userId))))
+    .map((device) => ({
+      id: device.id,
+      name: device.name ?? "",
+      lastSeenAt: device.lastSeenAt ?? null,
+      thisOne: device.id === deviceId,
+      users: (device.users ?? []).filter((user) => ids.has(user.userId)).map((user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId }))
+    }))
+    .sort((a, b) => Number(b.thisOne) - Number(a.thisOne) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
+  return { people, phones };
+}
+
+// The newest phone a salesperson uses (83's Phone row), or null.
+export function latestDevice(person) {
+  const devices = (person?.devices ?? []).filter((device) => device && !device.revokedAt);
+  return devices.sort((a, b) => (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0))[0] ?? null;
+}
