@@ -160,6 +160,19 @@ button {
   }
 }
 
+/* "{name} was added." (Staff and devices): fades away after about four seconds; it stays when reduced
+   motion is asked. */
+@keyframes pos-notice-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pos-notice-fade {
+    animation: pos-notice-fade 600ms ease-in 4s forwards;
+  }
+}
+
 @media (max-width: 480px) {
   /* Amounts only: a quantity (kg, litre) keeps its field's own size, like a whole-number one. */
   input[inputmode="decimal"]:where(:not([data-field-type="quantity"])) {

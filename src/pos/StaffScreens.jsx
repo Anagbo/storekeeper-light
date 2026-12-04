@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { getShopState } from "../db/shopState.js";
 import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
@@ -92,6 +92,18 @@ function phoneLine(phone) {
   return names ? t("staff.phoneUser", { name: names, seen }) : seen;
 }
 
+// The line 84 and 83 come back with. "{name} was added." has a green tick and fades after about four
+// seconds (styles.css pos-notice-fade), then is only for screen readers; with reduced motion it stays.
+function StaffNotice({ text, added }) {
+  const [faded, setFaded] = useState(false);
+  return (
+    <p role="status" data-staff-notice="" onAnimationEnd={() => setFaded(true)} className={faded ? "sr-only" : `flex items-start gap-2 text-[17px] font-button text-emerald-900${added ? " pos-notice-fade" : ""}`}>
+      {added && <Check size={22} aria-hidden="true" data-staff-tick="" className="mt-0.5 shrink-0 text-emerald-700" />}
+      <span className="min-w-0 break-words">{text}</span>
+    </p>
+  );
+}
+
 // 82 Staff and devices: STAFF (the owner first as You, then each salesperson, opening 83), + Add a
 // salesperson (84), PHONES (read-only).
 export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParams }) {
@@ -118,7 +130,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
 
   // The notice 84 or 83 came back with is shown once: opening another screen drops it.
   function open(route, routeParams) {
-    if (params.staffNotice) onUpdateParams?.({ staffNotice: undefined });
+    if (params.staffNotice) onUpdateParams?.({ staffNotice: undefined, staffAdded: undefined });
     onNavigate(route, routeParams);
   }
 
@@ -165,7 +177,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
 
   return (
     <StaffPage title={t("staff.title")} onBack={onBack}>
-      {params.staffNotice && status === "ready" && <p role="status" data-staff-notice="" className="text-[17px] font-button text-emerald-900">{params.staffNotice}</p>}
+      {params.staffNotice && status === "ready" && <StaffNotice key={params.staffNotice} text={params.staffNotice} added={Boolean(params.staffAdded)} />}
       {content}
     </StaffPage>
   );
@@ -197,7 +209,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
     try {
       await addStaff(getShopState().shopId, { name: cleanName, phone, tempPin: pin });
       setPin("");
-      onReturnTo("StaffAndDevices", { staffNotice: t("staff.added", { name: displayName(cleanName) }) });
+      onReturnTo("StaffAndDevices", { staffNotice: t("staff.added", { name: displayName(cleanName) }), staffAdded: true });
     } catch (error) {
       console.warn("Could not add the salesperson.", error?.message);
       setFailure(addStaffFailure(error));
@@ -261,7 +273,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo }) {
     setFailure(null);
     try {
       await removeStaff(getShopState().shopId, person.userId);
-      onReturnTo("StaffAndDevices", { staffNotice: t("staff.removed", { name }) });
+      onReturnTo("StaffAndDevices", { staffNotice: t("staff.removed", { name }), staffAdded: false });
     } catch (error) {
       console.warn("Could not remove the salesperson.", error?.message);
       setAsking(false);
