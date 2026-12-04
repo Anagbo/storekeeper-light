@@ -106,8 +106,9 @@ test("47 after a sign-in whose reply carries a name: that name is kept and shown
   assert.equal(textOf(phone), "024 412 3456");
 });
 
-test("47 after a sign-in with no name anywhere (the contract's login reply): the formatted number is the main text, no second line", async () => {
-  await signInFresh({});
+test("47 after a sign-in with no name anywhere (an older server's reply): the formatted number is the main text, no second line", async () => {
+  // The contract's login reply carries a name since 4 Dec 2026; an older server's reply has none.
+  await signInFresh({ name: undefined });
   const { main, phone } = await signedInBlock();
   assert.equal(main, "Signed in as 024 412 3456");
   assert.equal(phone, null);
