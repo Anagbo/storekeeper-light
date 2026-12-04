@@ -142,6 +142,8 @@ const ENGLISH = Object.freeze({
   "supplier.paymentFailed": "The supplier payment could not be recorded. No changes were committed. Try again.",
   "menu.transactions": "Today’s transactions",
   "menu.transactionsDetail": "Money in, spent, owed",
+  // A salesperson does not see money spent.
+  "menu.transactionsDetailSalesperson": "Money in and owed",
   "menu.myMoney": "My money",
   "menu.myMoneyDetail": "Week and month report",
   "menu.items": "Items",

@@ -11,7 +11,7 @@ import { useIsOwner } from "../sync/role.js";
 // Choosing a row closes it and goes to that screen; Back from there returns to the page it was opened on.
 export const MENU_ROWS = Object.freeze([
   { route: "Home", label: "nav.home", detail: "", icon: HomeIcon },
-  { route: "TodaysTransactions", label: "menu.transactions", detail: "menu.transactionsDetail", icon: List },
+  { route: "TodaysTransactions", label: "menu.transactions", detail: "menu.transactionsDetail", salespersonDetail: "menu.transactionsDetailSalesperson", icon: List },
   { route: "MyMoney", label: "menu.myMoney", detail: "menu.myMoneyDetail", icon: BarChart3 },
   { route: "MyItems", label: "menu.items", detail: "menu.itemsDetail", icon: Package },
   { route: "SettingsProfitTools", label: "menu.settings", detail: "", icon: Settings, divider: true }
@@ -81,8 +81,9 @@ export default function MenuDrawer({ current, shopName, onClose, onChoose, now =
           </button>
         </div>
         <nav aria-label={t("app.menu")} className="flex-1 overflow-y-auto py-2">
-          {rowsFor(MENU_ROWS, owner).map(({ route, label, detail, icon: Icon, divider }) => {
+          {rowsFor(MENU_ROWS, owner).map(({ route, label, detail: ownerDetail, salespersonDetail, icon: Icon, divider }) => {
             const active = route === current;
+            const detail = (!owner && salespersonDetail) || ownerDetail;
             return (
               <div key={route}>
                 {divider && <div aria-hidden="true" className="mx-4 my-2 h-px bg-slate-300" />}
