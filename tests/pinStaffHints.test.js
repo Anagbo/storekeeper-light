@@ -62,19 +62,19 @@ async function signedIn(role, extra = {}) {
 }
 
 test("78: the temporary PIN again as the new PIN says why Save my PIN is off", async () => {
+  app.holdTemporaryPin("305718");
   const view = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onBack() {}, onSignedIn() {} } });
-  type(view, pins(view)[0], "305718");
-  type(view, pins(view)[1], "30571");
+  type(view, pins(view)[0], "30571");
   assert.deepEqual(reasons(view), [], "nothing while the new PIN is still being typed");
+  type(view, pins(view)[0], "305718");
   type(view, pins(view)[1], "305718");
-  type(view, pins(view)[2], "305718");
   assert.deepEqual(reasons(view), [SAME]);
   assert.equal(button(view, "Save my PIN").props.disabled, true);
-  type(view, pins(view)[1], "860241");
+  type(view, pins(view)[0], "860241");
   assert.deepEqual(reasons(view), [MISMATCH]);
-  type(view, pins(view)[2], "86024");
+  type(view, pins(view)[1], "86024");
   assert.deepEqual(reasons(view), [], "the confirm box is not full yet");
-  type(view, pins(view)[2], "860241");
+  type(view, pins(view)[1], "860241");
   assert.deepEqual(reasons(view), []);
   assert.equal(button(view, "Save my PIN").props.disabled, false);
 });

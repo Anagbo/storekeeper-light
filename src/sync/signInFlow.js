@@ -43,6 +43,39 @@ export function dropRecoveryCode() {
   heldCode = "";
 }
 
+// 74 to 78: the temporary PIN just typed on Sign in, held in this variable only until Choose your own
+// PIN has used it. Never in route params, storage or logs. The tab keeps only a flag (no PIN) that a
+// PIN change was under way, so that after a reload the app can ask for a new sign-in.
+const PIN_PENDING_KEY = "storekeeper.pinChangePending";
+let temporaryPin = "";
+
+function pendingFlag(action) {
+  try {
+    return action(globalThis.sessionStorage);
+  } catch {
+    return null; // No tab storage here: after a reload the app simply opens on Home.
+  }
+}
+
+export function holdTemporaryPin(pin) {
+  temporaryPin = typeof pin === "string" ? pin : "";
+  if (temporaryPin) pendingFlag((storage) => storage.setItem(PIN_PENDING_KEY, "1"));
+}
+
+export function heldTemporaryPin() {
+  return temporaryPin;
+}
+
+export function dropTemporaryPin() {
+  temporaryPin = "";
+  pendingFlag((storage) => storage.removeItem(PIN_PENDING_KEY));
+}
+
+// True after a reload in the middle of a PIN change: the flag is there, the PIN is gone.
+export function pinChangeInterrupted() {
+  return !temporaryPin && pendingFlag((storage) => storage.getItem(PIN_PENDING_KEY)) === "1";
+}
+
 // Returns { joined: [shopIds], opened: shopId | null, replaced: shopId | null, sync: Promise | null }.
 // `next` is the route to start on when the app remounts on a joined shop.
 export async function afterSignIn(reply, {

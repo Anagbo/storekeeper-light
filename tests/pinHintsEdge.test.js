@@ -6,14 +6,19 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // it; the due words on Home; no sidebar rows on the wide sign-in and first-run screens; the narrow
 // first-run cards hold their wrapped words.
 const startOn = (route) => `
+  sessionStorage.clear();
   const shopId = await openFreshShop();
   const { setStartRoute } = await import("./src/sync/signInFlow.js");
   setStartRoute(${JSON.stringify(route)});`;
 const seeds = {
-  pin: startOn("ChoosePin"),
+  pin: `${startOn("ChoosePin")}
+  const { holdTemporaryPin } = await import("./src/sync/signInFlow.js");
+  holdTemporaryPin("305718");`,
+  reloaded: `await openFreshShop();`,
   signIn: startOn("SignIn"),
   forgot: startOn("ForgotPin"),
-  due: `await openFreshShop();
+  due: `sessionStorage.clear();
+  await openFreshShop();
   await setPreference("hideAmounts", false);
   const day = new Date(Date.now() + 86400000);
   const dueDate = [day.getFullYear(), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0")].join("-");
@@ -32,7 +37,8 @@ test("78, due words and the wide sign-in flow at 360 and 1280", { skip, timeout:
     for (const [width, height] of WIDTHS) {
       await app.open("pin", width, height);
       await shows(app, /Choose your own PIN/, `${width}: 78`);
-      for (let index = 0; index < 3; index += 1) {
+      assert.equal(await app.evaluate(`document.querySelectorAll("main [data-pin-field]").length`), 2, `${width}: no Temporary PIN box`);
+      for (let index = 0; index < 2; index += 1) {
         await waitFor(() => app.evaluate(`(() => { const el = document.querySelectorAll("main [data-pin-field] input")[${index}]; if (!el) return false; el.focus(); return true; })()`), "a PIN box");
         await app.type("305718");
       }
@@ -46,6 +52,13 @@ test("78, due words and the wide sign-in flow at 360 and 1280", { skip, timeout:
       assert.deepEqual(placed, { under: true, above: true, disabled: true }, `${width}: under the boxes, above the button`);
       assert.match(await bodyText(app), /Sign out/, `${width}: a way out`);
       await noSideways(app, `${width} 78`);
+      const kept = `JSON.stringify([Object.entries(sessionStorage), Object.entries(localStorage), location.href, history.state])`;
+      assert.doesNotMatch(await app.evaluate(kept), /305718/, `${width}: no PIN in the tab`);
+
+      // A reload in the middle of the flow: Sign in, with the reason.
+      await app.open("reloaded", width, height);
+      await shows(app, /Sign in again with your temporary PIN\./, `${width}: after the reload`);
+      assert.doesNotMatch(await app.evaluate(kept), /305718/, `${width}: no PIN after the reload`);
 
       for (const name of ["pin", "signIn", "forgot", "firstRun"]) {
         await app.open(name, width, height);

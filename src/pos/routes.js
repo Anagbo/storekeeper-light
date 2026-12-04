@@ -298,6 +298,15 @@ export function leaveAuthFlowState(state) {
   return createRouteState(POS_ROUTES.Home);
 }
 
+// 78 without a usable temporary PIN: Sign in takes its place (the Sign in behind it is reused). Home
+// stays underneath when nothing else is, so Back leads to selling.
+export function signInAgainState(state, params = {}) {
+  const previous = state.history.at(-1);
+  if (previous?.current === POS_ROUTES.SignIn) return { current: POS_ROUTES.SignIn, params: { ...previous.params, ...params }, history: state.history.slice(0, -1) };
+  const history = state.history.length ? state.history : [{ current: POS_ROUTES.Home, params: {} }];
+  return { current: POS_ROUTES.SignIn, params, history };
+}
+
 export function createRouteState(route = POS_ROUTES.Home, params = {}) {
   return { current: route, params, history: [] };
 }

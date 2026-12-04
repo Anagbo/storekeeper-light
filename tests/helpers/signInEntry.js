@@ -5,7 +5,8 @@ export { ConnectShop, NewRecoveryCodeAsk, RecoveryCode } from "../../src/pos/Con
 export { resetBrowserBack } from "../../src/pos/browserBack.js";
 export { saveShopName } from "../../src/db/shops.js";
 export { getAuthState, login, resetAuthMemory, setApiUrl, setAuthFetch } from "../../src/sync/auth.js";
-export { afterSignIn, dropRecoveryCode, heldRecoveryCode, holdRecoveryCode, takeStartRoute } from "../../src/sync/signInFlow.js";
+export { afterSignIn, dropRecoveryCode, dropTemporaryPin, heldRecoveryCode, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin, pinChangeInterrupted, takeStartRoute } from "../../src/sync/signInFlow.js";
+export { createRouteState, pushRoute, signInAgainState } from "../../src/pos/routes.js";
 export { stopShopSync } from "../../src/sync/engine.js";
 export { closeShop, createShop, currentShopId, listShops, openShop, startShops } from "../../src/db/shops.js";
 export { recordCashSale } from "../../src/db/sales.js";

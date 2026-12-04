@@ -31,11 +31,12 @@ import {
   updateCombinedSaleParams,
   AUTH_FLOW_ROUTES,
   leaveAuthFlowState,
+  signInAgainState,
   withoutStockDraft
 } from "./routes.js";
 import { isOwnerOnlyScreen } from "./ownerRoutes.js";
 import { isOwner, useIsOwner } from "../sync/role.js";
-import { takeStartRoute } from "../sync/signInFlow.js";
+import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
 import NotSent from "./NotSent.jsx";
@@ -144,7 +145,12 @@ const CONFIRM_RETURNS = {
 
 export default function PosApp() {
   // A remount after sign-in opened a joined shop starts on the screen the flow asked for (signInFlow.js).
-  const [routeState, setRouteState] = useState(() => createRouteState(takeStartRoute() ?? POS_ROUTES.Home));
+  // After a reload in the middle of a PIN change (78): Sign in, over Home.
+  const [routeState, setRouteState] = useState(() => {
+    const start = takeStartRoute();
+    if (!start && pinChangeInterrupted()) return signInAgainState(createRouteState(POS_ROUTES.Home), { notice: "temporaryPin" });
+    return createRouteState(start ?? POS_ROUTES.Home);
+  });
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
   // as it did when it came back from 61, so it shows the new part.
   const [pickRemount, setPickRemount] = useState(0);
@@ -770,7 +776,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.ForgotPin ? (
     <ForgotPin params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.ChoosePin ? (
-    <ChoosePin params={routeState.params} onBack={routeState.history.length ? navigateBack : undefined} onSignedIn={leaveAuthFlow} />
+    <ChoosePin params={routeState.params} onBack={routeState.history.length ? navigateBack : undefined} onSignedIn={leaveAuthFlow} onSignInAgain={(params) => { commit((current) => signInAgainState(current, params)); setNotice(""); }} />
   ) : route === POS_ROUTES.ConnectShop ? (
     <ConnectShop onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.RecoveryCode ? (

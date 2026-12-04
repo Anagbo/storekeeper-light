@@ -919,7 +919,7 @@ const ENGLISH = Object.freeze({
   "auth.choosePinIntroBefore": "Your owner gave you a",
   "auth.choosePinIntroStrong": "temporary PIN.",
   "auth.choosePinIntroAfter": "Choose your own PIN to continue.",
-  "auth.temporaryPin": "Temporary PIN",
+  "auth.signInAgainTemporary": "Sign in again with your temporary PIN.",
   "auth.saveMyPin": "Save my PIN",
   "auth.pinSameAsTemporary": "Choose a PIN that is different from your temporary PIN.",
   "auth.pinsDoNotMatch": "The two new PINs do not match.",

@@ -61,7 +61,9 @@ test("wide: the sign-in screens have the sidebar without rows; Home has them aga
   bare("SignIn");
   await goTo(app, "ForgotPin", {});
   bare("ForgotPin");
-  // 78 has no onNavigate of its own: it goes last, and its Back returns.
+  // 78 has no onNavigate of its own: it goes last, and its Back returns. It opens with the temporary
+  // PIN from Sign in held.
+  m.holdTemporaryPin("305718");
   await goTo(app, "ChoosePin", {});
   bare("ChoosePin");
   await app.tap("Back");

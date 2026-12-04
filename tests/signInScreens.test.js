@@ -176,13 +176,15 @@ test("74 to 78: a temporary PIN opens Choose your own PIN with the phone only; S
   await fillSignIn(view);
   await submit(view);
   assert.deepEqual(done.navigated, [["ChoosePin", { phone: "244123456" }]], "no PIN in the route params (the phone as the field holds it, UI polish 3)");
+  assert.equal(app.heldTemporaryPin(), PIN, "held in memory for 78");
 
   routes["POST /v1/auth/change-pin"] = () => [200, session([shopId], { role: "salesperson", needsRecoveryCode: undefined })];
   let signedIn = 0;
   const choose = render({ type: app.ChoosePin, props: { params: done.navigated[0][1], onSignedIn: () => { signedIn += 1; } } });
   assert.match(textOf(choose.tree), /Only you should know this PIN\. Your owner can reset it if you forget it\./);
-  const [temporary, fresh, again] = pinInputs(choose);
-  type(choose, temporary, PIN);
+  assert.equal(pinInputs(choose).length, 2, "no Temporary PIN box");
+  assert.doesNotMatch(textOf(choose.tree), /Temporary PIN/);
+  const [fresh, again] = pinInputs(choose);
   type(choose, fresh, NEW_PIN);
   assert.equal(submitButton(choose, "Save my PIN").props.disabled, true, "off until the two new PINs match");
   type(choose, again, NEW_PIN);
@@ -191,18 +193,75 @@ test("74 to 78: a temporary PIN opens Choose your own PIN with the phone only; S
   const change = calls.find((call) => call.path === "/v1/auth/change-pin");
   assert.deepEqual({ phone: change.body.phone, pin: change.body.pin, newPin: change.body.newPin }, { phone: "+233244123456", pin: PIN, newPin: NEW_PIN });
   assert.equal(signedIn, 1);
+  assert.equal(app.heldTemporaryPin(), "", "gone once used");
 });
 
-test("78: a wrong temporary PIN is the red line", async () => {
+// 78 as it opens from 74: the temporary PIN is held in memory.
+function choosePin(props = {}) {
+  app.holdTemporaryPin(PIN);
+  const view = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {}, ...props } });
+  flushEffects(view, { tracked: true }); // the mount effect, as React runs it
+  return view;
+}
+
+test("78: a temporary PIN that no longer works goes back to Sign in with the red line", async () => {
   routes["POST /v1/auth/change-pin"] = () => [401, { error: "invalid_credentials" }];
-  const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {} } });
-  const [temporary, fresh, again] = pinInputs(choose);
-  type(choose, temporary, PIN);
+  const back = [];
+  const choose = choosePin({ onSignInAgain: (params) => back.push(params) });
+  const [fresh, again] = pinInputs(choose);
   type(choose, fresh, NEW_PIN);
   type(choose, again, NEW_PIN);
   await submit(choose);
-  assert.equal(textOf(errorLine(choose)), "Check the number and PIN, or try again in 15 minutes.");
-  assert.equal(pinInputs(choose)[0].props["aria-invalid"], true);
+  assert.deepEqual(back, [{ phone: "0244123456", failure: { kind: "wrong" } }]);
+  assert.equal(app.heldTemporaryPin(), "");
+  const { view } = signIn({ params: back[0] });
+  assert.equal(textOf(errorLine(view)), "Check the number and PIN, or try again in 15 minutes.");
+  assert.equal(pinInputs(view)[0].props["aria-invalid"], true);
+});
+
+test("78: reloaded mid-flow, the temporary PIN is gone: back to Sign in with the reason", () => {
+  const tab = new Map();
+  const before = globalThis.sessionStorage;
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: { setItem: (key, value) => tab.set(key, value), getItem: (key) => tab.get(key) ?? null, removeItem: (key) => tab.delete(key) } });
+  try {
+    app.holdTemporaryPin(PIN);
+    assert.doesNotMatch(JSON.stringify([...tab]), new RegExp(PIN), "the tab keeps a flag, never the PIN");
+    assert.equal(app.pinChangeInterrupted(), false, "the PIN is still held");
+    // A reload: the memory is empty, the tab's flag stays.
+    const flag = [...tab];
+    app.dropTemporaryPin();
+    for (const [key, value] of flag) tab.set(key, value);
+    assert.equal(app.pinChangeInterrupted(), true);
+
+    const back = [];
+    const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {}, onSignInAgain: (params) => back.push(params) } });
+    flushEffects(choose);
+    assert.deepEqual(back, [{ phone: "0244123456", notice: "temporaryPin" }]);
+    const { view } = signIn({ params: back[0] });
+    assert.match(textOf(view.tree), /Sign in again with your temporary PIN\./);
+    flushEffects(view);
+    assert.equal(app.pinChangeInterrupted(), false, "said once");
+  } finally {
+    Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: before });
+  }
+});
+
+test("78: leaving the screen drops the temporary PIN", () => {
+  app.holdTemporaryPin(PIN);
+  const choose = render({ type: app.ChoosePin, props: { params: {}, onBack() {}, onSignedIn() {} } });
+  flushEffects(choose, { tracked: true });
+  assert.equal(app.heldTemporaryPin(), PIN);
+  for (const instance of choose.instances.values()) for (const hook of instance.hooks) if (typeof hook?.cleanup === "function") hook.cleanup();
+  assert.equal(app.heldTemporaryPin(), "");
+});
+
+test("78: Sign in takes its place, reusing the Sign in behind it; Home stays under a lone 78", () => {
+  const notice = { notice: "temporaryPin" };
+  const behind = app.pushRoute(app.pushRoute(app.createRouteState("Home"), "SignIn", { phone: "1" }), "ChoosePin", {});
+  const reused = app.signInAgainState(behind, notice);
+  assert.deepEqual([reused.current, reused.params, reused.history.map((entry) => entry.current)], ["SignIn", { phone: "1", ...notice }, ["Home"]]);
+  const lone = app.signInAgainState(app.createRouteState("ChoosePin"), notice);
+  assert.deepEqual([lone.current, lone.history.map((entry) => entry.current)], ["SignIn", ["Home"]]);
 });
 
 test("77: the recovery code is grouped and forgiving; Set new PIN recovers and holds the new code for 76", async () => {
@@ -416,10 +475,9 @@ test("after every flow (connect, sign in, PIN change, recovery, new code), no PI
   await submit(view);
 
   routes["POST /v1/auth/change-pin"] = () => [200, session([shopId])];
-  const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {} } });
-  type(choose, pinInputs(choose)[0], PIN);
+  const choose = choosePin();
+  type(choose, pinInputs(choose)[0], NEW_PIN);
   type(choose, pinInputs(choose)[1], NEW_PIN);
-  type(choose, pinInputs(choose)[2], NEW_PIN);
   await submit(choose);
 
   routes["POST /v1/auth/recover-owner-pin"] = () => [200, { ...session([shopId]), recoveryCode: "K7MQ-4XPD-9TWF" }];
@@ -658,15 +716,17 @@ test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", a
     type(forgot, pinInputs(forgot)[0], NEW_PIN);
     type(forgot, pinInputs(forgot)[1], NEW_PIN);
     await submit(forgot);
-    const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {} } });
-    type(choose, pinInputs(choose)[0], PIN);
+    const sentBack = [];
+    const choose = choosePin({ onSignInAgain: (params) => sentBack.push(params) });
+    type(choose, pinInputs(choose)[0], NEW_PIN);
     type(choose, pinInputs(choose)[1], NEW_PIN);
-    type(choose, pinInputs(choose)[2], NEW_PIN);
     await submit(choose);
     const expected = (generic) => sentence ?? generic;
     assert.equal(textOf(errorLine(sign)), expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
     assert.equal(textOf(errorLine(forgot)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `77 ${reply[1].error}`);
-    assert.equal(textOf(errorLine(choose)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `78 ${reply[1].error}`);
+    // 78 cannot retry a temporary PIN that is refused: it hands the line to Sign in.
+    if (reply[1].error === "invalid_credentials") assert.deepEqual(sentBack.map((params) => params.failure), [{ kind: "wrong" }], "78 goes back to Sign in");
+    else assert.equal(textOf(errorLine(choose)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `78 ${reply[1].error}`);
     for (const view of [sign, forgot, choose]) assert.equal(notice(view), undefined);
   }
 });

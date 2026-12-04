@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authErrorKind, changePin, getAuthState, login, logout, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
-import { afterSignIn, holdRecoveryCode } from "../sync/signInFlow.js";
+import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
@@ -11,7 +11,8 @@ import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
 // green button each. Errors (authFailure.js): no answer is the amber notice; a server refusal is a red
 // line (wrong PIN, unknown number and locked are one line, with the PIN boxes outlined red); the form
-// stays. The PINs live only in this screen's state. A message goes as soon as a field changes.
+// stays. The PINs live only in this screen's state (the temporary PIN also in signInFlow.js, in memory,
+// on its way to 78). A message goes as soon as a field changes.
 
 // The recovery code field and its format live in RecoveryCodeField.jsx (UI polish 3).
 export { formatRecoveryCode, isFullRecoveryCode };
@@ -21,10 +22,15 @@ export { formatRecoveryCode, isFullRecoveryCode };
 export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   const [phone, setPhone] = useState(params.phone ?? getAuthState().phone ?? "");
   const [pin, setPin] = useState("");
-  const [failure, setFailure] = useState(null);
+  // Sent back from 78 (params): why, as the failure line or the "sign in again" line.
+  const [failure, setFailure] = useState(params.failure ?? null);
+  const [again, setAgain] = useState(params.notice === "temporaryPin");
   const [busy, setBusy] = useState(false);
   const phoneCheck = useAuthPhone(phone);
   const ready = phoneCheck.ready && isFullPin(pin);
+  useEffect(() => {
+    if (params.notice === "temporaryPin") dropTemporaryPin();
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -38,6 +44,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       if (!result.opened) onSignedIn?.();
     } catch (error) {
       if (authErrorKind(error) === "pinChangeRequired") {
+        holdTemporaryPin(pin);
         setPin("");
         onNavigate("ChoosePin", { phone });
         return;
@@ -48,7 +55,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
     }
   }
 
-  const change = (setter) => (value) => { setter(value); setFailure(null); };
+  const change = (setter) => (value) => { setter(value); setFailure(null); setAgain(false); };
   const wrong = failure?.kind === "wrong";
   return (
     <AuthPage title={t("auth.signInTitle")} onBack={onBack}>
@@ -56,6 +63,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
         <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={wrong} describedBy={wrong ? "sign-in-error" : undefined} />
+        {again && <FieldHint>{t("auth.signInAgainTemporary")}</FieldHint>}
         <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.signIn")}</PosPrimaryButton>
       </form>
@@ -112,11 +120,13 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
   );
 }
 
-// 78 Choose your own PIN: right after a sign-in answered "PIN change required". A way out for a person
-// who does not know the temporary PIN: Back, or Sign out when nothing is behind it. Nothing is deleted.
-export function ChoosePin({ params = {}, onBack, onSignedIn }) {
+// 78 Choose your own PIN: right after a sign-in answered "PIN change required". The temporary PIN is
+// the one just typed on 74 (held in memory); without it (a reload), or when it no longer works, the
+// person goes back to Sign in (onSignInAgain). Back, or Sign out when nothing is behind it. Nothing is
+// deleted.
+export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
   const phone = params.phone ?? getAuthState().phone ?? "";
-  const [temporary, setTemporary] = useState("");
+  const [temporary, setTemporary] = useState(() => heldTemporaryPin());
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
   const [failure, setFailure] = useState(null);
@@ -124,21 +134,44 @@ export function ChoosePin({ params = {}, onBack, onSignedIn }) {
   const sameAsTemporary = isFullPin(pin) && pin === temporary;
   const mismatch = isFullPin(again) && again !== pin;
   const ready = isFullPin(temporary) && isFullPin(pin) && pin === again && !sameAsTemporary;
+  // Held while this screen is up, dropped when it goes (Back, the flow's end, anything else).
+  useEffect(() => {
+    if (!temporary) {
+      onSignInAgain?.({ phone, notice: "temporaryPin" });
+      return undefined;
+    }
+    holdTemporaryPin(temporary);
+    return dropTemporaryPin;
+  }, []);
+
+  function forget() {
+    dropTemporaryPin();
+    setTemporary("");
+  }
 
   async function submit(event) {
     event.preventDefault();
     if (!ready || busy) return;
     setBusy(true);
     setFailure(null);
+    let changed = false;
     try {
       const reply = await changePin({ phone, pin: temporary, newPin: pin });
-      setTemporary("");
+      changed = true;
+      forget();
       setPin("");
       setAgain("");
       const result = await afterSignIn(reply);
       if (!result.opened) onSignedIn?.();
     } catch (error) {
-      setFailure(authFailure(error));
+      const next = authFailure(error);
+      // The temporary PIN is spent (changed) or no longer accepted: only a new sign-in helps.
+      if (changed || next.kind === "wrong") {
+        forget();
+        onSignInAgain?.({ phone, failure: next });
+        return;
+      }
+      setFailure(next);
     } finally {
       setBusy(false);
     }
@@ -159,7 +192,6 @@ export function ChoosePin({ params = {}, onBack, onSignedIn }) {
     <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>
       <IntroTile before={t("auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
-        <PinField label={t("auth.temporaryPin")} value={temporary} onChange={change(setTemporary)} invalid={failure?.kind === "wrong"} describedBy={failure?.kind === "wrong" ? "choose-pin-error" : undefined} />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
         {sameAsTemporary && <FieldHint>{t("auth.pinSameAsTemporary")}</FieldHint>}

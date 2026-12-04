@@ -2,7 +2,7 @@
 // the shop of the same copies the screens use.
 export { default } from "../../src/pos/PosApp.jsx";
 export { createRouteState } from "../../src/pos/routes.js";
-export { setStartRoute } from "../../src/sync/signInFlow.js";
+export { holdTemporaryPin, setStartRoute } from "../../src/sync/signInFlow.js";
 export { appDb } from "../../src/db/appDb.js";
 export { db } from "../../src/db/db.js";
 export { rememberShopAccounts } from "../../src/db/shopAccounts.js";
