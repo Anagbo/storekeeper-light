@@ -80,8 +80,8 @@ export function TextLink({ children, ...props }) {
 // (failure from authFailure.js). No answer: the amber notice. A refusal: the red line with an honest
 // sentence; "refused" is the i18n key of the screen's own generic sentence, which offers support (the
 // screen 79 support number, hidden when VITE_SUPPORT_WHATSAPP is empty). onSignIn: the Sign in link
-// under "already has an account" (75).
-export function AuthFailureLine({ failure, id, refused, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
+// under "already has an account" (75). fieldKeys: a screen's own sentence (i18n key) for a refused field.
+export function AuthFailureLine({ failure, id, refused, fieldKeys, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
   if (!failure) return null;
   if (failure.kind === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
   const text = {
@@ -91,7 +91,7 @@ export function AuthFailureLine({ failure, id, refused, onSignIn, supportNumber 
     shopHasAccount: () => t("auth.shopHasAccount"),
     phoneNotReady: () => t("auth.phoneNotReady"),
     phoneUsedByOther: () => t("auth.phoneUsedByOther"),
-    field: () => t(`auth.invalidField.${failure.field}`)
+    field: () => t(fieldKeys?.[failure.field] ?? `auth.invalidField.${failure.field}`)
   }[failure.kind]?.() ?? t(refused);
   return (
     <div data-auth-failure={failure.kind} className="flex flex-col gap-1">

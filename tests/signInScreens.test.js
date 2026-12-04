@@ -219,6 +219,21 @@ test("78: a temporary PIN that no longer works goes back to Sign in with the red
   assert.equal(pinInputs(view)[0].props["aria-invalid"], true);
 });
 
+test("78: invalid_newPin is the red line under the new PIN boxes; the person stays and can type again", async () => {
+  routes["POST /v1/auth/change-pin"] = () => [400, { error: "invalid_newPin" }];
+  const back = [];
+  const choose = choosePin({ onSignInAgain: (params) => back.push(params) });
+  const [fresh, again] = pinInputs(choose);
+  type(choose, fresh, NEW_PIN);
+  type(choose, again, NEW_PIN);
+  await submit(choose);
+  assert.equal(textOf(errorLine(choose)), "Choose a different 6-digit PIN.");
+  assert.deepEqual(back, []);
+  assert.equal(app.heldTemporaryPin(), PIN);
+  type(choose, pinInputs(choose)[0], "");
+  assert.equal(errorLine(choose), undefined, "gone once the PIN is changed");
+});
+
 test("78: reloaded mid-flow, the temporary PIN is gone: back to Sign in with the reason", () => {
   const tab = new Map();
   const before = globalThis.sessionStorage;
@@ -726,7 +741,7 @@ test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", a
     assert.equal(textOf(errorLine(forgot)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `77 ${reply[1].error}`);
     // 78 cannot retry a temporary PIN that is refused: it hands the line to Sign in.
     if (reply[1].error === "invalid_credentials") assert.deepEqual(sentBack.map((params) => params.failure), [{ kind: "wrong" }], "78 goes back to Sign in");
-    else assert.equal(textOf(errorLine(choose)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `78 ${reply[1].error}`);
+    else assert.equal(textOf(errorLine(choose)), reply[1].error === "invalid_newPin" ? "Choose a different 6-digit PIN." : expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `78 ${reply[1].error}`);
     for (const view of [sign, forgot, choose]) assert.equal(notice(view), undefined);
   }
 });
