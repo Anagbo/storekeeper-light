@@ -187,7 +187,8 @@ test("39 wide at 768 and 1280: no bottom bar; the header row keeps its four butt
         fixed: [...document.querySelectorAll("main *")].filter((el) => getComputedStyle(el).position === "fixed").length,
         dimmed: document.querySelectorAll("[data-dimmed]").length
       })`);
-      assert.deepEqual(wide, { header: ["Stock arrived", "Count stock", "Add from starter list", "New item"], bar: 0, fixed: 0, dimmed: 0 }, `${width}px`);
+      // A filter counting 0 is dimmed wide too (4 Dec 2026).
+      assert.deepEqual(wide, { header: ["Stock arrived", "Count stock", "Add from starter list", "New item"], bar: 0, fixed: 0, dimmed: 1 }, `${width}px`);
     }
   });
 });

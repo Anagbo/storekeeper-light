@@ -82,7 +82,7 @@ test("staff in the browser: the owner adds and removes a salesperson at 360, 800
       await openStaff(app, "owner", width, height);
       await shows(app, /Kofi Boateng/, `${width}: the salesperson`);
       const list = await mainText(app);
-      for (const seen of [/You/, /Owner · 024 412 3456/, /Salesperson · 020 876 5432/, /This phone/, /This one/, /You · now/, /Samsung A14/, /Last seen today, \d\d:\d\d/]) assert.match(list, seen, `${width}: 82 shows ${seen}`);
+      for (const seen of [/You/, /Owner · 024 412 3456/, /Salesperson · 020 876 5432/, /This phone/, /This one/, /You · now/, /Kofi Boateng’s phone/,/Last seen today, \d\d:\d\d/]) assert.match(list, seen, `${width}: 82 shows ${seen}`);
       await noOverflow(app, `${width} 82`);
 
       // 84: disabled until all three are valid; phone_in_use under the Phone field; then added.
