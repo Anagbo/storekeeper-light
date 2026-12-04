@@ -382,6 +382,12 @@ export async function addStaff(shopId, { name, phone, tempPin, country }) {
   return authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff`, { body: { name, phone: international, tempPin } });
 }
 
+// POST /shops/{shopId}/staff/{userId}/remove: 204, no body. The salesperson's phone is blocked for sync at
+// once; the sales they already made stay.
+export async function removeStaff(shopId, userId) {
+  await authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff/${encodeURIComponent(userId)}/remove`);
+}
+
 // 204, no body. Ends the salesperson's sessions.
 export async function resetStaffPin(shopId, userId, { tempPin }) {
   await authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff/${encodeURIComponent(userId)}/reset-pin`, { body: { tempPin } });

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { getShopState } from "../db/shopState.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
-import { addStaff, getAuthState } from "../sync/auth.js";
+import { currentShopName } from "../db/shops.js";
+import { addStaff, getAuthState, removeStaff } from "../sync/auth.js";
 import { AuthErrorLine, AuthPhoneField, AuthTextField, useAuthPhone } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
@@ -11,8 +12,9 @@ import PinField, { isFullPin } from "./PinField.jsx";
 import { AddButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
-import { addStaffFailure, lastSeenText, loadStaffAndPhones, staffLoadFailure } from "./staff.js";
+import { addStaffFailure, lastSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
 import { useOnline } from "./useOnline.js";
+import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // 82 to 84 (approved 2 Dec 2026, mock). Owner only: ownerRoutes.js sends a salesperson Home. The open shop
 // only. Everything comes from the server each time; offline a soft grey line says so, never a kept list.
@@ -212,6 +214,86 @@ export function AddSalesperson({ onBack, onReturnTo }) {
           {busy ? t("staff.adding") : t("staff.addButton")}
         </PosPrimaryButton>
       </form>
+    </StaffPage>
+  );
+}
+
+// 83 Salesperson: Role, Phone number, Shop, Phone (last seen), the grey note, and Remove {name} (red
+// outlined: the one allowed red, for a destructive action), which asks first. Move to another shop is not
+// shown in this version (it needs the shop switcher). Removed: back to 82, which asks the server again.
+export function StaffMember({ params = {}, onBack, onReturnTo }) {
+  const online = useOnline();
+  const wide = useWide();
+  const wideDialog = useWideDialogs();
+  const person = params.staffMember ?? null;
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [failure, setFailure] = useState(null);
+  useBackBlock(busy);
+  if (!person) return <StaffPage title={t("staff.memberTitle")} onBack={onBack}><StaffLine>{t("staff.loadFailed")}</StaffLine></StaffPage>;
+  const name = person.name;
+  const device = latestDevice(person);
+
+  async function remove() {
+    if (!online || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await removeStaff(getShopState().shopId, person.userId);
+      onReturnTo("StaffAndDevices", { staffNotice: t("staff.removed", { name }) });
+    } catch (error) {
+      console.warn("Could not remove the salesperson.", error?.message);
+      setAsking(false);
+      setFailure(removeStaffFailure(error));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  const details = [
+    [t("staff.role"), t("staff.salesperson")],
+    [t("staff.phoneNumber"), formatPhoneForDisplay(person.phone)],
+    [t("staff.shop"), currentShopName() || t("app.defaultShopName")],
+    [t("staff.phone"), device ? `${device.name} · ${lastSeenText(device.lastSeenAt)}` : t("staff.neverSeen")]
+  ];
+  const ask = (
+    <>
+      <h2 id="staff-remove-title" className="text-xl font-title text-[#0F172A]">{t("staff.removeAsk", { name })}</h2>
+      <div className="grid grid-cols-2 gap-2">
+        <PosSecondaryButton type="button" autoFocus onClick={() => setAsking(false)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        <PosSecondaryButton type="button" tone="danger" data-staff-remove-confirm="" onClick={() => void remove()} disabled={busy || !online}>{busy ? t("staff.removing") : t("staff.removeConfirm")}</PosSecondaryButton>
+      </div>
+    </>
+  );
+  const offline = !online || failure === "offline";
+  return (
+    <StaffPage title={name} onBack={onBack} busy={busy}>
+      <dl data-staff-details="" className={wide ? "divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]" : `divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>
+        {details.map(([label, value]) => (
+          <div key={label} className={`flex min-h-16 flex-col justify-center ${wide ? "px-1 py-3" : "px-4 py-3"}`}>
+            <dt className="text-[15px] font-body text-[#475569]">{label}</dt>
+            <dd className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.memberNote", { name })}</p>
+      {offline && <StaffLine>{t("staff.removeOffline", { name })}</StaffLine>}
+      {failure === "failed" && <AuthErrorLine id="staff-remove-failed">{t("staff.removeFailed", { name })}</AuthErrorLine>}
+      {(!asking || wideDialog) && (
+        <PosSecondaryButton type="button" tone="danger" data-staff-remove="" onClick={() => setAsking(true)} disabled={!online} className={wide ? "w-full max-w-[240px]" : "w-full"}>
+          {t("staff.remove", { name })}
+        </PosSecondaryButton>
+      )}
+      {asking && (wideDialog ? (
+        <WideDialog labelledBy="staff-remove-title" onClose={() => { if (!busy) setAsking(false); }}>
+          <div className="flex flex-col gap-3">{ask}</div>
+        </WideDialog>
+      ) : (
+        <section role="alertdialog" aria-labelledby="staff-remove-title" className="flex flex-col gap-3 rounded-[18px] border-[3px] border-slate-900 bg-white p-4">{ask}</section>
+      ))}
     </StaffPage>
   );
 }

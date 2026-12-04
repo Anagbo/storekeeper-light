@@ -68,6 +68,7 @@ export const POS_ROUTES = Object.freeze({
   ,CountStock: "CountStock"
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
+  ,StaffMember: "StaffMember"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -276,6 +277,10 @@ export const POS_LINKS = Object.freeze([
   { from: "StaffAndDevices", action: "add", to: "AddSalesperson" },
   { from: "AddSalesperson", action: "back", to: "StaffAndDevices", via: "history" },
   { from: "AddSalesperson", action: "added", to: "StaffAndDevices", via: "history" },
+  // 83 Salesperson: removed returns to 82. Move to another shop (85) waits for the shop switcher.
+  { from: "StaffAndDevices", action: "member", to: "StaffMember" },
+  { from: "StaffMember", action: "back", to: "StaffAndDevices", via: "history" },
+  { from: "StaffMember", action: "removed", to: "StaffAndDevices", via: "history" },
   // 79 Not sent opens from the header chip Not sent (N) on any screen with the header; Home is the usual one.
   { from: "Home", action: "notSent", to: "NotSent" },
   { from: "NotSent", action: "back", to: "Home", via: "history" }

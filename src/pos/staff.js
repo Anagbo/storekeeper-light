@@ -22,6 +22,11 @@ export function addStaffFailure(error) {
   return "failed";
 }
 
+// Remove (83): no answer is the offline line, any other failure one plain line.
+export function removeStaffFailure(error) {
+  return error instanceof ApiError ? "failed" : "offline";
+}
+
 function startOfDay(ms) {
   const date = new Date(ms);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
