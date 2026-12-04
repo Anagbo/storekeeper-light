@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Users } from "lucide-react";
+import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { displayName } from "../lib/displayName.js";
@@ -14,6 +14,7 @@ import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./
 import { logout } from "../sync/auth.js";
 import { useShopConnection } from "../sync/connection.js";
 import { useIsOwner } from "../sync/role.js";
+import { useOwnerShops } from "../sync/ownerShops.js";
 import { NewRecoveryCodeAsk } from "./ConnectScreens.jsx";
 import { useFormErrors } from "./formErrors.js";
 import { PaymentSettings } from "./MoMoScreens.jsx";
@@ -156,6 +157,8 @@ export function SettingsProfitTools({
 }) {
   const wide = layoutMode !== "phone";
   const owner = useIsOwner();
+  // Wiring 47: an owner with one shop gets Add a shop (86); with two or more it is in Your shops (85).
+  const { canAdd } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
   // placeholder. A caller that only passes shopName (the name in the header) starts with that name.
   const startingName = savedShopName ?? shopName;
@@ -317,6 +320,7 @@ export function SettingsProfitTools({
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
             <SectionRow link id="staff" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
+            {canAdd && <SectionRow link id="add-shop" icon={Store} title={t("settings.addShop")} detail={t("settings.addShopDetail")} onClick={() => onNavigate?.("AddShop")} />}
           </nav>
           <div data-settings-detail="" className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
             <SettingsPaneContext.Provider value={layoutMode}>{pane}</SettingsPaneContext.Provider>
@@ -378,6 +382,7 @@ export function SettingsProfitTools({
       {/* Owner only (this branch): 82 Staff and devices. */}
       <SettingsGroup id="settings-staff" title={t("settings.groupStaff")}>
         <LinkRow id="settings-staff-row" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
+        {canAdd && <LinkRow id="settings-add-shop-row" icon={Store} title={t("settings.addShop")} detail={t("settings.addShopDetail")} onClick={() => onNavigate?.("AddShop")} />}
       </SettingsGroup>
 
       {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}

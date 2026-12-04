@@ -41,6 +41,7 @@ import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import ShopSwitcher from "./ShopSwitcher.jsx";
+import AddShop from "./AddShop.jsx";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
 import NotSent from "./NotSent.jsx";
@@ -124,7 +125,7 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
-  POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember
+  POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.AddShop
 ]);
 
 // Wide D13: the Settings section each of 63, 64 and 71 is drawn in.
@@ -153,6 +154,8 @@ export default function PosApp() {
   const [routeState, setRouteState] = useState(() => {
     const start = takeStartRoute();
     if (!start && pinChangeInterrupted()) return signInAgainState(createRouteState(POS_ROUTES.Home), { notice: "temporaryPin" });
+    // Add a shop (86) hands over { route, params }: the new shop opens on Home.
+    if (start && typeof start === "object") return createRouteState(start.route, start.params);
     return createRouteState(start ?? POS_ROUTES.Home);
   });
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
@@ -225,7 +228,8 @@ export default function PosApp() {
     let active = true;
     // Started on a sign-in screen (76 after a PIN recovery on a new phone): no first-run setup check.
     // Setting up the shop is the owner's: a salesperson starts on Home.
-    if (routeRef.current.current !== POS_ROUTES.Home || !isOwner()) {
+    // A shop just added (86) opens empty on Home, without the first-run setup.
+    if (routeRef.current.current !== POS_ROUTES.Home || !isOwner() || routeRef.current.params?.newShop) {
       setSetupReady(true);
       return () => { active = false; };
     }
@@ -298,6 +302,11 @@ export default function PosApp() {
     setShopsOpen(false);
     setMenuOpen(false);
     if (shopId !== currentShopId()) switchToShop(shopId);
+  }
+  function addAnotherShop() {
+    setShopsOpen(false);
+    setMenuOpen(false);
+    askLeaveGuard(() => navigate(POS_ROUTES.AddShop), { push: true });
   }
 
   // The Menu drawer (wiring 23). The phone's Back closes it, like any open sheet; focus goes back
@@ -823,6 +832,8 @@ export default function PosApp() {
     <AddSalesperson onBack={navigateBack} onReturnTo={returnTo} />
   ) : route === POS_ROUTES.StaffMember ? (
     <StaffMember params={routeState.params} onBack={navigateBack} onReturnTo={returnTo} />
+  ) : route === POS_ROUTES.AddShop ? (
+    <AddShop onBack={navigateBack} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}
@@ -1053,7 +1064,7 @@ export default function PosApp() {
       {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} />}
       {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} shopTown={shopTown} onOpenShops={openShops} covered={shopsOpen} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {shopsOpen && ownerShops.canSwitch && (
-        <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onClose={() => setShopsOpen(false)} />
+        <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />
       )}
       <WhatsAppOfflineSheet />
       {leaveAsk && (

@@ -18,7 +18,7 @@ export const FIELD_TYPES = Object.freeze([
 // peopleSearch type ("Find name or phone"), not a search thing.
 export const SEARCH_THINGS = Object.freeze(["item", "supplier", "starterItem", "business"]);
 // freeText: the short plain hint of each free text field.
-export const FREE_TEXT_HINTS = Object.freeze(["creditReason", "whatFor", "ghanaCard", "code"]);
+export const FREE_TEXT_HINTS = Object.freeze(["creditReason", "whatFor", "ghanaCard", "code", "town"]);
 
 function countryOf(country) {
   return COUNTRIES[country] ?? COUNTRIES[currentShopCountry()] ?? COUNTRIES[DEFAULT_COUNTRY];

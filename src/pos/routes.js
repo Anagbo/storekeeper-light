@@ -69,6 +69,7 @@ export const POS_ROUTES = Object.freeze({
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
   ,StaffMember: "StaffMember"
+  ,AddShop: "AddShop"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -281,6 +282,12 @@ export const POS_LINKS = Object.freeze([
   { from: "StaffAndDevices", action: "member", to: "StaffMember" },
   { from: "StaffMember", action: "back", to: "StaffAndDevices", via: "history" },
   { from: "StaffMember", action: "removed", to: "StaffAndDevices", via: "history" },
+  // Wiring 85 and 86: + Add another shop in Your shops (over the Menu or from the sidebar), and the
+  // Settings row Add a shop for an owner with one shop. Add shop opens the new shop on Home.
+  { from: "Home", action: "addShop", to: "AddShop", via: "drawer" },
+  { from: "SettingsProfitTools", action: "addShop", to: "AddShop" },
+  { from: "AddShop", action: "back", to: "SettingsProfitTools", via: "history" },
+  { from: "AddShop", action: "added", to: "Home" },
   // 79 Not sent opens from the header chip Not sent (N) on any screen with the header; Home is the usual one.
   { from: "Home", action: "notSent", to: "NotSent" },
   { from: "NotSent", action: "back", to: "Home", via: "history" }

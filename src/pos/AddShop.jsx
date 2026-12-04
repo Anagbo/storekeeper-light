@@ -1,0 +1,78 @@
+import { useRef, useState } from "react";
+import { createId } from "../lib/ids.js";
+import { authErrorKind, getAuthState } from "../sync/auth.js";
+import { addShopAndOpen } from "../sync/shopSwitch.js";
+import { AuthErrorLine, AuthTextField } from "./AuthForm.jsx";
+import { useBackBlock } from "./browserBack.js";
+import { posText as t } from "./i18n.js";
+import { useLayoutContext } from "./layout.js";
+import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { SOFT_TILE } from "./softTile.js";
+import { StaffLine } from "./StaffScreens.jsx";
+import { useOnline } from "./useOnline.js";
+
+// Wiring 86 Add a shop (approved 2 Dec 2026). Owner only (ownerRoutes.js). Shop name (required), Town
+// (optional, kept on this phone), the soft grey note, Add shop (disabled until a name is typed, and
+// offline). The server's reply already covers the new shop; it opens empty on Home (shopSwitch.js).
+// Offline: "Connect to the internet to add a shop." One plan covers all of an owner's shops.
+
+function failureOf(error) {
+  const kind = authErrorKind(error);
+  if (kind === "offline" || kind === "noServer") return "offline";
+  if (kind === "signedOut" || kind === "unauthorized") return "signIn";
+  return "failed";
+}
+
+export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
+  const online = useOnline();
+  const wide = useLayoutContext().mode !== "phone";
+  const [name, setName] = useState("");
+  const [town, setTown] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [failure, setFailure] = useState(null);
+  // One id for this screen: Add shop pressed again after a failure adds the same shop.
+  const shopIdRef = useRef(null);
+  shopIdRef.current ??= createId();
+  useBackBlock(busy);
+  const signedIn = getAuthState().state === "signedIn";
+  const ready = name.trim() !== "";
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!ready || !online || !signedIn || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailure(null);
+    try {
+      // On success the app remounts on Home in the new shop; this screen is gone.
+      await addAndOpen({ shopId: shopIdRef.current, name: name.trim(), town: town.trim() });
+    } catch (error) {
+      console.warn("Could not add the shop.", error?.message);
+      setFailure(failureOf(error));
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  const offline = !online || failure === "offline";
+  return (
+    <PosPage className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <PosBackButton onClick={onBack} disabled={busy} />
+        <h1 className="min-w-0 text-2xl font-title leading-tight text-[#0F172A]">{t("shops.addTitle")}</h1>
+      </div>
+      <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
+        <AuthTextField label={t("shops.name")} value={name} onChange={setName} fieldType="shopName" inputProps={{ maxLength: 100, placeholderException: "addShopName" }} />
+        <AuthTextField label={t("shops.town")} value={town} onChange={setTown} fieldType="freeText" inputProps={{ maxLength: 100, hint: "town" }} />
+        <p data-add-shop-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("shops.addNote")}</p>
+        {offline && <StaffLine>{t("shops.addOffline")}</StaffLine>}
+        {!offline && (!signedIn || failure === "signIn") && <StaffLine>{t("shops.addSignIn")}</StaffLine>}
+        {failure === "failed" && <AuthErrorLine id="add-shop-failed">{t("shops.addFailed")}</AuthErrorLine>}
+        <PosPrimaryButton type="submit" data-add-shop-submit="" disabled={!ready || !online || !signedIn || busy} className={wide ? "max-w-[240px] self-end" : ""}>
+          {busy ? t("shops.adding") : t("shops.addButton")}
+        </PosPrimaryButton>
+      </form>
+    </PosPage>
+  );
+}

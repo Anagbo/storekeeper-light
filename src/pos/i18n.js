@@ -981,6 +981,7 @@ const ENGLISH = Object.freeze({
   "placeholder.freeText.whatFor": "What for? (optional)",
   "placeholder.freeText.ghanaCard": "GHA-000000000-0",
   "placeholder.freeText.code": "Type the code here",
+  "placeholder.freeText.town": "For example: Kumasi",
   "settings.signedInAs": "Signed in as {name}",
   "settings.signedInAsSalesperson": "Signed in as {name} · Salesperson",
   "settings.signedInSalesperson": "Signed in · Salesperson",
@@ -1076,7 +1077,19 @@ const ENGLISH = Object.freeze({
   "shops.open": "{name}, your shops",
   "shops.notSent": "{count} sales not sent",
   "shops.notSentOne": "1 sale not sent",
-  "shops.addAnother": "Add another shop"
+  "shops.addAnother": "Add another shop",
+  "shops.addTitle": "Add a shop",
+  "shops.name": "Shop name",
+  "shops.namePlaceholder": "For example: Kumasi shop",
+  "shops.town": "Town",
+  "shops.addNote": "You can sell in every shop you own and add salespersons to each one. Each shop has its own items, sales and customers.",
+  "shops.addButton": "Add shop",
+  "shops.adding": "Adding…",
+  "shops.addOffline": "Connect to the internet to add a shop.",
+  "shops.addFailed": "The shop could not be added. Try again.",
+  "shops.addSignIn": "Sign in to your shop to add another one.",
+  "settings.addShop": "Add a shop",
+  "settings.addShopDetail": "Sell in another shop of yours"
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of

@@ -140,7 +140,9 @@ test("auth: login, change-pin and recover-owner-pin send the contract bodies; a 
 test("auth: the owner endpoints send the contract bodies, with the bearer, and return the contract replies", async () => {
   await signIn();
   routes["POST /v1/auth/new-recovery-code"] = answer("new-recovery-code");
-  routes["POST /v1/shops"] = answer("shops");
+  // The reply's access token covers the new shop and is used straight away (its end is in the future).
+  const shopsExpiry = Date.now() + 900_000;
+  routes["POST /v1/shops"] = answer("shops", { accessExpiresAt: shopsExpiry });
   routes["POST /v1/shops/s-1/staff"] = answer("staff-create");
   routes["POST /v1/shops/s-1/staff/u-2/reset-pin"] = answer("staff-reset-pin");
   routes["GET /v1/devices"] = answer("devices");
@@ -149,11 +151,13 @@ test("auth: the owner endpoints send the contract bodies, with the bearer, and r
   assert.deepEqual(await newRecoveryCode({ pin: "482913" }), fixture("new-recovery-code").response);
   assertMatchesFixture(calls.at(-1), "new-recovery-code", "/auth/new-recovery-code");
 
-  assert.deepEqual(await addShop({ shopId: "0193a8c0-0000-7000-8000-0000000000a2", shopName: "Ama’s Provisions Kejetia", country: "GH" }), fixture("shops").response);
+  assert.deepEqual(await addShop({ shopId: "0193a8c0-0000-7000-8000-0000000000a2", shopName: "Ama’s Provisions Kejetia", country: "GH" }), { ...fixture("shops").response, accessExpiresAt: shopsExpiry });
   assertMatchesFixture(calls.at(-1), "shops", "/shops");
+  assert.deepEqual(getAuthState().shopIds, fixture("shops").response.shopIds, "the session's shops follow the reply");
 
   assert.deepEqual(await addStaff("s-1", { name: "Kofi Boateng", phone: "0208765432", tempPin: "305718" }), fixture("staff-create").response);
   assertMatchesFixture(calls.at(-1), "staff-create", "/shops/s-1/staff");
+  assert.equal(calls.at(-1).authorization, `Bearer ${fixture("shops").response.accessToken}`, "the new access token, with no refresh");
   assert.deepEqual(calls.at(-1).body, fixture("staff-create").request);
 
   assert.equal(await resetStaffPin("s-1", "u-2", { tempPin: "592046" }), undefined);
@@ -205,7 +209,8 @@ test("auth: a reused refresh token (401 invalid_refresh) signs out, phone kept; 
   assertMatchesFixture(calls.at(-1), "errors/refresh_reused", "/auth/refresh");
   assert.equal(getAuthState().state, "signedOut");
   assert.equal(seen.indexOf("signedOut"), seen.length - 1, "signedOut only after the 401");
-  assert.deepEqual(await appDb.meta.get("auth"), { key: "auth", phone: "+233244123456", name: "" });
+  // The contract's session replies carry the account's name (4 Dec 2026); it is kept with the phone.
+  assert.deepEqual(await appDb.meta.get("auth"), { key: "auth", phone: "+233244123456", name: fixture("login").response.name });
   await assert.rejects(syncTransport.send({ events: [], things: [] }), (caught) => caught.code === "signed_out");
 });
 

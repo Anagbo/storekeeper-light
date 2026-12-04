@@ -366,9 +366,28 @@ export function revokeDevice(deviceId) {
   return authorizedRequest(`/devices/${encodeURIComponent(deviceId)}/revoke`);
 }
 
-// 201 with { shopId }; the shop appears in shopIds at the next refresh.
-export function addShop({ shopId, shopName, country = currentShopCountry() }) {
-  return authorizedRequest("/shops", { body: { shopId, shopName, country } });
+// Add a shop (86). 201 with { shopId, accessToken, accessExpiresAt, shopIds, shops }: the access token
+// already covers the new shop and is used straight away (no refresh); the kept session's shopIds and
+// the accounts of its shops follow the reply.
+export async function addShop({ shopId, shopName, country = currentShopCountry() }) {
+  const reply = await authorizedRequest("/shops", { body: { shopId, shopName, country } });
+  await adoptShopsReply(reply);
+  return reply;
+}
+
+async function adoptShopsReply(reply) {
+  if (typeof reply?.accessToken === "string" && reply.accessToken && Number.isSafeInteger(reply.accessExpiresAt)) {
+    accessToken = reply.accessToken;
+    accessExpiresAt = reply.accessExpiresAt;
+  }
+  if (!Array.isArray(reply?.shopIds)) return;
+  await appDb.transaction("rw", appDb.meta, async () => {
+    const stored = await appDb.meta.get(AUTH_KEY);
+    if (stored?.refreshToken) await appDb.meta.put({ ...stored, shopIds: reply.shopIds });
+    if (state.userId) await rememberShopAccounts(reply.shopIds, { userId: state.userId, role: state.role });
+  });
+  state = { ...state, shopIds: reply.shopIds };
+  emit();
 }
 
 // GET /shops/{shopId}/staff: 200 with [{ userId, name, phone, role, devices: [{ id, name, lastSeenAt,
