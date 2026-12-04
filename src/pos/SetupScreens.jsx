@@ -68,7 +68,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
         aria-pressed={sellMode === "numbers"}
         disabled={saving || loading || Boolean(error)}
         onClick={() => setSellMode("numbers")}
-        className={`flex min-h-[110px] items-center gap-4 rounded-[22px] border-[3px] px-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${sellMode === "numbers" ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
+        className={`flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-[3px] px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${sellMode === "numbers" ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
       >
         <Calculator size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
         <span>
@@ -81,7 +81,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
         aria-pressed={sellMode === "items"}
         disabled={saving || loading || Boolean(error)}
         onClick={() => setSellMode("items")}
-        className={`flex min-h-[110px] items-center gap-4 rounded-[22px] border-[3px] px-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${sellMode === "items" ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
+        className={`flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-[3px] px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${sellMode === "items" ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
       >
         <List size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
         <span>
@@ -97,8 +97,9 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
       </PosPrimaryButton>
       {/* Wiring 21 (30 Nov 2026): a quiet text link under Continue, 48px target. 21 shows only on first
           run with the local shop untouched; after a sign-in that shop is replaced by the server shop. */}
-      <button type="button" data-setup-sign-in="" disabled={saving} onClick={() => onNavigate("SignIn")} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[17px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-        {t("setup.alreadyUseSignIn")}
+      <button type="button" data-setup-sign-in="" disabled={saving} onClick={() => onNavigate("SignIn")} className="mx-auto flex min-h-12 shrink-0 items-center justify-center rounded-lg px-3 text-center text-[17px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+        {/* A non-breaking space before the last word: "in" never wraps onto a line by itself. */}
+        {t("setup.alreadyUseSignIn").replace(/ (?=\S+$)/, " ")}
       </button>
     </main>
   );

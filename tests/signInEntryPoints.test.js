@@ -149,10 +149,12 @@ test("21: Already use StoreKeeper? Sign in is a 48px text link under Continue th
   const navigated = [];
   const view = render({ type: app.HowDoYouWantToSell, props: { onNavigate: (route) => navigated.push(route), onCompleteSetup() {} } });
   await settle(view, 3);
-  const link = buttonNamed(view, "Already use StoreKeeper? Sign in");
+  // "Sign in" is held together by a non-breaking space.
+  const words = "Already use StoreKeeper? Sign in";
+  const link = buttonNamed(view, words);
   assert.match(link.props.className, /min-h-12/);
   const order = [...walk(view.tree)].filter((node) => node.type === "button").map(textOf);
-  assert.ok(order.indexOf("Continue") < order.indexOf("Already use StoreKeeper? Sign in"));
+  assert.ok(order.indexOf("Continue") < order.indexOf(words));
   link.props.onClick();
   assert.deepEqual(navigated, ["SignIn"]);
 });
