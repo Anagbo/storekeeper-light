@@ -207,7 +207,7 @@ test("Home D1 with Hide amounts on: no customer amount digit in Collect first or
   const rows = [...byData(home, "data-urgent-debtor"), ...byData(home, "data-home-row")];
   assert.ok(rows.length >= 4);
   const cellText = (n) => textOf(n) + " " + within(n, (c) => typeof c.props?.["aria-label"] === "string").map((c) => c.props["aria-label"]).join(" ");
-  for (const row of rows) assert.doesNotMatch(cellText(row).replace(/Late *[0-9]+ *days?|[0-9]{2}:[0-9]{2}/g, ""), /[0-9]/, "no digit in " + textOf(row));
+  for (const row of rows) assert.doesNotMatch(cellText(row).replace(/Late *by *[0-9]+ *days?|[0-9]{2}:[0-9]{2}/g, ""), /[0-9]/, "no digit in " + textOf(row));
   assert.ok(/Collect/.test(textOf(rows[0])) && /Sera|Amoto/.test(textOf(rows[0])));
 });
 

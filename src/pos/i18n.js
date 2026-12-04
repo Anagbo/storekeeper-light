@@ -128,7 +128,8 @@ const ENGLISH = Object.freeze({
   "supplier.dueInDays": "Due in {days} day{plural}",
   "supplier.payAria": "Pay {name}",
   "supplier.dueToday": "Due today",
-  "supplier.late": "Late {days} day{plural}",
+  "supplier.dueTomorrow": "Due tomorrow",
+  "supplier.late": "Late by {days} day{plural}",
   "supplier.dueDate": "Due {date}",
   "supplier.wasDue": "Was due {date}",
   "supplier.noDueDate": "No due date",
@@ -817,9 +818,13 @@ const ENGLISH = Object.freeze({
   "debts.backHome": "Back to Home",
   "debt.dueNotSet": "Due date not set",
   "debt.dueToday": "Due today",
-  "debt.lateDays": "Late {days} day{plural}",
-  "debt.inDays": "In {days} day{plural}",
+  "debt.dueTomorrow": "Due tomorrow",
+  "debt.lateDays": "Late by {days} day{plural}",
+  "debt.inDays": "Due in {days} day{plural}",
   "debt.dueLine": "Due {date} · {status}",
+  // The status after the date on that line, which already says "Due" (wiring 29 and 43).
+  "debt.lineInDays": "In {days} day{plural}",
+  "debt.lineLateDays": "Late {days} day{plural}",
   // Wiring 72 / 73 and the credit rows on 29/43 (rules_global.customer_proof, 16 Nov 2026). Never the
   // words legal, proof or guaranteed in what the customer reads.
   "creditRow.noReason": "No reason written",

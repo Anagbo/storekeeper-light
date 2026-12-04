@@ -120,27 +120,32 @@ export function getUrgentCustomerDebts(debts, today = new Date()) {
   });
 }
 
-export function getDebtDueLabel(dueDate, today = new Date()) {
-  if (!dueDate) return t("debt.dueNotSet");
+function daysUntilDue(dueDate, today) {
   const due = new Date(`${dueDate}T00:00:00`);
   if (!Number.isFinite(due.getTime())) throw new RangeError("The debt due date is invalid.");
   const current = new Date(today);
   due.setHours(0, 0, 0, 0);
   current.setHours(0, 0, 0, 0);
-  const days = Math.round((due.getTime() - current.getTime()) / 86_400_000);
-  if (days < 0) {
-    const lateDays = Math.abs(days);
-    return t("debt.lateDays", { days: lateDays, plural: lateDays === 1 ? "" : "s" });
-  }
+  return Math.round((due.getTime() - current.getTime()) / 86_400_000);
+}
+
+const dayWords = (key, days) => t(key, { days, plural: days === 1 ? "" : "s" });
+
+export function getDebtDueLabel(dueDate, today = new Date()) {
+  if (!dueDate) return t("debt.dueNotSet");
+  const days = daysUntilDue(dueDate, today);
+  if (days < 0) return dayWords("debt.lateDays", -days);
   if (days === 0) return t("debt.dueToday");
-  return t("debt.inDays", { days, plural: days === 1 ? "" : "s" });
+  return days === 1 ? t("debt.dueTomorrow") : dayWords("debt.inDays", days);
 }
 
 // 29 and 43: the line under the balance for a fixed due date with no plan, "Due 20/11/2026 · In 5 days"
-// (the status is the existing wording: In N days, Late N days, Due today). Nothing without a date.
+// (the status after the date: In N days, Late N days, Due today). Nothing without a date.
 export function getDebtDueLine(dueDate, today = new Date()) {
   if (!dueDate) return "";
-  return t("debt.dueLine", { date: formatDate(dueDate), status: getDebtDueLabel(dueDate, today) });
+  const days = daysUntilDue(dueDate, today);
+  const status = days === 0 ? t("debt.dueToday") : dayWords(days < 0 ? "debt.lineLateDays" : "debt.lineInDays", Math.abs(days));
+  return t("debt.dueLine", { date: formatDate(dueDate), status });
 }
 
 export function getTransactionTimestamp(transaction) {

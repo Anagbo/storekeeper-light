@@ -126,7 +126,7 @@ test("most urgent debt prefers overdue dates and due labels are date-derived", (
   assert.equal(urgent.customerName, "Late first");
   assert.equal(urgent.debtId, "late-first");
   assert.equal(getDebtDueLabel("2026-05-10", today), "Due today");
-  assert.equal(getDebtDueLabel("2026-05-12", today), "In 2 days");
+  assert.equal(getDebtDueLabel("2026-05-12", today), "Due in 2 days");
 });
 
 test("the urgent customer entry retains its earliest-due debt for collection", () => {

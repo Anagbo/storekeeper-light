@@ -67,7 +67,7 @@ test("53 card: the rows in order (Debt, Payment, Due tag, bar, Paid, Still neede
   assert.deepEqual(rows(card()), [
     ["debt", `Debt${screenMoney(15000)}`],
     ["payment", `Payment${screenMoney(1000)} weekly`],
-    ["due", "DueIn 3 days"],
+    ["due", "DueDue in 3 days"],
     "bar",
     ["paid", `Paid${screenMoney(400)}`],
     ["still-needed", `Still needed${screenMoney(600)}`],

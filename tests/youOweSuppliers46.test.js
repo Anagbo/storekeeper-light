@@ -62,10 +62,10 @@ test("46 due tag wording and colour for every case", async () => {
   expectTag("Far", "Due in 10 days", /bg-slate-100/);
   expectTag("Four", "Due in 4 days", /bg-slate-100/);
   expectTag("Three", "Due in 3 days", /bg-amber-100/);
-  expectTag("One", "Due in 1 day", /bg-amber-100/);
+  expectTag("One", "Due tomorrow", /bg-amber-100/);
   expectTag("Today", "Due today", /bg-amber-100/);
-  expectTag("Late", "Late 2 days", /bg-rose-100/);
-  expectTag("LateOne", "Late 1 day", /bg-rose-100/);
+  expectTag("Late", "Late by 2 days", /bg-rose-100/);
+  expectTag("LateOne", "Late by 1 day", /bg-rose-100/);
   assert.equal(tagOf(tree, "Nodate"), undefined, "no tag without a due date");
 });
 

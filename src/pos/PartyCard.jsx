@@ -12,18 +12,19 @@ import { AddButton, PosStatusTag } from "./PosComponents.jsx";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Due tag wording and colour, shared by 22, 32 and 46: grey when more than 3 days away, amber when
-// 3 days or less or due today, red when late, nothing without a date. People read "In 5 days"
-// (the Owed list wording); suppliers read "Due in 5 days" (46). `today` is a local yyyy-mm-dd.
+// 3 days or less or due today, red when late, nothing without a date. People and suppliers read
+// "Due today", "Due tomorrow", "Due in 5 days" and "Late by 2 days". `today` is a local yyyy-mm-dd.
 export function dueTag(dueDate, { today = localDateString(), wording = "person" } = {}) {
   if (!DATE.test(dueDate ?? "") || !DATE.test(today ?? "")) return null;
   const days = Math.round((Date.parse(`${dueDate}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / 86_400_000);
   if (!Number.isFinite(days)) return null;
   const plural = (n) => (n === 1 ? "" : "s");
   const keys = wording === "supplier"
-    ? { late: "supplier.late", today: "supplier.dueToday", soon: "supplier.dueInDays" }
-    : { late: "debt.lateDays", today: "debt.dueToday", soon: "debt.inDays" };
+    ? { late: "supplier.late", today: "supplier.dueToday", tomorrow: "supplier.dueTomorrow", soon: "supplier.dueInDays" }
+    : { late: "debt.lateDays", today: "debt.dueToday", tomorrow: "debt.dueTomorrow", soon: "debt.inDays" };
   if (days < 0) return { tone: "red", days, label: t(keys.late, { days: -days, plural: plural(-days) }) };
   if (days === 0) return { tone: "amber", days, label: t(keys.today) };
+  if (days === 1) return { tone: "amber", days, label: t(keys.tomorrow) };
   return { tone: days <= 3 ? "amber" : "neutral", days, label: t(keys.soon, { days, plural: plural(days) }) };
 }
 
