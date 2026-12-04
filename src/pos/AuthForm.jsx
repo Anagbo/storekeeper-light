@@ -15,13 +15,15 @@ import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 // centred in the content area, 480px at most (layout only; the phone controls and names stay).
 export const AUTH_COLUMN_MAX_PX = 480;
 
-export function AuthPage({ title, onBack, children }) {
+// action: a button at the end of the title row, where there is no screen to go back to.
+export function AuthPage({ title, onBack, action = null, children }) {
   return (
     <PosPage className="flex flex-col">
       <div data-auth-column="" className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: AUTH_COLUMN_MAX_PX }}>
         <div className="flex min-h-[52px] items-center gap-3">
           {onBack && <PosBackButton onClick={onBack} />}
-          <h1 className="min-w-0 text-[24px] font-title leading-tight text-[#0F172A]">{title}</h1>
+          <h1 className={`min-w-0 text-[24px] font-title leading-tight text-[#0F172A]${action ? " flex-1" : ""}`}>{title}</h1>
+          {action}
         </div>
         {children}
       </div>

@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { authErrorKind, changePin, getAuthState, login, recoverOwnerPin } from "../sync/auth.js";
+import { authErrorKind, changePin, getAuthState, login, logout, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { afterSignIn, holdRecoveryCode } from "../sync/signInFlow.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin } from "./PinField.jsx";
-import { PosPrimaryButton } from "./PosComponents.jsx";
+import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
 // green button each. Errors (authFailure.js): no answer is the amber notice; a server refusal is a red
@@ -112,8 +112,9 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
   );
 }
 
-// 78 Choose your own PIN: right after a sign-in answered "PIN change required". No Back.
-export function ChoosePin({ params = {}, onSignedIn }) {
+// 78 Choose your own PIN: right after a sign-in answered "PIN change required". A way out for a person
+// who does not know the temporary PIN: Back, or Sign out when nothing is behind it. Nothing is deleted.
+export function ChoosePin({ params = {}, onBack, onSignedIn }) {
   const phone = params.phone ?? getAuthState().phone ?? "";
   const [temporary, setTemporary] = useState("");
   const [pin, setPin] = useState("");
@@ -143,9 +144,19 @@ export function ChoosePin({ params = {}, onSignedIn }) {
     }
   }
 
+  async function signOut() {
+    try {
+      await logout();
+    } catch {
+      console.warn("The server could not be told about the sign-out; this phone is signed out.");
+    }
+    onSignedIn?.();
+  }
+
   const change = (setter) => (value) => { setter(value); setFailure(null); };
+  const signOutButton = <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="shrink-0">{t("settings.signOut")}</PosSecondaryButton>;
   return (
-    <AuthPage title={t("auth.choosePinTitle")}>
+    <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>
       <IntroTile before={t("auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <PinField label={t("auth.temporaryPin")} value={temporary} onChange={change(setTemporary)} invalid={failure?.kind === "wrong"} describedBy={failure?.kind === "wrong" ? "choose-pin-error" : undefined} />
