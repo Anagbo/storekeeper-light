@@ -2,7 +2,7 @@ import Dexie from "dexie";
 import { DEFAULT_COUNTRY, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { createId } from "../lib/ids.js";
 import { appDb, getDevice } from "./appDb.js";
-import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase } from "./db.js";
+import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase, whenNoShopWrite } from "./db.js";
 import { getMeta } from "./meta.js";
 import { putThing, updateThing } from "./envelope.js";
 import { assertOwner } from "./ownerOnly.js";
@@ -15,10 +15,12 @@ export { shopGeneration, subscribeShop };
 // database, and which one is open. `db` (src/db/db.js) always points at the open shop. Switching
 // closes the current database, opens the other and bumps `generation`; App.jsx uses it as the key
 // of the app tree, so the whole tree remounts and nothing from the old shop stays on screen.
-// No shop switcher screen yet: these functions are for code and tests.
+// The shop switcher (wiring 85) and Add a shop (86) use them through src/sync/shopSwitch.js.
 
 // Device setting (appDb.settings): the shop opened last, opened again at the next start.
 export const CURRENT_SHOP_KEY = "currentShopId";
+// Device setting: the shops opened on this phone, the most recent first (sign-in opens the last used).
+export const RECENT_SHOPS_KEY = "recentShopIds";
 
 let openedDatabase = null;
 const emit = updateShopState;
@@ -70,9 +72,26 @@ function withDevice(database, device) {
   return database;
 }
 
+// Wiring 85: the sales of `database` not sent yet (sale records waiting in its outbox; one record
+// edited twice counts once).
+export async function countUnsentSales(database) {
+  const rows = await database.outbox.where("table").equals("transactions").toArray();
+  if (!rows.length) return 0;
+  const records = await database.transactions.bulkGet([...new Set(rows.map((row) => row.recordId))]);
+  return records.filter((record) => record?.type === "sale").length;
+}
+
+// The shop opened last on this phone among `shopIds` (a sign-in's shops), else the first of them.
+export async function lastUsedShop(shopIds) {
+  if (!Array.isArray(shopIds) || !shopIds.length) return null;
+  const recent = (await appDb.settings.get(RECENT_SHOPS_KEY))?.value;
+  return (Array.isArray(recent) ? recent : []).find((id) => shopIds.includes(id)) ?? shopIds[0];
+}
+
 // A new shop on this device: its row in the list and its database with the shop record. Does not
-// open it. `name` may be empty (the app then shows My shop, as before a name is saved).
-export async function createShop(name = "", { now = Date.now(), id = createId(), country = DEFAULT_COUNTRY } = {}) {
+// open it. `name` may be empty (the app then shows My shop, as before a name is saved). `town` (Add a
+// shop 86, optional) is kept on this phone's list only: the server's shop has no town.
+export async function createShop(name = "", { now = Date.now(), id = createId(), country = DEFAULT_COUNTRY, town = "" } = {}) {
   const cleanName = String(name ?? "").trim();
   const device = await getDevice();
   const record = newShopRecord(id, cleanName, now, device.deviceId, country);
@@ -83,12 +102,16 @@ export async function createShop(name = "", { now = Date.now(), id = createId(),
   } finally {
     database.close();
   }
-  const row = { id, name: cleanName, country: record.country, createdAt: now };
+  const cleanTown = String(town ?? "").trim();
+  const row = { id, name: cleanName, country: record.country, createdAt: now, ...(cleanTown && { town: cleanTown }) };
   await appDb.shops.add(row);
   return row;
 }
 
 // Opens a shop on this device and makes it the current one; the one open before is closed.
+// Wiring 85: `db` moves to it only when no save is running (a save in progress ends in its own shop).
+// The shop closed keeps on its list row the sales it has not sent: only the open shop syncs or writes,
+// so that number stays true until it is opened again (the switcher shows it without opening it).
 export async function openShop(shopId) {
   const row = typeof shopId === "string" ? await appDb.shops.get(shopId) : null;
   if (!row) throw new TypeError("This shop is not on this phone.");
@@ -100,13 +123,31 @@ export async function openShop(shopId) {
     record = newShopRecord(shopId, row.name ?? "", Date.now(), database.deviceId);
     await putThing(database.shop, record);
   }
-  const previous = openedDatabase;
-  openedDatabase = database;
-  setCurrentShopDatabase(database);
-  if (previous && previous !== database) previous.close();
-  await appDb.settings.put({ key: CURRENT_SHOP_KEY, value: shopId });
+  const previous = await whenNoShopWrite(() => {
+    const before = openedDatabase;
+    openedDatabase = database;
+    setCurrentShopDatabase(database);
+    return before;
+  });
+  if (previous && previous !== database) await closeWithUnsentCount(previous);
+  const recent = (await appDb.settings.get(RECENT_SHOPS_KEY))?.value;
+  await appDb.settings.bulkPut([
+    { key: CURRENT_SHOP_KEY, value: shopId },
+    { key: RECENT_SHOPS_KEY, value: [shopId, ...(Array.isArray(recent) ? recent : []).filter((id) => id !== shopId)] }
+  ]);
   emit({ shopId, name: record.name ?? "", ...countryState(record), generation: getShopState().generation + 1 });
   return row;
+}
+
+async function closeWithUnsentCount(database) {
+  try {
+    const unsentSales = await countUnsentSales(database);
+    if (database.shopId) await appDb.shops.update(database.shopId, { unsentSales });
+  } catch (error) {
+    console.warn("The sales not sent could not be counted.", error);
+  } finally {
+    database.close();
+  }
 }
 
 // Sign-in (wiring 21): removes a shop that is not open, its row and its database. Used only for the

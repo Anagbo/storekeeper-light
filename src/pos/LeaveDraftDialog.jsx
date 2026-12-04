@@ -7,7 +7,8 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // Wiring 16 (11 Nov 2026): leaving a sale draft that holds MoMo money already received asks first.
 // Stay is the default (focused first, and what Escape and the phone back do); only Leave continues.
 // `question` replaces the MoMo text for other drafts (wide Items D8: unsaved changes in the pane).
-export default function LeaveDraftDialog({ amountPesewas, question, onStay, onLeave }) {
+// `leaveLabel` replaces Leave (Switch on the shop switch question, wiring 85).
+export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, onStay, onLeave }) {
   const stayRef = useRef(null);
   const leaveRef = useRef(null);
   const wideDialog = useWideDialogs();
@@ -45,7 +46,7 @@ export default function LeaveDraftDialog({ amountPesewas, question, onStay, onLe
           {t("leaveDraft.stay")}
         </PosPrimaryButton>
         <LeaveButton ref={leaveRef} onClick={onLeave} className="min-h-[60px]!">
-          {t("leaveDraft.leave")}
+          {leaveLabel ?? t("leaveDraft.leave")}
         </LeaveButton>
     </>
   );

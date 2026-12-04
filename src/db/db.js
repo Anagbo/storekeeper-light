@@ -77,6 +77,18 @@ export const SHOP_SCHEMA = Object.freeze({
 });
 export const SHOP_SCHEMA_VERSION = 3;
 
+// Shop switcher (wiring 85): the read-write transactions running now on any shop database. A save
+// reaches its tables through `db`, which follows the open shop; the switch moves `db` only when none
+// is running, so a save that started in one shop never finishes in the other.
+const runningWrites = new Set();
+
+function trackWrite(promise) {
+  runningWrites.add(promise);
+  const done = () => runningWrites.delete(promise);
+  promise.then(done, done);
+  return promise;
+}
+
 // Client sync 1: a read-write transaction that touches a synced table also takes the outbox, so the
 // central writer (src/db/envelope.js) queues the change in the same transaction as the record, even
 // when the caller named only its own tables.
@@ -90,9 +102,27 @@ function includeOutboxInWrites(database) {
     const tables = rest.flat();
     const names = tables.map((table) => (typeof table === "string" ? table : table?.name));
     if (names.some(isSyncedTable) && !names.includes("outbox")) tables.push("outbox");
-    return transaction.call(this, mode, tables, scope);
+    return trackWrite(transaction.call(this, mode, tables, scope));
   };
   return database;
+}
+
+// True while a read-write transaction runs on a shop database.
+export function shopWriteRunning() {
+  return runningWrites.size > 0;
+}
+
+const nextTask = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+// Waits until no write runs, then calls `swap` in the same turn as the last check, so no new write can
+// start between the check and the swap. After each wait one more task passes first: a save made of
+// several steps starts its next step there and is waited for too.
+export async function whenNoShopWrite(swap = () => {}) {
+  for (;;) {
+    while (runningWrites.size) await Promise.allSettled([...runningWrites]);
+    await nextTask();
+    if (!runningWrites.size) return swap();
+  }
 }
 
 // A new, unopened Dexie for one shop. `shopId` and, once known, `deviceId` ride on the instance so

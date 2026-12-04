@@ -37,6 +37,8 @@ import {
 import { isOwnerOnlyScreen } from "./ownerRoutes.js";
 import { isOwner, useIsOwner } from "../sync/role.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
+import { switchShop } from "../sync/shopSwitch.js";
+import { hasUnsavedInput } from "./unsavedInput.js";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
 import NotSent from "./NotSent.jsx";
@@ -265,6 +267,23 @@ export default function PosApp() {
   }
   // A back press with the question open is Stay.
   useBackHandler(leaveAsk !== null, () => setLeaveAsk(null));
+
+  // Wiring 85: switching shop drops the open screens (the app remounts on Home in the other shop).
+  // With input not saved here it asks first (Stay / Switch); Stay keeps everything.
+  function switchToShop(shopId) {
+    const go = () => {
+      releaseLeaveGuard();
+      switchShop(shopId).catch((error) => {
+        console.error("The shop could not be opened.", error);
+        setNotice(t("shops.switchFailed"));
+      });
+    };
+    if (!hasUnsavedInput(routeRef.current, leaveGuards.entry)) {
+      go();
+      return;
+    }
+    setLeaveAsk({ question: t("shops.switchQuestion"), leaveLabel: t("shops.switch"), proceed: go });
+  }
 
   // The Menu drawer (wiring 23). The phone's Back closes it, like any open sheet; focus goes back
   // to the header Menu button when it closes.
@@ -1021,6 +1040,7 @@ export default function PosApp() {
         <LeaveDraftDialog
           amountPesewas={leaveAsk.amountPesewas}
           question={leaveAsk.question}
+          leaveLabel={leaveAsk.leaveLabel}
           onStay={() => setLeaveAsk(null)}
           onLeave={() => { const { proceed } = leaveAsk; setLeaveAsk(null); proceed(); }}
         />

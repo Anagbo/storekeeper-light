@@ -4,13 +4,14 @@
 // - Otherwise this phone does not have the shop yet (a new phone, a salesperson): every session shop
 //   that is not on the phone is joined (joinShop pulls it in) and the first one is opened. When the
 //   local shop is untouched (first run: setup not finished, no records, wiring 21) it is replaced: it
-//   is removed once the server shop is open. A local shop with records is kept beside it.
+//   is removed once the server shop is open. A local shop with records is kept beside it. The shop
+//   opened is the one used last on this phone (wiring 85), else the first in the list.
 // Opening another shop remounts the app (App.jsx keys PosApp by the shop generation); the screen it
 // should start on is handed over with setStartRoute / takeStartRoute.
 import { appDb } from "../db/appDb.js";
 import { shouldShowPosSetup } from "../db/preferences.js";
 import { getShopState } from "../db/shopState.js";
-import { deleteShop, openShop } from "../db/shops.js";
+import { deleteShop, lastUsedShop, openShop } from "../db/shops.js";
 import { startShopSync } from "./engine.js";
 import { joinShop } from "./join.js";
 
@@ -84,7 +85,8 @@ export async function afterSignIn(reply, {
   open = openShop,
   remove = deleteShop,
   isUntouched = shouldShowPosSetup,
-  startSync = startShopSync
+  startSync = startShopSync,
+  lastUsed = lastUsedShop
 } = {}) {
   const shopIds = Array.isArray(reply?.shopIds) ? reply.shopIds : [];
   const current = getShopState().shopId;
@@ -100,7 +102,8 @@ export async function afterSignIn(reply, {
     await join(shopId, { open: false });
     joined.push(shopId);
   }
-  const target = shopIds[0];
+  // Wiring 85: the shop used last on this phone, not the first in the list.
+  const target = await lastUsed(shopIds);
   setStartRoute(next);
   await open(target);
   let replaced = null;
