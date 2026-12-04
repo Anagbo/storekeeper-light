@@ -975,6 +975,7 @@ const ENGLISH = Object.freeze({
   "settings.signedInAsSalesperson": "Signed in as {name} · Salesperson",
   "settings.signedInSalesperson": "Signed in · Salesperson",
   "settings.groupAccount": "Account",
+  "items.viewOnly": "You can look at items here. Ask your owner to change them.",
   "settings.signOut": "Sign out",
   "home.connectNoticeTitle": "Your shop is only on this phone.",
   "home.connectNoticeLine": "Connect it to keep a safe copy and use it on more phones.",

@@ -18,6 +18,7 @@ import { useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
+import { SOFT_TILE } from "./softTile.js";
 import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
@@ -97,6 +98,11 @@ function noItemsText(query, filter) {
 
 const NO_PRODUCTS = [];
 
+// Under 39's title, for a salesperson only: the soft grey note.
+function ViewOnlyNote({ className = "" }) {
+  return <p data-view-only="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569] ${className}`}>{t("items.viewOnly")}</p>;
+}
+
 // A row of 39: the owner opens the item; for a salesperson it is plain text (view only).
 function ItemRow({ owner, onOpen, className, ...props }) {
   return owner ? <button type="button" onClick={onOpen} className={className} {...props} /> : <div className={className} {...props} />;
@@ -137,6 +143,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("items.title")} onBack={onBack} action={empty || !owner ? null : newItemButton} />
+      {!owner && <ViewOnlyNote />}
       {empty && <p data-empty-hint="" className="text-[17px] font-body">{t(owner ? "items.empty" : "items.emptyForSalesperson")}</p>}
       {/* Find item and the filters are one group: nothing sits between them. */}
       <div data-find-group="" className="flex flex-col gap-2">
@@ -774,6 +781,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
           {owner && <PosPrimaryButton type="button" aria-pressed={selected === "new"} onClick={() => choose("new")} className={`min-h-[52px]! w-auto! max-w-60 whitespace-nowrap ${selected === "new" ? "bg-emerald-950! ring-4 ring-emerald-300" : ""}`}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>}
         </div>
       </div>
+      {!owner && <ViewOnlyNote className="max-w-[640px] shrink-0" />}
       <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: !owner ? "minmax(0, 640px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
         <section data-items-list="" aria-label={t("items.wideTitle")} className="flex min-h-0 min-w-0 flex-col gap-3">
           <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
