@@ -59,7 +59,7 @@ export async function loadStaffAndPhones(shopId, ownerUserId) {
       thisOne: device.id === deviceId,
       users: (device.users ?? []).filter((user) => ids.has(user.userId)).map((user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId }))
     }))
-    .sort((a, b) => Number(b.thisOne) - Number(a.thisOne) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
+    .sort((a, b) => (b.thisOne ? 1 : 0) - (a.thisOne ? 1 : 0) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
   return { people, phones };
 }
 
