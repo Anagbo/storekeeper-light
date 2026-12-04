@@ -327,7 +327,7 @@ test("the Menu page is gone from the route table; PosApp draws MenuDrawer, not a
   assert.equal(POS_ROUTES.Menu, undefined);
   const app = read("src/pos/PosApp.jsx");
   // wide_layout (21 Nov 2026): the drawer belongs to the phone layout only (layout.js).
-  assert.match(app, /\{!layout\.wide && menuOpen && <MenuDrawer current=\{route\} shopName=\{shopName\} onClose=\{closeMenu\} onChoose=\{chooseFromMenu\} \/>\}/);
+  assert.match(app, /\{!layout\.wide && menuOpen && <MenuDrawer current=\{route\} shopName=\{shopName\}[^>]* onClose=\{closeMenu\} onChoose=\{chooseFromMenu\} \/>\}/);
   assert.doesNotMatch(app, /POS_ROUTES\.Menu\b/);
   assert.doesNotMatch(app, /from "\.\/Menu\.jsx"/);
   assert.match(app, /useBackHandler\(menuOpen, /, "the phone's Back closes the drawer");

@@ -4,6 +4,7 @@ import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { useIsOwner } from "../sync/role.js";
+import { ShopChevron } from "./PosComponents.jsx";
 
 // Wiring 23 (14 Nov 2026): the Menu is a drawer over the current page, never a page of its own.
 // Opening it adds nothing to the in-app history and keeps every draft; the page behind is untouched.
@@ -22,18 +23,24 @@ function focusables(root) {
   return root ? [...root.querySelectorAll("button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])")] : [];
 }
 
-export default function MenuDrawer({ current, shopName, onClose, onChoose, now = Date.now() }) {
+// onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
+// Everyone else sees the plain block, with no chevron.
+// covered: Your shops is open over the drawer, which then leaves Escape and Tab to it.
+export default function MenuDrawer({ current, shopName, shopTown = "", onOpenShops = null, covered = false, onClose, onChoose, now = Date.now() }) {
   const owner = useIsOwner();
   const panelRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const coveredRef = useRef(covered);
+  coveredRef.current = covered;
 
   // Focus moves into the drawer; Escape closes it; Tab and Shift+Tab stay inside it.
   useEffect(() => {
     closeRef.current?.focus?.();
     if (typeof document === "undefined") return undefined;
     function onKeyDown(event) {
+      if (coveredRef.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();
@@ -72,10 +79,21 @@ export default function MenuDrawer({ current, shopName, onClose, onChoose, now =
           <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-900 text-white">
             <HomeIcon size={28} strokeWidth={2.2} />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[19px] font-button">{shopName}</span>
-            <span className="block text-[15px] text-slate-800">{formatWeekdayDate(now)}</span>
-          </span>
+          {onOpenShops ? (
+            // Wiring 85: an owner with two or more shops opens Your shops from here (name, town, chevron).
+            <button type="button" data-menu-shop-block="" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className="flex min-h-12 min-w-0 flex-1 items-center gap-1.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[19px] font-button">{shopName}</span>
+                <span className="block truncate text-[15px] text-slate-800">{shopTown || formatWeekdayDate(now)}</span>
+              </span>
+              <ShopChevron />
+            </button>
+          ) : (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[19px] font-button">{shopName}</span>
+              <span className="block text-[15px] text-slate-800">{formatWeekdayDate(now)}</span>
+            </span>
+          )}
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <X size={24} strokeWidth={2.2} aria-hidden="true" />
           </button>

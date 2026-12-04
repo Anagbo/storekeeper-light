@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { AlertTriangle, Banknote, BarChart3, Plus, Check, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, UserRound, UsersRound, WifiOff } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, Plus, Check, ChevronDown, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, UserRound, UsersRound, WifiOff } from "lucide-react";
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
@@ -228,7 +228,13 @@ function SideRow({ route, label, icon: Icon, mode, active, onNavigate }) {
 // Settings, then the connection status. statusLabel ("Syncing…") shows above the status while it runs.
 // bare (sign-in and first-run screens, as the phone has no Menu there): the shop block and the status
 // only, no navigation rows.
-export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false }) {
+// The shop block's chevron (the Menu drawer and the sidebar) when it opens Your shops (wiring 85).
+export function ShopChevron({ size = 22 }) {
+  return <ChevronDown size={size} strokeWidth={2.4} aria-hidden="true" className="shrink-0 text-slate-900" />;
+}
+
+// onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
+export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
   const ownRows = rowsFor(SIDEBAR_ROWS, useIsOwner());
@@ -245,13 +251,29 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
   return (
     <nav aria-label={t("nav.main")} data-side-nav={mode} className={`flex h-full shrink-0 flex-col overflow-y-auto border-r-2 border-slate-200 bg-white pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${rail ? "w-[84px] items-center px-3" : "w-[300px] px-4"}`}>
       <div data-side-brand="" className={`flex items-center gap-3 border-b-2 border-slate-200 pb-3 ${rail ? "justify-center" : "px-1"}`}>
-        <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-emerald-900 text-white">
-          <Store size={26} strokeWidth={2.2} />
-        </span>
-        <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
-          <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
-          {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
-        </span>
+        {onOpenShops ? (
+          // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.
+          <button type="button" data-side-shop-block="" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className={`flex min-h-12 min-w-0 items-center gap-3 rounded-[14px] text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A] ${rail ? "" : "flex-1"}`}>
+            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-emerald-900 text-white">
+              <Store size={26} strokeWidth={2.2} />
+            </span>
+            <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
+              <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
+              {shopTown ? <span className="block truncate text-[15px] font-body text-slate-700">{shopTown}</span> : !collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
+            </span>
+            {!rail && <ShopChevron />}
+          </button>
+        ) : (
+          <>
+            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-emerald-900 text-white">
+              <Store size={26} strokeWidth={2.2} />
+            </span>
+            <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
+              <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
+              {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
+            </span>
+          </>
+        )}
         {!rail && toggle}
       </div>
       {rail && toggle && <div className="mt-3 flex justify-center">{toggle}</div>}

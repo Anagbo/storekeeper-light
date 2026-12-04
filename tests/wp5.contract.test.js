@@ -27,7 +27,8 @@ const componentAliases = new Map([
 ]);
 
 // Wiring 23 (14 Nov 2026): the Menu is a drawer over the page, not a route.
-const overlays = new Set(["MenuDrawer"]);
+// Wiring 85 (2 Dec 2026): Your shops is a sheet over the Menu (a dialog on wide), not a route.
+const overlays = new Set(["MenuDrawer", "ShopSwitcher"]);
 
 test("every wiring screen has an implemented component and a route", () => {
   for (const [id, screen] of Object.entries(wiring.screens)) {

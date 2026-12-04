@@ -1070,7 +1070,13 @@ const ENGLISH = Object.freeze({
   "staff.removed": "{name} was removed.",
   "shops.switchQuestion": "You have something not saved here. Switch anyway?",
   "shops.switch": "Switch",
-  "shops.switchFailed": "That shop could not be opened. Try again."
+  "shops.switchFailed": "That shop could not be opened. Try again.",
+  "shops.title": "Your shops",
+  "shops.close": "Close",
+  "shops.open": "{name}, your shops",
+  "shops.notSent": "{count} sales not sent",
+  "shops.notSentOne": "1 sale not sent",
+  "shops.addAnother": "Add another shop"
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { recordCashSale } from "../db/sales.js";
 import { saveStarterCategories, setPreference, shouldShowPosSetup } from "../db/preferences.js";
-import { currentShopName, loadShopName, subscribeShop } from "../db/shops.js";
+import { currentShopId, currentShopName, loadShopName, subscribeShop } from "../db/shops.js";
 import { syncChipRoute, useHeaderSyncStatus } from "./syncStatusView.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
@@ -39,6 +39,8 @@ import { isOwner, useIsOwner } from "../sync/role.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
+import { useOwnerShops } from "../sync/ownerShops.js";
+import ShopSwitcher from "./ShopSwitcher.jsx";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
 import NotSent from "./NotSent.jsx";
@@ -283,6 +285,19 @@ export default function PosApp() {
       return;
     }
     setLeaveAsk({ question: t("shops.switchQuestion"), leaveLabel: t("shops.switch"), proceed: go });
+  }
+
+  // Wiring 85 Your shops: a sheet over the Menu on phone, a dialog from the shop block on wide. Only
+  // an owner with two or more shops gets it (ownerShops.js); everyone else has a plain shop block.
+  const ownerShops = useOwnerShops();
+  const [shopsOpen, setShopsOpen] = useState(false);
+  const openShops = ownerShops.canSwitch ? () => setShopsOpen(true) : null;
+  const shopTown = ownerShops.shops.find((shop) => shop.id === currentShopId())?.town ?? "";
+  useBackHandler(shopsOpen, () => setShopsOpen(false));
+  function chooseShop(shopId) {
+    setShopsOpen(false);
+    setMenuOpen(false);
+    if (shopId !== currentShopId()) switchToShop(shopId);
   }
 
   // The Menu drawer (wiring 23). The phone's Back closes it, like any open sheet; focus goes back
@@ -1020,6 +1035,8 @@ export default function PosApp() {
             current={route}
             onNavigate={chooseFromSidebar}
             shopName={shopName}
+            shopTown={shopTown}
+            onOpenShops={isSetupFlow || SIGN_IN_ROUTES.has(route) ? null : openShops}
             sync={headerSync}
             onSyncChip={openSyncChip}
             hideSaved={route === POS_ROUTES.MoMoDirect}
@@ -1034,7 +1051,10 @@ export default function PosApp() {
         </div>
       </div>
       {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} />}
-      {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} shopTown={shopTown} onOpenShops={openShops} covered={shopsOpen} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {shopsOpen && ownerShops.canSwitch && (
+        <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onClose={() => setShopsOpen(false)} />
+      )}
       <WhatsAppOfflineSheet />
       {leaveAsk && (
         <LeaveDraftDialog
