@@ -914,6 +914,8 @@ const ENGLISH = Object.freeze({
   "auth.choosePinIntroAfter": "Choose your own PIN to continue.",
   "auth.temporaryPin": "Temporary PIN",
   "auth.saveMyPin": "Save my PIN",
+  "auth.pinSameAsTemporary": "Choose a PIN that is different from your temporary PIN.",
+  "auth.pinsDoNotMatch": "The two new PINs do not match.",
   "auth.choosePinNote": "Only you should know this PIN. Your owner can reset it if you forget it.",
   "auth.connectTitle": "Connect my shop",
   "auth.connectIntroBefore": "Your shop is only on this phone.",

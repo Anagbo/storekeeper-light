@@ -2,7 +2,7 @@ import { useState } from "react";
 import { authErrorKind, changePin, getAuthState, login, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { afterSignIn, holdRecoveryCode } from "../sync/signInFlow.js";
-import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
+import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin } from "./PinField.jsx";
@@ -120,7 +120,9 @@ export function ChoosePin({ params = {}, onSignedIn }) {
   const [again, setAgain] = useState("");
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
-  const ready = isFullPin(temporary) && isFullPin(pin) && pin === again && pin !== temporary;
+  const sameAsTemporary = isFullPin(pin) && pin === temporary;
+  const mismatch = isFullPin(again) && again !== pin;
+  const ready = isFullPin(temporary) && isFullPin(pin) && pin === again && !sameAsTemporary;
 
   async function submit(event) {
     event.preventDefault();
@@ -149,6 +151,8 @@ export function ChoosePin({ params = {}, onSignedIn }) {
         <PinField label={t("auth.temporaryPin")} value={temporary} onChange={change(setTemporary)} invalid={failure?.kind === "wrong"} describedBy={failure?.kind === "wrong" ? "choose-pin-error" : undefined} />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
+        {sameAsTemporary && <FieldHint>{t("auth.pinSameAsTemporary")}</FieldHint>}
+        {mismatch && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
         <AuthFailureLine failure={failure} id="choose-pin-error" refused="auth.refused.pin" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.saveMyPin")}</PosPrimaryButton>
       </form>
