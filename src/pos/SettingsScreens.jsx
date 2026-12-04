@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { saveShopName as saveShopRecordName } from "../db/shops.js";
+import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { TextInput } from "./fields.jsx";
@@ -101,6 +102,10 @@ function AccountRows({ onNavigate, wide = false }) {
     }
   }
   const pad = wide ? "py-2" : "px-4 py-3";
+  // A salesperson reads their name and role, never the phone number (sign-in replies may carry no name).
+  const signedInAs = owner
+    ? t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })
+    : auth.name ? t("settings.signedInAsSalesperson", { name: displayName(auth.name) }) : t("settings.signedInSalesperson");
   if (connected && auth.state === "signedIn") {
     return (
       <div ref={accountRef} data-settings-account="" className={`flex flex-col gap-3 ${pad}`}>
@@ -108,8 +113,8 @@ function AccountRows({ onNavigate, wide = false }) {
             #475569), in the shop country's local form (formatPhoneForDisplay). Without a kept name (a
             sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
         <div className="min-w-0">
-          <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })}</p>
-          {auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
+          <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
+          {owner && auth.name && auth.phone &&<p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
         <div className={narrow ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
           <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("settings.signOut")}</PosSecondaryButton>
@@ -243,7 +248,7 @@ export function SettingsProfitTools({
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("settings.title")}</h1>
         <div className="w-full max-w-[640px]">
           <SettingsPaneContext.Provider value={layoutMode}>
-            <SettingsPane id="shop" title={t("settings.groupShop")}><AccountRows wide onNavigate={onNavigate} /></SettingsPane>
+            <SettingsPane id="shop" title={t("settings.groupAccount")}><AccountRows wide onNavigate={onNavigate} /></SettingsPane>
           </SettingsPaneContext.Provider>
         </div>
       </PosPage>
@@ -253,7 +258,7 @@ export function SettingsProfitTools({
           <PosBackButton onClick={onBack} />
           <h1 className="text-2xl font-title">{t("settings.title")}</h1>
         </div>
-        <SettingsGroup id="settings-shop" title={t("settings.groupShop")}><AccountRows onNavigate={onNavigate} /></SettingsGroup>
+        <SettingsGroup id="settings-shop" title={t("settings.groupAccount")}><AccountRows onNavigate={onNavigate} /></SettingsGroup>
         <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
       </PosPage>
     );
