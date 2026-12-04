@@ -196,8 +196,9 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
-        {sameAsTemporary && <FieldHint>{t("auth.pinSameAsTemporary")}</FieldHint>}
-        {mismatch && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
+        {/* One reason at a time, the most useful first: the PINs differ, then the temporary PIN. */}
+        {mismatch ? <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>
+          : sameAsTemporary && <FieldHint>{t("auth.pinSameAsTemporary")}</FieldHint>}
         {busy && <FieldHint>{t("auth.savingPin")}</FieldHint>}
         <AuthFailureLine failure={failure} id="choose-pin-error" refused="auth.refused.pin" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.saveMyPin")}</PosPrimaryButton>

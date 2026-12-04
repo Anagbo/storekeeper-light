@@ -79,6 +79,16 @@ test("78: the temporary PIN again as the new PIN says why Save my PIN is off", a
   assert.equal(button(view, "Save my PIN").props.disabled, false);
 });
 
+test("78: one reason at a time: the PINs differ first, then the temporary PIN", () => {
+  app.holdTemporaryPin("305718");
+  const view = render({ type: app.ChoosePin, props: { params: {}, onBack() {}, onSignedIn() {} } });
+  type(view, pins(view)[0], "305718");
+  type(view, pins(view)[1], "860241");
+  assert.deepEqual(reasons(view), [MISMATCH], "both apply: only the mismatch");
+  type(view, pins(view)[1], "305718");
+  assert.deepEqual(reasons(view), [SAME]);
+});
+
 test("78: Back when there is a screen behind; Sign out when there is none", () => {
   let back = 0;
   const view = render({ type: app.ChoosePin, props: { params: {}, onBack: () => { back += 1; }, onSignedIn() {} } });
