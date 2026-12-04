@@ -1034,7 +1034,7 @@ const ENGLISH = Object.freeze({
   "staff.addOffline": "Connect to the internet to add a salesperson.",
   "staff.added": "{name} was added.",
   "staff.memberTitle": "Salesperson",
-  "staff.role": "Role",
+  "staff.roleLabel": "Role",
   "staff.shop": "Shop",
   "staff.phone": "Phone",
   "staff.memberNote": "Before you move or remove {name}, ask them to open StoreKeeper and wait for Saved ✓. Sales not sent yet cannot be sent to the old shop afterwards.",

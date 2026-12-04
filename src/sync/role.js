@@ -11,6 +11,11 @@ import { getAuthState, subscribeAuth } from "./auth.js";
 
 const known = (role) => (role === "owner" ? "owner" : "salesperson");
 
+// A person in a shop's staff list from the server, not the signed-in user.
+export function isListedOwner(member) {
+  return member?.role === "owner";
+}
+
 // Pure. `account` is the shop's kept account, or null when nobody ever signed in to it.
 export function roleFor({ auth, shopId, account }) {
   const signedIn = auth?.state === "signedIn";

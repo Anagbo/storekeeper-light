@@ -256,7 +256,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo }) {
   }
 
   const details = [
-    [t("staff.role"), t("staff.salesperson")],
+    [t("staff.roleLabel"), t("staff.salesperson")],
     [t("staff.phoneNumber"), formatPhoneForDisplay(person.phone)],
     [t("staff.shop"), currentShopName() || t("app.defaultShopName")],
     [t("staff.phone"), device ? `${device.name} · ${lastSeenText(device.lastSeenAt)}` : t("staff.neverSeen")]

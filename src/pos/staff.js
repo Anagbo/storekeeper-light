@@ -3,6 +3,7 @@
 import { getDevice } from "../db/appDb.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { ApiError, authErrorKind, listDevices, listStaff } from "../sync/auth.js";
+import { isListedOwner } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 
 // Why the staff could not be shown: "offline" (no answer), "signIn" (this phone is not signed in to the
@@ -48,7 +49,7 @@ export function lastSeenText(lastSeenAt, now = Date.now()) {
 // GET /devices). Revoked phones and phones of people from other shops are left out; this phone first.
 export async function loadStaffAndPhones(shopId, ownerUserId) {
   const [staff, devices, { deviceId }] = await Promise.all([listStaff(shopId), listDevices(), getDevice()]);
-  const people = (Array.isArray(staff) ? staff : []).filter((person) => person?.userId && person.role !== "owner" && person.userId !== ownerUserId);
+  const people = (Array.isArray(staff) ? staff : []).filter((person) => person?.userId && !isListedOwner(person) && person.userId !== ownerUserId);
   const ids = new Set([ownerUserId, ...people.map((person) => person.userId)]);
   const phones = (Array.isArray(devices) ? devices : [])
     .filter((device) => device?.id && !device.revokedAt && (device.id === deviceId || (device.users ?? []).some((user) => ids.has(user.userId))))
