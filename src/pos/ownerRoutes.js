@@ -17,7 +17,9 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
     POS_ROUTES.PaymentSettings, POS_ROUTES.MoMoSetup, POS_ROUTES.BackupRestore, POS_ROUTES.MyPlan,
     POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo, POS_ROUTES.PlanPayPhone,
     POS_ROUTES.PlanPaymentResult
-  ]
+  ],
+  // Staff and devices (82 to 84): the owner's staff of the open shop.
+  staff: [POS_ROUTES.StaffAndDevices]
 });
 
 const OWNER_ONLY = new Set(Object.values(OWNER_ONLY_ROUTES).flat());

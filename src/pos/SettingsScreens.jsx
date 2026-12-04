@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Cloud, CreditCard, Database, Home, LogIn, Smartphone } from "lucide-react";
+import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { formatDate } from "../lib/formatDate.js";
@@ -48,11 +48,13 @@ function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }
 
 // Wide D13: one section row in the list, a 60px+ button with the phone row's icon, the title, its status
 // line (one line) and the Active tag on My plan. The selected one is marked (aria-current).
-function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick }) {
+// link: the row opens a screen of its own (Staff and devices, 82) instead of a section in the pane.
+function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link = false }) {
   return (
     <button
       type="button"
-      data-settings-row={id}
+      data-settings-row={link ? undefined : id}
+      data-settings-link={link ? id : undefined}
       aria-current={current ? "true" : undefined}
       aria-labelledby={`settings-row-${id}-title`}
       aria-describedby={`settings-row-${id}-detail`}
@@ -309,6 +311,7 @@ export function SettingsProfitTools({
         <div data-settings-columns="" className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "280px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
+            <SectionRow link id="staff" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
           </nav>
           <div data-settings-detail="" className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
             <SettingsPaneContext.Provider value={layoutMode}>{pane}</SettingsPaneContext.Provider>
@@ -365,6 +368,11 @@ export function SettingsProfitTools({
 
       <SettingsGroup id="settings-records" title={t("settings.groupRecords")}>
         <LinkRow id="settings-backup" icon={Database} title={t("settings.backup")} detail={t("settings.backupDetail")} onClick={onOpenBackup} />
+      </SettingsGroup>
+
+      {/* Owner only (this branch): 82 Staff and devices. */}
+      <SettingsGroup id="settings-staff" title={t("settings.groupStaff")}>
+        <LinkRow id="settings-staff-row" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
       </SettingsGroup>
 
       {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}
