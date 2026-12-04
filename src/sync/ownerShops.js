@@ -8,14 +8,15 @@ import { currentShopDatabase } from "../db/db.js";
 import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { countUnsentSales, listShops } from "../db/shops.js";
+import { isOwnerAccount } from "./role.js";
 
 // Pure. rows: appDb.shops rows (oldest first). Returns the owner's rows, the open shop included.
 export function ownerShopsFrom(rows, { currentId, accountOf }) {
   const me = accountOf(currentId);
-  if (!me?.userId || me.role !== "owner") return { owner: false, shops: rows.filter((row) => row.id === currentId) };
+  if (!me?.userId || !isOwnerAccount(me)) return { owner: false, shops: rows.filter((row) => row.id === currentId) };
   const shops = rows.filter((row) => {
     const account = accountOf(row.id);
-    return account?.userId === me.userId && account.role === "owner";
+    return account?.userId === me.userId && isOwnerAccount(account);
   });
   return { owner: true, shops };
 }

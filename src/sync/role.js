@@ -16,6 +16,11 @@ export function isListedOwner(member) {
   return member?.role === "owner";
 }
 
+// A shop's kept account (src/db/shopAccounts.js) is an owner's: whose shops Your shops (85) lists.
+export function isOwnerAccount(account) {
+  return account?.role === "owner";
+}
+
 // Pure. `account` is the shop's kept account, or null when nobody ever signed in to it.
 export function roleFor({ auth, shopId, account }) {
   const signedIn = auth?.state === "signedIn";
