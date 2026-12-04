@@ -4548,6 +4548,14 @@
    "component": "ShopSwitcher",
    "controls": [
     {
+     "label": "Close",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK",
+     "effect": "Closes the sheet or dialog without switching."
+    },
+    {
      "label": "Shop row",
      "role": null,
      "disabled_initially": false,
