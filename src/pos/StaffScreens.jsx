@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { getShopState } from "../db/shopState.js";
+import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { currentShopName } from "../db/shops.js";
 import { addStaff, getAuthState, removeStaff } from "../sync/auth.js";
@@ -78,7 +79,7 @@ export function StaffLine({ children, role = "status" }) {
 
 function phoneLine(phone) {
   if (phone.thisOne) return t("staff.youNow");
-  const names = phone.users.map((user) => (user.owner ? t("staff.you") : user.name)).filter(Boolean).join(", ");
+  const names = phone.users.map((user) => (user.owner ? t("staff.you") : displayName(user.name))).filter(Boolean).join(", ");
   const seen = lastSeenText(phone.lastSeenAt);
   return names ? t("staff.phoneUser", { name: names, seen }) : seen;
 }
@@ -139,7 +140,8 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
           <Row title={t("staff.you")} line={ownerPhone ? t("staff.roleAndPhone", { role: t("staff.owner"), phone: ownerPhone }) : t("staff.owner")} />
           {state.people.map((person) => {
             const line = t("staff.roleAndPhone", { role: t("staff.salesperson"), phone: formatPhoneForDisplay(person.phone) });
-            return <Row key={person.userId} title={person.name} line={line} label={`${person.name}, ${line}`} onClick={() => open("StaffMember", { staffMember: person })} />;
+            const shownName = displayName(person.name);
+            return <Row key={person.userId} title={shownName} line={line} label={`${shownName}, ${line}`} onClick={() => open("StaffMember", { staffMember: person })} />;
           })}
         </StaffList>
         <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
@@ -187,7 +189,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
     try {
       await addStaff(getShopState().shopId, { name: cleanName, phone, tempPin: pin });
       setPin("");
-      onReturnTo("StaffAndDevices", { staffNotice: t("staff.added", { name: cleanName }) });
+      onReturnTo("StaffAndDevices", { staffNotice: t("staff.added", { name: displayName(cleanName) }) });
     } catch (error) {
       console.warn("Could not add the salesperson.", error?.message);
       setFailure(addStaffFailure(error));
@@ -232,7 +234,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo }) {
   const [failure, setFailure] = useState(null);
   useBackBlock(busy);
   if (!person) return <StaffPage title={t("staff.memberTitle")} onBack={onBack}><StaffLine>{t("staff.loadFailed")}</StaffLine></StaffPage>;
-  const name = person.name;
+  const name = displayName(person.name);
   const device = latestDevice(person);
 
   async function remove() {
