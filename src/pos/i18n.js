@@ -359,7 +359,7 @@ const ENGLISH = Object.freeze({
   "settings.shopDetail": "Name and preferences",
   "settings.groupStaff": "Staff",
   "settings.staff": "Staff and devices",
-  "settings.staffDetail": "Salespersons and their phones",
+  "settings.staffDetail": "Salespersons and phones",
   "backup.title": "Backup and restore",
   "backup.saveTitle": "Save a backup",
   "backup.intro": "Keep a copy of your sales, debts and items. It works without internet.",
