@@ -408,6 +408,12 @@ export async function removeStaff(shopId, userId) {
   await authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff/${encodeURIComponent(userId)}/remove`);
 }
 
+// POST /shops/{shopId}/staff/{userId}/move with { toShopId }: 204, no body (83 Move to another shop). Both
+// shops are the owner's; the salesperson's phone is blocked for sync in the old shop at once.
+export async function moveStaff(shopId, userId, toShopId) {
+  await authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff/${encodeURIComponent(userId)}/move`, { body: { toShopId } });
+}
+
 // 204, no body. Ends the salesperson's sessions.
 export async function resetStaffPin(shopId, userId, { tempPin }) {
   await authorizedRequest(`/shops/${encodeURIComponent(shopId)}/staff/${encodeURIComponent(userId)}/reset-pin`, { body: { tempPin } });

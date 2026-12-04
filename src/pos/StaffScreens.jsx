@@ -4,7 +4,8 @@ import { getShopState } from "../db/shopState.js";
 import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { currentShopName } from "../db/shops.js";
-import { addStaff, getAuthState, removeStaff } from "../sync/auth.js";
+import { addStaff, getAuthState, moveStaff, removeStaff } from "../sync/auth.js";
+import { useOwnerShops } from "../sync/ownerShops.js";
 import { AuthErrorLine, AuthPhoneField, AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
@@ -249,22 +250,48 @@ export function AddSalesperson({ onBack, onReturnTo }) {
   );
 }
 
-// 83 Salesperson: Role, Phone number, Shop, Phone (last seen), the grey note, and Remove {name} (red
-// outlined: the one allowed red, for a destructive action), which asks first. Move to another shop is not
-// shown in this version (it needs the shop switcher). Removed: back to 82, which asks the server again.
-export function StaffMember({ params = {}, onBack, onReturnTo }) {
+// 83 Salesperson: Role, Phone number, Shop, Phone (last seen), the grey note, Move to another shop (only
+// for an owner with two or more shops: a list of the owner's other shops, then a question) and Remove
+// {name} (red outlined: the one allowed red, for a destructive action), which asks first. Moved or
+// removed: back to 82, which asks the server again.
+export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff }) {
   const online = useOnline();
   const wide = useWide();
   const wideDialog = useWideDialogs();
+  const { canSwitch, shops } = useOwnerShops();
   const person = params.staffMember ?? null;
   const [asking, setAsking] = useState(false);
+  // Move to another shop: null, "pick" (the other shops) or the shop chosen (the question).
+  const [moving, setMoving] = useState(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [failure, setFailure] = useState(null);
+  const [moveFailure, setMoveFailure] = useState(null);
   useBackBlock(busy);
   if (!person) return <StaffPage title={t("staff.memberTitle")} onBack={onBack}><StaffLine>{t("staff.loadFailed")}</StaffLine></StaffPage>;
   const name = displayName(person.name);
   const device = latestDevice(person);
+  const openShopId = getShopState().shopId;
+  const otherShops = shops.filter((shop) => shop.id !== openShopId);
+  const shopLabel = (shop) => shop.name || t("app.defaultShopName");
+
+  async function moveTo(shop) {
+    if (!online || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setMoveFailure(null);
+    try {
+      await move(openShopId, person.userId, shop.id);
+      onReturnTo("StaffAndDevices", { staffNotice: t("staff.moved", { name, shop: shopLabel(shop) }), staffAdded: false });
+    } catch (error) {
+      console.warn("Could not move the salesperson.", error?.message);
+      setMoving(null);
+      setMoveFailure(removeStaffFailure(error));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
 
   async function remove() {
     if (!online || busyRef.current) return;
@@ -301,7 +328,35 @@ export function StaffMember({ params = {}, onBack, onReturnTo }) {
       </div>
     </>
   );
+  // The move sheet: first the owner's other shops, then the question for the one chosen.
+  const moveSheet = moving === "pick" ? (
+    <>
+      <h2 id="staff-move-title" className="text-xl font-title text-[#0F172A]">{t("staff.moveTitle", { name })}</h2>
+      <div className="flex flex-col gap-2">
+        {otherShops.map((shop) => (
+          <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-slate-300 bg-white px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-[17px] font-name text-[#0F172A]">{shopLabel(shop)}</span>
+              {shop.town && <span className="block text-[15px] font-body text-[#475569]">{shop.town}</span>}
+            </span>
+            <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+          </button>
+        ))}
+      </div>
+      <PosSecondaryButton type="button" autoFocus onClick={() => setMoving(null)}>{t("staff.cancel")}</PosSecondaryButton>
+    </>
+  ) : moving ? (
+    <>
+      <h2 id="staff-move-title" className="text-xl font-title text-[#0F172A]">{t("staff.moveAsk", { name, shop: shopLabel(moving) })}</h2>
+      {wideDialog && !online && <FieldHint>{t("staff.moveOffline", { name })}</FieldHint>}
+      <div className="grid grid-cols-2 gap-2">
+        <PosSecondaryButton type="button" autoFocus onClick={() => setMoving(null)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        <PosPrimaryButton type="button" data-staff-move-confirm="" onClick={() => void moveTo(moving)} disabled={busy || !online}>{busy ? t("staff.moving") : t("staff.moveConfirm")}</PosPrimaryButton>
+      </div>
+    </>
+  ) : null;
   const offline = !online || failure === "offline";
+  const moveOffline = moveFailure === "offline" || (!online && canSwitch && otherShops.length > 0);
   return (
     <StaffPage title={name} onBack={onBack} busy={busy}>
       <dl data-staff-details="" className={wide ? "divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]" : `divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>
@@ -313,6 +368,20 @@ export function StaffMember({ params = {}, onBack, onReturnTo }) {
         ))}
       </dl>
       <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.memberNote", { name })}</p>
+      {moveOffline && <StaffLine>{t("staff.moveOffline", { name })}</StaffLine>}
+      {moveFailure === "failed" && <AuthErrorLine id="staff-move-failed">{t("staff.moveFailed", { name })}</AuthErrorLine>}
+      {canSwitch && otherShops.length > 0 && (!moving || wideDialog) && (
+        <PosSecondaryButton type="button" data-staff-move="" onClick={() => { setMoveFailure(null); setMoving("pick"); }} disabled={!online || busy} className={wide ? "w-full max-w-[240px]" : "w-full"}>
+          {t("staff.move")}
+        </PosSecondaryButton>
+      )}
+      {moveSheet && (wideDialog ? (
+        <WideDialog labelledBy="staff-move-title" onClose={() => { if (!busy) setMoving(null); }}>
+          <div className="flex flex-col gap-3">{moveSheet}</div>
+        </WideDialog>
+      ) : (
+        <section role="dialog" aria-labelledby="staff-move-title" data-staff-move-sheet="" className="flex flex-col gap-3 rounded-[18px] border-[3px] border-slate-900 bg-white p-4">{moveSheet}</section>
+      ))}
       {offline && <StaffLine>{t("staff.removeOffline", { name })}</StaffLine>}
       {failure === "failed" && <AuthErrorLine id="staff-remove-failed">{t("staff.removeFailed", { name })}</AuthErrorLine>}
       {(!asking || wideDialog) && (
