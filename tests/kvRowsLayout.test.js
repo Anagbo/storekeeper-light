@@ -79,11 +79,11 @@ const MEASURE = `(frame, win, doc) => {
   const rows = [...doc.querySelectorAll("[data-kv-rows] [data-event-detail]")].map((row) => {
     const label = row.querySelector("dt");
     const value = row.querySelector("dd");
-    const ls = win.getComputedStyle(label);
+    // 53's due row has no label when its tag says "Due …" itself.
     return {
-      name: row.dataset.eventDetail, label: label.textContent, value: value.textContent,
-      labelLines: textLines(label), valueLines: textLines(value), labelBox: box(label), valueBox: box(value), rowBox: box(row),
-      labelColor: ls.color, divider: win.getComputedStyle(row).borderTopColor, valueOverflow: value.scrollWidth > value.clientWidth + 0.5
+      name: row.dataset.eventDetail, label: label?.textContent ?? "", value: value.textContent,
+      labelLines: label ? textLines(label) : 1, valueLines: textLines(value), labelBox: label ? box(label) : { right: box(row).left }, valueBox: box(value), rowBox: box(row),
+      labelColor: label ? win.getComputedStyle(label).color : "", divider: win.getComputedStyle(row).borderTopColor, valueOverflow: value.scrollWidth > value.clientWidth + 0.5
     };
   });
   const bars = [...doc.querySelectorAll('[role="progressbar"]')].map((bar) => box(bar));

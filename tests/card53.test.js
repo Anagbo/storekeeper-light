@@ -55,6 +55,15 @@ const type = (view, digits) => {
   view.rerender();
 };
 
+test("53 card: never 'Due' twice; a late plan keeps the Due label", async () => {
+  const late = await renderCard(planDebt({ nextDueDate: inDays(-3) }));
+  assert.equal(row(late.card(), "due"), "DueLate by 3 days");
+  for (const days of [0, 1, 3]) {
+    const soon = await renderCard(planDebt({ nextDueDate: inDays(days) }));
+    assert.equal(row(soon.card(), "due").match(/Due/g).length, 1, `${days}`);
+  }
+});
+
 test("53 card: no '{paid} paid' line; the contract removes it", async () => {
   assert.match(wiring.screens["53"].existing_terms_card.removed, /\{paid\} paid/);
   const { first } = await renderCard(planDebt());
@@ -67,7 +76,7 @@ test("53 card: the rows in order (Debt, Payment, Due tag, bar, Paid, Still neede
   assert.deepEqual(rows(card()), [
     ["debt", `Debt${screenMoney(15000)}`],
     ["payment", `Payment${screenMoney(1000)} weekly`],
-    ["due", "DueDue in 3 days"],
+    ["due", "Due in 3 days"],
     "bar",
     ["paid", `Paid${screenMoney(400)}`],
     ["still-needed", `Still needed${screenMoney(600)}`],

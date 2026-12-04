@@ -8,7 +8,7 @@ import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // 29 (Debtor detail, on-time state) and 43 (late state) are the one DebtorDetail screen. Under the
 // balance, one line about when it is due. Fixed due date and no plan: "Due dd/mm/yyyy · {status}"
-// with the existing wording for the status (In N days, Late N days, Due today), the date through
+// with the wording for the status (in N days, Late N days, today), the date through
 // the shared formatter. An installment plan keeps its own line (the plan card). No date and no
 // plan: nothing.
 const dayOffset = (days) => {
@@ -37,8 +37,8 @@ const hasReminder = (tree) => /Send reminder on WhatsApp/.test(textOf(tree));
 
 // ---- 29: on time and due today --------------------------------------------------------------------------------
 
-test("29 on time: 'Due dd/mm/yyyy · In N days' under the balance", async () => {
-  for (const [days, status] of [[5, "In 5 days"], [1, "In 1 day"], [30, "In 30 days"]]) {
+test("29 on time: 'Due dd/mm/yyyy · in N days' under the balance", async () => {
+  for (const [days, status] of [[5, "in 5 days"], [1, "in 1 day"], [30, "in 30 days"]]) {
     const view = await detail({ dueDate: dateOffset(days) });
     const expected = `Due ${formatDate(dateOffset(days))} · ${status}`;
     assert.deepEqual(dueLines(view.tree), [expected], status);
@@ -47,9 +47,9 @@ test("29 on time: 'Due dd/mm/yyyy · In N days' under the balance", async () => 
   }
 });
 
-test("29 due today: 'Due today' for the status", async () => {
+test("29 due today: 'today' for the status, 'Due' said once", async () => {
   const view = await detail({ dueDate: dateOffset(0) });
-  assert.deepEqual(dueLines(view.tree), [`Due ${formatDate(dateOffset(0))} · Due today`]);
+  assert.deepEqual(dueLines(view.tree), [`Due ${formatDate(dateOffset(0))} · today`]);
   assert.equal(hasReminder(view.tree), false, "due today is not late");
 });
 
@@ -103,8 +103,9 @@ test("a plan with an old fixed date still shows only the plan line (the plan win
 // ---- the wording ---------------------------------------------------------------------------------------------------
 
 test("the line is built from existing wording and the shared date formatter", () => {
-  assert.equal(posText("debt.dueLine", { date: "20/11/2026", status: posText("debt.lineInDays", { days: 5, plural: "s" }) }), "Due 20/11/2026 · In 5 days");
-  assert.equal(posText("debt.lineInDays", { days: 1, plural: "" }), "In 1 day");
+  assert.equal(posText("debt.dueLine", { date: "20/11/2026", status: posText("debt.lineInDays", { days: 5, plural: "s" }) }), "Due 20/11/2026 · in 5 days");
+  assert.equal(posText("debt.lineInDays", { days: 1, plural: "" }), "in 1 day");
+  assert.equal(posText("debt.lineToday"), "today");
   assert.equal(posText("debt.lineLateDays", { days: 7, plural: "s" }), "Late 7 days");
   assert.equal(posText("debt.inDays", { days: 5, plural: "s" }), "Due in 5 days");
   assert.equal(posText("debt.dueTomorrow"), "Due tomorrow");

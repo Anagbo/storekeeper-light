@@ -139,12 +139,12 @@ export function getDebtDueLabel(dueDate, today = new Date()) {
   return days === 1 ? t("debt.dueTomorrow") : dayWords("debt.inDays", days);
 }
 
-// 29 and 43: the line under the balance for a fixed due date with no plan, "Due 20/11/2026 · In 5 days"
-// (the status after the date: In N days, Late N days, Due today). Nothing without a date.
+// 29 and 43: the line under the balance for a fixed due date with no plan, "Due 20/11/2026 · in 5 days"
+// (the status after the date: in N days, Late N days, today). Nothing without a date.
 export function getDebtDueLine(dueDate, today = new Date()) {
   if (!dueDate) return "";
   const days = daysUntilDue(dueDate, today);
-  const status = days === 0 ? t("debt.dueToday") : dayWords(days < 0 ? "debt.lineLateDays" : "debt.lineInDays", Math.abs(days));
+  const status = days === 0 ? t("debt.lineToday") : dayWords(days < 0 ? "debt.lineLateDays" : "debt.lineInDays", Math.abs(days));
   return t("debt.dueLine", { date: formatDate(dueDate), status });
 }
 

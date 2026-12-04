@@ -71,6 +71,8 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   const paymentsLeftNow = hasPlan
     ? Math.ceil((existingBalancePesewas + (amountValid ? amountPesewas : 0)) / debt.installmentAmount)
     : 0;
+  // The plan's tag usually says "Due …" itself; then its row has no "Due" label.
+  const planDueTag = hasPlan ? getDebtDueLabel(debt.nextDueDate) : "";
   const existingNextDate = hasPlan
     ? formatDate(debt.nextDueDate)
     : debt?.dueDate
@@ -178,9 +180,9 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
             {hasPlan && (
               <>
                 <EventDetail amount label={t("kv.payment")} name="payment">{t(`kv.paymentEvery.${frequencyKey}`, { amount: formatGhs(debt.installmentAmount) })}</EventDetail>
-                <EventDetail label={t("kv.due")} name="due">
+                <EventDetail label={planDueTag.startsWith(t("kv.due")) ? "" : t("kv.due")} name="due">
                   <span className="inline-flex min-h-8 items-center rounded-xl border-2 border-emerald-900 bg-white px-2 font-button text-emerald-950">
-                    {getDebtDueLabel(debt.nextDueDate)}
+                    {planDueTag}
                   </span>
                 </EventDetail>
               </>

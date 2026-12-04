@@ -48,8 +48,9 @@ export function EventDetail({ label, name, valueProps, valueClass = "", tone = "
   const colours = ROW_TONES[tone] ?? ROW_TONES.light;
   return (
     <div data-event-detail={name} className={`grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 border-t ${colours.row} py-1.5 last:pb-0`}>
-      <dt className={`whitespace-nowrap font-body ${colours.label}`}>{label}</dt>
-      <dd {...valueProps} className={["min-w-0 text-right [overflow-wrap:anywhere]", amount ? "font-amount" : "font-name", valueClass].filter(Boolean).join(" ")}>{children}</dd>
+      {/* No label: the value says it itself (53, a tag reading "Due in 3 days"). */}
+      {label ? <dt className={`whitespace-nowrap font-body ${colours.label}`}>{label}</dt> : null}
+      <dd {...valueProps} className={["min-w-0 text-right [overflow-wrap:anywhere]", label ? "" : "col-start-2", amount ? "font-amount" : "font-name", valueClass].filter(Boolean).join(" ")}>{children}</dd>
     </div>
   );
 }

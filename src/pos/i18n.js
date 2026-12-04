@@ -825,7 +825,8 @@ const ENGLISH = Object.freeze({
   "debt.inDays": "Due in {days} day{plural}",
   "debt.dueLine": "Due {date} · {status}",
   // The status after the date on that line, which already says "Due" (wiring 29 and 43).
-  "debt.lineInDays": "In {days} day{plural}",
+  "debt.lineToday": "today",
+  "debt.lineInDays": "in {days} day{plural}",
   "debt.lineLateDays": "Late {days} day{plural}",
   // Wiring 72 / 73 and the credit rows on 29/43 (rules_global.customer_proof, 16 Nov 2026). Never the
   // words legal, proof or guaranteed in what the customer reads.
