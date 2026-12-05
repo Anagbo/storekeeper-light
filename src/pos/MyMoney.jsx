@@ -13,7 +13,7 @@ import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
-import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL, SOFT_TILE } from "./softTile.js";
+import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 
 // Brief 3.11 / wiring screen 33. Money left is the soft hero, the same as Home (rules_global.soft_tiles,
 // 24 Nov 2026); Where your money should be is a white card like the others (phone and wide); every other card is white with a thin border.
@@ -150,7 +150,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
               the period has a cost, profit is worked out from the costs (N of M lines counted, an unknown
               cost never zero); until then the cash-based Estimated profit card stays as it was. */}
           {showProfit && report.itemProfit?.countedLines > 0 && (
-            <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${SOFT_TILE} px-3.5 py-3`)}`}>
+            <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${cardClass}`)}`}>
               <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitTitle", { period: periodWords })}</p>
               <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
               {report.itemProfit.countedLines < report.itemProfit.totalLines ? (
