@@ -98,7 +98,7 @@ test("auth: register-shop sends exactly the contract body (name, country, intern
   assert.equal(stored.refreshExpiresAt, fixture("register-shop").response.refreshExpiresAt);
   assert.equal(stored.phone, "+233244123456");
   assert.equal("accessToken" in stored, false, "the access token is never stored");
-  assert.deepEqual(getAuthState(), { state: "signedIn", userId: "5f0c2d7e-8a41-4b6e-9c3a-1e2f4d6b8a90", role: "owner", shopIds: ["0193a8c0-0000-7000-8000-0000000000a1"], needsRecoveryCode: false, phone: "+233244123456", name: "Ama Mensah" });
+  assert.deepEqual(getAuthState(), { state: "signedIn", userId: "5f0c2d7e-8a41-4b6e-9c3a-1e2f4d6b8a90", role: "owner", shopIds: ["0193a8c0-0000-7000-8000-0000000000a1"], needsRecoveryCode: false, phone: "+233244123456", name: "Ama Mensah", capabilities: fixture("register-shop").response.capabilities, limits: {}, planId: "pilot" });
 });
 
 test("auth: a phone that is not a valid number for the country is refused here and never sent", async () => {

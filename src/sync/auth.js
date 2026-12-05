@@ -12,6 +12,7 @@ import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js"
 import { openedBySomeoneElse } from "../db/shopOpener.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
+import { planFromReply } from "./capabilities.js";
 
 const AUTH_KEY = "auth";
 // The server needs 1 to 100 characters; used when the caller has no name for this phone.
@@ -35,7 +36,10 @@ export class ApiError extends Error {
 
 let accessToken = null;
 let accessExpiresAt = 0;
-let state = { state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "" };
+// capabilities, limits and planId: the plan part of the last session reply (src/sync/capabilities.js);
+// capabilities null = not sent (the role decides). Kept through sign-out, like the role.
+const NO_SESSION = Object.freeze({ state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "", capabilities: null, limits: {}, planId: null });
+let state = { ...NO_SESSION };
 let loaded = null;
 let refreshing = null;
 const listeners = new Set();
@@ -65,7 +69,7 @@ export function resetAuthMemory() {
   loaded = null;
   refreshing = null;
   forgetShopAccounts();
-  state = { state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "" };
+  state = { ...NO_SESSION };
 }
 
 // The stored sign-in, read once per app start: with a refresh token the device counts as signed in
@@ -80,7 +84,8 @@ export function loadAuth() {
         shopIds: stored.shopIds ?? [],
         needsRecoveryCode: Boolean(stored.needsRecoveryCode),
         phone: stored.phone ?? "",
-        name: stored.name ?? ""
+        name: stored.name ?? "",
+        ...planFromReply(stored)
       };
       emit();
     }
@@ -163,6 +168,12 @@ async function request(path, { method = "POST", body, token, signal } = {}) {
   return json;
 }
 
+// What is kept for each shop of a session (src/db/shopAccounts.js): who, the role and, when the reply
+// sent capabilities, the plan part.
+function accountOf({ userId, role, capabilities = null, limits = {}, planId = null }) {
+  return Array.isArray(capabilities) ? { userId, role, capabilities, limits, planId } : { userId, role };
+}
+
 // A Session reply as the contract has it: tokens and their ends, userId, role, shopIds.
 function isSession(reply) {
   return (
@@ -202,14 +213,20 @@ async function saveSession(reply, extra = {}) {
     // The signed-in person's name (Settings 47: Signed in as {name}), kept with the role: the reply's,
     // replaced on every sign-in and refresh; for a reply without one, the one typed for register-shop,
     // else the kept one while the phone is the same.
-    name: replyName(reply) ?? extra.name ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : "")
+    name: replyName(reply) ?? extra.name ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : ""),
+    // What the person may do now (role AND plan) and the plan's limits, replaced by every reply.
+    ...planFromReply(reply)
   };
-  // A refresh passes no phone: it is not a sign-in, so it never replaces the account kept for a shop.
+  // A refresh passes no phone: it is not a sign-in, so it never replaces the account kept for a shop
+  // (it only brings the same person's plan up to date there).
   await appDb.transaction("rw", appDb.meta, async () => {
     await appDb.meta.put(next);
-    await rememberShopAccounts(next.shopIds, { userId: next.userId, role: next.role }, { replace: extra.phone !== undefined });
+    await rememberShopAccounts(next.shopIds, accountOf(next), { replace: extra.phone !== undefined });
   });
-  state = { state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name };
+  state = {
+    state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name,
+    capabilities: next.capabilities, limits: next.limits, planId: next.planId
+  };
   emit();
   return reply;
 }
@@ -237,7 +254,7 @@ async function endSession() {
   const stored = await appDb.meta.get(AUTH_KEY);
   await appDb.transaction("rw", appDb.meta, async () => {
     // A session from before the accounts were kept: keep who was signed in.
-    if (stored?.userId) await rememberShopAccounts(stored.shopIds ?? [], { userId: stored.userId, role: stored.role ?? null });
+    if (stored?.userId) await rememberShopAccounts(stored.shopIds ?? [], accountOf({ ...planFromReply(stored), userId: stored.userId, role: stored.role ?? null }));
     await appDb.meta.put({ key: AUTH_KEY, phone: stored?.phone ?? "", name: stored?.name ?? "" });
   });
   state = { ...state, state: "signedOut", needsRecoveryCode: false };
@@ -384,7 +401,7 @@ async function adoptShopsReply(reply) {
   await appDb.transaction("rw", appDb.meta, async () => {
     const stored = await appDb.meta.get(AUTH_KEY);
     if (stored?.refreshToken) await appDb.meta.put({ ...stored, shopIds: reply.shopIds });
-    if (state.userId) await rememberShopAccounts(reply.shopIds, { userId: state.userId, role: state.role });
+    if (state.userId) await rememberShopAccounts(reply.shopIds, accountOf(state));
   });
   state = { ...state, shopIds: reply.shopIds };
   emit();

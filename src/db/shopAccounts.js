@@ -23,7 +23,8 @@ function setAccounts(next) {
   });
 }
 
-// { userId, role } or null (never signed in). role is null when it is not known.
+// { userId, role } or null (never signed in). role is null when it is not known. A reply that sent them
+// also left capabilities, limits and planId (src/sync/capabilities.js).
 export function shopAccount(shopId) {
   return (shopId && accounts[shopId]) || null;
 }
@@ -41,17 +42,23 @@ export async function loadShopAccounts() {
   ]);
   const next = { ...(stored?.shops ?? {}) };
   if (auth?.refreshToken) {
-    for (const id of auth.shopIds ?? []) next[id] ??= { userId: auth.userId ?? null, role: auth.role ?? null };
+    const plan = Array.isArray(auth.capabilities) ? { capabilities: auth.capabilities, limits: auth.limits ?? {}, planId: auth.planId ?? null } : {};
+    for (const id of auth.shopIds ?? []) next[id] ??= { userId: auth.userId ?? null, role: auth.role ?? null, ...plan };
   }
   for (const id of Array.isArray(connected?.value) ? connected.value : []) next[id] ??= { userId: null, role: null };
   setAccounts(next);
 }
 
-// A session names these shops. A sign-in (replace) overwrites what was kept; a refresh only fills a gap.
-export async function rememberShopAccounts(shopIds, { userId, role }, { replace = false } = {}) {
+// A session names these shops. A sign-in (replace) overwrites what was kept; a refresh only fills a gap,
+// and brings the plan part (capabilities, limits, planId) up to date for the same person.
+export async function rememberShopAccounts(shopIds, account, { replace = false } = {}) {
+  const { userId, role, ...plan } = account;
   const next = await appDb.transaction("rw", appDb.meta, async () => {
     const shops = { ...((await appDb.meta.get(ACCOUNTS_KEY))?.shops ?? {}) };
-    for (const id of shopIds) if (replace || !shops[id]) shops[id] = { userId, role };
+    for (const id of shopIds) {
+      if (replace || !shops[id]) shops[id] = { userId, role, ...plan };
+      else if (Array.isArray(plan.capabilities) && shops[id].userId === userId) shops[id] = { ...shops[id], ...plan };
+    }
     await appDb.meta.put({ key: ACCOUNTS_KEY, shops });
     return shops;
   });
