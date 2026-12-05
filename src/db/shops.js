@@ -6,7 +6,7 @@ import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentS
 import { getMeta } from "./meta.js";
 import { putThing, updateThing } from "./envelope.js";
 import { isOwnerSession } from "../sync/role.js";
-import { assertOwner } from "./ownerOnly.js";
+import { assertCan } from "./ownerOnly.js";
 import { loadShopAccounts } from "./shopAccounts.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
 
@@ -278,7 +278,7 @@ export async function loadShopName() {
 // only the changed fields and updatedAt are written and two phones changing different fields both
 // keep their change. A missing record (a database no shop was opened in) is made first.
 export async function updateShopFields(changes, { now = Date.now(), database = currentShopDatabase() } = {}) {
-  assertOwner();
+  assertCan("change_shop_settings");
   const { shopId, deviceId } = await getMeta(database);
   await database.transaction("rw", database.shop, async () => {
     if (!(await database.shop.get(shopId))) await putThing(database.shop, newShopRecord(shopId, "", now, deviceId));
@@ -288,7 +288,7 @@ export async function updateShopFields(changes, { now = Date.now(), database = c
 
 // Settings 34: the shop name is written to the shop record (and the device's list of shops).
 export async function saveShopName(name, { now = Date.now(), database = currentShopDatabase() } = {}) {
-  assertOwner();
+  assertCan("change_shop_settings");
   const cleanName = String(name ?? "").trim();
   const { shopId, deviceId } = await getMeta(database);
   await database.transaction("rw", database.shop, async () => {

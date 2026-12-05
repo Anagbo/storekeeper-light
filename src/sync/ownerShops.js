@@ -9,7 +9,7 @@ import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { countUnsentSales, isParked, listShops } from "../db/shops.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
-import { isOwnerAccount, isOwnerSession } from "./role.js";
+import { can, isOwnerAccount, isOwnerSession } from "./role.js";
 
 // Pure. rows: appDb.shops rows (oldest first). Returns the owner's rows, the open shop included.
 // Parked shops (wiring 74, 85, 90): listed only in a signed-in owner session (`ownerSession`, { userId }
@@ -43,7 +43,9 @@ export async function loadOwnerShops({ currentId = getShopState().shopId, accoun
     parked: isParked(row),
     unsentSales: isParked(row) ? 0 : row.id === currentId ? openUnsent : (Number.isSafeInteger(row.unsentSales) ? row.unsentSales : 0)
   }));
-  return { owner, shops: withUnsent, canSwitch: owner && withUnsent.length >= 2, canAdd: owner };
+  // The shop switcher and Add a shop are manage_shops; whose shops are listed stays the owner's.
+  const manages = owner && can("manage_shops");
+  return { owner, shops: withUnsent, canSwitch: manages && withUnsent.length >= 2, canAdd: manages };
 }
 
 const EMPTY = Object.freeze({ owner: false, shops: [], canSwitch: false, canAdd: false });

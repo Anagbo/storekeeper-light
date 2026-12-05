@@ -5,7 +5,7 @@ import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
-import { useIsOwner } from "../sync/role.js";
+import { useCanCheck } from "../sync/role.js";
 import { useOnline } from "./useOnline.js";
 
 // rules_global.connection_status: offline is normal for this app, so it is amber-brown, never red.
@@ -237,7 +237,7 @@ export function ShopChevron({ size = 22 }) {
 export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
-  const ownRows = rowsFor(SIDEBAR_ROWS, useIsOwner());
+  const ownRows = rowsFor(SIDEBAR_ROWS, useCanCheck());
   const rows = bare ? [] : ownRows;
   const top = rows.filter((row) => !row.bottom);
   const bottom = rows.filter((row) => row.bottom);

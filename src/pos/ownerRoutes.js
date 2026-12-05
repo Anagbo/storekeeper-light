@@ -1,4 +1,6 @@
-// Salesperson limits: the screens only the owner may open. PosApp sends a salesperson Home instead.
+// What each screen needs (capabilities, src/sync/role.js can()). PosApp sends a person without it Home
+// instead, and the Menu and sidebar leave its row out. The pilot owner has every capability; a
+// salesperson has none of the OWNER_ONLY_ROUTES ones.
 import { POS_ROUTES } from "./routes.js";
 
 export const OWNER_ONLY_ROUTES = Object.freeze({
@@ -24,13 +26,50 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
   shops: [POS_ROUTES.AddShop]
 });
 
-const OWNER_ONLY = new Set(Object.values(OWNER_ONLY_ROUTES).flat());
+const MANUAL_DEBT = "add_manual_debt";
 
-// The Menu and sidebar rows a person sees.
-export function rowsFor(rows, owner) {
-  return owner ? rows : rows.filter(({ route }) => !OWNER_ONLY.has(route));
+// Route → the capability it needs. Sell and Collect payment are never gated here.
+export const ROUTE_CAPABILITIES = Object.freeze({
+  [POS_ROUTES.NewItem]: "edit_items",
+  [POS_ROUTES.EditItem]: "edit_items",
+  [POS_ROUTES.HowMuchIsItem]: "edit_items",
+  [POS_ROUTES.YourStarterList]: "edit_items",
+  [POS_ROUTES.YourStarterListGrouped]: "edit_items",
+  [POS_ROUTES.HowDoYouWantToSell]: "edit_items",
+  [POS_ROUTES.WhatDoYouSell]: "edit_items",
+  [POS_ROUTES.MoreCategories]: "edit_items",
+  [POS_ROUTES.DeleteItem]: "delete_records",
+  [POS_ROUTES.MyMoney]: "view_reports",
+  [POS_ROUTES.YouOweSuppliers]: "view_suppliers",
+  [POS_ROUTES.SpentMoney]: "record_expenses",
+  [POS_ROUTES.StockOnCredit]: "record_expenses",
+  [POS_ROUTES.CountStock]: "count_stock",
+  [POS_ROUTES.ManualDebtAmount]: MANUAL_DEBT,
+  [POS_ROUTES.ManualDebtSaved]: MANUAL_DEBT,
+  ...Object.fromEntries(OWNER_ONLY_ROUTES.settings.map((route) => [route, "change_shop_settings"])),
+  ...Object.fromEntries(OWNER_ONLY_ROUTES.staff.map((route) => [route, "manage_staff"])),
+  [POS_ROUTES.AddShop]: "manage_shops",
+  // Everyone's today; a plan without them hides them too.
+  [POS_ROUTES.PeopleWhoOweYou]: "view_owed",
+  [POS_ROUTES.DebtorDetail]: "view_owed",
+  [POS_ROUTES.TodaysTransactions]: "view_today",
+  [POS_ROUTES.MyItems]: "view_items",
+  [POS_ROUTES.StockArrived]: "receive_stock"
+});
+
+// The capability a screen needs, or null.
+export function screenCapability({ current, params }) {
+  if (params?.manualDebt === true) return MANUAL_DEBT;
+  return ROUTE_CAPABILITIES[current] ?? null;
 }
 
-export function isOwnerOnlyScreen({ current, params }) {
-  return OWNER_ONLY.has(current) || params?.manualDebt === true;
+// allowed: (name) => boolean, as can() from src/sync/role.js.
+export function screenAllowed(routeState, allowed) {
+  const need = screenCapability(routeState);
+  return !need || allowed(need);
+}
+
+// The Menu and sidebar rows a person sees.
+export function rowsFor(rows, allowed) {
+  return rows.filter(({ route }) => screenAllowed({ current: route }, allowed));
 }

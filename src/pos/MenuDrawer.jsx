@@ -3,7 +3,7 @@ import { BarChart3, Home as HomeIcon, List, Package, Settings, X } from "lucide-
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
-import { useIsOwner } from "../sync/role.js";
+import { useCan, useCanCheck } from "../sync/role.js";
 import { ShopChevron } from "./PosComponents.jsx";
 
 // Wiring 23 (14 Nov 2026): the Menu is a drawer over the current page, never a page of its own.
@@ -27,7 +27,9 @@ function focusables(root) {
 // Everyone else sees the plain block, with no chevron.
 // covered: Your shops is open over the drawer, which then leaves Escape and Tab to it.
 export default function MenuDrawer({ current, shopName, shopTown = "", onOpenShops = null, covered = false, onClose, onChoose, now = Date.now() }) {
-  const owner = useIsOwner();
+  const allowed = useCanCheck();
+  // Without the spent figures, Today's transactions says so in its line.
+  const seesSpent = useCan("view_today_spent");
   const panelRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -99,9 +101,9 @@ export default function MenuDrawer({ current, shopName, shopTown = "", onOpenSho
           </button>
         </div>
         <nav aria-label={t("app.menu")} className="flex-1 overflow-y-auto py-2">
-          {rowsFor(MENU_ROWS, owner).map(({ route, label, detail: ownerDetail, salespersonDetail, icon: Icon, divider }) => {
+          {rowsFor(MENU_ROWS, allowed).map(({ route, label, detail: ownerDetail, salespersonDetail, icon: Icon, divider }) => {
             const active = route === current;
-            const detail = (!owner && salespersonDetail) || ownerDetail;
+            const detail = (!seesSpent && salespersonDetail) || ownerDetail;
             return (
               <div key={route}>
                 {divider && <div aria-hidden="true" className="mx-4 my-2 h-px bg-slate-300" />}

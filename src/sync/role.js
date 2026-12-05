@@ -90,6 +90,13 @@ export function useCan(name) {
   return useSyncExternalStore(subscribe, () => can(name));
 }
 
+// For a list of rows or routes that each need a different capability (src/pos/ownerRoutes.js): a can()
+// that redraws the screen when the capabilities change.
+export function useCanCheck() {
+  const capabilities = useSyncExternalStore(subscribe, () => currentPlan().capabilities);
+  return (name) => isCapability(name) && capabilities.includes(name);
+}
+
 // A plan limit (max_salespersons, max_shops, ...): a whole number, or null when there is none.
 export function limit(name) {
   const value = currentPlan().limits?.[name];

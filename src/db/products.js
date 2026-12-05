@@ -1,8 +1,8 @@
 ﻿import { db } from "./db.js";
 import { addThing, bulkAddThings, isDeleted, updateThing, writeCache } from "./envelope.js";
-import { assertOwner } from "./ownerOnly.js";
+import { assertCan } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
-import { isOwner } from "../sync/role.js";
+import { can } from "../sync/role.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
 import { createId, isRecordId } from "../lib/ids.js";
@@ -105,7 +105,7 @@ export async function withCostAtSale(items) {
   for (const item of items) {
     const product = isRecordId(item.productId) ? await db.products.get(item.productId) : null;
     // Cost is the owner's: a salesperson's sale never carries one (the server refuses it).
-    const cost = isOwner() ? product?.cost_price_pesewas : null;
+    const cost = can("set_costs") ? product?.cost_price_pesewas : null;
     lines.push({ ...item, cost_at_sale_pesewas: Number.isSafeInteger(cost) && cost >= 0 ? cost : null });
   }
   return lines;
@@ -144,9 +144,16 @@ function pendingProduct(details, current = {}) {
   };
 }
 
+// An item save that writes a cost field also needs set_costs.
+function assertCanSaveProduct(details) {
+  if ("cost_price_pesewas" in details) assertCan("edit_items", "set_costs");
+  else assertCan("edit_items");
+}
+
 export async function createProduct(input) {
-  assertOwner();
+  assertCan("edit_items");
   const details = normalizeProductInput(input);
+  assertCanSaveProduct(details);
   const stock = normalizeStockInput(input.stock);
   return runTransactionWithTimeout(db, productTables(stock), async () => {
     await assertUniqueProductName(details.name);
@@ -157,9 +164,10 @@ export async function createProduct(input) {
 }
 
 export async function updateProduct(productId, input) {
-  assertOwner();
+  assertCan("edit_items");
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   const details = normalizeProductInput(input);
+  assertCanSaveProduct(details);
   const stock = normalizeStockInput(input.stock);
   return runTransactionWithTimeout(db, productTables(stock), async () => {
     const current = await db.products.get(productId);
@@ -174,7 +182,7 @@ export async function updateProduct(productId, input) {
 // Data model 1H-1: removing an item sets its tombstone (deletedAt); the record, its id and every sale
 // and stock event that names it stay. Restoring clears the tombstone. Both are edits (updatedAt moves).
 export async function removeProduct(productId, { now = Date.now() } = {}) {
-  assertOwner();
+  assertCan("delete_records");
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
@@ -187,7 +195,7 @@ export async function removeProduct(productId, { now = Date.now() } = {}) {
 }
 
 export async function restoreProduct(productId) {
-  assertOwner();
+  assertCan("edit_items");
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   return runTransactionWithTimeout(db, [db.products], async () => {
     const current = await db.products.get(productId);
@@ -202,7 +210,7 @@ export async function restoreProduct(productId) {
 }
 
 export async function addStarterProducts(names) {
-  assertOwner();
+  assertCan("edit_items");
   if (!Array.isArray(names)) throw new TypeError("Choose items from the starter list.");
   const selectedItems = new Map();
   for (const entry of names) {

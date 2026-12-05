@@ -13,7 +13,7 @@ import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
 import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { logout } from "../sync/auth.js";
 import { useShopConnection } from "../sync/connection.js";
-import { useIsOwner } from "../sync/role.js";
+import { useCan, useIsOwner } from "../sync/role.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import { NewRecoveryCodeAsk } from "./ConnectScreens.jsx";
 import { useFormErrors } from "./formErrors.js";
@@ -156,8 +156,10 @@ export function SettingsProfitTools({
   trialExpiry = ""
 }) {
   const wide = layoutMode !== "phone";
-  const owner = useIsOwner();
-  // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several.
+  // Shop name, profit switch, MoMo, plan and backup are change_shop_settings.
+  const changesSettings = useCan("change_shop_settings");
+  const managesStaff = useCan("manage_staff");
+  // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several (manage_shops).
   const { canAdd } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
   // placeholder. A caller that only passes shopName (the name in the header) starts with that name.
@@ -244,8 +246,9 @@ export function SettingsProfitTools({
     setSaved(false);
   }
 
-  // Salesperson limits: only sign-in and sign-out; no shop name, profit, MoMo, plan or backup.
-  if (!owner) {
+  // Without change_shop_settings (a salesperson): only sign-in and sign-out; no shop name, profit, MoMo,
+  // plan or backup.
+  if (!changesSettings) {
     return wide ? (
       <PosPage wide rail={layoutMode === "rail"} className="flex flex-col gap-5">
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("settings.title")}</h1>
@@ -319,7 +322,7 @@ export function SettingsProfitTools({
         <div data-settings-columns="" className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "280px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
-            <SectionRow link id="staff" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
+            {managesStaff && <SectionRow link id="staff" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />}
             {canAdd && <SectionRow link id="add-shop" icon={Store} title={t("settings.addShop")} detail={t("settings.addShopDetail")} onClick={() => onNavigate?.("AddShop")} />}
           </nav>
           <div data-settings-detail="" className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
@@ -385,10 +388,12 @@ export function SettingsProfitTools({
         </SettingsGroup>
       )}
 
-      {/* Owner only (this branch): 82 Staff and devices. */}
-      <SettingsGroup id="settings-staff" title={t("settings.groupStaff")}>
-        <LinkRow id="settings-staff-row" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
-      </SettingsGroup>
+      {/* 82 Staff and devices: manage_staff. */}
+      {managesStaff && (
+        <SettingsGroup id="settings-staff" title={t("settings.groupStaff")}>
+          <LinkRow id="settings-staff-row" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
+        </SettingsGroup>
+      )}
 
       {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>

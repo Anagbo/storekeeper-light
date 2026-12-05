@@ -2,7 +2,7 @@ import { createId } from "../lib/ids.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { db } from "./db.js";
 import { addEvent, addThing } from "./envelope.js";
-import { assertOwner } from "./ownerOnly.js";
+import { assertCan } from "./ownerOnly.js";
 import { getSupplierBalances, validateSupplierExpense } from "../utils/suppliers.js";
 import { isValidDateString } from "../utils/installments.js";
 
@@ -27,7 +27,7 @@ export async function recordExpense({
   paidWith,
   now = Date.now()
 }) {
-  assertOwner();
+  assertCan("record_expenses");
   checkPaidWith(paidWith);
   validateSupplierExpense({
     amountPesewas,
@@ -86,7 +86,7 @@ export async function recordExpense({
 }
 
 export async function recordSupplierPayment({ supplierId, amountPesewas, paidWith, now = Date.now() }) {
-  assertOwner();
+  assertCan("record_expenses");
   checkPaidWith(paidWith);
   if (!supplierId) throw new TypeError("Choose a supplier.");
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {

@@ -1,7 +1,7 @@
 import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
-import { assertOwner } from "../db/ownerOnly.js";
+import { assertCan } from "../db/ownerOnly.js";
 import { abandonShopReplacement, beginShopReplacement, finishShopReplacement, withShopEnvelope } from "../db/shops.js";
 import { isShopCountryFields, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
@@ -299,7 +299,7 @@ export async function sanitizeBackupSignatures(signatures, { findTarget, hasSign
 // The backup object: the shop header, every table (whole records, envelope fields included), plus
 // the settings section (optional on restore).
 export async function buildBackup(now = new Date()) {
-  assertOwner();
+  assertCan("change_shop_settings");
   const meta = await getMeta(db);
   const record = withShopEnvelope(withShopCountryDefaults(await db.shop.get(meta.shopId)) ??
     { id: meta.shopId, name: "", ...shopCountryFields(), createdAt: now.getTime(), updatedAt: now.getTime() }, meta.deviceId);
@@ -340,7 +340,7 @@ export async function exportDatabaseToJson() {
 }
 
 export async function importDatabaseFromJson(jsonFile) {
-  assertOwner();
+  assertCan("change_shop_settings");
   if (!jsonFile || typeof jsonFile.text !== "function") {
     throw new TypeError("Choose a backup JSON file to restore.");
   }

@@ -1,6 +1,6 @@
 import { db as defaultDb } from "./db.js";
 import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
-import { assertOwner } from "./ownerOnly.js";
+import { assertCan } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { isRecordId } from "../lib/ids.js";
 import { deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
@@ -71,7 +71,7 @@ function stockTables(database) {
 
 // Stock arrived: adds quantityMilli. Optional supplierId and what was paid for one (unitCostPesewas).
 export async function recordStockIn({ productId, quantityMilli, supplierId = null, unitCostPesewas = null, note = "", now = Date.now() }, database = defaultDb) {
-  if (unitCostPesewas !== null) assertOwner();
+  if (unitCostPesewas !== null) assertCan("set_costs");
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     await trackedProduct(productId, database);
     return saveStockEvent({
@@ -91,7 +91,7 @@ export async function recordStockIn({ productId, quantityMilli, supplierId = nul
 // A count that is lower may carry why (`reason`, one of STOCK_ADJUST_REASONS) on the same event; there
 // is never a second event for it.
 export async function recordStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now() }, database = defaultDb) {
-  assertOwner();
+  assertCan("count_stock");
   return runTransactionWithTimeout(database, stockTables(database), () =>
     addStockCount({ productId, countedQuantityMilli, reason, note, now }, database));
 }
@@ -99,7 +99,7 @@ export async function recordStockCount({ productId, countedQuantityMilli, reason
 // recordStockCount inside a transaction that is already open (products, stockEvents, transactions).
 // skipSame: a count equal to the on-hand writes nothing and returns null.
 export async function addStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now(), skipSame = false }, database = defaultDb) {
-  assertOwner();
+  assertCan("count_stock");
   await trackedProduct(productId, database);
   if (!Number.isSafeInteger(countedQuantityMilli) || countedQuantityMilli < 0) throw new TypeError(STOCK_PROBLEM);
   const onHandMilli = (await derivedOnHandFor([productId], database)).get(productId);
@@ -120,7 +120,7 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
 export async function recordStockArrived({ lines, now = Date.now() }, database = defaultDb) {
   if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
   // A salesperson records what arrived, never what was paid for it.
-  if (lines.some(({ unitCostPesewas = null }) => unitCostPesewas !== null)) assertOwner();
+  if (lines.some(({ unitCostPesewas = null }) => unitCostPesewas !== null)) assertCan("set_costs");
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     const saved = [];
     for (const { productId, quantityMilli, unitCostPesewas = null } of lines) {
@@ -143,7 +143,7 @@ export async function recordStockArrived({ lines, now = Date.now() }, database =
 
 // Count stock (81): one "count" event per item whose number differs, all saved together or not at all.
 export async function recordStockCounts({ counts, now = Date.now() }, database = defaultDb) {
-  assertOwner();
+  assertCan("count_stock");
   if (!Array.isArray(counts) || !counts.length) throw new TypeError(STOCK_PROBLEM);
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     const saved = [];
@@ -157,7 +157,7 @@ export async function recordStockCounts({ counts, now = Date.now() }, database =
 
 // Damaged, lost, expired, own use, a correction or other: plus or minus signedQuantityMilli, never zero.
 export async function recordStockAdjust({ productId, signedQuantityMilli, reason, note = "", now = Date.now() }, database = defaultDb) {
-  assertOwner();
+  assertCan("count_stock");
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     await trackedProduct(productId, database);
     return saveStockEvent({
@@ -174,7 +174,7 @@ export async function recordStockAdjust({ productId, signedQuantityMilli, reason
 // A mistake: a new event with the opposite sign and reversalOf. The original stays as it was. An
 // event is reversed once; a reversal is never reversed.
 export async function reverseStockEvent({ stockEventId, note = "", now = Date.now() }, database = defaultDb) {
-  assertOwner();
+  assertCan("correct_debts");
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     const original = isRecordId(stockEventId) ? await database.stockEvents.get(stockEventId) : null;
     if (!original) throw new TypeError("This stock change no longer exists.");
@@ -198,7 +198,7 @@ export async function reverseStockEvent({ stockEventId, note = "", now = Date.no
 // worked out from the events. Off: the cache is removed; the events stay and count again when stock
 // is turned back on.
 export async function setTrackStock(productId, trackStock, database = defaultDb) {
-  assertOwner();
+  assertCan("edit_items");
   if (typeof trackStock !== "boolean") throw new TypeError("Choose whether to track stock for this item.");
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");

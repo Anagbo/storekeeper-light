@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
+import { useCan } from "../sync/role.js";
 import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
 
 // rules_global.profit_amount_colour: a profit is neutral #0F172A like every amount; a loss uses a real
@@ -68,6 +69,8 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
   const hidden = report?.hideAmounts !== false;
   const shouldBeTotal = summary ? summary.cashShouldHave + summary.momoShouldHave - summary.spentUnrecorded : 0;
   const toggleHidden = () => saveHideAmounts(!hidden).catch(() => {});
+  // Profit figures need view_profit as well as the screen's view_reports (and the Settings switch).
+  const showProfit = useCan("view_profit") && Boolean(report?.showProfit);
 
   return (
     // Wide layout (D7): the title with the period selector at the top right; Money left and
@@ -95,7 +98,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
       ) : (
         <>
           {/* (1) The soft hero (wide: beside the profit card, or the full row when it is hidden). */}
-          <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${report.showProfit ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
+          <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${showProfit ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
             <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{t("money.moneyLeft", { period: periodWords })}</p>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
@@ -146,7 +149,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
           {/* (5) The profit card follows the period. Wiring 33 PROFIT VIEW: once at least one item sold in
               the period has a cost, profit is worked out from the costs (N of M lines counted, an unknown
               cost never zero); until then the cash-based Estimated profit card stays as it was. */}
-          {report.showProfit && report.itemProfit?.countedLines > 0 && (
+          {showProfit && report.itemProfit?.countedLines > 0 && (
             <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${SOFT_TILE} px-3.5 py-3`)}`}>
               <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitTitle", { period: periodWords })}</p>
               <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
@@ -161,7 +164,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
               )}
             </section>
           )}
-          {report.showProfit && !(report.itemProfit?.countedLines > 0) && (
+          {showProfit && !(report.itemProfit?.countedLines > 0) && (
             <section data-card="profit" className={`amount-fit-container flex flex-col ${w("order-2 justify-start gap-2", "gap-0.5")} ${card}`}>
               <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
               <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={summary.profit} /></p>

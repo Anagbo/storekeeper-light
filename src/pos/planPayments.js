@@ -1,6 +1,6 @@
 import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
-import { assertOwner } from "../db/ownerOnly.js";
+import { assertCan } from "../db/ownerOnly.js";
 import { getPreference } from "../db/preferences.js";
 import { formatDate } from "../lib/formatDate.js";
 import { createId } from "../lib/ids.js";
@@ -57,7 +57,7 @@ export function createPlanCashCode() {
 
 // Plan payments are always saved as waiting. Only the server may confirm one (agent or admin).
 export async function appendPlanPayment({ method, amountPesewas = PLAN_CONFIG.amountPesewas, reference = "" }) {
-  assertOwner();
+  assertCan("change_shop_settings");
   if (!["cash", "momo_direct", "momo_paystack"].includes(method)) throw new TypeError("Invalid plan payment method.");
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) throw new TypeError("Invalid plan payment amount.");
   const payment = {

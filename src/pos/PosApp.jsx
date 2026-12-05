@@ -35,8 +35,8 @@ import {
   signInAgainState,
   withoutStockDraft
 } from "./routes.js";
-import { isOwnerOnlyScreen } from "./ownerRoutes.js";
-import { isOwner, useIsOwner } from "../sync/role.js";
+import { screenAllowed } from "./ownerRoutes.js";
+import { can, useCanCheck } from "../sync/role.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
@@ -172,17 +172,16 @@ export default function PosApp() {
   // Every route change goes through here so the browser history stays in step (browserBack.js).
   function commit(update) {
     let next = typeof update === "function" ? update(routeRef.current) : update;
-    if (!isOwner() && isOwnerOnlyScreen(next)) next = createRouteState(POS_ROUTES.Home);
+    if (!screenAllowed(next, can)) next = createRouteState(POS_ROUTES.Home);
     if (next === routeRef.current) return;
     routeRef.current = next;
     setRouteState(next);
     browserBackRef.current?.sync(next);
   }
 
-  // Salesperson limits: an owner-only screen already showing when the person becomes a salesperson (a
-  // sign-in on it, or the start route) closes too; nothing of it is drawn meanwhile.
-  const owner = useIsOwner();
-  const blocked = !owner && isOwnerOnlyScreen(routeState);
+  // A screen whose capability the person no longer has when it is already showing (a sign-in on it, the
+  // start route, a plan change) closes too; nothing of it is drawn meanwhile.
+  const blocked = !screenAllowed(routeState, useCanCheck());
   useEffect(() => { if (blocked) commit(createRouteState(POS_ROUTES.Home)); }, [blocked]);
 
   // The phone's back button and the browser / swipe back: the same as the on-screen Back.
@@ -233,7 +232,7 @@ export default function PosApp() {
     // Started on a sign-in screen (76 after a PIN recovery on a new phone): no first-run setup check.
     // Setting up the shop is the owner's: a salesperson starts on Home.
     // A shop just added (86) opens empty on Home, without the first-run setup.
-    if (routeRef.current.current !== POS_ROUTES.Home || !isOwner() || routeRef.current.params?.newShop) {
+    if (routeRef.current.current !== POS_ROUTES.Home || !can("edit_items") || routeRef.current.params?.newShop) {
       setSetupReady(true);
       return () => { active = false; };
     }

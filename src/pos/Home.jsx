@@ -28,7 +28,7 @@ import ConnectNotice, { useConnectNotice } from "./ConnectNotice.jsx";
 import StockNotice, { stockAttention } from "./StockNotice.jsx";
 import { isDeleted } from "../db/envelope.js";
 import { phoneHeroSize, SOFT_HERO, SOFT_HERO_EYE, SOFT_HERO_LABEL, WIDE_HERO } from "./softTile.js";
-import { useIsOwner } from "../sync/role.js";
+import { useCan } from "../sync/role.js";
 import { createPosTransactionRows, withoutMoneySpent } from "./transactionFeed.js";
 import { compactLine, describeWideRow, TransactionTable, WhatText } from "./TransactionTable.jsx";
 
@@ -83,21 +83,24 @@ const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outli
 // Home hero B (wiring 22, rules_global.soft_tiles, 24 Nov 2026): a soft grey tile with dark text, white
 // Money in and Spent chips and a white eye button; Sell is the only saturated block on Home.
 // A salesperson sees Money in only: money left would tell what was spent.
-function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, owner }) {
-  const label = t(owner ? "home.cashLeftToday" : "home.moneyInToday");
-  const heroPesewas = owner ? data.totals.cashLeft : data.totals.moneyIn;
+// Cash left today (and its Money spent tile) is view_today_spent; Money in today and the Money in tile
+// are view_today. Neither: no block.
+function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesToday }) {
+  if (!seesSpent && !seesToday) return null;
+  const label = t(seesSpent ? "home.cashLeftToday" : "home.moneyInToday");
+  const heroPesewas = seesSpent ? data.totals.cashLeft : data.totals.moneyIn;
   return (
-    <section data-block={owner ? "money-left" : "money-in"} aria-label={label} className={`amount-fit-container min-w-0 ${wide ? WIDE_HERO : `${SOFT_HERO} amount-fit-hero p-[18px]`}`}>
+    <section data-block={seesSpent ? "money-left" : "money-in"} aria-label={label} className={`amount-fit-container min-w-0 ${wide ? WIDE_HERO : `${SOFT_HERO} amount-fit-hero p-[18px]`}`}>
       <div className="-my-1.5 flex items-center justify-between gap-2">
         <p className={`min-w-0 text-lg font-name ${SOFT_HERO_LABEL}`}>{label}</p>
         <HideAmountsButton hidden={hidden} onToggle={onToggleHidden} className={SOFT_HERO_EYE} />
       </div>
       <p className={wide ? "mt-0.5 block whitespace-nowrap text-[56px] font-amount-big leading-none tracking-tight" : "amount-fit mt-1.5 font-amount-big tracking-tight"} style={wide || hidden ? undefined : { fontSize: phoneHeroSize(heroPesewas) }}><Amount hidden={hidden} pesewas={heroPesewas} /></p>
-      {owner && <div className={`flex ${wide ? "mt-auto gap-4 pt-3" : "mt-2.5 gap-2"}`}>
-        <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-[#F1F5F9] px-4 py-2" : "bg-white px-3 py-2"}`}>
+      {seesSpent && <div className={`flex ${wide ? "mt-auto gap-4 pt-3" : "mt-2.5 gap-2"}`}>
+        {seesToday && <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-[#F1F5F9] px-4 py-2" : "bg-white px-3 py-2"}`}>
           <p className={`font-name ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneyIn")}</p>
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneyIn} /></p>
-        </div>
+        </div>}
         <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-[#F1F5F9] px-4 py-2" : "bg-white px-3 py-2"}`}>
           <p className={`font-name ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneySpent")}</p>
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneySpent} /></p>
@@ -227,7 +230,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
   );
 }
 
-function TransactionsCard({ owner, rows, hidden, onNavigate, layout, rail = false, narrow = false }) {
+function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = false, narrow = false }) {
   return (
     <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border-2 border-slate-300 bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-4 ${rail ? "px-3" : "px-5"}`}>
       <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-emerald-800`}>
@@ -241,7 +244,7 @@ function TransactionsCard({ owner, rows, hidden, onNavigate, layout, rail = fals
       ) : narrow ? (
         <FittedCompactRows rows={rows} hidden={hidden} onNavigate={onNavigate} />
       ) : (
-        <TransactionTable showSpent={owner} rows={rows.slice(0, HOME_TABLE_ROWS)} amount={(pesewas) => <Amount pesewas={pesewas} hidden={hidden} />} compact layout={layout} maskedAmount={hidden ? <HiddenAmount /> : null} />
+        <TransactionTable showSpent={seesSpent} rows={rows.slice(0, HOME_TABLE_ROWS)} amount={(pesewas) => <Amount pesewas={pesewas} hidden={hidden} />} compact layout={layout} maskedAmount={hidden ? <HiddenAmount /> : null} />
       )}
     </section>
   );
@@ -296,7 +299,10 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
 // Wide (D1 on the sidebar, D6 on the rail): the same pieces in cards; only one strong green block
 // (Money left; Sell is a button).
 export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null }) {
-  const owner = useIsOwner();
+  const seesToday = useCan("view_today");
+  const seesSpent = useCan("view_today_spent");
+  // The Money spent button opens Spent money (record_expenses).
+  const recordsSpent = useCan("record_expenses");
   const wide = layout.wide;
   const range = useMemo(() => getMoneyPeriodRange("day"), []);
   const [lowerRef, lowerWidth] = useMeasuredWidth();
@@ -308,7 +314,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       loadReminderEvents(),
       loadHideAmounts()
     ]);
-    const transactions = owner ? records : withoutMoneySpent(records);
+    const transactions = seesSpent ? records : withoutMoneySpent(records);
     // A record that cannot be counted is left out and logged; it must not stop Home loading.
     const { totals, skipped } = summarizePosMoneySafely(transactions);
     // The people behind Collect first, for the shared reminder check. The phone's one person is
@@ -336,7 +342,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       stock: await loadStockAttention(),
       table: wide ? await loadHomeTable(transactions) : undefined
     };
-  }, [range.start, range.end, wide, owner], null);
+  }, [range.start, range.end, wide, seesSpent], null);
   // rules_global.reminders: every WhatsApp button goes through the shared check and records the reminder;
   // rules_global.whatsapp_links: it opens WhatsApp through the shared opener. rules_global.person_row:
   // WhatsApp and Call with any saved number; the text names the real shop, as on 32, 29/43 and Debt saved.
@@ -369,11 +375,11 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
         {noticeLine}
         {!data ? loading : (
           <>
-            <MoneyLeftBlock owner={owner} data={data} hidden={hidden} onToggleHidden={toggleHidden} />
+            <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} />
             <Uncounted data={data} />
             <div className="flex flex-col gap-3">
               <SellButton onNavigate={onNavigate} className="h-[76px]" />
-              {owner && <SpentButton onNavigate={onNavigate} className="h-14" />}
+              {recordsSpent && <SpentButton onNavigate={onNavigate} className="h-14" />}
             </div>
             <StockNotice attention={data.stock} onNavigate={onNavigate} />
             {/* "Nobody owes" (14 Nov 2026): no Owed card; Spent money is followed by Today's transactions. */}
@@ -407,11 +413,11 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       {!data ? loading : (
         <>
           <div data-home-row-1="" className={sidebar ? "grid grid-cols-[minmax(0,1fr)_240px] gap-4" : "flex flex-col gap-5"}>
-            <MoneyLeftBlock owner={owner} data={data} hidden={hidden} onToggleHidden={toggleHidden} wide />
+            <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} wide />
             {/* The rail: Sell and Spent money share the row equally, so "Spent money" never wraps (768px). */}
-            <div data-home-actions="" className={sidebar ? "flex flex-col gap-4" : owner ? "grid grid-cols-2 gap-4" : "flex"}>
-              <SellButton wide onNavigate={onNavigate} className={sidebar ? "min-h-24 max-h-40 flex-1 self-end" : owner ? "h-24 max-w-none!" : "h-24"} />
-              {owner && <SpentButton wide onNavigate={onNavigate} className={sidebar ? "min-h-16 self-end" : "h-24 max-w-none!"} />}
+            <div data-home-actions="" className={sidebar ? "flex flex-col gap-4" : recordsSpent ? "grid grid-cols-2 gap-4" : "flex"}>
+              <SellButton wide onNavigate={onNavigate} className={sidebar ? "min-h-24 max-h-40 flex-1 self-end" : recordsSpent ? "h-24 max-w-none!" : "h-24"} />
+              {recordsSpent && <SpentButton wide onNavigate={onNavigate} className={sidebar ? "min-h-16 self-end" : "h-24 max-w-none!"} />}
             </div>
           </div>
           <StockNotice wide attention={data.stock} onNavigate={onNavigate} />
@@ -422,10 +428,10 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
             {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} wide />}
             {twoColumns ? (
               <div data-home-transactions-slot="" className="relative min-w-0">
-                <TransactionsCard owner={owner} rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} layout={layout} rail={!sidebar} narrow />
+                <TransactionsCard seesSpent={seesSpent} rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} layout={layout} rail={!sidebar} narrow />
               </div>
             ) : (
-              <TransactionsCard owner={owner} rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} layout={layout} rail={!sidebar} />
+              <TransactionsCard seesSpent={seesSpent} rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} layout={layout} rail={!sidebar} />
             )}
           </div>
           {showConnect && <ConnectNotice wide onNavigate={onNavigate} />}

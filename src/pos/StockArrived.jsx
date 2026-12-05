@@ -5,7 +5,7 @@ import { recordStockArrived } from "../db/stock.js";
 import { QUANTITY_SCALE, cleanQuantityText, formatQuantity, parseQuantityMilli, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { unitAllowsFraction } from "../lib/units.js";
-import { useIsOwner } from "../sync/role.js";
+import { useCan } from "../sync/role.js";
 import { FieldHint } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
@@ -77,8 +77,8 @@ export function StockLine({ line, product, showCost, busy, onChange, onRemove })
 
 export default function StockArrived({ params = {}, onBack, onSaved, onUpdateParams }) {
   const result = useSellableProducts();
-  // The cost is owner-only.
-  const showCost = useIsOwner();
+  // What was paid for one is set_costs (the owner's).
+  const showCost = useCan("set_costs");
   const wide = useLayoutContext().mode !== "phone";
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);

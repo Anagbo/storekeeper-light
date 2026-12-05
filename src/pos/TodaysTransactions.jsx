@@ -11,7 +11,7 @@ import {
 import { posText as t } from "./i18n.js";
 import { getMoneyPeriodRange } from "./money.js";
 import { ChoiceChip, PosBackButton, PosPage } from "./PosComponents.jsx";
-import { useIsOwner } from "../sync/role.js";
+import { useCan } from "../sync/role.js";
 import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, withoutMoneySpent } from "./transactionFeed.js";
 import { Chip, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
@@ -33,8 +33,8 @@ function SummaryLabel({ kind, className = "" }) {
 }
 
 const FILTERS = ["all", "sold", "spent", "credit"];
-// Money spent is the owner's: a salesperson has no Spent tile, filter or column.
-const filtersFor = (owner) => (owner ? FILTERS : FILTERS.filter((value) => value !== "spent"));
+// Money spent is view_today_spent (the owner's): a salesperson has no Spent tile, filter or column.
+const filtersFor = (seesSpent) => (seesSpent ? FILTERS : FILTERS.filter((value) => value !== "spent"));
 // The Spent and Given on credit amounts: 22px bold, smaller only when the tile is too narrow for it.
 const TILE_AMOUNT = "whitespace-nowrap text-[length:min(22px,14.3cqi)] font-amount leading-tight";
 
@@ -76,14 +76,14 @@ const WIDE_CARD = `flex min-w-0 flex-col justify-center ${SOFT_TILE} px-4 py-4 t
 // 40px bold at most; smaller only when the card is too narrow for GH₵12,345.00 (never clipped).
 const WIDE_AMOUNT = "block whitespace-nowrap text-[length:max(28px,min(40px,12.5cqi))] font-amount-big leading-tight";
 
-function WideSummary({ totals, rail, owner }) {
+function WideSummary({ totals, rail, seesSpent }) {
   return (
-    <section aria-label={t("transactions.summary")} className={`grid min-w-0 gap-4 ${rail ? "grid-cols-2" : owner ? "grid-cols-[1.5fr_1fr_1fr]" : "grid-cols-[1.5fr_1fr]"}`}>
-      <div data-summary="money-in" className={`amount-fit-container ${WIDE_CARD} ${rail && owner ? "col-span-2" : ""}`}>
+    <section aria-label={t("transactions.summary")} className={`grid min-w-0 gap-4 ${rail ? "grid-cols-2" : seesSpent ? "grid-cols-[1.5fr_1fr_1fr]" : "grid-cols-[1.5fr_1fr]"}`}>
+      <div data-summary="money-in" className={`amount-fit-container ${WIDE_CARD} ${rail && seesSpent ? "col-span-2" : ""}`}>
         <SummaryLabel kind="money-in" className="text-[17px]" />
         <p data-wide-amount="" className="block whitespace-nowrap text-[length:max(28px,min(56px,12.5cqi))] font-amount-big leading-none">{formatGhs(totals.cashInflow)}</p>
       </div>
-      {owner && <div data-summary="spent" className={`amount-fit-container ${WIDE_CARD}`}>
+      {seesSpent && <div data-summary="spent" className={`amount-fit-container ${WIDE_CARD}`}>
         <SummaryLabel kind="spent" className="text-[17px]" />
         <p data-wide-amount="" className={WIDE_AMOUNT}>{formatGhs(totals.expenses)}</p>
       </div>}
@@ -95,7 +95,7 @@ function WideSummary({ totals, rail, owner }) {
   );
 }
 
-function WideTransactions({ owner, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
+function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
   const rail = layout.mode === "rail";
   return (
     <PosPage wide rail={rail} className="flex flex-col gap-5 tabular-nums">
@@ -112,9 +112,9 @@ function WideTransactions({ owner, data, filter, setFilter, visibleRows, date, l
         </section>
       ) : (
         <>
-          <WideSummary totals={data.totals} rail={rail} owner={owner} />
-          <div role="group" aria-label={t("transactions.filters")} className={rail ? `grid ${owner ? "grid-cols-4" : "grid-cols-3"} gap-3` : "flex flex-wrap gap-3"}>
-            {filtersFor(owner).map((value) => (
+          <WideSummary totals={data.totals} rail={rail} seesSpent={seesSpent} />
+          <div role="group" aria-label={t("transactions.filters")} className={rail ? `grid ${seesSpent ? "grid-cols-4" : "grid-cols-3"} gap-3` : "flex flex-wrap gap-3"}>
+            {filtersFor(seesSpent).map((value) => (
               <ChoiceChip
                 kind="view"
                 key={value}
@@ -127,7 +127,7 @@ function WideTransactions({ owner, data, filter, setFilter, visibleRows, date, l
             ))}
           </div>
           {visibleRows.length ? (
-            <TransactionTable showSpent={owner} rows={visibleRows} totals={sumWideRows(data.transactions)} layout={layout} />
+            <TransactionTable showSpent={seesSpent} rows={visibleRows} totals={sumWideRows(data.transactions)} layout={layout} />
           ) : (
             <p data-empty="" className="py-2 text-[17px] font-body text-slate-700">{t("transactions.empty")}</p>
           )}
@@ -138,14 +138,14 @@ function WideTransactions({ owner, data, filter, setFilter, visibleRows, date, l
 }
 
 export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
-  const owner = useIsOwner();
+  const seesSpent = useCan("view_today_spent");
   const [filter, setFilter] = useState("all");
   const [reloadKey, setReloadKey] = useState(0);
   const range = useMemo(() => getMoneyPeriodRange("day"), []);
   const data = useLiveQuery(async () => {
     try {
       const [records, suppliers] = await Promise.all([getFinancialTransactions(range), db.suppliers.toArray()]);
-      const transactions = owner ? records : withoutMoneySpent(records);
+      const transactions = seesSpent ? records : withoutMoneySpent(records);
       return {
         status: "ready",
         transactions: createPosTransactionRows(transactions, new Map(suppliers.map((supplier) => [supplier.id, supplier.name]))),
@@ -155,11 +155,11 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
       console.error("Could not load today’s transactions.", error);
       return { status: "error", transactions: [], totals: null };
     }
-  }, [range.start, range.end, reloadKey, owner], { status: "loading", transactions: [], totals: null });
+  }, [range.start, range.end, reloadKey, seesSpent], { status: "loading", transactions: [], totals: null });
   const visibleRows = data.status === "ready" ? filterPosTransactionRows(data.transactions, filter) : [];
 
   if (layout.wide) {
-    return <WideTransactions owner={owner} data={data} filter={filter} setFilter={setFilter} visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
+    return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={setFilter} visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
   }
 
   return (
@@ -199,11 +199,11 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
               <SummaryLabel kind="money-in" className="text-base" />
               <p className="whitespace-nowrap text-[34px] font-amount-big leading-tight">{formatGhs(data.totals.cashInflow)}</p>
             </div>
-            <div className={owner ? "grid grid-cols-2 gap-2" : "grid"}>
+            <div className={seesSpent ? "grid grid-cols-2 gap-2" : "grid"}>
               {/* Soft tiles (24 Nov 2026): no border, no coloured edge, dark numbers (Given on credit is not
                   red). The amount follows the tile width (22px at most), so a five-digit cedi amount is never
                   clipped at 340px. */}
-              {owner && <div data-summary="spent" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-1.5 py-2 sm:px-3 text-[#0F172A]`}>
+              {seesSpent && <div data-summary="spent" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-1.5 py-2 sm:px-3 text-[#0F172A]`}>
                 <SummaryLabel kind="spent" className="text-base" />
                 <p className={TILE_AMOUNT}>{formatGhs(data.totals.expenses)}</p>
               </div>}
@@ -214,8 +214,8 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
             </div>
           </section>
 
-          <div role="group" aria-label={t("transactions.filters")} className={`grid ${owner ? "grid-cols-4" : "grid-cols-3"} gap-1.5 sm:gap-2`}>
-            {filtersFor(owner).map((value) => (
+          <div role="group" aria-label={t("transactions.filters")} className={`grid ${seesSpent ? "grid-cols-4" : "grid-cols-3"} gap-1.5 sm:gap-2`}>
+            {filtersFor(seesSpent).map((value) => (
               <ChoiceChip
                 kind="view"
                 key={value}
