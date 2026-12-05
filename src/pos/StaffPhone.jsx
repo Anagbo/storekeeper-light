@@ -1,0 +1,263 @@
+import { useEffect, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { getShopState } from "../db/shopState.js";
+import { displayName } from "../lib/displayName.js";
+import { useCan } from "../sync/role.js";
+import { addPhoneSeller, removePhoneSeller, setPhoneShared, setSellerPin } from "../sync/sharedPhone.js";
+import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
+import { useBackBlock, useBackHandler } from "./browserBack.js";
+import { posText as t } from "./i18n.js";
+import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
+import { AddButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { SellerPinOwnerSets } from "./SellerPin.jsx";
+import { SETTINGS_CARD } from "./SettingsPane.jsx";
+import { lastSeenText } from "./staff.js";
+import { loadPhone, phoneChangeFailure, phoneLoadFailure, phonePlanNotice } from "./staffPhone.js";
+import { StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
+import SwitchRow from "./SwitchRow.jsx";
+import { useOnline } from "./useOnline.js";
+import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+
+const OFFLINE_ID = "shared-phone-offline";
+const SWITCH_ID = "shared-phone-switch";
+
+// 89 Phone (approved 5 Dec 2026, mock; owner only, from a phone row on 82): the phone's name and last
+// seen, "Several people sell on this phone", its seller list (a row opens 88 owner sets), + Add a person
+// to this phone and Remove. Every change needs a connection and is asked of the server; nothing is kept.
+// A plan refusal is the amber notice of 84 and 86; switching off and removing stay open on any plan.
+export function StaffPhone({ params = {}, onBack, onNavigate }) {
+  const online = useOnline();
+  const wide = useWide();
+  const wideDialog = useWideDialogs();
+  const manages = useCan("manage_staff");
+  const phone = params.staffPhone ?? null;
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState({ status: "loading" });
+  // The open sheet: null, { kind: "add" }, { kind: "remove", seller } or { kind: "pin", seller }.
+  const [sheet, setSheet] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [failure, setFailure] = useState("");
+  const [plan, setPlan] = useState(null);
+  const [notice, setNotice] = useState("");
+  const { shopId } = getShopState();
+  const deviceId = phone?.id;
+
+  useEffect(() => {
+    if (!online || !deviceId || !manages) return undefined;
+    let active = true;
+    setState((current) => (current.status === "ready" ? current : { status: "loading" }));
+    loadPhone(shopId, deviceId).then(
+      (loaded) => { if (active) setState({ status: "ready", ...loaded }); },
+      (error) => {
+        console.warn("Could not load the phone.", error?.message);
+        if (active) setState({ status: phoneLoadFailure(error) });
+      }
+    );
+    return () => { active = false; };
+  }, [online, attempt, shopId, deviceId, manages]);
+
+  function close() {
+    if (busyRef.current) return;
+    setSheet(null);
+    setFailure("");
+  }
+  useBackHandler(Boolean(sheet), close);
+  useBackBlock(busy);
+
+  function open(next) {
+    setFailure("");
+    setNotice("");
+    setSheet(next);
+  }
+
+  // One change: asked of the server, shown at once, then the phone is read again.
+  async function change(request, apply, { done = "", failed }) {
+    if (!online || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailure("");
+    setNotice("");
+    try {
+      await request();
+      setState((current) => (current.status === "ready" ? { ...current, ...apply(current) } : current));
+      setSheet(null);
+      setNotice(done);
+      setAttempt((count) => count + 1);
+    } catch (error) {
+      console.warn("Could not change the phone.", error?.message);
+      const kind = phoneChangeFailure(error);
+      if (kind === "plan") {
+        setPlan(phonePlanNotice(error));
+        setSheet(null);
+      } else {
+        setFailure(kind === "offline" ? t("sharedPhone.offline") : failed);
+        setSheet((current) => (current?.kind === "pin" ? current : null));
+      }
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  const switchTo = (shared) => change(() => setPhoneShared(shopId, deviceId, shared), () => ({ shared }), { failed: t("sharedPhone.changeFailed") });
+
+  function add(person) {
+    const name = displayName(person.name);
+    return change(
+      () => addPhoneSeller(shopId, deviceId, person.userId),
+      (current) => ({ sellers: [...current.sellers, { userId: person.userId, name: person.name, pinSet: false }], others: current.others.filter((other) => other.userId !== person.userId) }),
+      { done: t("sharedPhone.added", { name }), failed: t("sharedPhone.addFailed", { name }) }
+    );
+  }
+
+  function remove(seller) {
+    const name = displayName(seller.name);
+    return change(
+      () => removePhoneSeller(shopId, deviceId, seller.userId),
+      (current) => ({ sellers: current.sellers.filter((entry) => entry.userId !== seller.userId), others: [...current.others, seller] }),
+      { done: t("sharedPhone.removed", { name }), failed: t("staff.removeFailed", { name }) }
+    );
+  }
+
+  function savePin(seller, pin) {
+    return change(
+      () => setSellerPin(shopId, deviceId, seller.userId, pin),
+      (current) => ({ sellers: current.sellers.map((entry) => (entry.userId === seller.userId ? { ...entry, pinSet: true } : entry)) }),
+      { done: t("sharedPhone.pinDone", { name: displayName(seller.name) }), failed: t("sharedPhone.pinFailed") }
+    );
+  }
+
+  if (!phone || !manages) return <StaffPage title={t("sharedPhone.title")} onBack={onBack}><StaffLine>{t("sharedPhone.loadFailed")}</StaffLine></StaffPage>;
+
+  const ready = state.status === "ready";
+  // Why a control that asks the server is off: offline, or the plan (the amber notice).
+  const offlineReason = online ? undefined : OFFLINE_ID;
+  const planReason = plan ? PLAN_LIMIT_NOTICE_ID : undefined;
+  const addOff = !online || busy || Boolean(plan);
+
+  let content = null;
+  if (!ready) {
+    if (!online || state.status === "offline") content = <StaffLine>{t("sharedPhone.offline")}</StaffLine>;
+    else if (state.status === "loading") content = <StaffLine>{t("sharedPhone.loading")}</StaffLine>;
+    else if (state.status === "noSalesperson") content = <StaffLine>{t("sharedPhone.noSalesperson")}</StaffLine>;
+    else if (state.status === "signIn") {
+      content = (
+        <>
+          <StaffLine>{t("staff.signIn")}</StaffLine>
+          <PosSecondaryButton type="button" onClick={() => onNavigate("SignIn")} className="w-full max-w-[240px]">{t("auth.signIn")}</PosSecondaryButton>
+        </>
+      );
+    }
+    if (online && ["offline", "failed"].includes(state.status)) {
+      content = (
+        <>
+          {state.status === "offline" ? content : <StaffLine role="alert">{t("sharedPhone.loadFailed")}</StaffLine>}
+          <PosSecondaryButton type="button" onClick={() => setAttempt((count) => count + 1)} className="w-full max-w-[240px]">{t("staff.tryAgain")}</PosSecondaryButton>
+        </>
+      );
+    }
+  }
+
+  let sheetBody = null;
+  let sheetRole = "dialog";
+  let sheetTitle = "";
+  if (sheet?.kind === "add") {
+    sheetTitle = "shared-phone-add-title";
+    sheetBody = (
+      <>
+        <h2 id={sheetTitle} className="text-xl font-title text-[#0F172A]">{t("sharedPhone.add")}</h2>
+        {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
+        {busy && <FieldHint>{t("sharedPhone.saving")}</FieldHint>}
+        {ready && state.others.length === 0 && <p className="text-[17px] font-body text-[#475569]">{t("sharedPhone.nobodyToAdd")}</p>}
+        <div className="flex flex-col gap-2">
+          {ready && state.others.map((person) => (
+            <button key={person.userId} type="button" data-seller-add={person.userId} onClick={() => void add(person)} disabled={addOff} aria-describedby={offlineReason} className="flex min-h-16 w-full items-center rounded-2xl border-2 border-slate-300 bg-white px-4 py-2 text-left text-[17px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+              <span className="min-w-0 break-words">{displayName(person.name)}</span>
+            </button>
+          ))}
+        </div>
+        <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      </>
+    );
+  } else if (sheet?.kind === "remove") {
+    sheetTitle = "shared-phone-remove-title";
+    sheetRole = "alertdialog";
+    sheetBody = (
+      <>
+        <h2 id={sheetTitle} className="break-words text-xl font-title text-[#0F172A]">{t("sharedPhone.removeAsk", { name: displayName(sheet.seller.name) })}</h2>
+        {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
+        <div className="grid grid-cols-2 gap-2">
+          <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+          <PosSecondaryButton type="button" tone="danger" data-seller-remove-confirm="" onClick={() => void remove(sheet.seller)} disabled={busy || !online} aria-describedby={offlineReason}>{busy ? t("staff.removing") : t("staff.removeConfirm")}</PosSecondaryButton>
+        </div>
+      </>
+    );
+  } else if (sheet?.kind === "pin") {
+    sheetTitle = "seller-pin-title";
+    sheetBody = (
+      <SellerPinOwnerSets key={sheet.seller.userId} name={displayName(sheet.seller.name)} online={online} busy={busy} error={failure} wideDialog={wideDialog} onCancel={close} onSave={(pin) => void savePin(sheet.seller, pin)} />
+    );
+  }
+
+  return (
+    <StaffPage title={phone.title} onBack={sheet ? close : onBack} busy={busy}>
+      <p data-phone-seen="" className="-mt-2 text-[15px] font-body text-[#475569]">{lastSeenText(phone.lastSeenAt)}</p>
+      {plan && <PlanLimitNotice title={plan.title} line={plan.line} />}
+      {notice && <StaffNotice key={notice} text={notice} added />}
+      {content}
+      {ready && (
+        <>
+          {!online && <div id={OFFLINE_ID}><StaffLine>{t("sharedPhone.offline")}</StaffLine></div>}
+          {failure && sheet?.kind !== "pin" && online && <AuthErrorLine id="shared-phone-failed">{failure}</AuthErrorLine>}
+          <div data-shared-switch="" className={wide ? "border-y border-[#E2E8F0]" : `overflow-hidden ${SETTINGS_CARD}`}>
+            <SwitchRow
+              id={SWITCH_ID}
+              label={t("sharedPhone.switch")}
+              helper={t("sharedPhone.switchHelp")}
+              checked={state.shared}
+              wide={wide}
+              disabled={!online || busy || (Boolean(plan) && !state.shared)}
+              describedBy={offlineReason ?? (state.shared ? undefined : planReason)}
+              onChange={() => void switchTo(!state.shared)}
+            />
+          </div>
+          {busy && !sheet && <FieldHint>{t("sharedPhone.saving")}</FieldHint>}
+          <StaffList id="shared-phone-people" title={t("sharedPhone.people")}>
+            {state.sellers.length === 0 && <p data-staff-row="" className={`flex min-h-16 items-center text-[15px] font-body text-[#475569] ${wide ? "px-1" : "px-4"}`}>{t("sharedPhone.nobody")}</p>}
+            {state.sellers.map((seller) => {
+              const name = displayName(seller.name);
+              const pinLine = seller.pinSet ? t("sharedPhone.pinSet") : t("sharedPhone.pinNotSet");
+              return (
+                <div key={seller.userId} data-staff-row="" data-seller-row={seller.userId} className={`flex min-h-16 items-center gap-2 ${wide ? "" : "pr-3"}`}>
+                  <button type="button" data-seller-open="" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || Boolean(plan)} aria-describedby={offlineReason ?? planReason} className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 ${wide ? "px-1" : "pl-4"}`}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-[17px] font-name text-[#0F172A]">{name}</span>
+                      <span className="block text-[15px] font-body text-[#475569]">{pinLine}</span>
+                    </span>
+                    <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+                  </button>
+                  <PosSecondaryButton type="button" data-seller-remove="" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="shrink-0">
+                    {t("staff.removeConfirm")}
+                  </PosSecondaryButton>
+                </div>
+              );
+            })}
+          </StaffList>
+          {(!sheet || wideDialog) && (
+            <AddButton data-seller-add-open="" onClick={() => open({ kind: "add" })} disabled={addOff} aria-describedby={offlineReason ?? planReason} className={wide ? "max-w-[240px]" : ""}>
+              {t("sharedPhone.add")}
+            </AddButton>
+          )}
+        </>
+      )}
+      {ready && sheetBody && (wideDialog ? (
+        <WideDialog labelledBy={sheetTitle} role={sheetRole} onClose={close}>
+          <div className="flex flex-col gap-3">{sheetBody}</div>
+        </WideDialog>
+      ) : (
+        <section role={sheetRole} aria-labelledby={sheetTitle} data-shared-sheet={sheet.kind} className="flex flex-col gap-3 rounded-[18px] border-[3px] border-slate-900 bg-white p-4">{sheetBody}</section>
+      ))}
+    </StaffPage>
+  );
+}

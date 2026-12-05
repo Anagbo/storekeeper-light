@@ -26,11 +26,11 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // Phone: each list is a card with the Settings list card's border and radius, its heading above it.
 // Wide (the task column): the same lists flat, rows separated by thin #E2E8F0 lines.
 
-function useWide() {
+export function useWide() {
   return useLayoutContext().mode !== "phone";
 }
 
-function StaffPage({ title, onBack, busy = false, children }) {
+export function StaffPage({ title, onBack, busy = false, children }) {
   return (
     <PosPage className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
@@ -42,7 +42,7 @@ function StaffPage({ title, onBack, busy = false, children }) {
   );
 }
 
-function StaffList({ id, title, children }) {
+export function StaffList({ id, title, children }) {
   const wide = useWide();
   return (
     <section aria-labelledby={id} data-staff-list={id}>
@@ -98,7 +98,7 @@ function phoneLine(phone) {
 
 // The line 84 and 83 come back with. "{name} was added." has a green tick and fades after about four
 // seconds (styles.css pos-notice-fade), then is only for screen readers; with reduced motion it stays.
-function StaffNotice({ text, added }) {
+export function StaffNotice({ text, added }) {
   const [faded, setFaded] = useState(false);
   return (
     <p role="status" data-staff-notice="" onAnimationEnd={() => setFaded(true)} className={faded ? "sr-only" : `flex items-start gap-2 text-[17px] font-button text-emerald-900${added ? " pos-notice-fade" : ""}`}>

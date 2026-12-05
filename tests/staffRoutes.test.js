@@ -13,8 +13,8 @@ beforeEach(async () => {
   ({ m, shopId } = await freshShop());
 });
 
-test("staff routes: the three screens are owner only", () => {
-  assert.deepEqual(new Set(OWNER_ONLY_ROUTES.staff), new Set(["StaffAndDevices", "AddSalesperson", "StaffMember"]));
+test("staff routes: the four screens are owner only", () => {
+  assert.deepEqual(new Set(OWNER_ONLY_ROUTES.staff), new Set(["StaffAndDevices", "AddSalesperson", "StaffMember", "StaffPhone"]));
 });
 
 for (const width of [undefined, 800, 1280]) {

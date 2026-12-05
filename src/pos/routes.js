@@ -69,6 +69,7 @@ export const POS_ROUTES = Object.freeze({
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
   ,StaffMember: "StaffMember"
+  ,StaffPhone: "StaffPhone"
   ,AddShop: "AddShop"
 });
 
@@ -281,6 +282,9 @@ export const POS_LINKS = Object.freeze([
   // 83 Salesperson: removed returns to 82. Move to another shop (85) waits for the shop switcher.
   { from: "StaffAndDevices", action: "member", to: "StaffMember" },
   { from: "StaffMember", action: "back", to: "StaffAndDevices", via: "history" },
+  { from: "StaffAndDevices", action: "phone", to: "StaffPhone" },
+  { from: "StaffPhone", action: "back", to: "StaffAndDevices", via: "history" },
+  { from: "StaffPhone", action: "signIn", to: "SignIn" },
   { from: "StaffMember", action: "removed", to: "StaffAndDevices", via: "history" },
   // Wiring 85 and 86: + Add another shop in Your shops (over the Menu or from the sidebar), and the
   // Settings row Add a shop. Back returns to Settings, or to Your shops when 86 was opened there.

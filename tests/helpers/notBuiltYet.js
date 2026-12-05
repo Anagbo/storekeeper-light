@@ -4,10 +4,8 @@ export const NOT_BUILT_YET = {
   screens: [
     // 87 Who is selling?: shared phone run.
     "87",
-    // 88 Seller PIN: shared phone run.
-    "88",
-    // 89 Phone: shared phone run.
-    "89"
+    // 88 Seller PIN: shared phone run (only its owner sets mode is built, as a sheet on 89).
+    "88"
   ],
   sentences: []
 };
