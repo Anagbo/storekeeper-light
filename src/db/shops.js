@@ -5,6 +5,7 @@ import { appDb, getDevice } from "./appDb.js";
 import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase, whenNoShopWrite } from "./db.js";
 import { getMeta } from "./meta.js";
 import { putThing, updateThing } from "./envelope.js";
+import { isOwnerSession } from "../sync/role.js";
 import { assertOwner } from "./ownerOnly.js";
 import { loadShopAccounts } from "./shopAccounts.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
@@ -132,9 +133,19 @@ export async function createShop(name = "", { now = Date.now(), id = createId(),
 // Wiring 85: `db` moves to it only when no save is running (a save in progress ends in its own shop).
 // The shop closed keeps on its list row the sales it has not sent: only the open shop syncs or writes,
 // so that number stays true until it is opened again (the switcher shows it without opening it).
-export async function openShop(shopId) {
+// A parked shop opens only with `ownerChoice` (Your shops 85, src/sync/shopSwitch.js) and only in a
+// signed-in owner session; a salesperson session can never open it.
+export class ParkedShopError extends Error {
+  constructor() {
+    super("Only the owner can open this shop, from Your shops.");
+    this.name = "ParkedShopError";
+  }
+}
+
+export async function openShop(shopId, { ownerChoice = false } = {}) {
   const row = typeof shopId === "string" ? await appDb.shops.get(shopId) : null;
   if (!row) throw new TypeError("This shop is not on this phone.");
+  if (isParked(row) && !(ownerChoice && isOwnerSession())) throw new ParkedShopError();
   const database = withDevice(createShopDatabase(shopId), await getDevice());
   await database.open();
   await loadShopAccounts();
@@ -155,7 +166,7 @@ export async function openShop(shopId) {
     { key: CURRENT_SHOP_KEY, value: shopId },
     { key: RECENT_SHOPS_KEY, value: [shopId, ...(Array.isArray(recent) ? recent : []).filter((id) => id !== shopId)] }
   ]);
-  emit({ shopId, name: record.name ?? "", ...countryState(record), generation: getShopState().generation + 1 });
+  emit({ shopId, name: record.name ?? "", parked: isParked(row), ...countryState(record), generation: getShopState().generation + 1 });
   return row;
 }
 
@@ -185,7 +196,7 @@ export async function closeShop() {
   openedDatabase = null;
   setCurrentShopDatabase(null);
   previous?.close();
-  emit({ shopId: null, name: "", ...countryState(null), generation: getShopState().generation + 1 });
+  emit({ shopId: null, name: "", parked: false, ...countryState(null), generation: getShopState().generation + 1 });
 }
 
 // The app's first step (App.jsx). On the first start of 1G-1 there is no shop yet: the old single
@@ -275,7 +286,7 @@ export async function finishShopReplacement(database) {
     old.close();
     await Dexie.delete(old.name);
   }
-  emit({ shopId: database.shopId, name: record.name ?? "", ...countryState(record) });
+  emit({ shopId: database.shopId, name: record.name ?? "", parked: false, ...countryState(record) });
 }
 
 export async function abandonShopReplacement(database) {

@@ -31,13 +31,15 @@ export async function addShopAndOpen({ shopId, name, town = "" }, {
 
 // Returns true when another shop was opened.
 // When the other shop cannot be opened the open one stays open and syncs again.
+// The owner's own choice in Your shops: the only caller that may open a parked shop (ownerChoice;
+// openShop still refuses it outside a signed-in owner session).
 export async function switchShop(shopId, { open = openShop, stopSync = stopShopSync, startSync = startShopSync, startRoute = null } = {}) {
   const current = getShopState().shopId;
   if (typeof shopId !== "string" || !shopId || shopId === current) return false;
   stopSync();
   setStartRoute(startRoute);
   try {
-    await open(shopId);
+    await open(shopId, { ownerChoice: true });
   } catch (error) {
     setStartRoute(null);
     if (current) startSync(current);

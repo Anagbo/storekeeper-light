@@ -4,7 +4,8 @@ import { DEFAULT_COUNTRY } from "../lib/countries.js";
 
 // country, currency and currencyExponent (1G-2) are the open shop's; null until a shop is opened, which
 // formatGhs and the phone rule read as Ghana (src/lib/countries.js DEFAULT_COUNTRY).
-let state = { shopId: null, name: "", country: null, currency: null, currencyExponent: null, generation: 0 };
+// parked: the open shop is a parked local shop (src/db/shops.js isParked), opened by an owner from Your shops.
+let state = { shopId: null, name: "", parked: false, country: null, currency: null, currencyExponent: null, generation: 0 };
 const listeners = new Set();
 
 export function getShopState() {
