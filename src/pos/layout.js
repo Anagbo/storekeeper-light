@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useState } from "react";
 
 // rules_global.wide_layout.layout_mode_function (decided 21 Nov 2026): the ONE place that decides the
 // layout. The mode depends on the width alone (touch and orientation are not inputs):
@@ -51,7 +51,7 @@ export function useLayoutContext() {
   return useContext(LayoutContext) ?? PHONE_LAYOUT;
 }
 
-// Used in PosApp (and PendingRecordsQuestion, shown instead of it at start-up): the layout now, updated
+// Used in PosApp (and StandaloneLayout below, where PosApp is not drawn): the layout now, updated
 // when the window crosses a breakpoint.
 export function useLayout() {
   const [layout, setLayout] = useState(() => readLayout());
@@ -68,6 +68,13 @@ export function useLayout() {
     return () => { for (const list of lists) list.removeEventListener?.("change", onChange); };
   }, []);
   return layout;
+}
+
+// For a screen drawn without PosApp behind it (PendingRecordsQuestion at start-up): reads the layout,
+// provides it to the parts below, and hands it to the children function.
+export function StandaloneLayout({ children }) {
+  const layout = useLayout();
+  return createElement(LayoutContext.Provider, { value: layout }, children(layout));
 }
 
 // The sidebar fold (sidebar mode only): remembered per device; the app works without storage.
