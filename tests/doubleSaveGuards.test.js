@@ -16,7 +16,8 @@ test("D1: screen 62 Money received ignores a second tap while saving and shows s
   const direct = section(momoSource, "MoMoDirect", "PaymentSettings");
   assert.match(direct, /const savingRef = useRef\(false\)/);
   // Batch 5b adds "no receiving number" to the same guard.
-  assert.match(direct, /if \(savingRef\.current( \|\| !settings\.number)?\) return;\s*savingRef\.current = true;/);
+  // The shared phone's seller question may stand between the guard and the lock (it locks nothing).
+  assert.match(direct, /if \(savingRef\.current( \|\| !settings\.number)?\) return;(\s*\/\/[^\n]*)*(\s*if \([^\n]*askSellerFirst\([^\n]*\) return;)?\s*savingRef\.current = true;/);
   assert.match(direct, /disabled=\{saving( \|\| !settings\.number)?\}[^\n]*Money received/);
   assert.match(direct, /role="alert"/);
 });
