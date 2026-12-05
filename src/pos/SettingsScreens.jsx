@@ -379,10 +379,15 @@ export function SettingsProfitTools({
         <LinkRow id="settings-backup" icon={Database} title={t("settings.backup")} detail={t("settings.backupDetail")} onClick={onOpenBackup} />
       </SettingsGroup>
 
+      {canAdd && (
+        <SettingsGroup id="settings-shops" title={t("settings.groupShops")}>
+          <LinkRow id="settings-add-shop-row" icon={Store} title={t("settings.addShop")} detail={t("settings.addShopDetail")} onClick={() => onNavigate?.("AddShop")} />
+        </SettingsGroup>
+      )}
+
       {/* Owner only (this branch): 82 Staff and devices. */}
       <SettingsGroup id="settings-staff" title={t("settings.groupStaff")}>
         <LinkRow id="settings-staff-row" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />
-        {canAdd && <LinkRow id="settings-add-shop-row" icon={Store} title={t("settings.addShop")} detail={t("settings.addShopDetail")} onClick={() => onNavigate?.("AddShop")} />}
       </SettingsGroup>
 
       {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}

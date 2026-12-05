@@ -351,6 +351,7 @@ const ENGLISH = Object.freeze({
   "settings.groupPreferences": "Preferences",
   "settings.groupPayments": "Payments and plan",
   "settings.groupRecords": "Your records",
+  "settings.groupShops": "Your shops",
   "settings.save": "Save",
   "settings.showProfitHelper": "A good guess, not exact",
   "settings.momoPayments": "MoMo payments",
