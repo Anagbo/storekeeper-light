@@ -4707,7 +4707,8 @@
    "rules": [
     "Three modes, one screen. USE: “{name}, type your seller PIN”; right PIN closes the sheet and shows the chip “Selling as {name}” on 15 (and the tag on records). CHANGE (first use after the owner set it): “{name}, choose your own seller PIN”, typed twice; the two must match (hint “The two PINs are not the same”). OWNER SETS (from 89): “Set a seller PIN for {name}”, typed twice.",
     "Wrong PIN: “That PIN is not right. Try again.” After 5 wrong tries: “Too many tries. Wait 1 minute.” with the keypad disabled and a countdown reason (every disabled control shows its reason).",
-    "The PIN is 4 digits, kept as a salted hash on the phone only, checked offline. It is a convenience lock so nobody sells under another person’s name; it is NOT account security and is never sent as an account PIN. Trivial PINs are allowed (same as account PINs today)."
+    "The PIN is 4 digits, kept as a salted hash on the phone only, checked offline. It is a convenience lock so nobody sells under another person’s name; it is NOT account security and is never sent as an account PIN. Trivial PINs are allowed (same as account PINs today).",
+    "Shared phone details (5 Dec 2026): CHANGE is asked once after the owner set or reset a PIN: after the first correct entry for that pinVersion the person must choose their own PIN (typed twice) before selling; the phone keeps the new hash at once (works offline) and sends it later with the baseVersion it started from. If the server answers pin_version_conflict (the owner reset it in between) the phone drops its change, reloads the list and shows “Your PIN was reset by the owner. Type the new PIN.” Wrong-PIN counts and the 1 minute wait are kept per person on the phone (they survive a reload). The seller list, salts and hashes come from the device endpoint and are kept per shop on the phone; PINs are never stored."
    ]
   },
   "89": {
@@ -4749,7 +4750,8 @@
    "notes": [
     "Approved 5 Dec 2026 (mock). Owner only, reached from a phone row on 82 (the phone rows get a chevron). Shows the phone’s name, “Last seen”, the switch and the seller list.",
     "Switching it off: the phone goes back to one person (the signed-in account) and stops asking; sales already tagged keep their tag. A person with no seller PIN cannot sell on that phone until one is set.",
-    "The phone is signed in as ONE salesperson account; the seller names under it are tags (soldBy), not separate accounts. Capability: manage_staff."
+    "The phone is signed in as ONE salesperson account; the seller names under it are tags (soldBy), not separate accounts. Capability: manage_staff.",
+    "Remove a person (5 Dec 2026): a row action opens a confirm “Remove {name} from this phone? Their earlier sales stay.” (Cancel / Remove); removing never needs a plan. “Add a person to this phone” needs manage_staff and the plan reasons apply. Needs a connection; offline show “Connect to the internet to change this phone.”"
    ]
   },
   "90": {
