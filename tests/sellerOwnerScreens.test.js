@@ -1,0 +1,280 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, test } from "node:test";
+import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+
+// The shared phone, owner's side, rendered: 82 phone rows, 89 (switch, add, remove, offline, plan
+// reason) and 88 owner sets, against a stub answering with the server's contract shapes.
+const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
+const OFFLINE = "Connect to the internet to change this phone.";
+const SWITCH = "Several people sell on this phone";
+const PHONE = { id: "d-2", title: "Kofi’s phone", lastSeenAt: Date.now() - 60_000 };
+let app;
+let shopId;
+let routes;
+let calls;
+let server;
+
+beforeEach(async () => {
+  globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+  app = await loadJsx("tests/helpers/sellerOwnerEntry.js");
+  app.stopShopSync();
+  await app.closeShop();
+  for (const name of await Dexie.getDatabaseNames()) if (name !== app.appDb.name) await Dexie.delete(name);
+  for (const table of app.appDb.tables) await table.clear();
+  app.resetAuthMemory();
+  routes = {};
+  calls = [];
+  app.setAuthFetch(async (url, init) => {
+    const path = new globalThis.URL(url).pathname;
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    if (path !== "/v1/auth/refresh") calls.push({ method: init.method, path, body });
+    const [status, reply] = routes[`${init.method} ${path}`]?.(body) ?? [404, { error: "not_found" }];
+    return { ok: status < 300, status, text: async () => (reply == null ? "" : JSON.stringify(reply)) };
+  });
+  await app.setApiUrl("http://fake.test");
+  await app.startShops();
+});
+afterEach(() => setOnline(true));
+
+function setOnline(online) {
+  Object.defineProperty(globalThis.navigator, "onLine", { configurable: true, get: () => online });
+}
+
+async function signedIn(role, extra = {}) {
+  shopId = app.currentShopId();
+  await app.appDb.meta.put({ key: "auth", refreshToken: "r", refreshExpiresAt: Date.now() + 86_400_000, userId: "me", role, shopIds: [shopId], phone: "+233244123456", ...extra });
+  await app.rememberShopAccounts([shopId], { userId: "me", role, ...extra }, { replace: true });
+  await app.loadAuth();
+  routes["POST /v1/auth/refresh"] = () => [200, { accessToken: "a", refreshToken: "r", accessExpiresAt: Date.now() + 900_000, refreshExpiresAt: Date.now() + 86_400_000, userId: "me", role, shopIds: [shopId], ...extra }];
+}
+
+// The server's side of one shared phone, answering as the contract fixtures do.
+function servePhone({ shared = false, sellers = [] } = {}) {
+  server = { shared, sellers: sellers.map((seller) => ({ ...seller })) };
+  const staff = [
+    { userId: "u-2", name: "kofi", phone: "+233208765432", role: "salesperson", devices: [] },
+    { userId: "u-3", name: "esi", phone: "+233201112222", role: "salesperson", devices: [] }
+  ];
+  const base = `/v1/shops/${shopId}/devices/d-2`;
+  const done = (name) => [fixture(name).status, null];
+  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, staff];
+  routes[`GET ${base}/sellers`] = () => [200, { deviceId: "d-2", shopId, shared: server.shared, sellers: server.sellers }];
+  routes[`POST ${base}/shared`] = (body) => { server.shared = body.shared; return done("shared-phone-set"); };
+  routes[`POST ${base}/sellers`] = (body) => {
+    server.sellers.push({ userId: body.userId, name: staff.find((person) => person.userId === body.userId).name, pinSet: false });
+    return done("seller-add");
+  };
+  for (const person of staff) {
+    routes[`POST ${base}/sellers/${person.userId}/remove`] = () => { server.sellers = server.sellers.filter((seller) => seller.userId !== person.userId); return done("seller-remove"); };
+    routes[`POST ${base}/sellers/${person.userId}/pin`] = () => { server.sellers.find((seller) => seller.userId === person.userId).pinSet = true; return done("seller-pin-set"); };
+  }
+  return base;
+}
+
+async function settle(view, rounds = 12) {
+  for (let index = 0; index < rounds; index += 1) {
+    view.rerender();
+    flushEffects(view, { tracked: true });
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  view.rerender();
+}
+async function until(view, check, what) {
+  const end = Date.now() + 10_000;
+  while (!check()) {
+    assert.ok(Date.now() < end, `${what}: ${textOf(view.tree)}`);
+    await settle(view, 2);
+  }
+}
+
+const nodes = (view) => [...walk(view.tree)];
+const buttons = (view) => nodes(view).filter((node) => node.type === "button");
+const button = (view, label) => buttons(view).find((node) => node.props["aria-label"] === label || textOf(node).replace(/^\+\s*/, "").trim() === label);
+const press = (view, label) => { const found = button(view, label); assert.ok(found, `button ${label}: ${textOf(view.tree)}`); assert.ok(!found.props.disabled, `${label} is enabled`); found.props.onClick(); view.rerender(); };
+const confirmRemove = (view) => { const found = buttons(view).find((node) => node.props["data-seller-remove-confirm"] !== undefined); assert.equal(textOf(found), "Remove"); found.props.onClick(); view.rerender(); };
+const toggle = (view) =>nodes(view).find((node) => node.type === "input" && node.props.role === "switch");
+const pins = (view) => nodes(view).filter((node) => node.type === "input" && node.props.inputMode === "numeric");
+const type = (view, index, value) => { pins(view)[index].props.onChange({ target: { value } }); view.rerender(); };
+const reasons = (view) => nodes(view).filter((node) => node.type === "p" && node.props["data-field-reason"] !== undefined).map(textOf);
+const has = (view, text) => textOf(view.tree).includes(text);
+const posts = () => calls.filter((call) => call.method === "POST");
+
+async function openPhone(options) {
+  const base = servePhone(options);
+  const view = render({ type: app.StaffPhone, props: { params: { staffPhone: PHONE }, onBack() {}, onNavigate() {} } }, { unmount: true });
+  await until(view, () => toggle(view), "89 loaded");
+  return { view, base };
+}
+
+async function open82(shared) {
+  const { deviceId } = await app.getDevice();
+  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, [{ userId: "u-2", name: "kofi", phone: "+233208765432", role: "salesperson", devices: [] }]];
+  routes["GET /v1/devices"] = () => [200, [
+    { id: deviceId, name: "x", lastSeenAt: 3, revokedAt: null, shared: false, sellerCount: 0, users: [{ userId: "me", userName: "Ama", role: "owner" }] },
+    { id: "d-2", name: "x", lastSeenAt: 2, revokedAt: null, shared, sellerCount: shared ? 2 : 0, users: [{ userId: "u-2", userName: "kofi", role: "salesperson" }] }
+  ]];
+  const opened = [];
+  const view = render({ type: app.StaffAndDevices, props: { onBack() {}, onNavigate: (route, params) => opened.push([route, params]) } });
+  await until(view, () => /Kofi’s phone/.test(textOf(view.tree)), "82 loaded");
+  const phoneRows = () => buttons(view).filter((node) => /phone/i.test(node.props["aria-label"] ?? ""));
+  return { view, opened, phoneRows };
+}
+
+test("82: each phone row opens 89; only a shared phone says several people sell there", async () => {
+  await signedIn("owner");
+  const { view, opened, phoneRows } = await open82(true);
+  assert.equal(phoneRows().length, 2);
+  assert.equal(textOf(view.tree).split("Several people sell here").length - 1, 1);
+  const kofi = phoneRows().find((node) => /Kofi’s phone/.test(node.props["aria-label"]));
+  assert.match(kofi.props["aria-label"], /Several people sell here/);
+  kofi.props.onClick();
+  assert.equal(opened[0][0], "StaffPhone");
+  assert.equal(opened[0][1].staffPhone.id, "d-2");
+  assert.equal(opened[0][1].staffPhone.title, "Kofi’s phone");
+});
+
+test("82 and 89 without manage_staff: no phone row opens, nothing about sharing, no call for it", async () => {
+  await signedIn("owner", { capabilities: app.CAPABILITIES.filter((name) => name !== "manage_staff"), limits: {}, planId: "free" });
+  const { view, phoneRows } = await open82(true);
+  assert.equal(phoneRows().length, 0);
+  assert.equal(has(view, "Several people sell here"), false);
+  calls = [];
+  const phone = render({ type: app.StaffPhone, props: { params: { staffPhone: PHONE }, onBack() {}, onNavigate() {} } });
+  await settle(phone);
+  assert.equal(toggle(phone), undefined);
+  assert.equal(has(phone, "Add a person"), false);
+  assert.deepEqual(calls, []);
+});
+
+test("89: the name, last seen, and the switch on and off", async () => {
+  await signedIn("owner");
+  const { view, base } = await openPhone();
+  for (const line of ["Kofi’s phone", "Last seen today", SWITCH, "The phone asks who is selling and a seller PIN.", "No one is on this phone’s list yet."]) assert.ok(has(view, line), line);
+  for (const wanted of [true, false]) {
+    calls = [];
+    toggle(view).props.onChange();
+    await until(view, () => toggle(view).props.checked === wanted && !toggle(view).props.disabled, `switched ${wanted}`);
+    assert.deepEqual(posts(), [{ method: "POST", path: `${base}/shared`, body: { shared: wanted } }]);
+  }
+});
+
+test("89: add a person from the salespersons not yet listed, then remove them after the question", async () => {
+  await signedIn("owner");
+  const { view, base } = await openPhone({ sellers: [{ userId: "u-2", name: "kofi", pinSet: true }] });
+  assert.ok(button(view, "Kofi, Seller PIN set"));
+  press(view, "Add a person to this phone");
+  assert.ok(button(view, "Esi"));
+  assert.equal(button(view, "Kofi"), undefined, "someone already listed is not offered");
+  press(view, "Esi");
+  await until(view, () => button(view, "Esi, Seller PIN not set") && has(view, "Esi was added to this phone."), "added");
+  assert.deepEqual(posts(), [{ method: "POST", path: `${base}/sellers`, body: { userId: "u-3" } }]);
+  await until(view, () => !button(view, "Remove Esi").props.disabled, "ready");
+
+  calls = [];
+  press(view, "Remove Esi");
+  assert.ok(has(view, "Remove Esi from this phone? Their earlier sales stay."));
+  press(view, "Cancel");
+  assert.deepEqual(posts(), []);
+  press(view, "Remove Esi");
+  confirmRemove(view);
+  await until(view, () => has(view, "Esi was removed from this phone.") && !button(view, "Esi, Seller PIN not set"), "removed");
+  assert.deepEqual(posts(), [{ method: "POST", path: `${base}/sellers/u-3/remove`, body: undefined }]);
+});
+
+test("88 owner sets: one hint at a time, disabled until both match, sent once and not kept", async () => {
+  await signedIn("owner");
+  const { view, base } = await openPhone({ shared: true, sellers: [{ userId: "u-2", name: "kofi", pinSet: false }] });
+  press(view, "Kofi, Seller PIN not set");
+  assert.ok(has(view, "Set a seller PIN for Kofi"));
+  const save = () => button(view, "Save PIN");
+  assert.equal(save().props.disabled, true);
+  assert.deepEqual(reasons(view), ["Type a 4-digit PIN."]);
+  type(view, 0, "93179");
+  assert.equal(pins(view)[0].props.value, "9317", "four digits at most");
+  assert.deepEqual(reasons(view), ["Type the PIN again."]);
+  type(view, 1, "9318");
+  assert.deepEqual(reasons(view), ["The two PINs do not match."]);
+  assert.equal(save().props.disabled, true);
+  type(view, 1, "9317");
+  assert.deepEqual(reasons(view), []);
+  assert.equal(save().props.disabled, false);
+  nodes(view).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await until(view, () => button(view, "Kofi, Seller PIN set") && has(view, "Seller PIN set for Kofi."), "saved");
+  assert.deepEqual(posts(), [{ method: "POST", path: `${base}/sellers/u-2/pin`, body: { pin: "9317" } }]);
+  assert.equal(pins(view).length, 0, "the sheet is closed");
+  const kept = JSON.stringify([await app.appDb.meta.toArray(), await app.appDb.settings.toArray()]);
+  assert.equal(kept.includes("9317"), false);
+  await until(view, () => !button(view, "Kofi, Seller PIN set").props.disabled, "ready");
+  press(view, "Kofi, Seller PIN set");
+  assert.deepEqual(pins(view).map((input) => input.props.value), ["", ""], "opened again it is empty");
+});
+
+test("89 offline: the line, with every control that changes the phone off", async () => {
+  await signedIn("owner");
+  setOnline(false);
+  servePhone();
+  const never = render({ type: app.StaffPhone, props: { params: { staffPhone: PHONE }, onBack() {}, onNavigate() {} } });
+  await settle(never);
+  assert.ok(has(never, OFFLINE));
+  assert.equal(toggle(never), undefined);
+  assert.deepEqual(calls, []);
+
+  // Gone offline after it loaded: the same line, and the controls are off.
+  setOnline(true);
+  const listeners = [];
+  const added = globalThis.window.addEventListener;
+  globalThis.window.addEventListener = (type, listener) => { if (type === "offline") listeners.push(listener); };
+  try {
+    const { view } = await openPhone({ sellers: [{ userId: "u-2", name: "kofi", pinSet: true }] });
+    assert.equal(has(view, OFFLINE), false);
+    setOnline(false);
+    for (const listener of listeners) listener();
+    await until(view, () => has(view, OFFLINE), "offline");
+    assert.equal(toggle(view).props.disabled, true);
+    for (const label of ["Kofi, Seller PIN set", "Remove Kofi", "Add a person to this phone"]) assert.equal(button(view, label).props.disabled, true, label);
+  } finally {
+    globalThis.window.addEventListener = added;
+  }
+});
+
+test("89: a plan refusal is the amber notice; switching off and removing still work", async () => {
+  await signedIn("owner");
+  const contract = fixture("errors/not_in_plan");
+  const { view, base } = await openPhone({ shared: false, sellers: [{ userId: "u-2", name: "kofi", pinSet: true }] });
+  routes[`POST ${base}/sellers`] = () => [contract.status, contract.response];
+  press(view, "Add a person to this phone");
+  press(view, "Esi");
+  const notice = () => nodes(view).find((node) => node.props?.["data-plan-limit-notice"] !== undefined);
+  await until(view, notice, "the notice");
+  assert.equal(textOf(notice()), "Your plan does not include this.");
+  assert.notEqual(notice().props["data-amber-notice"], undefined);
+  for (const label of ["Add a person to this phone", "Kofi, Seller PIN set"]) {
+    assert.equal(button(view, label).props.disabled, true, label);
+    assert.equal(button(view, label).props["aria-describedby"], notice().props.id, label);
+  }
+  assert.equal(toggle(view).props.disabled, true, "cannot be switched on");
+  press(view, "Remove Kofi");
+  confirmRemove(view);
+  await until(view, () => has(view, "Kofi was removed from this phone."), "removed on any plan");
+
+  server.shared = true;
+  const again = await openPhone({ shared: true });
+  routes[`POST ${base}/sellers`] = () => [contract.status, contract.response];
+  press(again.view, "Add a person to this phone");
+  press(again.view, "Esi");
+  await until(again.view, () => has(again.view, "Your plan does not include this."), "the notice again");
+  assert.equal(toggle(again.view).props.disabled, false, "can be switched off");
+  toggle(again.view).props.onChange();
+  await until(again.view, () => toggle(again.view).props.checked === false, "switched off");
+});
+
+test("89: a phone with no salesperson signed in says so", async () => {
+  await signedIn("owner");
+  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, []];
+  const view = render({ type: app.StaffPhone, props: { params: { staffPhone: PHONE }, onBack() {}, onNavigate() {} } });
+  await until(view, () => has(view, "To share this phone, sign one of this shop’s salespersons in on it first."), "the line");
+  assert.equal(toggle(view), undefined);
+});
