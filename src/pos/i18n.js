@@ -1126,6 +1126,8 @@ const ENGLISH = Object.freeze({
   "localRecords.keepFailed": "This shop could not be kept. Try again.",
   "localRecords.keptShopName": "My other shop",
   "localRecords.keepName": "This shop needs a name. Rename it in Settings, then try again.",
+  "localRecords.keepExists": "This shop is already in your account.",
+  "localRecords.keepCountry": "This shop’s country could not be saved. Contact support.",
   "localRecords.leave": "Leave on this phone only",
   "localRecords.leaving": "Opening your shop…",
   "localRecords.leaveFailed": "Your shop could not be opened. Try again.",

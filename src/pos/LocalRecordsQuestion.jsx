@@ -107,6 +107,8 @@ export function LocalRecordsQuestionDialog({ question, busy = null, blocked = ""
 function keepFailure(error) {
   // Trying again cannot help a refused name: say what to change.
   if (error?.code === "invalid_shopName") return t("localRecords.keepName");
+  if (error?.code === "shop_exists") return t("localRecords.keepExists");
+  if (error?.code === "invalid_country") return t("localRecords.keepCountry");
   const kind = authErrorKind(error);
   if (kind === "offline" || kind === "noServer") return t("localRecords.keepOffline");
   if (kind === "signedOut" || kind === "unauthorized") return t("localRecords.keepSignIn");

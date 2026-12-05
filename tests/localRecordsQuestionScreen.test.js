@@ -134,6 +134,28 @@ test("a refused shop name (invalid_shopName) says to rename the shop in Settings
   }
 });
 
+for (const [status, code, line] of [
+  [409, "shop_exists", "This shop is already in your account."],
+  [400, "invalid_country", "This shop’s country could not be saved. Contact support."]
+]) {
+  test(`a ${code} refusal shows its own line`, async () => {
+    app.askLocalRecordsQuestion(QUESTION);
+    const error = new app.ApiError(status, code, { error: code });
+    const view = render({ type: app.LocalRecordsQuestion, props: { keep: async () => { throw error; } } });
+    await settle(view);
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      hostButton(view, "data-local-records-keep").props.onClick();
+      await settle(view);
+      assert.equal(reasonText(view), line);
+      assert.ok(app.localRecordsQuestion(), "the question stays");
+    } finally {
+      console.warn = warn;
+    }
+  });
+}
+
 test("Leave on this phone only runs the leave answer", async () => {
   app.askLocalRecordsQuestion(QUESTION);
   let left = 0;
