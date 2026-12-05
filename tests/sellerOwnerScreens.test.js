@@ -3,6 +3,7 @@ import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
+import { posText as t } from "../src/pos/i18n.js";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // The shared phone, owner's side, rendered: 82 phone rows, 89 (switch, add, remove, offline, plan
@@ -11,6 +12,7 @@ const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/contract/a
 const OFFLINE = "Connect to the internet to change this phone.";
 const SWITCH = "Several people sell on this phone";
 const PHONE = { id: "d-2", title: "Kofi’s phone", lastSeenAt: Date.now() - 60_000 };
+const ADD = t("sharedPhone.add");
 let app;
 let shopId;
 let routes;
@@ -152,7 +154,7 @@ test("82 and 89 without manage_staff: no phone row opens, nothing about sharing,
 test("89: the name, last seen, and the switch on and off", async () => {
   await signedIn("owner");
   const { view, base } = await openPhone();
-  for (const line of ["Kofi’s phone", "Last seen today", SWITCH, "The phone asks who is selling and a seller PIN.", "No one is on this phone’s list yet."]) assert.ok(has(view, line), line);
+  for (const line of ["Kofi’s phone", "Last seen today", SWITCH, t("sharedPhone.switchHelp"),"No one is on this phone’s list yet."]) assert.ok(has(view, line), line);
   for (const wanted of [true, false]) {
     calls = [];
     toggle(view).props.onChange();
@@ -165,7 +167,7 @@ test("89: add a person from the salespersons not yet listed, then remove them af
   await signedIn("owner");
   const { view, base } = await openPhone({ sellers: [{ userId: "u-2", name: "kofi", pinSet: true }] });
   assert.ok(button(view, "Kofi, Seller PIN set"));
-  press(view, "Add a person to this phone");
+  press(view, ADD);
   assert.ok(button(view, "Esi"));
   assert.equal(button(view, "Kofi"), undefined, "someone already listed is not offered");
   press(view, "Esi");
@@ -234,7 +236,7 @@ test("89 offline: the line, with every control that changes the phone off", asyn
     for (const listener of listeners) listener();
     await until(view, () => has(view, OFFLINE), "offline");
     assert.equal(toggle(view).props.disabled, true);
-    for (const label of ["Kofi, Seller PIN set", "Remove Kofi", "Add a person to this phone"]) assert.equal(button(view, label).props.disabled, true, label);
+    for (const label of ["Kofi, Seller PIN set", "Remove Kofi", ADD]) assert.equal(button(view, label).props.disabled, true, label);
   } finally {
     globalThis.window.addEventListener = added;
   }
@@ -245,13 +247,13 @@ test("89: a plan refusal is the amber notice; switching off and removing still w
   const contract = fixture("errors/not_in_plan");
   const { view, base } = await openPhone({ shared: false, sellers: [{ userId: "u-2", name: "kofi", pinSet: true }] });
   routes[`POST ${base}/sellers`] = () => [contract.status, contract.response];
-  press(view, "Add a person to this phone");
+  press(view, ADD);
   press(view, "Esi");
   const notice = () => nodes(view).find((node) => node.props?.["data-plan-limit-notice"] !== undefined);
   await until(view, notice, "the notice");
   assert.equal(textOf(notice()), "Your plan does not include this.");
   assert.notEqual(notice().props["data-amber-notice"], undefined);
-  for (const label of ["Add a person to this phone", "Kofi, Seller PIN set"]) {
+  for (const label of [ADD, "Kofi, Seller PIN set"]) {
     assert.equal(button(view, label).props.disabled, true, label);
     assert.equal(button(view, label).props["aria-describedby"], notice().props.id, label);
   }
@@ -263,7 +265,7 @@ test("89: a plan refusal is the amber notice; switching off and removing still w
   server.shared = true;
   const again = await openPhone({ shared: true });
   routes[`POST ${base}/sellers`] = () => [contract.status, contract.response];
-  press(again.view, "Add a person to this phone");
+  press(again.view, ADD);
   press(again.view, "Esi");
   await until(again.view, () => has(again.view, "Your plan does not include this."), "the notice again");
   assert.equal(toggle(again.view).props.disabled, false, "can be switched off");
@@ -275,6 +277,6 @@ test("89: a phone with no salesperson signed in says so", async () => {
   await signedIn("owner");
   routes[`GET /v1/shops/${shopId}/staff`] = () => [200, []];
   const view = render({ type: app.StaffPhone, props: { params: { staffPhone: PHONE }, onBack() {}, onNavigate() {} } });
-  await until(view, () => has(view, "To share this phone, sign one of this shop’s salespersons in on it first."), "the line");
+  await until(view, () => has(view, t("sharedPhone.noSalesperson")), "the line");
   assert.equal(toggle(view), undefined);
 });

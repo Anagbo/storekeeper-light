@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { posText as t } from "../src/pos/i18n.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // The shared phone, owner's side, in real Edge at 360 and 1280 against a fake server in the page: from
@@ -69,7 +70,7 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
       await shows(app, /Several people sell on this phone/, `${width}: 89`);
       await fits(app, `${width} 89 empty`);
 
-      await app.click("Add a person to this phone$");
+      await app.click(`${t("sharedPhone.add")}$`);
       await app.click("^Kofi Boateng$");
       await shows(app, /Kofi Boateng was added to this phone\./, `${width}: added`);
       await app.click("^Kofi Boateng, Seller PIN not set$");
