@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { authErrorKind } from "../sync/auth.js";
-import { keepAsAnotherShop, noteShopLimit, refusedShopLimit, shopLimitReached, useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
+import { keepAsAnotherShop, leaveOnThisPhone, noteShopLimit, refusedShopLimit, shopLimitReached, useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
 import { useBackHandler } from "./browserBack.js";
 import { useOnline } from "./useOnline.js";
 import { posText as t } from "./i18n.js";
@@ -116,7 +116,7 @@ function limitText(limit) {
   return limit === 1 ? t("localRecords.keepLimitOne") : t("localRecords.keepLimit", { count: limit });
 }
 
-export default function LocalRecordsQuestion({ keep = keepAsAnotherShop }) {
+export default function LocalRecordsQuestion({ keep = keepAsAnotherShop, leave = leaveOnThisPhone }) {
   const question = useLocalRecordsQuestion();
   const online = useOnline();
   const [busy, setBusy] = useState(null);
@@ -141,5 +141,19 @@ export default function LocalRecordsQuestion({ keep = keepAsAnotherShop }) {
     }
   }
 
-  return <LocalRecordsQuestionDialog question={question} busy={busy} blocked={blocked} failure={blocked ? "" : failure} onKeep={() => void onKeep()} />;
+  async function onLeave() {
+    if (busy) return;
+    setBusy("leave");
+    setFailure("");
+    try {
+      await leave();
+    } catch (error) {
+      console.warn("Could not open your shop.", error?.message);
+      setFailure(t("localRecords.leaveFailed"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return <LocalRecordsQuestionDialog question={question} busy={busy} blocked={blocked} failure={blocked ? "" : failure} onKeep={() => void onKeep()} onLeave={() => void onLeave()} />;
 }

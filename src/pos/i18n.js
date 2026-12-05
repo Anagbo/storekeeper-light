@@ -1123,6 +1123,7 @@ const ENGLISH = Object.freeze({
   "localRecords.keepFailed": "This shop could not be kept. Try again.",
   "localRecords.leave": "Leave on this phone only",
   "localRecords.leaving": "Opening your shop…",
+  "localRecords.leaveFailed": "Your shop could not be opened. Try again.",
   "settings.addShop": "Add a shop",
   "settings.addShopDetail": "Sell in another shop of yours"
 });

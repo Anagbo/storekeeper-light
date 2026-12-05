@@ -8,7 +8,7 @@
 // - Leave on this phone only: the local shop is parked (src/db/shops.js), then the server shop opens.
 import { useSyncExternalStore } from "react";
 import { rememberShopAccounts } from "../db/shopAccounts.js";
-import { getShopRecord, openShop } from "../db/shops.js";
+import { getShopRecord, openShop, parkShop } from "../db/shops.js";
 import { addShop, getAuthState } from "./auth.js";
 import { startShopSync, stopShopSync } from "./engine.js";
 import { setStartRoute } from "./signInFlow.js";
@@ -98,6 +98,16 @@ export async function keepAsAnotherShop({
   // they go the next time the shop is open.
   await startSync(question.localId).run("signIn");
   stopSync();
+  await openServerShop(question, open);
+  return true;
+}
+
+// Leave on this phone only: the local shop is parked (never opened by start-up, never synced, listed in
+// Your shops for the owner), then the server shop opens.
+export async function leaveOnThisPhone({ park = parkShop, open = openShop } = {}) {
+  const question = pending;
+  if (!question) return false;
+  await park(question.localId);
   await openServerShop(question, open);
   return true;
 }
