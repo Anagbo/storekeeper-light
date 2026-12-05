@@ -120,7 +120,7 @@ async function open82(shared) {
   ]];
   const opened = [];
   const view = render({ type: app.StaffAndDevices, props: { onBack() {}, onNavigate: (route, params) => opened.push([route, params]) } });
-  await until(view, () => /Kofi’s phone/.test(textOf(view.tree)), "82 loaded");
+  await until(view, () => /Kofi’s phone|Signed in as Kofi/.test(textOf(view.tree)), "82 loaded");
   const phoneRows = () => buttons(view).filter((node) => /phone/i.test(node.props["aria-label"] ?? ""));
   return { view, opened, phoneRows };
 }
@@ -130,12 +130,48 @@ test("82: each phone row opens 89; only a shared phone says several people sell 
   const { view, opened, phoneRows } = await open82(true);
   assert.equal(phoneRows().length, 2);
   assert.equal(textOf(view.tree).split("Several people sell here").length - 1, 1);
-  const kofi = phoneRows().find((node) => /Kofi’s phone/.test(node.props["aria-label"]));
-  assert.match(kofi.props["aria-label"], /Several people sell here/);
+  const kofi = phoneRows().find((node) => node.props["aria-label"].startsWith(t("staff.sharedPhoneName")));
+  assert.match(kofi.props["aria-label"], /^Shared phone, Signed in as Kofi · Last seen .+, Several people sell here$/);
+  assert.equal(has(view, "Kofi’s phone"), false);
   kofi.props.onClick();
   assert.equal(opened[0][0], "StaffPhone");
   assert.equal(opened[0][1].staffPhone.id, "d-2");
   assert.equal(opened[0][1].staffPhone.title, "Kofi’s phone");
+  assert.equal(opened[0][1].staffPhone.shared, true);
+  // 83 is told that the phone it shows is shared.
+  const person = () => buttons(view).find((node) => node.props["aria-label"]?.startsWith("Kofi, Salesperson"));
+  person().props.onClick();
+  assert.equal(opened[1][0], "StaffMember");
+});
+
+test("82 and 83: a phone that is not shared keeps the person’s name; a shared one is the Shared phone", async () => {
+  await signedIn("owner");
+  const { view, opened, phoneRows } = await open82(false);
+  const kofi = phoneRows().find((node) => /Kofi’s phone/.test(node.props["aria-label"]));
+  assert.match(kofi.props["aria-label"], /^Kofi’s phone, Kofi · Last seen /);
+  assert.equal(has(view, t("staff.sharedPhoneName")), false);
+  kofi.props.onClick();
+  assert.equal(opened[0][1].staffPhone.shared, false);
+
+  const staffMember = { userId: "u-2", name: "kofi", phone: "+233208765432", devices: [{ id: "d-2", lastSeenAt: Date.now() }] };
+  for (const [shared, line] of [[false, /Kofi’s phone · Last seen today, \d\d:\d\d/], [true, /Shared phone · Last seen today, \d\d:\d\d/]]) {
+    const member = render({ type: app.StaffMember, props: { params: { staffMember, staffPhoneShared: shared }, onBack() {}, onReturnTo() {} } });
+    assert.match(textOf(member.tree), line);
+    assert.equal(has(member, t("staff.sharedPhoneName")), shared);
+  }
+});
+
+test("89: the heading is Shared phone while the switch is on, and the person’s phone while it is off", async () => {
+  await signedIn("owner");
+  const { view } = await openPhone({ shared: false });
+  const heading = () => textOf(nodes(view).find((node) => node.type === "h1"));
+  assert.equal(heading(), "Kofi’s phone");
+  toggle(view).props.onChange();
+  await until(view, () => toggle(view).props.checked && !toggle(view).props.disabled, "on");
+  assert.equal(heading(), t("staff.sharedPhoneName"));
+  toggle(view).props.onChange();
+  await until(view, () => !toggle(view).props.checked && !toggle(view).props.disabled, "off");
+  assert.equal(heading(), "Kofi’s phone");
 });
 
 test("82 and 89 without manage_staff: no phone row opens, nothing about sharing, no call for it", async () => {

@@ -90,11 +90,17 @@ function phoneTitle(phone, people) {
   return person ? t("staff.phoneOf", { name: displayName(person.name) }) : t("staff.yourOtherPhone");
 }
 
-function phoneLine(phone) {
+// A phone several people sell on is nobody's: it is the "Shared phone", with who is signed in on it.
+// The phone in the owner's hand stays "This phone".
+const namedShared = (phone, manages) => manages && phone.shared && !phone.thisOne;
+
+function phoneLine(phone, shared) {
   if (phone.thisOne) return t("staff.youNow");
-  const names = phone.users.map((user) => (user.owner ? t("staff.you") : displayName(user.name))).filter(Boolean).join(", ");
+  const users = shared && phone.users.some((user) => !user.owner) ? phone.users.filter((user) => !user.owner) : phone.users;
+  const names = users.map((user) => (user.owner ? t("staff.you") : displayName(user.name))).filter(Boolean).join(", ");
   const seen = lastSeenText(phone.lastSeenAt);
-  return names ? t("staff.phoneUser", { name: names, seen }) : seen;
+  if (!names) return seen;
+  return t(shared ? "staff.sharedPhoneUser" : "staff.phoneUser", { name: names, seen });
 }
 
 // The line 84 and 83 come back with. "{name} was added." has a green tick and fades after about four
@@ -168,18 +174,24 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
           {state.people.map((person) => {
             const line = t("staff.roleAndPhone", { role: t("staff.salesperson"), phone: formatPhoneForDisplay(person.phone) });
             const shownName = displayName(person.name);
-            return <Row key={person.userId} title={shownName} line={line} label={`${shownName}, ${line}`} onClick={() => open("StaffMember", { staffMember: person })} />;
+            // 83 says "Shared phone" when the phone it shows is shared; only the phone list knows that.
+            const shown = latestDevice(person);
+            const shared = state.phones.some((phone) => phone.id === shown?.id && namedShared(phone, manages));
+            return <Row key={person.userId} title={shownName} line={line} label={`${shownName}, ${line}`} onClick={() => open("StaffMember", { staffMember: person, ...(shared ? { staffPhoneShared: true } : {}) })} />;
           })}
         </StaffList>
         <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
         <StaffList id="staff-phones" title={t("staff.groupPhones")}>
           {state.phones.length === 0 && <Row line={t("staff.noPhones")} />}
           {state.phones.map((phone) => {
-            const title = phoneTitle(phone, state.people);
-            const line = phoneLine(phone);
+            const ownTitle = phoneTitle(phone, state.people);
+            const shared = namedShared(phone, manages);
+            const title = shared ? t("staff.sharedPhoneName") : ownTitle;
+            const line = phoneLine(phone, shared);
             const tag = phone.thisOne ? t("staff.thisOne") : null;
             const note = manages && phone.shared ? t("staff.phoneShared") : null;
-            const staffPhone = { id: phone.id, title, lastSeenAt: phone.lastSeenAt };
+            // 89 takes the phone's own title and picks the heading itself, as the switch can change there.
+            const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, shared: phone.shared, thisOne: phone.thisOne };
             return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} />;
           })}
         </StaffList>
@@ -344,7 +356,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
     [t("staff.roleLabel"), t("staff.salesperson")],
     [t("staff.phoneNumber"), formatPhoneForDisplay(person.phone)],
     [t("staff.shop"), currentShopName() || t("app.defaultShopName")],
-    [t("staff.phone"), device ? `${t("staff.phoneOf", { name })} · ${lastSeenText(device.lastSeenAt)}` : t("staff.neverSeen")]
+    [t("staff.phone"), device ? t("staff.sharedPhoneSeen", { title: params.staffPhoneShared ? t("staff.sharedPhoneName") : t("staff.phoneOf", { name }), seen: lastSeenText(device.lastSeenAt) }) : t("staff.neverSeen")]
   ];
   const ask = (
     <>

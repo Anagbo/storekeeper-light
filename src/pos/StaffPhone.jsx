@@ -201,8 +201,12 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
     );
   }
 
+  // The switch on this page decides; until the phone is read, what 82 knew.
+  const shared = ready ? state.shared : Boolean(phone.shared);
+  const heading = shared && !phone.thisOne ? t("staff.sharedPhoneName") : phone.title;
+
   return (
-    <StaffPage title={phone.title} onBack={sheet ? close : onBack} busy={busy}>
+    <StaffPage title={heading} onBack={sheet ? close : onBack} busy={busy}>
       <p data-phone-seen="" className="-mt-2 text-[15px] font-body text-[#475569]">{lastSeenText(phone.lastSeenAt)}</p>
       {plan && <PlanLimitNotice title={plan.title} line={plan.line} />}
       {notice && <StaffNotice key={notice} text={notice} added />}
