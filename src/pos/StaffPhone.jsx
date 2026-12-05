@@ -271,7 +271,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
             })}
           </StaffList>
           {(!sheet || wideDialog) && (
-            <AddButton data-seller-add-open="" onClick={() => open({ kind: "add" })} disabled={addOff} aria-describedby={offlineReason ?? planReason} className={wide ? "max-w-[240px]" : ""}>
+            <AddButton data-seller-add-open="" onClick={() => open({ kind: "add" })} disabled={addOff} aria-describedby={offlineReason ?? planReason} className={`whitespace-nowrap${wide ? " max-w-[240px]" : ""}`}>
               {t("sharedPhone.add")}
             </AddButton>
           )}
