@@ -64,8 +64,9 @@ import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
 import Sell from "./Sell.jsx";
 import WhoIsSelling from "./WhoIsSelling.jsx";
+import SellerPin from "./SellerPin.jsx";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
-import { closeWhoIsSelling, noteActivity, openSellerPin } from "../sync/sellingAs.js";
+import { backToWhoIsSelling, chooseSeller, closeWhoIsSelling, noteActivity, openSellerPin } from "../sync/sellingAs.js";
 import { POS_THEME } from "./theme.js";
 import { LayoutContext, useLayout, useSidebarCollapsed, WIDE_CONTENT_MAX_PX } from "./layout.js";
 import { SpentMoney, StockOnCredit, YouOweSuppliers } from "./SupplierScreens.jsx";
@@ -679,6 +680,7 @@ export default function PosApp() {
   // idle lock (src/sync/sellingAs.js).
   const sellerList = useSellerList();
   const sellingAs = useSellingAs();
+  const pinSeller = sellingAs.pinFor ? sellerList.sellers.find((seller) => seller.userId === sellingAs.pinFor && seller.pinSet) ?? null : null;
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     window.addEventListener("pointerdown", noteActivity, true);
@@ -1111,8 +1113,12 @@ export default function PosApp() {
       {/* Wiring 90: the owner's records question after a sign-in, over any screen. */}
       <LocalRecordsQuestion />
       {/* Wiring 87: who is selling, on a shared phone only. */}
-      {sellerList.shared && sellingAs.asking && !sellingAs.pinFor && (
+      {sellerList.shared && sellingAs.asking && !pinSeller && (
         <WhoIsSelling sellers={sellerList.sellers} onChoose={(seller) => openSellerPin(seller.userId)} onClose={closeWhoIsSelling} />
+      )}
+      {/* Wiring 88 USE and CHANGE, over 87 for the person chosen there. */}
+      {sellerList.shared && sellingAs.asking && pinSeller && (
+        <SellerPin key={pinSeller.userId} seller={pinSeller} list={sellerList} onBack={backToWhoIsSelling} onChosen={(seller) => chooseSeller(seller)} />
       )}
       {leaveAsk && (
         <LeaveDraftDialog

@@ -27,7 +27,8 @@ export function pinsDiffer(pin, again) {
 
 // invalid: the boxes are outlined red (wiring 74: only with the sign-in error line).
 // describedBy: the id of a message under the field (the error line).
-export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id, length = PIN_LENGTH }) {
+// disabled: no typing (88's 1-minute wait); describedBy then names the line that says why.
+export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id, length = PIN_LENGTH, disabled = false }) {
   const ownId = useId();
   const inputId = id ?? `pin-${ownId}`;
   const [shown, setShown] = useState(false);
@@ -95,7 +96,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
                 aria-hidden="true"
                 data-pin-box=""
                 data-pin-active={active ? "" : undefined}
-                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 bg-white text-[22px] font-input text-[#0F172A] ${filled || invalid ? boxBorder : "border-[#CBD5E1]"}${active ? " ring-2 ring-[#0F172A] ring-offset-2" : ""}`}
+                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 text-[22px] font-input text-[#0F172A] ${disabled ? "bg-slate-100" : "bg-white"} ${filled || invalid ? boxBorder : "border-[#CBD5E1]"}${active ? " ring-2 ring-[#0F172A] ring-offset-2" : ""}`}
               >
                 {filled ? (shown ? digit : <span className="block h-3.5 w-3.5 rounded-full bg-[#0F172A]" />) : null}
               </span>
@@ -116,6 +117,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
             data-1p-ignore=""
             data-form-type="other"
             autoFocus={autoFocus}
+            disabled={disabled || undefined}
             value={digits}
             onChange={handleChange}
             onPaste={handlePaste}
@@ -125,7 +127,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
             onBlur={() => setFocused(false)}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            className="absolute inset-0 h-full w-full cursor-text rounded-[12px] border-0 bg-transparent text-transparent caret-transparent"
+            className="absolute inset-0 h-full w-full cursor-text rounded-[12px] disabled:cursor-not-allowed border-0 bg-transparent text-transparent caret-transparent"
             style={{ WebkitTextSecurity: shown ? "none" : "disc", letterSpacing: "1em", color: "transparent", outline: "none" }}
           />
         </div>

@@ -100,8 +100,9 @@ test("every route a screen navigates to, or keeps in its params, has a built scr
 // Wiring 85 (2 Dec 2026): Your shops is a sheet over the Menu (a dialog on wide), drawn by PosApp.
 // Wiring 90 (5 Dec 2026): This phone has records from before is a sheet (a dialog on wide) over any screen.
 // Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note at the top of Home, drawn by PosApp.
-// Wiring 87 (5 Dec 2026): Who is selling? is a sheet (a dialog on wide) on a shared phone, drawn by PosApp.
-const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling"]);
+// Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide) on a shared
+// phone, drawn by PosApp.
+const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin"]);
 const overlayBuilt = (component) => {
   try {
     read(`${component}.jsx`);

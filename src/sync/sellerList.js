@@ -88,12 +88,163 @@ export function sellersFromReply(reply) {
   return { shared: true, sellers: (Array.isArray(reply.sellers) ? reply.sellers : []).map(cleanSeller).filter(Boolean) };
 }
 
-// One read of the list (sign-in, each sync while online). `fetchSellers(shopId)` is the transport's.
-// An owner's session never asks: the device endpoint is a salesperson's. A failure keeps what is kept.
-export async function refreshSellerList(shopId, { fetchSellers, database = currentShopDatabase(), auth = getAuthState() } = {}) {
+// --- 88 CHANGE: a seller's own PIN (README "Shared phone", POST /v1/device/sellers/{userId}/pin) ---
+// Kept next to the list: pending { userId: { baseVersion, salt, hash } } (changed here, not yet sent),
+// ownVersion { userId: pinVersion } (the version whose PIN the seller chose here) and resetNotice
+// { userId: true } (the owner reset the PIN while a change waited). The phone checks the new PIN at
+// once, offline too; the server gets it at the next sync.
+
+async function updateStored(database, change) {
+  const real = resolveDatabase(database);
+  let next = null;
+  await real.transaction("rw", real.syncState, async () => {
+    const current = await real.syncState.get(SELLERS_KEY);
+    next = current?.shared === true ? change(structuredClone(current)) : null;
+    if (next) await real.syncState.put({ ...next, key: SELLERS_KEY });
+  });
+  if (next) remember(shopIdOf(real), next);
+  return next;
+}
+
+// After a right PIN: true when the person must first choose their own (the owner set or reset it and
+// they have not changed it since).
+export function needsOwnPin(list, seller) {
+  if (!seller?.pinSet) return false;
+  if (list?.pending?.[seller.userId]) return false;
+  return list?.ownVersion?.[seller.userId] !== seller.pinVersion;
+}
+
+// The new salt and hash (made by the caller from the typed PIN) are kept at once and queued.
+export function keepOwnPin(database, userId, { salt, hash }) {
+  return updateStored(database, (record) => {
+    const seller = record.sellers?.find((entry) => entry.userId === userId);
+    if (!seller) return record;
+    const baseVersion = record.pending?.[userId]?.baseVersion ?? seller.pinVersion;
+    Object.assign(seller, { salt, hash, pinSet: true });
+    record.pending = { ...record.pending, [userId]: { baseVersion, salt, hash } };
+    if (record.resetNotice) delete record.resetNotice[userId];
+    return record;
+  });
+}
+
+export function clearResetNotice(database, userId) {
+  return updateStored(database, (record) => {
+    if (record.resetNotice?.[userId]) delete record.resetNotice[userId];
+    return record;
+  });
+}
+
+const errorCode = (error) => error?.code ?? error?.body?.error ?? "";
+
+// Sends each waiting change. Accepted: the new version is the seller's own. pin_version_conflict: the
+// change is dropped and the owner's PIN works again (the list is read next). Refused for good (not
+// shared, not on the list, no first PIN): dropped. Offline or a server error: kept for the next sync.
+async function sendPending(database, shopId, sendSellerPin) {
+  const stored = await readStoredSellers(database);
+  const pending = Object.entries(stored?.pending ?? {});
+  if (!pending.length || typeof sendSellerPin !== "function") return;
+  for (const [userId, change] of pending) {
+    let outcome;
+    try {
+      const reply = await sendSellerPin(userId, { shopId, baseVersion: change.baseVersion, salt: change.salt, hash: change.hash });
+      outcome = { sent: true, pinVersion: reply?.pinVersion };
+    } catch (error) {
+      const code = errorCode(error);
+      if (code === "pin_version_conflict") outcome = { conflict: true };
+      else if (error?.status === 403 || error?.status === 404 || code === "seller_pin_not_set") outcome = { dropped: true };
+      else continue;
+    }
+    await updateStored(database, (record) => {
+      if (record.pending?.[userId]?.hash !== change.hash) return record;
+      delete record.pending[userId];
+      if (outcome.sent && Number.isSafeInteger(outcome.pinVersion)) {
+        record.ownVersion = { ...record.ownVersion, [userId]: outcome.pinVersion };
+        const seller = record.sellers.find((entry) => entry.userId === userId);
+        if (seller) seller.pinVersion = outcome.pinVersion;
+      }
+      if (outcome.conflict) {
+        if (record.ownVersion) delete record.ownVersion[userId];
+        record.resetNotice = { ...record.resetNotice, [userId]: true };
+      }
+      return record;
+    });
+  }
+}
+
+// The server's list with what this phone keeps of its own: a change not sent yet stays the PIN that
+// works here while the server's version is still the one it started from; when the owner reset the
+// PIN meanwhile (a newer version), the change is dropped.
+function mergeKept(fresh, kept) {
+  if (!fresh) return null;
+  const onList = new Set(fresh.sellers.map((seller) => seller.userId));
+  const only = (map) => Object.fromEntries(Object.entries(map ?? {}).filter(([userId]) => onList.has(userId)));
+  const pending = only(kept?.pending);
+  const resetNotice = only(kept?.resetNotice);
+  const ownVersion = only(kept?.ownVersion);
+  for (const seller of fresh.sellers) {
+    const change = pending[seller.userId];
+    if (!change) continue;
+    if (seller.pinVersion === change.baseVersion) {
+      Object.assign(seller, { salt: change.salt, hash: change.hash, pinSet: true });
+    } else {
+      delete pending[seller.userId];
+      delete ownVersion[seller.userId];
+      resetNotice[seller.userId] = true;
+    }
+  }
+  return { ...fresh, pending, ownVersion, resetNotice };
+}
+
+// One read of the list (sign-in, each sync while online), after sending the waiting PIN changes.
+// `fetchSellers(shopId)` and `sendSellerPin(userId, body)` are the transport's. An owner's session
+// never asks: the device endpoints are a salesperson's. A failure keeps what is kept.
+export async function refreshSellerList(shopId, { fetchSellers, sendSellerPin, database = currentShopDatabase(), auth = getAuthState() } = {}) {
   if (typeof fetchSellers !== "function" || auth?.state !== "signedIn" || isOwnerSession(auth)) return { skipped: true };
+  await sendPending(database, shopId, sendSellerPin);
   const reply = await fetchSellers(shopId);
-  return { list: await writeStoredSellers(database, sellersFromReply(reply)) };
+  const real = resolveDatabase(database);
+  let list = null;
+  await real.transaction("rw", real.syncState, async () => {
+    const kept = await real.syncState.get(SELLERS_KEY);
+    list = mergeKept(sellersFromReply(reply), kept);
+    if (list) await real.syncState.put({ ...list, key: SELLERS_KEY });
+    else await real.syncState.delete(SELLERS_KEY);
+  });
+  return { list: remember(shopIdOf(real), list) };
+}
+
+// --- 88 USE: wrong tries, per person, kept on the phone (they survive a reload) ---
+export const SELLER_TRIES_KEY = "sellerTries";
+export const MAX_WRONG_TRIES = 5;
+export const WRONG_TRIES_WAIT_MS = 60_000;
+
+export async function readTries(database, userId) {
+  const record = await resolveDatabase(database).syncState.get(SELLER_TRIES_KEY);
+  const entry = record?.people?.[userId];
+  return { count: entry?.count ?? 0, lockedUntil: entry?.lockedUntil ?? 0 };
+}
+
+async function writeTries(database, userId, entry) {
+  const real = resolveDatabase(database);
+  await real.transaction("rw", real.syncState, async () => {
+    const record = (await real.syncState.get(SELLER_TRIES_KEY)) ?? { key: SELLER_TRIES_KEY, people: {} };
+    if (entry) record.people[userId] = entry;
+    else delete record.people[userId];
+    await real.syncState.put(record);
+  });
+}
+
+// One wrong PIN. The fifth starts the 1-minute wait (and the count starts again after it).
+export async function noteWrongTry(database, userId, now = Date.now()) {
+  const current = await readTries(database, userId);
+  const count = current.count + 1;
+  const entry = count >= MAX_WRONG_TRIES ? { count: 0, lockedUntil: now + WRONG_TRIES_WAIT_MS } : { count, lockedUntil: current.lockedUntil };
+  await writeTries(database, userId, entry);
+  return entry;
+}
+
+export function clearTries(database, userId) {
+  return writeTries(database, userId, null);
 }
 
 // Tests: forget the memory copies.

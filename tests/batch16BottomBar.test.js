@@ -24,8 +24,8 @@ const routeOfComponent = (component) => ({
 // Wiring 85 (2 Dec 2026): Your shops is a sheet over the Menu (a dialog on wide), not a route.
 // Wiring 90 (5 Dec 2026): This phone has records from before is a sheet (a dialog on wide), not a route.
 // Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note on Home, not a route.
-// Wiring 87 (5 Dec 2026): Who is selling? is a sheet (a dialog on wide), not a route.
-const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling"]);
+// Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide), not routes.
+const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin"]);
 
 test("the bar is shown on exactly the screens whose wiring says bottom_bar", () => {
   const byRoute = new Map();
