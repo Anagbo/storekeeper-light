@@ -1114,6 +1114,7 @@ const ENGLISH = Object.freeze({
   "sharedPhone.added": "{name} was added to this phone.",
   "sharedPhone.addFailed": "{name} could not be added. Try again.",
   "sharedPhone.removeAsk": "Remove {name} from this phone? Their earlier sales stay.",
+  "sharedPhone.removeFromPhone": "Remove from this phone",
   "sharedPhone.removed": "{name} was removed from this phone.",
   "sharedPhone.pinDone": "Seller PIN set for {name}.",
   "sharedPhone.saving": "Saving…",

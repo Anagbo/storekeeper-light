@@ -13,6 +13,7 @@ const OFFLINE = "Connect to the internet to change this phone.";
 const SWITCH = "Several people sell on this phone";
 const PHONE = { id: "d-2", title: "Kofi’s phone", lastSeenAt: Date.now() - 60_000 };
 const ADD = t("sharedPhone.add");
+const REMOVE = t("sharedPhone.removeFromPhone");
 let app;
 let shopId;
 let routes;
@@ -209,14 +210,17 @@ test("89: add a person from the salespersons not yet listed, then remove them af
   press(view, "Esi");
   await until(view, () => button(view, "Esi, Seller PIN not set") && has(view, "Esi was added to this phone."), "added");
   assert.deepEqual(posts(), [{ method: "POST", path: `${base}/sellers`, body: { userId: "u-3" } }]);
-  await until(view, () => !button(view, "Remove Esi").props.disabled, "ready");
+  await until(view, () => !button(view, "Esi, Seller PIN not set").props.disabled, "ready");
+  assert.equal(button(view, "Remove Esi"), undefined, "a phone row has no Remove of its own");
 
   calls = [];
-  press(view, "Remove Esi");
+  press(view, "Esi, Seller PIN not set");
+  press(view, REMOVE);
   assert.ok(has(view, "Remove Esi from this phone? Their earlier sales stay."));
   press(view, "Cancel");
   assert.deepEqual(posts(), []);
-  press(view, "Remove Esi");
+  press(view, "Esi, Seller PIN not set");
+  press(view, REMOVE);
   confirmRemove(view);
   await until(view, () => has(view, "Esi was removed from this phone.") && !button(view, "Esi, Seller PIN not set"), "removed");
   assert.deepEqual(posts(), [{ method: "POST", path: `${base}/sellers/u-3/remove`, body: undefined }]);
@@ -272,7 +276,7 @@ test("89 offline: the line, with every control that changes the phone off", asyn
     for (const listener of listeners) listener();
     await until(view, () => has(view, OFFLINE), "offline");
     assert.equal(toggle(view).props.disabled, true);
-    for (const label of ["Kofi, Seller PIN set", "Remove Kofi", ADD]) assert.equal(button(view, label).props.disabled, true, label);
+    for (const label of ["Kofi, Seller PIN set", ADD])assert.equal(button(view, label).props.disabled, true, label);
   } finally {
     globalThis.window.addEventListener = added;
   }
@@ -289,12 +293,16 @@ test("89: a plan refusal is the amber notice; switching off and removing still w
   await until(view, notice, "the notice");
   assert.equal(textOf(notice()), "Your plan does not include this.");
   assert.notEqual(notice().props["data-amber-notice"], undefined);
-  for (const label of [ADD, "Kofi, Seller PIN set"]) {
-    assert.equal(button(view, label).props.disabled, true, label);
-    assert.equal(button(view, label).props["aria-describedby"], notice().props.id, label);
-  }
+  assert.equal(button(view, ADD).props.disabled, true);
+  assert.equal(button(view, ADD).props["aria-describedby"], notice().props.id);
   assert.equal(toggle(view).props.disabled, true, "cannot be switched on");
-  press(view, "Remove Kofi");
+  // The phone row still opens 88, as Remove is there: Save PIN is off and says why.
+  press(view, "Kofi, Seller PIN set");
+  type(view, 0, "9317");
+  type(view, 1, "9317");
+  assert.equal(button(view, "Save PIN").props.disabled, true);
+  assert.deepEqual(reasons(view), ["Your plan does not include this."]);
+  press(view, REMOVE);
   confirmRemove(view);
   await until(view, () => has(view, "Kofi was removed from this phone."), "removed on any plan");
 
