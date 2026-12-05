@@ -442,5 +442,9 @@ export const syncTransport = Object.freeze({
   fetchPage: ({ shopId, since, limit }, { signal } = {}) => {
     const query = new URLSearchParams({ shopId, since: String(since), limit: String(limit) });
     return authorizedRequest(`/sync/pull?${query}`, { method: "GET", signal });
-  }
+  },
+  // Shared phone (auth/device-sellers.json, auth/device-seller-pin.json): this phone's seller list in a
+  // shop, and a seller PIN changed here, sent as a new salt and hash (the PIN never leaves the phone).
+  fetchSellers: (shopId) => authorizedRequest(`/device/sellers?${new URLSearchParams({ shopId })}`, { method: "GET" }),
+  sendSellerPin: (userId, body) => authorizedRequest(`/device/sellers/${encodeURIComponent(userId)}/pin`, { body })
 });

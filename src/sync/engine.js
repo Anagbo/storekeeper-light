@@ -13,6 +13,7 @@ import { getAuthState, loadAuth, refresh, subscribeAuth, syncTransport } from ".
 import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
+import { refreshSellerList } from "./sellerList.js";
 
 export const SAVE_DEBOUNCE_MS = 7_000;
 export const PERIODIC_SYNC_MS = 5 * 60_000;
@@ -79,6 +80,18 @@ export function createSyncEngine({
     }
     const pulled = await pullOnce(shopId, { fetchPage: transport.fetchPage, database, now });
     if (pulled.error) throw pulled.error;
+    await readSellers();
+  }
+
+  // Shared phone: the seller list is read at every sync (a sign-in starts one). It never fails the
+  // sync: offline or refused, the phone keeps what it has.
+  async function readSellers() {
+    if (typeof transport.fetchSellers !== "function") return;
+    try {
+      await refreshSellerList(shopId, { fetchSellers: transport.fetchSellers, sendSellerPin: transport.sendSellerPin, database });
+    } catch {
+      // Kept as it was; the next sync reads it again.
+    }
   }
 
   // One sync; on a 403 the session is refreshed once and the sync tried again if the shop is still ours.
