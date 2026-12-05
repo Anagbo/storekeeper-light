@@ -97,8 +97,12 @@ export function useCanCheck() {
   return (name) => isCapability(name) && capabilities.includes(name);
 }
 
-// A plan limit (max_salespersons, max_shops, ...): a whole number, or null when there is none.
-export function limit(name) {
-  const value = currentPlan().limits?.[name];
+// A plan limit (max_salespersons, max_shops, ...): a whole number, or null when there is none. For the
+// open shop, or for `shopId` (a server shop while a local-only one is still open, wiring 90).
+export function limit(name, { shopId } = {}) {
+  const plan = shopId === undefined
+    ? currentPlan()
+    : planFor({ auth: getAuthState(), shopId, account: shopAccount(shopId) });
+  const value = plan.limits?.[name];
   return Number.isSafeInteger(value) ? value : null;
 }

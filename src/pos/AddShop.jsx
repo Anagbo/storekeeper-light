@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { createId } from "../lib/ids.js";
 import { authErrorKind, getAuthState } from "../sync/auth.js";
+import { planRefusalOf } from "../sync/planRefusal.js";
 import { addShopAndOpen } from "../sync/shopSwitch.js";
 import { AuthErrorLine, AuthTextField } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
@@ -8,6 +9,7 @@ import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
+import { planRefusalLine } from "./staff.js";
 import { StaffLine } from "./StaffScreens.jsx";
 import { useOnline } from "./useOnline.js";
 
@@ -20,6 +22,8 @@ function failureOf(error) {
   const kind = authErrorKind(error);
   if (kind === "offline" || kind === "noServer") return "offline";
   if (kind === "signedOut" || kind === "unauthorized") return "signIn";
+  // The plan's refusals (not_in_plan, limit_reached with max_shops) have their own line.
+  if (planRefusalOf(error)) return "plan";
   return "failed";
 }
 
@@ -31,6 +35,7 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [failure, setFailure] = useState(null);
+  const [planLine, setPlanLine] = useState("");
   // One id for this screen: Add shop pressed again after a failure adds the same shop.
   const shopIdRef = useRef(null);
   shopIdRef.current ??= createId();
@@ -49,7 +54,9 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
       await addAndOpen({ shopId: shopIdRef.current, name: name.trim(), town: town.trim() });
     } catch (error) {
       console.warn("Could not add the shop.", error?.message);
-      setFailure(failureOf(error));
+      const kind = failureOf(error);
+      setPlanLine(kind === "plan" ? await planRefusalLine(error, "max_shops") : "");
+      setFailure(kind);
       busyRef.current = false;
       setBusy(false);
     }
@@ -69,6 +76,7 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
         {offline && <StaffLine>{t("shops.addOffline")}</StaffLine>}
         {!offline && (!signedIn || failure === "signIn") && <StaffLine>{t("shops.addSignIn")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="add-shop-failed">{t("shops.addFailed")}</AuthErrorLine>}
+        {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         <PosPrimaryButton type="submit" data-add-shop-submit="" disabled={!ready || !online || !signedIn || busy} className={wide ? "max-w-[240px] self-end" : ""}>
           {busy ? t("shops.adding") : t("shops.addButton")}
         </PosPrimaryButton>

@@ -14,7 +14,7 @@ import PinField, { isFullPin } from "./PinField.jsx";
 import { AddButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
-import { addStaffFailure, lastSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
+import { addStaffFailure, planRefusalLine, lastSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
 import { useOnline } from "./useOnline.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -196,6 +196,8 @@ export function AddSalesperson({ onBack, onReturnTo }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [failure, setFailure] = useState(null);
+  // The plan refusal's own line (not_in_plan, limit_reached with the plan's max_salespersons).
+  const [planLine, setPlanLine] = useState("");
   useBackBlock(busy);
   const phoneCheck = useAuthPhone(phone);
   const ready = name.trim() !== "" && phoneCheck.ready && isFullPin(pin);
@@ -213,7 +215,9 @@ export function AddSalesperson({ onBack, onReturnTo }) {
       onReturnTo("StaffAndDevices", { staffNotice: t("staff.added", { name: displayName(cleanName) }), staffAdded: true });
     } catch (error) {
       console.warn("Could not add the salesperson.", error?.message);
-      setFailure(addStaffFailure(error));
+      const kind = addStaffFailure(error);
+      setPlanLine(kind === "plan" ? await planRefusalLine(error, "max_salespersons") : "");
+      setFailure(kind);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -241,6 +245,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
         <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.addNote")}</p>
         {offline && <StaffLine>{t("staff.addOffline")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
+        {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         {reason && <FieldHint>{reason}</FieldHint>}
         <PosPrimaryButton type="submit" disabled={!ready || !online || busy} className={wide ? "max-w-[240px] self-end" : ""}>
           {busy ? t("staff.adding") : t("staff.addButton")}

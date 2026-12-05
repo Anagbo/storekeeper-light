@@ -121,7 +121,7 @@ export async function afterSignIn(reply, {
   if (current && !empty && current !== target && isLocalOnly(current) && isOwner()) {
     // Kept on the phone until answered: after a reload the app asks again (src/sync/startUp.js).
     await markPending(current);
-    ask({ localId: current, target, counts, next, maxShops: planShopLimit(reply), shopCount: shopIds.length });
+    ask({ localId: current, target, counts, next, maxShops: planShopLimit(reply, target), shopCount: shopIds.length });
     return { joined, opened: null, replaced: null, parked: null, question: true, sync: null };
   }
   setStartRoute(next);

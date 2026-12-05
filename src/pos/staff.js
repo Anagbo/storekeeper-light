@@ -3,6 +3,7 @@
 import { getDevice } from "../db/appDb.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { ApiError, authErrorKind, listDevices, listStaff } from "../sync/auth.js";
+import { knownLimit, planRefusalOf } from "../sync/planRefusal.js";
 import { isListedOwner } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 
@@ -15,12 +16,25 @@ export function staffLoadFailure(error) {
   return "failed";
 }
 
-// Add a salesperson (84): phone_in_use goes under the Phone field; no answer is the offline line; every
-// other answer is one plain line above the button.
+// Add a salesperson (84): phone_in_use goes under the Phone field; no answer is the offline line; a plan
+// refusal is its own line (planRefusalLine); every other answer is one plain line above the button.
 export function addStaffFailure(error) {
   if (!(error instanceof ApiError)) return "offline";
   if (error.code === "phone_in_use") return "phoneInUse";
+  if (planRefusalOf(error)) return "plan";
   return "failed";
+}
+
+// The line for a plan refusal at Add a salesperson (84, max_salespersons) or Add a shop (86, max_shops),
+// or "" for any other failure. {n} is the plan's limit as the phone knows it.
+export async function planRefusalLine(error, limitName, { known = knownLimit } = {}) {
+  const kind = planRefusalOf(error);
+  if (kind === "notInPlan") return t("plan.notInPlan");
+  if (kind !== "limitReached") return "";
+  const n = await known(limitName);
+  if (n === null) return t("plan.limitReached");
+  if (limitName === "max_shops") return n === 1 ? t("plan.maxShopsOne") : t("plan.maxShops", { n });
+  return n === 1 ? t("plan.maxSalespersonsOne") : t("plan.maxSalespersons", { n });
 }
 
 // Remove (83): no answer is the offline line, any other failure one plain line.

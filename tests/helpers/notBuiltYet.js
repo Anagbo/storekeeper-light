@@ -9,10 +9,5 @@ export const NOT_BUILT_YET = {
     // 89 Phone: shared phone run.
     "89"
   ],
-  sentences: [
-    // 79 not_in_plan: plans and limits run.
-    "Your plan does not include this record, so it was not sent.",
-    // 79 limit_reached: plans and limits run.
-    "Your plan limit was reached, so this was not sent."
-  ]
+  sentences: []
 };

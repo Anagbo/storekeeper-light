@@ -14,6 +14,7 @@ import { clearPendingChoice, getShopRecord, openShop, parkShop, saveShopName, un
 import { posText as t } from "../pos/i18n.js";
 import { addShop, getAuthState } from "./auth.js";
 import { startShopSync, stopShopSync } from "./engine.js";
+import { limit } from "./role.js";
 import { setStartRoute } from "./signInFlow.js";
 
 let pending = null;
@@ -47,10 +48,12 @@ export function useLocalRecordsQuestion() {
   return useSyncExternalStore(subscribeLocalRecordsQuestion, localRecordsQuestion, localRecordsQuestion);
 }
 
-// The plan's shop limit as the sign-in reply gave it (limits.max_shops), or null when it has none.
-export function planShopLimit(reply) {
+// The plan's shop limit: the sign-in reply's (limits.max_shops), else the one the phone keeps for the
+// server shop (limit("max_shops"), src/sync/role.js), or null when neither has one.
+export function planShopLimit(reply, target) {
   const max = reply?.limits?.max_shops;
-  return Number.isSafeInteger(max) && max >= 0 ? max : null;
+  if (Number.isSafeInteger(max) && max >= 0) return max;
+  return target ? limit("max_shops", { shopId: target }) : null;
 }
 
 // True when the plan is known to be full: the owner already has max_shops shops.
@@ -109,8 +112,10 @@ export async function keepAsAnotherShop({
     if (!getAuthState().shopIds?.includes(question.localId)) {
       await add({ shopId: question.localId, shopName, country: record?.country });
     }
-    const { userId } = getAuthState();
-    await remember([question.localId], { userId, role: "owner" }, { replace: true });
+    const { userId, capabilities, limits, planId } = getAuthState();
+    // The owner's plan goes with it, when the session has one.
+    const plan = Array.isArray(capabilities) ? { capabilities, limits, planId } : {};
+    await remember([question.localId], { userId, role: "owner", ...plan }, { replace: true });
     // The name on this phone is the one sent; saved before the sync, so it goes with the shop record.
     if (shopName !== record?.name) await saveShopName(shopName, { database });
     // A Leave that parked it and then could not open the server shop: a kept shop is not parked.

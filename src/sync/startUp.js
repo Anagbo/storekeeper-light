@@ -6,7 +6,7 @@
 import { countLocalRecords } from "../db/localRecords.js";
 import { isPendingChoice, lastUsedShop, listShops, parkShop, startShops } from "../db/shops.js";
 import { getAuthState, loadAuth } from "./auth.js";
-import { askLocalRecordsQuestion } from "./localRecordsQuestion.js";
+import { askLocalRecordsQuestion, planShopLimit } from "./localRecordsQuestion.js";
 import { isOwnerSession } from "./role.js";
 
 async function resumeQuestion() {
@@ -23,8 +23,9 @@ async function resumeQuestion() {
   const serverIds = (auth.shopIds ?? []).filter((id) => id !== local.id);
   const target = await lastUsedShop(serverIds.filter((id) => rows.some((row) => row.id === id)));
   if (!target) return false;
-  // The plan's limit came with the sign-in reply and is not kept: a full plan is the server's refusal.
-  askLocalRecordsQuestion({ localId: local.id, target, counts: await countLocalRecords(local.id), next: null, maxShops: null, shopCount: serverIds.length });
+  // The plan's shop limit is the one the phone keeps (limit("max_shops")); none known: a full plan is the
+  // server's refusal.
+  askLocalRecordsQuestion({ localId: local.id, target, counts: await countLocalRecords(local.id), next: null, maxShops: planShopLimit(null, target), shopCount: serverIds.length });
   return true;
 }
 
