@@ -16,6 +16,7 @@ import { loadPhone, phoneChangeFailure, phoneLoadFailure, phonePlanNotice } from
 import { StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
 import SwitchRow from "./SwitchRow.jsx";
 import { useOnline } from "./useOnline.js";
+import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 const OFFLINE_ID = "shared-phone-offline";
@@ -64,6 +65,12 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
   }
   useBackHandler(Boolean(sheet), close);
   useBackBlock(busy);
+
+  // The phone's inline PIN card and Remove question are brought into view when they open; the question
+  // follows the visible area (88's own Save PIN does that for the PIN card).
+  const cardRef = useRef(null);
+  const card = !wideDialog && ["pin", "remove"].includes(sheet?.kind) ? sheet.kind : null;
+  useShowAboveKeyboard(cardRef, card, { follow: card === "remove" });
 
   function open(next) {
     setFailure("");
@@ -264,7 +271,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
           <div className="flex flex-col gap-3">{sheetBody}</div>
         </WideDialog>
       ) : (
-        <section role={sheetRole} aria-labelledby={sheetTitle} data-shared-sheet={sheet.kind} className="flex flex-col gap-3 rounded-[18px] border-[3px] border-slate-900 bg-white p-4">{sheetBody}</section>
+        <section ref={cardRef} role={sheetRole} aria-labelledby={sheetTitle} data-shared-sheet={sheet.kind} className={`flex scroll-my-4 flex-col gap-3 rounded-[18px] bg-white p-4 ${sheet.kind === "add" ? "border-[3px] border-slate-900" : "border-2 border-emerald-900"}`}>{sheetBody}</section>
       ))}
     </StaffPage>
   );
