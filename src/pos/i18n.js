@@ -1055,6 +1055,7 @@ const ENGLISH = Object.freeze({
   "staff.lastSeenDate": "Last seen {date}",
   "staff.neverSeen": "Not seen yet",
   "staff.noPhones": "No phones yet.",
+  "staff.phoneShared": "Several people sell here",
   "staff.addTitle": "Add a salesperson",
   "staff.name": "Name",
   "staff.phoneNumber": "Phone number",

@@ -85,6 +85,8 @@ export async function loadStaffAndPhones(shopId, ownerUserId) {
       id: device.id,
       name: device.name ?? "",
       lastSeenAt: device.lastSeenAt ?? null,
+      shared: Boolean(device.shared),
+      sellerCount: device.sellerCount ?? 0,
       thisOne: device.id === deviceId,
       users: (device.users ?? []).filter((user) => ids.has(user.userId)).map((user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId }))
     }))

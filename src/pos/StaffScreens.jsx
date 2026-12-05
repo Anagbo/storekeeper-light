@@ -7,7 +7,7 @@ import { currentShopName } from "../db/shops.js";
 import { addStaff, getAuthState, moveStaff, removeStaff } from "../sync/auth.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import { planRefusalOf } from "../sync/planRefusal.js";
-import { limit } from "../sync/role.js";
+import { limit, useCan } from "../sync/role.js";
 import { AuthErrorLine, AuthPhoneField, AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
@@ -53,7 +53,7 @@ export function StaffList({ id, title, children }) {
 }
 
 // One compact row: the name (and a tag), the line under it, and at the right a chevron when it opens a page.
-function Row({ title, line, tag, onClick, label }) {
+function Row({ title, line, note, tag, onClick, label }) {
   const wide = useWide();
   const pad = wide ? "px-1 py-3" : "px-4 py-3";
   const body = (
@@ -64,6 +64,7 @@ function Row({ title, line, tag, onClick, label }) {
           {tag && <span data-staff-tag="" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-2 text-[15px] font-button text-emerald-950">{tag}</span>}
         </span>
         {line && <span className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{line}</span>}
+        {note && <span data-staff-row-note="" className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{note}</span>}
       </span>
       {onClick && <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />}
     </>
@@ -109,10 +110,12 @@ export function StaffNotice({ text, added }) {
 }
 
 // 82 Staff and devices: STAFF (the owner first as You, then each salesperson, opening 83), + Add a
-// salesperson (84), PHONES (read-only).
+// salesperson (84), PHONES (each opening 89 for someone who manages staff; "Several people sell here"
+// when it is shared).
 export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParams }) {
   const online = useOnline();
   const wide = useWide();
+  const manages = useCan("manage_staff");
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ status: "loading" });
   const auth = getAuthState();
@@ -171,9 +174,14 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
         <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
         <StaffList id="staff-phones" title={t("staff.groupPhones")}>
           {state.phones.length === 0 && <Row line={t("staff.noPhones")} />}
-          {state.phones.map((phone) => (
-            <Row key={phone.id} title={phoneTitle(phone, state.people)} line={phoneLine(phone)} tag={phone.thisOne ? t("staff.thisOne") : null} />
-          ))}
+          {state.phones.map((phone) => {
+            const title = phoneTitle(phone, state.people);
+            const line = phoneLine(phone);
+            const tag = phone.thisOne ? t("staff.thisOne") : null;
+            const note = manages && phone.shared ? t("staff.phoneShared") : null;
+            const staffPhone = { id: phone.id, title, lastSeenAt: phone.lastSeenAt };
+            return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} />;
+          })}
         </StaffList>
       </>
     );
