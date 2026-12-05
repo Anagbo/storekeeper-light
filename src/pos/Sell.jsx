@@ -16,7 +16,7 @@ import { TYPE_WEIGHTS } from "./theme.js";
 import LastSaleBox from "./LastSaleBox.jsx";
 import { loadLastSaleToday } from "./lastSale.js";
 import { getShopState } from "../db/shopState.js";
-import { askWhoIsSelling, switchSeller } from "../sync/sellingAs.js";
+import { askSellerFirst, switchSeller } from "../sync/sellingAs.js";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
 
 // Keypad keys on 15: 62px, shorter on short screens (never under 48px; the gaps stay 8px) so that Done
@@ -62,12 +62,11 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
   const otherTilesDisabled = !hasAmount || busy;
   const splitDisabled = !canSave || busy;
   // Shared phone (wiring 15, 87): the chip "Selling as {name}" with Switch; with nobody chosen, Done and
-  // Add items ask 87 first and go on once a person is chosen. The draft stays in the params. A phone
-  // that is not shared shows nothing of this.
+  // Add items ask 87 first (askSellerFirst) and go on once a person is chosen. The draft stays in the
+  // params. A phone that is not shared shows nothing of this.
   const sellerList = useSellerList();
   const sellingAs = useSellingAs();
   const seller = sellerList.shared && sellingAs.seller && sellingAs.shopId === getShopState().shopId ? sellingAs.seller : null;
-  const needsSeller = sellerList.shared && !seller;
 
   // An amount that arrives from outside (not the one typed here) replaces what is on the pad. Every value
   // this screen wrote to the params and has not yet seen come back is its own echo, never outside: a key
@@ -107,12 +106,9 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     setAmount((current) => pressAmountKey(current, digit));
   }
 
-  async function saveSale(confirmed = false, sellerAsked = false) {
+  async function saveSale(confirmed = false) {
     if (submitLock.current || !canSave) return;
-    if (needsSeller && !sellerAsked) {
-      askWhoIsSelling(() => void saveSale(confirmed, true));
-      return;
-    }
+    if (askSellerFirst(() => void saveSale(confirmed))) return;
     // Brief 3.12: a large sale asks first, before the save starts and before the attempt key is used.
     if (!confirmed && largeAmount.guard(amountPesewas, () => void saveSale(true))) return;
     submitLock.current = true;
@@ -170,11 +166,8 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     } else setPaymentMethod(value);
   }
 
-  function openItems(sellerAsked = false) {
-    if (needsSeller && !sellerAsked) {
-      askWhoIsSelling(() => openItems(true));
-      return;
-    }
+  function openItems() {
+    if (askSellerFirst(openItems)) return;
     onNavigate("SellWithItems", { amountPesewas, saleItems });
   }
 

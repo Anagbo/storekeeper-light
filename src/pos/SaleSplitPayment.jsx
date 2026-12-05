@@ -8,6 +8,7 @@ import { getInitialPaymentParts, getPaidPaymentPesewas } from "./paymentAmount.j
 import SplitPayment from "./SplitPayment.jsx";
 import { confirmDirectMomoParts, splitPartRows, isUnconfirmedDirectMomo } from "./splitTender.js";
 import { useBackBlock } from "./browserBack.js";
+import { askSellerFirst } from "../sync/sellingAs.js";
 
 export default function SaleSplitPayment({ params = {}, onBack, onNavigate, onUpdateParams, onSaveSale }) {
   const totalPesewas = Number.isSafeInteger(params.amountPesewas) ? params.amountPesewas : 0;
@@ -22,6 +23,8 @@ export default function SaleSplitPayment({ params = {}, onBack, onNavigate, onUp
 
   async function saveSale(parts, confirmed = false) {
     if (savingRef.current) return;
+    // Shared phone: asked at Done, so also before 62; after 62 it asks again only if the choice is gone.
+    if (askSellerFirst(() => void saveSale(parts, confirmed))) return;
     // Brief 3.12: a large sale asks first, before the save starts and before the attempt key is used.
     // A split with an Owe part reaches here from 18/19 too, so it asks once, here.
     if (!confirmed && largeAmount.guard(totalPesewas, () => void saveSale(parts, true))) return;

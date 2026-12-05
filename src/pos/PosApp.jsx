@@ -691,6 +691,9 @@ export default function PosApp() {
     };
   }, []);
   useEffect(() => { noteActivity(); }, [routeState]);
+  // The phone's Back on 88 is its Back, on 87 its Close: the screen that is waiting to save is never
+  // left behind the question.
+  useBackHandler(sellerList.shared && sellingAs.asking, () => (pinSeller ? backToWhoIsSelling() : closeWhoIsSelling()));
   const isSetupFlow = route === POS_ROUTES.HowDoYouWantToSell ||
     route === POS_ROUTES.WhatDoYouSell ||
     route === POS_ROUTES.MoreCategories ||

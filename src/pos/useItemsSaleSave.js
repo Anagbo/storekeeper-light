@@ -5,6 +5,7 @@ import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
 import { getSplitPaymentParams } from "./routes.js";
+import { askSellerFirst } from "../sync/sellingAs.js";
 
 // Review and pay (55): the payment choice and the save, shared by phone 55 and the wide D9 screen.
 // params are the screen's route params (on D9 only the ones 55 would hold); saleItems and totalPesewas
@@ -48,6 +49,7 @@ export function useItemsSaleSave({ params = {}, saleItems, totalPesewas, onNavig
 
   async function saveSale(confirmed = false) {
     if (busy) return;
+    if (askSellerFirst(() => void saveSale(confirmed))) return;
     // Brief 3.12: a large sale asks first, before the save starts and before the attempt key is used.
     if (!confirmed && largeAmount.guard(totalPesewas, () => void saveSale(true))) return;
     setBusy(true);

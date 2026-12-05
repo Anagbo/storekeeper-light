@@ -17,6 +17,7 @@ import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx
 import { useLayoutContext } from "./layout.js";
 import { useCan } from "../sync/role.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import { askSellerFirst } from "../sync/sellingAs.js";
 
 const NETWORKS = ["MTN", "Telecel", "AirtelTigo"];
 
@@ -92,6 +93,9 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
   const paymentAmountPesewas = getMomoAmountPesewas(params);
   async function confirmReceived() {
     if (savingRef.current || !settings.number) return;
+    // Shared phone: only a real save asks here; a pick or a confirm step records on the screen it
+    // returns to, which asks.
+    if (!params.pickOnly && !params.confirmFor && askSellerFirst(() => void confirmReceived())) return;
     savingRef.current = true;
     setSaving(true);
     setSaveError("");

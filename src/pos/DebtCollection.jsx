@@ -45,6 +45,7 @@ import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
 import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
+import { askSellerFirst } from "../sync/sellingAs.js";
 
 const PAYMENT_METHODS = [
   { value: "cash", label: "collect.cash", icon: Banknote },
@@ -192,6 +193,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
 
   async function receivePayment() {
     if (busy || amountPesewas <= 0 || aboveBalance) return;
+    if (askSellerFirst(() => void receivePayment())) return;
     setBusy(true);
     setError("");
     try {
@@ -358,6 +360,7 @@ export function CollectSplitPayment({ params, onBack, onNavigate, onUpdateParams
 
   async function receive(parts) {
     if (busyRef.current) return;
+    if (askSellerFirst(() => void receive(parts))) return;
     // MOMO16 on 27: a Direct MoMo part not confirmed yet is confirmed on 62 first; Money received
     // there brings the draft back with the part received and the collection is recorded once
     // (commitNow above). Back on 62 returns here with nothing confirmed or saved.
@@ -435,6 +438,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
 
   async function receivePayment() {
     if (busy || !canReceive) return;
+    if (askSellerFirst(() => void receivePayment())) return;
     setBusy(true);
     setError("");
     try {

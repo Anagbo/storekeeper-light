@@ -4,7 +4,7 @@
 // activity (a touch, a key or a navigation), which asks 87 again. No PIN is ever here.
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { subscribeAuth } from "./auth.js";
-import { sellerListOf, subscribeSellerList } from "./sellerList.js";
+import { isSharedPhone, sellerListOf, subscribeSellerList } from "./sellerList.js";
 
 export const IDLE_LOCK_MS = 5 * 60_000;
 
@@ -51,10 +51,21 @@ export function noteActivity() {
   idleTimer?.unref?.();
 }
 
-// 87 opens. `then` runs once a person is chosen (Done or Add items on 15 continue).
+// 87 opens. `then` runs once a person is chosen (the save, or Add items on 15, continues).
 export function askWhoIsSelling(then = null) {
   pendingAction = typeof then === "function" ? then : null;
   set({ asking: true, pinFor: null });
+}
+
+// The one gate before anything is recorded: on a shared phone with nobody chosen (never chosen, Switch
+// or the idle lock) 87 opens and true comes back, so the caller stops there; `then` runs the same save
+// again once a person is chosen. Anywhere else false: the caller goes straight on. Call it before the
+// save marks itself busy, so a closed 87 leaves the screen as it was.
+export function askSellerFirst(then) {
+  const { shopId } = getShopState();
+  if (!isSharedPhone(shopId) || chosenSeller(shopId)) return false;
+  askWhoIsSelling(then);
+  return true;
 }
 
 export function openSellerPin(userId) {

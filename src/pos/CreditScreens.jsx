@@ -38,6 +38,7 @@ import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 import { loadRecentCreditReasons } from "../db/recentReasons.js";
 import { getCreditReasonCase } from "./creditDraft.js";
+import { askSellerFirst } from "../sync/sellingAs.js";
 
 function CreditAmount({ amountPesewas, wide = false }) {
   // Wide D10 (19): the soft tile (rules_global.soft_tiles), label above a 40px bold neutral amount that
@@ -360,6 +361,10 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
 
   async function save(confirmed = false) {
     if (savingRef.current) return;
+    // Shared phone: a split records on 16, and a debt added by hand with nothing paid records no
+    // seller's record; every other save here asks first.
+    if (params.flow !== "split" && (!params.manualDebt || params.initialPaymentPesewas > 0) &&
+      askSellerFirst(() => void save(confirmed))) return;
     // Brief 3.12: a large credit sale asks first. In a split (16 saves) and for a manual debt (a later
     // extension) it does not ask here.
     if (!confirmed && params.flow !== "split" && !params.manualDebt &&
@@ -666,6 +671,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   async function savePlan(confirmed = false) {
     if (savingRef.current) return;
     if (!formErrors.check()) return;
+    // Shared phone: a split records on 16, and a debt added by hand with nothing paid records no
+    // seller's record; every other save here asks first.
+    if (params.flow !== "split" && (!params.manualDebt || startToday || alreadyPaidPesewas > 0) &&
+      askSellerFirst(() => void savePlan(confirmed))) return;
     // Brief 3.12: a large plan asks first, once the entries are valid. In a split (16 saves) and for a
     // manual debt (a later extension) it does not ask here.
     if (!confirmed && params.flow !== "split" && !params.manualDebt &&
