@@ -5,7 +5,7 @@ import { makeSellerHash, sellerPinHash, verifySellerPin } from "../src/lib/selle
 
 // Shared phone, item 1: the seller PIN hash reproduces the contract's vectors on both paths (WebCrypto
 // and the plain JavaScript one used on http, where crypto.subtle is missing).
-const contract = JSON.parse(readFileSync(new URL("../docs/handoff/contract/shared-phone.json", import.meta.url), "utf8"));
+const contract = JSON.parse(readFileSync(new URL("./fixtures/contract/shared-phone.json", import.meta.url), "utf8"));
 const PATHS = [["WebCrypto", {}], ["plain JavaScript", { subtle: null }]];
 
 test("the contract parameters are the ones the code uses", () => {
