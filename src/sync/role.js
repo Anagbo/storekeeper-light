@@ -1,5 +1,7 @@
 // The one role check (owner decision, 2 Dec 2026): an account is an owner or a salesperson, never both.
-// Every screen asks useIsOwner(), other code isOwner(); nothing else reads a role.
+// What a person may do is asked with can(name) / useCan(name) and limit(name) (below). isOwner(),
+// useIsOwner() and isListedOwner() stay for who the person is (not what they may do); nothing else
+// reads a role.
 // - The shop was never signed in to (local only, not parked): owner.
 // - Signed in: the session's role; an unknown role counts as salesperson.
 // - Signed out: the role of the last sign-in to the shop (src/db/shopAccounts.js), also after a restart;
@@ -8,6 +10,7 @@ import { useSyncExternalStore } from "react";
 import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
+import { CAPABILITIES, capabilitiesForRole, isCapability } from "./capabilities.js";
 
 const known = (role) => (role === "owner" ? "owner" : "salesperson");
 
@@ -52,4 +55,43 @@ function subscribe(listener) {
 
 export function useIsOwner() {
   return useSyncExternalStore(subscribe, isOwner);
+}
+
+// --- Capabilities (docs/handoff/contract/capabilities.json): the server decides, the app asks. ---
+// Whose kept values count is decided exactly like the role above: never signed in (local only, not
+// parked) = every capability and no limits; signed in = the session's; signed out = the kept account's.
+// A session or account without a list (an older reply) has its role's capabilities.
+const LOCAL_ONLY = Object.freeze({ capabilities: CAPABILITIES, limits: Object.freeze({}) });
+
+function holderPlan(holder) {
+  if (Array.isArray(holder?.capabilities)) return { capabilities: holder.capabilities, limits: holder.limits ?? {} };
+  return { capabilities: capabilitiesForRole(known(holder?.role)), limits: {} };
+}
+
+// Pure, the same arguments as roleFor.
+export function planFor({ auth, shopId, account, parked = false }) {
+  const signedIn = auth?.state === "signedIn";
+  if (parked) return holderPlan(signedIn ? auth : account);
+  if (!account && !(signedIn && auth.shopIds?.includes(shopId))) return LOCAL_ONLY;
+  return holderPlan(signedIn ? auth : account);
+}
+
+function currentPlan() {
+  const { shopId, parked } = getShopState();
+  return planFor({ auth: getAuthState(), shopId, account: shopAccount(shopId), parked });
+}
+
+// May the person do this now? A name that is not one of the capabilities is a no.
+export function can(name) {
+  return isCapability(name) && currentPlan().capabilities.includes(name);
+}
+
+export function useCan(name) {
+  return useSyncExternalStore(subscribe, () => can(name));
+}
+
+// A plan limit (max_salespersons, max_shops, ...): a whole number, or null when there is none.
+export function limit(name) {
+  const value = currentPlan().limits?.[name];
+  return Number.isSafeInteger(value) ? value : null;
 }
