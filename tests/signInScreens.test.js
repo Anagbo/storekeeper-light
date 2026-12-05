@@ -317,17 +317,21 @@ test("74 on a new phone: the session's shop is joined and opened, and the empty 
   assert.equal(app.takeStartRoute(), null, "Home after the remount");
 });
 
-test("74 on a phone whose own shop has records: the server shop is added beside it", async () => {
+test("74 on a phone whose own shop has records: the server shop is added beside it, and the owner is asked first (90)", async () => {
   const local = app.currentShopId();
   await app.recordCashSale({ amountPesewas: 500, cashReceivedPesewas: 500 });
   const serverShop = "0193a8c0-0000-7000-8000-0000000000b8";
   server.registerShop(serverShop);
   routes["POST /v1/auth/login"] = () => [200, session([serverShop])];
-  const { view } = signIn();
+  const { view, done } = signIn();
   await fillSignIn(view);
   await submit(view);
-  assert.equal(app.currentShopId(), serverShop);
+  // Wiring 90: the server shop opens only after the owner's answer.
+  assert.equal(app.currentShopId(), local);
+  assert.equal(app.localRecordsQuestion()?.target, serverShop);
+  assert.equal(done.signedIn, 0, "the question stays over Sign in");
   assert.deepEqual((await app.listShops()).map((shop) => shop.id).sort(), [local, serverShop].sort());
+  app.dropLocalRecordsQuestion();
 });
 
 // ---- Sign-in item 3: 75 Connect my shop, 76 Your recovery code, Settings > New recovery code ----

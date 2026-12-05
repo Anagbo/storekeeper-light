@@ -8,6 +8,7 @@ export { getAuthState, login, logout, refresh, resetAuthMemory, setApiUrl, setAu
 export { afterSignIn, dropRecoveryCode, dropTemporaryPin, heldRecoveryCode, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin, pinChangeInterrupted, takeStartRoute } from "../../src/sync/signInFlow.js";
 export { createRouteState, pushRoute, signInAgainState } from "../../src/pos/routes.js";
 export { stopShopSync } from "../../src/sync/engine.js";
+export { dropLocalRecordsQuestion, localRecordsQuestion } from "../../src/sync/localRecordsQuestion.js";
 export { closeShop, createShop, currentShopId, listShops, openShop, startShops } from "../../src/db/shops.js";
 export { recordCashSale } from "../../src/db/sales.js";
 export { appDb } from "../../src/db/appDb.js";

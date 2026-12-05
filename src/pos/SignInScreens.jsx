@@ -41,7 +41,8 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       const reply = await login({ phone, pin });
       setPin("");
       const result = await afterSignIn(reply);
-      if (!result.opened) onSignedIn?.();
+      // Wiring 90: the records question shows over this screen; its answer opens the shop.
+      if (!result.opened && !result.question) onSignedIn?.();
     } catch (error) {
       if (authErrorKind(error) === "pinChangeRequired") {
         holdTemporaryPin(pin);
@@ -99,7 +100,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
       setCode("");
       holdRecoveryCode(reply.recoveryCode);
       const result = await afterSignIn(reply, { next: "RecoveryCode" });
-      if (!result.opened) onNavigate("RecoveryCode");
+      if (!result.opened && !result.question) onNavigate("RecoveryCode");
     } catch (error) {
       setFailure(authFailure(error));
     } finally {
@@ -167,7 +168,7 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
       setPin("");
       setAgain("");
       const result = await afterSignIn(reply);
-      if (!result.opened) onSignedIn?.();
+      if (!result.opened && !result.question) onSignedIn?.();
     } catch (error) {
       const next = authFailure(error);
       // The temporary PIN is spent (changed) or no longer accepted: only a new sign-in helps.

@@ -8,8 +8,6 @@ export const NOT_BUILT_YET = {
     "88",
     // 89 Phone: shared phone run.
     "89",
-    // 90 This phone has records from before: local records runs 3 and 4.
-    "90",
     // 91 Records from before (salesperson): local records runs 3 and 4.
     "91"
   ],

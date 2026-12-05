@@ -98,7 +98,8 @@ test("every route a screen navigates to, or keeps in its params, has a built scr
 // Wiring 23 (14 Nov 2026): the Menu is a drawer over the page (MenuDrawer.jsx), not a route.
 // It counts as built when its file exists and PosApp draws it.
 // Wiring 85 (2 Dec 2026): Your shops is a sheet over the Menu (a dialog on wide), drawn by PosApp.
-const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher"]);
+// Wiring 90 (5 Dec 2026): This phone has records from before is a sheet (a dialog on wide) over any screen.
+const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion"]);
 const overlayBuilt = (component) => {
   try {
     read(`${component}.jsx`);

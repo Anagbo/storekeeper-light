@@ -41,6 +41,7 @@ import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import ShopSwitcher from "./ShopSwitcher.jsx";
+import LocalRecordsQuestion from "./LocalRecordsQuestion.jsx";
 import AddShop from "./AddShop.jsx";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
@@ -1084,6 +1085,8 @@ export default function PosApp() {
         <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />
       )}
       <WhatsAppOfflineSheet />
+      {/* Wiring 90: the owner's records question after a sign-in, over any screen. */}
+      <LocalRecordsQuestion />
       {leaveAsk && (
         <LeaveDraftDialog
           amountPesewas={leaveAsk.amountPesewas}

@@ -5,7 +5,9 @@
 //   that is not on the phone is joined (joinShop pulls it in) and the first one is opened. When the
 //   local shop is empty (zero records of any kind, deleted ones counted; report of 5 Dec 2026) it is
 //   removed silently once the server shop is open, whatever the setup flag. A local-only shop with
-//   any record is kept beside it, parked (wiring 90, 91), never deleted. The shop opened is the one used last on this phone (wiring 85), else the first.
+//   any record is kept beside it, never deleted: an owner is asked first (wiring 90,
+//   src/sync/localRecordsQuestion.js; the server shop opens after the answer), anyone else gets it
+//   parked (91). The shop opened is the one used last on this phone (wiring 85), else the first.
 // Opening another shop remounts the app (App.jsx keys PosApp by the shop generation); the screen it
 // should start on is handed over with setStartRoute / takeStartRoute.
 import { appDb } from "../db/appDb.js";
@@ -15,6 +17,8 @@ import { shopAccount } from "../db/shopAccounts.js";
 import { deleteShop, lastUsedShop, openShop, parkShop } from "../db/shops.js";
 import { startShopSync } from "./engine.js";
 import { joinShop } from "./join.js";
+import { askLocalRecordsQuestion, planShopLimit } from "./localRecordsQuestion.js";
+import { isOwnerSession } from "./role.js";
 
 let startRoute = null;
 
@@ -78,7 +82,8 @@ export function pinChangeInterrupted() {
   return !temporaryPin && pendingFlag((storage) => storage.getItem(PIN_PENDING_KEY)) === "1";
 }
 
-// Returns { joined, opened, replaced, parked (shop ids or null), sync: Promise | null }.
+// Returns { joined, opened, replaced, parked (shop ids or null), question (true when wiring 90 is
+// asked and nothing is opened yet), sync: Promise | null }.
 // `next` is the route to start on when the app remounts on a joined shop.
 export async function afterSignIn(reply, {
   next = null,
@@ -89,7 +94,9 @@ export async function afterSignIn(reply, {
   startSync = startShopSync,
   lastUsed = lastUsedShop,
   park = parkShop,
-  isLocalOnly = (shopId) => !shopAccount(shopId)
+  isLocalOnly = (shopId) => !shopAccount(shopId),
+  isOwner = isOwnerSession,
+  ask = askLocalRecordsQuestion
 } = {}) {
   const shopIds = Array.isArray(reply?.shopIds) ? reply.shopIds : [];
   const current = getShopState().shopId;
@@ -99,7 +106,8 @@ export async function afterSignIn(reply, {
   }
   if (!shopIds.length) return { joined: [], opened: null, replaced: null, sync: null };
   // Counted before anything is joined or opened: the local shop as it stands now.
-  const empty = current ? !(await countRecords(current)).hasRecords : false;
+  const counts = current ? await countRecords(current) : null;
+  const empty = current ? !counts.hasRecords : false;
   const joined = [];
   for (const shopId of shopIds) {
     if (await appDb.shops.get(shopId)) continue;
@@ -108,6 +116,11 @@ export async function afterSignIn(reply, {
   }
   // Wiring 85: the shop used last on this phone, not the first in the list.
   const target = await lastUsed(shopIds);
+  // Wiring 90: an owner with records on this phone chooses first; the server shop opens after the answer.
+  if (current && !empty && current !== target && isLocalOnly(current) && isOwner()) {
+    ask({ localId: current, target, counts, next, maxShops: planShopLimit(reply), shopCount: shopIds.length });
+    return { joined, opened: null, replaced: null, parked: null, question: true, sync: null };
+  }
   setStartRoute(next);
   await open(target);
   let replaced = null;
