@@ -72,7 +72,18 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
   const card = !wideDialog && ["pin", "remove"].includes(sheet?.kind) ? sheet.kind : null;
   useShowAboveKeyboard(cardRef, card, { follow: card === "remove" });
 
+  // After a person's PIN card or Remove question closes, focus goes back to their row (a wide dialog
+  // does this itself). Waits until the change is done, as the row is disabled until then.
+  const returnTo = useRef(null);
+  useEffect(() => {
+    if (sheet || busy || !returnTo.current) return;
+    const id = returnTo.current;
+    returnTo.current = null;
+    if (!wideDialog) globalThis.document?.querySelector?.(`[data-seller-row="${id}"] [data-seller-open]`)?.focus?.();
+  }, [sheet, busy]);
+
   function open(next) {
+    if (next.seller) returnTo.current = next.seller.userId;
     setFailure("");
     setNotice("");
     setSheet(next);
@@ -242,7 +253,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
               const pinLine = seller.pinSet ? t("sharedPhone.pinSet") : t("sharedPhone.pinNotSet");
               return (
                 <div key={seller.userId} data-staff-row="" data-seller-row={seller.userId} className="flex min-h-16 items-center gap-2">
-                  <button type="button" data-seller-open="" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || (wide && Boolean(plan))} aria-describedby={offlineReason ?? (wide ? planReason : undefined)}className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 ${wide ? "px-1" : "px-4"}`}>
+                  <button type="button" data-seller-open="" data-thin-ring="inset" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || (wide && Boolean(plan))} aria-describedby={offlineReason ?? (wide ? planReason : undefined)}className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 ${wide ? "px-1" : "px-4"}`}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-[17px] font-name text-[#0F172A]">{name}</span>
                       <span className="block text-[15px] font-body text-[#475569]">{pinLine}</span>
@@ -251,7 +262,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
                   </button>
                   {/* Phone: no Remove beside the row's own tap area; it is at the bottom of 88. */}
                   {wide && (
-                    <button type="button" data-seller-remove="" data-look="danger-quiet" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 min-w-12 shrink-0 rounded-[10px] px-3 text-[17px] font-button text-rose-900 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" data-seller-remove="" data-thin-ring="" data-look="danger-quiet" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 min-w-12 shrink-0 rounded-[10px] px-3 text-[17px] font-button text-rose-900 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">
                       {t("staff.removeConfirm")}
                     </button>
                   )}

@@ -109,6 +109,17 @@ button {
   outline: none;
 }
 
+/* Shared phone (88, 89; 5 Dec 2026): a thin green ring instead of the heavy one, on a control marked
+   data-thin-ring and on the buttons inside a marked form. "inset" keeps it inside a clipped list row. */
+.pos-app button[data-thin-ring]:focus-visible,
+.pos-app [data-thin-ring] button:focus-visible {
+  outline: 2px solid #064E3B;
+  outline-offset: 2px;
+}
+.pos-app button[data-thin-ring="inset"]:focus-visible {
+  outline-offset: -2px;
+}
+
 /* rules_global.form_fields: a native date picker is light, like the app (not dark on a dark phone). */
 .pos-app input[type="date"] {
   color-scheme: light;
