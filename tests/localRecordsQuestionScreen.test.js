@@ -117,6 +117,23 @@ test("a server refusal: limit_reached disables Keep with the plan reason; anothe
   }
 });
 
+test("a refused shop name (invalid_shopName) says to rename the shop in Settings", async () => {
+  app.askLocalRecordsQuestion(QUESTION);
+  const error = new app.ApiError(400, "invalid_shopName", { error: "invalid_shopName" });
+  const view = render({ type: app.LocalRecordsQuestion, props: { keep: async () => { throw error; } } });
+  await settle(view);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    hostButton(view, "data-local-records-keep").props.onClick();
+    await settle(view);
+    assert.equal(reasonText(view), "This shop needs a name. Rename it in Settings, then try again.");
+    assert.ok(app.localRecordsQuestion(), "the question stays");
+  } finally {
+    console.warn = warn;
+  }
+});
+
 test("Leave on this phone only runs the leave answer", async () => {
   app.askLocalRecordsQuestion(QUESTION);
   let left = 0;

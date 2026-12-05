@@ -105,6 +105,8 @@ export function LocalRecordsQuestionDialog({ question, busy = null, blocked = ""
 // PosApp: the question while one is held (src/sync/localRecordsQuestion.js), else nothing.
 // Why Keep as another shop failed, in the app's words (the server's own text is never shown).
 function keepFailure(error) {
+  // Trying again cannot help a refused name: say what to change.
+  if (error?.code === "invalid_shopName") return t("localRecords.keepName");
   const kind = authErrorKind(error);
   if (kind === "offline" || kind === "noServer") return t("localRecords.keepOffline");
   if (kind === "signedOut" || kind === "unauthorized") return t("localRecords.keepSignIn");

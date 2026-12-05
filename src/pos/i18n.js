@@ -1124,6 +1124,7 @@ const ENGLISH = Object.freeze({
   "localRecords.keepSignIn": "Sign in again to keep this as a shop.",
   "localRecords.keepFailed": "This shop could not be kept. Try again.",
   "localRecords.keptShopName": "My other shop",
+  "localRecords.keepName": "This shop needs a name. Rename it in Settings, then try again.",
   "localRecords.leave": "Leave on this phone only",
   "localRecords.leaving": "Opening your shop…",
   "localRecords.leaveFailed": "Your shop could not be opened. Try again.",
