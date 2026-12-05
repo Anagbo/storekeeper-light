@@ -9,13 +9,15 @@ import { posText as t } from "./i18n.js";
 // password-manager ignore attributes). Masked, the input text is drawn as discs by the browser and the
 // boxes show dots; the boxes are drawing only (aria-hidden).
 export const PIN_LENGTH = 6;
+// Screen 88: a seller PIN (shared phone) is four digits, with the same field.
+export const SELLER_PIN_LENGTH = 4;
 
-export function pinDigits(value) {
-  return String(value ?? "").replace(/\D/g, "").slice(0, PIN_LENGTH);
+export function pinDigits(value, length = PIN_LENGTH) {
+  return String(value ?? "").replace(/\D/g, "").slice(0, length);
 }
 
-export function isFullPin(value) {
-  return typeof value === "string" && /^\d{6}$/.test(value);
+export function isFullPin(value, length = PIN_LENGTH) {
+  return typeof value === "string" && value.length === length && /^\d+$/.test(value);
 }
 
 // Two PIN boxes for one new PIN (75, 77, 78): say they differ only once the second one is full.
@@ -25,7 +27,7 @@ export function pinsDiffer(pin, again) {
 
 // invalid: the boxes are outlined red (wiring 74: only with the sign-in error line).
 // describedBy: the id of a message under the field (the error line).
-export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id }) {
+export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id, length = PIN_LENGTH }) {
   const ownId = useId();
   const inputId = id ?? `pin-${ownId}`;
   const [shown, setShown] = useState(false);
@@ -33,7 +35,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
   // goes into (the last box once all six are typed) gets the 2px #0F172A ring with the boxes' own
   // rounded corners; the input itself draws no outline, so no square ring around the whole row.
   const [focused, setFocused] = useState(false);
-  const digits = pinDigits(value);
+  const digits = pinDigits(value, length);
   const inputRef = useRef(null);
   const typedFull = useRef(false);
   // One real input drives the six boxes, so the caret stays at the end: arrows, Home, End and clicks
@@ -43,17 +45,17 @@ export default function PinField({ label, value, onChange, invalid = false, desc
     if (input && input.selectionStart !== input.value.length) input.setSelectionRange(input.value.length, input.value.length);
   };
   function handleChange(event) {
-    const next = pinDigits(event.target.value);
-    // Only typing or pasting the sixth digit moves on; going back never moves the focus again.
-    typedFull.current = next.length === PIN_LENGTH && digits.length < PIN_LENGTH;
+    const next = pinDigits(event.target.value, length);
+    // Only typing or pasting the last digit moves on; going back never moves the focus again.
+    typedFull.current = next.length === length && digits.length < length;
     onChange(next);
   }
   function handlePaste(event) {
     const text = event.clipboardData?.getData?.("text") ?? "";
     event.preventDefault();
-    const next = pinDigits(text);
+    const next = pinDigits(text, length);
     if (next) {
-      typedFull.current = next.length === PIN_LENGTH && digits.length < PIN_LENGTH;
+      typedFull.current = next.length === length && digits.length < length;
       onChange(next);
     }
   }
@@ -63,7 +65,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
       caretToEnd();
     }
   }
-  // After the sixth digit the focus moves to the next empty PIN field of the form, else to the enabled
+  // After the last digit the focus moves to the next empty PIN field of the form, else to the enabled
   // primary button, so Enter submits and the ring leaves the last box. Nothing enabled: it stays.
   useEffect(() => {
     if (!typedFull.current) return;
@@ -72,18 +74,18 @@ export default function PinField({ label, value, onChange, invalid = false, desc
     const form = input?.form;
     if (!form || document.activeElement !== input) return;
     const pins = [...form.querySelectorAll("[data-pin-field] input")];
-    const nextPin = pins.slice(pins.indexOf(input) + 1).find((other) => !isFullPin(other.value));
+    const nextPin = pins.slice(pins.indexOf(input) + 1).find((other) => !isFullPin(other.value, length));
     const target = nextPin ?? form.querySelector("button[type=submit]:not(:disabled)");
     target?.focus();
   }, [digits]);
-  const activeIndex = Math.min(digits.length, PIN_LENGTH - 1);
+  const activeIndex = Math.min(digits.length, length - 1);
   const boxBorder = invalid ? "border-[#B91C1C]" : "border-[#0F172A]";
   return (
     <div data-pin-field="" className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-[17px] font-name text-[#334155]">{label}</label>
-      <div className="flex min-w-0 items-stretch gap-2">
+      <div className={`flex min-w-0 items-stretch gap-2${length < PIN_LENGTH ? " max-w-[340px]" : ""}`}>
         <div className="relative flex h-14 min-w-0 flex-1 gap-1.5">
-          {Array.from({ length: PIN_LENGTH }, (_, index) => {
+          {Array.from({ length }, (_, index) => {
             const digit = digits[index];
             const filled = digit !== undefined;
             const active = focused && index === activeIndex;
@@ -106,7 +108,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
-            maxLength={PIN_LENGTH}
+            maxLength={length}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
