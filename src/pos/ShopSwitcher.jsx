@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { posText as t } from "./i18n.js";
-import { AddButton } from "./PosComponents.jsx";
+import { AddButton, PosStatusTag } from "./PosComponents.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 85 Your shops (approved 2 Dec 2026): a bottom sheet over the Menu on phone; on the rail and the
@@ -9,6 +9,8 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // or more shops (src/sync/ownerShops.js). Each row: name, town and "{n} sales not sent" when sales wait
 // on this phone for that shop. The open shop is selected (green tint, radio). A row switches to that
 // shop (PosApp asks first when something here is not saved); + Add another shop opens 86.
+// A parked shop (owner only, src/sync/ownerShops.js) has the grey tag "On this phone only" and its own
+// name, else "Shop on this phone"; opening it is the owner-only open (src/sync/shopSwitch.js).
 
 function ShopRow({ shop, selected, onChoose }) {
   const unsent = shop.unsentSales === 1 ? t("shops.notSentOne") : shop.unsentSales > 1 ? t("shops.notSent", { count: shop.unsentSales }) : "";
@@ -26,9 +28,11 @@ function ShopRow({ shop, selected, onChoose }) {
         {selected && <span className="h-3 w-3 rounded-full bg-emerald-900" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[19px] font-button text-slate-900">{shop.name || t("app.defaultShopName")}</span>
+        <span className="block truncate text-[19px] font-button text-slate-900">{shop.name || (shop.parked ? t("shops.shopOnThisPhone") : t("app.defaultShopName"))}</span>
         {details.map((line) => <span key={line} className="block text-[15px] font-body text-[#475569]">{line}</span>)}
       </span>
+      {/* Parked shops only (5 Dec 2026): small grey tag at the right. */}
+      {shop.parked && <span data-parked-tag="" className="shrink-0"><PosStatusTag large>{t("shops.onThisPhoneOnly")}</PosStatusTag></span>}
     </button>
   );
 }

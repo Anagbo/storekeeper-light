@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { recordCashSale } from "../db/sales.js";
 import { saveStarterCategories, setPreference, shouldShowPosSetup } from "../db/preferences.js";
 import { currentShopId, currentShopName, loadShopName, subscribeShop } from "../db/shops.js";
+import { getShopState } from "../db/shopState.js";
 import { syncChipRoute, useHeaderSyncStatus } from "./syncStatusView.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
@@ -99,8 +100,9 @@ function getRawSavedShopName() {
   return currentShopName();
 }
 
+// A parked shop with no name of its own is "Shop on this phone" (wiring 90).
 function getSavedShopName() {
-  return currentShopName() || t("app.defaultShopName");
+  return currentShopName() || t(getShopState().parked ? "shops.shopOnThisPhone" : "app.defaultShopName");
 }
 
 

@@ -7,29 +7,41 @@ import { useEffect, useState } from "react";
 import { currentShopDatabase } from "../db/db.js";
 import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
-import { countUnsentSales, listShops } from "../db/shops.js";
-import { isOwnerAccount } from "./role.js";
+import { countUnsentSales, isParked, listShops } from "../db/shops.js";
+import { getAuthState, subscribeAuth } from "./auth.js";
+import { isOwnerAccount, isOwnerSession } from "./role.js";
 
 // Pure. rows: appDb.shops rows (oldest first). Returns the owner's rows, the open shop included.
-export function ownerShopsFrom(rows, { currentId, accountOf }) {
-  const me = accountOf(currentId);
+// Parked shops (wiring 74, 85, 90): listed only in a signed-in owner session (`ownerSession`, { userId }
+// or null), never for a salesperson. With a parked shop open, that session is whose shops are listed.
+export function ownerShopsFrom(rows, { currentId, accountOf, ownerSession = null }) {
+  const currentParked = isParked(rows.find((row) => row.id === currentId));
+  const me = currentParked ? (ownerSession?.userId ? { userId: ownerSession.userId, role: "owner" } : null) : accountOf(currentId);
   if (!me?.userId || !isOwnerAccount(me)) return { owner: false, shops: rows.filter((row) => row.id === currentId) };
+  const parkedListed = ownerSession?.userId === me.userId;
   const shops = rows.filter((row) => {
+    if (isParked(row)) return parkedListed;
     const account = accountOf(row.id);
     return account?.userId === me.userId && isOwnerAccount(account);
   });
   return { owner: true, shops };
 }
 
+function signedInOwner(auth = getAuthState()) {
+  return isOwnerSession(auth) && auth.userId ? { userId: auth.userId } : null;
+}
+
 // Each shop with its sales not sent: the open shop's counted now, the others' as kept when they closed.
-export async function loadOwnerShops({ currentId = getShopState().shopId, accountOf = shopAccount, database = currentShopDatabase() } = {}) {
-  const { owner, shops } = ownerShopsFrom(await listShops(), { currentId, accountOf });
+// A parked shop never sends, so it has no "not sent" line: its tag says it stays on this phone.
+export async function loadOwnerShops({ currentId = getShopState().shopId, accountOf = shopAccount, database = currentShopDatabase(), ownerSession = signedInOwner() } = {}) {
+  const { owner, shops } = ownerShopsFrom(await listShops(), { currentId, accountOf, ownerSession });
   const openUnsent = await countUnsentSales(database).catch(() => 0);
   const withUnsent = shops.map((row) => ({
     id: row.id,
     name: row.name ?? "",
     town: row.town ?? "",
-    unsentSales: row.id === currentId ? openUnsent : (Number.isSafeInteger(row.unsentSales) ? row.unsentSales : 0)
+    parked: isParked(row),
+    unsentSales: isParked(row) ? 0 : row.id === currentId ? openUnsent : (Number.isSafeInteger(row.unsentSales) ? row.unsentSales : 0)
   }));
   return { owner, shops: withUnsent, canSwitch: owner && withUnsent.length >= 2, canAdd: owner };
 }
@@ -45,7 +57,7 @@ export function useOwnerShops(reload = 0) {
       loadOwnerShops().then((next) => { if (live) setState(next); }, (error) => console.warn("The shops could not be read.", error));
     };
     read();
-    const stops = [subscribeShopAccounts(read), subscribeShop(read)];
+    const stops = [subscribeShopAccounts(read), subscribeShop(read), subscribeAuth(read)];
     return () => {
       live = false;
       stops.forEach((stop) => stop());

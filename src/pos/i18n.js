@@ -1099,6 +1099,8 @@ const ENGLISH = Object.freeze({
   "shops.addOffline": "Connect to the internet to add a shop.",
   "shops.addFailed": "The shop could not be added. Try again.",
   "shops.addSignIn": "Sign in to your shop to add another one.",
+  "shops.onThisPhoneOnly": "On this phone only",
+  "shops.shopOnThisPhone": "Shop on this phone",
   "localRecords.title": "This phone has records from before",
   "localRecords.items": "{count} items",
   "localRecords.itemsOne": "1 item",
