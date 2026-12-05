@@ -9,6 +9,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { screenMoney } from "./helpers/money.js";
+import { waitFor } from "./helpers/waitFor.js";
 
 globalThis.HTMLElement ??= class {};
 
@@ -342,27 +343,28 @@ test("62 (single MoMo sale): a failed Money received shows the new text, stays o
 test("62: an unknown result shows the new text; Money received again reuses the attempt key, so the save that went through is not recorded twice", async () => {
   const { MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
   const attempts = [];
+  let retrySaved = false;
   const onConfirm = async (details) => {
     attempts.push(details.attemptId);
     // The save goes through, but its result is lost the first time.
     await recordCashSale({ amountPesewas: 1300, cashReceivedPesewas: 0, momoReceivedPesewas: 1300, saleItems: [], parts: [{ paymentMethod: "momo", amountPesewas: 1300, verification: "merchant_confirmed" }], attemptId: details.attemptId });
     if (attempts.length === 1) throw Object.assign(new Error("unknown"), { name: "SaveOutcomeUnknownError" });
+    retrySaved = true;
   };
   const view = render({ type: MoMoDirect, props: { params: { amountPesewas: 1300 }, onBack() {}, onConfirm, onPick() {} } });
   flushEffects(view);
-  const settle = async () => { for (let index = 0; index < 8; index += 1) await new Promise((resolve) => setImmediate(resolve)); view.rerender(); };
-  for (let index = 0; index < 50 && findButton(view.tree, "Money received").props.disabled; index += 1) await settle();
+  const screenText = () => { view.rerender(); return textOf(view.tree).replace(/\s+/g, " "); };
+  await waitFor(() => { view.rerender(); return !findButton(view.tree, "Money received").props.disabled; }, "Money received is on");
   const original = console.error;
   console.error = () => {};
   try {
     findButton(view.tree, "Money received").props.onClick();
-    await settle();
-    const text = textOf(view.tree).replace(/\s+/g, " ");
-    assert.ok(text.includes(NEW_ERROR), text);
+    await waitFor(() => screenText().includes(NEW_ERROR), "the unknown-result text");
+    const text = screenText();
     assert.doesNotMatch(text, /Tap Try again|It will not be recorded twice/);
     assert.equal(findButton(view.tree, "Money received").props.disabled, false, "Money received is the retry");
     findButton(view.tree, "Money received").props.onClick();
-    await settle();
+    await waitFor(() => retrySaved, "the retry is saved");
   } finally {
     console.error = original;
   }
