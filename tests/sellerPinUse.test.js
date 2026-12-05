@@ -30,7 +30,16 @@ beforeEach(async () => {
   resetSellerListMemory();
   await writeStoredSellers(database, { shared: true, sellers: [kofi()] });
 });
-afterEach(() => database.close());
+// Each rendered 88 is dropped after its test (effect cleanups run), so no countdown keeps the process alive.
+const views = [];
+function dispose(view) {
+  for (const instance of view.instances.values()) for (const hook of instance.hooks) if (typeof hook?.cleanup === "function") hook.cleanup();
+  view.instances.clear();
+}
+afterEach(() => {
+  views.splice(0).forEach(dispose);
+  database.close();
+});
 
 const fetchAs = (sellers) => async () => ({ shopId: SHOP, shared: true, sellers });
 const list = () => sellerListOf(SHOP);
@@ -121,6 +130,7 @@ async function open88(SellerPin, { clock, chosen }) {
     type: SellerPin,
     props: { seller: seller(), list: list(), database, now: () => clock.now, runSync() {}, onBack() {}, onChosen: (person) => chosen.push(person.userId) }
   }, { unmount: true });
+  views.push(view);
   await settle(view);
   return view;
 }
@@ -141,7 +151,7 @@ test("88 USE: a wrong PIN says so; the fifth starts the wait with the field disa
   assert.equal(pinInputs(view)[0].props.disabled, true, "the field is disabled");
   assert.equal(pinInputs(view)[0].props["aria-describedby"], "seller-pin-wait", "it says why");
   assert.ok(has(view, "You can type again in 60 seconds."));
-  view.unmount?.();
+  dispose(view);
 
   clock.now += 20_000;
   view = await open88(SellerPin, { clock, chosen });

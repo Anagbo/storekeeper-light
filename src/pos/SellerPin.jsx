@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
 import { currentShopDatabase } from "../db/db.js";
 import { makeSellerHash, verifySellerPin } from "../lib/sellerPinHash.js";
 import { activeSyncEngine } from "../sync/engine.js";
@@ -7,7 +6,7 @@ import { clearResetNotice, clearTries, keepOwnPin, needsOwnPin, noteWrongTry, re
 import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
-import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosBackButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // 88 Seller PIN, USE and CHANGE (shared phone, over 87; a dialog on wide). USE: "{name}, type your
@@ -101,11 +100,7 @@ export default function SellerPin({
   }
 
   const seconds = Math.ceil(waitMs / 1000);
-  const back = (
-    <button type="button" onClick={onBack} className="flex min-h-12 items-center gap-1 self-start rounded-[12px] px-1 text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-      <ChevronLeft size={22} aria-hidden="true" /> {t("sellerPin.back")}
-    </button>
-  );
+  const back = <PosBackButton onClick={onBack} className="self-start" />;
 
   const body = mode === "use" ? (
     <form data-seller-pin-use="" onSubmit={(event) => { event.preventDefault(); if (full) void check(pin); }} className="flex flex-col gap-3" noValidate>

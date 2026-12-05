@@ -1126,7 +1126,6 @@ const ENGLISH = Object.freeze({
   "whoSelling.nobody": "No one is on this phone’s list yet. Ask the owner to add you.",
   "sell.sellingAs": "Selling as {name}",
   "sell.switchSeller": "Switch",
-  "sellerPin.back": "Back",
   "sellerPin.useTitle": "{name}, type your seller PIN",
   "sellerPin.changeTitle": "{name}, choose your own seller PIN",
   "sellerPin.newPin": "Your new seller PIN (4 digits)",

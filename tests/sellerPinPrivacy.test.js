@@ -102,7 +102,7 @@ test("the 88 flow leaves no typed PIN in IndexedDB, web storage, logs, or the st
   type(1, OWN.pin);
   [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   await until(view, () => chosen.length === 1, "chosen");
-  view.unmount?.();
+  for (const instance of view.instances.values()) for (const hook of instance.hooks) if (typeof hook?.cleanup === "function") hook.cleanup();
 
   const stored = await everythingStored();
   assert.ok(stored.includes(OWN.hash), "the new hash is kept (the scan sees the stores)");
