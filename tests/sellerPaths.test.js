@@ -3,6 +3,7 @@ import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { findButton, findComponent, flushEffects, loadJsx, render, setLiveQuery, textOf } from "./helpers/renderJsx.js";
+import { waitFor } from "./helpers/waitFor.js";
 
 // Shared phone: every screen that records a sale or a payment asks "Who is selling?" (87) first when
 // nobody is chosen, saves what was on the screen once a person is chosen, and records nothing when 87
@@ -142,6 +143,97 @@ test("a debt added by hand with nothing paid records no seller's record and does
     assert.equal(saved.length, 1, route);
     assert.equal(app.getSellingAs().asking, false, route);
   }
+});
+
+// 62, a save that goes through but loses its result: Money received again must return that first
+// save. The real screen and the real writer; only the lost result is faked.
+async function lostResultOn62() {
+  const attempts = [];
+  let finished = 0;
+  await app.saveReceivingNumber({ enabled: true, number: "0241234567", network: "MTN" });
+  const onConfirm = async (details) => {
+    attempts.push(details.attemptId);
+    await app.recordCashSale({ amountPesewas: 1000, cashReceivedPesewas: 0, momoReceivedPesewas: 1000, saleItems: [], parts: [{ paymentMethod: "momo", amountPesewas: 1000, verification: "merchant_confirmed" }], attemptId: details.attemptId });
+    if (attempts.length === 1) throw Object.assign(new Error("unknown"), { name: "SaveOutcomeUnknownError" });
+    finished += 1;
+  };
+  const view = render({ type: app.MoMoDirect, props: { params: saleParams, onConfirm, onBack: noop, onPick: noop, onSetUpNumber: noop } });
+  flushEffects(view, { tracked: true });
+  const ready = () => { view.rerender(); return !findButton(view.tree, "Money received").props.disabled; };
+  await waitFor(ready, "Money received is on");
+  return {
+    attempts,
+    tapReceived: () => tap(view, "Money received"),
+    unknownShown: () => waitFor(() => ready() && /We could not confirm that this was saved/.test(textOf(view.tree)), "the unknown-result text"),
+    retried: () => waitFor(() => finished === 1, "the retry is saved"),
+    sales: () => app.currentShopDatabase().transactions.toArray()
+  };
+}
+
+async function loseResult(screen) {
+  const original = console.error;
+  console.error = noop;
+  try {
+    await screen.unknownShown();
+  } finally {
+    console.error = original;
+  }
+}
+
+async function assertRecordedOnce(screen, soldBy) {
+  await screen.retried();
+  assert.equal(screen.attempts.length, 2);
+  assert.equal(screen.attempts[1], screen.attempts[0], "the same attempt key");
+  const sales = await screen.sales();
+  assert.equal(sales.length, 1, "recorded once");
+  assert.equal(sales[0].soldBy, soldBy);
+}
+
+test("62 unknown result, phone not shared: Money received again records once and never asks", async () => {
+  const screen = await lostResultOn62();
+  screen.tapReceived();
+  await loseResult(screen);
+  screen.tapReceived();
+  assert.equal(app.getSellingAs().asking, false);
+  await assertRecordedOnce(screen, undefined);
+});
+
+test("62 unknown result, shared phone with a seller chosen: Money received again records once", async () => {
+  await share();
+  choose();
+  const screen = await lostResultOn62();
+  screen.tapReceived();
+  await loseResult(screen);
+  screen.tapReceived();
+  assert.equal(app.getSellingAs().asking, false);
+  await assertRecordedOnce(screen, KOFI.userId);
+});
+
+test("62 unknown result, shared phone with nobody chosen: 87 opens before the save and before the retry, still recorded once", async () => {
+  const AMA = { ...KOFI, userId: "c4", name: "Ama" };
+  await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [KOFI, AMA] });
+  const screen = await lostResultOn62();
+  screen.tapReceived();
+  assert.equal(app.getSellingAs().asking, true, "87 asks first");
+  assert.equal(screen.attempts.length, 0);
+  choose();
+  await loseResult(screen);
+  // The 5-minute lock while 62 still shows the unknown result: nobody is chosen any more.
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    app.noteActivity();
+    mock.timers.tick(app.IDLE_LOCK_MS);
+  } finally {
+    mock.timers.reset();
+  }
+  assert.equal(app.getSellingAs().seller, null);
+  app.closeWhoIsSelling();
+  screen.tapReceived();
+  assert.equal(app.getSellingAs().asking, true, "87 asks again before the retry");
+  assert.equal(screen.attempts.length, 1, "nothing is saved behind 87");
+  // Someone else answers: the first save stands, under the person who made it.
+  app.chooseSeller(AMA, app.currentShopId());
+  await assertRecordedOnce(screen, KOFI.userId);
 });
 
 test("62 as a pick or a confirm step records nothing there and does not ask", async () => {
