@@ -79,6 +79,23 @@ test("screen: counted items only, no New item; a tap adds one; before → after;
   assert.equal(screen.save().props.disabled, true);
 });
 
+test("screen: a quantity of 0 or one that is not valid says why Save is off", async () => {
+  const screen = await show();
+  const hints = () => screen.nodes().filter((node) => node.type?.name === "FieldHint").map((node) => textOf(node));
+  screen.tap("Sugar");
+  assert.deepEqual(hints(), []);
+  screen.type("Quantity Sugar", "0");
+  assert.equal(screen.save().props.disabled, true);
+  assert.deepEqual(hints(), ["Enter an amount above 0."]);
+  screen.type("Quantity Sugar", "2.");
+  assert.deepEqual(hints(), ["Enter a valid number."]);
+  screen.type("Quantity Sugar", "");
+  assert.deepEqual(hints(), [], "an empty box shows itself");
+  screen.type("Quantity Sugar", "2");
+  assert.deepEqual(hints(), []);
+  assert.equal(screen.save().props.disabled, false);
+});
+
 test("screen: decimals for kg; More, Less and the bin", async () => {
   const screen = await show();
   screen.tap("Sugar");

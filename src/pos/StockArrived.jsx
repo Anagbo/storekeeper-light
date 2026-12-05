@@ -6,6 +6,7 @@ import { QUANTITY_SCALE, cleanQuantityText, formatQuantity, parseQuantityMilli, 
 import { onHandOf } from "../lib/stockLevel.js";
 import { unitAllowsFraction } from "../lib/units.js";
 import { useIsOwner } from "../sync/role.js";
+import { FieldHint } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
 import { useFormErrors } from "./formErrors.js";
@@ -98,6 +99,11 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
     ["cost", showCost ? lines.map((line) => costProblem(line.cost)).find(Boolean) ?? "" : ""]
   ]);
 
+  // With nothing to save, Save cannot be pressed to show the form error, so a typed number that adds
+  // nothing (0, or not valid) is said here. An empty box shows itself.
+  const typed = !saving && !ready.length && !formErrors.message ? lines.find((line) => line.quantity !== "") : undefined;
+  const quantityReason = !typed ? "" : t(Number.isNaN(milliOf(typed, byId.get(typed.productId))) ? "stock.invalidQuantity" : "sellItems.aboveZero");
+
   function setLines(next) {
     onUpdateParams({ stockLines: next });
     setError("");
@@ -163,6 +169,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       )}
       {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
       {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+      {quantityReason && <FieldHint>{quantityReason}</FieldHint>}
       <PosPrimaryButton type="button" disabled={saving || !ready.length} onClick={() => void save()} className={wide ? STOCK_SAVE_WIDE : "mt-auto"}>
         {saving ? t("items.saving") : ready.length === 0 ? t("items.save") : t(ready.length === 1 ? "stock.saveOne" : "stock.saveMany", { count: ready.length })}
       </PosPrimaryButton>
