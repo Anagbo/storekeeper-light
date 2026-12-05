@@ -138,6 +138,7 @@ const ENGLISH = Object.freeze({
   "supplier.payTitle": "Pay {name}",
   "supplier.balance": "Outstanding balance: {amount}",
   "supplier.paymentAmount": "Amount to pay",
+  "supplier.amountTooHigh": "The amount is higher than what you owe this supplier.",
   "supplier.recordPayment": "Record payment",
   "supplier.paymentFailed": "The supplier payment could not be recorded. No changes were committed. Try again.",
   "menu.transactions": "Today’s transactions",

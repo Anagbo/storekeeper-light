@@ -7,6 +7,7 @@ import { formatDate } from "../lib/formatDate.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { localDateString } from "../utils/installments.js";
 import { getSupplierBalances, orderSuppliersByRecentUse, orderSuppliersByUrgency, SUPPLIER_CATEGORIES } from "../utils/suppliers.js";
+import { FieldHint } from "./AuthForm.jsx";
 import { NoteInput, PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import MoneyField from "./MoneyField.jsx";
@@ -420,7 +421,8 @@ export function YouOweSuppliers({ onBack, onPay }) {
             <p className="font-amount">{t("supplier.balance", { amount: formatGhs(selectedSupplier.balancePesewas) })}</p>
             <AmountInput label={t("supplier.paymentAmount")} value={amount} onChange={setAmount} />
             <PaidWithChoice value={paidWith} onChange={setPaidWith} />
-            {error && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+            {toPesewas(amount) > selectedSupplier.balancePesewas && <FieldHint>{t("supplier.amountTooHigh")}</FieldHint>}
+            {error &&<p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
             {/* 46 Pay sheet: Record payment (green) and Cancel (outlined) below it, both full width and 52px. */}
             <button type="button" onClick={() => void submitPayment(selectedSupplier)} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
               {saving ? t("expense.saving") : t("supplier.recordPayment")}

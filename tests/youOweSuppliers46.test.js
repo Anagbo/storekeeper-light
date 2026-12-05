@@ -186,6 +186,24 @@ test("46 Pay sheet: Record payment (green) and Cancel (outlined) are both full w
   assert.match(cls(cancel), /border-2/);
 });
 
+test("46 Pay sheet: an amount above what is owed says why Record payment is off", async () => {
+  const view = await mount([supplier({ name: "Kofi Wholesale", balancePesewas: 10000 })]);
+  all(view.tree, (n) => n.type === "button" && n.props["aria-label"] === "Pay Kofi Wholesale")[0].props.onClick();
+  view.rerender();
+  const hints = () => all(view.tree, (n) => n.type?.name === "FieldHint").map((n) => textOf(n));
+  const record = () => all(view.tree, (n) => n.type === "button" && textOf(n) === "Record payment")[0];
+  const type = (value) => { all(view.tree, (n) => n.type?.name === "AmountInput")[0].props.onChange(value); view.rerender(); };
+  assert.deepEqual(hints(), [], "the full balance is filled in");
+  type("100.01");
+  assert.deepEqual(hints(), ["The amount is higher than what you owe this supplier."]);
+  assert.equal(record().props.disabled, true);
+  type("");
+  assert.deepEqual(hints(), [], "an empty amount shows itself");
+  type("100.00");
+  assert.deepEqual(hints(), []);
+  assert.equal(record().props.disabled, false);
+});
+
 test("46 Pay sheet: a lowercase stored name is shown capitalised; the stored name is unchanged", async () => {
   const input = [supplier({ name: "kofi wholesale", phone: "0241234567" })];
   const view = await mount(input);
