@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { posText as t } from "./pos/i18n.js";
 import { PosPrimaryButton } from "./pos/PosComponents.jsx";
-import { shopGeneration, subscribeShop } from "./db/shopState.js";
+import { getShopState, shopGeneration, subscribeShop } from "./db/shopState.js";
 import "./pos/theme.css";
 
 // 1G-1: the current shop's database is open before the app's first screen (src/db/shops.js).
@@ -11,11 +11,18 @@ let markShopOpen;
 const shopOpen = new Promise((resolve) => { markShopOpen = resolve; });
 const PosApp = lazy(() => shopOpen.then(() => import("./pos/PosApp.jsx")));
 
-// One promise per attempt, so StrictMode's second effect run does not open the shop twice.
+// Wiring 90 reload rule: the unanswered records question, asked before any shop is open.
+const PendingRecordsQuestion = lazy(() => import("./pos/PendingRecordsQuestion.jsx"));
+
+// One promise per attempt, so StrictMode's second effect run does not open the shop twice. It answers
+// true when the records question is asked instead of a shop being opened (src/sync/startUp.js).
 const attempts = new Map();
 function openShopAttempt(attempt) {
   if (!attempts.has(attempt)) {
-    attempts.set(attempt, import("./db/shops.js").then(({ startShops }) => startShops()).then(() => markShopOpen()));
+    attempts.set(attempt, import("./sync/startUp.js").then(({ startUp }) => startUp()).then(({ question }) => {
+      if (!question) markShopOpen();
+      return question;
+    }));
   }
   return attempts.get(attempt);
 }
@@ -35,9 +42,13 @@ export function StartProblem({ onTryAgain }) {
 export default function App() {
   const generation = useSyncExternalStore(subscribeShop, shopGeneration);
   const [start, setStart] = useState({ attempt: 0, failed: false });
+  const [asking, setAsking] = useState(false);
+  const shopId = useSyncExternalStore(subscribeShop, () => getShopState().shopId);
+  // The answer opened the server shop: the app starts on it.
+  useEffect(() => { if (asking && shopId) markShopOpen(); }, [asking, shopId]);
   useEffect(() => {
     let live = true;
-    openShopAttempt(start.attempt).catch((error) => {
+    openShopAttempt(start.attempt).then((question) => { if (live) setAsking(question); }).catch((error) => {
       console.error("The shop could not be opened.", error);
       if (live) setStart((current) => (current.attempt === start.attempt ? { ...current, failed: true } : current));
     });
@@ -45,6 +56,13 @@ export default function App() {
   }, [start.attempt]);
   if (start.failed) {
     return <StartProblem onTryAgain={() => setStart((current) => ({ attempt: current.attempt + 1, failed: false }))} />;
+  }
+  if (asking && !shopId) {
+    return (
+      <Suspense fallback={<main role="status" className="p-6 text-base font-body">{t("home.loading")}</main>}>
+        <PendingRecordsQuestion />
+      </Suspense>
+    );
   }
   return (
     <Suspense fallback={<main role="status" className="p-6 text-base font-body">{t("home.loading")}</main>}>

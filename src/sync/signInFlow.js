@@ -14,7 +14,7 @@ import { appDb } from "../db/appDb.js";
 import { countLocalRecords } from "../db/localRecords.js";
 import { getShopState } from "../db/shopState.js";
 import { shopAccount } from "../db/shopAccounts.js";
-import { deleteShop, lastUsedShop, openShop, parkShop } from "../db/shops.js";
+import { deleteShop, lastUsedShop, markPendingChoice, openShop, parkShop } from "../db/shops.js";
 import { startShopSync } from "./engine.js";
 import { joinShop } from "./join.js";
 import { askLocalRecordsQuestion, planShopLimit } from "./localRecordsQuestion.js";
@@ -96,7 +96,8 @@ export async function afterSignIn(reply, {
   park = parkShop,
   isLocalOnly = (shopId) => !shopAccount(shopId),
   isOwner = isOwnerSession,
-  ask = askLocalRecordsQuestion
+  ask = askLocalRecordsQuestion,
+  markPending = markPendingChoice
 } = {}) {
   const shopIds = Array.isArray(reply?.shopIds) ? reply.shopIds : [];
   const current = getShopState().shopId;
@@ -118,6 +119,8 @@ export async function afterSignIn(reply, {
   const target = await lastUsed(shopIds);
   // Wiring 90: an owner with records on this phone chooses first; the server shop opens after the answer.
   if (current && !empty && current !== target && isLocalOnly(current) && isOwner()) {
+    // Kept on the phone until answered: after a reload the app asks again (src/sync/startUp.js).
+    await markPending(current);
     ask({ localId: current, target, counts, next, maxShops: planShopLimit(reply), shopCount: shopIds.length });
     return { joined, opened: null, replaced: null, parked: null, question: true, sync: null };
   }

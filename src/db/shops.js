@@ -98,6 +98,37 @@ export async function isParkedShop(shopId) {
   return typeof shopId === "string" && isParked(await appDb.shops.get(shopId));
 }
 
+export async function unparkShop(shopId) {
+  await appDb.shops.update(shopId, { parked: undefined });
+}
+
+// Wiring 90 reload rule: while the records question about a local shop is unanswered, its row in this
+// list has `pendingChoice: true` (nothing else is kept), so the next start asks again.
+export function isPendingChoice(row) {
+  return row?.pendingChoice === true;
+}
+
+export async function markPendingChoice(shopId) {
+  await appDb.shops.update(shopId, { pendingChoice: true });
+}
+
+export async function clearPendingChoice(shopId) {
+  await appDb.shops.update(shopId, { pendingChoice: undefined });
+}
+
+// Runs `use` with the database of a shop on this phone, without making it the current shop: the open
+// one as it is, any other opened for this call only and closed after it.
+export async function withShopDatabase(shopId, use) {
+  if (openedDatabase && getShopState().shopId === shopId) return use(currentShopDatabase());
+  const database = withDevice(createShopDatabase(shopId), await getDevice());
+  await database.open();
+  try {
+    return await use(database);
+  } finally {
+    await closeWithUnsentCount(database);
+  }
+}
+
 // The shop opened last on this phone among `shopIds` (a sign-in's shops), else the first of them.
 // A parked shop is never chosen.
 export async function lastUsedShop(shopIds) {

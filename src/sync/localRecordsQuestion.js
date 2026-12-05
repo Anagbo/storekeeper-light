@@ -1,14 +1,16 @@
 // Wiring 90 This phone has records from before (approved 5 Dec 2026). After an OWNER sign-in to a server
 // shop, when the phone's local-only shop holds records (src/db/localRecords.js), the server shop does not
-// open yet: the question is held here (in memory) and PosApp shows it (LocalRecordsQuestion.jsx) over the
-// screen. The owner must choose; nothing is deleted either way. Both answers then open the server shop.
+// open yet: the question is held here and PosApp shows it (LocalRecordsQuestion.jsx) over the screen. The
+// local shop's row keeps `pendingChoice` until an answer succeeds, so after a reload src/sync/startUp.js
+// asks again before any shop opens. The owner must choose; nothing is deleted either way. Both answers
+// then open the server shop.
 // - Keep as another shop: the local shop goes to the owner's account as a new shop (its own id), is
 //   recorded as the owner's and syncs once (its waiting changes go under the owner's id), then the
 //   server shop opens.
 // - Leave on this phone only: the local shop is parked (src/db/shops.js), then the server shop opens.
 import { useSyncExternalStore } from "react";
 import { rememberShopAccounts } from "../db/shopAccounts.js";
-import { getShopRecord, openShop, parkShop } from "../db/shops.js";
+import { clearPendingChoice, getShopRecord, openShop, parkShop, unparkShop, withShopDatabase } from "../db/shops.js";
 import { addShop, getAuthState } from "./auth.js";
 import { startShopSync, stopShopSync } from "./engine.js";
 import { setStartRoute } from "./signInFlow.js";
@@ -74,6 +76,7 @@ export function noteShopLimit(limit) {
 async function openServerShop(question, open) {
   setStartRoute(question.next);
   await open(question.target);
+  await clearPendingChoice(question.localId);
   set(null);
 }
 
@@ -84,20 +87,29 @@ export async function keepAsAnotherShop({
   startSync = startShopSync,
   stopSync = stopShopSync,
   open = openShop,
-  readRecord = getShopRecord
+  readRecord = getShopRecord,
+  unpark = unparkShop
 } = {}) {
   const question = pending;
   if (!question) return false;
-  const record = await readRecord();
-  // The local shop's own id, name and country: a new shop on the owner's account.
-  await add({ shopId: question.localId, shopName: record?.name ?? "", country: record?.country });
-  const { userId } = getAuthState();
-  await remember([question.localId], { userId, role: "owner" }, { replace: true });
-  // The open shop is the local one: one sync now sends its waiting changes, under the owner's id (the
-  // engine gives unsent events the signed-in user's id). A failure leaves them waiting on this phone;
-  // they go the next time the shop is open.
-  await startSync(question.localId).run("signIn");
-  stopSync();
+  // The local shop is the open one right after the sign-in; after a reload no shop is open.
+  await withShopDatabase(question.localId, async (database) => {
+    const record = await readRecord(database);
+    // The local shop's own id, name and country: a new shop on the owner's account. Already in the
+    // session's shops (an earlier try got that far): not added twice.
+    if (!getAuthState().shopIds?.includes(question.localId)) {
+      await add({ shopId: question.localId, shopName: record?.name ?? "", country: record?.country });
+    }
+    const { userId } = getAuthState();
+    await remember([question.localId], { userId, role: "owner" }, { replace: true });
+    // A Leave that parked it and then could not open the server shop: a kept shop is not parked.
+    await unpark(question.localId);
+    // One sync now sends its waiting changes, under the owner's id (the engine gives unsent events the
+    // signed-in user's id). A failure leaves them waiting on this phone; they go the next time the shop
+    // is open.
+    await startSync(question.localId, { database }).run("signIn");
+    stopSync();
+  });
   await openServerShop(question, open);
   return true;
 }

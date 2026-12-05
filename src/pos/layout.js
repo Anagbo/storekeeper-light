@@ -51,7 +51,8 @@ export function useLayoutContext() {
   return useContext(LayoutContext) ?? PHONE_LAYOUT;
 }
 
-// Used once, in PosApp: the layout now, updated when the window crosses a breakpoint.
+// Used in PosApp (and PendingRecordsQuestion, shown instead of it at start-up): the layout now, updated
+// when the window crosses a breakpoint.
 export function useLayout() {
   const [layout, setLayout] = useState(() => readLayout());
   useEffect(() => {
