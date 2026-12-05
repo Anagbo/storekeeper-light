@@ -1,0 +1,158 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, mock, test } from "node:test";
+import { findButton, findComponent, flushEffects, loadJsx, render, setLiveQuery, textOf } from "./helpers/renderJsx.js";
+
+// Shared phone: every screen that records a sale or a payment asks "Who is selling?" (87) first when
+// nobody is chosen, saves what was on the screen once a person is chosen, and records nothing when 87
+// is closed. A phone that is not shared saves at once and never asks. Sell (15) is in
+// sellShared.test.js; what the writers stamp is in soldBy.test.js.
+const KOFI = { userId: "c3", name: "Kofi", pinSet: true, salt: "AQIDBAUGBwgJCgsMDQ4PEA==", hash: "Lxzb3W3RugthZCLfRdjrGHqveXcdTKUHQLmbZARY/+A=", pinVersion: 1, iterations: 20000 };
+const DEBT = { id: "d1", customerId: "cust-1", amountPesewas: 1000, customerName: "Ama", status: "unpaid" };
+let app;
+
+beforeEach(async () => {
+  globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+  app = await loadJsx("tests/helpers/sellerPathsEntry.js");
+  await app.closeShop();
+  for (const name of await Dexie.getDatabaseNames()) await Dexie.delete(name);
+  await app.startShops();
+  app.resetSellerListMemory();
+  app.resetSellingAs();
+});
+afterEach(() => {
+  setLiveQuery(null);
+  app.resetSellingAs();
+});
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
+async function settle(view, rounds = 3) {
+  for (let index = 0; index < rounds; index += 1) {
+    await tick();
+    view.rerender();
+  }
+}
+const share = () => app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [KOFI] });
+const choose = () => app.chooseSeller(KOFI, app.currentShopId());
+const tap = (view, label) => {
+  const button = findButton(view.tree, label);
+  assert.ok(button, `a ${label} button`);
+  button.props.onClick();
+};
+const noop = () => {};
+const saleParams = { amountPesewas: 1000, saleItems: [] };
+const person = { name: "Ama", totalDebtPesewas: 0 };
+const splitDone = (parts) => (view) => findComponent(view.tree, "SplitPayment").props.onDone(parts);
+const CASH = [{ paymentMethod: "cash", amountPesewas: 1000 }];
+
+// Each path: the screen, and the tap that records. `saved` is pushed to by the screen's save.
+const PATHS = [
+  { name: "55 review and pay, Done (also wide 20 and 55)", element: (save) => ({ type: app.ReviewAndPay, props: { params: { amountPesewas: 1000, saleItems: [{ productId: null, name: "Other amount", subtitle: "From Sell", quantityMilli: 1000, unit: "piece", unitPricePesewas: 1000, totalPesewas: 1000 }] }, onSaveSale: save, onBack: noop, onNavigate: noop, onUpdateParams: noop } }), record: (view) => tap(view, "Done") },
+  { name: "16 split sale, Done (cash)", element: (save) => ({ type: app.SaleSplitPayment, props: { params: saleParams, onSaveSale: save, onBack: noop, onNavigate: noop } }), record: splitDone(CASH) },
+  { name: "16 split sale, Done (cash and Owe)", element: (save) => ({ type: app.SaleSplitPayment, props: { params: { ...saleParams, customer: person }, onSaveSale: save, onBack: noop, onNavigate: noop } }), record: splitDone([{ paymentMethod: "cash", amountPesewas: 400 }, { paymentMethod: "owe", amountPesewas: 600 }]) },
+  { name: "18 Owe sale, Save", element: (save) => ({ type: app.CreditScreens, props: { route: "WhenWillTheyPay", params: { ...saleParams, customer: person }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }), record: (view) => tap(view, "Save") },
+  { name: "19 installment sale or add-on, Save plan", element: (save) => ({ type: app.CreditScreens, props: { route: "ALittleAtATime", params: { amountPesewas: 10000, customer: person, installmentAmount: "20", frequency: "weekly" }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }), record: (view) => tap(view, "Save plan") },
+  { name: "19 debt added by hand with money today, Save plan", element: (save) => ({ type: app.CreditScreens, props: { route: "ALittleAtATime", params: { manualDebt: true, amountPesewas: 10000, customer: person, installmentAmount: "20", frequency: "weekly", startToday: true }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }), record: (view) => tap(view, "Save plan") },
+  { name: "25 debt payment, Received", debt: true, element: (save) => ({ type: app.CollectPayment, props: { params: { debtId: "d1" }, onRecordCollection: save, onClose: noop, onNavigate: noop, onUpdateParams: noop } }), record: (view) => tap(view, "Received") },
+  { name: "26 part payment, Received", debt: true, element: (save) => ({ type: app.CollectPayPart, props: { params: { debtId: "d1", amount: "5" }, onRecordCollection: save, onBack: noop, onNavigate: noop, onUpdateParams: noop } }), record: (view) => tap(view, "Received") },
+  { name: "27 split debt payment, Done", debt: true, element: (save) => ({ type: app.CollectSplitPayment, props: { params: { debtId: "d1", amount: "10.00" }, onRecordCollection: save, onBack: noop, onNavigate: noop, onUpdateParams: noop } }), record: splitDone(CASH) },
+  { name: "62 MoMo sale, Money received", momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: saleParams, onConfirm: save, onBack: noop, onPick: noop, onSetUpNumber: noop } }), record: (view) => tap(view, "Money received") },
+  { name: "62 MoMo debt payment, Money received", momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: { debtId: "d1", amountPesewas: 500 }, onConfirm: save, onBack: noop, onPick: noop, onSetUpNumber: noop } }), record: (view) => tap(view, "Money received") }
+];
+
+async function open(path) {
+  if (path.momo) await app.saveReceivingNumber({ enabled: true, number: "0241234567", network: "MTN" });
+  if (path.debt) setLiveQuery(([debtId]) => (debtId === "d1" ? DEBT : undefined));
+  const saved = [];
+  // Never settles: the screen is replaced after a real save.
+  const view = render(path.element((...args) => { saved.push(args); return new Promise(noop); }));
+  if (path.momo) {
+    flushEffects(view, { tracked: true });
+    await settle(view);
+  }
+  return { view, saved };
+}
+
+for (const path of PATHS) {
+  test(`${path.name}: shared with nobody chosen asks first, then saves once`, async () => {
+    await share();
+    const { view, saved } = await open(path);
+    path.record(view);
+    await settle(view);
+    assert.equal(saved.length, 0, "nothing is recorded before the question");
+    assert.equal(app.getSellingAs().asking, true, "87 asks");
+    assert.doesNotMatch(textOf(view.tree), /Saving/, "the screen is not busy behind 87");
+    app.closeWhoIsSelling();
+    await settle(view);
+    assert.equal(saved.length, 0, "Close records nothing");
+    path.record(view);
+    assert.equal(app.getSellingAs().asking, true, "the same tap asks again");
+    choose();
+    await settle(view);
+    assert.equal(saved.length, 1, "the save goes on by itself");
+  });
+
+  test(`${path.name}: a phone that is not shared saves at once and never asks`, async () => {
+    const { view, saved } = await open(path);
+    path.record(view);
+    await settle(view);
+    assert.equal(saved.length, 1);
+    assert.equal(app.getSellingAs().asking, false);
+  });
+}
+
+test("the saved content is the sale that was on the screen, as on a phone that is not shared", async () => {
+  const content = async () => {
+    const { view, saved } = await open(PATHS[1]);
+    PATHS[1].record(view);
+    if (app.getSellingAs().asking) choose();
+    await settle(view);
+    const { attemptId: _attemptId, ...details } = saved[0][0];
+    return details;
+  };
+  const plain = await content();
+  await share();
+  assert.deepEqual(await content(), plain);
+});
+
+test("after the 5-minute lock the next payment asks again", async () => {
+  await share();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    choose();
+    mock.timers.tick(app.IDLE_LOCK_MS);
+    assert.equal(app.getSellingAs().seller, null);
+    app.closeWhoIsSelling();
+  } finally {
+    mock.timers.reset();
+  }
+  const { view, saved } = await open(PATHS[1]);
+  PATHS[1].record(view);
+  assert.equal(saved.length, 0);
+  assert.equal(app.getSellingAs().asking, true);
+});
+
+test("a debt added by hand with nothing paid records no seller's record and does not ask", async () => {
+  await share();
+  for (const [route, extra, label] of [["WhenWillTheyPay", {}, "Save"], ["ALittleAtATime", { installmentAmount: "20", frequency: "weekly" }, "Save plan"]]) {
+    const { view, saved } = await open({ element: (save) => ({ type: app.CreditScreens, props: { route, params: { manualDebt: true, amountPesewas: 10000, customer: person, ...extra }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }) });
+    tap(view, label);
+    await settle(view);
+    assert.equal(saved.length, 1, route);
+    assert.equal(app.getSellingAs().asking, false, route);
+  }
+});
+
+test("62 as a pick or a confirm step records nothing there and does not ask", async () => {
+  await share();
+  for (const extra of [{ pickOnly: true }, { confirmFor: "sale16" }]) {
+    const picked = [];
+    const { view, saved } = await open({ momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: { ...saleParams, ...extra }, onConfirm: save, onPick: (details) => picked.push(details), onBack: noop, onSetUpNumber: noop } }) });
+    tap(view, "Money received");
+    await settle(view);
+    assert.equal(picked.length, 1);
+    assert.equal(saved.length, 0);
+    assert.equal(app.getSellingAs().asking, false);
+  }
+});
