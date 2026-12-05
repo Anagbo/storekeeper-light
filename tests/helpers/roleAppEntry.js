@@ -20,3 +20,5 @@ export * as preferences from "../../src/db/preferences.js";
 export * as backup from "../../src/utils/backup.js";
 export * as momoConfig from "../../src/pos/momoConfig.js";
 export * as planPayments from "../../src/pos/planPayments.js";
+export * as sellerList from "../../src/sync/sellerList.js";
+export * as sellingAs from "../../src/sync/sellingAs.js";
