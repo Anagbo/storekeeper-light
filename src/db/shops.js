@@ -272,10 +272,9 @@ export async function updateShopFields(changes, { now = Date.now(), database = c
 }
 
 // Settings 34: the shop name is written to the shop record (and the device's list of shops).
-export async function saveShopName(name, { now = Date.now() } = {}) {
+export async function saveShopName(name, { now = Date.now(), database = currentShopDatabase() } = {}) {
   assertOwner();
   const cleanName = String(name ?? "").trim();
-  const database = currentShopDatabase();
   const { shopId, deviceId } = await getMeta(database);
   await database.transaction("rw", database.shop, async () => {
     const stored = withShopEnvelope(withShopCountryDefaults(await database.shop.get(shopId)), deviceId);
@@ -285,7 +284,8 @@ export async function saveShopName(name, { now = Date.now() } = {}) {
       : newShopRecord(shopId, cleanName, now, deviceId));
   });
   await appDb.shops.update(shopId, { name: cleanName });
-  emit({ name: cleanName });
+  // Another shop's database (Keep as another shop, 90) leaves the open shop's name alone.
+  if (database === currentShopDatabase()) emit({ name: cleanName });
   return cleanName;
 }
 

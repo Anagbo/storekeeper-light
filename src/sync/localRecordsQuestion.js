@@ -10,7 +10,8 @@
 // - Leave on this phone only: the local shop is parked (src/db/shops.js), then the server shop opens.
 import { useSyncExternalStore } from "react";
 import { rememberShopAccounts } from "../db/shopAccounts.js";
-import { clearPendingChoice, getShopRecord, openShop, parkShop, unparkShop, withShopDatabase } from "../db/shops.js";
+import { clearPendingChoice, getShopRecord, openShop, parkShop, saveShopName, unparkShop, withShopDatabase } from "../db/shops.js";
+import { posText as t } from "../pos/i18n.js";
 import { addShop, getAuthState } from "./auth.js";
 import { startShopSync, stopShopSync } from "./engine.js";
 import { setStartRoute } from "./signInFlow.js";
@@ -80,6 +81,13 @@ async function openServerShop(question, open) {
   set(null);
 }
 
+// The server takes a shop name of 1 to 100 characters, not blank (invalid_shopName). A local shop
+// without such a name (never named: "") goes as the default; the owner can rename it in Settings.
+export function keptShopName(name) {
+  const own = String(name ?? "").trim();
+  return own && own.length <= 100 ? own : t("localRecords.keptShopName");
+}
+
 // Keep as another shop. Throws (the question stays) when the server refuses or cannot be reached.
 export async function keepAsAnotherShop({
   add = addShop,
@@ -95,13 +103,16 @@ export async function keepAsAnotherShop({
   // The local shop is the open one right after the sign-in; after a reload no shop is open.
   await withShopDatabase(question.localId, async (database) => {
     const record = await readRecord(database);
-    // The local shop's own id, name and country: a new shop on the owner's account. Already in the
-    // session's shops (an earlier try got that far): not added twice.
+    // The local shop's own id, name (keptShopName) and country: a new shop on the owner's account.
+    // Already in the session's shops (an earlier try got that far): not added twice.
+    const shopName = keptShopName(record?.name);
     if (!getAuthState().shopIds?.includes(question.localId)) {
-      await add({ shopId: question.localId, shopName: record?.name ?? "", country: record?.country });
+      await add({ shopId: question.localId, shopName, country: record?.country });
     }
     const { userId } = getAuthState();
     await remember([question.localId], { userId, role: "owner" }, { replace: true });
+    // The name on this phone is the one sent; saved before the sync, so it goes with the shop record.
+    if (shopName !== record?.name) await saveShopName(shopName, { database });
     // A Leave that parked it and then could not open the server shop: a kept shop is not parked.
     await unpark(question.localId);
     // One sync now sends its waiting changes, under the owner's id (the engine gives unsent events the
