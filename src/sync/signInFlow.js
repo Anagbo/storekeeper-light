@@ -4,14 +4,15 @@
 // - Otherwise this phone does not have the shop yet (a new phone, a salesperson): every session shop
 //   that is not on the phone is joined (joinShop pulls it in) and the first one is opened. When the
 //   local shop is untouched (first run: setup not finished, no records, wiring 21) it is replaced: it
-//   is removed once the server shop is open. A local shop with records is kept beside it. The shop
-//   opened is the one used last on this phone (wiring 85), else the first in the list.
+//   is removed once the server shop is open. A local-only shop with records is kept beside it, parked
+//   (wiring 90, 91). The shop opened is the one used last on this phone (wiring 85), else the first.
 // Opening another shop remounts the app (App.jsx keys PosApp by the shop generation); the screen it
 // should start on is handed over with setStartRoute / takeStartRoute.
 import { appDb } from "../db/appDb.js";
 import { shouldShowPosSetup } from "../db/preferences.js";
 import { getShopState } from "../db/shopState.js";
-import { deleteShop, lastUsedShop, openShop } from "../db/shops.js";
+import { shopAccount } from "../db/shopAccounts.js";
+import { deleteShop, lastUsedShop, openShop, parkShop } from "../db/shops.js";
 import { startShopSync } from "./engine.js";
 import { joinShop } from "./join.js";
 
@@ -77,7 +78,7 @@ export function pinChangeInterrupted() {
   return !temporaryPin && pendingFlag((storage) => storage.getItem(PIN_PENDING_KEY)) === "1";
 }
 
-// Returns { joined: [shopIds], opened: shopId | null, replaced: shopId | null, sync: Promise | null }.
+// Returns { joined, opened, replaced, parked (shop ids or null), sync: Promise | null }.
 // `next` is the route to start on when the app remounts on a joined shop.
 export async function afterSignIn(reply, {
   next = null,
@@ -86,7 +87,9 @@ export async function afterSignIn(reply, {
   remove = deleteShop,
   isUntouched = shouldShowPosSetup,
   startSync = startShopSync,
-  lastUsed = lastUsedShop
+  lastUsed = lastUsedShop,
+  park = parkShop,
+  isLocalOnly = (shopId) => !shopAccount(shopId)
 } = {}) {
   const shopIds = Array.isArray(reply?.shopIds) ? reply.shopIds : [];
   const current = getShopState().shopId;
@@ -107,9 +110,14 @@ export async function afterSignIn(reply, {
   setStartRoute(next);
   await open(target);
   let replaced = null;
+  let parked = null;
   if (untouched && current && current !== target) {
     await remove(current);
     replaced = current;
+  } else if (current && current !== target && isLocalOnly(current)) {
+    // Wiring 90, 91: a local-only shop with records is kept, parked (never opened by start-up or synced).
+    await park(current);
+    parked = current;
   }
-  return { joined, opened: target, replaced, sync: null };
+  return { joined, opened: target, replaced, parked, sync: null };
 }

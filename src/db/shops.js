@@ -81,11 +81,31 @@ export async function countUnsentSales(database) {
   return records.filter((record) => record?.type === "sale").length;
 }
 
+// Wiring 90, 91, 74 (parked shop rules): a local-only shop kept on the phone after a sign-in to another
+// shop has `parked: true` on its row in this list. Start-up never opens it, openShop refuses it except
+// from Your shops by a signed-in owner, and it never syncs.
+export function isParked(row) {
+  return row?.parked === true;
+}
+
+export async function parkShop(shopId) {
+  if (typeof shopId !== "string" || !shopId) throw new TypeError("Choose a shop to park.");
+  await appDb.shops.update(shopId, { parked: true });
+}
+
+export async function isParkedShop(shopId) {
+  return typeof shopId === "string" && isParked(await appDb.shops.get(shopId));
+}
+
 // The shop opened last on this phone among `shopIds` (a sign-in's shops), else the first of them.
+// A parked shop is never chosen.
 export async function lastUsedShop(shopIds) {
   if (!Array.isArray(shopIds) || !shopIds.length) return null;
+  const parked = new Set((await appDb.shops.toArray()).filter(isParked).map((row) => row.id));
+  const open = shopIds.filter((id) => !parked.has(id));
+  if (!open.length) return null;
   const recent = (await appDb.settings.get(RECENT_SHOPS_KEY))?.value;
-  return (Array.isArray(recent) ? recent : []).find((id) => shopIds.includes(id)) ?? shopIds[0];
+  return (Array.isArray(recent) ? recent : []).find((id) => open.includes(id)) ?? open[0];
 }
 
 // A new shop on this device: its row in the list and its database with the shop record. Does not
@@ -170,9 +190,10 @@ export async function closeShop() {
 
 // The app's first step (App.jsx). On the first start of 1G-1 there is no shop yet: the old single
 // database is deleted (test data only, no migration) and one default shop is made. Then the shop
-// opened last (or the first one) is opened.
+// opened last (or the first one) is opened. A parked shop is never opened here, not even when it is the
+// remembered one: with only parked shops the phone starts as a fresh phone (a new default shop).
 export async function startShops() {
-  let shops = await listShops();
+  let shops = (await listShops()).filter((row) => !isParked(row));
   if (!shops.length) {
     await Dexie.delete(OLD_DATABASE_NAME);
     shops = [await createShop("")];
