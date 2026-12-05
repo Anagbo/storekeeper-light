@@ -7,6 +7,7 @@ import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosBackButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { useKeyboardInset, useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // 88 Seller PIN, USE and CHANGE (shared phone, over 87; a dialog on wide). USE: "{name}, type your
@@ -29,6 +30,10 @@ export default function SellerPin({
   const [lockedUntil, setLockedUntil] = useState(0);
   const [, setTick] = useState(0);
   const checking = useRef(false);
+  // CHANGE: Save PIN stays above the keyboard, and so does the phone's bottom sheet.
+  const saveRef = useRef(null);
+  useShowAboveKeyboard(saveRef, mode === "change" ? mode : null);
+  const keyboard = useKeyboardInset();
   const name = seller.name;
   const resetNotice = Boolean(list?.resetNotice?.[seller.userId]);
 
@@ -120,21 +125,23 @@ export default function SellerPin({
       ) : null}
     </form>
   ) : (
-    <form data-seller-pin-change="" onSubmit={saveOwn} className="flex flex-col gap-3" noValidate>
+    <form data-seller-pin-change="" data-thin-ring="" onSubmit={saveOwn} className="flex flex-col gap-3" noValidate>
       {back}
       <h2 id="seller-pin-title" className="break-words text-xl font-title text-[#0F172A]">{t("sellerPin.changeTitle", { name })}</h2>
-      <PinField label={t("sellerPin.newPin")} value={pin} onChange={setPin} length={SELLER_PIN_LENGTH} autoFocus />
-      <PinField label={t("sharedPhone.pinAgain")} value={again} onChange={setAgain} length={SELLER_PIN_LENGTH} />
+      <PinField label={t("sellerPin.newPin")} value={pin} onChange={setPin} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" autoFocus />
+      <PinField label={t("sharedPhone.pinAgain")} value={again} onChange={setAgain} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
       {changeReason && <FieldHint>{changeReason}</FieldHint>}
-      <PosPrimaryButton type="submit" disabled={!ready || busy} className="max-w-[240px]">{busy ? t("sharedPhone.saving") : t("sharedPhone.pinSave")}</PosPrimaryButton>
+      <div ref={saveRef} data-seller-pin-save="" className="scroll-mb-4">
+        <PosPrimaryButton type="submit" disabled={!ready || busy}>{busy ? t("sharedPhone.saving") : t("sharedPhone.pinSave")}</PosPrimaryButton>
+      </div>
     </form>
   );
 
   if (wide) return <WideDialog labelledBy="seller-pin-title" onClose={onBack}>{body}</WideDialog>;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" data-seller-pin-sheet="">
+    <div className="fixed inset-0 z-50 flex items-end justify-center" data-seller-pin-sheet="" style={keyboard ? { paddingBottom: keyboard } : undefined}>
       <div aria-hidden="true" onClick={onBack} className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
-      <section role="dialog" aria-modal="true" aria-labelledby="seller-pin-title" className="safe-bottom relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl">
+      <section role="dialog" aria-modal="true" aria-labelledby="seller-pin-title" className="safe-bottom relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl" style={keyboard ? { maxHeight: `calc(90dvh - ${keyboard}px)` } : undefined}>
         {body}
       </section>
     </div>
@@ -158,6 +165,9 @@ export function SellerPinOwnerSets({ name, online, busy, error = "", wideDialog 
   else if (!fullAgain) reason = t("sharedPhone.pinAgainNeeded");
   else if (pin !== again) reason = t("sharedPhone.pinMismatch");
 
+  const saveRef = useRef(null);
+  useShowAboveKeyboard(saveRef, "owner");
+
   function submit(event) {
     event.preventDefault();
     if (!ready || !online || busy || planLine) return;
@@ -165,16 +175,16 @@ export function SellerPinOwnerSets({ name, online, busy, error = "", wideDialog 
   }
 
   return (
-    <form data-seller-pin="" onSubmit={submit} className="flex flex-col gap-3" noValidate>
+    <form data-seller-pin="" data-thin-ring="" onSubmit={submit} className="safe-bottom flex flex-col gap-3" noValidate>
       <h2 id="seller-pin-title" className="break-words text-xl font-title text-[#0F172A]">{t("sharedPhone.pinTitle", { name })}</h2>
-      <PinField label={t("sharedPhone.pin")} value={pin} onChange={setPin} length={SELLER_PIN_LENGTH} autoFocus />
-      <PinField label={t("sharedPhone.pinAgain")} value={again} onChange={setAgain} length={SELLER_PIN_LENGTH} />
+      <PinField label={t("sharedPhone.pin")} value={pin} onChange={setPin} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" autoFocus />
+      <PinField label={t("sharedPhone.pinAgain")} value={again} onChange={setAgain} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
       {online && error && <AuthErrorLine id="seller-pin-failed">{error}</AuthErrorLine>}
       {reason && <FieldHint>{reason}</FieldHint>}
-      <div className="grid grid-cols-2 gap-2">
-        <PosSecondaryButton type="button" onClick={onCancel} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      <div ref={saveRef} data-seller-pin-save="" className="scroll-mb-4">
         <PosPrimaryButton type="submit" disabled={!ready || !online || busy || Boolean(planLine)}>{busy ? t("sharedPhone.saving") : t("sharedPhone.pinSave")}</PosPrimaryButton>
       </div>
+      <PosSecondaryButton type="button" onClick={onCancel} disabled={busy} className={`w-full${wideDialog ? " max-w-[240px] self-center" : ""}`}>{t("staff.cancel")}</PosSecondaryButton>
       {onRemove && (
         <PosSecondaryButton type="button" tone="danger" data-seller-pin-remove="" onClick={onRemove} disabled={busy || !online} aria-describedby={wideDialog ? undefined : offlineId} className={`mt-2 w-full${wideDialog ? " max-w-[240px] self-center" : ""}`}>
           {t("sharedPhone.removeFromPhone")}

@@ -28,7 +28,9 @@ export function pinsDiffer(pin, again) {
 // invalid: the boxes are outlined red (wiring 74: only with the sign-in error line).
 // describedBy: the id of a message under the field (the error line).
 // disabled: no typing (88's 1-minute wait); describedBy then names the line that says why.
-export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id, length = PIN_LENGTH, disabled = false }) {
+// thinRing (88's new-PIN boxes): the box being typed has one thin green ring, not the black double one.
+// enterKeyHint: what the phone keyboard's Enter key says ("go" where Enter saves).
+export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id, length = PIN_LENGTH, disabled = false, thinRing = false, enterKeyHint }) {
   const ownId = useId();
   const inputId = id ?? `pin-${ownId}`;
   const [shown, setShown] = useState(false);
@@ -96,7 +98,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
                 aria-hidden="true"
                 data-pin-box=""
                 data-pin-active={active ? "" : undefined}
-                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 text-[22px] font-input text-[#0F172A] ${disabled ? "bg-slate-100" : "bg-white"} ${filled || invalid ? boxBorder : "border-[#CBD5E1]"}${active ? " ring-2 ring-[#0F172A] ring-offset-2" : ""}`}
+                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 text-[22px] font-input text-[#0F172A] ${disabled ? "bg-slate-100" : "bg-white"} ${filled || invalid ? boxBorder : "border-[#CBD5E1]"}${active ? (thinRing ? " !border-[#064E3B] ring-1 ring-[#064E3B]" : " ring-2 ring-[#0F172A] ring-offset-2") : ""}`}
               >
                 {filled ? (shown ? digit : <span className="block h-3.5 w-3.5 rounded-full bg-[#0F172A]" />) : null}
               </span>
@@ -108,6 +110,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
             ref={inputRef}
             type="text"
             inputMode="numeric"
+            enterKeyHint={enterKeyHint}
             pattern="[0-9]*"
             maxLength={length}
             autoComplete="off"
