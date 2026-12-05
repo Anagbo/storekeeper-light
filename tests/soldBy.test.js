@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import { currentShopDatabase } from "../src/db/db.js";
+import { recordManualDebt } from "../src/db/debtLedger.js";
+import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { addEvent, soldByAllowed } from "../src/db/envelope.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { closeShop, currentShopId, startShops } from "../src/db/shops.js";
@@ -68,6 +70,37 @@ test("payment and income carry it; an expense, a reminder or a stock event never
   const stock = { productId: "p-1", kind: "in", quantityMilli: 1000 };
   await addEvent(database.stockEvents, stock);
   assert.deepEqual([payment, income, expense, reminder, stock].map((record) => record.soldBy), ["c3", "c3", undefined, undefined, undefined]);
+});
+
+test("Owe (recordCreditSale): all three kinds it writes carry soldBy, with their payments and income", async () => {
+  await sharedWithKofiChosen();
+  const database = currentShopDatabase();
+  const owed = await recordCreditSale({ amountPesewas: 1000, name: "Ama" });
+  assert.deepEqual([owed.saleTransaction.type, owed.saleTransaction.paymentType], ["sale", "credit"]);
+  const part = await recordCreditSale({ amountPesewas: 1000, name: "Yaw", initialPaymentPesewas: 400 });
+  assert.deepEqual([part.saleTransaction.type, part.saleTransaction.paymentType], ["installment_sale", "credit"]);
+  // More on Ama's open debt, with money above this sale: the add-on, plus a payment on the older debt.
+  const addon = await recordCreditSale({ amountPesewas: 500, customerId: owed.customerId, name: "Ama", initialPaymentPesewas: 700 });
+  const more = await recordCreditSale({ amountPesewas: 500, customerId: owed.customerId, name: "Ama" });
+  assert.deepEqual([more.saleTransaction.type, more.saleTransaction.paymentType], ["installment_addon", "credit"]);
+  const transactions = await database.transactions.toArray();
+  const payments = await database.payments.toArray();
+  assert.ok(transactions.some((record) => record.type === "income"), `an income entry was written (${addon.saleTransaction.type})`);
+  assert.ok(payments.length > 0);
+  for (const record of [...transactions, ...payments]) assert.equal(record.soldBy, "c3", record.type ?? "payment");
+});
+
+test("a debt payment and a debt added by hand with money today: income and payment carry soldBy", async () => {
+  const owed = await recordCreditSale({ amountPesewas: 1000, name: "Ama" });
+  await sharedWithKofiChosen();
+  const database = currentShopDatabase();
+  const collected = await recordDebtCollection({ debtId: owed.debtId, parts: [{ paymentMethod: "momo", amountPesewas: 300 }] });
+  await recordManualDebt({ name: "Yaw", amountPesewas: 800, initialPaymentPesewas: 200 });
+  const written = [...await database.transactions.toArray(), ...await database.payments.toArray()]
+    .filter((record) => record.id !== owed.transactionId);
+  assert.ok(collected.transactionIds.length === 1);
+  for (const record of written) assert.equal(record.soldBy, record.type === "manual_debt" ? undefined : "c3", record.type ?? "payment");
+  assert.equal(written.filter((record) => record.type === "income").length, 2);
 });
 
 test("a phone that is not shared, or nobody chosen: no soldBy, the sale is as before", async () => {
