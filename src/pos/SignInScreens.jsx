@@ -84,6 +84,8 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
   const phoneCheck = useAuthPhone(phone);
   const mismatch = pinsDiffer(pin, again);
   const ready = phoneCheck.ready && isFullRecoveryCode(code) && isFullPin(pin) && pin === again;
+  // A short code is said once both PINs are in and match, so not while the code is still being typed.
+  const codeShort = code !== "" && !isFullRecoveryCode(code) && isFullPin(pin) && pin === again;
 
   async function submit(event) {
     event.preventDefault();
@@ -114,7 +116,8 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
         <RecoveryCodeField value={code} onChange={(value) => { setCode(value); setFailure(null); }} />
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
-        {mismatch && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
+        {mismatch ? <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>
+          : codeShort && <FieldHint>{t("auth.recoveryCodeShort")}</FieldHint>}
         <AuthFailureLine failure={failure} id="forgot-pin-error" refused="auth.refused.pin" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.setNewPin")}</PosPrimaryButton>
       </form>

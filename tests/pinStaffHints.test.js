@@ -113,6 +113,26 @@ test("77: two different new PINs say why Set new PIN is off, once the second box
   assert.deepEqual(reasons(view), []);
 });
 
+test("77: a short recovery code says why Set new PIN is off, once both PINs match", () => {
+  const SHORT = "The recovery code must be 12 letters and digits.";
+  const view = render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate() {} } });
+  const code = () => nodes(view).find((node) => node.type === "input" && node.props.autoCapitalize === "characters");
+  const typeCode = (value) => { const field = nodes(view).find((node) => typeof node.type === "function" && node.type.name === "RecoveryCodeField"); field.props.onChange(value); view.rerender(); };
+  typeCode("EM8S-WXS5-5GE");
+  assert.deepEqual(reasons(view), [], "nothing before the PINs");
+  type(view, pins(view)[0], "860241");
+  type(view, pins(view)[1], "860242");
+  assert.deepEqual(reasons(view), [MISMATCH], "one reason at a time");
+  type(view, pins(view)[1], "860241");
+  assert.deepEqual(reasons(view), [SHORT]);
+  assert.equal(button(view, "Set new PIN").props.disabled, true);
+  typeCode("EM8S-WXS5-5GEY");
+  assert.equal(code().props.value, "EM8S-WXS5-5GEY");
+  assert.deepEqual(reasons(view), []);
+  typeCode("");
+  assert.deepEqual(reasons(view), [], "an empty code box shows itself");
+});
+
 test("84: a missing name or phone and a short temporary PIN each have a reason", () => {
   const view = render({ type: app.AddSalesperson, props: { onBack() {}, onReturnTo() {} } });
   const input = (match) => nodes(view).find((node) => node.type === "input" && match(node.props));

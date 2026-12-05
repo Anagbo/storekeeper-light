@@ -925,6 +925,7 @@ const ENGLISH = Object.freeze({
   "auth.saveMyPin": "Save my PIN",
   "auth.pinSameAsTemporary": "Choose a PIN that is different from your temporary PIN.",
   "auth.pinsDoNotMatch": "The two new PINs do not match.",
+  "auth.recoveryCodeShort": "The recovery code must be 12 letters and digits.",
   "auth.savingPin": "Saving your PIN…",
   "auth.choosePinNote": "Only you should know this PIN. Your owner can reset it if you forget it.",
   "auth.connectTitle": "Connect my shop",
