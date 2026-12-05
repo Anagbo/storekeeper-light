@@ -15,8 +15,8 @@ import { ChoiceChip, PosBackButton, PosPage } from "./PosComponents.jsx";
 import { useCan } from "../sync/role.js";
 import { askSellerFirst, chosenSeller } from "../sync/sellingAs.js";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
-import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, recordsOfPerson, withoutMoneySpent } from "./transactionFeed.js";
-import { Chip, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
+import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, recordsOfPerson, withoutMoneySpent, withSellerNames } from "./transactionFeed.js";
+import { Chip, SoldByTag, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { SOFT_TILE } from "./softTile.js";
 
@@ -64,6 +64,7 @@ function TransactionRow({ row }) {
       <div className="flex min-w-0 items-end justify-between gap-2">
         <span className="flex min-w-0 flex-wrap gap-1.5">
           {view.chips.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} />)}
+          {row.soldByName && <SoldByTag name={row.soldByName} />}
         </span>
         <time className="shrink-0 whitespace-nowrap text-base font-body text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>
           {formatTime(row.timestamp)}
@@ -178,7 +179,8 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
   const data = mine
     ? { status: "ready", ...viewOf(recordsOfPerson(loaded.records, sellerList.shared ? seller.userId : loaded.actorId, sellerList.shared), loaded.supplierNames) }
     : loaded;
-  const visibleRows = data.status !== "ready" ? [] : mine ? data.transactions : filterPosTransactionRows(data.transactions, filter);
+  const filtered = data.status !== "ready" ? [] : mine ? data.transactions : filterPosTransactionRows(data.transactions, filter);
+  const visibleRows = sellerList.shared ? withSellerNames(filtered, sellerList.sellers) : filtered;
 
   if (layout.wide) {
     return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={pick}visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;

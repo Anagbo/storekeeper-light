@@ -153,6 +153,8 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
       momoPesewas: isPayment || isSale ? momoPesewas : 0,
       customerName,
       supplierName,
+      // Who sold or took the payment on a shared phone (24 "Sold by {name}"); nothing else carries it.
+      soldBy: isSale || isPayment ? transaction.soldBy ?? null : null,
       category: transaction.category ?? transaction.expenseCategory ?? transaction.note ?? "",
       adjustmentDeltaPesewas: isAdjustment ? transaction.deltaPesewas : 0,
       adjustmentNewBalancePesewas: isAdjustment ? getAdjustmentNewBalance(transaction) : null,
@@ -311,6 +313,13 @@ export function withoutMoneySpent(transactions) {
 export function recordsOfPerson(records, personId, shared) {
   return records.filter((record) => record.type === "income_reversal" ||
     (Boolean(personId) && (shared ? record.soldBy : record.soldBy || record.actorId) === personId));
+}
+
+// 24 on a shared phone: each sale or payment row gets the name its soldBy has on the stored seller
+// list. An unknown id or no soldBy: no name, so no tag.
+export function withSellerNames(rows, sellers) {
+  const names = new Map(sellers.map((seller) => [seller.userId, seller.name]));
+  return rows.map((row) => (names.get(row.soldBy) ? { ...row, soldByName: names.get(row.soldBy) } : row));
 }
 
 export function filterPosTransactionRows(rows, filter) {
