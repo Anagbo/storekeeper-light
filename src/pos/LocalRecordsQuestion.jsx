@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
-import { useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
+import { useEffect, useRef, useState } from "react";
+import { authErrorKind } from "../sync/auth.js";
+import { keepAsAnotherShop, noteShopLimit, refusedShopLimit, shopLimitReached, useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
 import { useBackHandler } from "./browserBack.js";
+import { useOnline } from "./useOnline.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
@@ -101,8 +103,43 @@ export function LocalRecordsQuestionDialog({ question, busy = null, blocked = ""
 }
 
 // PosApp: the question while one is held (src/sync/localRecordsQuestion.js), else nothing.
-export default function LocalRecordsQuestion() {
+// Why Keep as another shop failed, in the app's words (the server's own text is never shown).
+function keepFailure(error) {
+  const kind = authErrorKind(error);
+  if (kind === "offline" || kind === "noServer") return t("localRecords.keepOffline");
+  if (kind === "signedOut" || kind === "unauthorized") return t("localRecords.keepSignIn");
+  return t("localRecords.keepFailed");
+}
+
+function limitText(limit) {
+  if (limit == null) return t("localRecords.keepLimitUnknown");
+  return limit === 1 ? t("localRecords.keepLimitOne") : t("localRecords.keepLimit", { count: limit });
+}
+
+export default function LocalRecordsQuestion({ keep = keepAsAnotherShop }) {
   const question = useLocalRecordsQuestion();
+  const online = useOnline();
+  const [busy, setBusy] = useState(null);
+  const [failure, setFailure] = useState("");
   if (!question) return null;
-  return <LocalRecordsQuestionDialog question={question} />;
+  const blocked = !online ? t("localRecords.keepOffline") : shopLimitReached(question) ? limitText(question.maxShops) : "";
+
+  async function onKeep() {
+    if (busy || blocked) return;
+    setBusy("keep");
+    setFailure("");
+    try {
+      // On success the server shop opens (the app remounts) and the question is gone.
+      await keep();
+    } catch (error) {
+      console.warn("Could not keep the shop.", error?.message);
+      // Plan reason limit_reached: shown as the plan limit, and Keep stays disabled.
+      if (error?.code === "limit_reached") noteShopLimit(refusedShopLimit(error));
+      else setFailure(keepFailure(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return <LocalRecordsQuestionDialog question={question} busy={busy} blocked={blocked} failure={blocked ? "" : failure} onKeep={() => void onKeep()} />;
 }

@@ -7,6 +7,11 @@
 //   server shop opens.
 // - Leave on this phone only: the local shop is parked (src/db/shops.js), then the server shop opens.
 import { useSyncExternalStore } from "react";
+import { rememberShopAccounts } from "../db/shopAccounts.js";
+import { getShopRecord, openShop } from "../db/shops.js";
+import { addShop, getAuthState } from "./auth.js";
+import { startShopSync, stopShopSync } from "./engine.js";
+import { setStartRoute } from "./signInFlow.js";
 
 let pending = null;
 const listeners = new Set();
@@ -47,6 +52,53 @@ export function planShopLimit(reply) {
 
 // True when the plan is known to be full: the owner already has max_shops shops.
 export function shopLimitReached(question) {
+  if (question?.limitReached) return true;
   return question?.maxShops != null && question.shopCount >= question.maxShops;
+}
+
+// The plan's shop limit a limit_reached refusal names, else the one the sign-in gave, else null.
+export function refusedShopLimit(error, question = pending) {
+  const body = error?.body;
+  for (const value of [body?.limit, body?.limits?.max_shops, body?.max_shops, question?.maxShops]) {
+    if (Number.isSafeInteger(value) && value >= 0) return value;
+  }
+  return null;
+}
+
+// The server reached max_shops (reason limit_reached): from now on Keep stays disabled with the reason.
+export function noteShopLimit(limit) {
+  if (!pending) return;
+  set({ ...pending, limitReached: true, maxShops: limit ?? pending.maxShops });
+}
+
+async function openServerShop(question, open) {
+  setStartRoute(question.next);
+  await open(question.target);
+  set(null);
+}
+
+// Keep as another shop. Throws (the question stays) when the server refuses or cannot be reached.
+export async function keepAsAnotherShop({
+  add = addShop,
+  remember = rememberShopAccounts,
+  startSync = startShopSync,
+  stopSync = stopShopSync,
+  open = openShop,
+  readRecord = getShopRecord
+} = {}) {
+  const question = pending;
+  if (!question) return false;
+  const record = await readRecord();
+  // The local shop's own id, name and country: a new shop on the owner's account.
+  await add({ shopId: question.localId, shopName: record?.name ?? "", country: record?.country });
+  const { userId } = getAuthState();
+  await remember([question.localId], { userId, role: "owner" }, { replace: true });
+  // The open shop is the local one: one sync now sends its waiting changes, under the owner's id (the
+  // engine gives unsent events the signed-in user's id). A failure leaves them waiting on this phone;
+  // they go the next time the shop is open.
+  await startSync(question.localId).run("signIn");
+  stopSync();
+  await openServerShop(question, open);
+  return true;
 }
 
