@@ -302,7 +302,7 @@ test("77: the recovery code is grouped and forgiving; Set new PIN recovers and h
   app.dropRecoveryCode();
 });
 
-test("74 on a new phone: the session's shop is joined and opened, and the untouched local shop is replaced", async () => {
+test("74 on a new phone: the session's shop is joined and opened, and the empty local shop is replaced", async () => {
   const local = app.currentShopId();
   const serverShop = "0193a8c0-0000-7000-8000-0000000000b7";
   server.registerShop(serverShop);
@@ -312,7 +312,7 @@ test("74 on a new phone: the session's shop is joined and opened, and the untouc
   await submit(view);
   assert.equal(app.currentShopId(), serverShop, "the joined shop is open");
   const shops = (await app.listShops()).map((shop) => shop.id);
-  assert.deepEqual(shops, [serverShop], "the untouched first-run shop is gone");
+  assert.deepEqual(shops, [serverShop], "the empty first-run shop is gone");
   assert.ok(!(await Dexie.getDatabaseNames()).some((name) => name.endsWith(local)), "its database is deleted");
   assert.equal(app.takeStartRoute(), null, "Home after the remount");
 });
