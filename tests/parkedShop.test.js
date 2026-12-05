@@ -51,7 +51,7 @@ afterEach(() => resetAuthMemory());
 
 test("sign-in parks a kept local shop with records; start-up never opens it, with or without the current-shop setting", async () => {
   const { local, server } = await localAndServerShop();
-  const result = await afterSignIn({ shopIds: [server.id] }, { join: async () => {}, isUntouched: async () => false });
+  const result = await afterSignIn({ shopIds: [server.id] }, { join: async () => {} });
   assert.equal(result.opened, server.id);
   assert.equal(result.parked, local.id);
   assert.equal((await appDb.shops.get(local.id)).parked, true, "kept on the phone, parked");

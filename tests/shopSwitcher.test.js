@@ -112,7 +112,7 @@ test("sign-in opens the shop used last on this phone, not the first in the list"
     join: async () => {},
     open: async (id) => { opened.push(id); },
     remove: async () => {},
-    isUntouched: async () => false
+    countRecords: async () => ({ hasRecords: true })
   });
   assert.deepEqual(opened, [b.id]);
   assert.equal(result.opened, b.id);

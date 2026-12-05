@@ -3,13 +3,13 @@
 // - The open shop is one of the session's shops: its sync engine runs now (push, then pull).
 // - Otherwise this phone does not have the shop yet (a new phone, a salesperson): every session shop
 //   that is not on the phone is joined (joinShop pulls it in) and the first one is opened. When the
-//   local shop is untouched (first run: setup not finished, no records, wiring 21) it is replaced: it
-//   is removed once the server shop is open. A local-only shop with records is kept beside it, parked
-//   (wiring 90, 91). The shop opened is the one used last on this phone (wiring 85), else the first.
+//   local shop is empty (zero records of any kind, deleted ones counted; report of 5 Dec 2026) it is
+//   removed silently once the server shop is open, whatever the setup flag. A local-only shop with
+//   any record is kept beside it, parked (wiring 90, 91), never deleted. The shop opened is the one used last on this phone (wiring 85), else the first.
 // Opening another shop remounts the app (App.jsx keys PosApp by the shop generation); the screen it
 // should start on is handed over with setStartRoute / takeStartRoute.
 import { appDb } from "../db/appDb.js";
-import { shouldShowPosSetup } from "../db/preferences.js";
+import { countLocalRecords } from "../db/localRecords.js";
 import { getShopState } from "../db/shopState.js";
 import { shopAccount } from "../db/shopAccounts.js";
 import { deleteShop, lastUsedShop, openShop, parkShop } from "../db/shops.js";
@@ -85,7 +85,7 @@ export async function afterSignIn(reply, {
   join = joinShop,
   open = openShop,
   remove = deleteShop,
-  isUntouched = shouldShowPosSetup,
+  countRecords = countLocalRecords,
   startSync = startShopSync,
   lastUsed = lastUsedShop,
   park = parkShop,
@@ -98,7 +98,8 @@ export async function afterSignIn(reply, {
     return { joined: [], opened: null, replaced: null, sync };
   }
   if (!shopIds.length) return { joined: [], opened: null, replaced: null, sync: null };
-  const untouched = current ? await isUntouched() : false;
+  // Counted before anything is joined or opened: the local shop as it stands now.
+  const empty = current ? !(await countRecords(current)).hasRecords : false;
   const joined = [];
   for (const shopId of shopIds) {
     if (await appDb.shops.get(shopId)) continue;
@@ -111,7 +112,7 @@ export async function afterSignIn(reply, {
   await open(target);
   let replaced = null;
   let parked = null;
-  if (untouched && current && current !== target) {
+  if (empty && current && current !== target) {
     await remove(current);
     replaced = current;
   } else if (current && current !== target && isLocalOnly(current)) {

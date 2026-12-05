@@ -18,7 +18,9 @@ async function countIn(database) {
     database.transactions.where("type").equals("expense").count(),
     database.transactions.count(),
     database.stockEvents.count(),
-    database.outbox.count(),
+    // Every new shop queues its own shop record (name, country); that is not a record of the shop's
+    // business, so it does not count.
+    database.outbox.where("table").noneOf(["shop"]).count(),
     database.suppliers.count(),
     database.payments.count(),
     database.planPayments.count(),
