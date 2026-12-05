@@ -31,7 +31,8 @@ const componentAliases = new Map([
 // Wiring 85 (2 Dec 2026): Your shops is a sheet over the Menu (a dialog on wide), not a route.
 // Wiring 90 (5 Dec 2026): This phone has records from before is a sheet (a dialog on wide) over any screen.
 // Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note on Home, not a route.
-const overlays = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote"]);
+// Wiring 87 (5 Dec 2026): Who is selling? is a sheet (a dialog on wide), not a route.
+const overlays = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling"]);
 
 test("every wiring screen has an implemented component and a route", () => {
   for (const [id, screen] of Object.entries(wiring.screens)) {

@@ -63,6 +63,9 @@ import PlannedScreen from "./PlannedScreen.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
 import Sell from "./Sell.jsx";
+import WhoIsSelling from "./WhoIsSelling.jsx";
+import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
+import { closeWhoIsSelling, noteActivity, openSellerPin } from "../sync/sellingAs.js";
 import { POS_THEME } from "./theme.js";
 import { LayoutContext, useLayout, useSidebarCollapsed, WIDE_CONTENT_MAX_PX } from "./layout.js";
 import { SpentMoney, StockOnCredit, YouOweSuppliers } from "./SupplierScreens.jsx";
@@ -672,6 +675,20 @@ export default function PosApp() {
   }
 
   const route = routeState.current;
+  // Shared phone (87, 88): who is selling. A touch, a key or a navigation is activity for the 5-minute
+  // idle lock (src/sync/sellingAs.js).
+  const sellerList = useSellerList();
+  const sellingAs = useSellingAs();
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    window.addEventListener("pointerdown", noteActivity, true);
+    window.addEventListener("keydown", noteActivity, true);
+    return () => {
+      window.removeEventListener("pointerdown", noteActivity, true);
+      window.removeEventListener("keydown", noteActivity, true);
+    };
+  }, []);
+  useEffect(() => { noteActivity(); }, [routeState]);
   const isSetupFlow = route === POS_ROUTES.HowDoYouWantToSell ||
     route === POS_ROUTES.WhatDoYouSell ||
     route === POS_ROUTES.MoreCategories ||
@@ -1093,6 +1110,10 @@ export default function PosApp() {
       <WhatsAppOfflineSheet />
       {/* Wiring 90: the owner's records question after a sign-in, over any screen. */}
       <LocalRecordsQuestion />
+      {/* Wiring 87: who is selling, on a shared phone only. */}
+      {sellerList.shared && sellingAs.asking && !sellingAs.pinFor && (
+        <WhoIsSelling sellers={sellerList.sellers} onChoose={(seller) => openSellerPin(seller.userId)} onClose={closeWhoIsSelling} />
+      )}
       {leaveAsk && (
         <LeaveDraftDialog
           amountPesewas={leaveAsk.amountPesewas}
