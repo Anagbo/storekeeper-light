@@ -89,9 +89,24 @@ export function isParked(row) {
   return row?.parked === true;
 }
 
-export async function parkShop(shopId) {
+// `counts` (countLocalRecords' answer) is given when a salesperson's sign-in parks the shop: its items
+// and sales are kept on the row as `beforeNote` for the note on Home (wiring 91).
+export async function parkShop(shopId, counts = null) {
   if (typeof shopId !== "string" || !shopId) throw new TypeError("Choose a shop to park.");
-  await appDb.shops.update(shopId, { parked: true });
+  const items = counts?.items ?? 0;
+  const sales = counts?.sales ?? 0;
+  await appDb.shops.update(shopId, { parked: true, ...(items + sales > 0 && { beforeNote: { items, sales } }) });
+}
+
+// Wiring 91: the note still to be shown ({ items, sales }), from a shop that is still parked, else null.
+export async function loadBeforeNote() {
+  const rows = await listShops();
+  return rows.find((row) => isParked(row) && row.beforeNote)?.beforeNote ?? null;
+}
+
+// Got it: the note is gone from this phone for good.
+export async function dismissBeforeNotes() {
+  await appDb.shops.toCollection().modify((row) => { delete row.beforeNote; });
 }
 
 export async function isParkedShop(shopId) {

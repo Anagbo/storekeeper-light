@@ -99,7 +99,8 @@ test("every route a screen navigates to, or keeps in its params, has a built scr
 // It counts as built when its file exists and PosApp draws it.
 // Wiring 85 (2 Dec 2026): Your shops is a sheet over the Menu (a dialog on wide), drawn by PosApp.
 // Wiring 90 (5 Dec 2026): This phone has records from before is a sheet (a dialog on wide) over any screen.
-const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion"]);
+// Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note at the top of Home, drawn by PosApp.
+const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote"]);
 const overlayBuilt = (component) => {
   try {
     read(`${component}.jsx`);

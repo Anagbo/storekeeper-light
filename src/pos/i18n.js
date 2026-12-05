@@ -1128,6 +1128,9 @@ const ENGLISH = Object.freeze({
   "localRecords.leave": "Leave on this phone only",
   "localRecords.leaving": "Opening your shop…",
   "localRecords.leaveFailed": "Your shop could not be opened. Try again.",
+  "localNote.line": "This phone keeps {list} from before. Only the shop’s owner can see them.",
+  "localNote.lineOne": "This phone keeps {list} from before. Only the shop’s owner can see it.",
+  "localNote.gotIt": "Got it",
   "settings.addShop": "Add a shop",
   "settings.addShopDetail": "Sell in another shop of yours"
 });

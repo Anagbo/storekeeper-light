@@ -295,7 +295,7 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
 // layout comes from PosApp (layout.js, the one decision). Phone: the layout as built (unchanged).
 // Wide (D1 on the sidebar, D6 on the rail): the same pieces in cards; only one strong green block
 // (Money left; Sell is a button).
-export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT }) {
+export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null }) {
   const owner = useIsOwner();
   const wide = layout.wide;
   const range = useMemo(() => getMoneyPeriodRange("day"), []);
@@ -365,6 +365,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   if (!wide) {
     return (
       <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 px-4 sm:px-6">
+        {topNote}
         {noticeLine}
         {!data ? loading : (
           <>
@@ -401,6 +402,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
         {/* The rail has no room for the date under the shop name (D6): it sits beside the title. */}
         {!sidebar && <p data-home-date="" className="text-[17px] font-body text-slate-700">{formatWeekdayDate(range.start)}</p>}
       </div>
+      {topNote}
       {noticeLine}
       {!data ? loading : (
         <>

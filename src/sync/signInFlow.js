@@ -133,7 +133,8 @@ export async function afterSignIn(reply, {
     replaced = current;
   } else if (current && current !== target && isLocalOnly(current)) {
     // Wiring 90, 91: a local-only shop with records is kept, parked (never opened by start-up or synced).
-    await park(current);
+    // Only a salesperson reaches this (an owner was asked above): the counts are kept for the note (91).
+    await park(current, counts);
     parked = current;
   }
   return { joined, opened: target, replaced, parked, sync: null };

@@ -7,9 +7,7 @@ export const NOT_BUILT_YET = {
     // 88 Seller PIN: shared phone run.
     "88",
     // 89 Phone: shared phone run.
-    "89",
-    // 91 Records from before (salesperson): local records runs 3 and 4.
-    "91"
+    "89"
   ],
   sentences: [
     // 79 not_in_plan: plans and limits run.

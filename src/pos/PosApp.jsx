@@ -43,6 +43,7 @@ import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import ShopSwitcher from "./ShopSwitcher.jsx";
 import LocalRecordsQuestion from "./LocalRecordsQuestion.jsx";
+import LocalRecordsNote from "./LocalRecordsNote.jsx";
 import AddShop from "./AddShop.jsx";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
@@ -714,6 +715,7 @@ export default function PosApp() {
       notice={notice}
       shopName={shopName}
       layout={layout}
+      topNote={<LocalRecordsNote wide={layout.wide} />}
     />
   ) : route === POS_ROUTES.HowDoYouWantToSell ? (
     <HowDoYouWantToSell onNavigate={navigate} onCompleteSetup={completePosSetup} />
@@ -893,7 +895,7 @@ export default function PosApp() {
     <TodaysTransactions onBack={navigateBack} layout={layout} />
   ) : isCollectSheet ? (
     <>
-      <Home onNavigate={navigate} notice={notice} shopName={shopName} layout={layout} />
+      <Home onNavigate={navigate} notice={notice} shopName={shopName} layout={layout} topNote={<LocalRecordsNote wide={layout.wide} />} />
       <CollectPayment
         params={routeState.params}
         onClose={() => switchTab(POS_ROUTES.Home)}

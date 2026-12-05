@@ -17,7 +17,7 @@ async function resumeQuestion() {
   const auth = getAuthState();
   if (auth.state !== "signedIn") return false;
   if (!isOwnerSession(auth)) {
-    await parkShop(local.id);
+    await parkShop(local.id, await countLocalRecords(local.id));
     return false;
   }
   const serverIds = (auth.shopIds ?? []).filter((id) => id !== local.id);
