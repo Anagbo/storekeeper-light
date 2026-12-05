@@ -4109,7 +4109,8 @@
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
     "Wrong PIN, unknown number and locked user all show the same line: “Check the number and PIN, or try again in 15 minutes.” in red under the PIN, with the PIN boxes outlined red. Nothing else on the screen is red.",
     "Under the button: “No internet? Selling still works. Sign in when you are online.”",
-    "One solid green button (Sign in). Forgot your PIN? is a text link with a 48px target."
+    "One solid green button (Sign in). Forgot your PIN? is a text link with a 48px target.",
+    "After a successful sign-in on a phone whose local shop holds records: an owner sees 90 before the server shop opens; a salesperson sees no question and gets the note 91 on Home. A local shop with no records is deleted silently. Nothing with records is ever deleted or hidden without a choice."
    ]
   },
   "75": {
@@ -4584,7 +4585,8 @@
     "Approved 2 Dec 2026 (mock). A bottom sheet over Menu (23) on phone; on rail and sidebar the shop block at the top opens the same list as a dialog (layout only). Shown only to an owner with two or more shops; a one-shop owner and every salesperson see a plain shop block (no chevron, no sheet). The header always shows the shop name.",
     "Each row: shop name, town, and “{n} sales not sent” when records wait on this phone for that shop. Only the open shop syncs, so this tells the owner what is waiting.",
     "Switching: wait for any save in progress, close the old shop database, open the new one, reload the screens. If the current screen has input that is not saved, ask first: “You have something not saved here. Switch anyway?” (Stay / Switch) (proposed). Nothing is deleted.",
-    "Sign-in opens the last shop used, not the first in the list. A sale is always saved in the shop that is open."
+    "Sign-in opens the last shop used, not the first in the list. A sale is always saved in the shop that is open.",
+    "Parked shops (5 Dec 2026): for an owner, a parked local shop is listed as a row with the tag “On this phone only” (small grey tag, right). Opening it works like any other row but the shop never syncs and shows no Saved ✓ sync state beyond “Saved on this device”. Never shown to a salesperson."
    ]
   },
   "86": {
@@ -4742,6 +4744,54 @@
     "Approved 5 Dec 2026 (mock). Owner only, reached from a phone row on 82 (the phone rows get a chevron). Shows the phone’s name, “Last seen”, the switch and the seller list.",
     "Switching it off: the phone goes back to one person (the signed-in account) and stops asking; sales already tagged keep their tag. A person with no seller PIN cannot sell on that phone until one is set.",
     "The phone is signed in as ONE salesperson account; the seller names under it are tags (soldBy), not separate accounts. Capability: manage_staff."
+   ]
+  },
+  "90": {
+   "name": "This phone has records from before",
+   "component": "LocalRecordsQuestion",
+   "controls": [
+    {
+     "label": "Keep as another shop",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "22",
+     "effect": "Sends the phone’s local shop to the owner’s account as a new shop (same shop id), records it as the owner’s and starts syncing it. Primary button. Disabled with a visible reason when offline (“Connect to the internet to keep this as a shop.”) or when the plan has reached max_shops (“Your plan allows {n} shops.”). The server reason limit_reached is shown the same way."
+    },
+    {
+     "label": "Leave on this phone only",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "22",
+     "effect": "Parks the local shop: it stays on this phone, never syncs and is listed in Your shops (85) with the tag “On this phone only”. Outlined button, always enabled. Then opens the owner’s server shop."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 5 Dec 2026 (mock, after the sign-in/local-records report). A dialog (bottom sheet on phone) shown to an OWNER right after a successful sign-in, before the server shop opens, ONLY when the phone’s local shop holds records. Title “This phone has records from before”. Line: “{N} items and {M} sales are on this phone and are not in your shop yet.” (counts: items, customers, debts, sales, expenses, stock events, deleted records included; the line names only the non-zero ones among items, customers, debts, sales). Soft grey note: “Keep as another shop sends them to your account as a new shop. Leave on this phone only keeps them here, and you can open them from Your shops.”",
+    "No Close and no Back: the owner must choose; nothing is deleted either way. Not shown for a salesperson (see Home rule) and not shown when the local shop has no records at all (then it is deleted silently, deleted records counted as records). Connect my shop (75) never shows it: the local shop is the one being connected.",
+    "Parked shop rules: never opened by start-up, refuses to open except from Your shops by a signed-in owner, never syncs, never treated as owner for a salesperson session, never pushed. The tag shows on a parked shop only; its name is the shop’s own name, or “Shop on this phone” when it has none. The phone backup covers parked shops (backlog)."
+   ]
+  },
+  "91": {
+   "name": "Records from before (salesperson)",
+   "component": "LocalRecordsNote",
+   "controls": [
+    {
+     "label": "Got it",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "22",
+     "effect": "Dismisses the note for good. Outlined button, 48px."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 5 Dec 2026 (mock). A soft amber note at the top of Home, shown once to a SALESPERSON after sign-in when the phone’s local shop holds records: “This phone keeps {N} items and {M} sales from before. Only the shop’s owner can see them.” (counts as on 90). Hidden when the counts are 0 (an empty local shop is deleted silently). No question is asked; the local shop is parked and never opened under the salesperson’s role."
    ]
   }
  },
