@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { posText as t } from "../src/pos/i18n.js";
-import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // The shared phone, owner's side, in real Edge at 360 and 1280 against a fake server in the page: from
 // Settings to a phone row (82), Phone (89), add a person, set their seller PIN (88 owner sets) and
@@ -57,6 +57,46 @@ async function fillPin(app, index, value) {
   await app.type(value);
 }
 
+async function pressEnter(app) {
+  const key = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
+  await app.send("Input.dispatchKeyEvent", { type: "keyDown", ...key, text: "\r" });
+  await app.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+}
+
+const box = (app, selector) => app.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { width: r.width, height: r.height, top: r.top, bottom: r.bottom }; })()`);
+const pinSaves = (app) => app.evaluate(`window.__calls.filter((call) => call.endsWith("/sellers/u-2/pin")).length`);
+const focusSecondPin = (app) => app.evaluate(`document.querySelectorAll("[data-seller-pin] [data-pin-field] input")[1].focus()`);
+
+// The phone has no Remove beside the row; wide has a quiet one, 44px or more. Both ask first, from 88
+// too, and Cancel puts focus back (on the phone, on the person's row with the thin ring).
+async function removeAsks(app, width) {
+  const ask = /Remove Kofi Boateng from this phone\? Their earlier sales stay\./;
+  const wide = width >= 768;
+  const rowRemove = await box(app, "[data-seller-remove]");
+  assert.equal(Boolean(rowRemove), wide, `${width}: Remove on the row only on wide`);
+  if (wide) {
+    assert.ok(rowRemove.height >= 44 && rowRemove.width >= 44, `${width}: Remove tap area`);
+    assert.equal(await app.evaluate(`getComputedStyle(document.querySelector("[data-seller-remove]")).borderTopWidth`), "0px", `${width}: a text button`);
+    await app.click("^Remove Kofi Boateng$");
+    await shows(app, ask, `${width}: the row asks`);
+    await app.click("^Cancel$");
+  }
+  // A real tap focuses the row it presses; a scripted click does not.
+  await waitFor(() => app.evaluate(`(() => { const el = document.querySelector("[data-seller-open]"); if (!el || el.disabled) return false; el.focus(); return true; })()`), `${width}: the row`);
+  await app.click("^Kofi Boateng, Seller PIN set$");
+  const remove = await box(app, "[data-seller-pin-remove]");
+  assert.ok(remove.height >= 44, `${width}: Remove from this phone tap area`);
+  assert.ok(remove.top >= (await box(app, "[data-seller-pin-save]")).bottom, `${width}: below Save PIN`);
+  await app.click(`^${t("sharedPhone.removeFromPhone")}$`);
+  await shows(app, ask, `${width}: 88 asks`);
+  await fits(app, `${width} remove question`);
+  await app.click("^Cancel$");
+  await waitFor(() => app.evaluate(`!!document.activeElement?.hasAttribute("data-seller-open")`), `${width}: focus back on the row`);
+  const ring = await app.evaluate(`(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle === "none" ? "none" : cs.outlineWidth; })()`);
+  assert.ok(["none", "2px"].includes(ring), `${width}: no heavy ring (${ring})`);
+  assert.equal(await app.evaluate(`window.__calls.some((call) => call.endsWith("/remove"))`), false, `${width}: nothing removed`);
+}
+
 test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
@@ -70,6 +110,8 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
       await shows(app, /Several people sell on this phone/, `${width}: 89`);
       await fits(app, `${width} 89 empty`);
 
+      await shows(app, /Add a person/, `${width}: the add button`);
+      assert.ok((await box(app, "[data-seller-add-open]")).height <= 56, `${width}: Add a person is one line`);
       await app.click(`${t("sharedPhone.add")}$`);
       await app.click("^Kofi Boateng$");
       await shows(app, /Kofi Boateng was added to this phone\./, `${width}: added`);
@@ -81,13 +123,37 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
       await fillPin(app, 1, "9318");
       await shows(app, /The two PINs do not match\./, `${width}: the mismatch`);
       await fits(app, `${width} 88`);
+      // Enter does nothing while Save PIN is off.
+      await focusSecondPin(app);
+      await pressEnter(app);
+      await sleep(300);
+      assert.equal(await pinSaves(app), 0, `${width}: Enter while disabled`);
+
+      const form = await box(app, "[data-seller-pin]");
+      const save = await box(app, "[data-seller-pin-save] button");
+      assert.ok(save.width >= form.width - 1, `${width}: Save PIN is full width (${save.width} of ${form.width})`);
+      if (width < 768) {
+        // The keyboard takes the bottom of the screen: Save PIN and the box being typed stay in view.
+        await app.send("Emulation.setDeviceMetricsOverride", { width, height: 420, deviceScaleFactor: 2, mobile: true });
+        await waitFor(async () => {
+          const button = await box(app, "[data-seller-pin-save] button");
+          const typed = await app.evaluate(`document.activeElement.getBoundingClientRect().top`);
+          return button.bottom <= 421 && typed >= 0;
+        }, `${width}: Save PIN above the keyboard`);
+        await app.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
+      }
+
       await app.evaluate(`document.querySelectorAll("[data-seller-pin] [data-pin-field] input")[1].select()`);
       await fillPin(app, 1, "9317");
-      await app.click("^Save PIN$");
-      await shows(app, /Seller PIN set for Kofi Boateng\./, `${width}: saved`);
+      await focusSecondPin(app);
+      await pressEnter(app);
+      await shows(app, /Seller PIN set for Kofi Boateng\./, `${width}: Enter saves`);
+      assert.equal(await pinSaves(app), 1, `${width}: saved once`);
+      await removeAsks(app, width);
 
       await waitFor(() => app.evaluate(`(() => { const el = document.querySelector("#shared-phone-switch"); if (!el || el.disabled) return false; el.click(); return true; })()`), `${width}: the switch`);
       await waitFor(() => app.evaluate(`(() => { const el = document.querySelector("#shared-phone-switch"); return el.checked && !el.disabled; })()`), `${width}: on`);
+      await title(app, t("staff.sharedPhoneName"));
       await fits(app, `${width} 89 shared`);
 
       const stored = await app.evaluate(`JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), history.state])`);
@@ -95,6 +161,8 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
       await app.click("^Back$");
       await title(app, "Staff and devices");
       await shows(app, /Several people sell here/, `${width}: 82 says it is shared`);
+      await shows(app, /Shared phone\s+Signed in as Kofi Boateng · Last seen/, `${width}: 82 titles it Shared phone`);
+      await fits(app, `${width} 82 shared`);
     }
   });
 });
