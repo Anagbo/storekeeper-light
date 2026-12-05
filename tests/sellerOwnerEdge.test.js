@@ -14,7 +14,10 @@ const SEEDS = { owner: `
   await rememberShopAccounts([shopId], { userId: "owner-1", role: "owner" }, { replace: true });
   await auth.setApiUrl("http://fake.test");
   const { deviceId } = await getDevice();
-  const staff = [{ userId: "u-2", name: "Kofi Boateng", phone: "+233208765432", role: "salesperson", devices: [] }];
+  const staff = [
+    { userId: "u-2", name: "Kofi Boateng", phone: "+233208765432", role: "salesperson", devices: [] },
+    { userId: "u-3", name: "Esi Owusu", phone: "+233201112222", role: "salesperson", devices: [] }
+  ];
   let shared = false;
   let sellers = [];
   window.__calls = [];
@@ -30,7 +33,7 @@ const SEEDS = { owner: `
     if (method === "GET" && path === "/v1/shops/" + shopId + "/staff") return json(200, staff);
     if (method === "GET" && path === "/v1/devices") return json(200, [
       { id: deviceId, name: "Tecno Spark 10", lastSeenAt: Date.now(), revokedAt: null, shared: false, sellerCount: 0, users: [{ userId: "owner-1", userName: "Ama Mensah", role: "owner" }] },
-      { id: "d-2", name: "Samsung A14", lastSeenAt: Date.now() - 60000, revokedAt: null, shared, sellerCount: sellers.length, users: [{ userId: "u-2", userName: "Kofi Boateng", role: "salesperson" }] }
+      { id: "d-2", name: "Samsung A14", lastSeenAt: Date.now() - 60000, revokedAt: null, shared, sellerCount: sellers.length, signedInUserId: "u-2", users: [{ userId: "u-3", userName: "Esi Owusu", role: "salesperson" }, { userId: "u-2", userName: "Kofi Boateng", role: "salesperson" }] }
     ]);
     if (method === "GET" && path === phone + "/sellers") return json(200, { deviceId: "d-2", shopId, shared, sellers });
     if (method === "POST" && path === phone + "/shared") { shared = body.shared; return json(204); }

@@ -112,16 +112,16 @@ async function openPhone(options) {
   return { view, base };
 }
 
-async function open82(shared) {
+async function open82(shared, { staff = [], ...second } = {}) {
   const { deviceId } = await app.getDevice();
-  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, [{ userId: "u-2", name: "kofi", phone: "+233208765432", role: "salesperson", devices: [] }]];
+  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, [{ userId: "u-2", name: "kofi", phone: "+233208765432", role: "salesperson", devices: [] }, ...staff]];
   routes["GET /v1/devices"] = () => [200, [
     { id: deviceId, name: "x", lastSeenAt: 3, revokedAt: null, shared: false, sellerCount: 0, users: [{ userId: "me", userName: "Ama", role: "owner" }] },
-    { id: "d-2", name: "x", lastSeenAt: 2, revokedAt: null, shared, sellerCount: shared ? 2 : 0, users: [{ userId: "u-2", userName: "kofi", role: "salesperson" }] }
+    { id: "d-2", name: "x", lastSeenAt: 2, revokedAt: null, shared, sellerCount: shared ? 2 : 0, users: [{ userId: "u-2", userName: "kofi", role: "salesperson" }], ...second }
   ]];
   const opened = [];
   const view = render({ type: app.StaffAndDevices, props: { onBack() {}, onNavigate: (route, params) => opened.push([route, params]) } });
-  await until(view, () => /Kofi’s phone|Signed in as Kofi/.test(textOf(view.tree)), "82 loaded");
+  await until(view, () => /Kofi’s phone|Shared phone/.test(textOf(view.tree)), "82 loaded");
   const phoneRows = () => buttons(view).filter((node) => /phone/i.test(node.props["aria-label"] ?? ""));
   return { view, opened, phoneRows };
 }
@@ -161,6 +161,27 @@ test("82 and 83: a phone that is not shared keeps the person’s name; a shared 
     assert.equal(has(member, t("staff.sharedPhoneName")), shared);
   }
 });
+
+// A phone's `users` keeps everyone who signed in on it; the older sign-in comes first here.
+const SEVERAL = {
+  staff: [{ userId: "u-3", name: "esi", phone: "+233201112222", role: "salesperson", devices: [] }],
+  users: [{ userId: "u-3", userName: "esi", role: "salesperson" }, { userId: "u-2", userName: "kofi", role: "salesperson" }, { userId: "me", userName: "Ama", role: "owner" }]
+};
+const secondRow = (phoneRows) => phoneRows().map((node) => node.props["aria-label"]).find((label) => !label.startsWith(t("staff.thisPhone")));
+
+for (const [what, shared, extra, line] of [
+  ["a shared phone names only the account in signedInUserId", true, { signedInUserId: "u-2" }, /^Shared phone, Signed in as Kofi · Last seen [^,]+, Several people sell here$/],
+  ["a shared phone signed in as the owner says You", true, { signedInUserId: "me" }, /^Shared phone, Signed in as You · Last seen /],
+  ["without signedInUserId (older server) the first of users", true, {}, /^Shared phone, Signed in as Esi · Last seen /],
+  ["signedInUserId null names nobody", true, { signedInUserId: null }, /^Shared phone, Last seen /],
+  ["a phone that is not shared keeps its line", false, { signedInUserId: "u-2" }, /^Kofi’s phone, Esi, Kofi, You · Last seen /]
+]) {
+  test(`82, several users: ${what}`, async () => {
+    await signedIn("owner");
+    const { phoneRows } = await open82(shared, { ...SEVERAL, ...extra });
+    assert.match(secondRow(phoneRows), line);
+  });
+}
 
 test("89: the heading is Shared phone while the switch is on, and the person’s phone while it is off", async () => {
   await signedIn("owner");
