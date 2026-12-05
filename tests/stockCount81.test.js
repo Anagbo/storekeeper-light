@@ -90,12 +90,25 @@ test("screen: only a number that is not valid says why Save count is off", async
   screen.type("Sugar", "2.");
   assert.equal(screen.save().props.disabled, true);
   assert.deepEqual(hints(), ["Enter a valid number."]);
-  screen.type("Sugar", "2.5");
-  assert.deepEqual(hints(), [], "the same number is not a bad one");
+  screen.type("Coffee", "3");
+  assert.deepEqual(hints(), ["Enter a valid number."], "invalid plus equal: only the invalid hint");
   screen.type("Sugar", "2.");
   screen.type("Coffee", "5");
   assert.equal(screen.save().props.disabled, false, "Save can be pressed, and says it then");
   assert.deepEqual(hints(), []);
+});
+
+test("screen: typed numbers that all match say why Save count is off", async () => {
+  const screen = await show();
+  const hints = () => [...walk(screen.view.tree)].filter((node) => node.type?.name === "FieldHint").map((node) => textOf(node));
+  screen.type("Coffee", "3");
+  assert.deepEqual(hints(), ["These numbers match what you have."]);
+  screen.type("Sugar", "2.5");
+  assert.deepEqual(hints(), ["These numbers match what you have."]);
+  assert.equal(screen.save().props.disabled, true);
+  screen.type("Sugar", "4");
+  assert.deepEqual(hints(), [], "one differs");
+  assert.equal(screen.save().props.disabled, false);
 });
 
 test("screen: a lower number needs a reason, none is chosen at the start", async () => {

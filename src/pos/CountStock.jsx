@@ -98,8 +98,12 @@ export default function CountStock({ onBack, onSaved }) {
     setError("");
   }
 
-  // With nothing to save, Save cannot be pressed to show the form error, so a bad number is said here.
-  const badNumberOnly = !saving && !changes.length && !formErrors.message && read.some(({ invalid }) => invalid);
+  // With nothing to save, Save cannot be pressed to show a form error, so the reason is said here: a bad
+  // number first, else every typed number is what the app already has.
+  const typed = read.filter(({ countedMilli }) => countedMilli !== null);
+  const offReason = saving || changes.length || formErrors.message || !typed.length
+    ? ""
+    : t(typed.some(({ invalid }) => invalid) ? "stock.invalidQuantity" : "stock.countMatches");
 
   async function save() {
     if (saving || !changes.length || !formErrors.check()) return;
@@ -146,7 +150,7 @@ export default function CountStock({ onBack, onSaved }) {
         </>
       )}
       {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
-      {badNumberOnly && <FieldHint>{t("stock.invalidQuantity")}</FieldHint>}
+      {offReason && <FieldHint>{offReason}</FieldHint>}
       <PosPrimaryButton type="button" disabled={saving || !changes.length} onClick={() => void save()} className={wide ? STOCK_SAVE_WIDE : "mt-auto"}>
         {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}
       </PosPrimaryButton>
