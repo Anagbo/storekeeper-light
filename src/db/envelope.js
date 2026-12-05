@@ -61,6 +61,11 @@ function actorIdNow(meta) {
   return shopAccount(meta.shopId)?.userId ?? meta.localOwnerActorId;
 }
 
+// The actorId a record made now would get: the signed-in person of this phone (24 "Mine").
+export async function currentActorId(database = defaultDb) {
+  return actorIdNow(await getMeta(database));
+}
+
 // An event: id, shopId, deviceId, actorId (actorIdNow), createdAt, v. Fills the record in place and
 // returns it.
 export async function stampEvent(record, database = defaultDb, now = Date.now()) {

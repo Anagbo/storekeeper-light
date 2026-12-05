@@ -662,6 +662,7 @@ const ENGLISH = Object.freeze({
   "transactions.filter.sold": "Sold",
   "transactions.filter.spent": "Spent",
   "transactions.filter.credit": "Credit",
+  "transactions.filter.mine": "Mine",
   "transactions.tag.sold": "Sold",
   "transactions.tag.spent": "Spent",
   "transactions.tag.owed": "Owed",

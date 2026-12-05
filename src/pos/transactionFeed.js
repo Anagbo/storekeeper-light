@@ -305,6 +305,14 @@ export function withoutMoneySpent(transactions) {
   return transactions.filter(({ type }) => type !== "expense" && type !== "supplier_payment");
 }
 
+// 24 "Mine": the records of one person. On a shared phone only soldBy says who it was; on any other
+// phone soldBy, or actorId when soldBy is empty. Every reversal is kept, whoever made it: it shows no
+// row and adds to no total, it only cancels the record it reverses.
+export function recordsOfPerson(records, personId, shared) {
+  return records.filter((record) => record.type === "income_reversal" ||
+    (Boolean(personId) && (shared ? record.soldBy : record.soldBy || record.actorId) === personId));
+}
+
 export function filterPosTransactionRows(rows, filter) {
   if (filter === "sold") return rows.filter((row) => row.isSale);
   if (filter === "spent") return rows.filter((row) => row.kind === "spent");

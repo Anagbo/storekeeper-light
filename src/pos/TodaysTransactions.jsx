@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, CreditCard } from "lucide-react";
 import { db } from "../db/db.js";
+import { currentActorId } from "../db/envelope.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import {
   formatGhs,
@@ -12,7 +13,9 @@ import { posText as t } from "./i18n.js";
 import { getMoneyPeriodRange } from "./money.js";
 import { ChoiceChip, PosBackButton, PosPage } from "./PosComponents.jsx";
 import { useCan } from "../sync/role.js";
-import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, withoutMoneySpent } from "./transactionFeed.js";
+import { askSellerFirst, chosenSeller } from "../sync/sellingAs.js";
+import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
+import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, recordsOfPerson, withoutMoneySpent } from "./transactionFeed.js";
 import { Chip, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { SOFT_TILE } from "./softTile.js";
@@ -32,7 +35,7 @@ function SummaryLabel({ kind, className = "" }) {
   );
 }
 
-const FILTERS = ["all", "sold", "spent", "credit"];
+const FILTERS = ["all", "sold", "spent", "credit", "mine"];
 // Money spent is view_today_spent (the owner's): a salesperson has no Spent tile, filter or column.
 const filtersFor = (seesSpent) => (seesSpent ? FILTERS : FILTERS.filter((value) => value !== "spent"));
 // The Spent and Given on credit amounts: 22px bold, smaller only when the tile is too narrow for it.
@@ -95,6 +98,14 @@ function WideSummary({ totals, rail, seesSpent }) {
   );
 }
 
+// The records as the screen shows them: rows and the tiles' totals.
+function viewOf(records, supplierNames) {
+  return {
+    transactions: createPosTransactionRows(records, supplierNames),
+    totals: summarizeFinancialTransactionsSafely(records).totals
+  };
+}
+
 function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
   const rail = layout.mode === "rail";
   return (
@@ -113,7 +124,7 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
       ) : (
         <>
           <WideSummary totals={data.totals} rail={rail} seesSpent={seesSpent} />
-          <div role="group" aria-label={t("transactions.filters")} className={rail ? `grid ${seesSpent ? "grid-cols-4" : "grid-cols-3"} gap-3` : "flex flex-wrap gap-3"}>
+          <div role="group" aria-label={t("transactions.filters")} className={rail ? `grid ${seesSpent ? "grid-cols-5" : "grid-cols-4"} gap-3` : "flex flex-wrap gap-3"}>
             {filtersFor(seesSpent).map((value) => (
               <ChoiceChip
                 kind="view"
@@ -139,27 +150,38 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
 
 export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
   const seesSpent = useCan("view_today_spent");
-  const [filter, setFilter] = useState("all");
+  const [picked, setFilter] = useState("all");
   const [reloadKey, setReloadKey] = useState(0);
   const range = useMemo(() => getMoneyPeriodRange("day"), []);
-  const data = useLiveQuery(async () => {
+  const loaded = useLiveQuery(async () => {
     try {
-      const [records, suppliers] = await Promise.all([getFinancialTransactions(range), db.suppliers.toArray()]);
-      const transactions = seesSpent ? records : withoutMoneySpent(records);
-      return {
-        status: "ready",
-        transactions: createPosTransactionRows(transactions, new Map(suppliers.map((supplier) => [supplier.id, supplier.name]))),
-        totals: summarizeFinancialTransactionsSafely(transactions).totals
-      };
+      const [records, suppliers, actorId] = await Promise.all([getFinancialTransactions(range), db.suppliers.toArray(), currentActorId(db)]);
+      const allowed = seesSpent ? records : withoutMoneySpent(records);
+      const supplierNames = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
+      return { status: "ready", records: allowed, supplierNames, actorId, ...viewOf(allowed, supplierNames) };
     } catch (error) {
       console.error("Could not load today’s transactions.", error);
       return { status: "error", transactions: [], totals: null };
     }
   }, [range.start, range.end, reloadKey, seesSpent], { status: "loading", transactions: [], totals: null });
-  const visibleRows = data.status === "ready" ? filterPosTransactionRows(data.transactions, filter) : [];
+  // Mine (wiring 24): the person selling is the chosen seller on a shared phone, else the signed-in
+  // person. On a shared phone with nobody chosen the chip asks 87 first, and All shows until then.
+  const sellerList = useSellerList();
+  useSellingAs();
+  const seller = sellerList.shared ? chosenSeller() : null;
+  const filter = picked === "mine" && sellerList.shared && !seller ? "all" : picked;
+  const pick = (value) => {
+    if (value === "mine" && askSellerFirst(() => setFilter(value))) return;
+    setFilter(value);
+  };
+  const mine = filter === "mine" && loaded.status === "ready";
+  const data = mine
+    ? { status: "ready", ...viewOf(recordsOfPerson(loaded.records, sellerList.shared ? seller.userId : loaded.actorId, sellerList.shared), loaded.supplierNames) }
+    : loaded;
+  const visibleRows = data.status !== "ready" ? [] : mine ? data.transactions : filterPosTransactionRows(data.transactions, filter);
 
   if (layout.wide) {
-    return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={setFilter} visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
+    return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={pick}visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
   }
 
   return (
@@ -214,14 +236,15 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
             </div>
           </section>
 
-          <div role="group" aria-label={t("transactions.filters")} className={`grid ${seesSpent ? "grid-cols-4" : "grid-cols-3"} gap-1.5 sm:gap-2`}>
+          {/* Five chips (four for a salesperson): each as wide as its word, sharing the rest of the row. */}
+          <div role="group" aria-label={t("transactions.filters")} className="flex gap-1 sm:gap-2">
             {filtersFor(seesSpent).map((value) => (
               <ChoiceChip
                 kind="view"
                 key={value}
                 selected={filter === value}
-                onClick={() => setFilter(value)}
-                className={`h-[52px] text-[17px]`}
+                onClick={() => pick(value)}
+                className={`h-[52px] flex-auto text-[17px]`}
               >
                 {t(`transactions.filter.${value}`)}
               </ChoiceChip>
