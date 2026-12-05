@@ -1,0 +1,115 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, test } from "node:test";
+import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+
+// Shared phone: a typed seller PIN is never in storage, logs or snapshots. A scan of the files that
+// handle it, then the whole 88 flow (a wrong PIN, the owner's PIN, the person's own PIN) with every
+// console call, every IndexedDB table, localStorage and the in-memory state checked for the digits.
+const contract = JSON.parse(readFileSync(new URL("./fixtures/contract/shared-phone.json", import.meta.url), "utf8"));
+const [OWNER_SET, OWN] = contract.vectors;
+const WRONG = "1590";
+const PINS = [OWNER_SET.pin, OWN.pin, WRONG];
+const FILES = [
+  "src/lib/sellerPinHash.js", "src/sync/sellerList.js", "src/sync/sellingAs.js", "src/pos/sellingAsHooks.js",
+  "src/pos/SellerPin.jsx", "src/pos/WhoIsSelling.jsx", "src/pos/PinField.jsx"
+];
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("scan: the seller PIN files never log, never use web storage, never put a PIN in params or drafts", () => {
+  for (const path of FILES) {
+    const source = read(path);
+    assert.doesNotMatch(source, /\bconsole\.\w+\(/, `${path}: no console calls`);
+    assert.doesNotMatch(source, /\b(localStorage|sessionStorage)\b/, `${path}: no web storage`);
+    assert.doesNotMatch(source, /onUpdateParams|draftSales|setPreference/, `${path}: no params, drafts or preferences`);
+  }
+  // What sellerList keeps is built from the reply, the salt and the hash; no field named pin.
+  assert.doesNotMatch(read("src/sync/sellerList.js"), /\bpin\s*:/, "no pin field in what is kept");
+});
+
+let app;
+let logged;
+const originals = {};
+
+beforeEach(async () => {
+  globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+  app = await loadJsx("tests/helpers/sellerPinPrivacyEntry.js");
+  await app.closeShop();
+  for (const name of await Dexie.getDatabaseNames()) await Dexie.delete(name);
+  await app.startShops();
+  app.resetSellerListMemory();
+  app.resetSellingAs();
+  logged = [];
+  for (const level of ["log", "info", "warn", "error", "debug"]) {
+    originals[level] = console[level];
+    console[level] = (...args) => { logged.push(args.map(String).join(" ")); };
+  }
+});
+afterEach(() => {
+  for (const [level, fn] of Object.entries(originals)) console[level] = fn;
+});
+
+async function settle(view, rounds = 4) {
+  for (let index = 0; index < rounds; index += 1) {
+    view.rerender();
+    flushEffects(view, { tracked: true });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  view.rerender();
+}
+async function until(view, check, what) {
+  const end = Date.now() + 10_000;
+  while (!check()) {
+    assert.ok(Date.now() < end, `${what}: ${textOf(view.tree)}`);
+    await settle(view, 2);
+  }
+}
+
+async function everythingStored() {
+  const dump = { localStorage: globalThis.localStorage ? Object.entries(globalThis.localStorage) : [] };
+  for (const name of await Dexie.getDatabaseNames()) {
+    const database = new Dexie(name);
+    await database.open();
+    for (const table of database.tables) dump[`${name}.${table.name}`] = await table.toArray();
+    database.close();
+  }
+  return JSON.stringify(dump);
+}
+
+test("the 88 flow leaves no typed PIN in IndexedDB, web storage, logs, or the state in memory", async () => {
+  const database = app.currentShopDatabase();
+  await app.writeStoredSellers(database, { shared: true, sellers: [
+    { userId: "c3", name: "Kofi", pinSet: true, salt: OWNER_SET.salt, hash: OWNER_SET.hash, pinVersion: 1, iterations: 20000 }
+  ] });
+  // A fixed salt, so the check below cannot meet the digits by chance in a random salt.
+  const makeHash = async (pin) => ({ salt: OWN.salt, hash: await app.sellerPinHash(pin, OWN.salt), iterations: 20000 });
+  const list = () => app.sellerListOf(app.currentShopId());
+  const chosen = [];
+  const view = render({ type: app.SellerPin, props: {
+    seller: list().sellers[0], list: list(), database, makeHash, runSync() {}, onBack() {}, onChosen: (seller) => { chosen.push(seller); app.chooseSeller(seller); }
+  } }, { unmount: true });
+  await settle(view);
+  const pinInputs = () => [...walk(view.tree)].filter((node) => node.type === "input" && node.props.inputMode === "numeric");
+  const type = (index, value) => { pinInputs()[index].props.onChange({ target: { value } }); view.rerender(); };
+
+  type(0, WRONG);
+  await until(view, () => textOf(view.tree).includes("That PIN is not right."), "wrong PIN");
+  type(0, OWNER_SET.pin);
+  await until(view, () => textOf(view.tree).includes("choose your own seller PIN"), "CHANGE");
+  type(0, OWN.pin);
+  type(1, OWN.pin);
+  [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await until(view, () => chosen.length === 1, "chosen");
+  view.unmount?.();
+
+  const stored = await everythingStored();
+  assert.ok(stored.includes(OWN.hash), "the new hash is kept (the scan sees the stores)");
+  const memory = JSON.stringify([app.getSellingAs(), list()]);
+  for (const pin of PINS) {
+    assert.ok(!stored.includes(pin), `${pin} not in IndexedDB or web storage`);
+    assert.ok(!memory.includes(pin), `${pin} not in the state in memory`);
+    assert.ok(!logged.some((line) => line.includes(pin)), `${pin} not logged`);
+  }
+});
