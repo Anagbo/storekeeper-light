@@ -354,9 +354,14 @@ test("75: Connect my shop registers the open shop (id, name, country), keeps the
   type(view, phoneInput(view), "024 412 3456");
   const [pin, again] = pinInputs(view);
   type(view, pin, PIN);
-  type(view, again, "482910");
+  const hints = () => [...walk(view.tree)].filter((node) => node.type?.name === "FieldHint").map((node) => textOf(node));
+  type(view, again, "48291");
+  assert.deepEqual(hints(), [], "nothing while the second box is still being typed");
+  type(view, pinInputs(view)[1], "482910");
   assert.equal(button().props.disabled, true, "off while the two PINs differ");
+  assert.deepEqual(hints(), ["The two new PINs do not match."]);
   type(view, pinInputs(view)[1], PIN);
+  assert.deepEqual(hints(), []);
   assert.equal(button().props.disabled, false);
   await submit(view);
   const register = calls.find((call) => call.path === "/v1/auth/register-shop");

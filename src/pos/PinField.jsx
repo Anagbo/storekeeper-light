@@ -18,6 +18,11 @@ export function isFullPin(value) {
   return typeof value === "string" && /^\d{6}$/.test(value);
 }
 
+// Two PIN boxes for one new PIN (75, 77, 78): say they differ only once the second one is full.
+export function pinsDiffer(pin, again) {
+  return isFullPin(again) && again !== pin;
+}
+
 // invalid: the boxes are outlined red (wiring 74: only with the sign-in error line).
 // describedBy: the id of a message under the field (the error line).
 export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id }) {

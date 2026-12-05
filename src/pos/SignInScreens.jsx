@@ -5,7 +5,7 @@ import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, hold
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
-import PinField, { isFullPin } from "./PinField.jsx";
+import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
@@ -82,7 +82,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
   const phoneCheck = useAuthPhone(phone);
-  const mismatch = isFullPin(again) && again !== pin;
+  const mismatch = pinsDiffer(pin, again);
   const ready = phoneCheck.ready && isFullRecoveryCode(code) && isFullPin(pin) && pin === again;
 
   async function submit(event) {
@@ -134,7 +134,7 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
   const sameAsTemporary = isFullPin(pin) && pin === temporary;
-  const mismatch = isFullPin(again) && again !== pin;
+  const mismatch = pinsDiffer(pin, again);
   const ready = isFullPin(temporary) && isFullPin(pin) && pin === again && !sameAsTemporary;
   // Held while this screen is up, dropped when it goes (Back, the flow's end, anything else).
   useEffect(() => {

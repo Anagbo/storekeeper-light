@@ -8,10 +8,10 @@ import { newRecoveryCode, registerShop } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { startShopSync } from "../sync/engine.js";
 import { dropRecoveryCode, heldRecoveryCode, holdRecoveryCode } from "../sync/signInFlow.js";
-import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, AuthTextField, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, AuthTextField, FieldHint, IntroTile, useAuthPhone } from "./AuthForm.jsx";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
-import PinField, { isFullPin } from "./PinField.jsx";
+import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
 import { CopyReceiptButton, useCopiedFlag } from "./ReceiptActions.jsx";
 import { LeaveButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
@@ -71,6 +71,7 @@ export function ConnectShop({ onBack, onNavigate }) {
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
         <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
+        {pinsDiffer(pin, again) && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
         <AuthFailureLine failure={failure} id="connect-error" refused="auth.refused.connect" onSignIn={() => onNavigate("SignIn", { phone })} />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.connect")}</PosPrimaryButton>
       </form>

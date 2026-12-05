@@ -16,6 +16,7 @@ const seeds = {
   holdTemporaryPin("305718");`,
   reloaded: `await openFreshShop();`,
   signIn: startOn("SignIn"),
+  connect: startOn("ConnectShop"),
   forgot: startOn("ForgotPin"),
   due: `sessionStorage.clear();
   await openFreshShop();
@@ -72,6 +73,28 @@ test("78, due words and the wide sign-in flow at 360 and 1280", { skip, timeout:
       await app.open("due", width, height);
       await shows(app, /Due tomorrow/, `${width}: Home due words`);
       await noSideways(app, `${width} due`);
+    }
+  });
+});
+
+test("75 says the two PINs differ, under the boxes and above Connect my shop, at 360 and 1280", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds }, async (app) => {
+    for (const [width, height] of WIDTHS) {
+      await app.open("connect", width, height);
+      await shows(app, /Connect my shop/, `${width}: 75`);
+      for (const [index, pin] of ["404011", "404012"].entries()) {
+        await waitFor(() => app.evaluate(`(() => { const el = document.querySelectorAll("main [data-pin-field] input")[${index}]; if (!el) return false; el.focus(); return true; })()`), "a PIN box");
+        await app.type(pin);
+      }
+      await shows(app, /The two new PINs do not match\./, `${width}: the reason`);
+      const placed = await app.evaluate(`(() => {
+        const hint = document.querySelector("[data-field-reason]").getBoundingClientRect();
+        const connect = document.querySelector("main button[type=submit]");
+        const boxes = [...document.querySelectorAll("main [data-pin-field]")].at(-1).getBoundingClientRect();
+        return { under: hint.top >= boxes.bottom, above: hint.bottom <= connect.getBoundingClientRect().top, disabled: connect.disabled };
+      })()`);
+      assert.deepEqual(placed, { under: true, above: true, disabled: true }, `${width}: under the boxes, above the button`);
+      await noSideways(app, `${width} 75`);
     }
   });
 });
