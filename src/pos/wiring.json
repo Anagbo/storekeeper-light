@@ -219,7 +219,8 @@
     "Done on 15 (final, 17 Nov 2026): Done is NOT pinned. It is the 60px solid green button at the end of the content, with bottom space so that it ends fully above the fixed bottom bar (the raised Sell button) when you scroll to the end. On 15 the keypad keys are 54px high (62px elsewhere, key spacing unchanged). With these sizes Done is fully visible without scrolling from about 740px of screen height up (360x740, 393x800, 393x852); on shorter screens (340x640, 340x667, 360x667) the screen scrolls about 40 to 65px and Done is reached at the end of the scroll. Accepted: the amount card, the spacing between blocks and the \"+ Add items\" row are not changed to win more room. Nothing on 15 is covered by a floating element. \"+ Add items\" is the add look, compact 44px on this screen only.",
     "Keyboard (decided 23 Nov 2026, all widths, behaviour fix): a focused keypad key counts as no focus, so digits, '.' and ',' keep going to the pad after a mouse click and Enter means Done (when Done is enabled) instead of pressing that key again. The Delete key does the same as Backspace. Any other focused button (for example a payment tile) keeps its normal Enter and Space behaviour, and keys typed in a text field are never taken by the pad. Escape closes a dialog.",
     "Last sale box wording (decided 23 Nov 2026): amount is the sale total (formatGhs), time through formatTime. Method: Cash, MoMo or Split when nothing is owed; 'On credit' when the whole sale was put on credit; 'Part paid' when some money was received and some is owed. Read-only indexed query on today's sale types (sale, installment_sale, installment_addon), newest first, run after Sell has drawn.",
-    "COST IS PRIVATE (decided 24 Nov 2026): when a sale is saved, each item line copies the item's cost into cost_at_sale_pesewas (null when none). No cost figure ever appears on Sell, receipts, the WhatsApp receipt or any customer-facing text. Changing the price of a line does not change its cost snapshot."
+    "COST IS PRIVATE (decided 24 Nov 2026): when a sale is saved, each item line copies the item's cost into cost_at_sale_pesewas (null when none). No cost figure ever appears on Sell, receipts, the WhatsApp receipt or any customer-facing text. Changing the price of a line does not change its cost snapshot.",
+    "Shared phone (approved 5 Dec 2026, mock): when the owner switched on “Several people sell on this phone” (89), a chip “Selling as {name}” with a Switch button (48px) sits above the keypad area; Switch opens 87. With no person chosen, tapping Sell’s Done or Add items opens 87 first; the draft is kept. The Sell screen is otherwise unchanged. On a normal phone nothing is added."
    ]
   },
   "16": {
@@ -901,7 +902,8 @@
     "Given on credit tile (decided 14 Nov 2026; it was labelled Owed and confused the owner because it is not what people owe now): the label is 'Given on credit' and the amount is the credit given today: the owed part of today's credit and part-paid sales (including installment sales) plus today's Added to debt rows. Payments collected and Balance corrections are not subtracted (they have their own rows) and stock bought on credit is not counted (that is money the owner owes). The tile equals the sum of the owed parts shown in the rows above it. On the wide table the column is called 'On credit'.",
     "Credit rows look the same (decided 15 Nov 2026): \"Sold on credit\" and \"Stock on credit\" both show the amount in dark red with no plus or minus and a pink chip with a person icon and the amount: \"{Name} owes GH₵x\" and \"You owe {Supplier} GH₵x\". Nothing is shown with a minus sign for money that did not move. [Updated 24 Nov 2026: wherever this says dark red or amber for an amount, the amount is neutral #0F172A. See rules_global.neutral_amounts. The pink chip and the pink Owes line become the soft grey chip and the soft tile.]",
     "Calmer colours (decided 20 Nov 2026, mockup approved): the Money in card stays dark green. Spent and Given on credit are white cards with a 2px light grey border and a 6px coloured left edge (amber for Spent, red for Given on credit), the same style as the debt tiles on My money; their numbers are dark (dark red only for Given on credit above zero), never a coloured fill. A person chip is pink only when it says someone owes money (\"{Name} owes GH₵x now\", \"{Name} owes GH₵x\"); on rows where the person only paid (Payment collected) it is a neutral white chip with a 2px grey outline and the small person icon. Green amounts only for money coming in (+GH₵x). Payment chips, filters and the green selected filter stay as they are. Check Home 22 and My money 23 for the same rule. [Updated 24 Nov 2026: wherever this says dark red or amber for an amount, the amount is neutral #0F172A. See rules_global.neutral_amounts. The pink chip and the pink Owes line become the soft grey chip and the soft tile.]",
-    "Soft tiles (decided 23 Nov 2026): the person chip ('{Name} owes GH₵x', 'You owe {Supplier} GH₵x', and the 'now' chip on Balance corrected) uses the soft tile fill #F1F5F9 instead of pink, with the small person icon kept. The chip may span the full width of the row and wraps to two lines when needed. Grey payment chips keep #CBD5E1. See rules_global.soft_tiles. This replaces every earlier mention of a pink person chip."
+    "Soft tiles (decided 23 Nov 2026): the person chip ('{Name} owes GH₵x', 'You owe {Supplier} GH₵x', and the 'now' chip on Balance corrected) uses the soft tile fill #F1F5F9 instead of pink, with the small person icon kept. The chip may span the full width of the row and wraps to two lines when needed. Grey payment chips keep #CBD5E1. See rules_global.soft_tiles. This replaces every earlier mention of a pink person chip.",
+    "“Mine” chip (approved 5 Dec 2026, mock): next to All, Sold, Spent, Credit add a chip Mine. Mine shows only the records of the person selling (the chosen seller on a shared phone, the signed-in person on a normal phone) and its Money in line follows the filter. Each row shows a small tag “Sold by {name}” on a shared phone. A salesperson still sees only today; Mine does not change that."
    ],
    "bottom_bar": false
   },
@@ -2730,7 +2732,7 @@
    ],
    "bottom_bar": false,
    "rules": [
-    "Owner rows added 2 Dec 2026: Staff and devices (opens 82) and, for an owner with one shop, Add a shop (opens 86). Salesperson variant: only Signed in as {name} · Salesperson, Language (if the live Settings has it) and Sign out; no shop name, profit switch, MoMo, plan, backup or Staff and devices.",
+    "Owner rows added 2 Dec 2026: Staff and devices (opens 82) and, Add a shop (opens 86; decided 5 Dec 2026: shown for EVERY signed-in owner, whether they have one shop or several, always in the same place under STAFF, never hidden after a shop is added; when the plan has reached max_shops the row stays and shows the reason on 86). Salesperson variant: only Signed in as {name} · Salesperson, Language (if the live Settings has it) and Sign out; no shop name, profit switch, MoMo, plan, backup or Staff and devices.",
     "Layout: four groups, each one white card with a small heading above it: Shop (shop name field with Save beside it), Preferences (the Show estimated profit switch), Payments and plan (MoMo payments, My plan), Your records (Backup and restore). Rows inside a card are separated by a thin line, not separate boxes.",
     "Use a switch (role switch), not a tick box, for Show estimated profit, with a one-line helper under it.",
     "My plan row shows the status in words (\"Active until dd/mm/yyyy\") and a small green \"Active\" tag when active. The old separate \"View subscription\" button and its Paystack plans pop-up are removed (decision 10 Nov 2026): paying for the plan goes only through Pay now on 64 (screen 65: Cash, Mobile money, later Phone request).",
@@ -4316,7 +4318,8 @@
     "Opens from the amber header chip Not sent (N). Lists the records the server refused (syncRejected). Nothing is hidden or deleted; each card shows the record type, amount or name, date and time (dd/mm/yyyy, formatTime) and one reason in plain words.",
     "Reasons: future_time or a time before 2020 → “The date on this phone looks wrong. It says {date}. Fix the date and time, then try again.” (Try again). Invalid or non-integer money → “The server could not read this amount. Open the record and check it.” Signature conflict → “Two phones signed this credit. The first signature was kept.” (Got it). Anything else → “The server did not accept this record. Send this list to support.”",
     "Reasons added 2 Dec 2026 (no Try again, not fixable by the user): invalid_actor → “Another person made this record, so it cannot be sent from your account.” owner_only → “Only the shop owner can make this record, so it was not sent.”",
-    "Intro tile: “These records are saved on this phone, but the server did not accept them. Nothing is lost.”"
+    "Intro tile: “These records are saved on this phone, but the server did not accept them. Nothing is lost.”",
+    "Plan reasons (5 Dec 2026): not_in_plan “Your plan does not include this record, so it was not sent.” (no Try again) and limit_reached “Your plan limit was reached, so this was not sent.” (no Try again). Selling records are never refused for plan reasons."
    ]
   },
   "80": {
@@ -4456,6 +4459,9 @@
     "STAFF card (SETTINGS_CARD border and radius): the owner first (“You”, Owner, phone), then each salesperson (name, Salesperson, phone, chevron). Several salespersons per shop are fine. PHONES card: one row per phone with “Last seen today, 17:20” / “Last seen yesterday, 18:05” / dd/mm/yyyy; the owner’s phone shows the tag “This one”. Phones are read-only in this version.",
     "Needs a connection: when offline show a soft grey tile “Connect to the internet to see your staff.” instead of the cards. Nothing here is cached or editable offline.",
     "Placeholders: avatar letters and names are examples. Live screens win over the mock."
+   ],
+   "rules": [
+    "Phone rows get a chevron and open 89 (approved 5 Dec 2026). Phones stay read-only except for the shared-phone switch and seller PINs on 89."
    ]
   },
   "83": {
@@ -4540,7 +4546,8 @@
    "notes": [
     "Approved 2 Dec 2026 (mock). Owner only. Soft grey note: “They sign in on their own phone with this number and PIN. A salesperson can sell, take payments and see today’s transactions. They can’t see what you paid for items, your profit or My money.”",
     "The person is asked to change the PIN at first sign-in (backend rule). Error phone_in_use → “This phone number already has a StoreKeeper account.” under the Phone field; other errors → one plain line above the button.",
-    "An account is an owner or a salesperson, never both; a salesperson belongs to one shop; one phone per person (no shared phones in the pilot)."
+    "An account is an owner or a salesperson, never both; a salesperson belongs to one shop; one phone per person (no shared phones in the pilot).",
+    "Plan limit (architecture, 5 Dec 2026): when the owner’s plan has reached max_salespersons the server refuses with reason limit_reached; show “Your plan allows {n} salespersons. Upgrade to add more.” under the form, and every disabled button shows its reason. The pilot plan has no limit."
    ]
   },
   "85": {
@@ -4617,8 +4624,124 @@
    "inputs": [],
    "bottom_bar": false,
    "notes": [
-    "Approved 2 Dec 2026 (mock). Owner only. Reached from the sheet 85 and, for an owner with one shop, from a Settings (47) row Add a shop. Soft grey note: “You can sell in every shop you own and add salespersons to each one. Each shop has its own items, sales and customers.”",
-    "One plan covers all of an owner’s shops. Needs a connection; offline shows “Connect to the internet to add a shop.”"
+    "Approved 2 Dec 2026 (mock). Owner only. Reached from the sheet 85 and, from the Settings (47) row Add a shop, which every signed-in owner sees (decided 5 Dec 2026). Soft grey note: “You can sell in every shop you own and add salespersons to each one. Each shop has its own items, sales and customers.”",
+    "One plan covers all of an owner’s shops. Needs a connection; offline shows “Connect to the internet to add a shop.”",
+    "Plan limit (architecture, 5 Dec 2026): reaching max_shops gives reason limit_reached: “Your plan allows {n} shops. Upgrade to add more.” The pilot plan has no limit."
+   ]
+  },
+  "87": {
+   "name": "Who is selling?",
+   "component": "WhoIsSelling",
+   "controls": [
+    {
+     "label": "Close",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK",
+     "effect": "Only when a person is already chosen. First sale on a shared phone has no Close."
+    },
+    {
+     "label": "Person row (Ama, Benjamin)",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "88",
+     "effect": "Opens the seller PIN screen for that person. 56px rows, avatar letter and name."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 5 Dec 2026 (mock). Bottom sheet over Sell. Shown ONLY on a phone whose owner switched on “Several people sell on this phone” (see 89). It appears on the first sale, after Switch (15) and after 5 minutes without activity. Text: “Who is selling?” and the soft line “Tap your name, then type your seller PIN.”",
+    "Lists the people the owner added to this phone’s seller list (89). A person whose seller PIN is not set is shown greyed with “Ask the owner to set your PIN” and cannot be chosen.",
+    "Nothing here waits for the internet. Selling is never blocked by this sheet except by choosing nobody."
+   ]
+  },
+  "88": {
+   "name": "Seller PIN",
+   "component": "SellerPin",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK",
+     "effect": "Returns to 87 without choosing."
+    },
+    {
+     "label": "Keypad digits 0–9",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Four boxes, masked. The 4th digit checks the PIN on the phone."
+    },
+    {
+     "label": "Delete",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Removes the last digit."
+    },
+    {
+     "label": "Show / Hide",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Same Show toggle as PinField (48px). The PIN is never stored in drafts, logs or snapshots."
+    }
+   ],
+   "inputs": [
+    "Seller PIN (4 digits)"
+   ],
+   "bottom_bar": false,
+   "rules": [
+    "Three modes, one screen. USE: “{name}, type your seller PIN”; right PIN closes the sheet and shows the chip “Selling as {name}” on 15 (and the tag on records). CHANGE (first use after the owner set it): “{name}, choose your own seller PIN”, typed twice; the two must match (hint “The two PINs are not the same”). OWNER SETS (from 89): “Set a seller PIN for {name}”, typed twice.",
+    "Wrong PIN: “That PIN is not right. Try again.” After 5 wrong tries: “Too many tries. Wait 1 minute.” with the keypad disabled and a countdown reason (every disabled control shows its reason).",
+    "The PIN is 4 digits, kept as a salted hash on the phone only, checked offline. It is a convenience lock so nobody sells under another person’s name; it is NOT account security and is never sent as an account PIN. Trivial PINs are allowed (same as account PINs today)."
+   ]
+  },
+  "89": {
+   "name": "Phone",
+   "component": "StaffPhone",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK"
+    },
+    {
+     "label": "Several people sell on this phone",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Switch, owner only, per phone and per shop. Soft line: “The phone asks who is selling and a seller PIN.” Needs a connection to change; the phone picks it up at its next sync."
+    },
+    {
+     "label": "Person row",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "to": "88",
+     "effect": "Opens 88 in OWNER SETS mode to set or reset that person’s seller PIN. Status under the name: “Seller PIN set” or “Seller PIN not set”."
+    },
+    {
+     "label": "+ Add a person to this phone",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Sheet listing the shop’s salespersons not yet on this phone’s list."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 5 Dec 2026 (mock). Owner only, reached from a phone row on 82 (the phone rows get a chevron). Shows the phone’s name, “Last seen”, the switch and the seller list.",
+    "Switching it off: the phone goes back to one person (the signed-in account) and stops asking; sales already tagged keep their tag. A person with no seller PIN cannot sell on that phone until one is set.",
+    "The phone is signed in as ONE salesperson account; the seller names under it are tags (soldBy), not separate accounts. Capability: manage_staff."
    ]
   }
  },
@@ -4806,5 +4929,63 @@
  "built_design_pending": [
   "45 + New supplier",
   "46 Pay (records locally only, no payment provider)"
- ]
+ ],
+ "capabilities": {
+  "purpose": "Named capabilities (approved 5 Dec 2026). The server decides role AND plan; the app only asks can(name) and limit(name). Full table and rules: capabilities-draft.md.",
+  "names": [
+   "sell",
+   "take_debt_payment",
+   "view_today",
+   "view_today_spent",
+   "view_owed",
+   "manage_customers",
+   "delete_records",
+   "add_manual_debt",
+   "correct_debts",
+   "view_items",
+   "edit_items",
+   "set_costs",
+   "receive_stock",
+   "count_stock",
+   "record_expenses",
+   "view_suppliers",
+   "view_reports",
+   "view_profit",
+   "manage_staff",
+   "manage_shops",
+   "change_shop_settings"
+  ],
+  "salesperson": [
+   "sell",
+   "take_debt_payment",
+   "view_today",
+   "view_owed",
+   "manage_customers",
+   "view_items",
+   "receive_stock"
+  ],
+  "limits_reserved": [
+   "max_salespersons",
+   "max_shops",
+   "history_days",
+   "max_items",
+   "max_customers"
+  ],
+  "plan_reasons": [
+   "limit_reached",
+   "not_in_plan"
+  ],
+  "session_reply_fields": [
+   "role",
+   "capabilities",
+   "limits",
+   "planId"
+  ],
+  "shared_phone": {
+   "setting": "Several people sell on this phone (per phone, per shop, owner only, capability manage_staff)",
+   "seller_pin": "4 digits, hash on phone, 5 wrong tries = 1 minute wait",
+   "idle_lock_minutes": 5,
+   "record_field": "soldBy (next to actorId, which stays the signed-in account)"
+  }
+ }
 }
