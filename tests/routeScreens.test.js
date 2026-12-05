@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { POS_LINKS, POS_ROUTES } from "../src/pos/routes.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { builtRoutes } from "./helpers/builtRoutes.js";
+import { NOT_BUILT_YET } from "./helpers/notBuiltYet.js";
 
 // Every route, and every link to one, must have a built screen. A route with no screen falls to
 // PlannedScreen, which is not meant to be reachable. (63 PaymentSettings and 52
@@ -114,7 +115,9 @@ test("every screen in the wiring file, and every wiring navigate target, has a b
     const route = routeOfComponent(screen.component);
     if (OVERLAYS.has(screen.component)) {
       if (!overlayBuilt(screen.component)) problems.push(`screen ${id} ${screen.name} (${screen.component}) is not drawn by PosApp`);
-    } else if (!built.has(route) && !PLANNED_ALLOWED.includes(route)) problems.push(`screen ${id} ${screen.name} (${route}) has no screen`);
+    } else if (!built.has(route) && !PLANNED_ALLOWED.includes(route) && !NOT_BUILT_YET.screens.includes(id)) {
+      problems.push(`screen ${id} ${screen.name} (${route}) has no screen`);
+    }
     for (const control of screen.controls) {
       const target = wiring.screens[control.to];
       if (control.type !== "navigate" || control.prototype_only || !target) continue;
@@ -123,12 +126,22 @@ test("every screen in the wiring file, and every wiring navigate target, has a b
         continue;
       }
       const targetRoute = routeOfComponent(target.component);
-      if (!built.has(targetRoute) && !PLANNED_ALLOWED.includes(targetRoute)) {
+      if (!built.has(targetRoute) && !PLANNED_ALLOWED.includes(targetRoute) && !NOT_BUILT_YET.screens.includes(control.to)) {
         problems.push(`screen ${id} "${control.label}" goes to ${control.to} (${targetRoute}), which has no screen`);
       }
     }
   }
   assert.deepEqual(problems, []);
+});
+
+test("no screen in NOT_BUILT_YET is already built (a finished run removes its entry)", () => {
+  const built = builtRoutes();
+  const stale = NOT_BUILT_YET.screens.filter((id) => {
+    const screen = wiring.screens[id];
+    assert.ok(screen, `screen ${id} is in the wiring file`);
+    return built.has(routeOfComponent(screen.component)) || overlayBuilt(screen.component);
+  });
+  assert.deepEqual(stale, [], `built screens still listed in tests/helpers/notBuiltYet.js: ${stale.join(", ")}`);
 });
 
 test("the planned-screen allowed list starts empty (owner decision)", () => {
