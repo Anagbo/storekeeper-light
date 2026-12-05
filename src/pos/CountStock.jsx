@@ -3,6 +3,7 @@ import { recordStockCounts } from "../db/stock.js";
 import { cleanQuantityText, formatQuantity, parseQuantityMilli } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { DEFAULT_UNIT, unitAllowsFraction, unitLabel } from "../lib/units.js";
+import { FieldHint } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
 import { useFormErrors } from "./formErrors.js";
@@ -97,6 +98,9 @@ export default function CountStock({ onBack, onSaved }) {
     setError("");
   }
 
+  // With nothing to save, Save cannot be pressed to show the form error, so a bad number is said here.
+  const badNumberOnly = !saving && !changes.length && !formErrors.message && read.some(({ invalid }) => invalid);
+
   async function save() {
     if (saving || !changes.length || !formErrors.check()) return;
     setSaving(true);
@@ -142,6 +146,7 @@ export default function CountStock({ onBack, onSaved }) {
         </>
       )}
       {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+      {badNumberOnly && <FieldHint>{t("stock.invalidQuantity")}</FieldHint>}
       <PosPrimaryButton type="button" disabled={saving || !changes.length} onClick={() => void save()} className={wide ? STOCK_SAVE_WIDE : "mt-auto"}>
         {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}
       </PosPrimaryButton>

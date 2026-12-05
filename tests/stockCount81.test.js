@@ -51,7 +51,8 @@ async function show() {
   const view = render({ type: CountStock, props: { onBack() {}, onSaved() {} } });
   const nodes = () => [...walk(view.tree)].filter((node) => node.props);
   return {
-    attr: (name) => nodes().filter((node) => typeof node.type === "string" && node.props[name] !== undefined),
+    view,
+    attr:(name) => nodes().filter((node) => typeof node.type === "string" && node.props[name] !== undefined),
     type(name, value) {
       nodes().find((node) => node.type === "input" && node.props["aria-label"] === `Counted ${name}`).props.onChange({ target: { value } });
       view.rerender();
@@ -80,6 +81,21 @@ test("screen: counted items only; Save waits for a number that differs; the ambe
   assert.equal(screen.attr("data-reason").length, 0, "higher needs no reason");
   assert.equal(textOf(screen.save()), "Save count · 1 change");
   for (const chip of screen.attr("data-difference")) assert.doesNotMatch(chip.props.className, /rose|red/);
+});
+
+test("screen: only a number that is not valid says why Save count is off", async () => {
+  const screen = await show();
+  const hints = () => [...walk(screen.view.tree)].filter((node) => node.type?.name === "FieldHint").map((node) => textOf(node));
+  assert.deepEqual(hints(), [], "empty boxes show themselves");
+  screen.type("Sugar", "2.");
+  assert.equal(screen.save().props.disabled, true);
+  assert.deepEqual(hints(), ["Enter a valid number."]);
+  screen.type("Sugar", "2.5");
+  assert.deepEqual(hints(), [], "the same number is not a bad one");
+  screen.type("Sugar", "2.");
+  screen.type("Coffee", "5");
+  assert.equal(screen.save().props.disabled, false, "Save can be pressed, and says it then");
+  assert.deepEqual(hints(), []);
 });
 
 test("screen: a lower number needs a reason, none is chosen at the start", async () => {
