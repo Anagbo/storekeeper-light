@@ -72,6 +72,17 @@ test("79: invalid_actor and owner_only have their own line, no Try again and no 
   }
 });
 
+test("79: invalid_soldBy (shared phone) says the person was never on this phone’s seller list, with no Try again", async () => {
+  assert.equal(app.notSentReason({ reason: "invalid_soldBy", table: "transactions" }), "soldBy");
+  await refused("invalid_soldBy");
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "" } });
+  await settle(view);
+  const [card] = cards(view);
+  assert.ok(textOf(card).includes("This person was never on this phone’s seller list."));
+  assert.equal([...walk(card)].some((node) => node.type === "button"), false);
+  assert.doesNotMatch(textOf(card), /invalid_soldBy/);
+});
+
 async function refused(reason) {
   const sale = await app.recordCashSale({ amountPesewas: 4500, cashReceivedPesewas: 4500 });
   const database = app.currentShopDatabase();

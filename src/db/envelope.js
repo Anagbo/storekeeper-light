@@ -5,6 +5,8 @@ import { shopAccount } from "./shopAccounts.js";
 import { getAuthState } from "../sync/auth.js";
 import { isClockedField, syncKindOf } from "../sync/syncedTables.js";
 import { signalLocalSave } from "../sync/saveSignal.js";
+import { isSharedPhone } from "../sync/sellerList.js";
+import { chosenSeller } from "../sync/sellingAs.js";
 
 // Envelope fields (target-data-model.md section 2). Each one is filled only when it is missing
 // (undefined or null); a value already on the record is never overwritten. Events: transactions,
@@ -176,10 +178,26 @@ export async function requeueRejected(database, rejected) {
   });
 }
 
+// Shared phone (contract shared-phone.json, soldBy.allowedOn): the records that may carry soldBy.
+const SOLD_BY_TRANSACTIONS = new Set(["sale", "installment_sale", "installment_addon", "income"]);
+export function soldByAllowed(tableName, record) {
+  return tableName === "payments" || (tableName === "transactions" && SOLD_BY_TRANSACTIONS.has(record?.type));
+}
+
+// soldBy, next to actorId (which stays the signed-in account): the person chosen on 87 + 88, on a
+// shared phone only and only on the kinds above. A phone that is not shared never adds it.
+async function stampSoldBy(table, record) {
+  if (!isMissing(record.soldBy) || !soldByAllowed(table.name, record)) return;
+  const { shopId } = await getMeta(table.db);
+  const seller = isSharedPhone(shopId) ? chosenSeller(shopId) : null;
+  if (seller) record.soldBy = seller.userId;
+}
+
 // Write helpers: the same call as table.add / bulkAdd / update, with the envelope filled.
 export async function addEvent(table, record) {
   assertPersonLink(table.name, record);
   await stampEvent(record, table.db);
+  await stampSoldBy(table, record);
   return inWriteTransaction(table, async () => {
     const result = await table.add(record);
     await enqueue(table, record.id, "event");

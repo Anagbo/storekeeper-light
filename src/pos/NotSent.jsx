@@ -41,6 +41,8 @@ export function notSentReason(row) {
   if (reason === "owner_only") return "ownerOnly";
   if (reason === "not_in_plan") return "notInPlan";
   if (reason === "limit_reached") return "limitReached";
+  // Shared phone: a seller the server never had on this phone's list (no Try again).
+  if (reason === "invalid_soldBy") return "soldBy";
   if (/time|date|2020/.test(reason)) return "date";
   if (/money|amount|integer/.test(reason)) return "money";
   if (reason === "conflict" && row.table === "signatures") return "signature";

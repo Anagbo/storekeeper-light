@@ -15,6 +15,9 @@ import { PHONE_LAYOUT } from "./layout.js";
 import { TYPE_WEIGHTS } from "./theme.js";
 import LastSaleBox from "./LastSaleBox.jsx";
 import { loadLastSaleToday } from "./lastSale.js";
+import { getShopState } from "../db/shopState.js";
+import { askWhoIsSelling, switchSeller } from "../sync/sellingAs.js";
+import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
 
 // Keypad keys on 15: 62px, shorter on short screens (never under 48px; the gaps stay 8px) so that Done
 // fits above the bottom bar without scrolling where it can.
@@ -58,6 +61,13 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
   const hasAmount = Number.isSafeInteger(amountPesewas) && amountPesewas > 0;
   const otherTilesDisabled = !hasAmount || busy;
   const splitDisabled = !canSave || busy;
+  // Shared phone (wiring 15, 87): the chip "Selling as {name}" with Switch; with nobody chosen, Done and
+  // Add items ask 87 first and go on once a person is chosen. The draft stays in the params. A phone
+  // that is not shared shows nothing of this.
+  const sellerList = useSellerList();
+  const sellingAs = useSellingAs();
+  const seller = sellerList.shared && sellingAs.seller && sellingAs.shopId === getShopState().shopId ? sellingAs.seller : null;
+  const needsSeller = sellerList.shared && !seller;
 
   // An amount that arrives from outside (not the one typed here) replaces what is on the pad. Every value
   // this screen wrote to the params and has not yet seen come back is its own echo, never outside: a key
@@ -97,8 +107,12 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     setAmount((current) => pressAmountKey(current, digit));
   }
 
-  async function saveSale(confirmed = false) {
+  async function saveSale(confirmed = false, sellerAsked = false) {
     if (submitLock.current || !canSave) return;
+    if (needsSeller && !sellerAsked) {
+      askWhoIsSelling(() => void saveSale(confirmed, true));
+      return;
+    }
     // Brief 3.12: a large sale asks first, before the save starts and before the attempt key is used.
     if (!confirmed && largeAmount.guard(amountPesewas, () => void saveSale(true))) return;
     submitLock.current = true;
@@ -156,6 +170,23 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     } else setPaymentMethod(value);
   }
 
+  function openItems(sellerAsked = false) {
+    if (needsSeller && !sellerAsked) {
+      askWhoIsSelling(() => openItems(true));
+      return;
+    }
+    onNavigate("SellWithItems", { amountPesewas, saleItems });
+  }
+
+  const sellerChip = seller ? (
+    <div data-selling-as="" className="flex min-h-[64px] items-center gap-3 rounded-[16px] border-2 border-slate-300 bg-white py-1.5 pl-4 pr-1.5">
+      <p className="min-w-0 flex-1 break-words text-[17px] font-name text-[#0F172A]">{t("sell.sellingAs", { name: seller.name })}</p>
+      <button type="button" onClick={switchSeller} className="min-h-12 shrink-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-5 text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+        {t("sell.switchSeller")}
+      </button>
+    </div>
+  ) : null;
+
   function openSplit() {
     if (!canSave || busy) return;
     // Wiring 16: the parts kept from the last Back on 16 come back if the total still
@@ -184,6 +215,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sell.title")}</h1>
         <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: "minmax(0, 1fr) clamp(300px, 45%, 410px)" }}>
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
+            {sellerChip}
             <section className="amount-fit-container rounded-[20px] border-2 border-slate-300 bg-white px-6 py-4 text-right">
               <p className="text-[17px] font-name text-slate-600">{t("sell.customerPays")}</p>
               <output aria-live="polite" className="block min-w-0 whitespace-nowrap text-[#0F172A]" style={{ fontSize: "clamp(28px, 11.5cqi, 56px)", fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(amountPesewas ?? 0)}</output>
@@ -195,7 +227,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
             <section className="flex flex-col gap-1 rounded-[20px] border-2 border-slate-300 bg-white px-4 py-3.5">
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 text-[17px] font-name text-slate-600">{t("sell.items")}</p>
-                <AddButton className="w-auto! shrink-0 whitespace-nowrap hover:bg-green-50" onClick={() => onNavigate("SellWithItems", { amountPesewas, saleItems })}>
+                <AddButton className="w-auto! shrink-0 whitespace-nowrap hover:bg-green-50" onClick={() => openItems()}>
                   {t("sell.addItems")}
                 </AddButton>
               </div>
@@ -246,6 +278,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 pb-[calc(111px+max(0px,env(safe-area-inset-bottom)-1rem))]! lg:max-w-5xl lg:justify-center lg:pb-10!">
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-3">
+          {sellerChip}
           <PosCard className="amount-fit-container rounded-[20px] px-4 py-3 text-right lg:px-6 lg:py-5">
             <p className="text-base font-name text-slate-700 lg:text-lg">{t("sell.customerPays")}</p>
             <output aria-live="polite" className="amount-fit font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
@@ -255,7 +288,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
         <div className="flex flex-col gap-3 lg:pt-1">
           {/* Wiring 15 "Done on 15" (17 Nov 2026): "+ Add items" is the add look at the compact 44px, the
               one allowed use of the compact size. */}
-          <AddButton size="compact" onClick={() => onNavigate("SellWithItems", { amountPesewas, saleItems })}>
+          <AddButton size="compact" onClick={() => openItems()}>
             {t("sell.addItems")}
           </AddButton>
           <div className="grid gap-1 sm:gap-2 lg:gap-3" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)" }}>

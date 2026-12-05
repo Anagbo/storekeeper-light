@@ -73,8 +73,9 @@ export const LOCAL_ONLY_FIELDS = Object.freeze({
   signatures: Object.freeze(["strokes"])
 });
 
-// Envelope fields that travel at the top of a wire record, not inside it.
-export const EVENT_ENVELOPE = Object.freeze(["id", "shopId", "deviceId", "actorId", "v", "createdAt", "reversalOf"]);
+// Envelope fields that travel at the top of a wire record, not inside it. soldBy: the shared phone's
+// seller (README "Shared phone"), only on the records that carry one.
+export const EVENT_ENVELOPE = Object.freeze(["id", "shopId", "deviceId", "actorId", "soldBy", "v", "createdAt", "reversalOf"]);
 // A thing's createdAt and deletedAt are ordinary merged fields (inside `changes`); updatedAt is worked
 // out by the server; v is a local schema version.
 export const THING_ENVELOPE = Object.freeze(["id", "shopId", "deviceId", "actorId", "v", "updatedAt"]);

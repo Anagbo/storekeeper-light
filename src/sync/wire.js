@@ -25,7 +25,8 @@ function lowerName(name) {
 
 // --- Events ---
 
-// A stored event -> { id, shopId, deviceId, actorId, type, v, createdAt, reversalOf, payload }.
+// A stored event -> { id, shopId, deviceId, actorId, soldBy (only when the record has one), type, v,
+// createdAt, reversalOf, payload }.
 export function eventToWire(tableName, record) {
   const type = EVENT_TABLES[tableName];
   if (!type) throw new TypeError(`${tableName} is not an event table.`);
@@ -38,6 +39,7 @@ export function eventToWire(tableName, record) {
     shopId: record.shopId,
     deviceId: record.deviceId,
     actorId: record.actorId,
+    ...(typeof record.soldBy === "string" && record.soldBy && { soldBy: record.soldBy }),
     type,
     v: record.v ?? 1,
     createdAt: record.createdAt,
@@ -58,6 +60,8 @@ export function eventFromWire(wire) {
     id: wire.id, shopId: wire.shopId, deviceId: wire.deviceId, actorId: wire.actorId, v: wire.v, createdAt: wire.createdAt
   });
   if (wire.reversalOf !== null && wire.reversalOf !== undefined) record.reversalOf = wire.reversalOf;
+  // Pull returns soldBy on every event, null when absent: kept only when there is one.
+  if (typeof wire.soldBy === "string" && wire.soldBy) record.soldBy = wire.soldBy;
   if (table === "reminders" && typeof record.customerName === "string") record.nameLower = lowerName(record.customerName);
   return { table, record };
 }
@@ -175,6 +179,8 @@ function withoutOwnerOnly(wire) {
 // receivedAt are not content). A copy without owner-only data counts as the same.
 export function sameEventContent(tableName, stored, pulled) {
   const { seq: _seq, receivedAt: _received, ...incoming } = pulled;
+  // A pulled soldBy of null is the same as none.
+  if (incoming.soldBy === null || incoming.soldBy === undefined) delete incoming.soldBy;
   const local = eventToWire(tableName, stored);
   if (canonicalJson(local) === canonicalJson(incoming)) return true;
   return canonicalJson(withoutOwnerOnly(local)) === canonicalJson(withoutOwnerOnly(incoming));
