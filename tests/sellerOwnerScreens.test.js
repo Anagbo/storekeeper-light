@@ -14,6 +14,7 @@ const SWITCH = "Several people sell on this phone";
 const PHONE = { id: "d-2", title: "Kofi’s phone", lastSeenAt: Date.now() - 60_000 };
 const ADD = t("sharedPhone.add");
 const REMOVE = t("sharedPhone.removeFromPhone");
+const lastIn = (name) => t("staff.sharedPhoneUser", { name, seen: "Last seen " });
 let app;
 let shopId;
 let routes;
@@ -132,7 +133,7 @@ test("82: each phone row opens 89; only a shared phone says several people sell 
   assert.equal(phoneRows().length, 2);
   assert.equal(textOf(view.tree).split("Several people sell here").length - 1, 1);
   const kofi = phoneRows().find((node) => node.props["aria-label"].startsWith(t("staff.sharedPhoneName")));
-  assert.match(kofi.props["aria-label"], /^Shared phone, Signed in as Kofi · Last seen .+, Several people sell here$/);
+  assert.match(kofi.props["aria-label"], new RegExp(`^Shared phone, ${lastIn("Kofi")}.+, Several people sell here$`));
   assert.equal(has(view, "Kofi’s phone"), false);
   kofi.props.onClick();
   assert.equal(opened[0][0], "StaffPhone");
@@ -170,9 +171,9 @@ const SEVERAL = {
 const secondRow = (phoneRows) => phoneRows().map((node) => node.props["aria-label"]).find((label) => !label.startsWith(t("staff.thisPhone")));
 
 for (const [what, shared, extra, line] of [
-  ["a shared phone names only the account in signedInUserId", true, { signedInUserId: "u-2" }, /^Shared phone, Signed in as Kofi · Last seen [^,]+, Several people sell here$/],
-  ["a shared phone signed in as the owner says You", true, { signedInUserId: "me" }, /^Shared phone, Signed in as You · Last seen /],
-  ["without signedInUserId (older server) the first of users", true, {}, /^Shared phone, Signed in as Esi · Last seen /],
+  ["a shared phone names only the account in signedInUserId", true, { signedInUserId: "u-2" }, new RegExp(`^Shared phone, ${lastIn("Kofi")}[^,]+, Several people sell here$`)],
+  ["a shared phone signed in as the owner says You", true, { signedInUserId: "me" }, new RegExp(`^Shared phone, ${lastIn("You")}`)],
+  ["without signedInUserId (older server) the first of users", true, {}, new RegExp(`^Shared phone, ${lastIn("Esi")}`)],
   ["signedInUserId null names nobody", true, { signedInUserId: null }, /^Shared phone, Last seen /],
   ["a phone that is not shared keeps its line", false, { signedInUserId: "u-2" }, /^Kofi’s phone, Esi, Kofi, You · Last seen /]
 ]) {

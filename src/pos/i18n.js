@@ -1060,7 +1060,7 @@ const ENGLISH = Object.freeze({
   "staff.noPhones": "No phones yet.",
   "staff.phoneShared": "Several people sell here",
   "staff.sharedPhoneName": "Shared phone",
-  "staff.sharedPhoneUser": "Signed in as {name} · {seen}",
+  "staff.sharedPhoneUser": "Last signed in: {name} · {seen}",
   "staff.sharedPhoneSeen": "{title} · {seen}",
   "staff.addTitle": "Add a salesperson",
   "staff.name": "Name",
