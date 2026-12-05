@@ -79,19 +79,32 @@ export async function loadStaffAndPhones(shopId, ownerUserId) {
   const [staff, devices, { deviceId }] = await Promise.all([listStaff(shopId), listDevices(), getDevice()]);
   const people = (Array.isArray(staff) ? staff : []).filter((person) => person?.userId && !isListedOwner(person) && person.userId !== ownerUserId);
   const ids = new Set([ownerUserId, ...people.map((person) => person.userId)]);
+  const asUser = (user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId });
   const phones = (Array.isArray(devices) ? devices : [])
     .filter((device) => device?.id && !device.revokedAt && (device.id === deviceId || (device.users ?? []).some((user) => ids.has(user.userId))))
-    .map((device) => ({
-      id: device.id,
-      name: device.name ?? "",
-      lastSeenAt: device.lastSeenAt ?? null,
-      shared: Boolean(device.shared),
-      sellerCount: device.sellerCount ?? 0,
-      thisOne: device.id === deviceId,
-      users: (device.users ?? []).filter((user) => ids.has(user.userId)).map((user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId }))
-    }))
+    .map((device) => {
+      const users = (device.users ?? []).filter((user) => ids.has(user.userId)).map(asUser);
+      return {
+        id: device.id,
+        name: device.name ?? "",
+        lastSeenAt: device.lastSeenAt ?? null,
+        shared: Boolean(device.shared),
+        sellerCount: device.sellerCount ?? 0,
+        thisOne: device.id === deviceId,
+        users,
+        signedIn: signedInAccount(device, users, asUser)
+      };
+    })
     .sort((a, b) => (b.thisOne ? 1 : 0) - (a.thisOne ? 1 : 0) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
   return { people, phones };
+}
+
+// The one account signed in on a phone (signedInUserId; null: nobody). `users` also keeps everyone who
+// signed in there before. An older server sends no signedInUserId: then the first of `users`.
+function signedInAccount(device, users, asUser) {
+  if (device.signedInUserId === undefined) return users[0] ?? null;
+  const account = (device.users ?? []).find((user) => user.userId === device.signedInUserId);
+  return account ? asUser(account) : null;
 }
 
 // The newest phone a salesperson uses (83's Phone row), or null.

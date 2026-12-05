@@ -96,7 +96,8 @@ const namedShared = (phone, manages) => manages && phone.shared && !phone.thisOn
 
 function phoneLine(phone, shared) {
   if (phone.thisOne) return t("staff.youNow");
-  const users = shared && phone.users.some((user) => !user.owner) ? phone.users.filter((user) => !user.owner) : phone.users;
+  // "Signed in as" (a shared phone) names one account; any other phone lists who uses it.
+  const users = shared ? [phone.signedIn].filter(Boolean) : phone.users;
   const names = users.map((user) => (user.owner ? t("staff.you") : displayName(user.name))).filter(Boolean).join(", ");
   const seen = lastSeenText(phone.lastSeenAt);
   if (!names) return seen;
