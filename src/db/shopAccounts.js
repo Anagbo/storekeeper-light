@@ -3,6 +3,7 @@
 // device (appDb.meta "shopAccounts", keyed by shop id) so it can be written in one step with the session,
 // before a joined shop is on the phone. Never synced. A shop with no entry was never signed in.
 // The copy in memory is read before the first render (openShop), so a save and a screen read it at once.
+import Dexie from "dexie";
 import { appDb } from "./appDb.js";
 
 const ACCOUNTS_KEY = "shopAccounts";
@@ -13,9 +14,13 @@ export const CONNECTED_SHOPS_KEY = "connectedShopIds";
 let accounts = {};
 const listeners = new Set();
 
+// A session is saved inside a transaction on appDb.meta (src/sync/auth.js), and the listeners read
+// other tables: they run outside it, or Dexie refuses their reads.
 function setAccounts(next) {
   accounts = next;
-  for (const listener of [...listeners]) listener();
+  Dexie.ignoreTransaction(() => {
+    for (const listener of [...listeners]) listener();
+  });
 }
 
 // { userId, role } or null (never signed in). role is null when it is not known.
