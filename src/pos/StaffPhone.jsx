@@ -104,9 +104,10 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
 
   function add(person) {
     const name = displayName(person.name);
+    const listed = { ...person, pinSet: false };
     return change(
       () => addPhoneSeller(shopId, deviceId, person.userId),
-      (current) => ({ sellers: [...current.sellers, { userId: person.userId, name: person.name, pinSet: false }], others: current.others.filter((other) => other.userId !== person.userId) }),
+      (current) => ({ sellers: [...current.sellers, listed], others: current.others.filter((other) => other.userId !== person.userId) }),
       { done: t("sharedPhone.added", { name }), failed: t("sharedPhone.addFailed", { name }) }
     );
   }
