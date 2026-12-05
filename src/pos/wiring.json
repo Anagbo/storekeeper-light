@@ -5002,6 +5002,7 @@
    "receive_stock",
    "count_stock",
    "record_expenses",
+   "acknowledge_attention",
    "view_suppliers",
    "view_reports",
    "view_profit",
