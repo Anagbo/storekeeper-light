@@ -8,6 +8,7 @@
 // again; when the shop is gone from it or the answer is still 403, this shop stops syncing and shows
 // Sign in to sync until a sign-in or a restart. Nothing on the phone is deleted.
 import { currentShopDatabase } from "../db/db.js";
+import { isParkedShop } from "../db/shops.js";
 import { getAuthState, loadAuth, refresh, subscribeAuth, syncTransport } from "./auth.js";
 import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce } from "./push.js";
@@ -38,6 +39,7 @@ export function createSyncEngine({
   database = currentShopDatabase(),
   transport = syncTransport,
   isSignedIn = () => signedInFor(shopId),
+  isParked = () => isParkedShop(shopId),
   isOnline = browserOnline,
   prepare = loadAuth,
   refreshSession = refresh,
@@ -95,6 +97,8 @@ export function createSyncEngine({
     await prepare();
     if (stopped) return { skipped: "stopped" };
     if (refused) return { skipped: "refused" };
+    // Wiring 74: a parked shop never syncs, even when a session lists it.
+    if (await isParked()) return { skipped: "parked" };
     if (!isSignedIn()) {
       emit({ waitingFor: "signIn" });
       return { skipped: "signedOut" };

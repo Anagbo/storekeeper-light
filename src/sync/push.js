@@ -6,6 +6,7 @@ import { createId } from "../lib/ids.js";
 import { currentShopDatabase } from "../db/db.js";
 import { claimUnsentEvent } from "../db/envelope.js";
 import { getMeta } from "../db/meta.js";
+import { isParkedShop } from "../db/shops.js";
 import { toWire } from "./wire.js";
 
 export const PUSH_MAX_RECORDS = 200;
@@ -141,10 +142,12 @@ async function setAside(database, entries, now) {
 // silently, never retried forever); on a failure every row sent keeps its place with tries + 1 and
 // the error. Sending the same batch again is harmless: the server keeps events by id and merges things.
 // actorId is the signed-in user's id: unsent events under another id are given it (claimUnsentEvent).
-export async function pushOnce(shopId, { send, actorId = null, database = currentShopDatabase(), now = () => Date.now() } = {}) {
+export async function pushOnce(shopId, { send, actorId = null, database = currentShopDatabase(), now = () => Date.now(), isParked = isParkedShop } = {}) {
   if (typeof send !== "function") throw new TypeError("pushOnce needs a send function.");
   const meta = await getMeta(database);
   if (meta.shopId !== shopId) throw new TypeError("This shop is not the one open on this phone.");
+  // Wiring 74: a parked shop is never pushed, and its unsent events are never given an actor.
+  if (await isParked(shopId)) return { sent: 0, accepted: 0, rejected: 0, remaining: await database.outbox.count(), skipped: "parked" };
   const { events, things, included, unsendable } = await buildBatch(database, shopId, meta.deviceId, actorId);
   if (unsendable.length) {
     await database.transaction("rw", database.outbox, database.syncRejected, () => setAside(database, unsendable, now()));
