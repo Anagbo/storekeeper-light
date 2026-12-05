@@ -41,11 +41,11 @@ test("plan refusals: the contract's 403 codes, nothing else", () => {
 
 test("84 and 86: the plan lines, {n} from the plan's limit", async () => {
   const known = (n) => async () => n;
-  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_salespersons", { known: known(3) }), "Your plan allows 3 salespersons. Upgrade to add more.");
-  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_salespersons", { known: known(1) }), "Your plan allows 1 salesperson. Upgrade to add more.");
-  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_shops", { known: known(2) }), "Your plan allows 2 shops. Upgrade to add more.");
-  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_shops", { known: known(1) }), "Your plan allows 1 shop. Upgrade to add more.");
-  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_shops", { known: known(null) }), "Your plan limit was reached. Upgrade to add more.");
+  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_salespersons", { known: known(3) }), "Your plan allows 3 salespersons. Contact StoreKeeper to add more.");
+  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_salespersons", { known: known(1) }), "Your plan allows 1 salesperson. Contact StoreKeeper to add more.");
+  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_shops", { known: known(2) }), "Your plan allows 2 shops. Contact StoreKeeper to add more.");
+  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_shops", { known: known(1) }), "Your plan allows 1 shop. Contact StoreKeeper to add more.");
+  assert.equal(await planRefusalLine(refusal("limit_reached"), "max_shops", { known: known(null) }), "Your plan limit was reached. Contact StoreKeeper to add more.");
   for (const name of ["max_salespersons", "max_shops"]) {
     assert.equal(await planRefusalLine(refusal("not_in_plan"), name, { known: known(5) }), "Your plan does not include this.");
   }

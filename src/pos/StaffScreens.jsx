@@ -6,15 +6,18 @@ import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { currentShopName } from "../db/shops.js";
 import { addStaff, getAuthState, moveStaff, removeStaff } from "../sync/auth.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
+import { planRefusalOf } from "../sync/planRefusal.js";
+import { limit } from "../sync/role.js";
 import { AuthErrorLine, AuthPhoneField, AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import PinField, { isFullPin } from "./PinField.jsx";
+import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
-import { addStaffFailure, planRefusalLine, lastSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
+import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, lastSeenText,latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
 import { useOnline } from "./useOnline.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -201,10 +204,20 @@ export function AddSalesperson({ onBack, onReturnTo }) {
   useBackBlock(busy);
   const phoneCheck = useAuthPhone(phone);
   const ready = name.trim() !== "" && phoneCheck.ready && isFullPin(pin);
+  // The plan limit notice: the plan is known to be full, or the server just said so (limit_reached).
+  const max = limit("max_salespersons");
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (max === null || !online) return undefined;
+    let active = true;
+    countSalespersons().then((next) => { if (active) setCount(next); }, (error) => console.warn("The salespersons could not be counted.", error?.message));
+    return () => { active = false; };
+  }, [max, online]);
+  const reached = failure === "limit" || (max !== null && count >= max);
 
   async function submit(event) {
     event.preventDefault();
-    if (!ready || !online || busyRef.current) return;
+    if (!ready || !online || reached || busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setFailure(null);
@@ -217,7 +230,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
       console.warn("Could not add the salesperson.", error?.message);
       const kind = addStaffFailure(error);
       setPlanLine(kind === "plan" ? await planRefusalLine(error, "max_salespersons") : "");
-      setFailure(kind);
+      setFailure(planRefusalOf(error) === "limitReached" ? "limit" : kind);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -225,29 +238,32 @@ export function AddSalesperson({ onBack, onReturnTo }) {
   }
 
   const offline = !online || failure === "offline";
-  // Why Add salesperson cannot be pressed, where nothing else says it. Offline, sending and a bad number
-  // already have their own words; an empty PIN box shows itself.
+  // Why Add salesperson cannot be pressed, where nothing else says it. The plan limit notice, offline,
+  // sending and a bad number already have their own words; an empty PIN box shows itself.
   let reason = "";
-  if (online && !busy && !ready) {
+  if (online && !busy && !ready && !reached) {
     if (isFullPin(pin) && name.trim() === "") reason = t("staff.needName");
     else if (isFullPin(pin) && !phoneCheck.ready && !phoneCheck.showError) reason = t("staff.needPhone");
     else if (name.trim() !== "" && phoneCheck.ready && pin !== "" && !isFullPin(pin)) reason = t("staff.needTempPin");
   }
   return (
     <StaffPage title={t("staff.addTitle")} onBack={onBack} busy={busy}>
+      {reached && <PlanLimitNotice line={failure === "limit" ? planLine : planLimitLine("max_salespersons", max)} />}
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
-        <AuthTextField label={t("staff.name")} value={name} onChange={setName} fieldType="personName" inputProps={{ maxLength: 100 }} />
-        <div className="flex flex-col gap-1.5">
-          <AuthPhoneField label={t("staff.phoneNumber")} value={phone} onChange={(value) => { setPhone(value); if (failure === "phoneInUse") setFailure(null); }} check={phoneCheck} />
-          {failure === "phoneInUse" && <AuthErrorLine id="staff-phone-in-use">{t("staff.phoneInUse")}</AuthErrorLine>}
-        </div>
-        <PinField label={t("staff.tempPin")} value={pin} onChange={setPin} />
+        <fieldset data-plan-fields="" disabled={reached} className={`flex min-w-0 flex-col gap-4${reached ? " opacity-50" : ""}`}>
+          <AuthTextField label={t("staff.name")} value={name} onChange={setName} fieldType="personName" inputProps={{ maxLength: 100 }} />
+          <div className="flex flex-col gap-1.5">
+            <AuthPhoneField label={t("staff.phoneNumber")} value={phone} onChange={(value) => { setPhone(value); if (failure === "phoneInUse") setFailure(null); }} check={phoneCheck} />
+            {failure === "phoneInUse" && <AuthErrorLine id="staff-phone-in-use">{t("staff.phoneInUse")}</AuthErrorLine>}
+          </div>
+          <PinField label={t("staff.tempPin")} value={pin} onChange={setPin} />
+        </fieldset>
         <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.addNote")}</p>
         {offline && <StaffLine>{t("staff.addOffline")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         {reason && <FieldHint>{reason}</FieldHint>}
-        <PosPrimaryButton type="submit" disabled={!ready || !online || busy} className={wide ? "max-w-[240px] self-end" : ""}>
+        <PosPrimaryButton type="submit" disabled={!ready || !online || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined} className={wide ? "max-w-[240px] self-end" : ""}>
           {busy ? t("staff.adding") : t("staff.addButton")}
         </PosPrimaryButton>
       </form>

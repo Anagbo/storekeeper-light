@@ -2,7 +2,8 @@
 // mean for the owner. Nothing here is cached: every screen asks the server again, and offline it says so.
 import { getDevice } from "../db/appDb.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
-import { ApiError, authErrorKind, listDevices, listStaff } from "../sync/auth.js";
+import { ApiError, authErrorKind, getAuthState, listDevices, listStaff } from "../sync/auth.js";
+import { loadOwnerShops } from "../sync/ownerShops.js";
 import { knownLimit, planRefusalOf } from "../sync/planRefusal.js";
 import { isListedOwner } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
@@ -25,16 +26,29 @@ export function addStaffFailure(error) {
   return "failed";
 }
 
-// The line for a plan refusal at Add a salesperson (84, max_salespersons) or Add a shop (86, max_shops),
-// or "" for any other failure. {n} is the plan's limit as the phone knows it.
+// The line under the plan limit notice's title (84, max_salespersons; 86, max_shops). n: the plan's
+// limit as the phone knows it, or null.
+export function planLimitLine(limitName, n) {
+  if (n === null) return t("plan.limitReached");
+  if (limitName === "max_shops") return n === 1 ? t("plan.maxShopsOne") : t("plan.maxShops", { n });
+  return n === 1 ? t("plan.maxSalespersonsOne") : t("plan.maxSalespersons", { n });
+}
+
+// The line for a plan refusal at Add a salesperson (84) or Add a shop (86), or "" for any other failure.
 export async function planRefusalLine(error, limitName, { known = knownLimit } = {}) {
   const kind = planRefusalOf(error);
   if (kind === "notInPlan") return t("plan.notInPlan");
   if (kind !== "limitReached") return "";
-  const n = await known(limitName);
-  if (n === null) return t("plan.limitReached");
-  if (limitName === "max_shops") return n === 1 ? t("plan.maxShopsOne") : t("plan.maxShops", { n });
-  return n === 1 ? t("plan.maxSalespersonsOne") : t("plan.maxSalespersons", { n });
+  return planLimitLine(limitName, await known(limitName));
+}
+
+// How many salespersons the owner has across the shops this phone lists (the plan's max_salespersons
+// counts all of them). A shop whose list cannot be read adds nothing, so the count is never too high.
+export async function countSalespersons(ownerUserId = getAuthState().userId) {
+  const { shops } = await loadOwnerShops();
+  const lists = await Promise.allSettled(shops.filter((shop) => !shop.parked).map((shop) => listStaff(shop.id)));
+  const people = lists.flatMap((list) => (list.status === "fulfilled" && Array.isArray(list.value) ? list.value : []));
+  return new Set(people.filter((person) => person?.userId && !isListedOwner(person) && person.userId !== ownerUserId).map((person) => person.userId)).size;
 }
 
 // Remove (83): no answer is the offline line, any other failure one plain line.
