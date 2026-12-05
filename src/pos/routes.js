@@ -283,7 +283,8 @@ export const POS_LINKS = Object.freeze([
   { from: "StaffMember", action: "back", to: "StaffAndDevices", via: "history" },
   { from: "StaffMember", action: "removed", to: "StaffAndDevices", via: "history" },
   // Wiring 85 and 86: + Add another shop in Your shops (over the Menu or from the sidebar), and the
-  // Settings row Add a shop for an owner with one shop. Add shop opens the new shop on Home.
+  // Settings row Add a shop. Back returns to Settings, or to Your shops when 86 was opened there.
+  // Add shop opens the new shop on Home.
   { from: "Home", action: "addShop", to: "AddShop", via: "drawer" },
   { from: "SettingsProfitTools", action: "addShop", to: "AddShop" },
   { from: "AddShop", action: "back", to: "SettingsProfitTools", via: "history" },

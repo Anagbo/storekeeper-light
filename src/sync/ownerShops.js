@@ -1,8 +1,8 @@
 // Wiring 85 and 86: the shops of the owner signed in to the open shop, as this phone knows them (its
 // list of shops and who last signed in to each, src/db/shopAccounts.js), so it works signed out too.
 // An account is an owner or a salesperson, never both: a salesperson, and a shop nobody ever signed in
-// to (local only), get the open shop alone. Only an owner with two or more shops may switch; an owner
-// with one shop may add one (Settings 47); a salesperson does neither.
+// to (local only), get the open shop alone. Only an owner with two or more shops may switch; every
+// such owner may add one, whatever the number of shops (Settings 47); a salesperson does neither.
 import { useEffect, useState } from "react";
 import { currentShopDatabase } from "../db/db.js";
 import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
@@ -31,7 +31,7 @@ export async function loadOwnerShops({ currentId = getShopState().shopId, accoun
     town: row.town ?? "",
     unsentSales: row.id === currentId ? openUnsent : (Number.isSafeInteger(row.unsentSales) ? row.unsentSales : 0)
   }));
-  return { owner, shops: withUnsent, canSwitch: owner && withUnsent.length >= 2, canAdd: owner && withUnsent.length === 1 };
+  return { owner, shops: withUnsent, canSwitch: owner && withUnsent.length >= 2, canAdd: owner };
 }
 
 const EMPTY = Object.freeze({ owner: false, shops: [], canSwitch: false, canAdd: false });

@@ -47,6 +47,7 @@ const seeds = {
   ownerTwo: twoShops("owner"),
   salespersonTwo: twoShops("salesperson"),
   ownerOne: `const shopId = await openFreshShop(); await becomeRole(shopId, "owner");`,
+  neverSignedIn: `await openFreshShop();`,
   addShop: signedInOneShop
 };
 
@@ -71,7 +72,62 @@ async function openSwitcher(app, width) {
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-switcher]")`), "Your shops");
 }
 
-test("85 and 86 at 360, 800 and 1280: who sees the switcher, Add a shop, and the unsaved-input question", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+const has = (app, selector) => app.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].some((el) => el.offsetParent)`);
+const addShopRow = (width) => (phone(width) ? '[aria-labelledby="settings-add-shop-row-title"]' : '[data-settings-link="add-shop"]');
+
+async function openSettings(app, width) {
+  if (phone(width)) await openMenu(app);
+  await app.click("^Settings$");
+  await waitFor(() => has(app, "[data-settings-account]"), "Settings");
+}
+
+const onAddShop = (app) => waitFor(() => has(app, "[data-add-shop-note]"), "Add a shop");
+
+test("47 at 360 and 1280: the Add a shop row for every signed-in owner, and Back from 86", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds }, async (app) => {
+    for (const [width, height] of [[360, 740], [1280, 800]]) {
+      const row = addShopRow(width);
+      for (const caseName of ["ownerOne", "ownerTwo"]) {
+        await app.open(caseName, width, height);
+        await openSettings(app, width);
+        await waitFor(() => has(app, row), `${caseName} sees Add a shop at ${width}px`);
+      }
+      for (const caseName of ["salespersonTwo", "neverSignedIn"]) {
+        await app.open(caseName, width, height);
+        await openSettings(app, width);
+        // The shops are read after the first paint: give a wrong row the time to appear.
+        await sleep(600);
+        assert.equal(await has(app, row), false, `${caseName} has no Add a shop at ${width}px`);
+      }
+
+      // Two shops: from the Settings row, Back returns to Settings.
+      await app.open("ownerTwo", width, height);
+      await openSettings(app, width);
+      await app.click("^Add a shop");
+      await onAddShop(app);
+      await app.click("^Back$");
+      await waitFor(() => has(app, row), `Back returns to Settings at ${width}px`);
+      assert.equal(await has(app, "[data-shop-switcher]"), false, "no list after Back to Settings");
+
+      // From Your shops, the on-screen Back and the phone's Back return to the list; Back again closes it.
+      await openSwitcher(app, width);
+      for (const goBack of [() => app.click("^Back$"), () => app.evaluate("history.back(), true")]) {
+        await app.click("Add another shop");
+        await onAddShop(app);
+        await goBack();
+        await waitFor(() => has(app, "[data-shop-switcher]"), `Back returns to Your shops at ${width}px`);
+        await sleep(200);
+      }
+      await app.evaluate("history.back(), true");
+      await waitFor(async () => !(await has(app, "[data-shop-switcher]")), "Back closes Your shops");
+      // The drawer is position: fixed (no offsetParent), so it is looked up, not measured.
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-menu-drawer]")`), phone(width), "on the phone the Menu stays under the list");
+      assert.equal(await has(app, row), true, "Settings is still the page underneath");
+    }
+  });
+});
+
+test("85 and 86 at 360, 800 and 1280: who sees the switcher, Add a shop, and the unsaved-input question",{ skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds }, async (app) => {
     for (const [width, height] of WIDTHS) {
       // An owner with two shops: the block opens the list, the open shop selected, the other with its town.

@@ -306,8 +306,10 @@ export default function PosApp() {
   function addAnotherShop() {
     setShopsOpen(false);
     setMenuOpen(false);
-    askLeaveGuard(() => navigate(POS_ROUTES.AddShop), { push: true });
+    askLeaveGuard(() => navigate(POS_ROUTES.AddShop, { fromShops: true }), { push: true });
   }
+  // Back from 86 opened here returns to Your shops (reopened below, once the layout is known).
+  const [reopenShops, setReopenShops] = useState(false);
 
   // The Menu drawer (wiring 23). The phone's Back closes it, like any open sheet; focus goes back
   // to the header Menu button when it closes.
@@ -326,6 +328,16 @@ export default function PosApp() {
     if (menuWasOpen.current && !menuOpen) menuButtonRef.current?.focus?.();
     menuWasOpen.current = menuOpen;
   }, [menuOpen]);
+  // On the phone the Menu opens first and the sheet after it, so the phone's Back closes the sheet first.
+  useEffect(() => {
+    if (!reopenShops) return;
+    if (!layout.wide && !menuOpen) {
+      setMenuOpen(true);
+      return;
+    }
+    setShopsOpen(true);
+    setReopenShops(false);
+  }, [reopenShops, menuOpen, layout.wide]);
 
   // Back (on-screen or the phone's) from 16, 27 or 19 holding received MoMo leaves the draft: only
   // after Leave, and then to a fresh stack, so no received money stays in a hidden draft.
@@ -337,7 +349,12 @@ export default function PosApp() {
     }
     // A screen with unsaved values of its own asks first; Back happens only after Leave.
     // Leave is the ordinary Back: a draft that Back keeps (45, 53: draft_survives_trip_away) stays kept.
-    askLeaveGuard(() => { commit(backState); setNotice(""); });
+    askLeaveGuard(() => {
+      const left = routeRef.current;
+      commit(backState);
+      setNotice("");
+      if (left.current === POS_ROUTES.AddShop && left.params?.fromShops) setReopenShops(true);
+    });
   }
 
   function navigate(route, params = {}) {

@@ -157,7 +157,7 @@ export function SettingsProfitTools({
 }) {
   const wide = layoutMode !== "phone";
   const owner = useIsOwner();
-  // Wiring 47: an owner with one shop gets Add a shop (86); with two or more it is in Your shops (85).
+  // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several.
   const { canAdd } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
   // placeholder. A caller that only passes shopName (the name in the header) starts with that name.
