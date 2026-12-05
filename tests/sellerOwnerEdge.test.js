@@ -164,7 +164,7 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
       await app.click("^Back$");
       await title(app, "Staff and devices");
       await shows(app, /Several people sell here/, `${width}: 82 says it is shared`);
-      await shows(app, /Shared phone\s+Signed in as Kofi Boateng · Last seen/, `${width}: 82 titles it Shared phone`);
+      await shows(app, new RegExp(`${t("staff.sharedPhoneName")}\\s+${t("staff.sharedPhoneUser", { name: "Kofi Boateng", seen: "Last seen" })}`), `${width}: 82 titles it Shared phone`);
       await fits(app, `${width} 82 shared`);
     }
   });
