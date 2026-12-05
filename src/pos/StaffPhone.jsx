@@ -242,9 +242,15 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
                     </span>
                     <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
                   </button>
-                  <PosSecondaryButton type="button" data-seller-remove="" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="shrink-0">
-                    {t("staff.removeConfirm")}
-                  </PosSecondaryButton>
+                  {wide ? (
+                    <button type="button" data-seller-remove="" data-look="danger-quiet" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 min-w-12 shrink-0 rounded-[10px] px-3 text-[17px] font-button text-rose-900 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">
+                      {t("staff.removeConfirm")}
+                    </button>
+                  ) : (
+                    <PosSecondaryButton type="button" data-seller-remove="" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="shrink-0">
+                      {t("staff.removeConfirm")}
+                    </PosSecondaryButton>
+                  )}
                 </div>
               );
             })}
