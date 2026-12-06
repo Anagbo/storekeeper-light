@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { currentShopName } from "../db/shops.js";
 import { getShopState } from "../db/shopState.js";
 import { displayName } from "../lib/displayName.js";
 import { useCan } from "../sync/role.js";
-import { addPhoneSeller, removePhoneSeller, setPhoneShared, setSellerPin } from "../sync/sharedPhone.js";
+import { ApiError } from "../sync/auth.js";
+import { addPhoneSeller, removePhone, removePhoneSeller, setPhoneShared, setSellerPin } from "../sync/sharedPhone.js";
 import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
@@ -21,12 +23,13 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 const OFFLINE_ID = "shared-phone-offline";
 const SWITCH_ID = "shared-phone-switch";
+const PHONE_ROW = "this-phone";
 
 // 89 Phone (approved 5 Dec 2026, mock; owner only, from a phone row on 82): the phone's name and last
 // seen, "Several people sell on this phone", its seller list (a row opens 88 owner sets), + Add a person
 // to this phone and Remove. Every change needs a connection and is asked of the server; nothing is kept.
 // A plan refusal is the amber notice of 84 and 86; switching off and removing stay open on any plan.
-export function StaffPhone({ params = {}, onBack, onNavigate }) {
+export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
   const online = useOnline();
   const wide = useWide();
   const wideDialog = useWideDialogs();
@@ -69,8 +72,8 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
   // The phone's inline PIN card and Remove question are brought into view when they open; the question
   // follows the visible area (88's own Save PIN does that for the PIN card).
   const cardRef = useRef(null);
-  const card = !wideDialog && ["pin", "remove"].includes(sheet?.kind) ? sheet.kind : null;
-  useShowAboveKeyboard(cardRef, card, { follow: card === "remove" });
+  const card = !wideDialog && ["pin", "remove", "removePhone"].includes(sheet?.kind) ? sheet.kind : null;
+  useShowAboveKeyboard(cardRef, card, { follow: card === "remove" || card === "removePhone" });
 
   // After a person's PIN card or Remove question closes, focus goes back to their row (a wide dialog
   // does this itself). Waits until the change is done, as the row is disabled until then.
@@ -79,11 +82,14 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
     if (sheet || busy || !returnTo.current) return;
     const id = returnTo.current;
     returnTo.current = null;
-    if (!wideDialog) globalThis.document?.querySelector?.(`[data-seller-row="${id}"] [data-seller-open]`)?.focus?.();
+    if (wideDialog) return;
+    const target = id === PHONE_ROW ? "[data-phone-remove-open]" : `[data-seller-row="${id}"] [data-seller-open]`;
+    globalThis.document?.querySelector?.(target)?.focus?.();
   }, [sheet, busy]);
 
   function open(next) {
     if (next.seller) returnTo.current = next.seller.userId;
+    if (next.kind === "removePhone") returnTo.current = PHONE_ROW;
     setFailure("");
     setNotice("");
     setSheet(next);
@@ -139,6 +145,28 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
     );
   }
 
+  // Remove this phone for good: on success back to 82 (it reads the list again) with the notice. A
+  // phone another owner's shop used (409 device_in_other_shops) says so and nothing else changes.
+  async function removeThisPhone() {
+    if (!online || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailure("");
+    setNotice("");
+    try {
+      await removePhone(deviceId);
+      busyRef.current = false;
+      onReturnTo?.("StaffAndDevices", { staffNotice: t("sharedPhone.removePhoneDone"), staffAdded: false });
+    } catch (error) {
+      console.warn("Could not remove the phone.", error?.message);
+      setFailure(!(error instanceof ApiError) ? t("sharedPhone.offline") : error.code === "device_in_other_shops" ? t("sharedPhone.otherShops") : t("sharedPhone.removePhoneFailed"));
+      setSheet(null);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   function savePin(seller, pin) {
     return change(
       () => setSellerPin(shopId, deviceId, seller.userId, pin),
@@ -157,7 +185,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
 
   let content = null;
   if (!ready) {
-    if (!online || state.status === "offline") content = <StaffLine>{t("sharedPhone.offline")}</StaffLine>;
+    if (!online || state.status === "offline") content = <div id={online ? undefined : OFFLINE_ID}><StaffLine>{t("sharedPhone.offline")}</StaffLine></div>;
     else if (state.status === "loading") content = <StaffLine>{t("sharedPhone.loading")}</StaffLine>;
     else if (state.status === "noSalesperson") content = <StaffLine>{t("sharedPhone.noSalesperson")}</StaffLine>;
     else if (state.status === "signIn") {
@@ -212,6 +240,20 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
         </div>
       </>
     );
+  } else if (sheet?.kind === "removePhone") {
+    sheetTitle = "shared-phone-remove-phone-title";
+    sheetRole = "alertdialog";
+    sheetBody = (
+      <>
+        <h2 id={sheetTitle} className="break-words text-xl font-title text-[#0F172A]">{t("sharedPhone.removePhoneAsk")}</h2>
+        <p className="text-[17px] font-body text-[#0F172A]">{t("sharedPhone.removePhoneBody", { shop: currentShopName() || t("app.defaultShopName") })}</p>
+        {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
+        <div className="grid grid-cols-2 gap-2">
+          <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+          <PosSecondaryButton type="button" tone="danger" data-phone-remove-confirm="" onClick={() => void removeThisPhone()} disabled={busy || !online} aria-describedby={offlineReason}>{busy ? t("staff.removing") : t("sharedPhone.removePhoneConfirm")}</PosSecondaryButton>
+        </div>
+      </>
+    );
   } else if (sheet?.kind === "pin") {
     sheetTitle = "seller-pin-title";
     sheetBody = (
@@ -228,11 +270,11 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
       <p data-phone-seen="" className="-mt-2 text-[15px] font-body text-[#475569]">{lastSeenText(phone.lastSeenAt)}</p>
       {plan && <PlanLimitNotice title={plan.title} line={plan.line} />}
       {notice && <StaffNotice key={notice} text={notice} added />}
+      {failure && sheet?.kind !== "pin" && online && <AuthErrorLine id="shared-phone-failed">{failure}</AuthErrorLine>}
       {content}
       {ready && (
         <>
           {!online && <div id={OFFLINE_ID}><StaffLine>{t("sharedPhone.offline")}</StaffLine></div>}
-          {failure && sheet?.kind !== "pin" && online && <AuthErrorLine id="shared-phone-failed">{failure}</AuthErrorLine>}
           <div data-shared-switch="" className={wide ? "border-y border-[#E2E8F0]" : `overflow-hidden ${SETTINGS_CARD}`}>
             <SwitchRow
               id={SWITCH_ID}
@@ -277,7 +319,12 @@ export function StaffPhone({ params = {}, onBack, onNavigate }) {
           )}
         </>
       )}
-      {ready && sheetBody && (wideDialog ? (
+      {!phone.thisOne && (!sheet || wideDialog) && (
+        <button type="button" data-phone-remove-open="" data-thin-ring="" data-look="danger-quiet" onClick={() => open({ kind: "removePhone" })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 self-start rounded-[10px] px-3 text-[17px] font-button text-rose-900 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">
+          {t("sharedPhone.removePhone")}
+        </button>
+      )}
+      {sheetBody && (ready || sheet?.kind === "removePhone") && (wideDialog ? (
         <WideDialog labelledBy={sheetTitle} role={sheetRole} onClose={close}>
           <div className="flex flex-col gap-3">{sheetBody}</div>
         </WideDialog>

@@ -27,6 +27,12 @@ export async function removePhoneSeller(shopId, deviceId, userId) {
   await authorizedRequest(`${sellerPath(shopId, deviceId, userId)}/remove`);
 }
 
+// The owner takes a phone off the lists for good (POST /devices/{id}/remove, no body): 204, also when it
+// is already removed. 409 device_in_other_shops when someone from another owner's shop used it. Works on any plan.
+export async function removePhone(deviceId) {
+  await authorizedRequest(`/devices/${encodeURIComponent(deviceId)}/remove`);
+}
+
 // { pin }, 4 digits: 204. Sets or resets the seller PIN.
 export async function setSellerPin(shopId, deviceId, userId, pin) {
   await authorizedRequest(`${sellerPath(shopId, deviceId, userId)}/pin`, { body: { pin } });

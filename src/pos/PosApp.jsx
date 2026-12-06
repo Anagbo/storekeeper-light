@@ -877,7 +877,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.StaffMember ? (
     <StaffMember params={routeState.params} onBack={navigateBack} onReturnTo={returnTo} />
   ) : route === POS_ROUTES.StaffPhone ? (
-    <StaffPhone params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
+    <StaffPhone params={routeState.params} onBack={navigateBack} onNavigate={navigate} onReturnTo={returnTo} />
   ) : route === POS_ROUTES.AddShop ? (
     <AddShop onBack={navigateBack} />
   ) : route === POS_ROUTES.Sell ? (
