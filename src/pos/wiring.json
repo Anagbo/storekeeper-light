@@ -4663,7 +4663,7 @@
    "bottom_bar": false,
    "notes": [
     "Approved 5 Dec 2026 (mock). Bottom sheet over Sell. Shown ONLY on a phone whose owner switched on “Several people sell on this phone” (see 89). It appears on the first sale, after Switch (15) and after 5 minutes without activity. Text: “Who is selling?” and the soft line “Tap your name, then type your seller PIN.”",
-    "Lists the people the owner added to this phone’s seller list (89). A person whose seller PIN is not set is shown greyed with “Ask the owner to set your PIN” and cannot be chosen.",
+    "Lists the people the owner added to this phone’s seller list (89). A person whose seller PIN is not set is shown greyed with “Ask the owner to set your seller PIN” and cannot be chosen.",
     "Nothing here waits for the internet. Selling is never blocked by this sheet except by choosing nobody.",
     "Empty list (6 Dec 2026): a shared phone whose seller list is empty is treated as a normal phone: no question, no Selling as chip, sales as the signed-in account (no soldBy). If people are on the list but none has a seller PIN, the question opens and shows their names with “Ask the owner to set your seller PIN.”"
    ]
@@ -5101,5 +5101,20 @@
    "idle_lock_minutes": 5,
    "record_field": "soldBy (next to actorId, which stays the signed-in account)"
   }
+ },
+ "money_rules": {
+  "approved": "6 Dec 2026 (report money-reconciliation, decisions by the owner)",
+  "periods": "Local date of the phone: today midnight to midnight, week from Monday, month from the 1st. A screen left open past midnight refreshes its range.",
+  "money_in": "Cash and MoMo actually received in the period: the paid part of a sale (including the first installment payment), the paid part when adding a debt, and debt payments; minus payments undone. No credit, no corrections.",
+  "money_spent": "Cash and MoMo paid out in the period: paid expenses, the paid part of stock bought, and supplier payments.",
+  "money_left": "Money in minus Money spent, for the period only. “Where your money should be” totals the same number (cash, MoMo, method not recorded).",
+  "given_on_credit": "The part of a sale or of an Add to debt that was NOT paid at the time, in the period. One rule for both. This is the only name for this figure on 33, 24 and 22 (phone and wide).",
+  "paid_back": "Debt payments in the period (replaces the label “Debts paid”). Recognised by the record kind, never by the note text.",
+  "corrected": "Downward corrections of what is owed (any reason: wrong amount, returned goods, forgiven, dispute settled) made in the period. A new row “Corrected” on 33 and 24.",
+  "still_owed_now": "The sum of all open balances (all time), the same number on Home, Owed (32, all pages) and My money. Label “Still owed to you now”.",
+  "estimated_profit": "Sales in the period minus stock bought and other costs, minus Corrected in the period.",
+  "period_identity": "owed at start + given on credit = paid back + corrected + owed at end. A test must check it.",
+  "returns": "No sale refund in the pilot. A return on a credit sale uses the correction “Returned goods”; a cash refund is recorded as Money spent with the note “Refund”.",
+  "names": "Given on credit, Paid back, Corrected, Still owed to you now. Per-row texts on a sale (“₵7.00 owed”) may stay as they are."
  }
 }
