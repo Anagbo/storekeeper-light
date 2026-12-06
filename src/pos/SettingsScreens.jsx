@@ -159,6 +159,8 @@ export function SettingsProfitTools({
   // Shop name, profit switch, MoMo, plan and backup are change_shop_settings.
   const changesSettings = useCan("change_shop_settings");
   const managesStaff = useCan("manage_staff");
+  // The profit switch is also view_profit: a plan without profit (Free) has no Preferences group at all.
+  const seesProfit = useCan("view_profit");
   // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several (manage_shops).
   const { canAdd } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
@@ -310,10 +312,12 @@ export function SettingsProfitTools({
         <div className="border-t-2 border-[#E2E8F0] pt-2">
           <AccountRows wide onNavigate={onNavigate} />
         </div>
-        <div className="border-t-2 border-[#E2E8F0] pt-4">
-          <h3 id="settings-preferences" className="text-[15px] font-name uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
-          <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
-        </div>
+        {seesProfit && (
+          <div className="border-t-2 border-[#E2E8F0] pt-4">
+            <h3 id="settings-preferences" className="text-[15px] font-name uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
+            <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
+          </div>
+        )}
       </SettingsPane>
     );
     return (
@@ -359,9 +363,11 @@ export function SettingsProfitTools({
       </SettingsGroup>
       {saved && <p role="status" className="px-1 text-base font-button text-emerald-900">{t("settings.saved")}</p>}
 
-      <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
-        <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
-      </SettingsGroup>
+      {seesProfit && (
+        <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
+          <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
+        </SettingsGroup>
+      )}
 
       <SettingsGroup id="settings-payments" title={t("settings.groupPayments")}>
         {/* 63 must be reachable without the subscription flag: it holds the number customers send to. */}
