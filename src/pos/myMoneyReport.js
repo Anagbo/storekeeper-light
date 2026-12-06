@@ -2,7 +2,7 @@ import { db as defaultDb } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { HIDE_AMOUNTS_PREFERENCE } from "../db/preferences.js";
 import { getShopRecord } from "../db/shops.js";
-import { getFinancialTransactions, isSaleRecord, splitCountableTransactions, summarizeFinancialTransactions, summarizePosMoney } from "../lib/money.js";
+import { getFinancialTransactions, isSaleRecord, owedOverPeriod, splitCountableTransactions, summarizeFinancialTransactions, summarizePosMoney } from "../lib/money.js";
 import { getMoneyPeriodRange, getOutstandingDebtPesewas } from "./money.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
@@ -136,10 +136,11 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
 export async function loadMyMoneyReport({ period, now = new Date(), database = defaultDb }) {
   const current = getMoneyPeriodRange(period, now);
   // rules_global.hide_amounts: the setting is read with the figures, so 33 never shows them before it is known.
-  const [currentTransactions, debts, allTransactions, suppliers, profitSetting, hideSetting] = await Promise.all([
+  const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting] = await Promise.all([
     getFinancialTransactions(current, database),
     database.debts.where("status").equals("unpaid").toArray(),
     database.transactions.toArray(),
+    database.payments.toArray(),
     database.suppliers.toArray(),
     // A shop setting (1H-2): a field of the shop record.
     getShopRecord(database).then((shop) => ({ value: shop?.[SHOW_PROFIT_PREFERENCE] })),
@@ -148,7 +149,12 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   ]);
   const showProfit = profitSetting?.value !== false;
   const averageProfitPesewas = showProfit && period === "week" ? await loadAverageWeeklyProfit(current, database) : null;
-  return { ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas }), hideAmounts: hideSetting?.value === true };
+  return {
+    ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas }),
+    // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + owedAtEnd.
+    ...owedOverPeriod({ transactions: allTransactions, payments: allPayments }, current),
+    hideAmounts: hideSetting?.value === true
+  };
 }
 
 export async function loadAverageWeeklyProfit(currentRange, database = defaultDb) {

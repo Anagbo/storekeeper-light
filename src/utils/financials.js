@@ -426,6 +426,44 @@ export async function getFinancialTransactions(range, database = defaultDb) {
 }
 
 /**
+ * What people owed at a moment (money_rules.period_identity), from the balances over time: the sum of
+ * every record that changes what a person owes (signedAmountPesewas, data model 1D) saved before `at`.
+ * A payment that was undone and its Undo count as never made, as they do in the period figures, so
+ *   owed at start + given on credit = paid back + corrected + owed at end
+ * holds for every period. All amounts are integer pesewas.
+ */
+export function owedAtPesewas({ transactions = [], payments = [] }, at) {
+  const reversals = transactions.filter((record) => record.type === "income_reversal");
+  const undoneTransactions = new Set(reversals.map((record) => record.reversalOfTransactionId).filter(Boolean));
+  const undonePayments = new Set(reversals.map((record) => record.reversalOf).filter(Boolean));
+  const undoneCollections = new Set(reversals.map((record) => record.reversalOfCollectionId).filter(Boolean));
+  let total = 0;
+  const add = (record) => {
+    if (!Number.isSafeInteger(record.signedAmountPesewas) || !(record.createdAt < at)) return;
+    total += record.signedAmountPesewas;
+    if (!Number.isSafeInteger(total)) throw new RangeError("The owed total exceeds the safe integer range.");
+  };
+  for (const record of transactions) {
+    if (record.type === "income_reversal" || undoneTransactions.has(record.id)) continue;
+    add(record);
+  }
+  for (const record of payments) {
+    if (undonePayments.has(record.id) || (record.collectionId && undoneCollections.has(record.collectionId))) continue;
+    add(record);
+  }
+  return total;
+}
+
+export function owedOverPeriod(records, range) {
+  return { owedAtStart: owedAtPesewas(records, range.start), owedAtEnd: owedAtPesewas(records, range.end) };
+}
+
+export async function getOwedOverPeriod(range, database = defaultDb) {
+  const [transactions, payments] = await Promise.all([database.transactions.toArray(), database.payments.toArray()]);
+  return owedOverPeriod({ transactions, payments }, range);
+}
+
+/**
  * Load and summarize transactions within an inclusive-start, exclusive-end range.
  * Dexie's IndexedDB query keeps the report available offline.
  */
