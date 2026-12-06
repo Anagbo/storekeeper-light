@@ -281,7 +281,7 @@ export function SettingsProfitTools({
     const select = (id) => { if (id !== section) onUpdateParams?.({ settingsSection: id }); };
     const rail = layoutMode === "rail";
     const rows = {
-      shop: { icon: Home, title: t("settings.groupShop"), detail: t("settings.shopDetail") },
+      shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
       plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-[15px] font-button text-emerald-950">{t("settings.planActiveTag")}</span> },
       backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") }

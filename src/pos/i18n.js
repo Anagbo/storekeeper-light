@@ -363,6 +363,8 @@ const ENGLISH = Object.freeze({
   "settings.planNotActive": "Not active",
   "settings.planActiveTag": "Active",
   "settings.shopDetail": "Name and preferences",
+  // No Preferences group without view_profit (Free), so the wide shop row names only the name.
+  "settings.shopDetailNameOnly": "Name",
   "settings.groupStaff": "Staff",
   "settings.staff": "Staff and devices",
   "settings.staffDetail": "Salespersons and phones",
