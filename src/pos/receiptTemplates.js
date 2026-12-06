@@ -104,6 +104,7 @@ export function buildPaymentReceipt({
   cashPesewas = 0,
   momoPesewas = 0,
   remainingPesewas,
+  personOwedPesewas = remainingPesewas,
   plan = null
 }) {
   const shop = requireName(shopName, "A shop name is required for the receipt.");
@@ -122,7 +123,7 @@ export function buildPaymentReceipt({
     `Receipt from ${shop}`,
     `${formatDate(when)} ${formatTime(when)}`,
     `Received from ${customer}: ${amount(paidPesewas)} (${method})`,
-    remainingPesewas === 0 ? "Nothing owed now" : `Balance owed now: ${amount(remainingPesewas)}`,
+    personOwedPesewas === 0 ? "Nothing owed now" : `Balance owed now: ${amount(personOwedPesewas)}`,
     ...receiptDueLines(plan, remainingPesewas),
     "Thank you!"
   ].join("\n");
@@ -263,6 +264,7 @@ export function buildPaymentReceiptFromCollection(result, shopName) {
     cashPesewas,
     momoPesewas,
     remainingPesewas: result.remainingPesewas,
+    personOwedPesewas: Number.isSafeInteger(result.personOwedPesewas) ? result.personOwedPesewas : result.remainingPesewas,
     plan: result.debtAfter ?? null
   });
 }

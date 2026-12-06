@@ -30,6 +30,17 @@ test("receipt previews split payments and the next installment without including
   assert.doesNotMatch(message, /233|0241234567|Ghana Card/i);
 });
 
+test("Still owed is the person’s total across two open debts, not the paid debt’s balance", () => {
+  const message = buildCollectionReceiptMessage({ ...collection, personOwedPesewas: 2875 }, "Ama's Store");
+  assert.match(message, /\nStill owed: GH₵28\.75\n/);
+  assert.doesNotMatch(message, /GH₵8\.75/);
+});
+
+test("Still owed is the same number for a single debt (no person total)", () => {
+  const message = buildCollectionReceiptMessage({ ...collection, personOwedPesewas: 875 }, "Ama's Store");
+  assert.match(message, /\nStill owed: GH₵8\.75\n/);
+});
+
 test("receipt omits the next-payment line when the debt is not an active installment plan", () => {
   const message = buildCollectionReceiptMessage({
     ...collection,
