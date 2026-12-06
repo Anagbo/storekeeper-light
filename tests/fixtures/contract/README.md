@@ -10,7 +10,7 @@ wire format and the merge rules.
 - `batches/` – scenarios: a merge of two devices, a tombstone against an older update, cache fields that get stripped, a debt collection (payment and income pair).
 - `capabilities.json` – capability names, the role table, limit names, plan reasons and which capability each record kind needs.
 - `shared-phone.json` – the seller PIN hashing parameters with test vectors (PIN, salt, hash) for the phone's own hashing, and where `soldBy` is allowed. `batches/shared-phone-sale.json` – a sale with `soldBy` accepted and one rejected with `invalid_soldBy`. See "Shared phone".
-- `auth/` – one file per sign-in endpoint (`method`, `path`, `bearer` (`null`, `owner` or `salesperson`), `request`, `status`, `response`; `null` means no body), and `auth/errors/` one per error the client must handle (wrong PIN, locked, rate limited, revoked device, reused refresh token, unregistered shop, a user id that is taken, a staff phone that is in use, a new PIN that is the same as the current or temp one, `not_in_plan` and `limit_reached` (see "Capabilities and plans"), `not_shared` for a seller PIN change from a phone that is not shared and `pin_version_conflict` for one started from an older `pinVersion` (see "Shared phone"), `unauthorized` for a missing or invalid token, `forbidden` for a salesperson on an owner endpoint or a shop not in the token). Every error body is `{"error": "<code>"}`. `AuthContractTest` calls each endpoint with the request (ids, phones, PINs and tokens swapped for live ones) and checks the answer has exactly the fixture's status, field names and JSON types; values may differ, except an error's code, which must match. The tables are in `docs/auth.md`.
+- `auth/` – one file per sign-in endpoint (`method`, `path`, `bearer` (`null`, `owner` or `salesperson`), `request`, `status`, `response`; `null` means no body), and `auth/errors/` one per error the client must handle (wrong PIN, locked, rate limited, revoked device, reused refresh token, unregistered shop, a user id that is taken, a staff phone that is in use, a new PIN that is the same as the current or temp one, `not_in_plan` and `limit_reached` (see "Capabilities and plans"), `not_shared` for a seller PIN change from a phone that is not shared and `pin_version_conflict` for one started from an older `pinVersion` (see "Shared phone"), `device_in_other_shops` for removing a phone someone outside the owner's shops also uses (see "Removing a phone"), `removed_from_shop` and `moved_shop` (see "Why access was lost"), `unauthorized` for a missing or invalid token, `forbidden` for a salesperson on an owner endpoint or a shop not in the token). Every error body is `{"error": "<code>"}`, except the three access reasons (`device_revoked`, `removed_from_shop`, `moved_shop`), which also carry `message` (plain English the phone may show) and, for `moved_shop`, `toShopId` and `toShopName`. `AuthContractTest` calls each endpoint with the request (ids, phones, PINs and tokens swapped for live ones) and checks the answer has exactly the fixture's status, field names and JSON types; values may differ, except an error's code, which must match. The tables are in `docs/auth.md`.
 
 Payload fields follow what the app stores. The server stores payloads as JSON and only checks
 times, money and `items_json`. Ids are fixed, so tests replace them (and `shopId`) with fresh
@@ -38,6 +38,52 @@ ones before pushing.
 12. **Capabilities and plans.** What a person may do is a list of capabilities (role AND the plan of the shop's owner), sent in every session reply. The server decides and enforces; the app only asks `can(name)` and `limit(name)`. See "Capabilities and plans" below and `capabilities.json`.
 13. **Shared phone.** One phone per person stays the default. The owner may switch a phone to "several people sell on this phone", per phone and per shop; sale-type records made on it carry `soldBy`. See "Shared phone" below and `shared-phone.json`.
 
+## Decisions (owner, 6 Dec 2026)
+14. **The owner may remove a phone for good.** See "Removing a phone" below.
+15. **Say why access was lost.** `device_revoked`, `removed_from_shop` and `moved_shop` instead of the generic `forbidden` or `invalid_refresh`. See "Why access was lost" below.
+
+## Why access was lost
+All `403`. The server reads the database at every call, so the phone hears the reason on every later call, not only the first. The body is the code, a plain English `message`, and for `moved_shop` the shop the person belongs to now:
+```json
+{"error": "moved_shop", "message": "The owner moved you to another shop.", "toShopId": "…b2", "toShopName": "Kumasi Branch"}
+```
+
+| Code | Meaning | Sync (push, pull) | Refresh | Sign-in (login, change-pin) |
+|---|---|---|---|---|
+| `device_revoked` (`auth/errors/device_revoked.json`) | the owner removed or blocked this phone | yes | yes | yes (also recover-owner-pin, register-shop) |
+| `removed_from_shop` (`auth/errors/removed_from_shop.json`) | the owner removed the person, who belongs to no shop now | yes | yes | only after a correct PIN; a wrong PIN stays `401 invalid_credentials`, the same as an unknown number |
+| `moved_shop` (`auth/errors/moved_shop.json`) | the person now belongs to another shop of the same owner | yes, to the old shop, also with a later token that no longer lists it | no: `200` with the new shop | no: `200` with the new shop |
+
+- Order when several apply: `removed_from_shop`, then `device_revoked`, then `moved_shop`. A removal also blocks the person's own phones; the phone still hears `removed_from_shop`.
+- A refused push stores nothing from the batch.
+- A shop that was never the person's stays `403 forbidden`. A refresh token that is only expired, signed out or reused stays `401 invalid_refresh`.
+- What the phone does: `removed_from_shop` and `device_revoked` sign out and show the message; `moved_shop` refreshes (or signs in again) and switches to `toShopId`.
+- The plan refusals `not_in_plan` and `limit_reached` are unchanged (`{"error": "<code>"}` only).
+
+## Removing a phone
+`POST /v1/devices/{id}/remove`, no body → `204` (`auth/device-remove.json`). Owner only (a salesperson gets `403 {"error": "owner_only"}`), capability `manage_staff`, never refused by a plan. Revoke (`POST /v1/devices/{id}/revoke`) only blocks a phone; remove also takes it off the owner's lists for good:
+- The sessions of the owner's shops' users on that phone end at once (refresh `403 device_revoked`; an access token still unexpired gets `403 device_revoked` from sync and `403` from the phone's seller list).
+- The phone is blocked for good: any sign-in on it (login, change-pin, recover-owner-pin, register-shop) is `403 device_revoked` (`auth/errors/device_revoked.json`). Adding a removed salesperson back (decision 9) never unblocks a removed phone, even one their removal blocked first.
+- It is no longer shared in the owner's shops, and its seller lists are emptied there (sellers flagged on the server, never deleted, so a sale made on it earlier still pulls with its `soldBy`).
+- `GET /v1/devices` no longer lists it, now or after a later sign-in attempt. A phone that was only revoked still shows, with `revokedAt` set.
+- Calling it again is `204` and changes nothing. A phone no user of the owner's shops ever signed in on (a salesperson the owner removed counts as the owner's) is `404 not_found`.
+- When someone outside the owner's shops also signed in on the phone it is `409 {"error": "device_in_other_shops"}` (`auth/errors/device_in_other_shops.json`) and nothing changes, for anyone. The owner may still revoke it, which ends only their own people's sessions there.
+
+Example. Before, `GET /v1/devices` lists two phones, one revoked earlier:
+```json
+[
+  {"id": "…d1", "name": "Tecno Spark 10", "revokedAt": null, "shared": true, "sellerCount": 2, "…": "…"},
+  {"id": "…d2", "name": "Itel A70", "revokedAt": 1796025600000, "shared": false, "sellerCount": 0, "…": "…"}
+]
+```
+After `POST /v1/devices/…d1/remove` → `204`, the list is:
+```json
+[
+  {"id": "…d2", "name": "Itel A70", "revokedAt": 1796025600000, "shared": false, "sellerCount": 0, "…": "…"}
+]
+```
+and a sign-in on `…d1` answers `403 {"error": "device_revoked"}`. Each item keeps the shape of `auth/devices.json`.
+
 ## Capabilities and plans
 `capabilities.json` is the machine-readable copy of this section: the list, the role table, the limit names, the reasons and the record kind mapping. The PWA copies it.
 
@@ -57,7 +103,7 @@ ones before pushing.
 - Add a salesperson and add one again (`POST /v1/shops/{shopId}/staff`): `403 {"error": "limit_reached"}` when the owner already has `max_salespersons` salespersons across all their shops (`auth/errors/limit_reached.json` shows the shape). `manage_staff` is never removed by a plan, so this is never `not_in_plan`.
 - Add a shop (`POST /v1/shops`): `403 {"error": "not_in_plan"}` without `manage_shops` (`auth/errors/not_in_plan.json`); `403 {"error": "limit_reached"}` when the owner already owns `max_shops` shops (`auth/errors/limit_reached.json`).
 - The shared-phone owner endpoints (see "Shared phone") need `manage_staff`, which a plan never removes, so they are never refused with `not_in_plan`.
-- Same status and body as `owner_only` on those endpoints. The other staff and device endpoints (list, remove, move, reset PIN, devices, revoke) are never refused by a plan, so an owner can always take access away. Pull is not gated by capability. With `pilot` nothing is ever refused.
+- Same status and body as `owner_only` on those endpoints. The other staff and device endpoints (list, remove, move, reset PIN, devices, revoke, remove a phone) are never refused by a plan, so an owner can always take access away. Pull is not gated by capability. With `pilot` nothing is ever refused.
 
 ## Shared phone
 The phone stays signed in as ONE salesperson account of the shop. The people who sell on it are salespersons of the same shop (the signed-in one included, if the owner lists them) chosen from the phone's seller list. Everything here is per phone (the `deviceId` in the access token) and per shop.
@@ -97,7 +143,7 @@ Pull returns `soldBy` on every event (`null` when absent). See `batches/shared-p
 ```json
 { "deviceId": "uuid", "batchId": "uuid", "shopId": "uuid", "events": [], "things": [] }
 ```
-At most 200 records and 256 KB (after gzip) per batch, otherwise 413. A missing or invalid token is 401 `{"error": "unauthorized"}`; a `shopId` not in the token is 403 `{"error": "forbidden"}`. Push and pull also check the database: a removed or moved salesperson (for the old shop) and a blocked device get 403 `forbidden` at once, even with a token that has not expired. On a 403 the client refreshes its token and reads `shopIds` again. A shop that was never registered (`POST /v1/auth/register-shop` or `POST /v1/shops`) is 404 `{"error": "shop_not_registered"}` for the whole batch: a push never creates a shop.
+At most 200 records and 256 KB (after gzip) per batch, otherwise 413. A missing or invalid token is 401 `{"error": "unauthorized"}`; a `shopId` not in the token is 403 `{"error": "forbidden"}`. Push and pull also check the database: a removed salesperson gets 403 `removed_from_shop`, a moved one 403 `moved_shop` (for the old shop) and a blocked device 403 `device_revoked`, at once, even with a token that has not expired (see "Why access was lost"). On a 403 `forbidden` the client refreshes its token and reads `shopIds` again. A shop that was never registered (`POST /v1/auth/register-shop` or `POST /v1/shops`) is 404 `{"error": "shop_not_registered"}` for the whole batch: a push never creates a shop.
 
 Event: `{ id, shopId, deviceId, actorId, soldBy, type, v, createdAt, reversalOf, payload: {...} }`. `soldBy` is optional (see "Shared phone"). `actorId` must be the signed-in user's id, else the record is rejected (`invalid_actor`); a thing change need not carry one, but if it does the same rule applies. Records made before sign-up pass because the phone's id becomes the user id (decision 6). Immutable. A repeat with identical content is accepted. Different content under an existing id is rejected (`conflict`).
 
