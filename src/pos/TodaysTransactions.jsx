@@ -35,6 +35,18 @@ function SummaryLabel({ kind, className = "" }) {
   );
 }
 
+// money_rules.corrected (6 Dec 2026): a "Corrected" row under Given on credit, only when a debt was lowered
+// today. Not money and not subtracted from Given on credit; it lowers the profit (33).
+function CorrectedLine({ pesewas, className }) {
+  if (!(pesewas > 0)) return null;
+  return (
+    <p data-summary-corrected="" className={`flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 font-body text-[#334155] ${className}`}>
+      <span className="min-w-0">{t("transactions.corrected")}</span>
+      <span className="whitespace-nowrap font-amount">{formatGhs(pesewas)}</span>
+    </p>
+  );
+}
+
 const FILTERS = ["all", "sold", "spent", "credit", "mine"];
 // Money spent is view_today_spent (the owner's): a salesperson has no Spent tile, filter or column.
 const filtersFor = (seesSpent) => (seesSpent ? FILTERS : FILTERS.filter((value) => value !== "spent"));
@@ -94,6 +106,7 @@ function WideSummary({ totals, rail, seesSpent }) {
       <div data-summary="given-on-credit" className={`amount-fit-container ${WIDE_CARD}`}>
         <SummaryLabel kind="given-on-credit" className="text-[17px]" />
         <p data-credit-amount="" data-wide-amount="" className={WIDE_AMOUNT}>{formatGhs(totals.creditGiven)}</p>
+        <CorrectedLine pesewas={totals.corrected} className="text-[17px]" />
       </div>
     </section>
   );
@@ -234,6 +247,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
               <div data-summary="given-on-credit" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-1.5 py-2 sm:px-3 text-[#0F172A]`}>
                 <SummaryLabel kind="given-on-credit" className="text-base" />
                 <p data-credit-amount="" className={TILE_AMOUNT}>{formatGhs(data.totals.creditGiven)}</p>
+                <CorrectedLine pesewas={data.totals.corrected} className="text-base" />
               </div>
             </div>
           </section>

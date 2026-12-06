@@ -48,7 +48,8 @@ test("the screen shows 'Given on credit' with the total, no 'Owed' tile", async 
   const view = render({ type: screen, props: { onBack() {} } });
   const tile = [...walk(view.tree)].find((n) => n.props?.["data-summary"] === "given-on-credit");
   assert.match(textOf(tile), /^Given on credit/);
-  assert.match(textOf(tile), /(?<!GH)₵34\.00$/);
+  // The records include a correction: its own "Corrected" line follows, never subtracted (money_rules).
+  assert.match(textOf(tile), /(?<!GH)₵34\.00Corrected₵6\.00$/);
   assert.equal([...walk(view.tree)].some((n) => n.props?.["data-summary"] === "owed"), false);
   void describeTransactionRow;
 });

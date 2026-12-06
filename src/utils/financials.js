@@ -87,6 +87,19 @@ export function isDebtPaymentRecord(transaction, paidWhenAdded = new Set()) {
   return Boolean(transaction.note?.startsWith("Debt payment"));
 }
 
+// Corrected (money_rules.corrected): how much a correction lowered what is owed, any reason. There is no
+// upward correction (correctDebtBalance refuses one: "Use Add to debt instead"). Older events give it as
+// previous − new. An Undo of a payment is not a correction.
+export function correctionLoweredPesewas(transaction) {
+  if (transaction.type !== "debt_adjustment") return 0;
+  const delta = Number.isSafeInteger(transaction.deltaPesewas)
+    ? transaction.deltaPesewas
+    : Number.isSafeInteger(transaction.previousBalancePesewas) && Number.isSafeInteger(transaction.newBalancePesewas)
+      ? transaction.newBalancePesewas - transaction.previousBalancePesewas
+      : 0;
+  return delta < 0 ? -delta : 0;
+}
+
 // For each Add to debt (by debt and time), the part paid at the time that was not undone.
 export function paidWhenAddedByEvent(transactions, paidWhenAdded = paidWhenAddedIds(transactions)) {
   const reversed = new Set(transactions.filter((record) => record.type === "income_reversal").map((record) => record.reversalOfTransactionId).filter(Boolean));
@@ -203,6 +216,7 @@ export function summarizeFinancialTransactions(transactions) {
     paidWhenAdded: 0,
     creditGiven: 0,
     paidBack: 0,
+    corrected: 0,
     accruedProfit: 0
   };
   const paidWhenAdded = paidWhenAddedIds(transactions);
@@ -223,6 +237,9 @@ export function summarizeFinancialTransactions(transactions) {
     else if (transaction.type === "supplier_payment") {
       addTotal(totals, "expenses", amount);
       addTotal(totals, spentField(transaction), amount);
+    }
+    else if (transaction.type === "debt_adjustment") {
+      addTotal(totals, "corrected", correctionLoweredPesewas(transaction));
     }
     else if (transaction.type === "manual_debt") {
       // "Added to debt": credit given with no sale. Not profit, so it stays out of newCreditExtended.

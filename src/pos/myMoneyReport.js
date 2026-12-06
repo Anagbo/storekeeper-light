@@ -59,7 +59,9 @@ export function summarizeMyMoneyChecked(allTransactions) {
     if (transaction.category === "stock") stockBought += amount;
     else otherCosts += amount;
   }
-  const profit = totals.sales - stockBought - otherCosts;
+  // money_rules.estimated_profit: minus what was Corrected in the period (a lowered debt will not be paid).
+  const corrected = core.corrected;
+  const profit = totals.sales - stockBought - otherCosts - corrected;
   // What you should have left (wiring 33): cash in minus cash spent, MoMo in minus MoMo spent, this
   // period only. With spending whose method was not recorded: cash + MoMo − that = Money left.
   const cashShouldHave = core.cashReceived - core.spentCash;
@@ -76,6 +78,8 @@ export function summarizeMyMoneyChecked(allTransactions) {
       collectedIn: core.debtPaymentsCollected,
       // The owed part of sales plus Added to debt: the Given on credit figure of 24.
       givenOnCredit: core.creditGiven,
+      // Downward corrections made in the period (money_rules.corrected): not money, lowers the profit.
+      corrected,
       moneySpent: totals.moneySpent,
       spentCash: core.spentCash,
       spentMomo: core.spentMomo,
@@ -94,6 +98,10 @@ export function summarizeMyMoneyChecked(allTransactions) {
   };
 }
 
+function withCorrections(itemProfit, corrected) {
+  return corrected > 0 ? { ...itemProfit, profitPesewas: itemProfit.profitPesewas - corrected } : itemProfit;
+}
+
 export function buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas = null }) {
   const { summary, skipped: skippedNow } = summarizeMyMoneyChecked(currentTransactions);
   // What is left out of the figures shown (this period only).
@@ -107,7 +115,8 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
     uncounted,
     showProfit: showProfit !== false,
     // Wiring 33 PROFIT VIEW: profit from the cost saved on each sale line, with N of M lines counted.
-    itemProfit: showProfit !== false ? getItemProfit(currentTransactions) : null,
+    // The profit from costs is lowered by Corrected as well, so both profit views follow the one rule.
+    itemProfit: showProfit !== false ? withCorrections(getItemProfit(currentTransactions), summary.corrected) : null,
     averageProfitPesewas,
     debtPesewas: getOutstandingDebtPesewas(debts),
     supplierBalancePesewas: getSupplierBalances(allTransactions, suppliers)

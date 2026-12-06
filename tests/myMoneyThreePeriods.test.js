@@ -102,9 +102,13 @@ test("a debt collection is money in (by its method) and in the collected line, b
   assert.equal(summary.profit, 1000, "nor profit");
 });
 
-test("a balance correction counts as nothing", () => {
+test("a balance correction is not money: it only shows as Corrected and lowers the profit (money_rules, 6 Dec 2026)", () => {
   const base = [cashSale("s", 1, 1000), expense("e", 1, 200, { paidWith: "cash" })];
-  assert.deepEqual(summarizeMyMoney([...base, correction("fix", 1, 5000)]), summarizeMyMoney(base));
+  const without = summarizeMyMoney(base);
+  const lowered = summarizeMyMoney([...base, { ...correction("fix", 1, 0), deltaPesewas: -300, previousBalancePesewas: 500, newBalancePesewas: 200 }]);
+  assert.deepEqual({ ...lowered, corrected: 0, profit: without.profit }, without);
+  assert.equal(lowered.corrected, 300);
+  assert.equal(lowered.profit, without.profit - 300);
 });
 
 test("credit appears only as the quiet Also given on credit line: the owed part of sales plus Added to debt", () => {

@@ -614,6 +614,8 @@ const ENGLISH = Object.freeze({
   "money.momo": "MoMo",
   "money.debtsPaid": "Debts paid",
   "money.onCredit": "On credit, not paid",
+  // money_rules.corrected (6 Dec 2026): debts lowered by a correction in the period (33 and 24).
+  "money.corrected": "Corrected",
   "money.paidInCash": "Paid in cash",
   "money.paidByMomo": "Paid by MoMo",
   "money.methodNotRecorded": "Method not recorded",
@@ -630,6 +632,7 @@ const ENGLISH = Object.freeze({
   "money.stockOther": "Stock {stock} · Other {other}",
   "money.estimatedProfit": "Estimated profit",
   "money.profitSum": "Sales {sales} − stock {stock} − other costs {other}",
+  "money.profitSumCorrected": "Sales {sales} − stock {stock} − other costs {other} − corrected {corrected}",
   "money.averageFourWeeks": "Average of last 4 weeks: {amount}",
   // Wiring 33 PROFIT VIEW (24 Nov 2026): profit from the cost saved on each item sold.
   "money.profitTitle": "Profit {period}",
@@ -661,6 +664,7 @@ const ENGLISH = Object.freeze({
   "transactions.moneyIn": "Money in",
   "transactions.spent": "Spent",
   "transactions.givenOnCredit": "Given on credit",
+  "transactions.corrected": "Corrected",
   "transactions.filters": "Filter transactions",
   "transactions.filter.all": "All",
   "transactions.filter.sold": "Sold",
