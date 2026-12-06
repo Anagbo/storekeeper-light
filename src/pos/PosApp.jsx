@@ -7,6 +7,7 @@ import { syncChipRoute, useHeaderSyncStatus } from "./syncStatusView.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { getSaleCreditReason } from "./creditDraft.js";
+import { loadSaveModule } from "./saveModules.js";
 import { formatGhs } from "../lib/money.js";
 import {
   backGoesHome,
@@ -559,7 +560,7 @@ export default function PosApp() {
 
   async function saveCreditSale(details) {
     if (details.manualDebt) {
-      const { recordManualDebt } = await import("../db/debtLedger.js");
+      const { recordManualDebt } = await loadSaveModule("debtLedger");
       const manualDebtResult = await recordManualDebt({
         customerId: details.customer?.id ?? details.customerId,
         debtId: details.debtId,
@@ -580,7 +581,7 @@ export default function PosApp() {
       continueAfterCredit(manualDebtResult.event, POS_ROUTES.ManualDebtSaved, { ...details, manualDebtResult });
       return;
     }
-    const { recordCreditSale } = await import("../db/debts.js");
+    const { recordCreditSale } = await loadSaveModule("debts");
     const creditResult = await recordCreditSale({
       amountPesewas: details.amountPesewas,
       customerId: details.customer?.id || undefined,
@@ -606,7 +607,7 @@ export default function PosApp() {
     const owePart = details.parts?.find((part) => part.paymentMethod === "owe");
     if (owePart) {
       const paidParts = details.parts.filter((part) => part.paymentMethod !== "owe");
-      const { recordCreditSale } = await import("../db/debts.js");
+      const { recordCreditSale } = await loadSaveModule("debts");
       const creditResult = await recordCreditSale({
         amountPesewas: details.amountPesewas,
         customerId: details.customer?.id || undefined,

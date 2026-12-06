@@ -142,7 +142,7 @@ test("a manual debt on an entry that is gone says the debt changed", async () =>
 test("an unknown failure keeps the general message", async () => {
   const first = await older(3000);
   const result = await save19({ manualDebt: true, amountPesewas: 5000, customer: customerOf(first, 3000), debtId: first.debt.id, note: "", takenOn: "2999-01-01", ...nextCycle(20) });
-  assert.deepEqual(result.alerts, ["Enter a valid installment amount, frequency and payment date."]);
+  assert.deepEqual(result.alerts, ["This plan could not be saved. Try again."]);
 });
 
 // ---- 34: a new person with the name of someone who already owes ------------------------------------------------------
