@@ -4747,6 +4747,13 @@
      "disabled_initially": false,
      "type": "selection_or_edit",
      "effect": "Sheet listing the shop’s salespersons not yet on this phone’s list."
+    },
+    {
+     "label": "Remove this phone",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Danger text button at the bottom of the page (owner only, manage_staff, never gated by a plan). Opens a confirm: “Remove this phone?” / “It will stop working with {shop}. Sales it has not sent yet stay on the phone and cannot be sent. Past sales stay in your records.” (Remove phone / Cancel). Calls POST /v1/devices/{id}/remove; the phone then leaves the PHONES list on 82. A 409 device_in_other_shops shows “Someone from another owner’s shop used this phone, so it cannot be removed here.” Needs a connection."
     }
    ],
    "inputs": [],
@@ -4756,7 +4763,8 @@
     "Switching it off: the phone goes back to one person (the signed-in account) and stops asking; sales already tagged keep their tag. A person with no seller PIN cannot sell on that phone until one is set.",
     "The phone is signed in as ONE salesperson account; the seller names under it are tags (soldBy), not separate accounts. Capability: manage_staff.",
     "Remove a person (5 Dec 2026): a row action opens a confirm “Remove {name} from this phone? Their earlier sales stay.” (Cancel / Remove); removing never needs a plan. “Add a person to this phone” needs manage_staff and the plan reasons apply. Needs a connection; offline show “Connect to the internet to change this phone.”",
-    "Polish (5 Dec 2026): the heading is “Shared phone” while the switch is on (otherwise “{name}’s phone”); your own phone stays “This phone”. A plan refusal keeps the person row tappable (so a person can still be removed); Save PIN is disabled there and shows the plan reason."
+    "Polish (5 Dec 2026): the heading is “Shared phone” while the switch is on (otherwise “{name}’s phone”); your own phone stays “This phone”. A plan refusal keeps the person row tappable (so a person can still be removed); Save PIN is disabled there and shows the plan reason.",
+    "Remove this phone (6 Dec 2026, mock approved): not shown for “This phone” (your own). After removal the server hides the phone from the list; a phone removed in error is simply signed in again by its owner only after the owner re-adds the person."
    ]
   },
   "90": {
@@ -4808,6 +4816,42 @@
    "bottom_bar": false,
    "notes": [
     "Approved 5 Dec 2026 (mock). A soft amber note at the top of Home, shown once to a SALESPERSON after sign-in when the phone’s local shop holds records: “This phone keeps {N} items and {M} sales from before. Only the shop’s owner can see them.” (counts as on 90). Hidden when the counts are 0 (an empty local shop is deleted silently). No question is asked; the local shop is parked and never opened under the salesperson’s role."
+   ]
+  },
+  "92": {
+   "name": "You were removed / moved",
+   "component": "AccessLost",
+   "controls": [
+    {
+     "label": "Try again",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Asks the server again; if access is back the phone returns to where the person was. Primary button, 48px."
+    },
+    {
+     "label": "Sign out",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "1",
+     "effect": "Signs out. Sales not sent yet are KEPT on the phone in a held state (never wiped). Outlined button, 48px. Not shown on the moved variant."
+    },
+    {
+     "label": "Continue in {shop}",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "22",
+     "effect": "Moved variant only: switches to the new shop (toShopId) and continues there. Primary button."
+    }
+   ],
+   "inputs": [],
+   "bottom_bar": false,
+   "notes": [
+    "Approved 6 Dec 2026 (mock). Full-screen state, no menu, shown when the server answers a sync, refresh or sign-in with one of three reasons: removed_from_shop (“You were removed from {shop}” / “Ask the owner to add you again. You cannot sell on this phone until then.”), moved_shop (“You were moved to {newShop}” / “From now on your sales go to that shop.”), device_revoked (“This phone was removed” / “The owner removed this phone from {shop}. Ask the owner if this is a mistake.”).",
+    "Unsent sales: a note “{N} sales are not sent yet. They stay on this phone.” (removed and phone-removed variants) or “{N} sale(s) for {oldShop} are not sent yet. It cannot be sent to the old shop.” (moved variant). The screen never wipes the outbox; records for the old shop stay held on the phone. A final push and an owner export are backlog.",
+    "Sign-in reason removed_from_shop appears only after a correct PIN (a wrong PIN still says the usual sign-in message). Wording: sentence case, no “please”."
    ]
   }
  },
