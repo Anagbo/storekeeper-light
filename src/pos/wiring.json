@@ -4834,8 +4834,8 @@
      "role": null,
      "disabled_initially": false,
      "type": "navigate",
-     "to": "1",
-     "effect": "Signs out. Sales not sent yet are KEPT on the phone in a held state (never wiped). Outlined button, 48px. Not shown on the moved variant."
+     "to": "74",
+     "effect": "Signs out. Sales not sent yet are KEPT on the phone in a held state (never wiped). Outlined button, 48px. Not shown on the moved variant. Opens Sign in (74)."
     },
     {
      "label": "Continue in {shop}",
@@ -4851,7 +4851,8 @@
    "notes": [
     "Approved 6 Dec 2026 (mock). Full-screen state, no menu, shown when the server answers a sync, refresh or sign-in with one of three reasons: removed_from_shop (“You were removed from {shop}” / “Ask the owner to add you again. You cannot sell on this phone until then.”), moved_shop (“You were moved to {newShop}” / “From now on your sales go to that shop.”), device_revoked (“This phone was removed” / “The owner removed this phone from {shop}. Ask the owner if this is a mistake.”).",
     "Unsent sales: a note “{N} sales are not sent yet. They stay on this phone.” (removed and phone-removed variants) or “{N} sale(s) for {oldShop} are not sent yet. It cannot be sent to the old shop.” (moved variant). The screen never wipes the outbox; records for the old shop stay held on the phone. A final push and an owner export are backlog.",
-    "Sign-in reason removed_from_shop appears only after a correct PIN (a wrong PIN still says the usual sign-in message). Wording: sentence case, no “please”."
+    "Sign-in reason removed_from_shop appears only after a correct PIN (a wrong PIN still says the usual sign-in message). Wording: sentence case, no “please”.",
+    "Added 6 Dec 2026 (approved): Try again, still refused: “The owner has not given you access again yet.” Try again while offline: “Connect to the internet to try again.” The unsent-sales note has proper singular and plural forms. Held rules: the hold belongs to the person who made the records, ends only when that same person signs in again with the shop back in their session, and a held shop never pushes whoever is signed in."
    ]
   }
  },
