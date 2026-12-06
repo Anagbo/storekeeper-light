@@ -28,7 +28,11 @@ const seller = (plain) => `
     { userId: "c4", name: "Ama Owusu", pinSet: false, salt: null, hash: null, pinVersion: 0, iterations: 20000 }
   ] });
 `;
-const SEEDS = { seller: seller(false), sellerPlain: seller(true) };
+// The same phone after the owner removed everyone from the list: the switch is still on.
+const emptyList = `${seller(false)}
+  await writeStoredSellers(db, { shared: true, sellers: [] });
+`;
+const SEEDS = { seller: seller(false), sellerPlain: seller(true), emptyList };
 
 const text = (app) => app.evaluate("document.body.innerText");
 const shows = (app, re, what) => waitFor(async () => re.test(await text(app)), what);
@@ -67,7 +71,7 @@ test("shared phone, selling: 15 to 87 and 88 (USE, CHANGE) at 360 and 1280", { s
       await shows(app, /Who is selling\?/, `${width}: 87`);
       assert.equal(await app.evaluate(`!!document.querySelector("[data-wide-dialog] [data-who-is-selling]")`), width >= 768, `${width}: a dialog on wide only`);
       assert.equal(await app.evaluate(`document.querySelector('[data-seller-row="c4"]').disabled`), true, `${width}: Ama is greyed`);
-      await shows(app, /Ask the owner to set your PIN/, `${width}: the reason`);
+      await shows(app, /Ask the owner to set your seller PIN./, `${width}: the reason`);
       await fits(app, `${width} 87`);
 
       await click("^Kofi Boateng$");
@@ -95,6 +99,26 @@ test("shared phone, selling: 15 to 87 and 88 (USE, CHANGE) at 360 and 1280", { s
 
       const stored = await app.evaluate(`JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), history.state])`);
       assert.equal(/4821|2580|2581/.test(stored), false, `${width}: no PIN kept`);
+    }
+  });
+});
+
+test("shared phone with an empty seller list sells as the signed-in account at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const [width, height] of [[360, 740], [1280, 800]]) {
+      await app.open("emptyList", width, height);
+      await app.click("^Sell$").catch(async (error) => { throw new Error(`${width}px: ${error.message}. The page showed: ${(await text(app)).slice(0, 400)}`); });
+      await shows(app, /Customer pays/, `${width}: 15`);
+      await app.click("^1$");
+      await app.click("^2$");
+      await app.click("^Done$");
+      await shows(app, /Sale recorded/, `${width}: the sale was recorded without a question`);
+      const page = await text(app);
+      assert.doesNotMatch(page, /Who is selling\?|No one is on this phone/, `${width}: no question and no dead end`);
+      await app.click("^New sale$");
+      await shows(app, /Customer pays/, `${width}: back on 15`);
+      assert.doesNotMatch(await text(app), /Selling as/, `${width}: no chip`);
+      await fits(app, `${width} 15`);
     }
   });
 });
