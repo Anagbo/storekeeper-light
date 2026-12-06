@@ -17,7 +17,7 @@ import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
-import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, lastSeenText,latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
+import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, phoneSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
 import { useOnline } from "./useOnline.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -99,7 +99,7 @@ function phoneLine(phone, shared) {
   // "Signed in as" (a shared phone) names one account; any other phone lists who uses it.
   const users = shared ? [phone.signedIn].filter(Boolean) : phone.users;
   const names = users.map((user) => (user.owner ? t("staff.you") : displayName(user.name))).filter(Boolean).join(", ");
-  const seen = lastSeenText(phone.lastSeenAt);
+  const seen = phoneSeenText(phone);
   if (!names) return seen;
   return t(shared ? "staff.sharedPhoneUser" : "staff.phoneUser", { name: names, seen });
 }
@@ -357,7 +357,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
     [t("staff.roleLabel"), t("staff.salesperson")],
     [t("staff.phoneNumber"), formatPhoneForDisplay(person.phone)],
     [t("staff.shop"), currentShopName() || t("app.defaultShopName")],
-    [t("staff.phone"), device ? t("staff.sharedPhoneSeen", { title: params.staffPhoneShared ? t("staff.sharedPhoneName") : t("staff.phoneOf", { name }), seen: lastSeenText(device.lastSeenAt) }) : t("staff.neverSeen")]
+    [t("staff.phone"), device ? t("staff.sharedPhoneSeen", { title: params.staffPhoneShared ? t("staff.sharedPhoneName") : t("staff.phoneOf", { name }), seen: phoneSeenText(device) }) : t("staff.neverSeen")]
   ];
   const ask = (
     <>

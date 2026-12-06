@@ -74,20 +74,22 @@ export function lastSeenText(lastSeenAt, now = Date.now()) {
 }
 
 // The salespersons of the open shop and the phones they and the owner use (GET /shops/{shopId}/staff and
-// GET /devices). Revoked phones and phones of people from other shops are left out; this phone first.
+// GET /devices). Phones of people from other shops are left out; this phone first. The server no longer
+// lists a phone the owner removed; one that is only blocked (revokedAt) is kept and says "Blocked".
 export async function loadStaffAndPhones(shopId, ownerUserId) {
   const [staff, devices, { deviceId }] = await Promise.all([listStaff(shopId), listDevices(), getDevice()]);
   const people = (Array.isArray(staff) ? staff : []).filter((person) => person?.userId && !isListedOwner(person) && person.userId !== ownerUserId);
   const ids = new Set([ownerUserId, ...people.map((person) => person.userId)]);
   const asUser = (user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId });
   const phones = (Array.isArray(devices) ? devices : [])
-    .filter((device) => device?.id && !device.revokedAt && (device.id === deviceId || (device.users ?? []).some((user) => ids.has(user.userId))))
+    .filter((device) => device?.id && (device.id === deviceId || (device.users ?? []).some((user) => ids.has(user.userId))))
     .map((device) => {
       const users = (device.users ?? []).filter((user) => ids.has(user.userId)).map(asUser);
       return {
         id: device.id,
         name: device.name ?? "",
         lastSeenAt: device.lastSeenAt ?? null,
+        blocked: Boolean(device.revokedAt),
         shared: Boolean(device.shared),
         sellerCount: device.sellerCount ?? 0,
         thisOne: device.id === deviceId,
@@ -95,7 +97,7 @@ export async function loadStaffAndPhones(shopId, ownerUserId) {
         signedIn: signedInAccount(device, users, asUser)
       };
     })
-    .sort((a, b) => (b.thisOne ? 1 : 0) - (a.thisOne ? 1 : 0) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
+    .sort((a, b) => (b.thisOne ? 1 : 0) - (a.thisOne ? 1 : 0) || (a.blocked ? 1 : 0) - (b.blocked ? 1 : 0) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
   return { people, phones };
 }
 
@@ -107,8 +109,13 @@ function signedInAccount(device, users, asUser) {
   return account ? asUser(account) : null;
 }
 
-// The newest phone a salesperson uses (83's Phone row), or null.
+// The newest phone a salesperson uses (83's Phone row), or null. A phone in use comes before a blocked one.
 export function latestDevice(person) {
-  const devices = (person?.devices ?? []).filter((device) => device && !device.revokedAt);
-  return devices.sort((a, b) => (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0))[0] ?? null;
+  const devices = (person?.devices ?? []).filter(Boolean);
+  return devices.sort((a, b) => (a.revokedAt ? 1 : 0) - (b.revokedAt ? 1 : 0) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0))[0] ?? null;
+}
+
+// "Blocked" in place of "Last seen …" for a phone the owner only blocked.
+export function phoneSeenText(device) {
+  return device?.blocked || device?.revokedAt ? t("staff.blocked") : lastSeenText(device?.lastSeenAt);
 }

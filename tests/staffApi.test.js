@@ -98,7 +98,7 @@ test("staff: last seen today, yesterday or the date (dd/mm/yyyy)", () => {
   assert.equal(lastSeenText(null, now), "Not seen yet");
 });
 
-test("staff: the open shop's salespersons and phones; this phone first, revoked and other shops' phones left out", async () => {
+test("staff: the open shop's salespersons and phones; this phone first, other shops' phones left out, a blocked phone kept", async () => {
   const { deviceId } = await getDevice();
   routes["GET /v1/shops/s-1/staff"] = () => [200, [
     { userId: "owner-1", name: "Ama", phone: "+233244123456", role: "owner", devices: [] },
@@ -112,7 +112,8 @@ test("staff: the open shop's salespersons and phones; this phone first, revoked 
   ]];
   const { people, phones } = await loadStaffAndPhones("s-1", "owner-1");
   assert.deepEqual(people.map((person) => person.userId), ["u-2"]);
-  assert.deepEqual(phones.map((phone) => [phone.id, phone.thisOne]), [[deviceId, true], ["d-2", false]]);
+  // A phone that is only blocked stays listed (it says "Blocked"); the server leaves out a removed one.
+  assert.deepEqual(phones.map((phone) => [phone.id, phone.thisOne, phone.blocked]), [[deviceId, true, false], ["d-2", false, false], ["d-3", false, true]]);
   assert.deepEqual(phones[0].users, [{ userId: "owner-1", name: "Ama", owner: true }]);
   assert.equal(latestDevice(people[0]).id, "d-2");
   assert.equal(latestDevice({ devices: [] }), null);

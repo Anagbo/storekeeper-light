@@ -13,7 +13,7 @@ import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SellerPinOwnerSets } from "./SellerPin.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
-import { lastSeenText } from "./staff.js";
+import { phoneSeenText } from "./staff.js";
 import { loadPhone, phoneChangeFailure, phoneLoadFailure, phonePlanNotice } from "./staffPhone.js";
 import { StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
 import SwitchRow from "./SwitchRow.jsx";
@@ -267,7 +267,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
 
   return (
     <StaffPage title={heading} onBack={sheet ? close : onBack} busy={busy}>
-      <p data-phone-seen="" className="-mt-2 text-[15px] font-body text-[#475569]">{lastSeenText(phone.lastSeenAt)}</p>
+      <p data-phone-seen="" className="-mt-2 text-[15px] font-body text-[#475569]">{phoneSeenText(phone)}</p>
       {plan && <PlanLimitNotice title={plan.title} line={plan.line} />}
       {notice && <StaffNotice key={notice} text={notice} added />}
       {failure && sheet?.kind !== "pin" && online && <AuthErrorLine id="shared-phone-failed">{failure}</AuthErrorLine>}
