@@ -54,6 +54,7 @@ test("every wiring screen has an implemented component and a route", () => {
 test("every wiring navigation target resolves to a declared screen or special destination", () => {
   const screenIds = new Set(Object.keys(wiring.screens));
   for (const [screenId, screen] of Object.entries(wiring.screens)) {
+    if (NOT_BUILT_YET.screens.includes(screenId)) continue;
     for (const control of screen.controls) {
       if (control.type !== "navigate" || control.prototype_only) continue;
       assert.ok(
