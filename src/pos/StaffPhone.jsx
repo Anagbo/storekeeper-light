@@ -325,9 +325,12 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
         </>
       )}
       {!phone.thisOne && (!sheet || wideDialog) && (
-        <button type="button" data-phone-remove-open="" data-thin-ring="" data-look="danger-quiet" onClick={() => open({ kind: "removePhone" })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 self-start rounded-[10px] px-3 text-[17px] font-button text-rose-900 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">
-          {t("sharedPhone.removePhone")}
-        </button>
+        // Same outlined danger button as Remove {name} on 83. Phone: full width under a hairline with 24px above it.
+        <div data-phone-remove-zone="" className={wide ? "self-start" : "border-t border-slate-200 pt-6"}>
+          <PosSecondaryButton type="button" tone="danger" data-phone-remove-open="" onClick={() => open({ kind: "removePhone" })} disabled={!online || busy} aria-describedby={offlineReason} className={wide ? "" : "w-full"}>
+            {t("sharedPhone.removePhone")}
+          </PosSecondaryButton>
+        </div>
       )}
       {sheetBody && (ready || sheet?.kind === "removePhone") && (wideDialog ? (
         <WideDialog labelledBy={sheetTitle} role={sheetRole} onClose={close}>

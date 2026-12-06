@@ -183,8 +183,17 @@ test("remove this phone, owner: at the bottom of 89, asks first, then 82 says Ph
       await shows(app, /Several people sell on this phone/, `${width}: 89`);
       await shows(app, /Remove this phone/, `${width}: the button`);
       const open = await box(app, "[data-phone-remove-open]");
-      assert.ok(open.height >= 48 && open.width <= 240, `${width}: a compact 48px button (${open.width}x${open.height})`);
-      assert.equal(await app.evaluate(`getComputedStyle(document.querySelector("[data-phone-remove-open]")).borderTopWidth`), "0px", `${width}: a text button`);
+      assert.ok(open.height >= 48, `${width}: 48px tall (${open.height})`);
+      if (width < 768) assert.ok(open.width >= 300, `${width}: full width on phone (${open.width})`);
+      else assert.ok(open.width <= 240, `${width}: natural width on wide (${open.width})`);
+      const look = await app.evaluate(`(() => { const b = document.querySelector("[data-phone-remove-open]"); const zone = b.parentElement; const add = document.querySelector("[data-seller-add-open]"); return { border: getComputedStyle(b).borderTopWidth, look: b.dataset.look, hairline: getComputedStyle(zone).borderTopWidth, above: b.getBoundingClientRect().top - zone.getBoundingClientRect().top, belowAdd: add ? zone.getBoundingClientRect().top >= add.getBoundingClientRect().bottom : null }; })()`);
+      assert.equal(look.look, "danger", `${width}: the danger look of Remove {name}`);
+      assert.notEqual(look.border, "0px", `${width}: outlined`);
+      if (width < 768) {
+        assert.notEqual(look.hairline, "0px", `${width}: hairline above`);
+        assert.equal(look.above - parseFloat(look.hairline), 24,`${width}: 24px above the button`);
+      } else assert.equal(look.hairline, "0px", `${width}: no hairline on wide`);
+      assert.notEqual(look.belowAdd, false, `${width}: under Add a person`);
       await fits(app, `${width} 89 with Remove this phone`);
       await app.click("^Remove this phone$");
       await shows(app, /Remove this phone\?[\s\S]*Past sales stay in your records\./, `${width}: the question`);

@@ -363,7 +363,9 @@ test("89 Remove this phone: there for the owner on another phone, not on This ph
   await signedIn("owner");
   const { view } = await openPhoneWith(PHONE);
   assert.equal(textOf(removeOpen(view)), REMOVE_PHONE);
-  assert.equal(removeOpen(view).props["data-look"], "danger-quiet");
+  // The same outlined danger button as Remove {name} on 83.
+  assert.equal(removeOpen(view).props["data-look"], "danger");
+  assert.match(removeOpen(view).props.className, /border-rose/);
   const own = await openPhoneWith({ ...PHONE, thisOne: true, title: "This phone" });
   assert.equal(removeOpen(own.view), undefined);
 });
