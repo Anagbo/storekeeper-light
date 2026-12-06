@@ -660,6 +660,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     const nextDate = getNextCycleDate(today, nextFrequency);
     setFrequency(nextFrequency);
     setNextDueDate(nextDate);
+    setError("");
     onUpdateParams?.({ frequency: nextFrequency, nextDueDate: nextDate });
   }
 
@@ -966,7 +967,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       )}
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("credit.nextPaymentDate")}</span>
-        <DateField min={dayAfter(today)} value={nextDueDate} aria-invalid={!dateValid} onChange={(event) => { setNextDueDate(event.target.value); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input" />
+        <DateField min={dayAfter(today)} value={nextDueDate} aria-invalid={!dateValid} onChange={(event) => { setNextDueDate(event.target.value); setError(""); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input" />
         {!dateValid && <span role="alert" className="mt-1 block text-sm font-name text-rose-900">{t("credit.invalidDueDate")}</span>}
       </label>
       {/* Wide D10: with the parts recorded, the panel is the only content here and it sits in the
