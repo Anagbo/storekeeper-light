@@ -25,7 +25,8 @@ export function phoneLoadFailure(error) {
   return staffLoadFailure(error);
 }
 
-// Why a change was refused: "offline", "plan" (not_in_plan, limit_reached) or "failed".
+// Why a change was refused ("offline" = no answer; with the browser online the screen says the server is
+// unreachable): "offline", "plan" (not_in_plan, limit_reached) or "failed".
 export function phoneChangeFailure(error) {
   if (!(error instanceof ApiError)) return "offline";
   return planRefusalOf(error) ? "plan" : "failed";

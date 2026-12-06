@@ -1100,6 +1100,9 @@ const ENGLISH = Object.freeze({
   "staff.moveFailed": "{name} could not be moved. Try again.",
   "staff.moveOffline": "Connect to the internet to move {name}.",
   "sharedPhone.offline": "Connect to the internet to change this phone.",
+  // The browser is online but the server did not answer (a network error or a timeout; never a 4xx or 5xx answer).
+  "server.unreachable": "Can’t reach StoreKeeper right now. Try again in a moment.",
+  "server.unreachableReason": "Can’t reach StoreKeeper right now.",
   "sharedPhone.title": "Phone",
   "sharedPhone.loading": "Loading this phone…",
   "sharedPhone.loadFailed": "This phone could not be loaded. Try again.",

@@ -18,6 +18,7 @@ import { AddButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, phoneSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
+import { reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -80,6 +81,17 @@ function Row({ title, line, note, tag, onClick, label }) {
 // The soft grey line of a screen that needs the internet (and other plain states: loading).
 export function StaffLine({ children, role = "status" }) {
   return <p role={role} data-staff-line="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{children}</p>;
+}
+
+// The browser is online but StoreKeeper did not answer: the soft grey tile, and Try again when the screen
+// can repeat the request.
+export function ServerUnreachable({ onTryAgain, disabled = false }) {
+  return (
+    <>
+      <StaffLine role="alert">{t("server.unreachable")}</StaffLine>
+      {onTryAgain && <PosSecondaryButton type="button" data-server-try-again="" onClick={onTryAgain} disabled={disabled} className="w-full max-w-[240px]">{t("staff.tryAgain")}</PosSecondaryButton>}
+    </>
+  );
 }
 
 // A phone is named after the person it belongs to (the first salesperson on the staff list who uses it);
@@ -148,9 +160,11 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     onNavigate(route, routeParams);
   }
 
-  const status = online ? state.status : "offline";
+  // The state "offline" is a request with no answer: with the browser online that is an unreachable server.
+  const status = reachProblem(online, state.status === "offline") || state.status;
   let content;
   if (status === "offline") content = <StaffLine>{t("staff.offline")}</StaffLine>;
+  else if (status === "unreachable") content = <ServerUnreachable onTryAgain={() => setAttempt((count) => count + 1)} />;
   else if (status === "loading") content = <StaffLine>{t("staff.loading")}</StaffLine>;
   else if (status === "signIn") {
     content = (
@@ -258,7 +272,8 @@ export function AddSalesperson({ onBack, onReturnTo }) {
     }
   }
 
-  const offline = !online || failure === "offline";
+  const offline = !online;
+  const unreachable = online && failure === "offline";
   // Why Add salesperson cannot be pressed, where nothing else says it. The plan limit notice, offline,
   // sending and a bad number already have their own words; an empty PIN box shows itself.
   let reason = "";
@@ -281,6 +296,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
         </fieldset>
         <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.addNote")}</p>
         {offline && <StaffLine>{t("staff.addOffline")}</StaffLine>}
+        {unreachable && <ServerUnreachable />}
         {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         {reason && <FieldHint>{reason}</FieldHint>}
@@ -309,6 +325,8 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
   const busyRef = useRef(false);
   const [failure, setFailure] = useState(null);
   const [moveFailure, setMoveFailure] = useState(null);
+  // What Try again repeats after a request got no answer.
+  const retryRef = useRef(null);
   useBackBlock(busy);
   if (!person) return <StaffPage title={t("staff.memberTitle")} onBack={onBack}><StaffLine>{t("staff.loadFailed")}</StaffLine></StaffPage>;
   const name = displayName(person.name);
@@ -319,6 +337,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
 
   async function moveTo(shop) {
     if (!online || busyRef.current) return;
+    retryRef.current = () => void moveTo(shop);
     busyRef.current = true;
     setBusy(true);
     setMoveFailure(null);
@@ -337,6 +356,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
 
   async function remove() {
     if (!online || busyRef.current) return;
+    retryRef.current = () => void remove();
     busyRef.current = true;
     setBusy(true);
     setFailure(null);
@@ -397,8 +417,10 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       </div>
     </>
   ) : null;
-  const offline = !online || failure === "offline";
-  const moveOffline = moveFailure === "offline" || (!online && canSwitch && otherShops.length > 0);
+  const offline = !online;
+  const moveOffline = !online && canSwitch && otherShops.length > 0;
+  const unreachable = online && (failure === "offline" || moveFailure === "offline");
+  const tryAgain = () => retryRef.current?.();
   return (
     <StaffPage title={name} onBack={onBack} busy={busy}>
       <dl data-staff-details="" className={wide ? "divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]" : `divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>
@@ -411,6 +433,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       </dl>
       <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.memberNote", { name })}</p>
       {moveOffline && <StaffLine>{t("staff.moveOffline", { name })}</StaffLine>}
+      {unreachable && <ServerUnreachable onTryAgain={tryAgain} disabled={busy} />}
       {moveFailure === "failed" && <AuthErrorLine id="staff-move-failed">{t("staff.moveFailed", { name })}</AuthErrorLine>}
       {canSwitch && otherShops.length > 0 && (!moving || wideDialog) && (
         <PosSecondaryButton type="button" data-staff-move="" onClick={() => { setMoveFailure(null); setMoving("pick"); }} disabled={!online || busy} className={wide ? "w-full max-w-[240px]" : "w-full"}>

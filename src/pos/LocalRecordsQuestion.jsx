@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { authErrorKind } from "../sync/auth.js";
 import { keepAsAnotherShop, leaveOnThisPhone, noteShopLimit, refusedShopLimit, shopLimitReached, useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
 import { useBackHandler } from "./browserBack.js";
+import { reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
@@ -104,13 +105,14 @@ export function LocalRecordsQuestionDialog({ question, busy = null, blocked = ""
 
 // PosApp: the question while one is held (src/sync/localRecordsQuestion.js), else nothing.
 // Why Keep as another shop failed, in the app's words (the server's own text is never shown).
-function keepFailure(error) {
+function keepFailure(error, online = true) {
   // Trying again cannot help a refused name: say what to change.
   if (error?.code === "invalid_shopName") return t("localRecords.keepName");
   if (error?.code === "shop_exists") return t("localRecords.keepExists");
   if (error?.code === "invalid_country") return t("localRecords.keepCountry");
   const kind = authErrorKind(error);
-  if (kind === "offline" || kind === "noServer") return t("localRecords.keepOffline");
+  // No answer: the browser offline keeps the old sentence; online, StoreKeeper could not be reached.
+  if (kind === "offline" || kind === "noServer") return reachProblem(online, true) === "offline" ? t("localRecords.keepOffline") : t("server.unreachable");
   if (kind === "signedOut" || kind === "unauthorized") return t("localRecords.keepSignIn");
   return t("localRecords.keepFailed");
 }
@@ -139,7 +141,7 @@ export default function LocalRecordsQuestion({ keep = keepAsAnotherShop, leave =
       console.warn("Could not keep the shop.", error?.message);
       // Plan reason limit_reached: shown as the plan limit, and Keep stays disabled.
       if (error?.code === "limit_reached") noteShopLimit(refusedShopLimit(error));
-      else setFailure(keepFailure(error));
+      else setFailure(keepFailure(error, online));
     } finally {
       setBusy(null);
     }

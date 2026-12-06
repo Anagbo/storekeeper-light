@@ -13,9 +13,10 @@ import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SellerPinOwnerSets } from "./SellerPin.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
+import { reachProblem } from "./serverReach.js";
 import { phoneSeenText } from "./staff.js";
 import { loadPhone, phoneChangeFailure, phoneLoadFailure, phonePlanNotice } from "./staffPhone.js";
-import { StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
+import { ServerUnreachable, StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
 import SwitchRow from "./SwitchRow.jsx";
 import { useOnline } from "./useOnline.js";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
@@ -24,6 +25,9 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 const OFFLINE_ID = "shared-phone-offline";
 const SWITCH_ID = "shared-phone-switch";
 const PHONE_ROW = "this-phone";
+
+// A change that got no answer: offline keeps the old sentence, an online browser means the server is unreachable.
+const noAnswerText = (online) => (reachProblem(online, true) === "offline" ? t("sharedPhone.offline") : t("server.unreachable"));
 
 // 89 Phone (approved 5 Dec 2026, mock; owner only, from a phone row on 82): the phone's name and last
 // seen, "Several people sell on this phone", its seller list (a row opens 88 owner sets), + Add a person
@@ -115,7 +119,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
         setPlan(phonePlanNotice(error));
         setSheet(null);
       } else {
-        setFailure(kind === "offline" ? t("sharedPhone.offline") : failed);
+        setFailure(kind === "offline" ? noAnswerText(online) : failed);
         setSheet((current) => (current?.kind === "pin" ? current : null));
       }
     } finally {
@@ -159,7 +163,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
       onReturnTo?.("StaffAndDevices", { staffNotice: t("sharedPhone.removePhoneDone"), staffAdded: false });
     } catch (error) {
       console.warn("Could not remove the phone.", error?.message);
-      setFailure(!(error instanceof ApiError) ? t("sharedPhone.offline") : error.code === "device_in_other_shops" ? t("sharedPhone.otherShops") : t("sharedPhone.removePhoneFailed"));
+      setFailure(!(error instanceof ApiError) ? noAnswerText(online) : error.code === "device_in_other_shops" ? t("sharedPhone.otherShops") : t("sharedPhone.removePhoneFailed"));
       setSheet(null);
     } finally {
       busyRef.current = false;
@@ -185,7 +189,8 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
 
   let content = null;
   if (!ready) {
-    if (!online || state.status === "offline") content = <div id={online ? undefined : OFFLINE_ID}><StaffLine>{t("sharedPhone.offline")}</StaffLine></div>;
+    if (!online) content = <div id={OFFLINE_ID}><StaffLine>{t("sharedPhone.offline")}</StaffLine></div>;
+    else if (state.status === "offline") content = <ServerUnreachable onTryAgain={() => setAttempt((count) => count + 1)} />;
     else if (state.status === "loading") content = <StaffLine>{t("sharedPhone.loading")}</StaffLine>;
     else if (state.status === "noSalesperson") content = <StaffLine>{t("sharedPhone.noSalesperson")}</StaffLine>;
     else if (state.status === "signIn") {
@@ -196,10 +201,10 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
         </>
       );
     }
-    if (online && ["offline", "failed"].includes(state.status)) {
+    if (online && state.status === "failed") {
       content = (
         <>
-          {state.status === "offline" ? content : <StaffLine role="alert">{t("sharedPhone.loadFailed")}</StaffLine>}
+          <StaffLine role="alert">{t("sharedPhone.loadFailed")}</StaffLine>
           <PosSecondaryButton type="button" onClick={() => setAttempt((count) => count + 1)} className="w-full max-w-[240px]">{t("staff.tryAgain")}</PosSecondaryButton>
         </>
       );

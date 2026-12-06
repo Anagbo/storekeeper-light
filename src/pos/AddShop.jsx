@@ -13,7 +13,7 @@ import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import { planLimitLine, planRefusalLine } from "./staff.js";
-import { StaffLine } from "./StaffScreens.jsx";
+import { ServerUnreachable, StaffLine } from "./StaffScreens.jsx";
 import { useOnline } from "./useOnline.js";
 
 // Wiring 86 Add a shop (approved 2 Dec 2026). Owner only (ownerRoutes.js). Shop name (required), Town
@@ -71,7 +71,8 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
     }
   }
 
-  const offline = !online || failure === "offline";
+  const offline = !online;
+  const unreachable = online && failure === "offline";
   return (
     <PosPage className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
@@ -86,7 +87,8 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
         </fieldset>
         <p data-add-shop-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("shops.addNote")}</p>
         {offline && <StaffLine>{t("shops.addOffline")}</StaffLine>}
-        {!offline && (!signedIn || failure === "signIn") && <StaffLine>{t("shops.addSignIn")}</StaffLine>}
+        {unreachable && <ServerUnreachable />}
+        {!offline && !unreachable &&(!signedIn || failure === "signIn") && <StaffLine>{t("shops.addSignIn")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="add-shop-failed">{t("shops.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         <PosPrimaryButton type="submit" data-add-shop-submit="" disabled={!ready || !online || !signedIn || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined} className={wide ? "max-w-[240px] self-end" : ""}>
