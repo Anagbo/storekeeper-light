@@ -80,10 +80,15 @@ export function paidWhenAddedIds(transactions) {
   )).map((record) => record.id));
 }
 
-// Paid back: a debt payment. The part paid at the time of an Add to debt is not one.
+// Paid back (money_rules.paid_back): a debt payment, recognised by its record kind (debt_payment) or its
+// stored collection type (debt_collection), never by the note. The part paid at the time of an Add to
+// debt is not one. Only a record written before the stored type (an income with no collectionType and no
+// paymentKind) falls back to the note it was saved with.
 export function isDebtPaymentRecord(transaction, paidWhenAdded = new Set()) {
   if (transaction.type === "debt_payment") return true;
   if (transaction.type !== "income" || paidWhenAdded.has(transaction.id) || transaction.paymentKind === PAID_WHEN_ADDED) return false;
+  if (transaction.collectionType === "debt_collection") return true;
+  if (transaction.collectionType || transaction.paymentKind) return false;
   return Boolean(transaction.note?.startsWith("Debt payment"));
 }
 
