@@ -135,6 +135,21 @@ test("26 says \"Still owed after this\", never \"Left to pay\"; 28 says \"Juju s
   assert.match(shown(app), /Juju still owes ?(?<!GH)₵3\.00/);
 });
 
+test("28 shows the person’s total after the payment, the same figure as the receipt’s Still owed", async () => {
+  const first = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await db.debts.add({ ...first, id: "second-debt", amountPesewas: 3000, createdAt: Date.now() - 86_400_000 });
+  await db.transactions.add({ id: "second-debt-record", customerId: first.customerId, debtId: "second-debt", type: "manual_debt", signedAmountPesewas: 3000, amountPesewas: 3000, createdAt: Date.now() - 86_400_000, updatedAt: Date.now() - 86_400_000 });
+  const app = await open();
+  await to26(app, "7");
+  await app.tap(/^Cash$/);
+  await app.tap(/^Received$/);
+  assert.equal(app.route, "PaymentReceived");
+  // 10.00 + 30.00 − 7.00 = 33.00 across both debts, not the paid debt’s 3.00.
+  assert.match(shown(app), /Juju still owes ?(?<!GH)₵33\.00/);
+  const customer = await db.customers.get(first.customerId);
+  assert.equal(customer.totalDebtPesewas, 3300, "the figure the receipt prints as Still owed");
+});
+
 // ---- 5. 28: no zero payment part ----
 
 test("28 after a cash-only payment lists no MoMo GH₵0.00 row", async () => {

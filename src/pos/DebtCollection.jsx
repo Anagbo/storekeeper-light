@@ -609,7 +609,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         <div className="border-t-2 border-dashed border-slate-400 pt-2">
           <div className="flex justify-between gap-2">
             <span>{t("collect.customerStillOwes", { name: displayName(result.customerName) })}</span>
-            <strong className="font-amount text-[#0F172A]">{formatGhs(result.remainingPesewas)}</strong>
+            <strong className="font-amount text-[#0F172A]">{formatGhs(Number.isSafeInteger(result.personOwedPesewas) ? result.personOwedPesewas : result.remainingPesewas)}</strong>
           </div>
         </div>
       </section>
