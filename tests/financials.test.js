@@ -28,7 +28,11 @@ test("aggregates cash sales, recovered debt, expenses, and new credit", () => {
     realCashProfit: 7000,
     newCreditExtended: 7000,
     manualDebtAdded: 0,
+    // money_rules (6 Dec 2026): the Add to debt part not paid then, the paid part, Paid back.
+    manualDebtGiven: 0,
+    paidWhenAdded: 0,
     creditGiven: 7000,
+    paidBack: 1500,
     accruedProfit: 14000
   });
 });

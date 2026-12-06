@@ -42,7 +42,7 @@ test("records manual debt without a sale, item line, payment, or money movement"
   assert.equal(await db.payments.count(), 0);
   const afterTotals = summarizeFinancialTransactions(await db.transactions.toArray());
   // Money and profit totals do not move; only the screen 24 "Given on credit" total does.
-  assert.deepEqual({ ...afterTotals, manualDebtAdded: 0, creditGiven: 0 }, { ...beforeTotals, manualDebtAdded: 0, creditGiven: 0 });
+  assert.deepEqual({ ...afterTotals, manualDebtAdded: 0, manualDebtGiven: 0, creditGiven: 0 }, { ...beforeTotals, manualDebtAdded: 0, manualDebtGiven: 0, creditGiven: 0 });
   assert.equal(afterTotals.creditGiven, beforeTotals.creditGiven + 1250);
   assert.equal(result.debt.amountPesewas, 1250);
   assert.equal(result.customer.totalDebtPesewas, 1250);

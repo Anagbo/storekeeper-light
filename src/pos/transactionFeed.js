@@ -3,6 +3,7 @@ import { formatGhs } from "../lib/money.js";
 import { getDebtAdjustmentReasonLabel } from "../utils/customerDebtHistory.js";
 import { posText as t } from "./i18n.js";
 import { getTransactionTimestamp } from "./money.js";
+import { addedToDebtGivenPesewas, isDebtPaymentRecord, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";
 
 const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
 
@@ -24,10 +25,6 @@ function getOptionalAmount(value, fallback, description) {
   return amount;
 }
 
-function isDebtPayment(transaction) {
-  return transaction.type === "debt_payment" ||
-    (transaction.type === "income" && transaction.note?.startsWith("Debt payment"));
-}
 
 // The balance a correction left (stored on the event; older events give it as previous + delta).
 function getAdjustmentNewBalance(transaction) {
@@ -58,6 +55,8 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
       .map((transaction) => transaction.reversalOfCollectionId)
       .filter(Boolean)
   );
+  const paidWhenAdded = paidWhenAddedIds(transactions);
+  const paidByEvent = paidWhenAddedByEvent(transactions, paidWhenAdded);
   const rows = transactions.filter((transaction) => (
     transaction.type !== "income_reversal" &&
     !reversedTransactionIds.has(transaction.id) &&
@@ -70,7 +69,8 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
     const isCreditSale = transaction.type === "credit_sale" ||
       (transaction.type === "sale" && transaction.paymentType === "credit");
     const isInstallmentSale = transaction.type === "installment_sale" || transaction.type === "installment_addon";
-    const isPayment = isDebtPayment(transaction);
+    // A payment row: a debt payment (Paid back) or the part paid at the time of an Add to debt (Money in).
+    const isPayment = paidWhenAdded.has(transaction.id) || isDebtPaymentRecord(transaction, paidWhenAdded);
     const isAdjustment = transaction.type === "debt_adjustment";
     const isDebtAdded = transaction.type === "manual_debt";
     const paymentMethod = getPaymentMethod(transaction);
@@ -126,9 +126,10 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
           "Installment MoMo payment"
         )
       : (isSale || isPayment) && paymentMethod === "momo" ? cashReceivedPesewas : 0;
+    // Given on credit of the row: a sale's unpaid part; an Add to debt's amount minus the part paid at the time.
     const owedPesewas = isInstallmentSale || isCreditSale
       ? getOptionalAmount(transaction.creditExtendedPesewas, amountPesewas - cashReceivedPesewas, "Credit extended")
-      : 0;
+      : isDebtAdded ? addedToDebtGivenPesewas(transaction, paidByEvent) : 0;
     const customerName = (transaction.customer_name ?? transaction.customerName ?? "").trim();
     const supplierName = isExpense && transaction.supplierId ? String(supplierNames.get(transaction.supplierId) ?? "").trim() : "";
 
@@ -276,7 +277,7 @@ export function describeTransactionRow(row) {
 // Wide Home small table (wiring 22 Home row 3): the rows of 24 (createPosTransactionRows), each cut to
 // What, Money in, Owed and Spent, with 24's wording and colours (the tone of describeTransactionRow).
 //   Money in: what was received (a sale's paid part, a collection), green with +.
-//   Owed: what was given on credit (a sale's unpaid part, a debt added), dark red; a balance correction's
+//   Owed: what was given on credit (a sale's unpaid part, a debt added less its part paid then), dark red; a balance correction's
 //     amount lowered, plain dark with no sign (it moves no money).
 //   Spent: money spent, amber-brown with −; stock bought on credit, dark red with no sign.
 // Every row shows its amount somewhere. Nothing is computed that 24 does not already show.
@@ -284,7 +285,8 @@ export function describeHomeTableRow(row) {
   const view = describeTransactionRow(row);
   const moneyInPesewas = row.kind === "sold" ? row.cashReceivedPesewas : row.kind === "payment" ? row.amountPesewas : 0;
   const isCorrection = row.kind === "adjustment";
-  const owedPesewas = row.kind === "sold" ? row.owedPesewas : row.kind === "debt_added" ? row.amountPesewas : isCorrection ? view.amountPesewas : 0;
+  // An Add to debt gives on credit only the part not paid at the time (its paid part is a payment row).
+  const owedPesewas = row.kind === "sold" || row.kind === "debt_added" ? row.owedPesewas : isCorrection ? view.amountPesewas : 0;
   const isSpent = row.kind === "spent" || row.kind === "credit";
   return {
     title: view.title,

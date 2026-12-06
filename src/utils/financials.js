@@ -63,9 +63,45 @@ function amountInPesewas(transaction) {
   return amount;
 }
 
-function isDebtPayment(transaction) {
-  return transaction.type === "debt_payment" ||
-    (transaction.type === "income" && transaction.note?.startsWith("Debt payment"));
+// money_rules (6 Dec 2026). The kind stored on the income record of the part paid at the time of an
+// Add to debt: Money in, but not Paid back (it is the paid part of the debt added, like a sale's paid part).
+export const PAID_WHEN_ADDED = "paid_when_added";
+
+const addedKey = (transaction) => `${transaction.debtId}|${transaction.createdAt}`;
+
+// The income records that are the part paid at the time of an Add to debt. Stored kind first; a record
+// written before the kind existed is an income with no collection, saved with the manual_debt of the same
+// debt at the same time (recordManualDebt has always written them together).
+export function paidWhenAddedIds(transactions) {
+  const added = new Set(transactions.filter((record) => record.type === "manual_debt" && record.debtId).map(addedKey));
+  return new Set(transactions.filter((record) => record.type === "income" && (
+    record.paymentKind === PAID_WHEN_ADDED ||
+    (!record.paymentKind && !record.collectionId && !record.collectionType && record.debtId && added.has(addedKey(record)))
+  )).map((record) => record.id));
+}
+
+// Paid back: a debt payment. The part paid at the time of an Add to debt is not one.
+export function isDebtPaymentRecord(transaction, paidWhenAdded = new Set()) {
+  if (transaction.type === "debt_payment") return true;
+  if (transaction.type !== "income" || paidWhenAdded.has(transaction.id) || transaction.paymentKind === PAID_WHEN_ADDED) return false;
+  return Boolean(transaction.note?.startsWith("Debt payment"));
+}
+
+// For each Add to debt (by debt and time), the part paid at the time that was not undone.
+export function paidWhenAddedByEvent(transactions, paidWhenAdded = paidWhenAddedIds(transactions)) {
+  const reversed = new Set(transactions.filter((record) => record.type === "income_reversal").map((record) => record.reversalOfTransactionId).filter(Boolean));
+  const paid = new Map();
+  for (const record of transactions) {
+    if (!paidWhenAdded.has(record.id) || reversed.has(record.id)) continue;
+    paid.set(addedKey(record), (paid.get(addedKey(record)) ?? 0) + amountInPesewas(record));
+  }
+  return paid;
+}
+
+// Given on credit for one Add to debt: the amount added minus the part paid at the time.
+export function addedToDebtGivenPesewas(transaction, paidByEvent) {
+  const added = optionalAmount(transaction.creditExtendedPesewas, amountInPesewas(transaction), "Added to debt");
+  return Math.max(0, added - (paidByEvent.get(addedKey(transaction)) ?? 0));
 }
 
 function isCreditSale(transaction) {
@@ -163,9 +199,14 @@ export function summarizeFinancialTransactions(transactions) {
     realCashProfit: 0,
     newCreditExtended: 0,
     manualDebtAdded: 0,
+    manualDebtGiven: 0,
+    paidWhenAdded: 0,
     creditGiven: 0,
+    paidBack: 0,
     accruedProfit: 0
   };
+  const paidWhenAdded = paidWhenAddedIds(transactions);
+  const paidByEvent = paidWhenAddedByEvent(transactions, paidWhenAdded);
 
   for (const transaction of transactions) {
     if (
@@ -185,9 +226,16 @@ export function summarizeFinancialTransactions(transactions) {
     }
     else if (transaction.type === "manual_debt") {
       // "Added to debt": credit given with no sale. Not profit, so it stays out of newCreditExtended.
+      // Given on credit is only the part not paid at the time (money_rules.given_on_credit).
       addTotal(totals, "manualDebtAdded", optionalAmount(transaction.creditExtendedPesewas, amount, "Added to debt"));
+      addTotal(totals, "manualDebtGiven", addedToDebtGivenPesewas(transaction, paidByEvent));
     }
-    else if (isDebtPayment(transaction)) {
+    else if (paidWhenAdded.has(transaction.id)) {
+      // The part paid at the time of an Add to debt: Money in like a sale's paid part, not Paid back.
+      addTotal(totals, "paidWhenAdded", amount);
+      addTotal(totals, getPaymentMethod(transaction) === "momo" ? "momoReceived" : "cashReceived", amount);
+    }
+    else if (isDebtPaymentRecord(transaction, paidWhenAdded)) {
       addTotal(totals, "debtPaymentsCollected", amount);
       addTotal(totals, getPaymentMethod(transaction) === "momo" ? "momoReceived" : "cashReceived", amount);
     }
@@ -245,9 +293,10 @@ export function summarizeFinancialTransactions(transactions) {
     }
   }
 
-  // Screen 24 "Given on credit": the owed part of sales plus Added to debt rows. Payments,
+  // Given on credit (money_rules): the part of a sale or of an Add to debt NOT paid at the time. Payments,
   // corrections and stock bought on credit are not part of it.
-  totals.creditGiven = totals.newCreditExtended + totals.manualDebtAdded;
+  totals.creditGiven = totals.newCreditExtended + totals.manualDebtGiven;
+  totals.paidBack = totals.debtPaymentsCollected;
   totals.cashInflow = totals.cashReceived + totals.momoReceived;
   totals.realCashProfit = totals.cashInflow - totals.expenses;
   totals.accruedProfit = totals.realCashProfit + totals.newCreditExtended;

@@ -24,6 +24,7 @@ import {
   reconcileInstallmentPlanChange
 } from "../utils/installments.js";
 import { deriveBalances } from "../utils/derivedBalances.js";
+import { PAID_WHEN_ADDED } from "../utils/financials.js";
 
 function normalizeInitialPaymentParts(parts, totalPesewas, defaultMethod) {
   const paymentParts = parts ?? (totalPesewas > 0
@@ -401,6 +402,8 @@ export async function recordManualDebt({
           ...(customer?.id && { customerId: customer.id }),
           debtId: debt.id,
           type: "income",
+          // money_rules: the part paid at the time is Money in, not Paid back (financials.js reads this kind).
+          paymentKind: PAID_WHEN_ADDED,
           amountPesewas: methodTotal,
           total_amount: methodTotal,
           payment_method: method,

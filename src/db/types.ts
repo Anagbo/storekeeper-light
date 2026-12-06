@@ -61,6 +61,8 @@ export interface Transaction {
   dueDate?: string;
   collectionId?: string;
   collectionType?: "debt_collection" | "debt_collection_reversal";
+  // The part paid at the time of an Add to debt (income): Money in, not Paid back.
+  paymentKind?: "paid_when_added";
   reversalOfCollectionId?: string;
   reversalOfTransactionId?: string;
   reasonCode?: string;
