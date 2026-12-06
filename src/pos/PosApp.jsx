@@ -7,7 +7,7 @@ import { syncChipRoute, useHeaderSyncStatus } from "./syncStatusView.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { getSaleCreditReason } from "./creditDraft.js";
-import { loadSaveModule } from "./saveModules.js";
+import { loadSaveModule, requestSaveModules } from "./saveModules.js";
 import { formatGhs } from "../lib/money.js";
 import {
   backGoesHome,
@@ -190,6 +190,11 @@ export default function PosApp() {
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
   const blocked = !screenAllowed(routeState, useCanCheck());
   useEffect(() => { if (blocked) commit(createRouteState(POS_ROUTES.Home)); }, [blocked]);
+  // Every module a save loads on demand is requested once the shop opens, so no save, sale or
+  // payment starts the first network request for its writer.
+  useEffect(() => {
+    requestSaveModules(["debts", "debtLedger", "suppliers", "customerContact"]);
+  }, []);
 
   // The phone's back button and the browser / swipe back: the same as the on-screen Back.
   useEffect(() => {
@@ -529,13 +534,13 @@ export default function PosApp() {
 
   // D11: attemptId comes from the screen (useSaveAttempt) and is passed to every writer.
   async function saveDebtCollection(debtId, parts, attemptId) {
-    const { recordDebtCollection } = await import("../db/debts.js");
+    const { recordDebtCollection } = await loadSaveModule("debts");
     const result = await recordDebtCollection({ debtId, parts, attemptId });
     navigate(POS_ROUTES.PaymentReceived, result);
   }
 
   async function saveCustomerContact(details) {
-    const { saveCustomerContact: persistCustomerContact } = await import("../db/customerContact.js");
+    const { saveCustomerContact: persistCustomerContact } = await loadSaveModule("customerContact");
     const customer = await persistCustomerContact(details);
     return customer;
   }
@@ -659,14 +664,14 @@ export default function PosApp() {
   }
 
   async function saveExpense(details) {
-    const { recordExpense } = await import("../db/suppliers.js");
+    const { recordExpense } = await loadSaveModule("suppliers");
     const result = await recordExpense(details);
     switchTab(POS_ROUTES.Home);
     setNotice(spentSavedNotice(result));
   }
 
   async function saveStockExpense(details) {
-    const { recordExpense } = await import("../db/suppliers.js");
+    const { recordExpense } = await loadSaveModule("suppliers");
     const result = await recordExpense({
       ...details
     });
@@ -676,7 +681,7 @@ export default function PosApp() {
   }
 
   async function paySupplier(supplierId, amountPesewas, paidWith) {
-    const { recordSupplierPayment } = await import("../db/suppliers.js");
+    const { recordSupplierPayment } = await loadSaveModule("suppliers");
     await recordSupplierPayment({ supplierId, amountPesewas, paidWith });
   }
 
