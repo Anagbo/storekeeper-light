@@ -206,7 +206,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
             const tag = phone.thisOne ? t("staff.thisOne") : null;
             const note = manages && phone.shared ? t("staff.phoneShared") : null;
             // 89 takes the phone's own title and picks the heading itself, as the switch can change there.
-            const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, shared: phone.shared, thisOne: phone.thisOne };
+            const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, shared: phone.shared, thisOne: phone.thisOne, signedInName: phone.signedIn?.name ?? "" };
             return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} />;
           })}
         </StaffList>

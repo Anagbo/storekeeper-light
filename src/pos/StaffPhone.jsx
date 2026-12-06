@@ -317,6 +317,11 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
               );
             })}
           </StaffList>
+          {state.shared && state.sellers.length === 0 && (
+            <p data-shared-empty-note="" className="text-[15px] font-body text-[#475569]">
+              {t("sharedPhone.emptyListNote", { name: phone.signedInName ? displayName(phone.signedInName) : t("sharedPhone.signedInPerson") })}
+            </p>
+          )}
           {(!sheet || wideDialog) && (
             <AddButton data-seller-add-open="" onClick={() => open({ kind: "add" })} disabled={addOff} aria-describedby={offlineReason ?? planReason} className={`whitespace-nowrap${wide ? " max-w-[240px]" : ""}`}>
               {t("sharedPhone.add")}

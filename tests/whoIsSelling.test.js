@@ -101,9 +101,9 @@ test("87: one row per person; a person without a PIN is greyed with the reason a
   const nodes = [...walk(view.tree)];
   assert.ok(textOf(view.tree).includes("Who is selling?"));
   const rows = nodes.filter((node) => node.type === "button" && node.props["data-seller-row"] !== undefined);
-  assert.deepEqual(rows.map((row) => [textOf(row), Boolean(row.props.disabled)]), [["Kofi", false], ["AmaAsk the owner to set your PIN", true]]);
+  assert.deepEqual(rows.map((row) => [textOf(row), Boolean(row.props.disabled)]), [["Kofi", false], ["AmaAsk the owner to set your seller PIN.", true]]);
   const reason = nodes.find((node) => node.props?.id === rows[1].props["aria-describedby"]);
-  assert.equal(textOf(reason), "Ask the owner to set your PIN", "the disabled row shows its reason");
+  assert.equal(textOf(reason), "Ask the owner to set your seller PIN.", "the disabled row shows its reason");
   rows[0].props.onClick();
   assert.deepEqual(chosen, ["c3"]);
   nodes.find((node) => node.type === "button" && node.props["aria-label"] === "Close").props.onClick();

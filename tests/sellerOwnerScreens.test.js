@@ -222,6 +222,22 @@ test("89: the name, last seen, and the switch on and off", async () => {
   }
 });
 
+test("89: switch on with nobody listed shows the grey note under the list, with the signed-in name when known", async () => {
+  await signedIn("owner");
+  const note = (view) => nodes(view).find((node) => node.props["data-shared-empty-note"] !== undefined);
+  const named = await openPhone({ shared: true });
+  assert.equal(textOf(note(named.view)), "Nobody is on the list, so this phone sells as the signed-in person until you add someone.");
+  const view = render({ type: app.StaffPhone, props: { params: { staffPhone: { ...PHONE, signedInName: "kofi" } }, onBack() {}, onNavigate() {} } }, { unmount: true });
+  await until(view, () => toggle(view), "89 loaded again");
+  assert.equal(textOf(note(view)), "Nobody is on the list, so this phone sells as Kofi until you add someone.");
+  assert.match(note(view).props.className, /text-\[15px\].*text-\[#475569\]/, "helper style");
+  // Switch off, or someone on the list: no note.
+  const off = await openPhone({ shared: false });
+  assert.equal(note(off.view), undefined, "switch off");
+  const people = await openPhone({ shared: true, sellers: [{ userId: "u-2", name: "kofi", pinSet: true }] });
+  assert.equal(note(people.view), undefined, "someone is listed");
+});
+
 test("89: add a person from the salespersons not yet listed, then remove them after the question", async () => {
   await signedIn("owner");
   const { view, base } = await openPhone({ sellers: [{ userId: "u-2", name: "kofi", pinSet: true }] });
