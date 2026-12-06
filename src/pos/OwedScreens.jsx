@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserRound } from "lucide-react";
 import { db } from "../db/db.js";
-import { formatGhs } from "../lib/money.js";
+import { formatGhs, getOutstandingDebtPesewas } from "../lib/money.js";
 import { hasSearchText, squashSearchText } from "../lib/searchMatch.js";
 import { posText } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
@@ -31,11 +31,11 @@ function filterTileLabel(filter, searching) {
 }
 function owedTileName(filter, searching, totalPesewas) {
   const label = filterTileLabel(filter, searching);
-  return label ? `${label} · ${formatGhs(totalPesewas)}` : "Total owed to you";
+  return label ? `${label} · ${formatGhs(totalPesewas)}` : posText("owed.stillOwedNow");
 }
 function OwedTileLabel({ filter, searching, Heading, className }) {
   const label = filterTileLabel(filter, searching);
-  return <Heading data-owed-tile-label="" className={`${className}${label ? " inline" : ""}`}>{label ? `${label} · ` : "Total owed to you"}</Heading>;
+  return <Heading data-owed-tile-label="" className={`${className}${label ? " inline" : ""}`}>{label ? `${label} · ` : posText("owed.stillOwedNow")}</Heading>;
 }
 
 export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopName, layout = PHONE_LAYOUT, params = {}, onUpdateParams, renderDetail }) {
@@ -107,7 +107,18 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     if (!data) return [];
     return data.filter(matchesFilter);
   }, [searching, searchMatches, searchLimit, data, filter]);
-  const totalPesewas = (searching ? searchMatches : visibleCustomers).reduce((total, customer) => total + customer.balancePesewas, 0);
+  // money_rules.still_owed_now: with All and no search the tile is the sum of every open balance (the
+  // same all-pages source as Home), not of the loaded page; Late and Due soon total their own people.
+  const allOwed = useLiveQuery(async () => {
+    try {
+      return { status: "ready", pesewas: getOutstandingDebtPesewas(await loadAllUnpaidDebts()) };
+    } catch (error) {
+      console.error("Could not total all outstanding debts.", error);
+      return { status: "error", pesewas: 0 };
+    }
+  }, [reloadKey], { status: "loading", pesewas: 0 });
+  const listedPesewas = (searching ? searchMatches : visibleCustomers).reduce((total, customer) => total + customer.balancePesewas, 0);
+  const totalPesewas = !searching && filter === "all" && allOwed.status === "ready" && Number.isSafeInteger(allOwed.pesewas) ? allOwed.pesewas : listedPesewas;
   const isLoading = searching ? searchLoading : firstPage.status === "loading" || customerResult.status === "loading";
   const hasFailed = searching ? searchFailed : firstPage.status === "error" || customerResult.status === "error";
 
@@ -324,7 +335,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
         <div className="w-auto shrink-0">{addDebtButton}</div>
       </div>
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
-        <section data-owed-list="" aria-label="Total owed to you" className="flex min-w-0 flex-col gap-4">
+        <section data-owed-list="" aria-label={posText("owed.stillOwedNow")} className="flex min-w-0 flex-col gap-4">
           <SearchField value={query} onChange={setQuery} wide />
           {/* Each chip sizes to its words and the three fill the row, so "Due soon" keeps the same 8px
               padding as the others at 768px with Inter (equal thirds were too narrow for it). */}

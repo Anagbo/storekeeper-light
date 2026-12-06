@@ -37,8 +37,11 @@ function SummaryLabel({ kind, className = "" }) {
 
 // money_rules.corrected (6 Dec 2026): a "Corrected" row under Given on credit, only when a debt was lowered
 // today. Not money and not subtracted from Given on credit; it lowers the profit (33).
+// It is a profit adjustment, so it shows only with view_profit (a salesperson still sees each
+// "Balance corrected" row, not this total line).
 function CorrectedLine({ pesewas, className }) {
-  if (!(pesewas > 0)) return null;
+  const seesProfit = useCan("view_profit");
+  if (!seesProfit || !(pesewas > 0)) return null;
   return (
     <p data-summary-corrected="" className={`flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 font-body text-[#334155] ${className}`}>
       <span className="min-w-0">{t("transactions.corrected")}</span>

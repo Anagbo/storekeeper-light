@@ -7,6 +7,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { loadHideAmounts, saveHideAmounts, setPreference } from "../src/db/preferences.js";
 import { formatGhs } from "../src/lib/money.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
+import { posText } from "../src/pos/i18n.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { hostShape, moneyPieces } from "./helpers/hiddenAmountScan.js";
 import { sale, supplier } from "./helpers/builders.js";
@@ -110,7 +111,7 @@ test("33: hidden replaces every figure on the screen (a scan finds no money text
   const text = textOf(view.tree);
   assert.doesNotMatch(text, /more than|less than|Same as/);
   assert.match(text, /Sales (?<!GH)₵ •••• − stock (?<!GH)₵ •••• − other costs (?<!GH)₵ ••••/);
-  for (const label of ["Money left today", "Money in", "Cash", "MoMo", "Where your money should be", "Estimated profit", "Owed to you"]) {
+  for (const label of ["Money left today", "Money in", "Cash", "MoMo", "Where your money should be", "Estimated profit", posText("money.owedToYou")]) {
     assert.ok(text.includes(label), `${label} keeps its words`);
   }
 });

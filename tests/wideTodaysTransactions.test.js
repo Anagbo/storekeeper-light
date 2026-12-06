@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createPosTransactionRows, filterPosTransactionRows } from "../src/pos/transactionFeed.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { getLayout } from "../src/pos/layout.js";
+import { posText } from "../src/pos/i18n.js";
 import { db } from "../src/db/db.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
@@ -45,7 +46,8 @@ for (const width of [768, 1024, 1280, 1440]) {
   test(`wide ${width}: columns, each row kind in the right column, part-paid example, total equals the cards`, async () => {
     const view = await mount(getLayout(width));
     const heads = all(view, (n) => n.type === "th" && n.props.scope === "col").map((th) => textOf(th));
-    assert.deepEqual(heads, width >= 1280 ? ["Time", "What", "Person", "Money in", "Spent", "On credit"] : ["Time", "What", "Money in", "Spent", "On credit"]);
+    const given = posText("transactions.tableOnCredit");
+    assert.deepEqual(heads, width >= 1280 ? ["Time", "What", "Person", "Money in", "Spent", given] : ["Time", "What", "Money in", "Spent", given]);
 
     const part = byKind(view, "part-paid");
     assert.equal(cell(part, "money-in"), `+${screenMoney(800)}`);
@@ -111,8 +113,9 @@ test("the phone does not get the table", async () => {
 test("Home compact table: the same table component and columns, a grey line only for a correction and stock on credit, dashes in their money cells, no Total today row", async () => {
   const { TransactionTable } = await loadJsx("src/pos/TransactionTable.jsx");
   const view = render({ type: TransactionTable, props: { rows, compact: true, layout: getLayout(1280) } }).tree;
-  assert.deepEqual(all(view, (n) => n.type === "th" && n.props.scope === "col").map((th) => textOf(th)), ["Time", "What", "Person", "Money in", "Spent", "On credit"]);
-  assert.deepEqual(all(render({ type: TransactionTable, props: { rows, compact: true, layout: getLayout(768) } }).tree, (n) => n.type === "th" && n.props.scope === "col").map((th) => textOf(th)), ["Time", "What", "Money in", "Spent", "On credit"]);
+  const given = posText("transactions.tableOnCredit");
+  assert.deepEqual(all(view, (n) => n.type === "th" && n.props.scope === "col").map((th) => textOf(th)), ["Time", "What", "Person", "Money in", "Spent", given]);
+  assert.deepEqual(all(render({ type: TransactionTable, props: { rows, compact: true, layout: getLayout(768) } }).tree, (n) => n.type === "th" && n.props.scope === "col").map((th) => textOf(th)), ["Time", "What", "Money in", "Spent", given]);
   assert.equal(all(view, (n) => n.props["data-wide-total"] !== undefined).length, 0);
   const row = (id) => bodyRows(view).find((tr) => tr.props["data-row-id"] === id);
   for (const id of ["corrected", "stock-credit"]) for (const name of ["money-in", "spent", "owed"]) assert.equal(cell(row(id), name), "—", id + " " + name);

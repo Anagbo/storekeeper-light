@@ -73,7 +73,7 @@ function assertNoCard(app, where) {
   assert.equal(app.route, "Home");
   assert.equal(owedCard(app), undefined, `${where}: no Owed to you card`);
   const text = shown(app.view.tree);
-  assert.doesNotMatch(text, /Owed to you|Collect first|(?<!GH)₵0\.00 ?See all|Nobody owes you right now/, `${where}: nothing about owing on Home`);
+  assert.doesNotMatch(text, /Still owed to you now|Collect first|(?<!GH)₵0\.00 ?See all|Nobody owes you right now/, `${where}: nothing about owing on Home`);
   assert.equal([...walk(app.view.tree)].some((node) => node.props?.["aria-label"]?.startsWith?.("Collect payment from")), false, `${where}: no Collect button`);
   // Money spent goes straight to the Today's transactions link.
   const buttons = [...walk(app.view.tree)].filter((node) => node.type === "button").map((node) => shown(node).trim());

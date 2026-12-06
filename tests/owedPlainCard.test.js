@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
+import { posText } from "../src/pos/i18n.js";
 import { db } from "../src/db/db.js";
 import { loadAllUnpaidDebts, loadUnpaidDebtPage } from "../src/pos/owed.js";
 import { debt, person } from "./helpers/builders.js";
@@ -41,7 +42,7 @@ test("32: no pink block; the summary card is plain white with the label and the 
   assert.ok(card);
   assert.ok(!/(^|\s)border/.test(cls(card)), "soft tile: no border");
   for (const want of ["bg-[#F1F5F9]", "rounded-[20px]"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
-  assert.match(textOf(card), /Total owed to you/);
+  assert.ok(textOf(card).includes(posText("owed.stillOwedNow")));
   const total = [...walk(card)].find((node) => node.props?.["data-owed-total"] !== undefined);
   assert.equal(textOf(total), `${screenMoney(5500)}`);
   assert.match(cls(total), /text-\[#0F172A\]/);
@@ -56,7 +57,7 @@ test("32: person rows are white cards on the page, not inside a coloured panel",
   for (const row of rows) for (const want of ["bg-white", "border-2", "w-full"]) assert.ok(cls(row).split(/\s+/).includes(want), want);
   const list = nodes.find((node) => node.props?.role === "list");
   assert.ok(!/bg-/.test(cls(list)));
-  const section = nodes.find((node) => node.type === "section" && node.props["aria-label"] === "Total owed to you");
+  const section = nodes.find((node) => node.type === "section" && node.props["aria-label"] === posText("owed.stillOwedNow"));
   assert.ok(!/bg-/.test(cls(section)), "the wrapper has no background");
 });
 

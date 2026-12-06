@@ -47,7 +47,7 @@ test("wide Home table: five columns inside its card, amounts whole, correction a
       const m = await app.evaluate(MEASURE);
       console.log(at, JSON.stringify(m.rows.map((r) => [r.kind, r.h, r.what.slice(0, 40), r.cells.join("|")])));
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
-      assert.deepEqual(m.heads, width >= 1280 ? ["Time", "What", "Person", "Money in", "Spent", "On credit"] : ["Time", "What", "Money in", "Spent", "On credit"], `${at}: columns`);
+      assert.deepEqual(m.heads, width >= 1280 ? ["Time", "What", "Person", "Money in", "Spent", "Given on credit"] : ["Time", "What", "Money in", "Spent", "Given on credit"], `${at}: columns`);
       assert.deepEqual(m.brokenWords, [], `${at}: no word broken inside a name`);
       if (width >= 1280) assert.ok(m.rows.every((r) => r.h <= 115), `${at}: rows about 100px or less (115 allowed) (${m.rows.map((r) => r.h)})`);
       assert.ok(m.tableScroll <= m.tableW + 0.5 && m.tableR <= m.cardR + 0.5 && m.tableL >= m.cardL - 0.5, `${at}: table inside its card (scroll ${m.tableScroll}, table ${m.tableW})`);

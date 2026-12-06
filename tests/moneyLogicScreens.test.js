@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import { getLayout } from "../src/pos/layout.js";
+import { posText } from "../src/pos/i18n.js";
 import { screenMoney } from "./helpers/money.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, has, openAs } from "./helpers/roleApp.js";
@@ -42,7 +43,7 @@ for (const width of [undefined, 1280]) {
   test(`33 ${where}: a Corrected row after On credit, not in the Money in total; the profit line subtracts it`, async () => {
     const tree = await myMoney(report(), width);
     const moneyIn = textOf(first(tree, (node) => node.props["data-card"] === "money-in"));
-    assert.ok(moneyIn.endsWith(`On credit, not paid${screenMoney(4300)}Corrected${screenMoney(700)}`), moneyIn);
+    assert.ok(moneyIn.endsWith(`${posText("money.onCredit")}${screenMoney(4300)}Corrected${screenMoney(700)}`), moneyIn);
     assert.ok(moneyIn.startsWith(`Money in${screenMoney(6000)}`), "the total is unchanged");
     const row = first(tree, (node) => node.type === "p" && node.props["data-row"] === "corrected");
     assert.equal(row.props.className, first(tree, (node) => node.type === "p" && node.props["data-row"] === "on-credit").props.className, "styled as On credit");
@@ -113,12 +114,13 @@ for (const width of [undefined, 1280]) {
     assert.notEqual(app.route, "MyMoney");
     await goTo(app, "TodaysTransactions");
     assert.equal(summary("spent"), undefined);
-    assert.equal(textOf(summary("given-on-credit")), `Given on credit${screenMoney(800)}Corrected${screenMoney(200)}`);
+    // Corrected is a profit adjustment: no view_profit, no total line (the "Balance corrected" row stays in the list).
+    assert.equal(textOf(summary("given-on-credit")), `Given on credit${screenMoney(800)}`);
     assert.ok(textOf(summary("money-in")).endsWith(screenMoney(400)));
     assert.doesNotMatch(app.text(), /profit|Spent/i);
   });
 
-  test(`Free plan, ${where}: the owner's 24 is as before plus Corrected; no My money, no profit`, async () => {
+  test(`Free plan, ${where}: the owner's 24 is as before (no Corrected line without view_profit); no My money, no profit`, async () => {
     app = await openAs(m, shopId, "owner", { width });
     await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", ...FREE }, { replace: true });
     await app.settle();
@@ -127,7 +129,7 @@ for (const width of [undefined, 1280]) {
     assert.equal(has(app, /My money/), false);
     await goTo(app, "TodaysTransactions");
     assert.ok(textOf(summary("spent")).endsWith(screenMoney(100)));
-    assert.equal(textOf(summary("given-on-credit")), `Given on credit${screenMoney(800)}Corrected${screenMoney(200)}`);
+    assert.equal(textOf(summary("given-on-credit")), `Given on credit${screenMoney(800)}`);
     assert.doesNotMatch(app.text(), /profit/i);
   });
 }

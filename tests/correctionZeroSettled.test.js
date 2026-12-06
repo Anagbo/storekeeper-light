@@ -117,7 +117,7 @@ test("54 single debt with a plan and a reminder, corrected to 0: settled exactly
 
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  assert.match(app.text(), /Owed to you/, "Home: Ama owes before");
+  assert.match(app.text(), /Still owed to you now/, "Home: Ama owes before");
   await openDetail(app, amaDebt, "Ama");
   await correctToZeroOnSheet(app);
 
@@ -156,7 +156,7 @@ test("54 single debt with a plan and a reminder, corrected to 0: settled exactly
 
   // Home and the Owed list: nobody owes.
   await app.goHome();
-  assert.doesNotMatch(app.text(), /Owed to you|Collect first/, "Home: no Owed card");
+  assert.doesNotMatch(app.text(), /Still owed to you now|Collect first/, "Home: no Owed card");
   await app.tap("Owed");
   assert.match(app.text(), /No one owes you right now\./);
   assert.doesNotMatch(app.text(), /Ama|Kofi/);

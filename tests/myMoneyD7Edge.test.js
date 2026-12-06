@@ -68,7 +68,7 @@ test("My money D7: fits, no comparison, hero follows the period, links, hidden a
       const credit = m.rows.find((row) => row.name === "on-credit");
       assert.ok(credit, `${at}: the credit row is shown`);
       assert.ok(credit.gap >= 12 - 0.5, `${at}: credit label is at least 12px from its amount (${credit.gap})`);
-      assert.match(m.text, /On credit, not paid/);
+      assert.match(m.text, /Given on credit/);
       assert.match(m.text, /Where your money should be/);
       assert.equal(m.links.length, 2, `${at}: both link buttons`);
       if (width >= 768) for (const link of m.links) assert.ok(link.height >= 48, `${at}: ${link.text} is ${link.height}px high`);
@@ -81,7 +81,7 @@ test("My money D7: fits, no comparison, hero follows the period, links, hidden a
       await app.click("^Show amounts$");
 
       // The link buttons (the whole card on the phone) open 32 and 46.
-      for (const [link, heading] of [["See who$", /Total owed to you/], ["See list$", /You owe suppliers/]]) {
+      for (const [link, heading] of [["See who$", /Still owed to you now/], ["See list$", /You owe suppliers/]]) {
         await openMyMoney(app, width, height);
         await app.click(link);
         await waitFor(() => app.evaluate(`!document.querySelector("[data-card=money-in]")`), `${at}: ${link} leaves My money`);

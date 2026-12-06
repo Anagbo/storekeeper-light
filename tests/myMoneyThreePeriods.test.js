@@ -6,6 +6,7 @@ import { formatGhs, getFinancialTransactions, summarizeFinancialTransactionsSafe
 import { loadMyMoneyReport, summarizeMyMoney } from "../src/pos/myMoneyReport.js";
 import { getMoneyPeriodRange } from "../src/pos/money.js";
 import { getLayout } from "../src/pos/layout.js";
+import { posText } from "../src/pos/i18n.js";
 import { debt, sale, supplier } from "./helpers/builders.js";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
@@ -233,7 +234,7 @@ test("33: Money in card: Cash and MoMo rows, then Debts paid (dark green) and On
   assert.ok(text.includes(`Money in${formatGhs(6000)}`));
   assert.ok(text.includes(`Cash${formatGhs(3500)}`));
   assert.ok(text.includes(`MoMo${formatGhs(2500)}`));
-  assert.ok(text.endsWith(`Debts paid${formatGhs(1000)}On credit, not paid${formatGhs(4300)}`), text);
+  assert.ok(text.endsWith(`${posText("money.debtsPaid")}${formatGhs(1000)}${posText("money.onCredit")}${formatGhs(4300)}`), text);
   assert.doesNotMatch(text, /Includes|Also given on credit|paid by customers/, "the two sentences are gone");
   const extras = [...walk(card(view, "money-in"))].find((node) => node.props?.["data-line"] === "money-in-extras");
   assert.match(extras.props.className, /border-t-\[3px\]/, "a thicker line above the two rows");
@@ -250,7 +251,7 @@ test("33: Money in card: Cash and MoMo rows, then Debts paid (dark green) and On
     assert.equal(amount.props.className, cash.props.children[1].props.className, "the amount in the same column and size as Cash");
   }
   const elsewhere = textOf(view.tree).replace(text, "");
-  assert.doesNotMatch(elsewhere, /On credit|Debts paid/, "both only once, inside Money in");
+  assert.doesNotMatch(elsewhere, /Given on credit|Paid back/, "both only once, inside Money in");
 });
 
 test("33: Debts paid and On credit are each hidden when zero; Cash + MoMo = Money in", async () => {
@@ -261,7 +262,7 @@ test("33: Debts paid and On credit are each hidden when zero; Cash + MoMo = Mone
   assert.ok(rowOf(noCredit.view, "debts-paid"));
   assert.equal(rowOf(noCredit.view, "on-credit"), undefined);
   const none = await mount(screenReport({ collectedIn: 0, givenOnCredit: 0 }));
-  assert.doesNotMatch(textOf(none.view.tree), /Debts paid|On credit/);
+  assert.doesNotMatch(textOf(none.view.tree), /Paid back|Given on credit/);
   assert.equal([...walk(none.view.tree)].some((node) => node.props?.["data-line"] === "money-in-extras"), false, "no line without the rows");
 });
 
@@ -303,7 +304,7 @@ test("33: Where your money should be shows Cash and MoMo; the layout order follo
   assert.ok(text.startsWith(`Where your money should be${formatGhs(4200)}`), `phone: the total (Cash + MoMo − unrecorded spending, = Money left) is on its own line under the heading: ${text}`);
   const order = textOf(view.tree);
   const at = (label) => order.indexOf(label);
-  assert.ok(at("Money left today") < at("Money in") && at("Money in") < at("Money spent") && at("Money spent") < at("Where your money should be") && at("Where your money should be") < at("Estimated profit") && at("Estimated profit") < at("Owed to you"));
+  assert.ok(at("Money left today") < at("Money in") && at("Money in") < at("Money spent") && at("Money spent") < at("Where your money should be") && at("Where your money should be") < at("Estimated profit") && at("Estimated profit") < at(posText("money.owedToYou")));
 });
 
 // ---- the period buttons at 340px -----------------------------------------------------------------------------

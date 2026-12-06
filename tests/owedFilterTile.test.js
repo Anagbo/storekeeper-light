@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { posText } from "../src/pos/i18n.js";
 import { loadUnpaidDebtPage } from "../src/pos/owed.js";
 import { debt, person } from "./helpers/builders.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
@@ -36,9 +37,9 @@ async function owedList() {
   return view;
 }
 
-test("All: Total owed to you with everyone's total", async () => {
+test("All: Still owed to you now with everyone's total", async () => {
   const view = await owedList();
-  assert.match(tile(view.tree), /^Total owed to you ?(?<!GH)₵160\.00$/);
+  assert.equal(tile(view.tree), `${posText("owed.stillOwedNow")}${screenMoney(16000)}`);
 });
 
 test("Late and Due soon: the tile names the filter with its total; All brings Total owed to you back", async () => {
@@ -46,11 +47,11 @@ test("Late and Due soon: the tile names the filter with its total; All brings To
   filterButton(view.tree, "Late").props.onClick();
   view.rerender();
   assert.equal(tile(view.tree), `Late · ${screenMoney(8000)}`);
-  assert.doesNotMatch(tile(view.tree), /Total owed to you/);
+  assert.ok(!tile(view.tree).includes(posText("owed.stillOwedNow")));
   filterButton(view.tree, "Due soon").props.onClick();
   view.rerender();
   assert.equal(tile(view.tree), `Due soon · ${screenMoney(3000)}`);
   filterButton(view.tree, "All").props.onClick();
   view.rerender();
-  assert.match(tile(view.tree), /^Total owed to you ?(?<!GH)₵160\.00$/);
+  assert.equal(tile(view.tree), `${posText("owed.stillOwedNow")}${screenMoney(16000)}`);
 });

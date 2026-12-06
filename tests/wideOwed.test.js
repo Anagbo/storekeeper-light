@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
+import { posText } from "../src/pos/i18n.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { setPreference } from "../src/db/preferences.js";
 import { recordReminderSent } from "../src/db/reminders.js";
@@ -101,7 +102,7 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.ok(all(list).some((node) => node?.type === "input" && node.props["aria-label"] === "Search by name or phone"), "search");
     assert.deepEqual(all(list).filter((node) => node?.props?.role === "tab").map((tab) => textOf(tab)), ["All", "Late", "Due soon"]);
     const summary = byData(list, "data-owed-summary")[0];
-    assert.equal(textOf(summary).trim(), `Total owed to you${screenMoney(4100)}`, "the plain summary card");
+    assert.equal(textOf(summary).trim(), `${posText("owed.stillOwedNow")}${screenMoney(4100)}`, "the plain summary card");
     assert.match(summary.props.className, /bg-\[#F1F5F9\]/);
     assert.doesNotMatch(summary.props.className, /rose|pink|border-l-/, "no pink block, no coloured edge");
     // A row is name, tag and amount only: one button, no Collect, WhatsApp, Call or Add contact.
