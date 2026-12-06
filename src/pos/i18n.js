@@ -566,6 +566,8 @@ const ENGLISH = Object.freeze({
   "duplicate.new": "Save as a new person",
   "duplicate.rename": "Add a surname or area to the name so the two people are told apart.",
   "credit.invalidInstallment": "Enter a valid installment amount, frequency and payment date.",
+  "credit.planNotSaved": "This plan could not be saved. Try again.",
+  "credit.screenNotLoaded": "This screen could not finish loading. Open it once with internet, then try again.",
   "credit.savePlan": "Save plan",
   "credit.firstPaymentTodayNext": "First payment today · next {date}",
   "credit.firstPaymentOn": "First payment {date}",

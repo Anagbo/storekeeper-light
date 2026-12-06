@@ -38,6 +38,7 @@ import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 import { loadRecentCreditReasons } from "../db/recentReasons.js";
 import { getCreditReasonCase } from "./creditDraft.js";
+import { isModuleLoadError, requestSaveModules } from "./saveModules.js";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
 function CreditAmount({ amountPesewas, wide = false }) {
@@ -481,7 +482,8 @@ function describePlanSaveError(saveError, maxCreditPesewas) {
   }
   if (saveError?.code === PLAN_ERROR.debtChanged) return t("credit.debtChanged");
   if (saveError?.code === PLAN_ERROR.paymentPartsMismatch) return t("credit.paymentPartsMismatch");
-  return t("credit.invalidInstallment");
+  if (isModuleLoadError(saveError)) return t("credit.screenNotLoaded");
+  return t("credit.planNotSaved");
 }
 
 // 19's own MoMo choice carries its method and confirmation on the saved part (MOMO16).

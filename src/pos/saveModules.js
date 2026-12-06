@@ -1,0 +1,39 @@
+// The database modules a save loads on demand. A save never starts the first request for one: the
+// screen asks for the modules it needs when it opens (requestSaveModules), so by the time Save is
+// pressed the module is already here, even if the connection has dropped since.
+export const saveModuleLoaders = {
+  debts: () => import("../db/debts.js"),
+  debtLedger: () => import("../db/debtLedger.js"),
+  suppliers: () => import("../db/suppliers.js"),
+  customerContact: () => import("../db/customerContact.js")
+};
+
+const requested = new Map();
+
+// The module, from the early request when there is one. A failed load is forgotten, so the next
+// save asks again.
+export function loadSaveModule(name) {
+  if (!requested.has(name)) {
+    const pending = Promise.resolve().then(() => saveModuleLoaders[name]());
+    pending.catch(() => {
+      if (requested.get(name) === pending) requested.delete(name);
+    });
+    requested.set(name, pending);
+  }
+  return requested.get(name);
+}
+
+// Fire and forget: a failure shows nothing here; Save plan reports it when it is pressed.
+export function requestSaveModules(names) {
+  for (const name of names) loadSaveModule(name).catch(() => {});
+}
+
+export function isModuleLoadError(error) {
+  const text = `${error?.name ?? ""} ${error?.message ?? ""}`;
+  return /dynamically imported module|importing a module script failed|ChunkLoadError|Unable to preload/i.test(text);
+}
+
+// Test hook: forget what was requested.
+export function resetSaveModules() {
+  requested.clear();
+}
