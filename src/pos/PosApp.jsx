@@ -43,6 +43,7 @@ import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import ShopSwitcher from "./ShopSwitcher.jsx";
 import LocalRecordsQuestion from "./LocalRecordsQuestion.jsx";
+import AccessLost, { useAccessLost } from "./AccessLost.jsx";
 import LocalRecordsNote from "./LocalRecordsNote.jsx";
 import AddShop from "./AddShop.jsx";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
@@ -326,6 +327,9 @@ export default function PosApp() {
   const menuWasOpen = useRef(false);
   // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
   const layout = useLayout();
+  // Wiring 92: while access is lost the full-screen state covers the app, which stays as it was below
+  // (inert) so that access coming back returns the person to where they were.
+  const accessLost = useAccessLost();
   const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed();
   // The Menu exists only in the phone layout: growing the window past 768px closes an open drawer.
   useEffect(() => { if (layout.wide) setMenuOpen(false); }, [layout.wide]);
@@ -1066,7 +1070,8 @@ export default function PosApp() {
     // The layout also reaches the sheets drawn inside a screen (WideDialog.jsx useWideDialogs).
     <LayoutContext.Provider value={layout}>
     <LeaveGuardContext.Provider value={leaveGuardContext}>
-    <div className="pos-app flex max-w-full flex-col overflow-x-clip bg-white text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode}>
+    <>
+    <div className="pos-app flex max-w-full flex-col overflow-x-clip bg-white text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
       {!layout.wide && (
         <PosHeader
           shopName={shopName}
@@ -1133,6 +1138,9 @@ export default function PosApp() {
         />
       )}
     </div>
+    {/* Wiring 92: full-screen, no menu; Sign out (and Try again when signed out) opens Sign in (74). */}
+    <AccessLost onSignIn={(phone) => { if (route !== POS_ROUTES.SignIn) navigate(POS_ROUTES.SignIn, { phone }); }} />
+    </>
     </LeaveGuardContext.Provider>
     </LayoutContext.Provider>
   );

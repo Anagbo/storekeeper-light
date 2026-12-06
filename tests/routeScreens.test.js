@@ -102,7 +102,8 @@ test("every route a screen navigates to, or keeps in its params, has a built scr
 // Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note at the top of Home, drawn by PosApp.
 // Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide) on a shared
 // phone, drawn by PosApp.
-const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin"]);
+// Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state over the app, drawn by PosApp.
+const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
 const overlayBuilt = (component) => {
   try {
     read(`${component}.jsx`);

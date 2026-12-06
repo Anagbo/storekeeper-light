@@ -1209,7 +1209,28 @@ const ENGLISH = Object.freeze({
   "localNote.lineOne": "This phone keeps {list} from before. Only the shop’s owner can see it.",
   "localNote.gotIt": "Got it",
   "settings.addShop": "Add a shop",
-  "settings.addShopDetail": "Sell in another shop of yours"
+  "settings.addShopDetail": "Sell in another shop of yours",
+  "accessLost.removedTitle": "You were removed from {shop}",
+  "accessLost.removedLine": "Ask the owner to add you again. You cannot sell on this phone until then.",
+  "accessLost.movedTitle": "You were moved to {newShop}",
+  "accessLost.movedLine": "From now on your sales go to that shop.",
+  "accessLost.revokedTitle": "This phone was removed",
+  "accessLost.revokedLine": "The owner removed this phone from {shop}. Ask the owner if this is a mistake.",
+  "accessLost.thisShop": "this shop",
+  "accessLost.anotherShop": "another shop",
+  "accessLost.unsent": "{count} sales are not sent yet. They stay on this phone.",
+  "accessLost.unsentOne": "1 sale is not sent yet. It stays on this phone.",
+  "accessLost.movedUnsent": "{count} sales for {oldShop} are not sent yet. They cannot be sent to the old shop.",
+  "accessLost.movedUnsentOne": "1 sale for {oldShop} is not sent yet. It cannot be sent to the old shop.",
+  "accessLost.tryAgain": "Try again",
+  "accessLost.checking": "Asking StoreKeeper…",
+  "accessLost.signOut": "Sign out",
+  "accessLost.signingOut": "Signing out…",
+  "accessLost.continueIn": "Continue in {shop}",
+  "accessLost.opening": "Opening {shop}…",
+  "accessLost.offline": "Connect to the internet to try again.",
+  "accessLost.still": "The owner has not given you access again yet.",
+  "accessLost.continueFailed": "That shop could not be opened. Try again."
 });
 
 // True when the string exists. Screens use this to fall back to plain words instead of
