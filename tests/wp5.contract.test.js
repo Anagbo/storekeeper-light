@@ -34,9 +34,6 @@ const componentAliases = new Map([
 // Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide), not routes.
 // Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state drawn by PosApp, not a route.
 const overlays = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
-// Wiring 92 Sign out names screen "1", which the wiring does not have; the app opens 74 Sign in.
-const KNOWN_TARGET_GAPS = new Set(["92:Sign out"]);
-
 test("every wiring screen has an implemented component and a route", () => {
   for (const [id, screen] of Object.entries(wiring.screens)) {
     if (NOT_BUILT_YET.screens.includes(id)) continue;
@@ -59,7 +56,7 @@ test("every wiring navigation target resolves to a declared screen or special de
   for (const [screenId, screen] of Object.entries(wiring.screens)) {
     if (NOT_BUILT_YET.screens.includes(screenId)) continue;
     for (const control of screen.controls) {
-      if (control.type !== "navigate" || control.prototype_only || KNOWN_TARGET_GAPS.has(`${screenId}:${control.label}`)) continue;
+      if (control.type !== "navigate" || control.prototype_only) continue;
       assert.ok(
         screenIds.has(control.to) || specialDestinations.has(control.to),
         `screen ${screenId} control ${control.label} has unknown destination ${control.to}`
