@@ -91,11 +91,13 @@ test("items: the saves are refused for a salesperson and allowed for the owner",
   assert.equal((await m.db.products.get(sugar.id)).cost_price_pesewas, 300);
 });
 
-test("items: a salesperson's sale carries no cost; the owner's does", async () => {
+test("items: a salesperson's phone holds no cost, so its sale carries none and saves; the owner's does", async () => {
   await m.stock.recordStockArrived({ lines: [{ productId: sugar.id, quantityMilli: 9000, unitCostPesewas: 300 }] });
   const saleItems = [{ productId: sugar.id, name: "Sugar", quantityMilli: 1000, unit: "piece", unitPricePesewas: 500 }];
   const owned = await m.sales.recordCashSale({ amountPesewas: 500, saleItems });
   await becomeRole(m, shopId, "salesperson");
+  // A salesperson's pull leaves the cost out, so the item on that phone has none.
+  await m.db.products.update(sugar.id, { cost_price_pesewas: undefined });
   const sold = await m.sales.recordCashSale({ amountPesewas: 500, saleItems });
   const costs = async ({ id }) => JSON.parse((await m.db.transactions.get(id)).items_json).map((line) => line.cost_at_sale_pesewas);
   assert.deepEqual(await costs(owned), [300]);

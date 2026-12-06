@@ -2,7 +2,6 @@
 import { addThing, bulkAddThings, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
-import { can } from "../sync/role.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { cleanItemName } from "../lib/itemName.js";
 import { createId, isRecordId } from "../lib/ids.js";
@@ -100,12 +99,14 @@ async function saveStockOf(productId, stock) {
 // The cost snapshot for each sale line (wiring COST IS PRIVATE): the item's cost now, looked up by
 // productId; null when the line has no item or the item has no cost. Old sales are never given one.
 // Runs inside the sale's own transaction, so db.products must be in its table list.
+// The snapshot belongs to `sell`, not `set_costs`: it is taken whenever this phone holds a cost, on
+// any plan, so profit history stays whole for a later upgrade. A salesperson's phone holds no costs,
+// so nothing is snapshotted there. Whether it is ever shown is view_profit's job.
 export async function withCostAtSale(items) {
   const lines = [];
   for (const item of items) {
     const product = isRecordId(item.productId) ? await db.products.get(item.productId) : null;
-    // Cost is the owner's: a salesperson's sale never carries one (the server refuses it).
-    const cost = can("set_costs") ? product?.cost_price_pesewas : null;
+    const cost = product?.cost_price_pesewas;
     lines.push({ ...item, cost_at_sale_pesewas: Number.isSafeInteger(cost) && cost >= 0 ? cost : null });
   }
   return lines;
