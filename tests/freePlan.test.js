@@ -135,6 +135,60 @@ test("Free: a stock arrival is saved without a cost, also with a cost left in th
   assert.equal((await productRows()).some((row) => row.fields.includes("cost_price_pesewas")), false);
 });
 
+const snapshots = async (id) => JSON.parse((await m.db.transactions.get(id)).items_json).map((line) => line.cost_at_sale_pesewas);
+const sugarLine = (quantityMilli = 1000) => [{ productId: sugar.id, name: "Sugar", quantityMilli, unit: "piece", unitPricePesewas: 500 }];
+
+// The sale-line cost snapshot belongs to sell (capabilities-draft, Record kind mapping): taken on any
+// plan when this phone holds a cost, so profit history is whole after an upgrade.
+for (const plan of [FREE, PILOT]) {
+  test(`${plan.planId}: every sale path carries the stored cost (Done, MoMo, Split, Owe, installment sale, add-on)`, async () => {
+    await onPlan(plan);
+    const done = await m.sales.recordCashSale({ amountPesewas: 500, saleItems: sugarLine() });
+    const momo = await m.sales.recordCashSale({ amountPesewas: 500, cashReceivedPesewas: 0, momoReceivedPesewas: 500, saleItems: sugarLine() });
+    const split = await m.sales.recordCashSale({ amountPesewas: 1000, cashReceivedPesewas: 400, momoReceivedPesewas: 600, saleItems: sugarLine(2000) });
+    for (const sale of [done, momo, split]) assert.deepEqual(await snapshots(sale.id), [300]);
+    assert.deepEqual([done, momo, split].map((sale) => sale.payment_method), ["cash", "momo", "split"]);
+
+    const owe = await m.debts.recordCreditSale({ amountPesewas: 500, name: "Kofi", saleItems: sugarLine() });
+    await m.debts.recordCreditSale({ amountPesewas: 1000, name: "Ama", initialPaymentPesewas: 200, saleItems: sugarLine(2000) });
+    const ama = (await m.db.customers.toArray()).find((customer) => customer.name === "Ama");
+    await m.debts.recordCreditSale({ amountPesewas: 500, customerId: ama.id, name: "Ama", initialPaymentPesewas: 100, saleItems: sugarLine() });
+    const credit = (await m.db.transactions.toArray()).filter((row) => row.paymentType === "credit");
+    assert.deepEqual(credit.map((row) => row.type).sort(), ["installment_addon", "installment_sale", "sale"]);
+    for (const row of credit) assert.deepEqual(await snapshots(row.id), [300], row.type);
+    assert.ok(owe.transactionId ?? owe.id);
+  });
+}
+
+test("Free: after a sale with a stored cost, no cost or profit text shows (phone and wide)", async () => {
+  await onPlan(FREE);
+  await m.sales.recordCashSale({ amountPesewas: 500, saleItems: sugarLine() });
+  for (const width of [undefined, 1280]) {
+    const app = await openOnPlan(FREE, { width });
+    for (const route of ["MyItems", "TodaysTransactions"]) {
+      await goTo(app, route);
+      assert.equal(app.route, route);
+      for (const words of COST_WORDS) assert.doesNotMatch(app.text(), words, `${route}: ${words}`);
+      assert.doesNotMatch(app.text(), /3\.00/, `${route}: no cost amount`);
+    }
+    assert.match(app.text(), /5\.00/, "the sale is listed");
+    // Today’s transactions has no onNavigate of its own: Home last.
+    await app.goHome();
+    for (const words of COST_WORDS) assert.doesNotMatch(app.text(), words, `Home: ${words}`);
+  }
+});
+
+test("wide Settings: the shop row reads Name on Free and Name and preferences on pilot", async () => {
+  const shopRow = (app) => [...walk(app.view.tree)].filter((node) => node.type === "button").map(textOf).find((text) => /^Shop/.test(text));
+  const free = await openOnPlan(FREE, { width: 1280 });
+  await goTo(free, "SettingsProfitTools");
+  assert.match(shopRow(free), /Name/);
+  assert.doesNotMatch(shopRow(free), /preferences/);
+  const pilot = await openOnPlan(PILOT, { width: 1280 });
+  await goTo(pilot, "SettingsProfitTools");
+  assert.match(shopRow(pilot), /Name and preferences/);
+});
+
 test("Free: a sale still works and is queued", async () => {
   await onPlan(FREE);
   await m.db.outbox.clear();
