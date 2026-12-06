@@ -232,6 +232,8 @@ async function closeWithUnsentCount(database) {
 export async function deleteShop(shopId) {
   if (typeof shopId !== "string" || !shopId) throw new TypeError("Choose a shop to remove.");
   if (getShopState().shopId === shopId) throw new Error("The open shop cannot be removed.");
+  // Wiring 92: a shop whose unsent records are held (src/sync/accessLost.js) is never removed.
+  if ((await appDb.shops.get(shopId))?.held) throw new Error("A shop with held records cannot be removed.");
   await appDb.shops.delete(shopId);
   await Dexie.delete(createShopDatabase(shopId).name);
 }

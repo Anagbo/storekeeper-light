@@ -746,7 +746,9 @@ test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", a
     type(choose, pinInputs(choose)[1], NEW_PIN);
     await submit(choose);
     const expected = (generic) => sentence ?? generic;
-    assert.equal(textOf(errorLine(sign)), expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
+    // Wiring 92: device_revoked on Sign in raises the access-lost screen (drawn by PosApp), not a red line.
+    if (reply[1].error === "device_revoked") assert.equal(errorLine(sign), undefined, "74 device_revoked: no red line");
+    else assert.equal(textOf(errorLine(sign)), expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
     assert.equal(textOf(errorLine(forgot)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `77 ${reply[1].error}`);
     // 78 cannot retry a temporary PIN that is refused: it hands the line to Sign in.
     if (reply[1].error === "invalid_credentials") assert.deepEqual(sentBack.map((params) => params.failure), [{ kind: "wrong" }], "78 goes back to Sign in");

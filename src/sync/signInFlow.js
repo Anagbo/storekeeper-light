@@ -15,6 +15,7 @@ import { countLocalRecords } from "../db/localRecords.js";
 import { getShopState } from "../db/shopState.js";
 import { shopAccount } from "../db/shopAccounts.js";
 import { deleteShop, lastUsedShop, markPendingChoice, openShop, parkShop } from "../db/shops.js";
+import { heldShop } from "./accessLost.js";
 import { startShopSync } from "./engine.js";
 import { joinShop } from "./join.js";
 import { askLocalRecordsQuestion, planShopLimit } from "./localRecordsQuestion.js";
@@ -97,7 +98,8 @@ export async function afterSignIn(reply, {
   isLocalOnly = (shopId) => !shopAccount(shopId),
   isOwner = isOwnerSession,
   ask = askLocalRecordsQuestion,
-  markPending = markPendingChoice
+  markPending = markPendingChoice,
+  isHeld = heldShop
 } = {}) {
   const shopIds = Array.isArray(reply?.shopIds) ? reply.shopIds : [];
   const current = getShopState().shopId;
@@ -108,7 +110,8 @@ export async function afterSignIn(reply, {
   if (!shopIds.length) return { joined: [], opened: null, replaced: null, sync: null };
   // Counted before anything is joined or opened: the local shop as it stands now.
   const counts = current ? await countRecords(current) : null;
-  const empty = current ? !counts.hasRecords : false;
+  // Wiring 92: a shop with held records is never the empty one removed below.
+  const empty = current ? !counts.hasRecords && !(await isHeld(current)) : false;
   const joined = [];
   for (const shopId of shopIds) {
     if (await appDb.shops.get(shopId)) continue;

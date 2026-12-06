@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { authErrorKind, changePin, getAuthState, login, logout, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
+import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
@@ -48,6 +49,13 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         holdTemporaryPin(pin);
         setPin("");
         onNavigate("ChoosePin", { phone });
+        return;
+      }
+      // Wiring 92: the server names removed_from_shop (or moved_shop, device_revoked) only after a correct
+      // PIN; a wrong PIN is invalid_credentials and keeps the usual line. The access-lost screen comes up.
+      if (accessLostReason(error)) {
+        setPin("");
+        await noteAccessLost(error).catch(() => setFailure(authFailure(error)));
         return;
       }
       setFailure(authFailure(error));

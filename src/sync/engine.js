@@ -7,8 +7,13 @@
 // A 403 (a removed or moved salesperson, a blocked device): one refresh, which reads the shops list
 // again; when the shop is gone from it or the answer is still 403, this shop stops syncing and shows
 // Sign in to sync until a sign-in or a restart. Nothing on the phone is deleted.
+// Wiring 92: when that 403 names a reason (removed_from_shop, moved_shop, device_revoked) the
+// access-lost screen comes up and the shop's unsent records are held (src/sync/accessLost.js): a held
+// shop never pushes, whoever is signed in, until the person the records belong to is signed in to it
+// again. Its pull runs only when the server allows it (a removed person gets 403 there too: no sync).
 import { currentShopDatabase } from "../db/db.js";
 import { isParkedShop } from "../db/shops.js";
+import { accessLostReason, noteAccessLost, outboxHeld } from "./accessLost.js";
 import { getAuthState, loadAuth, refresh, subscribeAuth, syncTransport } from "./auth.js";
 import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce } from "./push.js";
@@ -44,6 +49,8 @@ export function createSyncEngine({
   isOnline = browserOnline,
   prepare = loadAuth,
   refreshSession = refresh,
+  isHeld = (auth) => outboxHeld(shopId, auth),
+  onAccessLost = (error) => noteAccessLost(error, { shopId }),
   now = () => Date.now(),
   random = Math.random,
   timers = globalThis
@@ -71,7 +78,9 @@ export function createSyncEngine({
   }
 
   async function syncOnce() {
-    for (let batch = 0; batch < MAX_PUSH_BATCHES; batch += 1) {
+    // Held records (wiring 92) stay in the outbox, untouched; only the pull is tried.
+    const held = await isHeld(getAuthState());
+    for (let batch = 0; !held && batch < MAX_PUSH_BATCHES; batch += 1) {
       const auth = getAuthState();
       const actorId = auth.state === "signedIn" ? auth.userId : null;
       const pushed = await pushOnce(shopId, { send: transport.send, actorId, database, now });
@@ -127,6 +136,13 @@ export function createSyncEngine({
       return { ok: true };
     } catch (error) {
       refused = error?.status === 403;
+      if (accessLostReason(error)) {
+        try {
+          await onAccessLost(error);
+        } catch (noteError) {
+          console.warn("The access-lost state could not be kept.", noteError?.message);
+        }
+      }
       const signedOut = refused || error?.status === 401 || error?.code === "signed_out";
       emit({ running: false, failures: status.failures + 1, lastError: String(error?.message ?? error), waitingFor: signedOut ? "signIn" : "" });
       // A sleeping or unreachable server is retried with backoff; a sign-in ending waits for sign-in.
