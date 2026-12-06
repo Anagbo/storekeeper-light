@@ -39,6 +39,7 @@ const SEEDS = { owner: `
     if (method === "POST" && path === phone + "/shared") { shared = body.shared; return json(204); }
     if (method === "POST" && path === phone + "/sellers") { sellers.push({ userId: body.userId, name: "Kofi Boateng", pinSet: false }); return json(204); }
     if (method === "POST" && path === phone + "/sellers/u-2/pin") { sellers[0].pinSet = true; return json(204); }
+    if (method === "POST" && path === "/v1/devices/d-2/remove") return json(204);
     return json(404, { error: "not_found" });
   });
 ` };
@@ -166,6 +167,38 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
       await shows(app, /Several people sell here/, `${width}: 82 says it is shared`);
       await shows(app, new RegExp(`${t("staff.sharedPhoneName")}\\s+${t("staff.sharedPhoneUser", { name: "Kofi Boateng", seen: "Last seen" })}`), `${width}: 82 titles it Shared phone`);
       await fits(app, `${width} 82 shared`);
+    }
+  });
+});
+
+test("remove this phone, owner: at the bottom of 89, asks first, then 82 says Phone removed at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const [width, height] of [[360, 740], [1280, 800]]) {
+      await app.open("owner", width, height);
+      if (width < 768) await app.click("^Open menu$|^Menu$");
+      await app.click("^Settings$");
+      await app.click("^Staff and devices");
+      await title(app, "Staff and devices");
+      await app.click("^Kofi Boateng’s phone");
+      await shows(app, /Several people sell on this phone/, `${width}: 89`);
+      await shows(app, /Remove this phone/, `${width}: the button`);
+      const open = await box(app, "[data-phone-remove-open]");
+      assert.ok(open.height >= 48 && open.width <= 240, `${width}: a compact 48px button (${open.width}x${open.height})`);
+      assert.equal(await app.evaluate(`getComputedStyle(document.querySelector("[data-phone-remove-open]")).borderTopWidth`), "0px", `${width}: a text button`);
+      await fits(app, `${width} 89 with Remove this phone`);
+      await app.click("^Remove this phone$");
+      await shows(app, /Remove this phone\?[\s\S]*Past sales stay in your records\./, `${width}: the question`);
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-wide-dialog] [data-phone-remove-confirm]")`), width >= 768, `${width}: a dialog on wide only`);
+      await fits(app, `${width} the question`);
+      await app.click("^Cancel$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-phone-remove-open]") && !document.querySelector("[data-phone-remove-confirm]")`), `${width}: closed`);
+      assert.equal(await app.evaluate(`window.__calls.some((call) => call.endsWith("/remove"))`), false, `${width}: Cancel removes nothing`);
+      await app.click("^Remove this phone$");
+      await app.click("^Remove phone$");
+      await title(app, "Staff and devices");
+      await shows(app, /Phone removed/, `${width}: the notice`);
+      assert.equal(await app.evaluate(`window.__calls.filter((call) => call === "POST /v1/devices/d-2/remove").length`), 1, `${width}: removed once`);
+      await fits(app, `${width} 82 after removing`);
     }
   });
 });

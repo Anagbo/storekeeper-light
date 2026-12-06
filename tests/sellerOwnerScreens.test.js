@@ -346,3 +346,94 @@ test("89: a phone with no salesperson signed in says so", async () => {
   await until(view, () => has(view, t("sharedPhone.noSalesperson")), "the line");
   assert.equal(toggle(view), undefined);
 });
+
+// Remove this phone (89, owner, new 6 Dec 2026): a danger text button at the bottom, a question, then
+// POST /devices/{id}/remove and back to 82 with "Phone removed".
+const REMOVE_PHONE = "Remove this phone";
+const removeOpen = (view) => nodes(view).find((node) => node.type === "button" && node.props["data-phone-remove-open"] !== undefined);
+const removeConfirmButton = (view) => nodes(view).find((node) => node.type === "button" && node.props["data-phone-remove-confirm"] !== undefined);
+async function openPhoneWith(params, onReturnTo = () => {}) {
+  const base = servePhone();
+  const view = render({ type: app.StaffPhone, props: { params: { staffPhone: params }, onBack() {}, onNavigate() {}, onReturnTo } }, { unmount: true });
+  await until(view, () => toggle(view), "89 loaded");
+  return { view, base };
+}
+
+test("89 Remove this phone: there for the owner on another phone, not on This phone", async () => {
+  await signedIn("owner");
+  const { view } = await openPhoneWith(PHONE);
+  assert.equal(textOf(removeOpen(view)), REMOVE_PHONE);
+  assert.equal(removeOpen(view).props["data-look"], "danger-quiet");
+  const own = await openPhoneWith({ ...PHONE, thisOne: true, title: "This phone" });
+  assert.equal(removeOpen(own.view), undefined);
+});
+
+test("89 Remove this phone: not for someone without manage_staff", async () => {
+  await signedIn("owner", { capabilities: app.CAPABILITIES.filter((name) => name !== "manage_staff"), limits: {}, planId: "free" });
+  servePhone();
+  const seller = render({ type: app.StaffPhone, props: { params: { staffPhone: PHONE }, onBack() {}, onNavigate() {} } });
+  await settle(seller);
+  assert.equal(removeOpen(seller), undefined);
+});
+
+test("89 Remove this phone: the question, Cancel keeps it, Remove phone posts once and returns to 82 with the notice", async () => {
+  await signedIn("owner");
+  const returned = [];
+  const { view } = await openPhoneWith(PHONE, (...args) => returned.push(args));
+  routes["POST /v1/devices/d-2/remove"] = () => [fixture("device-remove").status, null];
+  calls = [];
+  removeOpen(view).props.onClick();
+  view.rerender();
+  assert.ok(has(view, "Remove this phone?"));
+  assert.ok(has(view, "It will stop working with"));
+  assert.ok(has(view, "Sales it has not sent yet stay on the phone and cannot be sent. Past sales stay in your records."));
+  assert.equal(textOf(removeConfirmButton(view)), "Remove phone");
+  assert.match(removeConfirmButton(view).props.className, /rose/);
+  press(view, "Cancel");
+  assert.deepEqual(posts(), []);
+  removeOpen(view).props.onClick();
+  view.rerender();
+  removeConfirmButton(view).props.onClick();
+  await until(view, () => returned.length === 1, "returned");
+  assert.deepEqual(posts(), [{ method: "POST", path: "/v1/devices/d-2/remove", body: undefined }]);
+  assert.deepEqual(returned[0], ["StaffAndDevices", { staffNotice: "Phone removed", staffAdded: false }]);
+});
+
+test("89 Remove this phone: offline it is disabled and points at the reason", async () => {
+  await signedIn("owner");
+  setOnline(false);
+  servePhone();
+  const view = render({ type: app.StaffPhone, props: { params: { staffPhone: PHONE }, onBack() {}, onNavigate() {}, onReturnTo() {} } });
+  await settle(view);
+  assert.equal(removeOpen(view).props.disabled, true);
+  assert.ok(has(view, OFFLINE));
+  const reason = removeOpen(view).props["aria-describedby"];
+  assert.ok(nodes(view).some((node) => node.props?.id === reason && textOf(node).includes(OFFLINE)), "the reason is on the page");
+  assert.deepEqual(calls, []);
+});
+
+test("89 Remove this phone: 409 device_in_other_shops says so, a plain failure says try again, nothing leaves", async () => {
+  await signedIn("owner");
+  for (const [status, error, line] of [[409, fixture("errors/device_in_other_shops").response.error, t("sharedPhone.otherShops")], [500, "failed", t("sharedPhone.removePhoneFailed")]]) {
+    const returned = [];
+    const { view } = await openPhoneWith(PHONE, (...args) => returned.push(args));
+    routes["POST /v1/devices/d-2/remove"] = () => [status, { error }];
+    removeOpen(view).props.onClick();
+    view.rerender();
+    removeConfirmButton(view).props.onClick();
+    await until(view, () => has(view, line), `${status}: ${line}`);
+    assert.equal(has(view, "Remove this phone?"), false, "the question is closed");
+    assert.deepEqual(returned, []);
+  }
+  assert.equal(t("sharedPhone.otherShops"), "Someone from another owner’s shop used this phone, so it cannot be removed here.");
+});
+
+test("82 and 89: a blocked phone says Blocked in place of Last seen", async () => {
+  await signedIn("owner");
+  const { phoneRows } = await open82(false, { revokedAt: 5 });
+  const row = phoneRows().find((node) => node.props["aria-label"].startsWith("Kofi"));
+  assert.match(row.props["aria-label"], /· Blocked/);
+  assert.doesNotMatch(row.props["aria-label"], /Last seen/);
+  const { view } = await openPhoneWith({ ...PHONE, blocked: true });
+  assert.equal(textOf(nodes(view).find((node) => node.props["data-phone-seen"] !== undefined)), "Blocked");
+});
