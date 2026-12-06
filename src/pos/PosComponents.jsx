@@ -7,14 +7,21 @@ import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { useCanCheck } from "../sync/role.js";
 import { useOnline } from "./useOnline.js";
+import { useServerUnreachable } from "./useServerUnreachable.js";
 
 // rules_global.connection_status: offline is normal for this app, so it is amber-brown, never red.
 const ONLINE_GREEN = "#22C55E";
 const OFFLINE_BROWN = "#92400E";
+const AMBER = "#F59E0B";
 const STATUS_MESSAGE_MS = 6000;
 
 function OnlineDot() {
   return <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: ONLINE_GREEN, boxShadow: "0 0 0 3px rgba(34, 197, 94, 0.25)" }} />;
+}
+
+// Browser online but the server did not answer: the same dot shape and size, in the amber of the chips.
+function AmberDot() {
+  return <span aria-hidden="true" data-status-dot="unreachable" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: AMBER, boxShadow: "0 0 0 3px rgba(245, 158, 11, 0.25)" }} />;
 }
 
 // rules_global.sync_status: no account or never connected, a grey dot with "Saved on this device".
@@ -108,6 +115,7 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // and sync state; a chip that opens a screen calls onSyncChip(kind). Without it, as before.
 export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
   const online = useOnline();
+  const unreachable = useServerUnreachable();
   // Below 400px (layout.js narrow) the grey and amber waiting chips use their short wording.
   const { narrow } = useLayoutContext();
   const [explained, setExplained] = useState(false);
@@ -136,6 +144,11 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
           <SyncChip sync={sync} narrow={narrow} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
         ) : sync?.kind === "syncing" && !statusLabel ? (
           <SyncingLine />
+        ) : unreachable && online && !statusLabel ? (
+          <button type="button" data-server-unreachable="" onClick={() => setExplained((open) => !open)} aria-label={t("status.serverUnreachable")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+            <AmberDot />
+            <span style={{ color: OFFLINE_BROWN }}>{t("status.serverUnreachable")}</span>
+          </button>
         ) : sync?.kind === "device" && online && !statusLabel ? (
           <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <DeviceDot />
@@ -308,12 +321,14 @@ function SideChip({ sync, rail, onSyncChip }) {
 // sync: "Saved ✓" once connected and synced; "Saved on this device" otherwise (as before).
 function SideConnectionStatus({ hideSaved, rail = false, sync = null }) {
   const online = useOnline();
+  const unreachable = useServerUnreachable();
   const savedWords = sync?.kind === "saved" ? t("status.savedCheck") : t("status.savedOnDevice");
+  const word = !online ? t("status.offlineWord") : unreachable ? t("status.serverUnreachable") : t("status.onlineWord");
   return (
-    <div role="status" aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className={`mt-1 flex items-start gap-3 border-t-2 border-slate-200 pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
-      <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{online ? <OnlineDot /> : <OfflineIcon size={rail ? 22 : 16} />}</span>
+    <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-1 flex items-start gap-3 border-t-2 border-slate-200 pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
+      <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
       <span className={rail ? "sr-only" : "flex flex-col text-[15px]"}>
-        <span className="font-button" style={{ color: online ? "#14532D" : OFFLINE_BROWN }}>{online ? t("status.onlineWord") : t("status.offlineWord")}</span>
+        <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "#14532D" }}>{word}</span>
         {!hideSaved && <span className="text-slate-700">{savedWords}</span>}
       </span>
     </div>

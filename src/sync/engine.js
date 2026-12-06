@@ -15,6 +15,7 @@ import { currentShopDatabase } from "../db/db.js";
 import { isParkedShop } from "../db/shops.js";
 import { accessLostReason, noteAccessLost, outboxHeld } from "./accessLost.js";
 import { getAuthState, loadAuth, refresh, subscribeAuth, syncTransport } from "./auth.js";
+import { gotNoAnswer } from "../pos/serverReach.js";
 import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
@@ -55,7 +56,7 @@ export function createSyncEngine({
   random = Math.random,
   timers = globalThis
 } = {}) {
-  let status = { running: false, failures: 0, lastError: "", lastSyncedAt: null, waitingFor: "" };
+  let status = { running: false, failures: 0, lastError: "", noAnswer: false, lastSyncedAt: null, waitingFor: "" };
   let current = null;
   let again = "";
   let refused = false;
@@ -132,7 +133,7 @@ export function createSyncEngine({
     emit({ running: true, waitingFor: "" });
     try {
       await syncWithRefresh();
-      emit({ running: false, failures: 0, lastError: "", lastSyncedAt: now() });
+      emit({ running: false, failures: 0, lastError: "", noAnswer: false, lastSyncedAt: now() });
       return { ok: true };
     } catch (error) {
       refused = error?.status === 403;
@@ -144,7 +145,7 @@ export function createSyncEngine({
         }
       }
       const signedOut = refused || error?.status === 401 || error?.code === "signed_out";
-      emit({ running: false, failures: status.failures + 1, lastError: String(error?.message ?? error), waitingFor: signedOut ? "signIn" : "" });
+      emit({ running: false, failures: status.failures + 1, lastError: String(error?.message ?? error), noAnswer: gotNoAnswer(error), waitingFor: signedOut ? "signIn" : "" });
       // A sleeping or unreachable server is retried with backoff; a sign-in ending waits for sign-in.
       if (!signedOut && !stopped) scheduleRetry();
       return { error };
