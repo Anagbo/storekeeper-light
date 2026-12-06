@@ -140,7 +140,9 @@ test("supports a downward correction without recording cash or income", async ()
   const after = summarizeFinancialTransactions(await db.transactions.toArray());
   const afterPosMoney = summarizePosMoney(await db.transactions.toArray());
   assert.equal(result.adjustment.deltaPesewas, -1300);
-  assert.deepEqual(after, before);
+  // money_rules (6 Dec 2026): only Corrected moves; no cash, no income.
+  assert.deepEqual({ ...after, corrected: 0 }, before);
+  assert.equal(after.corrected, 1300);
   assert.deepEqual(afterPosMoney, beforePosMoney);
   assert.equal(after.cashInflow, 5500);
   assert.equal(after.expenses, 1000);
@@ -224,7 +226,9 @@ test("allows a zero balance for a forgiven debt without recording cash", async (
   assert.equal(result.adjustment.deltaPesewas, -1000);
   assert.equal((await db.debts.get(debt.id)).amountPesewas, 0);
   assert.equal((await db.customers.get("customer-1")).totalDebtPesewas, 0);
-  assert.deepEqual(after, before);
+  // money_rules (6 Dec 2026): forgiven is Corrected; no cash moves.
+  assert.deepEqual({ ...after, corrected: 0 }, before);
+  assert.equal(after.corrected, 1000);
 });
 
 test("allows zero forgiveness after a consistent payment and prior correction history", async () => {
