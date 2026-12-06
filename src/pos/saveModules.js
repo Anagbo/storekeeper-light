@@ -14,7 +14,9 @@ const requested = new Map();
 // save asks again.
 export function loadSaveModule(name) {
   if (!requested.has(name)) {
-    const pending = Promise.resolve().then(() => saveModuleLoaders[name]());
+    // globalThis.__saveModuleLoaders lets a test that renders a bundled copy of a screen stand in
+    // for a loader; nothing in the app sets it.
+    const pending = Promise.resolve().then(() => ({ ...saveModuleLoaders, ...globalThis.__saveModuleLoaders })[name]());
     pending.catch(() => {
       if (requested.get(name) === pending) requested.delete(name);
     });
