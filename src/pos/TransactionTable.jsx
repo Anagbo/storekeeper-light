@@ -152,7 +152,8 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
             {personColumn && <th scope="col" className={`${head} text-left`}>{t("transactions.tablePerson")}</th>}
             <th scope="col" className={moneyHead}>{t("home.tableMoneyIn")}</th>
             {showSpent && <th scope="col" className={moneyHead}>{t("home.tableSpent")}</th>}
-            <th scope="col" className={moneyHead}>{t("transactions.tableOnCredit")}</th>
+            {/* "Given on credit" is long: on the rail it may wrap to two header lines so the column hugs its amounts and What keeps its room. */}
+            <th scope="col" className={rail ? `${head} text-right w-px min-w-[72px]` : moneyHead}>{t("transactions.tableOnCredit")}</th>
           </tr>
         </thead>
         <tbody>
