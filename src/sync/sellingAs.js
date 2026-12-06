@@ -1,6 +1,7 @@
 // Shared phone (wiring 15, 87, 88): who is selling on this phone now. Kept in memory only, so a
 // reload asks again. Chosen on 87 + 88; cleared by Switch on 15, by sign-out, by a shop switch, when
-// the person leaves the seller list or the phone stops being shared, and after 5 minutes without
+// the person leaves the seller list or the phone stops being shared (an empty seller list counts: see
+// sharedActive in sellerList.js, and a waiting sale then finishes), and after 5 minutes without
 // activity (a touch, a key or a navigation), which asks 87 again. No PIN is ever here.
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { subscribeAuth } from "./auth.js";
@@ -111,7 +112,11 @@ function followList() {
   const list = sellerListOf(shopId);
   if (!list.loaded) return;
   if (!list.shared) {
+    // The list emptied (or the switch went off) while a sale waited on 87: the sale finishes as the
+    // signed-in account instead of being dropped.
+    const waiting = state.asking ? pendingAction : null;
     clearSeller();
+    waiting?.();
     return;
   }
   if (state.seller && state.shopId === shopId && !list.sellers.some((seller) => seller.userId === state.seller.userId)) clearSeller();

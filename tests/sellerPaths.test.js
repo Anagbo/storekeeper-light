@@ -94,6 +94,15 @@ for (const path of PATHS) {
     assert.equal(saved.length, 1, "the save goes on by itself");
   });
 
+  test(`${path.name}: switch on but nobody on the list saves at once as the signed-in account and never asks`, async () => {
+    await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [] });
+    const { view, saved } = await open(path);
+    path.record(view);
+    await settle(view);
+    assert.equal(saved.length, 1);
+    assert.equal(app.getSellingAs().asking, false);
+  });
+
   test(`${path.name}: a phone that is not shared saves at once and never asks`, async () => {
     const { view, saved } = await open(path);
     path.record(view);
@@ -102,6 +111,58 @@ for (const path of PATHS) {
     assert.equal(app.getSellingAs().asking, false);
   });
 }
+
+const NO_PIN = { ...KOFI, pinSet: false, salt: null, hash: null, pinVersion: 0 };
+
+test("sharedActive: the switch is on and at least one person is listed", () => {
+  assert.equal(app.sharedActive({ shared: true, sellers: [KOFI] }), true);
+  assert.equal(app.sharedActive({ shared: true, sellers: [] }), false);
+  assert.equal(app.sharedActive({ shared: false, sellers: [KOFI] }), false);
+  assert.equal(app.sharedActive(null), false);
+});
+
+test("an empty list: no question, no chip state, and the sale carries no soldBy", async () => {
+  await share();
+  choose();
+  await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [] });
+  assert.equal(app.isSharedPhone(app.currentShopId()), false);
+  assert.equal(app.getSellingAs().seller, null, "the chosen person is let go with the list");
+  assert.equal(app.askSellerFirst(noop), false, "the gate never asks");
+  assert.equal(app.getSellingAs().asking, false);
+  await app.recordCashSale({ amountPesewas: 1000, cashReceivedPesewas: 1000, momoReceivedPesewas: 0, saleItems: [], parts: [{ paymentMethod: "cash", amountPesewas: 1000 }] });
+  const sales = await app.currentShopDatabase().transactions.toArray();
+  assert.equal(sales.length, 1);
+  assert.equal(sales[0].soldBy, undefined);
+});
+
+test("people on the list but nobody with a seller PIN: the question stays", async () => {
+  await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [NO_PIN] });
+  assert.equal(app.isSharedPhone(app.currentShopId()), true);
+  assert.equal(app.askSellerFirst(noop), true);
+  assert.equal(app.getSellingAs().asking, true);
+  assert.equal(app.sellerListOf(app.currentShopId()).sellers.some((seller) => seller.pinSet), false);
+});
+
+test("one person with a PIN brings the question and the chip back", async () => {
+  await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [] });
+  assert.equal(app.askSellerFirst(noop), false);
+  await share();
+  assert.equal(app.askSellerFirst(noop), true, "the question is back");
+  choose();
+  assert.equal(app.chosenSeller(app.currentShopId())?.userId, KOFI.userId, "someone is chosen again, so the chip shows");
+});
+
+test("a list that empties while a sale waits on 87 lets the sale finish as the signed-in account", async () => {
+  await share();
+  const { view, saved } = await open(PATHS[0]);
+  PATHS[0].record(view);
+  assert.equal(app.getSellingAs().asking, true);
+  assert.equal(saved.length, 0);
+  await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [] });
+  await settle(view);
+  assert.equal(app.getSellingAs().asking, false, "87 is gone");
+  assert.equal(saved.length, 1, "the waiting sale went on");
+});
 
 test("the saved content is the sale that was on the screen, as on a phone that is not shared", async () => {
   const content = async () => {

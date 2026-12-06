@@ -34,7 +34,6 @@ export function sellerListOf(shopId) {
 export function isSharedPhone(shopId) {
   return sellerListOf(shopId).shared === true;
 }
-
 function cleanSeller(seller) {
   if (!seller || typeof seller.userId !== "string" || !seller.userId) return null;
   const text = (value) => (typeof value === "string" && value ? value : null);
@@ -51,9 +50,18 @@ function cleanSeller(seller) {
   };
 }
 
+// The one answer to "is this phone shared?": the owner's switch is on AND the seller list has at least
+// one person. An empty list turns every shared-phone behaviour off (no "Who is selling?", no chip, no
+// idle lock): selling never stops because of a setting; sales are the signed-in account's.
+export function sharedActive(stored) {
+  return stored?.shared === true && Array.isArray(stored.sellers) && stored.sellers.length > 0;
+}
+
+// In memory `shared` is the effective answer (sharedActive); `switchOn` is the owner's raw switch.
 function remember(shopId, stored) {
+  const sellers = stored?.shared === true ? (stored.sellers ?? []).map(cleanSeller).filter(Boolean) : [];
   const list = stored?.shared === true
-    ? { ...stored, loaded: true, shared: true, sellers: (stored.sellers ?? []).map(cleanSeller).filter(Boolean) }
+    ? { ...stored, loaded: true, switchOn: true, shared: sharedActive({ shared: true, sellers }), sellers }
     : { ...EMPTY, loaded: true };
   lists.set(shopId, Object.freeze(list));
   emit();

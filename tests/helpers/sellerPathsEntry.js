@@ -7,7 +7,7 @@ export { CollectPayment, CollectPayPart, CollectSplitPayment } from "../../src/p
 export { MoMoDirect } from "../../src/pos/MoMoScreens.jsx";
 export { saveReceivingNumber } from "../../src/pos/momoConfig.js";
 export { recordCashSale } from "../../src/db/sales.js";
-export { writeStoredSellers, resetSellerListMemory } from "../../src/sync/sellerList.js";
-export { chooseSeller, closeWhoIsSelling, getSellingAs, IDLE_LOCK_MS, noteActivity, resetSellingAs } from "../../src/sync/sellingAs.js";
+export { isSharedPhone, resetSellerListMemory, sellerListOf, sharedActive, writeStoredSellers } from "../../src/sync/sellerList.js";
+export { askSellerFirst, chooseSeller, chosenSeller, closeWhoIsSelling, getSellingAs, IDLE_LOCK_MS, noteActivity, resetSellingAs } from "../../src/sync/sellingAs.js";
 export { closeShop, currentShopId, startShops } from "../../src/db/shops.js";
 export { currentShopDatabase } from "../../src/db/db.js";
