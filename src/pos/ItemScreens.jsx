@@ -227,6 +227,9 @@ function itemValues(item) {
 function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCompleteSetup, pane = false, onSaved, onDelete, onDirtyChange, savedNotice = false }) {
   // Delete is delete_records.
   const deletes = useCan("delete_records");
+  // What you paid for one is set_costs: without it (the Free plan) the field is not drawn and the save
+  // sends no cost, so the item keeps its saved cost exactly (never cleared, never queued).
+  const seesCost = useCan("set_costs");
   const [name, setName] = useState(item?.name ?? "");
   const [price, setPrice] = useState(() => priceText(item));
   // Wiring 40/41 COST PRICE: part of the draft, so the leave question covers it too.
@@ -252,7 +255,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   const formErrors = useFormErrors([
     ["name", productInputProblem({ name, price: "" })],
     ["price", productInputProblem({ name: "x", price })],
-    ["cost", productInputProblem({ name: "x", cost })],
+    ["cost", seesCost ? productInputProblem({ name: "x", cost }) : ""],
     ...itemStockProblems(stock)
   ]);
 
@@ -264,9 +267,10 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     setSaving(true);
     setError("");
     try {
-      // An empty cost is sent as "" and saved as null (Cost not set), never as zero.
+      // An empty cost is sent as "" and saved as null (Cost not set), never as zero. A hidden cost is
+      // not sent at all (the saved one stays).
       const stockInput = itemStockInput(stock, baseline.stock);
-      const saved = await onSave({ name, price, cost, ...(stockInput && { stock: stockInput }) });
+      const saved = await onSave({ name, price, ...(seesCost && { cost }), ...(stockInput && { stock: stockInput }) });
       if (pane) {
         // The pane stays on the saved item showing what was saved; the values are the new baseline.
         const next = saved ? itemValues(saved) : { name, price, cost, stock };
@@ -302,13 +306,13 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
       {/* Wiring 40/41 COST PRICE: optional, under Price; on the wide pane half the pane width. */}
-      <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
+      {seesCost && <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
         {/* On the wide pane the field is half the pane, but its label line may use the whole pane width, so
             "(optional)" stays on the line with Inter when it fits and wraps only when it does not. */}
         <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
         <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
         <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
-      </label>
+      </label>}
       <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} />
       {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
     </>
