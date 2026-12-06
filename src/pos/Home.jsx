@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTodayRange } from "./useTodayRange.js";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CirclePlus, ShoppingCart } from "lucide-react";
 import { db } from "../db/db.js";
@@ -16,7 +17,6 @@ import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
 import { posText as t } from "./i18n.js";
 import { HOME_TWO_COLUMN_MIN_PX, PHONE_LAYOUT } from "./layout.js";
 import {
-  getMoneyPeriodRange,
   getUrgentCustomerDebts,
   summarizeOwedPeople,
 } from "./money.js";
@@ -304,7 +304,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   // The Money spent button opens Spent money (record_expenses).
   const recordsSpent = useCan("record_expenses");
   const wide = layout.wide;
-  const range = useMemo(() => getMoneyPeriodRange("day"), []);
+  const range = useTodayRange();
   const [lowerRef, lowerWidth] = useMeasuredWidth();
   const data = useLiveQuery(async () => {
     // rules_global.hide_amounts: the setting loads with the figures, so they never show before it is known.

@@ -2,7 +2,16 @@
 // and save handlers, the real writers on fake-indexeddb, the phone back controller on a fake
 // window.history. Screens mount and unmount as in the app (render with { unmount: true }) and
 // effects run only when their deps change (flushEffects tracked), as React runs them.
+import { after } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./renderJsx.js";
+
+// Every app still mounted when the test file ends is unmounted, as closing the page would: its
+// effect cleanups run, so a long timer (the midnight timer in useTodayRange.js) does not keep node
+// from exiting.
+const openApps = new Set();
+after(() => {
+  for (const app of openApps) app.unmount();
+});
 
 function fakeHistory() {
   return {
@@ -93,6 +102,14 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     errors,
     warnings,
     restoreConsole() { console.error = originalError; console.warn = originalWarn; },
+    // Takes the whole app out of the tree: every effect cleanup runs (timers cleared, listeners removed).
+    unmount() {
+      openApps.delete(app);
+      for (const instance of view.instances.values()) {
+        for (const hook of instance.hooks) if (typeof hook?.cleanup === "function") hook.cleanup();
+      }
+      view.instances.clear();
+    },
     // Render, run the effects, let the database and the lazy screens finish. A save in progress
     // holds the phone's back button (browserBack.js), so wait until nothing holds it and the
     // screen has stopped changing; give up after about 20 seconds. Not legacy: a round also is not
@@ -215,6 +232,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       return app.settle();
     }
   };
+  openApps.add(app);
   await app.settle();
   return app;
 }

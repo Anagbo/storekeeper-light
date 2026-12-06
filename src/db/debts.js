@@ -718,6 +718,9 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
       parts: normalizedParts,
       ...(momoVerification && getMomoDetails(momoVerification, getMomoConfirmedPesewas(parts))),
       remainingPesewas,
+      // What the person owes in all after this payment (the receipt’s Still owed); the same as
+      // remainingPesewas when this is their only open debt.
+      personOwedPesewas: Number.isSafeInteger(updatedCustomer?.totalDebtPesewas) ? updatedCustomer.totalDebtPesewas : remainingPesewas,
       customerName,
       customerId: updatedCustomer?.id ?? customerId,
       phone,

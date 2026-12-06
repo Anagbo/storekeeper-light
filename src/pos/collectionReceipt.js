@@ -33,6 +33,8 @@ export function buildCollectionReceiptMessage(result, shopName) {
     throw new TypeError("The receipt payment parts do not match the recorded collection total.");
   }
 
+  // Still owed is the person’s total after the payment (as the sale receipt and 28 “Now owes”), not one debt’s balance.
+  const owedPesewas = Number.isSafeInteger(result.personOwedPesewas) ? result.personOwedPesewas : result.remainingPesewas;
   const date = formatDate(createdAt);
   const time = formatTime(createdAt);
   const lines = [
@@ -40,7 +42,7 @@ export function buildCollectionReceiptMessage(result, shopName) {
     `${date}, ${time}`,
     `From: ${customerName}`,
     `Amount: ${formatReceiptAmount(amountPesewas)} (Cash ${formatReceiptAmount(cashPesewas)}, MoMo ${formatReceiptAmount(momoPesewas)})`,
-    `Still owed: ${formatReceiptAmount(result.remainingPesewas)}`
+    `Still owed: ${formatReceiptAmount(owedPesewas)}`
   ];
 
   // The same Next payment / Due on line as the receipt with the flag on (receiptDueLines).

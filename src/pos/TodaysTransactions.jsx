@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, CreditCard } from "lucide-react";
 import { db } from "../db/db.js";
@@ -10,7 +10,7 @@ import {
   summarizeFinancialTransactionsSafely
 } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
-import { getMoneyPeriodRange } from "./money.js";
+import { useTodayRange } from "./useTodayRange.js";
 import { ChoiceChip, PosBackButton, PosPage } from "./PosComponents.jsx";
 import { useCan } from "../sync/role.js";
 import { askSellerFirst, chosenSeller } from "../sync/sellingAs.js";
@@ -169,7 +169,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
   const seesSpent = useCan("view_today_spent");
   const [picked, setFilter] = useState("all");
   const [reloadKey, setReloadKey] = useState(0);
-  const range = useMemo(() => getMoneyPeriodRange("day"), []);
+  const range = useTodayRange();
   const loaded = useLiveQuery(async () => {
     try {
       const [records, suppliers, actorId] = await Promise.all([getFinancialTransactions(range), db.suppliers.toArray(), currentActorId(db)]);
