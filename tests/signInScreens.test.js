@@ -747,15 +747,18 @@ test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", a
     type(choose, pinInputs(choose)[0], NEW_PIN);
     type(choose, pinInputs(choose)[1], NEW_PIN);
     await submit(choose);
-    const expected = (generic) => sentence ?? generic;
-    // Wiring 92: device_revoked on Sign in raises the access-lost screen (drawn by PosApp), not a red line.
-    if (reply[1].error === "device_revoked") assert.equal(errorLine(sign), undefined, "74 device_revoked: no red line");
-    else assert.equal(textOf(errorLine(sign)), reply[1].error === "invalid_credentials" ? WRONG_74 : expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
-    assert.equal(textOf(errorLine(forgot)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `77 ${reply[1].error}`);
+    for (const view of [sign, forgot, choose]) assert.equal(notice(view), undefined);
+    // Wiring 92: device_revoked raises the access-lost screen (drawn by PosApp), not a red line.
+    if (reply[1].error === "device_revoked") {
+      for (const view of [sign, forgot, choose]) assert.equal(errorLine(view), undefined, "device_revoked: no red line");
+      assert.deepEqual(sentBack, [], "78 stays under the access-lost screen");
+      continue;
+    }
+    assert.equal(textOf(errorLine(sign)), reply[1].error === "invalid_credentials" ? WRONG_74 : sentence, `74 ${reply[1].error}`);
+    assert.equal(textOf(errorLine(forgot)), sentence, `77 ${reply[1].error}`);
     // 78 cannot retry a temporary PIN that is refused: it hands the line to Sign in.
     if (reply[1].error === "invalid_credentials") assert.deepEqual(sentBack.map((params) => params.failure), [{ kind: "wrong" }], "78 goes back to Sign in");
-    else assert.equal(textOf(errorLine(choose)), reply[1].error === "invalid_newPin" ? "Choose a different 6-digit PIN." : expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `78 ${reply[1].error}`);
-    for (const view of [sign, forgot, choose]) assert.equal(notice(view), undefined);
+    else assert.equal(textOf(errorLine(choose)), reply[1].error === "invalid_newPin" ? "Choose a different 6-digit PIN." : sentence, `78 ${reply[1].error}`);
   }
 });
 

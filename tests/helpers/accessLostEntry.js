@@ -1,7 +1,8 @@
-// One bundle for loadJsx: screen 92 (AccessLost), Sign in (74) and the sync parts they use, for
-// tests/accessLost.test.js.
+// One bundle for loadJsx: screen 92 (AccessLost), the sign-in screens (74, 77, 78) and the sync parts
+// they use, for tests/accessLost.test.js and tests/pinScreensAccessReasons.test.js.
 export { AccessLostScreen, accessLostTexts } from "../../src/pos/AccessLost.jsx";
-export { SignIn } from "../../src/pos/SignInScreens.jsx";
+export { ChoosePin, ForgotPin, SignIn } from "../../src/pos/SignInScreens.jsx";
+export { dropTemporaryPin, heldTemporaryPin, holdTemporaryPin } from "../../src/sync/signInFlow.js";
 export { appDb } from "../../src/db/appDb.js";
 export { currentShopDatabase } from "../../src/db/db.js";
 export { recordCashSale } from "../../src/db/sales.js";

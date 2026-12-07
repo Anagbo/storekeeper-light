@@ -18,6 +18,14 @@ import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 // The recovery code field and its format live in RecoveryCodeField.jsx (UI polish 3).
 export { formatRecoveryCode, isFullRecoveryCode };
 
+// Wiring 92, for 74, 77 and 78: the server names removed_from_shop (or moved_shop, device_revoked) only
+// after a correct PIN or recovery code; a wrong one is invalid_credentials and keeps the usual line. The
+// access-lost screen comes up (the screen's own line only if that could not be saved). The caller has
+// checked accessLostReason and emptied its secret fields.
+function showAccessLost(error, setFailure) {
+  return noteAccessLost(error).catch(() => setFailure(authFailure(error)));
+}
+
 // 74 Sign in. onBack only when opened from the header chip, Settings or 21. onSignedIn: the sign-in is
 // done here (the app leaves the flow); onNavigate opens 77 or 78.
 export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
@@ -53,11 +61,9 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         onNavigate("ChoosePin", { phone });
         return;
       }
-      // Wiring 92: the server names removed_from_shop (or moved_shop, device_revoked) only after a correct
-      // PIN; a wrong PIN is invalid_credentials and keeps the usual line. The access-lost screen comes up.
       if (accessLostReason(error)) {
         setPin("");
-        await noteAccessLost(error).catch(() => setFailure(authFailure(error)));
+        await showAccessLost(error, setFailure);
         return;
       }
       setFailure(authFailure(error));
@@ -121,6 +127,13 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
         setCode("");
         holdRecoveryCode(error.recoveryCode);
         onNavigate("RecoveryCode", { notSignedIn: true, phone });
+        return;
+      }
+      if (accessLostReason(error)) {
+        setPin("");
+        setAgain("");
+        setCode("");
+        await showAccessLost(error, setFailure);
         return;
       }
       setFailure(authFailure(error));
@@ -191,6 +204,13 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
       const result = await afterSignIn(reply);
       if (!result.opened && !result.question) onSignedIn?.();
     } catch (error) {
+      // The server refuses before it saves the PIN, so the temporary PIN stays held while 78 is up.
+      if (accessLostReason(error)) {
+        setPin("");
+        setAgain("");
+        await showAccessLost(error, setFailure);
+        return;
+      }
       const next = authFailure(error);
       // A6: the server saved the new PIN, then this phone turned out to be someone else’s. The temporary
       // PIN is spent: Sign in says the PIN is saved and the person is not signed in here.
