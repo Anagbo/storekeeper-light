@@ -45,6 +45,17 @@ export class BackupVersionError extends TypeError {
   }
 }
 
+// A v8 file without the shop record (shop.record): the app always writes it, so such a file is
+// incomplete and is refused before anything is written (backlog L108).
+export const INCOMPLETE_BACKUP_MESSAGE = "This backup file is incomplete, so it was not restored. Nothing on this phone was changed.";
+
+export class BackupIncompleteError extends TypeError {
+  constructor() {
+    super(INCOMPLETE_BACKUP_MESSAGE);
+    this.name = "BackupIncompleteError";
+  }
+}
+
 // This phone already holds data for another shop: refused before anything is written.
 export class BackupShopError extends Error {
   constructor() {
@@ -200,9 +211,10 @@ export function validateBackupData(backup) {
     !isIdText(backup.shop.shopId) || !isIdText(backup.shop.localOwnerActorId)) {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
   }
-  // The shop record (v6). Every backup the app writes has it; a file without one restores and leaves
-  // the name on this phone as it is.
-  if (backup.shop.record !== undefined && !isShopRecord(backup.shop.record, backup.shop.shopId)) {
+  // The shop record (v6). Every backup the app writes has it; a file without one is incomplete and
+  // is refused here, before anything on the phone is changed.
+  if (backup.shop.record === undefined || backup.shop.record === null) throw new BackupIncompleteError();
+  if (!isShopRecord(backup.shop.record, backup.shop.shopId)) {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
   }
   // Optional settings section (rules_global.hide_amounts). A backup made before it existed has none.

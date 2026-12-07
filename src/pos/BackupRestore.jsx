@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { BackupShopError, BackupVersionError, exportDatabaseToJson, importDatabaseFromJson, validateBackupData } from "../utils/backup.js";
+import { BackupIncompleteError, BackupShopError, BackupVersionError, exportDatabaseToJson, importDatabaseFromJson, validateBackupData } from "../utils/backup.js";
 import { posText as t } from "./i18n.js";
 import { PosPage, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
@@ -81,7 +81,8 @@ export default function BackupRestore({ onBack }) {
       setPending({ file, count: countRecords(validateBackupData(backup)) });
     } catch (readError) {
       console.error("Could not use the chosen backup file.", readError);
-      setError(readError instanceof BackupVersionError ? t("backup.otherVersion") : t("backup.badFile"));
+      setError(readError instanceof BackupVersionError ? t("backup.otherVersion")
+        : readError instanceof BackupIncompleteError ? t("backup.incomplete") : t("backup.badFile"));
     }
   }
 
@@ -107,6 +108,7 @@ export default function BackupRestore({ onBack }) {
       setPending(null);
       setError(restoreError instanceof BackupVersionError ? t("backup.otherVersion")
         : restoreError instanceof BackupShopError ? t("backup.otherShop")
+        : restoreError instanceof BackupIncompleteError ? t("backup.incomplete")
         : restoreError instanceof TypeError ? t("backup.badFile") : t("backup.restoreFailed"));
     } finally {
       busyRef.current = false;
