@@ -53,6 +53,14 @@ test("5 wrong tries start a 1-minute wait, kept on the phone per person; the cou
   assert.deepEqual(await readTries(database, "c4"), { count: 0, lockedUntil: 0 }, "another person is not affected");
 });
 
+// A1: the count is read in the same transaction as the write, so two wrong PINs at once both count.
+test("two wrong PINs at once count 2 tries", async () => {
+  const at = 1_000_000;
+  const entries = await Promise.all([noteWrongTry(database, "c3", at), noteWrongTry(database, "c3", at)]);
+  assert.deepEqual(entries, [{ count: 1, lockedUntil: 0 }, { count: 2, lockedUntil: 0 }]);
+  assert.deepEqual(await readTries(database, "c3"), { count: 2, lockedUntil: 0 });
+});
+
 test("CHANGE offline then online: the new PIN works at once, is sent with baseVersion, and is not asked again", async () => {
   assert.equal(needsOwnPin(list(), seller()), true, "the owner set it: CHANGE is asked");
   await keepOwnPin(database, "c3", await makeSellerHash(OTHER.pin));

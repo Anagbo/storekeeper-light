@@ -335,6 +335,29 @@ test("auth: logout sends the contract body (204, no reply) and ends the sign-in,
   assert.equal(getAuthState().state, "signedOut");
 });
 
+// A1: the kept session is read inside the write's transaction, so a refresh reply that arrives after a
+// sign-out (an older copy of the session) never writes the tokens back.
+test("auth: a sign-out during a refresh is not overwritten by the refresh's older copy", async () => {
+  await signIn();
+  let answerRefresh;
+  let refreshSent;
+  const sent = new Promise((resolve) => { refreshSent = resolve; });
+  routes["POST /v1/auth/refresh"] = () => {
+    refreshSent();
+    return new Promise((resolve) => { answerRefresh = () => resolve(reply(200, session("refresh"))); });
+  };
+  routes["POST /v1/auth/logout"] = answer("logout");
+  const refreshing = refresh().catch((caught) => caught);
+  await sent;
+  await logout();
+  answerRefresh();
+  const error = await refreshing;
+  assert.equal(error.code, "signed_out");
+  assert.equal(getAuthState().state, "signedOut");
+  assert.deepEqual(await appDb.meta.get("auth"), { key: "auth", phone: "+233244123456", name: fixture("login").response.name });
+  await assert.rejects(getAccessToken(), (caught) => caught.code === "signed_out");
+});
+
 test("auth: a reply that is not a contract Session is an error, not a sign-in", async () => {
   const good = session("login");
   const { accessExpiresAt: _gone, ...noExpiry } = good;

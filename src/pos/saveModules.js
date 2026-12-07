@@ -9,6 +9,7 @@ export const saveModuleLoaders = {
 };
 
 const requested = new Map();
+const loaded = new Map();
 
 // The module, from the early request when there is one. A failed load is forgotten, so the next
 // save asks again.
@@ -17,12 +18,28 @@ export function loadSaveModule(name) {
     // globalThis.__saveModuleLoaders lets a test that renders a bundled copy of a screen stand in
     // for a loader; nothing in the app sets it.
     const pending = Promise.resolve().then(() => ({ ...saveModuleLoaders, ...globalThis.__saveModuleLoaders })[name]());
-    pending.catch(() => {
+    pending.then((module) => {
+      if (requested.get(name) === pending) loaded.set(name, module);
+    }, () => {
       if (requested.get(name) === pending) requested.delete(name);
     });
     requested.set(name, pending);
   }
   return requested.get(name);
+}
+
+// Runs a save with its module. A module already loaded is used at once, so the save opens its
+// transaction in the same moment as a save that needs no module (a cash sale): two saves started
+// together keep their order. A module still loading (the screen opened offline or on a slow line) is
+// waited for, and a save started meanwhile may be saved first; nothing is queued.
+export function withSaveModule(name, use) {
+  const module = loaded.get(name);
+  if (!module) return loadSaveModule(name).then(use);
+  try {
+    return Promise.resolve(use(module));
+  } catch (error) {
+    return Promise.reject(error);
+  }
 }
 
 // Fire and forget: a failure shows nothing here; Save plan reports it when it is pressed.
@@ -38,4 +55,5 @@ export function isModuleLoadError(error) {
 // Test hook: forget what was requested.
 export function resetSaveModules() {
   requested.clear();
+  loaded.clear();
 }

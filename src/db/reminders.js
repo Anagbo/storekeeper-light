@@ -1,6 +1,5 @@
 import { db } from "./db.js";
-import { addEvent } from "./envelope.js";
-import { createId } from "../lib/ids.js";
+import { addEvent } from "./envelope.js";import { createId } from "../lib/ids.js";
 
 // rules_global.reminders: a local "reminder sent" event (person, time, channel). Appended only:
 // nothing here edits or deletes an event. It records that the app handed the reminder over to
@@ -27,9 +26,13 @@ export function makeReminderEvent({ customerId = "", customerName = "", channel 
   };
 }
 
+// Its own transaction opens at once; the envelope stamp (addEvent) runs inside it, so a save
+// started after this one never goes first.
 export async function recordReminderSent(person, database = db) {
   const event = makeReminderEvent(person);
-  await addEvent(database.reminders, event);
+  await database.transaction("rw", database.reminders, database.outbox, async () => {
+    await addEvent(database.reminders, event);
+  });
   return event;
 }
 
