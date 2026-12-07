@@ -91,6 +91,8 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, onSignIn, sup
     shopHasAccount: () => t("auth.shopHasAccount"),
     phoneNotReady: () => t("auth.phoneNotReady"),
     phoneUsedByOther: () => t("auth.phoneUsedByOther"),
+    // A6: from 78, shown on 74 (the PIN is saved on the server, the person is not signed in here).
+    pinSavedPhoneUsedByOther: () => t("auth.pinSavedPhoneUsedByOther"),
     field: () => t(fieldKeys?.[failure.field] ?? `auth.invalidField.${failure.field}`)
   }[failure.kind]?.() ?? t(refused);
   return (

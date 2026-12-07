@@ -189,6 +189,13 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
       if (!result.opened && !result.question) onSignedIn?.();
     } catch (error) {
       const next = authFailure(error);
+      // A6: the server saved the new PIN, then this phone turned out to be someone else’s. The temporary
+      // PIN is spent: Sign in says the PIN is saved and the person is not signed in here.
+      if (next.kind === "phoneUsedByOther") {
+        forget();
+        onSignInAgain?.({ phone, failure: { kind: "pinSavedPhoneUsedByOther" } });
+        return;
+      }
       // The temporary PIN is spent (changed) or no longer accepted: only a new sign-in helps.
       if (changed || next.kind === "wrong") {
         forget();

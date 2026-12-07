@@ -165,6 +165,48 @@ test("76 not signed in: Done goes to the Sign in behind 77, or to a new Sign in 
   assert.deepEqual([lone.current, lone.params, lone.history.map((entry) => entry.current)], ["SignIn", params, ["Home"]]);
 });
 
+const PIN_SAVED = "Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.";
+
+test("78 refused: the temporary PIN is dropped, Sign in shows the line once, nothing on the phone changes", async () => {
+  routes["POST /v1/auth/change-pin"] = () => [200, session()];
+  const before = await everythingStored();
+  app.holdTemporaryPin(PIN);
+  const back = [];
+  let signedIn = 0;
+  const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn: () => { signedIn += 1; }, onSignInAgain: (params) => back.push(params) } });
+  flushEffects(choose, { tracked: true });
+  type(choose, pinInputs(choose)[0], NEW_PIN);
+  type(choose, pinInputs(choose)[1], NEW_PIN);
+  await submit(choose);
+
+  assert.equal(calls.filter((call) => call.path === "/v1/auth/change-pin").length, 1, "asked once; no second try with the spent PIN");
+  assert.deepEqual(back, [{ phone: "0244123456", failure: { kind: "pinSavedPhoneUsedByOther" } }], "no PIN in the params");
+  assert.equal(app.heldTemporaryPin(), "", "the temporary PIN is gone from memory");
+  assert.equal(signedIn, 0);
+  assert.equal(app.getAuthState().state, "signedOut");
+  assert.equal(await everythingStored(), before, "nothing on the phone changed");
+  assert.doesNotMatch(before, new RegExp(`${PIN}|${NEW_PIN}`));
+
+  const view = render({ type: app.SignIn, props: { params: back[0], onSignedIn() {}, onNavigate() {} } });
+  assert.equal(textOf(errorLine(view)), PIN_SAVED);
+  assert.notEqual(pinInputs(view)[0].props["aria-invalid"], true, "not the wrong-PIN look");
+  type(view, pinInputs(view)[0], "9");
+  assert.equal(errorLine(view), undefined, "gone once the person types");
+});
+
+test("78 normal case still signs in", async () => {
+  await app.setShopIdentity({ shopId: app.currentShopId(), localOwnerActorId: fixture("login").response.userId });
+  routes["POST /v1/auth/change-pin"] = () => [200, session()];
+  app.holdTemporaryPin(PIN);
+  const choose = render({ type: app.ChoosePin, props: { params: { phone: "0244123456" }, onSignedIn() {}, onSignInAgain() { throw new Error("not expected"); } } });
+  flushEffects(choose, { tracked: true });
+  type(choose, pinInputs(choose)[0], NEW_PIN);
+  type(choose, pinInputs(choose)[1], NEW_PIN);
+  await submit(choose);
+  assert.equal(app.getAuthState().state, "signedIn");
+  assert.equal(app.heldTemporaryPin(), "");
+});
+
 test("74 refused: the same line as before, the form kept, nothing on the phone changes", async () => {
   routes["POST /v1/auth/login"] = () => [200, session()];
   const before = await everythingStored();
