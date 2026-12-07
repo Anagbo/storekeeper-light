@@ -181,7 +181,7 @@ test("sheet: Copy receipt copies the exact text and closes; nothing opens", asyn
   const result = entry.sendReceipt({ text: TEXT, phone: VALID, title: "Receipt" });
   await settle();
   const tree = view.rerender().tree;
-  assert.ok(!findButton(tree, "Copy reminder"));
+  assert.ok(!findButton(tree, "Copy reminder", { substring: true }));
   await findButton(tree, "Copy receipt").props.onClick();
   assert.equal(await result, "copied");
   assert.deepEqual(calls.copy, [TEXT]);

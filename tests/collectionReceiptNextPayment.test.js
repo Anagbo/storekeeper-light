@@ -140,7 +140,7 @@ for (const late of [false, true]) {
   test(`${screen} with a plan: Receipt and Copy receipt carry the Next payment line`, async () => {
     const calls = setNavigator();
     const { view, due } = await showDetail(ON, { late, plan: true });
-    await findButton(view.tree, "Receipt for").props.onClick();
+    await findButton(view.tree, "Receipt for", { substring: true }).props.onClick();
     await findButton(view.tree, "Copy receipt").props.onClick();
     const expected = NO_PLAN.replace("\nThank you!", `\nNext payment: GH₵20.00 on ${ddmmyyyy(due)}\nThank you!`);
     assert.equal(calls.share[0].text, expected);

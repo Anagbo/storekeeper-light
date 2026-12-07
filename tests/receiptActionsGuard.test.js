@@ -157,8 +157,8 @@ for (const screen of OWNER_CASES) {
   test(`${screen.name}, receipts setting off: Send receipt and Copy receipt are absent`, async () => {
     setNavigator();
     const view = await screen.show({});
-    assert.equal(findButton(view.tree, "Send receipt"), null, `${screen.name}: no Send receipt`);
-    assert.equal(findButton(view.tree, "Copy receipt"), null, `${screen.name}: no Copy receipt`);
+    assert.equal(findButton(view.tree, "Send receipt", { substring: true }), null, `${screen.name}: no Send receipt`);
+    assert.equal(findButton(view.tree, "Copy receipt", { substring: true }), null, `${screen.name}: no Copy receipt`);
   });
 }
 
@@ -166,7 +166,7 @@ for (const screen of SCREENS) {
   test(`${screen.name}: Send receipt and Copy receipt are there, and the text keeps the amount and GH₵`, async () => {
     const calls = setNavigator();
     const view = await screen.show();
-    const send = findButton(view.tree, screen.send);
+    const send = findButton(view.tree, screen.send, { substring: true });
     const copy = findButton(view.tree, "Copy receipt");
     assert.ok(send, `${screen.name}: ${screen.send} is there`);
     assert.ok(copy, `${screen.name}: Copy receipt is there`);

@@ -56,7 +56,7 @@ async function mountFor(app) {
 async function run61And62(app) {
   const { MoMoChoice, MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
   const v61 = render({ type: MoMoChoice, props: { params: app.state.params, onBack() {}, onNavigate: app.navigate, onReplace() {} } });
-  findButton(v61.tree, "Customer sends to my number").props.onClick();
+  findButton(v61.tree, "Customer sends to my number", { substring: true }).props.onClick();
   let picked;
   const v62 = render({ type: MoMoDirect, props: { params: app.state.params, onBack() {}, onConfirm() {}, onPick: (details) => { picked = details; } } });
   flushEffects(v62);

@@ -50,7 +50,7 @@ test("E8: 18 Save saves once when tapped twice in the same frame", async () => {
   let saves = 0;
   const params = { amountPesewas: 10000, customer: { name: "Ama", totalDebtPesewas: 0 } };
   const view = render({ type: CreditScreens, props: { route: "WhenWillTheyPay", params, onSaveCredit: () => { saves += 1; return pending(); }, onBack() {}, onNavigate() {}, onReturnToSplit() {} } });
-  const button = findButton(view.tree, "Save");
+  const button = findButton(view.tree, "Save · Ama owes", { substring: true });
   assert.ok(button, "18 shows Save");
   button.props.onClick();
   button.props.onClick();

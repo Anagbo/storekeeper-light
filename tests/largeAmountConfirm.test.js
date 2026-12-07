@@ -331,7 +331,7 @@ test("3.12 on the credit sale save (18): above the limit asks once; Yes, save sa
   const saves = [];
   const params = { amountPesewas: LIMIT + 1, customer: { name: "Ama", totalDebtPesewas: 0 } };
   const view = render({ type: CreditScreens, props: { route: "WhenWillTheyPay", params, onSaveCredit: async (details) => { saves.push(details); }, onBack() {}, onNavigate() {}, onReturnToSplit() {} } });
-  const save = findButton(view.tree, "Save");
+  const save = findButton(view.tree, "Save · Ama owes", { substring: true });
   save.props.onClick();
   save.props.onClick();
   await tick();
@@ -341,7 +341,7 @@ test("3.12 on the credit sale save (18): above the limit asks once; Yes, save sa
   dialogButton(view.tree, "Change amount").props.onClick();
   view.rerender();
   assert.equal(saves.length, 0);
-  findButton(view.tree, "Save").props.onClick();
+  findButton(view.tree, "Save · Ama owes", { substring: true }).props.onClick();
   view.rerender();
   const yes = dialogButton(view.tree, "Yes, save");
   yes.props.onClick();
@@ -356,7 +356,7 @@ test("3.12 on the credit sale save (18): exactly the limit saves with no dialog"
   const saves = [];
   const params = { amountPesewas: LIMIT, customer: { name: "Ama", totalDebtPesewas: 0 } };
   const view = render({ type: CreditScreens, props: { route: "WhenWillTheyPay", params, onSaveCredit: async (details) => { saves.push(details); }, onBack() {}, onNavigate() {}, onReturnToSplit() {} } });
-  findButton(view.tree, "Save").props.onClick();
+  findButton(view.tree, "Save · Ama owes", { substring: true }).props.onClick();
   await tick();
   assert.equal(saves.length, 1);
   assert.equal(findDialog(view.rerender().tree), null);
@@ -387,7 +387,7 @@ test("3.12: in a split flow 18 and 19 do not ask (16 asks once when it saves)", 
   const returns = [];
   const base = { amountPesewas: 500000, flow: "split", initialPaymentParts: [], customer: { name: "Ama", totalDebtPesewas: 0 } };
   const eighteen = render({ type: CreditScreens, props: { route: "WhenWillTheyPay", params: base, onSaveCredit: async () => { throw new Error("must not save here"); }, onBack() {}, onNavigate() {}, onReturnToSplit: (details) => returns.push(details) } });
-  findButton(eighteen.tree, "Save").props.onClick();
+  findButton(eighteen.tree, "Save · Ama owes", { substring: true }).props.onClick();
   await tick();
   assert.equal(returns.length, 1);
   assert.equal(findDialog(eighteen.rerender().tree), null);
@@ -404,7 +404,7 @@ test("3.12: manual debts are not covered yet (later extension): no dialog on 18 
   const saves = [];
   const params = { manualDebt: true, amountPesewas: 500000, customer: { name: "Ama", totalDebtPesewas: 0 } };
   const view = render({ type: CreditScreens, props: { route: "WhenWillTheyPay", params, onSaveCredit: async (details) => { saves.push(details); }, onBack() {}, onNavigate() {}, onReturnToSplit() {} } });
-  findButton(view.tree, "Save").props.onClick();
+  findButton(view.tree, "Save · Ama owes", { substring: true }).props.onClick();
   await tick();
   assert.equal(saves.length, 1);
   assert.equal(findDialog(view.rerender().tree), null);

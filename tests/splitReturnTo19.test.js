@@ -123,7 +123,7 @@ async function openNineteen({ existing, sale = 8000, each = "40" }) {
   else [...walk(a.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   await waitFor(() => a.state.current === "WhenWillTheyPay", "18 to open");
   assert.equal(a.state.current, "WhenWillTheyPay");
-  findButton(a.tree, "A little at a time").props.onClick();
+  findButton(a.tree, "A little at a time", { substring: true }).props.onClick();
   assert.equal(a.state.current, "ALittleAtATime");
   input(a.tree, (props) => props["aria-label"]?.startsWith("How much each time?")).props.onChange({ target: { value: each } });
   a.rerender();

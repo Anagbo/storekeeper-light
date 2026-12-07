@@ -143,7 +143,7 @@ test("many results are paged 25 at a time, with Show more, and clearing returns 
   assert.ok(findButton(view.tree, "Show more"));
   await showMore(view);
   assert.equal(rowCount(view), expected.length, "every match after Show more, including page 2 people");
-  assert.equal(findButton(view.tree, "Show more"), null);
+  assert.equal(findButton(view.tree, "Show more", { substring: true }), null);
   type(view, "");
   assert.equal(rowCount(view), 25, "the normal list again");
   assert.ok(findButton(view.tree, "Show more"), "with its own Show more for the rest of the debts");
@@ -223,7 +223,7 @@ test("no match under All, Late and Due soon says No one matches that search.", a
     assert.ok(!text.includes(EMPTY_ALL), `${label}: not the no-search text`);
     assert.ok(!text.includes("Record a credit sale"), label);
     assert.ok(!text.includes("right now"), label);
-    assert.equal(findButton(view.tree, "Show more"), null, `${label}: everything was searched`);
+    assert.equal(findButton(view.tree, "Show more", { substring: true }), null, `${label}: everything was searched`);
     assert.equal(searchField(view).props.value, "zzz", "the field stays");
     type(view, "");
   }

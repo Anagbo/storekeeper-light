@@ -1,7 +1,6 @@
 // Loads a real .jsx screen for a test: esbuild compiles it (and its imports) with React and
 // dexie-react-hooks swapped for tests/helpers/reactShim.js. Nothing is written to disk.
-import { build } from "esbuild";
-import { fileURLToPath } from "node:url";
+import { build } from "esbuild";import { fileURLToPath } from "node:url";
 
 const shimPath = fileURLToPath(new URL("./reactShim.js", import.meta.url));
 // In-process only: one compile per (absolute path, env) for the life of this test file's process.
@@ -68,12 +67,28 @@ export function findComponent(tree, name) {
   return null;
 }
 
-// The innermost button (host element or Pos*Button component) whose text includes `label`.
-export function findButton(tree, label) {
+// What a screen reader calls a node: its aria-label, or else its text without the aria-hidden parts.
+function nameOf(node) {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(nameOf).join("");
+  const hidden = node.props?.["aria-hidden"];
+  if (hidden === true || hidden === "true") return "";
+  if (node.props?.["aria-label"]) return node.props["aria-label"];
+  if ("rendered" in node) return nameOf(node.rendered);
+  return nameOf(node.props?.children);
+}
+
+// The innermost button (host element or Pos*Button component) whose accessible name, trimmed, is
+// `label`. { substring: true } is for a button whose name also carries changing text (an amount, a
+// person): it takes any button whose name includes `label`.
+export function findButton(tree, label, { substring = false } = {}) {
   let found = null;
   for (const node of walk(tree)) {
     const isButton = node.type === "button" || (typeof node.type === "function" && /Button$/.test(node.type.name));
-    if (isButton && textOf(node).includes(label)) found = node;
+    if (!isButton) continue;
+    const name = nameOf(node).trim();
+    if (substring ? name.includes(label) : name === label) found = node;
   }
   return found;
 }

@@ -229,7 +229,7 @@ for (const [screen, due] of [["29", "2099-01-01"], ["43", "2000-01-01"]]) {
   test(`${screen} Receipt sends the latest payment receipt through the shared logic and Copy receipt copies the same GH₵ text`, async () => {
     const { calls } = setNavigator({ share: true, clipboard: true });
     const view = await showDetail(ON, due);
-    await findButton(view.tree, "Receipt for").props.onClick();
+    await findButton(view.tree, "Receipt for", { substring: true }).props.onClick();
     await findButton(view.tree, "Copy receipt").props.onClick();
     // The customer has a saved number: the app link opens to that number, the share sheet is not used.
     assert.deepEqual(calls.share, []);
@@ -243,7 +243,7 @@ for (const [screen, due] of [["29", "2099-01-01"], ["43", "2000-01-01"]]) {
   test(`${screen} without a phone: Receipt opens the share sheet and Copy receipt copies the same GH₵ text`, async () => {
     const { calls } = setNavigator({ share: true, clipboard: true });
     const view = await showDetail(ON, due, "");
-    await findButton(view.tree, "Receipt for").props.onClick();
+    await findButton(view.tree, "Receipt for", { substring: true }).props.onClick();
     await findButton(view.tree, "Copy receipt").props.onClick();
     assert.equal(calls.share.length, 1);
     assert.equal(calls.location, "");

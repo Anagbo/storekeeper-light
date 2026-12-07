@@ -131,7 +131,7 @@ for (const late of [false, true]) {
   test(`${screen}: Receipt and Copy receipt cover the latest payment only, and the label says so`, async () => {
     const calls = setNavigator();
     const view = await showDetail(ON, { late, history: [latest, older, credit] });
-    const send = findButton(view.tree, "Receipt for");
+    const send = findButton(view.tree, "Receipt for", { substring: true });
     assert.equal(textOf(send).trim(), `Receipt for ${screenMoney(3000)} payment`);
     await send.props.onClick();
     await findButton(view.tree, "Copy receipt").props.onClick();

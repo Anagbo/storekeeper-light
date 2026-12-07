@@ -234,9 +234,9 @@ test("3.11: the two debt tiles are white pressed buttons with a border, no colou
   const stillOwed = posText("money.owedToYou");
   assert.ok(text.includes(`${stillOwed}${formatGhs(9300)}See who`) || (text.includes(stillOwed) && text.includes(formatGhs(9300)) && text.includes("See who")));
   assert.ok(text.includes("You owe suppliers") && text.includes(formatGhs(28000)) && text.includes("See list"));
-  const owed = findButton(view.tree, "See who");
+  const owed = findButton(view.tree, "See who", { substring: true });
   owed.props.onClick();
-  findButton(view.tree, "See list").props.onClick();
+  findButton(view.tree, "See list", { substring: true }).props.onClick();
   assert.deepEqual(navigations.map((entry) => entry[0]), ["PeopleWhoOweYou", "YouOweSuppliers"]);
   assert.match(owed.props.className, /bg-white/);
   assert.match(owed.props.className, /border-2 border-slate-300/);

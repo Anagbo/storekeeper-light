@@ -51,7 +51,7 @@ test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Money recei
     shopName: "My shop", onShopNameChange() {}, onBack() {}, onOpenBackup() {},
     onOpenMomoSettings: () => navigate(POS_ROUTES.PaymentSettings), onOpenPlan() {}, onOpenSubscription() {}
   } });
-  findButton(settings.tree, "MoMo payments").props.onClick();
+  findButton(settings.tree, "MoMo payments", { substring: true }).props.onClick();
   assert.equal(state.current, POS_ROUTES.PaymentSettings);
 
   // 62 before the number is saved: Money received is off and the number shows a dash.

@@ -92,7 +92,7 @@ for (const [label, phone] of [["with a phone", PHONE], ["without a phone", ""]])
     const tree = await showAddDebtSaved(OFF, phone);
     assertFlag(tree, false, "Add debt saved");
     assert.doesNotMatch(textOf(tree), /Add phone number/);
-    assert.ok(findButton(tree, "See Ama"), "See details stays");
+    assert.ok(findButton(tree, "See Ama’s details"), "See details stays");
     assert.ok(findButton(tree, "Done"), "Done stays");
   });
   test(`Add debt saved flag on ${label}: Send receipt and Copy receipt, as on 31`, async () => {
@@ -143,8 +143,8 @@ test("28 flag on without a phone: Send receipt and Copy receipt are enabled once
 for (const [label, phone] of [["with a phone", PHONE], ["without a phone", ""]]) {
   test(`28 flag on ${label}: Send receipt and Copy receipt are disabled during the Undo window`, async () => {
     const tree = await show28(ON, phone, Date.now() + 60_000);
-    assert.ok(findButton(tree, "WhatsApp · ").props.disabled);
-    assert.ok(findButton(tree, "Copy receipt · ").props.disabled);
+    assert.ok(findButton(tree, "Send receipt").props.disabled);
+    assert.ok(findButton(tree, "Copy receipt", { substring: true }).props.disabled);
     assert.match(textOf(tree), /The receipt buttons work after that/);
     assert.match(textOf(tree), /WhatsApp · \d+s/, "the countdown is inside the button");
     assert.match(textOf(tree), /Copy receipt · \d+s/);
@@ -190,18 +190,18 @@ for (const [screen, dueDate] of [["29", dayOffset(7)], ["43", dayOffset(-3)]]) {
   test(`${screen} flag on: Receipt button for the latest payment`, async () => {
     const tree = await showDetail(ON, dueDate);
     assertFlag(tree, true, screen);
-    const send = findButton(tree, "Receipt");
+    const send = findButton(tree, "Receipt for", { substring: true });
     assert.equal(send.type, "button", "no raw link");
     assert.equal(textOf(send).trim(), `Receipt for ${screenMoney(3000)} payment`, "the label says which payment");
     assert.ok(findButton(tree, "Copy receipt"));
   });
   test(`${screen} flag on without a phone: Receipt and Copy receipt still show; no wa.me or tel: link (WhatsApp uses the share sheet, Call is disabled)`, async () => {
     const tree = await showDetail(ON, dueDate, "");
-    const send = findButton(tree, "Receipt");
+    const send = findButton(tree, "Receipt for", { substring: true });
     assert.equal(send.type, "button");
     assert.equal(textOf(send).trim(), `Receipt for ${screenMoney(3000)} payment`, "the label says which payment");
     assert.ok(findButton(tree, "Copy receipt"));
-    assert.equal(findButton(tree, "Add contact"), null, "Add contact is not in the action row (Edit contact in the header)");
+    assert.equal(findButton(tree, "Add contact", { substring: true }), null, "Add contact is not in the action row (Edit contact in the header)");
     assert.equal(findButton(tree, "Call").props.disabled, true, "Call is greyed and disabled");
     assert.ok(![...walk(tree)].some((node) => node.type === "a" && /^(tel:|https:\/\/wa\.me)/.test(String(node.props.href))));
   });

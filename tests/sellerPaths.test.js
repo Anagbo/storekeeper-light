@@ -36,8 +36,8 @@ async function settle(view, rounds = 3) {
 }
 const share = () => app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [KOFI] });
 const choose = () => app.chooseSeller(KOFI, app.currentShopId());
-const tap = (view, label) => {
-  const button = findButton(view.tree, label);
+const tap = (view, label, options) => {
+  const button = findButton(view.tree, label, options);
   assert.ok(button, `a ${label} button`);
   button.props.onClick();
 };
@@ -52,7 +52,7 @@ const PATHS = [
   { name: "55 review and pay, Done (also wide 20 and 55)", element: (save) => ({ type: app.ReviewAndPay, props: { params: { amountPesewas: 1000, saleItems: [{ productId: null, name: "Other amount", subtitle: "From Sell", quantityMilli: 1000, unit: "piece", unitPricePesewas: 1000, totalPesewas: 1000 }] }, onSaveSale: save, onBack: noop, onNavigate: noop, onUpdateParams: noop } }), record: (view) => tap(view, "Done") },
   { name: "16 split sale, Done (cash)", element: (save) => ({ type: app.SaleSplitPayment, props: { params: saleParams, onSaveSale: save, onBack: noop, onNavigate: noop } }), record: splitDone(CASH) },
   { name: "16 split sale, Done (cash and Owe)", element: (save) => ({ type: app.SaleSplitPayment, props: { params: { ...saleParams, customer: person }, onSaveSale: save, onBack: noop, onNavigate: noop } }), record: splitDone([{ paymentMethod: "cash", amountPesewas: 400 }, { paymentMethod: "owe", amountPesewas: 600 }]) },
-  { name: "18 Owe sale, Save", element: (save) => ({ type: app.CreditScreens, props: { route: "WhenWillTheyPay", params: { ...saleParams, customer: person }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }), record: (view) => tap(view, "Save") },
+  { name: "18 Owe sale, Save", element: (save) => ({ type: app.CreditScreens, props: { route: "WhenWillTheyPay", params: { ...saleParams, customer: person }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }), record: (view) => tap(view, "Save · Ama", { substring: true }) },
   { name: "19 installment sale or add-on, Save plan", element: (save) => ({ type: app.CreditScreens, props: { route: "ALittleAtATime", params: { amountPesewas: 10000, customer: person, installmentAmount: "20", frequency: "weekly" }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }), record: (view) => tap(view, "Save plan") },
   { name: "19 debt added by hand with money today, Save plan", element: (save) => ({ type: app.CreditScreens, props: { route: "ALittleAtATime", params: { manualDebt: true, amountPesewas: 10000, customer: person, installmentAmount: "20", frequency: "weekly", startToday: true }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }), record: (view) => tap(view, "Save plan") },
   { name: "25 debt payment, Received", debt: true, element: (save) => ({ type: app.CollectPayment, props: { params: { debtId: "d1" }, onRecordCollection: save, onClose: noop, onNavigate: noop, onUpdateParams: noop } }), record: (view) => tap(view, "Received") },
@@ -197,9 +197,9 @@ test("after the 5-minute lock the next payment asks again", async () => {
 
 test("a debt added by hand with nothing paid records no seller's record and does not ask", async () => {
   await share();
-  for (const [route, extra, label] of [["WhenWillTheyPay", {}, "Save"], ["ALittleAtATime", { installmentAmount: "20", frequency: "weekly" }, "Save plan"]]) {
+  for (const [route, extra, label] of [["WhenWillTheyPay", {}, "Save · Ama"], ["ALittleAtATime", { installmentAmount: "20", frequency: "weekly" }, "Save plan"]]) {
     const { view, saved } = await open({ element: (save) => ({ type: app.CreditScreens, props: { route, params: { manualDebt: true, amountPesewas: 10000, customer: person, ...extra }, onSaveCredit: save, onBack: noop, onNavigate: noop, onReturnToSplit: noop } }) });
-    tap(view, label);
+    tap(view, label, { substring: true });
     await settle(view);
     assert.equal(saved.length, 1, route);
     assert.equal(app.getSellingAs().asking, false, route);
