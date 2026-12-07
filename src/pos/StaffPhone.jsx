@@ -347,7 +347,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
           <div className="flex flex-col gap-3">{sheetBody}</div>
         </WideDialog>
       ) : (
-        <section ref={cardRef} role={sheetRole} aria-labelledby={sheetTitle} data-shared-sheet={sheet.kind} className={`flex scroll-my-4 flex-col gap-3 rounded-[18px] bg-white p-4 ${sheet.kind === "add" ? "border-[3px] border-slate-900" : "border-2 border-emerald-900"}`}>{sheetBody}</section>
+        <section ref={cardRef} role={sheetRole} aria-labelledby={sheetTitle} data-shared-sheet={sheet.kind} className="flex scroll-my-4 flex-col gap-3 rounded-[18px] border-2 border-emerald-900 bg-white p-4">{sheetBody}</section>
       ))}
     </StaffPage>
   );
