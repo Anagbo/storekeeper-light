@@ -9,7 +9,7 @@ import { useCan } from "../sync/role.js";
 import { FieldHint } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import MoneyField from "./MoneyField.jsx";
@@ -36,7 +36,8 @@ function costProblem(text) {
   }
 }
 
-export function StockLine({ line, product, showCost, busy, onChange, onRemove }) {
+// errorField: the problem the form's error box is showing ("quantity" or "cost"), if any.
+export function StockLine({ line, product, showCost, busy, onChange, onRemove, errorField }) {
   const added = addedMilli(line, product);
   const before = onHandOf(product);
   const step = (by) => onChange({ quantity: quantityText(added + by * QUANTITY_SCALE) });
@@ -57,6 +58,7 @@ export function StockLine({ line, product, showCost, busy, onChange, onRemove })
             disabled={busy}
             value={line.quantity}
             onChange={(event) => onChange({ quantity: cleanQuantityText(event.target.value, product.unit) })}
+            {...fieldErrorProps(errorField === "quantity" && Number.isNaN(milliOf(line, product)), "stock-arrived-error")}
             className="h-12 w-16 min-w-0 border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-center text-lg font-input tabular-nums outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
           />
           <button type="button" aria-label={t("sellItems.more", { name: product.name })} disabled={busy} onClick={() => step(1)} className={STEP}>+</button>
@@ -68,7 +70,7 @@ export function StockLine({ line, product, showCost, busy, onChange, onRemove })
       {showCost && (
         <label data-line-cost="" className="flex items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.paidForOne")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
-          <MoneyField label={`${t("stock.paidForOne")} ${product.name}`} value={line.cost} disabled={busy} onValue={(cost) => onChange({ cost })} boxClassName="h-12 w-36 shrink-0 rounded-2xl border-2 border-slate-500 px-3" textClassName="text-[17px] font-input" />
+          <MoneyField label={`${t("stock.paidForOne")} ${product.name}`} value={line.cost} disabled={busy} onValue={(cost) => onChange({ cost })} {...fieldErrorProps(errorField === "cost" && Boolean(costProblem(line.cost)), "stock-arrived-error")} boxClassName="h-12 w-36 shrink-0 rounded-2xl border-2 border-slate-500 px-3" textClassName="text-[17px] font-input" />
         </label>
       )}
     </div>
@@ -163,6 +165,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
               product={byId.get(line.productId)}
               showCost={showCost}
               busy={saving}
+              errorField={formErrors.field}
               onChange={(patch) => change(line.productId, patch)}
               onRemove={() => setLines(lines.filter((entry) => entry.productId !== line.productId))}
             />
@@ -170,7 +173,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
         </section>
       )}
       {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
-      {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       {quantityReason && <FieldHint>{quantityReason}</FieldHint>}
       <PosPrimaryButton type="button" disabled={saving || !ready.length} onClick={() => void save()} className={wide ? STOCK_SAVE_WIDE : "mt-auto"}>
         {saving ? t("items.saving") : ready.length === 0 ? t("items.save") : t(ready.length === 1 ? "stock.saveOne" : "stock.saveMany", { count: ready.length })}

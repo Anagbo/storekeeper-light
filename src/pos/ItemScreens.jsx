@@ -15,7 +15,7 @@ import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, ChoiceChip, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
@@ -300,26 +300,27 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     }
   }
 
+  const errorId = `item-error${pane ? "-pane" : ""}`;
   const fields = (
     <>
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("items.name")}</span>
-        <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+        <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} {...fieldErrorProps(formErrors.field === "name", errorId)} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
       </label>
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("items.price")}</span>
-        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
+        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
       {/* Wiring 40/41 COST PRICE: optional, under Price; on the wide pane half the pane width. */}
       {seesCost && <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
         {/* On the wide pane the field is half the pane, but its label line may use the whole pane width, so
             "(optional)" stays on the line with Inter when it fits and wraps only when it does not. */}
         <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
-        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
+        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, `cost-helper${pane ? "-pane" : ""}`)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
         <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
       </label>}
-      <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} />
-      {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
+      <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} errorField={formErrors.field} errorId={errorId} />
+      {(formErrors.message || error) && <p id={formErrors.message ? errorId : undefined} role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
     </>
   );
 

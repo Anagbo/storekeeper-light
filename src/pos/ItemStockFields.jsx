@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cleanQuantityText, parseQuantityMilli, quantityText } from "../lib/quantity.js";
 import { DEFAULT_UNIT, unitAllowsFraction } from "../lib/units.js";
 import { QuantityInput } from "./fields.jsx";
+import { fieldErrorProps } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import { ChoiceChip } from "./PosComponents.jsx";
 import SwitchRow from "./SwitchRow.jsx";
@@ -52,7 +53,8 @@ const MORE_UNIT_CHIPS = ["dozen", "bottle", "other"];
 const BOX = "flex h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3";
 const INPUT = "h-full min-w-0 flex-1 bg-transparent text-lg font-input outline-none";
 
-export default function ItemStockFields({ values, onChange, pane = false }) {
+// errorField and errorId: the form's shown problem (useFormErrors) and the id of its error box.
+export default function ItemStockFields({ values, onChange, pane = false, errorField, errorId }) {
   const [moreOpen, setMoreOpen] = useState(() => MORE_UNIT_CHIPS.includes(values.unit));
   const set = (patch) => onChange({ ...values, ...patch });
   const inputMode = unitAllowsFraction(values.unit) ? "decimal" : "numeric";
@@ -67,7 +69,7 @@ export default function ItemStockFields({ values, onChange, pane = false }) {
           <label className="block">
             <span className="mb-1 block text-lg font-name">{t("stock.haveNow")}</span>
             <span className={BOX}>
-              <QuantityInput inputMode={inputMode} data-stock-count="" value={values.count} onChange={(event) => set({ count: cleanQuantityText(event.target.value, values.unit) })} className={INPUT} />
+              <QuantityInput inputMode={inputMode} data-stock-count="" value={values.count} onChange={(event) => set({ count: cleanQuantityText(event.target.value, values.unit) })} {...fieldErrorProps(errorField === "count", errorId)} className={INPUT} />
               <span className="shrink-0 text-[17px] font-body text-[#475569]">{t(`stock.unit.${values.unit}`).toLowerCase()}</span>
             </span>
           </label>
@@ -80,7 +82,7 @@ export default function ItemStockFields({ values, onChange, pane = false }) {
           <label className="block">
             <span className="mb-1 block text-lg font-name">{t("stock.lowAt")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
             <span className={BOX}>
-              <QuantityInput inputMode={inputMode} data-stock-low="" value={values.lowAt} onChange={(event) => set({ lowAt: cleanQuantityText(event.target.value, values.unit) })} className={INPUT} />
+              <QuantityInput inputMode={inputMode} data-stock-low="" value={values.lowAt} onChange={(event) => set({ lowAt: cleanQuantityText(event.target.value, values.unit) })} {...fieldErrorProps(errorField === "lowAt", errorId)} className={INPUT} />
               <span className="shrink-0 text-[17px] font-body text-[#475569]">{t(`stock.unit.${values.unit}`).toLowerCase()}</span>
             </span>
           </label>

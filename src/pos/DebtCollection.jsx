@@ -40,7 +40,7 @@ import { secondsUntil } from "../lib/countdown.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { displayName } from "../lib/displayName.js";
 import { DueTag } from "./PartyCard.jsx";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { useCan } from "../sync/role.js";
 import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
@@ -1157,7 +1157,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               <label className="block text-[19px] font-name" htmlFor="pos-correction-amount">New balance
                 {/* rules_global.money_fields: the shop symbol right next to the number, both right-aligned.
                     Focused on open, so the shared field selects the pre-filled balance (the first digit replaces it). */}
-                <MoneyField label="New balance" id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} boxClassName="mt-1 h-14 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20" textClassName="text-[28px] font-input" />
+                <MoneyField label="New balance" id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} {...fieldErrorProps(["amount", "increase", "lower"].includes(correctionErrors.field), "correction-error")} boxClassName="mt-1 h-14 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20" textClassName="text-[28px] font-input" />
               </label>
               {/* Wiring 54 (16 Nov 2026): no line when the sheet first opens (until the value changes) and
                   none for an empty field; Save correction is only disabled. */}
@@ -1188,12 +1188,12 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               </fieldset>
               {correctionReason === "other" && (
                 <label className={`block ${wideDialog ? "text-[17px]" : "text-sm"} font-name`} htmlFor="pos-correction-note">Correction note
-                  <NoteInput multiline id="pos-correction-note" rows="3" value={correctionNote} onChange={(event) => setCorrectionNote(event.target.value)} className="mt-1 w-full rounded-xl border-2 border-slate-300 px-3 py-2 outline-none focus:border-emerald-800" />
+                  <NoteInput multiline id="pos-correction-note" rows="3" value={correctionNote} onChange={(event) => setCorrectionNote(event.target.value)} {...fieldErrorProps(correctionErrors.field === "note", "correction-error")} className="mt-1 w-full rounded-xl border-2 border-slate-300 px-3 py-2 outline-none focus:border-emerald-800" />
                 </label>
               )}
               {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-amber-50 p-3 text-sm font-body text-amber-950">{correctionTargetGuidance}</p>}
               <p className="text-base text-slate-800">No cash moves. Use Collect for money received.</p>
-              {(correctionErrors.message || correctionError) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{correctionErrors.message || correctionError}</p>}
+              {(correctionErrors.message || correctionError) && <p id={correctionErrors.message ? "correction-error" : undefined} role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{correctionErrors.message || correctionError}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <PosPrimaryButton type="submit" disabled={!correctionCanSave || !correctionHasSingleDebtTarget}>{correctionSaving ? "Saving…" : "Save correction"}</PosPrimaryButton>
                 <PosSecondaryButton type="button" onClick={() => setCorrectionOpen(false)} disabled={correctionSaving}>Cancel</PosSecondaryButton>

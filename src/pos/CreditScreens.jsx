@@ -29,7 +29,7 @@ import StillOwedRow from "./StillOwedRow.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { getCarriedPaymentParts, getMomoPickParams, getPaidPaymentPesewas } from "./paymentAmount.js";
 import { useBackBlock } from "./browserBack.js";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import { confirmDirectMomoParts, describeSplitPart, isLockedMomoRow, isUnconfirmedDirectMomo } from "./splitTender.js";
 import { CREDIT_REASON_MAX, reasonChipSelected, toggleReasonChip } from "../lib/creditReason.js";
@@ -299,7 +299,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         {!params.manualDebt && <OwesFromSale amountPesewas={amountOwedPesewas} />}
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.name")}</span>
-          <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+          <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "name", "new-person-error")} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
           <span className="text-sm text-slate-700">{t("credit.nameHint")}</span>
         </label>
         {duplicate?.by === "name" && question}
@@ -311,10 +311,10 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         {duplicate?.by === "phone" && question}
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.ghanaCard")}</span>
-          <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+          <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} {...fieldErrorProps(formErrors.field === "ghanaCard", "new-person-error")} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
           <span className="text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
-        {formErrors.message && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message}</p>}
+        {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message}</p>}
         <PosPrimaryButton type="submit" className="mt-auto">{t("credit.next")}</PosPrimaryButton>
       </form>
     </PosPage>
@@ -945,8 +945,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               label={t("credit.amountPaidToday")}
               boxClassName={`min-h-14 rounded-2xl border-[3px] px-4 ${todayAmountError ? "border-rose-800" : "border-slate-500"}`}
               textClassName="text-xl font-input disabled:cursor-not-allowed disabled:opacity-70"
-              aria-describedby="today-payment-limit"
-              aria-invalid={Boolean(todayAmountError)}
+              {...fieldErrorProps(Boolean(todayAmountError), "today-payment-error", "today-payment-limit")}
               value={todayPaymentInput}
               disabled={recordedParts.length > 0}
               onValue={(value) => {
@@ -963,14 +962,14 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               : t("credit.paymentTodayMaximum", { amount: formatGhs(maxCreditPesewas) })}
           </span>
           {todayAmountError && (
-            <span role="alert" className="mt-1 block text-sm font-name text-rose-900">{todayAmountError}</span>
+            <span id="today-payment-error" role="alert" className="mt-1 block text-sm font-name text-rose-900">{todayAmountError}</span>
           )}
         </label>
       )}
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("credit.nextPaymentDate")}</span>
-        <DateField min={dayAfter(today)} value={nextDueDate} aria-invalid={!dateValid} onChange={(event) => { setNextDueDate(event.target.value); setError(""); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input" />
-        {!dateValid && <span role="alert" className="mt-1 block text-sm font-name text-rose-900">{t("credit.invalidDueDate")}</span>}
+        <DateField min={dayAfter(today)} value={nextDueDate} {...fieldErrorProps(!dateValid, "next-due-date-error")} onChange={(event) => { setNextDueDate(event.target.value); setError(""); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input" />
+        {!dateValid && <span id="next-due-date-error" role="alert" className="mt-1 block text-sm font-name text-rose-900">{t("credit.invalidDueDate")}</span>}
       </label>
       {/* Wide D10: with the parts recorded, the panel is the only content here and it sits in the
           summary column, so the empty group is left out of the form. */}

@@ -27,10 +27,11 @@ export function pinsDiffer(pin, again) {
 
 // invalid: the boxes are outlined red (wiring 74: only with the sign-in error line).
 // describedBy: the id of a message under the field (the error line).
+// ariaInvalid: the field is marked wrong for a screen reader; by default only when the boxes are red.
 // disabled: no typing (88's 1-minute wait); describedBy then names the line that says why.
 // thinRing (88's new-PIN boxes): the box being typed has one thin green ring, not the black double one.
 // enterKeyHint: what the phone keyboard's Enter key says ("go" where Enter saves).
-export default function PinField({ label, value, onChange, invalid = false, describedBy, autoFocus = false, id, length = PIN_LENGTH, disabled = false, thinRing = false, enterKeyHint }) {
+export default function PinField({ label, value, onChange, invalid = false, ariaInvalid = invalid, describedBy, autoFocus = false, id, length = PIN_LENGTH, disabled = false, thinRing = false, enterKeyHint }) {
   const ownId = useId();
   const inputId = id ?? `pin-${ownId}`;
   const [shown, setShown] = useState(false);
@@ -128,7 +129,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
             onClick={caretToEnd}
             onFocus={() => { setFocused(true); caretToEnd(); }}
             onBlur={() => setFocused(false)}
-            aria-invalid={invalid || undefined}
+            aria-invalid={ariaInvalid || undefined}
             aria-describedby={describedBy}
             className="absolute inset-0 h-full w-full cursor-text rounded-[12px] disabled:cursor-not-allowed border-0 bg-transparent text-transparent caret-transparent"
             style={{ WebkitTextSecurity: shown ? "none" : "disc", letterSpacing: "1em", color: "transparent", outline: "none" }}

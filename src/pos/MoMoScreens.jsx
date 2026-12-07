@@ -11,7 +11,7 @@ import { SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
@@ -299,7 +299,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   // Settings panes (decided 2 Dec 2026): flat rows separated by thin dividers, no bordered cards.
   const feedback = <>
     {confirming && !wideDialog && <PosCard className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
-    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
+    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p id={numberErrors.message ? "momo-number-error" : undefined} role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
   </>;
   const customerSendsRow = <div data-row="customer-sends" className={boxed ? "px-[14px] py-[14px]" : "pb-4"}>
       <div className="flex min-h-12 items-center justify-between gap-3">
@@ -309,9 +309,9 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         </button>
       </div>
       {enabled && <>
-        <label className="mt-2 block font-name">My MoMo number<PhoneInput aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} autoComplete="tel" className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
+        <label className="mt-2 block font-name">My MoMo number<PhoneInput aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} autoComplete="tel" {...fieldErrorProps(Boolean(numberErrors.message), "momo-number-error")} className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
         {/* Phone boxes: the number error sits right under the field it names. */}
-        {boxed && numberErrors.message && <p role="alert" className="mt-2 text-base font-name text-rose-900">{numberErrors.message}</p>}
+        {boxed && numberErrors.message && <p id="momo-number-error" role="alert" className="mt-2 text-base font-name text-rose-900">{numberErrors.message}</p>}
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-name">Network</legend>
           <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl border-[3px] px-1 text-sm font-button ${settings.network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>

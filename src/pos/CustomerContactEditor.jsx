@@ -7,7 +7,7 @@ import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 
 export default function CustomerContactEditor({ customer, onClose, onSave }) {
   const [phone, setPhone] = useState(customer.phone ?? "");
@@ -74,11 +74,12 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
               maxLength="15"
               value={ghanaCardNumber}
               onChange={(event) => { setGhanaCardNumber(formatGhanaCard(event.target.value)); setError(""); }}
+              {...fieldErrorProps(formErrors.field === "ghanaCard", "contact-error")}
               className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input"
             />
             <span className="block text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
-          {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+          {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" disabled={busy} onClick={onClose}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>

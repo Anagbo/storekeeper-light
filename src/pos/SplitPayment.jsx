@@ -7,7 +7,7 @@ import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton } from "./
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import StillOwedRow from "./StillOwedRow.jsx";
 import { addRemainingToPart, isLockedMomoRow, removePart, setPartAmount } from "./splitTender.js";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 
@@ -211,10 +211,11 @@ export default function SplitPayment({
             autoFocus
             value={draft.value}
             onValue={(value) => setDraft({ ...draft, value })}
+            {...fieldErrorProps(Boolean(draftErrors.message), "split-draft-error")}
             boxClassName="h-14 rounded-xl border-2 border-slate-500 px-3"
             textClassName="text-2xl font-input"
           />
-          {draftErrors.message && <p role="alert" className="font-name text-rose-900">{draftErrors.message}</p>}
+          {draftErrors.message && <p id="split-draft-error" role="alert" className="font-name text-rose-900">{draftErrors.message}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" onClick={() => { setDraft(null); draftErrors.clear(); }}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="button" onClick={() => confirmDraft()}>{t("split.save")}</PosPrimaryButton>

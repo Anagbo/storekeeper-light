@@ -8,7 +8,8 @@ import { dropPendingUnlinks, newRecoveryCode, registerShop } from "../sync/auth.
 import { authFailure } from "./authFailure.js";
 import { startShopSync } from "../sync/engine.js";
 import { dropRecoveryCode, heldRecoveryCode, holdRecoveryCode } from "../sync/signInFlow.js";
-import { AuthErrorLine, AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, AuthTextField, FieldHint, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import { AuthErrorLine, AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, AuthTextField, FieldHint, IntroTile, refusedField, useAuthPhone } from "./AuthForm.jsx";
+import { fieldErrorProps } from "./formErrors.js";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
@@ -67,9 +68,9 @@ export function ConnectShop({ onBack, onNavigate }) {
             <span className="shrink-0 text-[17px] text-[#475569]">{country.name}</span>
           </div>
         </div>
-        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} fieldType="personName" inputProps={{ autoCapitalize: "words", maxLength: 100 }} />
-        <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
-        <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
+        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} fieldType="personName" inputProps={{ autoCapitalize: "words", maxLength: 100, ...fieldErrorProps(refusedField(failure, "name"), "connect-error") }} />
+        <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} errorId={refusedField(failure, "phone") ? "connect-error" : undefined} />
+        <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin")} describedBy={refusedField(failure, "pin") ? "connect-error" : undefined} />
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
         {pinsDiffer(pin, again) && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
         <AuthFailureLine failure={failure} id="connect-error" refused="auth.refused.connect" onSignIn={() => onNavigate("SignIn", { phone })} />
@@ -154,7 +155,7 @@ export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
 
   return (
     <form onSubmit={submit} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onCancel(); } }} data-new-code-ask=""className="flex flex-col gap-3" autoComplete="off">
-      <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure?.kind === "wrong"} describedBy={failure?.kind === "wrong" ? "new-code-error" : undefined} autoFocus />
+      <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure?.kind === "wrong"} ariaInvalid={failure?.kind === "wrong" || refusedField(failure, "pin")} describedBy={failure?.kind === "wrong" || refusedField(failure, "pin") ? "new-code-error" : undefined} autoFocus />
       <AuthFailureLine failure={failure} id="new-code-error" refused="auth.refused.newCode" />
       <div className="flex flex-wrap gap-2">
         <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="min-w-0 max-w-60 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>

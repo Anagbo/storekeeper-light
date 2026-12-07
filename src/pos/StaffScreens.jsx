@@ -296,7 +296,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
         <fieldset data-plan-fields="" disabled={reached} className={`flex min-w-0 flex-col gap-4${reached ? " opacity-50" : ""}`}>
           <AuthTextField label={t("staff.name")} value={name} onChange={setName} fieldType="personName" inputProps={{ maxLength: 100 }} />
           <div className="flex flex-col gap-1.5">
-            <AuthPhoneField label={t("staff.phoneNumber")} value={phone} onChange={(value) => { setPhone(value); if (failure === "phoneInUse") setFailure(null); }} check={phoneCheck} />
+            <AuthPhoneField label={t("staff.phoneNumber")} value={phone} onChange={(value) => { setPhone(value); if (failure === "phoneInUse") setFailure(null); }} check={phoneCheck} errorId={failure === "phoneInUse" ? "staff-phone-in-use" : undefined} />
             {failure === "phoneInUse" && <AuthErrorLine id="staff-phone-in-use">{t("staff.phoneInUse")}</AuthErrorLine>}
           </div>
           <PinField label={t("staff.tempPin")} value={pin} onChange={setPin} />

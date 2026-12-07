@@ -31,7 +31,8 @@ function readEntry(product, entry) {
   return { countedMilli, invalid, difference, needsReason: difference < 0 && !entry.reason };
 }
 
-function CountRow({ product, entry, busy, onChange }) {
+// errorShown: the form's error box is showing the bad-number problem.
+function CountRow({ product, entry, busy, onChange, errorShown }) {
   const { difference, invalid } = readEntry(product, entry);
   const lower = difference < 0;
   return (
@@ -51,6 +52,7 @@ function CountRow({ product, entry, busy, onChange }) {
             placeholderException="stockCount"
             aria-label={t("stock.counted", { name: product.name })}
             aria-invalid={invalid || undefined}
+            aria-describedby={invalid && errorShown ? "count-stock-error" : undefined}
             inputMode={unitAllowsFraction(product.unit) ? "decimal" : "numeric"}
             disabled={busy}
             value={entry?.text ?? ""}
@@ -144,12 +146,12 @@ export default function CountStock({ onBack, onSaved }) {
         <>
           <ItemSearch query={query} onChange={setQuery} />
           <div className="flex flex-col gap-2">
-            {shown.map((product) => <CountRow key={product.id} product={product} entry={entries[product.id]} busy={saving} onChange={(patch) => change(product.id, patch)} />)}
+            {shown.map((product) => <CountRow key={product.id} product={product} entry={entries[product.id]} busy={saving} errorShown={formErrors.field === "number"} onChange={(patch) => change(product.id, patch)} />)}
             {!shown.length && <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.noMatches")}</p>}
           </div>
         </>
       )}
-      {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p id={formErrors.message ? "count-stock-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       {offReason && <FieldHint>{offReason}</FieldHint>}
       <PosPrimaryButton type="button" disabled={saving || !changes.length} onClick={() => void save()} className={wide ? STOCK_SAVE_WIDE : "mt-auto"}>
         {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}

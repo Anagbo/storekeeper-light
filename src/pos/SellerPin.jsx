@@ -112,7 +112,7 @@ export default function SellerPin({
       {back}
       <h2 id="seller-pin-title" className="break-words text-xl font-title text-[#0F172A]">{t("sellerPin.useTitle", { name })}</h2>
       {resetNotice && <FieldHint>{t("sellerPin.resetByOwner")}</FieldHint>}
-      <PinField label={t("sharedPhone.pin")} value={pin} onChange={typeUse} length={SELLER_PIN_LENGTH} autoFocus disabled={locked || busy} invalid={wrong && !locked} describedBy={locked ? "seller-pin-wait" : wrong ? "seller-pin-wrong" : undefined} />
+      <PinField label={t("sharedPhone.pin")} value={pin} onChange={typeUse} length={SELLER_PIN_LENGTH} autoFocus disabled={locked || busy} invalid={wrong && !locked} ariaInvalid={wrong || locked} describedBy={locked ? "seller-pin-wait" : wrong ? "seller-pin-wrong" : undefined} />
       {locked ? (
         <div id="seller-pin-wait" data-seller-pin-wait="" className="flex flex-col gap-1">
           <AuthErrorLine>{t("sellerPin.tooMany")}</AuthErrorLine>

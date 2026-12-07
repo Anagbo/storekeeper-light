@@ -16,7 +16,7 @@ import { useShopConnection } from "../sync/connection.js";
 import { useCan, useIsOwner } from "../sync/role.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import { NewRecoveryCodeAsk } from "./ConnectScreens.jsx";
-import { useFormErrors } from "./formErrors.js";
+import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan } from "./PlanScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
@@ -291,7 +291,7 @@ export function SettingsProfitTools({
         <form onSubmit={saveShopName} className="flex flex-col gap-1">
           <label htmlFor="settings-shop-name" className="block text-[17px] font-name">{t("settings.shopName")}</label>
           <div className="flex items-center gap-3">
-            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
             <button
               type="submit"
               disabled={!nameChanged}
@@ -302,7 +302,7 @@ export function SettingsProfitTools({
           </div>
         </form>
         {saved && <p role="status" className="text-[17px] font-button text-emerald-900">{t("settings.saved")}</p>}
-        {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{shopNameErrors.message || error}</p>}
+        {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{shopNameErrors.message || error}</p>}
         <div className="border-t-2 border-[#E2E8F0] pt-2">
           <AccountRows wide onNavigate={onNavigate} />
         </div>
@@ -342,7 +342,7 @@ export function SettingsProfitTools({
         <form onSubmit={saveShopName} className="flex items-end gap-2 px-4 py-3">
           <label className="block min-w-0 flex-1">
             <span className="mb-1 block text-base font-name">{t("settings.shopName")}</span>
-            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           </label>
           {/* Grey while there is nothing to save, green (#03543F) with white bold text once the name changes. */}
           <button
@@ -395,7 +395,7 @@ export function SettingsProfitTools({
         </SettingsGroup>
       )}
 
-      {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}
+      {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
     </PosPage>
   );

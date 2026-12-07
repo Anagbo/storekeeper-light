@@ -8,6 +8,7 @@ import { posText as t } from "./i18n.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { fieldErrorProps } from "./formErrors.js";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 
 // The shared layout of the sign-in screens (74 to 79, sign-in mock 30 Nov 2026): a title row (Back
@@ -125,7 +126,13 @@ export function useAuthPhone(phone) {
   return { ...check, ready: Boolean(String(phone ?? "").trim()) && check.valid };
 }
 
-export function AuthPhoneField({ label, value, onChange, check }) {
+// The server refused this field ("Check your phone number." and its like, failure from authFailure.js).
+export function refusedField(failure, ...fields) {
+  return failure?.kind === "field" && fields.includes(failure.field);
+}
+
+// errorId: the id of a server's line about this number, while it shows (the format error links itself).
+export function AuthPhoneField({ label, value, onChange, check, errorId }) {
   const id = useId();
   const messageId = `${id}-message`;
   const country = COUNTRIES[currentShopCountry()] ?? COUNTRIES[DEFAULT_COUNTRY];
@@ -147,6 +154,7 @@ export function AuthPhoneField({ label, value, onChange, check }) {
           value={shown}
           onChange={(event) => { setTyped(/^\s*0(?!0)/.test(event.target.value) ? event.target.value : null); onChange(nationalPhoneDigits(event.target.value, country.code)); }}
           {...inputProps}
+          {...(errorId && !check.showError ? fieldErrorProps(true, errorId) : null)}
           onBlur={(event) => { setTyped(null); inputProps.onBlur(event); }}
           className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3 text-[19px] font-input text-[#0F172A] outline-none"
         />

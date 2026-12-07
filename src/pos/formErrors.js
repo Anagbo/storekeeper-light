@@ -19,6 +19,15 @@ export function shownMessage(shownKey, problems) {
   return problems.find(([key]) => key === shownKey)?.[1] || "";
 }
 
+// A field and the error line that names it: aria-invalid and aria-describedby while the error shows.
+// hintId: a helper line the field is always described by.
+export function fieldErrorProps(invalid, errorId, hintId) {
+  return {
+    "aria-invalid": invalid || undefined,
+    "aria-describedby": [hintId, invalid && errorId].filter(Boolean).join(" ") || undefined
+  };
+}
+
 export function useFormErrors(problems) {
   const [shownKey, setShownKey] = useState(null);
   const message = shownMessage(shownKey, problems);

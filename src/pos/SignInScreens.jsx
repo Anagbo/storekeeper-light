@@ -4,7 +4,7 @@ import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
-import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
+import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, refusedField, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
@@ -82,8 +82,8 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
     <AuthPage title={t("auth.signInTitle")} onBack={onBack}>
       <IntroTile strong={t("auth.signInIntroStrong")} after={t("auth.signInIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
-        <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
-        <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={wrong} describedBy={wrong ? "sign-in-error" : undefined} />
+        <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} errorId={refusedField(failure, "phone") ? "sign-in-error" : undefined} />
+        <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={wrong} ariaInvalid={wrong || refusedField(failure, "pin")} describedBy={wrong || refusedField(failure, "pin") ? "sign-in-error" : undefined} />
         {again && <FieldHint>{t("auth.signInAgainTemporary")}</FieldHint>}
         {/* B1: someone removed from the shop gets the same wrong-PIN answer, so the line says what to do. */}
         <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" wrongNote="auth.removedAskOwner" />
@@ -151,9 +151,9 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
     <AuthPage title={t("auth.forgotTitle")} onBack={onBack}>
       <IntroTile before={t("auth.forgotIntroBefore")} strong={t("auth.forgotIntroStrong")} after={t("auth.forgotIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
-        <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
+        <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} errorId={refusedField(failure, "phone") ? "forgot-pin-error" : undefined} />
         <RecoveryCodeField value={code} onChange={(value) => { setCode(value); setFailure(null); }} />
-        <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
+        <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin", "newPin")} describedBy={refusedField(failure, "pin", "newPin") ? "forgot-pin-error" : undefined} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
         {mismatch ? <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>
           : codeShort && <FieldHint>{t("auth.recoveryCodeShort")}</FieldHint>}
@@ -252,7 +252,7 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
     <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>
       <IntroTile before={t("auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
-        <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} />
+        <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin", "newPin")} describedBy={refusedField(failure, "pin", "newPin") ? "choose-pin-error" : undefined} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
         {/* One reason at a time, the most useful first: the PINs differ, then the temporary PIN. */}
         {mismatch ? <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>
