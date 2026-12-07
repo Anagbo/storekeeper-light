@@ -12,13 +12,14 @@ export function productIdFor(n) {
   return `00000000-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 }
 
-// An item: string id, whole-pesewas price (0 = no price yet, shows Set price), sold now.
+// An item: string id, whole-pesewas price (null = not priced yet, shows Set price; older data used 0
+// for the same, and a test may still pass 0 to check that), sold now.
 export function product(overrides = {}) {
   const now = Date.now();
   return {
     id: createId(),
     name: "Bread",
-    defaultPricePesewas: 0,
+    defaultPricePesewas: null,
     unit: "piece",
     trackStock: false,
     active: true,

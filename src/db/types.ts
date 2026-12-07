@@ -12,7 +12,8 @@ export type SyncStatus = "pending" | "synced";
 export interface Product {
   id: string;
   name: string;
-  defaultPricePesewas: number;
+  // null = not priced yet (older data may hold 0 for the same; read it through src/lib/itemPrice.js).
+  defaultPricePesewas: number | null;
   unit: string;
   category: string;
   // Data model 1F: stock is kept only when trackStock is true; onHandMilli is a cache (stock.js).
