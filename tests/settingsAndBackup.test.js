@@ -354,7 +354,7 @@ test("71: a backup of another format version (older or newer) shows the version 
     await waitFor(() => { view.rerender(); return /(different|older) version/.test(textOf(view.tree)); }, "the version message");
     const alert = nodes(view.tree, (node) => node.props?.role === "alert")[0];
     assert.equal(textOf(alert), formatVersion < BACKUP_FORMAT_VERSION
-      ? "This backup was made with an older version of StoreKeeper."
+      ? "This backup was made with an older version of StoreKeeper. Nothing on this phone was changed."
       : "This backup was made by a different version of the app and cannot be restored. Nothing was changed.");
     assert.match(alert.props.className, /text-base/);
     assert.equal(button(view.tree, "Restore"), undefined);

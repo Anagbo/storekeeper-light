@@ -52,7 +52,7 @@ test("6: the capped installment notice is amber, not red", () => {
 test("8: an older backup has its own sentence; a newer one keeps the old one", () => {
   assert.equal(new BackupVersionError(BACKUP_FORMAT_VERSION - 1).older, true);
   assert.equal(new BackupVersionError(BACKUP_FORMAT_VERSION + 1).older, false);
-  assert.equal(t("backup.olderVersion"), "This backup was made with an older version of StoreKeeper.");
+  assert.equal(t("backup.olderVersion"), "This backup was made with an older version of StoreKeeper. Nothing on this phone was changed.");
 });
 
 async function editor(onSave, others = []) {

@@ -404,7 +404,7 @@ const ENGLISH = Object.freeze({
   "backup.signaturesLeftOutMany": "{count} signatures in the file could not be read and were left out.",
   "backup.badFile": "This file cannot be used. Choose a StoreKeeper backup file.",
   "backup.restoreFailed": "The restore could not finish. Nothing was changed. Try again.",
-  "backup.olderVersion": "This backup was made with an older version of StoreKeeper.",
+  "backup.olderVersion": "This backup was made with an older version of StoreKeeper. Nothing on this phone was changed.",
   "backup.otherVersion":"This backup was made by a different version of the app and cannot be restored. Nothing was changed.",
   "backup.otherShop": "This backup belongs to a different shop and cannot be restored on this phone. Nothing was changed.",
   "backup.incomplete": "This backup file is incomplete, so it was not restored. Nothing on this phone was changed.",
