@@ -261,63 +261,6 @@ export function derivePlanProgress({ debt, balancePesewas, paidPesewas = 0, paym
   };
 }
 
-export function reconcileInstallmentPayment(debt, paymentPesewas, remainingPesewas) {
-  const debtAmountPesewas = debt?.amountPesewas;
-  const reconciledBalancePesewas = paymentPesewas + remainingPesewas;
-  if (!debt || !Number.isSafeInteger(reconciledBalancePesewas) ||
-    !Number.isSafeInteger(paymentPesewas) || paymentPesewas <= 0 ||
-    !Number.isSafeInteger(remainingPesewas) || remainingPesewas < 0 ||
-    (debtAmountPesewas !== undefined &&
-      (!Number.isSafeInteger(debtAmountPesewas) || debtAmountPesewas < 0 ||
-        reconciledBalancePesewas !== debtAmountPesewas))) {
-    throw new TypeError("Installment reconciliation requires a valid payment and matching debt balance.");
-  }
-  if (!debt.isInstallmentPlan || remainingPesewas <= 0) {
-    return {
-      isInstallmentPlan: false,
-      installmentsRemaining: 0,
-      nextDueDate: "",
-      installmentPaymentCarryPesewas: 0
-    };
-  }
-
-  const installmentAmountPesewas = debt.installmentAmount;
-  if (!Number.isSafeInteger(installmentAmountPesewas) || installmentAmountPesewas <= 0) {
-    throw new TypeError("This installment plan has an invalid installment amount.");
-  }
-  if (!isPaymentFrequency(debt.frequency) || !isValidDateString(debt.nextDueDate)) {
-    throw new TypeError("This installment plan has invalid schedule details.");
-  }
-  // Payments left come from the balance (DRIFT-1/2/4), never from the stored counter, so a
-  // counter that drifted on an older version cannot block a collection.
-  if (!Number.isSafeInteger(reconciledBalancePesewas) || reconciledBalancePesewas <= 0) {
-    throw new TypeError("This installment plan has no valid remaining balance.");
-  }
-  const carryPesewas = debt.installmentPaymentCarryPesewas ?? 0;
-  if (!Number.isSafeInteger(carryPesewas) || carryPesewas < 0 || carryPesewas >= installmentAmountPesewas) {
-    throw new TypeError("This installment plan has an invalid partial payment balance.");
-  }
-  const paidTowardInstallmentsPesewas = carryPesewas + paymentPesewas;
-  if (!Number.isSafeInteger(paidTowardInstallmentsPesewas)) {
-    throw new RangeError("The installment payment total exceeds the supported amount.");
-  }
-
-  // The carry and the due date still follow whole installments paid (display and schedule).
-  const completedCycles = Math.floor(paidTowardInstallmentsPesewas / installmentAmountPesewas);
-  const nextInstallmentsRemaining = Math.ceil(remainingPesewas / installmentAmountPesewas);
-
-  return {
-    isInstallmentPlan: nextInstallmentsRemaining > 0,
-    installmentsRemaining: nextInstallmentsRemaining,
-    nextDueDate: nextInstallmentsRemaining > 0 && completedCycles > 0
-      ? addDueCycles(debt.nextDueDate, debt.frequency, completedCycles)
-      : debt.nextDueDate,
-    installmentPaymentCarryPesewas: nextInstallmentsRemaining > 0
-      ? paidTowardInstallmentsPesewas % installmentAmountPesewas
-      : 0
-  };
-}
-
 export function reconcileInstallmentPlanChange(
   debt,
   nextBalancePesewas,
@@ -453,7 +396,7 @@ export function getInstallmentsLeft(debt) {
 }
 
 // Plan card figures for the current period (wiring 29/43/54 "Plan card rows", 21 Nov 2026, and the 53 card):
-// paid = money paid toward the installment now due (the stored carry, kept by reconcileInstallmentPayment),
+// paid = money paid toward the installment now due (the stored carry, from derivePlanProgress),
 // still needed = the installment minus that, payments left = getInstallmentsLeft (balance ÷ installment,
 // rounded up). Money only; never a count of installments paid. null when the debt has no usable plan.
 export function getPlanPeriodFigures(debt) {

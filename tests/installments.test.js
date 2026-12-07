@@ -4,6 +4,7 @@ import {
   addDueCycles,
   assertInstallmentAmountWithinBalance,
   createInstallmentPlan,
+  derivePlanProgress,
   getCreditBalanceAfterSale,
   getMaximumInstallmentAmountPesewas,
   getInstallmentAlertStatus,
@@ -13,7 +14,6 @@ import {
   isInstallmentDue,
   isValidDateString,
   prepareInstallmentPlan,
-  reconcileInstallmentPayment,
   reconcileInstallmentPlanChange
 } from "../src/utils/installments.js";
 
@@ -91,79 +91,13 @@ test("supports installment plans with at least 100 payments", () => {
 
   assert.equal(hundredInstallments.totalInstallments, 100);
   assert.equal(hundredInstallments.installmentsRemaining, 100);
-  assert.equal(reconcileInstallmentPayment(hundredInstallments, 100, 9900).installmentsRemaining, 99);
+  assert.equal(derivePlanProgress({ debt: hundredInstallments, balancePesewas: 9900, paidPesewas: 100 }).installmentsRemaining, 99);
 });
 
 test("validates normalized date-only values", () => {
   assert.equal(isValidDateString("2024-02-29"), true);
   assert.equal(isValidDateString("2025-02-29"), false);
   assert.equal(isValidDateString("2026-5-01"), false);
-});
-
-test("exact payment advances one installment while underpayment keeps the due date", () => {
-  assert.deepEqual(reconcileInstallmentPayment(plan, 2500, 7500), {
-    isInstallmentPlan: true,
-    installmentsRemaining: 3,
-    nextDueDate: "2026-05-08",
-    installmentPaymentCarryPesewas: 0
-  });
-  assert.deepEqual(reconcileInstallmentPayment(plan, 2499, 7501), {
-    isInstallmentPlan: true,
-    installmentsRemaining: 4,
-    nextDueDate: "2026-05-01",
-    installmentPaymentCarryPesewas: 2499
-  });
-});
-
-test("two partial payments totaling an installment advance the due date", () => {
-  const weeklyPlan = {
-    ...plan,
-    installmentAmount: 2000,
-    installmentsRemaining: 5,
-    totalInstallments: 5
-  };
-  const firstPayment = reconcileInstallmentPayment(weeklyPlan, 1000, 9000);
-  assert.equal(firstPayment.nextDueDate, "2026-05-01");
-  assert.equal(firstPayment.installmentPaymentCarryPesewas, 1000);
-
-  assert.deepEqual(reconcileInstallmentPayment({
-    ...weeklyPlan,
-    ...firstPayment,
-    amountPesewas: 9000
-  }, 1000, 8000), {
-    isInstallmentPlan: true,
-    installmentsRemaining: 4,
-    nextDueDate: "2026-05-08",
-    installmentPaymentCarryPesewas: 0
-  });
-});
-
-test("a partial payment due today remains due until the full installment is paid", () => {
-  const dueToday = {
-    ...plan,
-    amountPesewas: 10000,
-    installmentAmount: 2000,
-    installmentsRemaining: 5,
-    totalInstallments: 5,
-    nextDueDate: "2026-11-04"
-  };
-  const firstPayment = reconcileInstallmentPayment(dueToday, 500, 9500);
-  assert.deepEqual(firstPayment, {
-    isInstallmentPlan: true,
-    installmentsRemaining: 5,
-    nextDueDate: "2026-11-04",
-    installmentPaymentCarryPesewas: 500
-  });
-  assert.deepEqual(reconcileInstallmentPayment({
-    ...dueToday,
-    ...firstPayment,
-    amountPesewas: 9500
-  }, 1500, 8000), {
-    isInstallmentPlan: true,
-    installmentsRemaining: 4,
-    nextDueDate: "2026-11-11",
-    installmentPaymentCarryPesewas: 0
-  });
 });
 
 test("changing a plan preserves completed history and carries partial progress", () => {
@@ -211,45 +145,6 @@ test("changing a plan can preserve the existing due date and accepts any frequen
   assert.equal(changed.installmentsRemaining, 4);
   assert.equal(changed.totalInstallments, 4);
   assert.equal(changed.nextDueDate, "2026-05-01");
-});
-
-test("late completion advances only the completed cycles, not the elapsed calendar time", () => {
-  const firstPayment = reconcileInstallmentPayment({
-    ...plan,
-    amountPesewas: 10000,
-    installmentAmount: 2000,
-    installmentsRemaining: 5,
-    totalInstallments: 5,
-    nextDueDate: "2026-11-04"
-  }, 500, 9500);
-  const lateCompletion = reconcileInstallmentPayment({
-    ...plan,
-    ...firstPayment,
-    amountPesewas: 9500,
-    installmentAmount: 2000,
-    installmentsRemaining: 5,
-    totalInstallments: 5,
-    nextDueDate: "2026-11-04"
-  }, 1500, 8000);
-
-  assert.equal(lateCompletion.installmentsRemaining, 4);
-  assert.equal(lateCompletion.nextDueDate, "2026-11-11");
-  assert.equal(lateCompletion.installmentPaymentCarryPesewas, 0);
-});
-
-test("a payment covering several missed cycles advances by exactly those cycles", () => {
-  const result = reconcileInstallmentPayment({
-    ...plan,
-    amountPesewas: 10000,
-    installmentAmount: 2000,
-    installmentsRemaining: 5,
-    totalInstallments: 5,
-    nextDueDate: "2026-11-04"
-  }, 6000, 4000);
-
-  assert.equal(result.installmentsRemaining, 2);
-  assert.equal(result.nextDueDate, "2026-11-25");
-  assert.equal(result.installmentPaymentCarryPesewas, 0);
 });
 
 test("all supported frequency transitions preserve the current due date", () => {
@@ -332,21 +227,6 @@ test("replacement plans reject malformed dates, frequencies, carry, and unsafe p
     replacement,
     Number.MAX_SAFE_INTEGER
   ), /supported amount/);
-});
-
-test("overpayment reconciles complete cycles and clears a completed plan", () => {
-  assert.deepEqual(reconcileInstallmentPayment(plan, 5000, 5000), {
-    isInstallmentPlan: true,
-    installmentsRemaining: 2,
-    nextDueDate: "2026-05-15",
-    installmentPaymentCarryPesewas: 0
-  });
-  assert.deepEqual(reconcileInstallmentPayment(plan, 10000, 0), {
-    isInstallmentPlan: false,
-    installmentsRemaining: 0,
-    nextDueDate: "",
-    installmentPaymentCarryPesewas: 0
-  });
 });
 
 test("date advancement uses fixed weekly, bi-weekly, and 30-day monthly cycles", () => {
@@ -471,29 +351,6 @@ test("Start Today can fully settle the balance without leaving an empty active p
   assert.equal(prepared.plan.nextDueDate, "");
 });
 
-test("installment reconciliation rejects invalid amounts and inconsistent balances", () => {
-  for (const [payment, remaining] of [
-    [0, 10000],
-    [-1, 10001],
-    [1.5, 9998.5],
-    [10001, 0],
-    [Number.MAX_SAFE_INTEGER, 1]
-  ]) {
-    assert.throws(() => reconcileInstallmentPayment(plan, payment, remaining), /valid payment/);
-  }
-});
-
-// DRIFT fix (Batch 14): a stored counter that disagrees with the balance no longer blocks a
-// collection; payments left is written from the balance.
-test("installment reconciliation ignores a stored counter that disagrees with the balance", () => {
-  for (const installmentsRemaining of [0, 1, 99]) {
-    const result = reconcileInstallmentPayment({ ...plan, installmentsRemaining }, 1000, 9000);
-    assert.equal(result.installmentsRemaining, 4);
-    assert.equal(result.installmentPaymentCarryPesewas, 1000);
-    assert.equal(result.nextDueDate, "2026-05-01");
-  }
-});
-
 test("Start Next Cycle does not record an initial payment", () => {
   assert.equal(prepareInstallmentPlan({
     amountPesewas: 10000,
@@ -538,27 +395,5 @@ test("installment alert windows follow frequency and distinguish overdue, today,
     showAlert: true,
     type: "overdue",
     days: 1
-  });
-});
-
-test("payment reconciliation advances the matching number of bi-weekly and monthly cycles", () => {
-  assert.deepEqual(reconcileInstallmentPayment({
-    ...plan,
-    frequency: "bi-weekly"
-  }, 5000, 5000), {
-    isInstallmentPlan: true,
-    installmentsRemaining: 2,
-    nextDueDate: "2026-05-29",
-    installmentPaymentCarryPesewas: 0
-  });
-  assert.deepEqual(reconcileInstallmentPayment({
-    ...plan,
-    frequency: "monthly",
-    nextDueDate: "2026-05-01"
-  }, 2500, 7500), {
-    isInstallmentPlan: true,
-    installmentsRemaining: 3,
-    nextDueDate: "2026-05-31",
-    installmentPaymentCarryPesewas: 0
   });
 });

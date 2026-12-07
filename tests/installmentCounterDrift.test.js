@@ -144,7 +144,7 @@ test("plan change: new installment amount with no part payment, then collecting"
   }
 });
 // The effect of DRIFT-2 and DRIFT-4: the stored count falls below the balance, and
-// reconcileInstallmentPayment then refuses every further collection on that debt.
+// every further collection on that debt was then refused.
 test("a debt changed by a correction or a plan change after a part payment can still be collected", async () => {
   const { debtId } = await startPlan(3000, 1000);
   await collect(debtId, 500);
