@@ -3,6 +3,7 @@ import { Check, Clock3, Copy, Send, Smartphone, UserRound } from "lucide-react";
 import { setPreference } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { secondsUntil } from "../lib/countdown.js";
+import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, recordMomoLastUsed, saveReceivingNumber } from "./momoConfig.js";
 import { getMomoAmountPesewas } from "./paymentAmount.js";
 import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBackButton, useTaskColumn } from "./PosComponents.jsx";
@@ -170,7 +171,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
           {copied ? <Check size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}{copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <p className="whitespace-nowrap text-[34px] font-amount-big leading-tight tracking-[0.5px] text-slate-900">{formatPhoneForReading(settings.number) || "—"}</p>
+      <p className="whitespace-nowrap text-[34px] font-amount-big leading-tight tracking-[0.5px] text-slate-900">{formatPhoneForDisplay(settings.number) || "—"}</p>
       <div className="flex flex-wrap items-center gap-2">
         {settings.network && <span className="rounded-[10px] bg-amber-200 px-2.5 py-0.5 text-base font-button text-slate-900">{settings.network}</span>}
         {accountName && <span className="min-w-0 text-[19px] font-name">{accountName}</span>}
@@ -203,12 +204,6 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
 // The hero amount at 42px, or smaller when its text would not fit the card width (cqi).
 function heroAmountSize(text) {
   return `min(42px, ${(100 / (text.length * 0.66)).toFixed(1)}cqi)`;
-}
-
-// 0241234567 -> 024 123 4567, for reading out (Copy keeps the digits as stored).
-function formatPhoneForReading(number = "") {
-  const digits = String(number);
-  return /^\d{10}$/.test(digits) ? `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}` : digits;
 }
 
 export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParams, onPaneSaved }) {
@@ -459,7 +454,7 @@ export function MoMoWaiting({ params = {}, onCancel }) {
     <div className="pt-1 text-center">
       <div className="mx-auto mb-2 grid h-24 w-24 place-items-center rounded-full border-[3px] border-amber-700 bg-amber-100 text-amber-800"><Clock3 size={56} aria-hidden="true" /></div>
       <h1 className="text-[26px] font-title">Waiting for customer</h1>
-      <p className="mt-1 text-lg text-slate-700">We sent a request to {phone || "the customer’s number"} ({network}). Ask the customer to approve it on their phone.</p>
+      <p className="mt-1 text-lg text-slate-700">We sent a request to {formatPhoneForDisplay(phone) || "the customer’s number"} ({network}). Ask the customer to approve it on their phone.</p>
       <p className="mt-2 text-4xl font-amount-big">{formatGhs(paymentAmountPesewas)}</p>
       <span className="mt-1 inline-block rounded-xl border-2 border-amber-700 bg-amber-100 px-3 py-1 text-lg font-button text-amber-800">Expires in {minutes}:{seconds}</span>
     </div>

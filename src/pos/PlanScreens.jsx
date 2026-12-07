@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Banknote, Check, Smartphone, X } from "lucide-react";
 import { formatDate } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
+import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { getPreference } from "../db/preferences.js";
 import { appendPlanPayment, createPlanCashCode, getPlanLastUsedMethod, getPlanPaymentConfiguration, groupPlanPayments, listPlanPayments, PLAN_CONFIG, planMethodLabel, planPaymentRows, planStatusLabel } from "./planPayments.js";
 import { PHONE_REQUEST_ENABLED } from "./momoConfig.js";
@@ -179,7 +180,7 @@ export function PlanPayMoMo({ onBack, onNavigate }) {
   const [code, setCode] = useState("");
   const { saving, save, errorMessage } = useSavePlanPayment(onNavigate);
   useEffect(() => { getPlanPaymentConfiguration().then(setConfig).catch((error) => console.error("Could not load plan payment configuration.", error)); }, []);
-  return <PosPage className="flex flex-col gap-3"><BackTitle title="Send to StoreKeeper" onBack={onBack} /><p className="text-lg font-amount">Send {formatGhs(PLAN_CONFIG.amountPesewas)} by MoMo to</p><PosCard><p className="text-3xl font-amount-big">{config.receivingNumber || "Receiving number not configured"}</p><p className="text-lg font-name">{PLAN_CONFIG.receivingName}</p></PosCard><p className="font-name">Reference: write your shop phone</p><input data-field-exempt="readOnly" value="" readOnly className="h-14 rounded-xl border-2 border-slate-700 px-3 text-xl font-input" /><label className="font-name">Code from the MoMo message<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 h-14 w-full rounded-xl border-2 border-slate-700 px-3 text-xl" /></label>{errorMessage}<PosPrimaryButton type="button" disabled={!code.trim() || saving} onClick={() => void save({ method: "momo_direct", reference: code })}>I sent it</PosPrimaryButton><p className="text-sm">We check it and confirm your plan.</p></PosPage>;
+  return <PosPage className="flex flex-col gap-3"><BackTitle title="Send to StoreKeeper" onBack={onBack} /><p className="text-lg font-amount">Send {formatGhs(PLAN_CONFIG.amountPesewas)} by MoMo to</p><PosCard><p className="text-3xl font-amount-big">{formatPhoneForDisplay(config.receivingNumber) || "Receiving number not configured"}</p><p className="text-lg font-name">{PLAN_CONFIG.receivingName}</p></PosCard><p className="font-name">Reference: write your shop phone</p><input data-field-exempt="readOnly" value="" readOnly className="h-14 rounded-xl border-2 border-slate-700 px-3 text-xl font-input" /><label className="font-name">Code from the MoMo message<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 h-14 w-full rounded-xl border-2 border-slate-700 px-3 text-xl" /></label>{errorMessage}<PosPrimaryButton type="button" disabled={!code.trim() || saving} onClick={() => void save({ method: "momo_direct", reference: code })}>I sent it</PosPrimaryButton><p className="text-sm">We check it and confirm your plan.</p></PosPage>;
 }
 
 // What Send request on 68 saves as the plan payment, and what its You pay row shows: the plan price (the
