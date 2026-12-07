@@ -49,3 +49,14 @@ test("21: the button opens Sign in (74); Back returns to the first-run screen", 
   assert.ok(app.button(SIGN_IN_21), "the first-run screen again");
   app.restoreConsole();
 });
+
+// --- 2. Sign in (74): one note for owner and staff ---
+
+test("74: the note says how to sign in, with the temporary PIN for someone an owner added", async () => {
+  const { app } = await firstRun();
+  await app.tap(SIGN_IN_21);
+  const note = byData(app.view.tree, "data-auth-intro");
+  assert.equal(textOf(note), "Sign in with your phone number and PIN. If a shop owner added you, use the temporary PIN they gave you. You will choose your own PIN next.");
+  assert.doesNotMatch(app.text(), /copy your shop here/);
+  app.restoreConsole();
+});

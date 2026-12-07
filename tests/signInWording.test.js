@@ -52,7 +52,8 @@ test("every control and input label of 74 to 79 is an i18n string", () => {
 });
 
 test("the mock's intro tiles and titles", () => {
-  assert.equal(posText("auth.signInIntroStrong") + " " + posText("auth.signInIntroAfter"), "Use your shop on this phone. Sign in to copy your shop here. You can sell without signing in.");
+  // B1 fresh phone (5 Dec 2026): one note for owner and staff.
+  assert.equal(posText("auth.signInIntroStrong") + " " + posText("auth.signInIntroAfter"), "Sign in with your phone number and PIN. If a shop owner added you, use the temporary PIN they gave you. You will choose your own PIN next.");
   assert.equal([posText("auth.forgotIntroBefore"), posText("auth.forgotIntroStrong"), posText("auth.forgotIntroAfter")].join(" "), "Use your recovery code to set a new PIN. You get a new recovery code afterwards.");
   assert.equal([posText("auth.choosePinIntroBefore"), posText("auth.choosePinIntroStrong"), posText("auth.choosePinIntroAfter")].join(" "), "Your owner gave you a temporary PIN. Choose your own PIN to continue.");
   assert.equal(posText("auth.recoveryIntroStrong") + " " + posText("auth.recoveryIntroAfter"), "Write this code on paper. If you forget your PIN, this code lets you set a new one. We show it only once.");
