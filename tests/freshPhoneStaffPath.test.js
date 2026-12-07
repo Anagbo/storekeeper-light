@@ -1,8 +1,9 @@
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { freshShop, openAs } from "./helpers/roleApp.js";
-import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // B1 Fresh-phone staff path (Option A, decided 5 Dec 2026): a salesperson an owner added opens StoreKeeper
 // on a fresh phone and finds Sign in at once; the server decides the flow. Through the real PosApp where
@@ -234,6 +235,78 @@ test("7: a salesperson with no name in the session sees no date either; the owne
   assert.match(textOf(block), WEEKDAY_DATE, "the owner's Menu is unchanged");
   assert.equal(byData(block, "data-menu-person"), null);
   app.restoreConsole();
+});
+
+// --- 8. Staff and devices (82): a shared phone's row has no chevron until a salesperson signed in there ---
+
+// 82 for a signed-in owner, the server listing this phone and `others` (devices as GET /v1/devices sends).
+async function staffList({ thisPhone = {}, others = [] }) {
+  const s = await loadJsx("tests/helpers/sellerOwnerEntry.js");
+  s.stopShopSync();
+  await s.closeShop();
+  for (const name of await Dexie.getDatabaseNames()) if (name !== s.appDb.name) await Dexie.delete(name);
+  for (const table of s.appDb.tables) await table.clear();
+  s.resetAuthMemory();
+  await s.setApiUrl("http://fake.test");
+  await s.startShops();
+  const shopId = s.currentShopId();
+  const { deviceId } = await s.getDevice();
+  const session = { userId: "me", role: "owner", shopIds: [shopId] };
+  const routes = {
+    "POST /v1/auth/refresh": () => [200, { accessToken: "a", refreshToken: "r", accessExpiresAt: Date.now() + 900_000, refreshExpiresAt: Date.now() + 86_400_000, ...session }],
+    [`GET /v1/shops/${shopId}/staff`]: () => [200, [{ userId: "u-2", name: "kofi", phone: "+233208765432", role: "salesperson", devices: [] }]],
+    "GET /v1/devices": () => [200, [{ id: deviceId, name: "x", lastSeenAt: 3, revokedAt: null, shared: false, users: [{ userId: "me", userName: "Ama", role: "owner" }], ...thisPhone }, ...others]]
+  };
+  s.setAuthFetch(async (url, init) => {
+    const [status, reply] = routes[`${init.method} ${new globalThis.URL(url).pathname}`]?.() ?? [404, { error: "not_found" }];
+    return { ok: status < 300, status, text: async () => JSON.stringify(reply) };
+  });
+  await s.appDb.meta.put({ key: "auth", refreshToken: "r", refreshExpiresAt: Date.now() + 86_400_000, phone: "+233244123456", ...session });
+  await s.rememberShopAccounts([shopId], session, { replace: true });
+  await s.loadAuth();
+  const opened = [];
+  const view = render({ type: s.StaffAndDevices, props: { onBack() {}, onNavigate: (route, params) => opened.push([route, params]) } }, { unmount: true });
+  const end = Date.now() + 10_000;
+  while (!nodes(view.tree).some((node) => node.props?.["data-staff-list"] === "staff-phones")) {
+    assert.ok(Date.now() < end, `82 loaded: ${textOf(view.tree)}`);
+    view.rerender();
+    flushEffects(view, { tracked: true });
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  view.rerender();
+  const phoneRows = nodes(nodes(view.tree).find((node) => node.props?.["data-staff-list"] === "staff-phones")).filter((node) => node.props?.["data-staff-row"] !== undefined);
+  return { phoneRows, opened };
+}
+
+const chevronOf = (row) => byData(row, "data-staff-chevron");
+const ownerOnly = [{ userId: "me", userName: "Ama", role: "owner" }];
+const kofi = [{ userId: "u-2", userName: "kofi", role: "salesperson" }];
+
+test("8: a shared phone nobody but the owner signed in on: no chevron, the row still opens 89", async () => {
+  const { phoneRows, opened } = await staffList({ others: [{ id: "d-2", name: "x", lastSeenAt: 2, revokedAt: null, shared: true, users: ownerOnly }] });
+  const shared = phoneRows.find((row) => /^Shared phone/.test(row.props["aria-label"] ?? ""));
+  assert.equal(chevronOf(shared), null, "no chevron yet");
+  assert.equal(shared.type, "button", "still the whole row to tap");
+  shared.props.onClick();
+  assert.equal(opened[0][0], "StaffPhone");
+});
+
+test("8: once a salesperson signed in on the shared phone the chevron shows; phones not shared keep theirs", async () => {
+  const { phoneRows } = await staffList({
+    others: [
+      { id: "d-2", name: "x", lastSeenAt: 2, revokedAt: null, shared: true, users: kofi },
+      { id: "d-3", name: "x", lastSeenAt: 1, revokedAt: null, shared: false, users: ownerOnly }
+    ]
+  });
+  assert.equal(phoneRows.length, 3);
+  for (const row of phoneRows) assert.ok(chevronOf(row), `${row.props["aria-label"]}: chevron`);
+});
+
+test("8: this phone, shared, with only the owner signed in: no chevron either", async () => {
+  const { phoneRows } = await staffList({ thisPhone: { shared: true } });
+  const mine = phoneRows.find((row) => /^This phone/.test(row.props["aria-label"] ?? ""));
+  assert.ok(mine, phoneRows.map((row) => row.props["aria-label"]).join(" | "));
+  assert.equal(chevronOf(mine), null);
 });
 
 // --- 6. Staff and devices (82), signed out: Sign in is full width on phone ---

@@ -53,8 +53,9 @@ export function StaffList({ id, title, children }) {
   );
 }
 
-// One compact row: the name (and a tag), the line under it, and at the right a chevron when it opens a page.
-function Row({ title, line, note, tag, onClick, label }) {
+// One compact row: the name (and a tag), the line under it, and at the right a chevron when it opens a page
+// (chevron={false}: it still opens, without the chevron).
+function Row({ title, line, note, tag, onClick, label, chevron = true }) {
   const wide = useWide();
   const pad = wide ? "px-1 py-3" : "px-4 py-3";
   const body = (
@@ -67,7 +68,7 @@ function Row({ title, line, note, tag, onClick, label }) {
         {line && <span className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{line}</span>}
         {note && <span data-staff-row-note="" className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{note}</span>}
       </span>
-      {onClick && <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />}
+      {onClick && chevron && <ChevronRight size={22} aria-hidden="true" data-staff-chevron="" className="shrink-0 text-[#475569]" />}
     </>
   );
   if (!onClick) return <div data-staff-row="" className={`flex min-h-16 items-center gap-3 ${pad}`}>{body}</div>;
@@ -208,7 +209,10 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
             const note = manages && phone.shared ? t("staff.phoneShared") : null;
             // 89 takes the phone's own title and picks the heading itself, as the switch can change there.
             const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, shared: phone.shared, thisOne: phone.thisOne, signedInName: phone.signedIn?.name ?? "" };
-            return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} />;
+            // L274: a shared phone shows no chevron until a salesperson has signed in on it. The row still opens
+            // 89, the only place to switch sharing off or remove the phone.
+            const sellerSignedIn = phone.users.some((user) => !user.owner);
+            return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} chevron={!phone.shared || sellerSignedIn} />;
           })}
         </StaffList>
       </>
