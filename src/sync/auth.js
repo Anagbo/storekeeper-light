@@ -13,6 +13,7 @@ import { openedBySomeoneElse } from "../db/shopOpener.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { planFromReply } from "./capabilities.js";
+import { noteJustSignedOut } from "./signInNotice.js";
 
 const AUTH_KEY = "auth";
 // The server needs 1 to 100 characters; used when the caller has no name for this phone.
@@ -390,6 +391,8 @@ export async function logout() {
     if (stored?.refreshToken) await request("/auth/logout", { body: { refreshToken: stored.refreshToken, ...(await deviceBody()) } });
   } finally {
     await endSession();
+    // Wiring 22: the app says "Signed out." Only here: a session that ends by itself says nothing.
+    if (stored?.refreshToken) noteJustSignedOut();
   }
 }
 

@@ -12,18 +12,20 @@ export const SIGNED_IN_MS = 3000;
 // The length of .pos-notice-fade, which ends as the line is removed.
 const FADE_MS = 600;
 
-function textFor() {
+function textFor(kind) {
   const auth = getAuthState();
+  if (kind === "out") return auth.state === "signedIn" ? "" : t("home.signedOut");
   if (auth.state !== "signedIn") return "";
   const name = displayName(auth.name);
   return name ? t("home.signedInAs", { name }) : t("home.signedIn");
 }
 
 // ready: the app can show a screen. onSignInScreen: the person has not landed yet (74, 78 and the other
-// sign-in screens), so a sign-in waits.
+// sign-in screens), so a sign-in waits. A sign-out has landed wherever the person is: the same line says
+// "Signed out."
 export default function SignedInLine({ wide = false, ready = true, onSignInScreen = false }) {
   const pending = useSyncExternalStore(subscribeNotice, pendingNotice);
-  const due = ready && pending !== null && !onSignInScreen;
+  const due = ready && (pending === "out" || (pending === "in" && !onSignInScreen));
   // null: the live region is up and still empty, so the text that follows is announced.
   const [shown, setShown] = useState(null);
   const count = useRef(0);
@@ -32,7 +34,7 @@ export default function SignedInLine({ wide = false, ready = true, onSignInScree
   useEffect(() => {
     if (!due) return;
     takeNotice();
-    const text = textFor();
+    const text = textFor(pending);
     count.current += 1;
     setShown(text ? { text, key: count.current } : null);
     clearTimeout(timer.current);

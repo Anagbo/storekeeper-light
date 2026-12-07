@@ -15,7 +15,7 @@ export function subscribeNotice(listener) {
   return () => listeners.delete(listener);
 }
 
-// What the app has still to say: "in", or null.
+// What the app has still to say: "in", "out", or null.
 export function pendingNotice() {
   return pending;
 }
@@ -31,6 +31,11 @@ export function justSignedIn() {
 // The sign-in failed or was refused: never said.
 export function dropJustSignedIn() {
   if (pending === "in") set(null);
+}
+
+// The person signed this phone out ("Signed out.").
+export function noteJustSignedOut() {
+  set("out");
 }
 
 // The line is on screen: never said again.

@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, mock, test } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // Wiring 47, 22 and 23 (7 Dec 2026): Sign out asks first, the app-level "Signed in as" and "Signed out."
@@ -30,7 +30,7 @@ beforeEach(async () => {
   await app.closeShop();
   for (const name of await Dexie.getDatabaseNames()) await Dexie.delete(name);
   app.resetAuthMemory();
-  app.dropJustSignedIn();
+  app.takeNotice();
   routes = { "POST /v1/auth/logout": () => [204, undefined] };
   calls = [];
   logged = [];
@@ -48,6 +48,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  mock.timers.reset();
   app.stopShopSync();
   for (const name of consoleMethods) console[name] = realConsole[name];
   Object.defineProperty(globalThis, "navigator", realNavigator);
@@ -83,6 +84,50 @@ test("22: the signed-in line waits on a sign-in screen and shows on the screen l
   assert.equal(line({ ready: false }).text(), null);
   assert.equal(line().text(), "Signed in as Ama Mensah.");
   assert.equal(line().text(), null, "once only");
+});
+
+for (const onSignInScreen of [false, true]) {
+  test(`22: after a sign-out the line says “Signed out.” for three seconds${onSignInScreen ? ", on a sign-in screen too" : ""}`, async () => {
+    await signedIn();
+    await app.logout();
+    mock.timers.enable({ apis: ["setTimeout"] });
+    const shown = line({ onSignInScreen });
+    assert.equal(shown.text(), "Signed out.");
+    mock.timers.tick(app.SIGNED_IN_MS);
+    shown.draw();
+    assert.equal(shown.text(), null);
+    assert.equal(line().text(), null, "once only");
+  });
+}
+
+test("22: a sign-out offline says it too; a session that ends by itself says nothing", async () => {
+  await signedIn();
+  app.setAuthFetch(async () => { throw new TypeError("Failed to fetch"); });
+  await app.logout().catch(() => {});
+  assert.equal(line().text(), "Signed out.");
+  app.setAuthFetch(async () => ({ ok: false, status: 401, text: async () => JSON.stringify({ error: "invalid_refresh" }) }));
+  await app.refresh().catch(() => {});
+  assert.equal(line().text(), null);
+});
+
+test("22: neither line is after a restart, a renewal or a shop switch, and nothing is stored", async () => {
+  await signedIn();
+  app.resetAuthMemory();
+  await app.loadAuth();
+  routes["POST /v1/auth/refresh"] = () => [200, session()];
+  await app.refresh();
+  const other = await app.createShop("Second shop");
+  await app.switchShop(other.id);
+  assert.equal(line().text(), null);
+  await app.logout();
+  line();
+  let stored = "";
+  for (const name of await Dexie.getDatabaseNames()) {
+    const database = await new Dexie(name).open();
+    for (const table of database.tables) stored += JSON.stringify(await table.toArray());
+    database.close();
+  }
+  assert.doesNotMatch(stored, /justSigned|signedInLine|Signed in|Signed out/i);
 });
 
 function dialog() {
