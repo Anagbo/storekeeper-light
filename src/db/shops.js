@@ -156,9 +156,8 @@ export async function lastUsedShop(shopIds) {
 }
 
 // A new shop on this device: its row in the list and its database with the shop record. Does not
-// open it. `name` may be empty (the app then shows My shop, as before a name is saved). `town` (Add a
-// shop 86, optional) is kept on this phone's list only: the server's shop has no town.
-export async function createShop(name = "", { now = Date.now(), id = createId(), country = DEFAULT_COUNTRY, town = "" } = {}) {
+// open it. `name` may be empty (the app then shows My shop, as before a name is saved).
+export async function createShop(name = "", { now = Date.now(), id = createId(), country = DEFAULT_COUNTRY } = {}) {
   const cleanName = String(name ?? "").trim();
   const device = await getDevice();
   const record = newShopRecord(id, cleanName, now, device.deviceId, country);
@@ -169,8 +168,7 @@ export async function createShop(name = "", { now = Date.now(), id = createId(),
   } finally {
     database.close();
   }
-  const cleanTown = String(town ?? "").trim();
-  const row = { id, name: cleanName, country: record.country, createdAt: now, ...(cleanTown && { town: cleanTown }) };
+  const row = { id, name: cleanName, country: record.country, createdAt: now };
   await appDb.shops.add(row);
   return row;
 }

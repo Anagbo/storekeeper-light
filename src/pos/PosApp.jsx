@@ -314,7 +314,6 @@ export default function PosApp() {
   const ownerShops = useOwnerShops();
   const [shopsOpen, setShopsOpen] = useState(false);
   const openShops = ownerShops.canSwitch ? () => setShopsOpen(true) : null;
-  const shopTown = ownerShops.shops.find((shop) => shop.id === currentShopId())?.town ?? "";
   useBackHandler(shopsOpen, () => setShopsOpen(false));
   function chooseShop(shopId) {
     setShopsOpen(false);
@@ -1102,7 +1101,6 @@ export default function PosApp() {
             current={route}
             onNavigate={chooseFromSidebar}
             shopName={shopName}
-            shopTown={shopTown}
             onOpenShops={isSetupFlow || SIGN_IN_ROUTES.has(route) ? null : openShops}
             sync={headerSync}
             onSyncChip={openSyncChip}
@@ -1125,7 +1123,7 @@ export default function PosApp() {
         </div>
       </div>
       {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} />}
-      {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} shopTown={shopTown} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {shopsOpen && ownerShops.canSwitch && (
         <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />

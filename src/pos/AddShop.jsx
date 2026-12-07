@@ -16,8 +16,8 @@ import { planLimitLine, planRefusalLine } from "./staff.js";
 import { ServerUnreachable, StaffLine } from "./StaffScreens.jsx";
 import { useOnline } from "./useOnline.js";
 
-// Wiring 86 Add a shop (approved 2 Dec 2026). Owner only (ownerRoutes.js). Shop name (required), Town
-// (optional, kept on this phone), the soft grey note, Add shop (disabled until a name is typed, and
+// Wiring 86 Add a shop (approved 2 Dec 2026). Owner only (ownerRoutes.js). Shop name (required; no Town,
+// dropped 6 Dec 2026), the soft grey note, Add shop (disabled until a name is typed, and
 // offline). The server's reply already covers the new shop; it opens empty on Home (shopSwitch.js).
 // Offline: "Connect to the internet to add a shop." One plan covers all of an owner's shops.
 
@@ -34,7 +34,6 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
   const online = useOnline();
   const wide = useLayoutContext().mode !== "phone";
   const [name, setName] = useState("");
-  const [town, setTown] = useState("");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [failure, setFailure] = useState(null);
@@ -60,7 +59,7 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
     setFailure(null);
     try {
       // On success the app remounts on Home in the new shop; this screen is gone.
-      await addAndOpen({ shopId: shopIdRef.current, name: name.trim(), town: town.trim() });
+      await addAndOpen({ shopId: shopIdRef.current, name: name.trim() });
     } catch (error) {
       console.warn("Could not add the shop.", error?.message);
       const kind = failureOf(error);
@@ -82,9 +81,7 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
       {reached && <PlanLimitNotice line={failure === "limit" ? planLine : planLimitLine("max_shops", max)} />}
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
         <fieldset data-plan-fields="" disabled={reached} className={`flex min-w-0 flex-col gap-4${reached ? " opacity-50" : ""}`}>
-          <AuthTextField label={t("shops.name")} value={name} onChange={setName} fieldType="shopName" inputProps={{ maxLength: 100, placeholderException: "addShopName" }} />
-          <AuthTextField label={t("shops.town")} value={town} onChange={setTown} fieldType="freeText" inputProps={{ maxLength: 100, hint: "town" }} />
-        </fieldset>
+          <AuthTextField label={t("shops.name")} value={name} onChange={setName} fieldType="shopName" inputProps={{ maxLength: 100, placeholderException: "addShopName" }} />        </fieldset>
         <p data-add-shop-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("shops.addNote")}</p>
         {offline && <StaffLine>{t("shops.addOffline")}</StaffLine>}
         {unreachable && <ServerUnreachable />}

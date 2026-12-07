@@ -249,7 +249,7 @@ export function ShopChevron({ size = 22 }) {
 }
 
 // onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
-export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
+export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
   // As the phone Menu (23): a salesperson sees whose menu it is (the name the session brought), no date.
@@ -277,7 +277,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
             </span>
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
               <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
-              {shopTown ? <span className="block truncate text-[15px] font-body text-slate-700">{shopTown}</span> : !collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
+              {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
             </span>
             {!rail && <ShopChevron />}
           </button>

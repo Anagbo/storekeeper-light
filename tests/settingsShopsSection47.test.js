@@ -32,7 +32,7 @@ for (const count of [1, 2]) {
   test(`47 phone: an owner with ${count} shop(s) has Add a shop under Your shops, not in the Staff card`, async () => {
     const app = await openAs(m, shopId, "owner");
     if (count === 2) {
-      const other = await m.shops.createShop("Adum shop", { town: "Kumasi" });
+      const other = await m.shops.createShop("Adum shop");
       await m.rememberShopAccounts([shopId, other.id], { userId: "u-1", role: "owner" }, { replace: true });
     }
     await goTo(app, "SettingsProfitTools");

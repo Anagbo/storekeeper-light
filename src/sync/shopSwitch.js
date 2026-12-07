@@ -11,9 +11,9 @@ import { startShopSync, stopShopSync } from "./engine.js";
 import { setStartRoute } from "./signInFlow.js";
 
 // Wiring 86 Add a shop: the server first (it needs a connection; its new access token already covers
-// the shop), then the shop on this phone (its town kept here), then it opens empty on Home: no first-run
+// the shop), then the shop on this phone then it opens empty on Home: no first-run
 // setup. The id is the caller's, so trying again after a failure adds the same shop, never a second one.
-export async function addShopAndOpen({ shopId, name, town = "" }, {
+export async function addShopAndOpen({ shopId, name }, {
   add = addShop,
   create = createShop,
   isListed = async (id) => Boolean(await appDb.shops.get(id)),
@@ -23,7 +23,7 @@ export async function addShopAndOpen({ shopId, name, town = "" }, {
   const country = currentShopCountry();
   const shopName = String(name ?? "").trim();
   await add({ shopId, shopName, country });
-  if (!(await isListed(shopId))) await create(shopName, { id: shopId, country, town });
+  if (!(await isListed(shopId))) await create(shopName, { id: shopId, country });
   await switchTo(shopId, { startRoute: { route: "Home", params: { newShop: true } } });
   await markSetupDone();
   return shopId;

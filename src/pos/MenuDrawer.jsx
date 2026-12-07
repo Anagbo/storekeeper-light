@@ -29,7 +29,7 @@ function focusables(root) {
 // onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
 // Everyone else sees the plain block, with no chevron.
 // covered: Your shops or the sign-out question is open over the drawer, which then leaves Escape and Tab to it.
-export default function MenuDrawer({ current, shopName, shopTown = "", onOpenShops = null, covered = false, onClose, onChoose, onSignOut, now = Date.now() }) {
+export default function MenuDrawer({ current, shopName, onOpenShops = null, covered = false, onClose, onChoose, onSignOut, now = Date.now() }) {
   const allowed = useCanCheck();
   // Without the spent figures, Today's transactions says so in its line.
   const seesSpent = useCan("view_today_spent");
@@ -87,11 +87,11 @@ export default function MenuDrawer({ current, shopName, shopTown = "", onOpenSho
             <HomeIcon size={28} strokeWidth={2.2} />
           </span>
           {onOpenShops ? (
-            // Wiring 85: an owner with two or more shops opens Your shops from here (name, town, chevron).
+            // Wiring 85: an owner with two or more shops opens Your shops from here (name, date, chevron).
             <button type="button" data-menu-shop-block="" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className="flex min-h-12 min-w-0 flex-1 items-center gap-1.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[19px] font-button">{shopName}</span>
-                <span className="block truncate text-[15px] text-slate-800">{shopTown || formatWeekdayDate(now)}</span>
+                <span className="block truncate text-[15px] text-slate-800">{formatWeekdayDate(now)}</span>
               </span>
               <ShopChevron />
             </button>

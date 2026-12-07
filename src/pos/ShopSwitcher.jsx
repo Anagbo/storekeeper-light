@@ -6,7 +6,7 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 85 Your shops (approved 2 Dec 2026): a bottom sheet over the Menu on phone; on the rail and the
 // sidebar the shop block opens the same list as a dialog (layout only). Shown only to an owner with two
-// or more shops (src/sync/ownerShops.js). Each row: name, town and "{n} sales not sent" when sales wait
+// or more shops (src/sync/ownerShops.js). Each row: name and "{n} sales not sent" when sales wait
 // on this phone for that shop. The open shop is selected (green tint, radio). A row switches to that
 // shop (PosApp asks first when something here is not saved); + Add another shop opens 86.
 // A parked shop (owner only, src/sync/ownerShops.js) has the grey tag "On this phone only" and its own
@@ -14,7 +14,6 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 function ShopRow({ shop, selected, onChoose }) {
   const unsent = shop.unsentSales === 1 ? t("shops.notSentOne") : shop.unsentSales > 1 ? t("shops.notSent", { count: shop.unsentSales }) : "";
-  const details = [shop.town, unsent].filter(Boolean);
   return (
     <button
       type="button"
@@ -29,7 +28,7 @@ function ShopRow({ shop, selected, onChoose }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[19px] font-button text-slate-900">{shop.name || (shop.parked ? t("shops.shopOnThisPhone") : t("app.defaultShopName"))}</span>
-        {details.map((line) => <span key={line} className="block text-[15px] font-body text-[#475569]">{line}</span>)}
+        {unsent && <span className="block text-[15px] font-body text-[#475569]">{unsent}</span>}
       </span>
       {/* Parked shops only (5 Dec 2026): small grey tag at the right. */}
       {shop.parked && <span data-parked-tag="" className="shrink-0"><PosStatusTag large>{t("shops.onThisPhoneOnly")}</PosStatusTag></span>}

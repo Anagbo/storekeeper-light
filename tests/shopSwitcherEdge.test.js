@@ -14,7 +14,7 @@ const twoShops = (role) => `
   const shopId = await openFreshShop();
   const shops = await import("./src/db/shops.js");
   await shops.saveShopName("Kejetia shop");
-  const other = await shops.createShop("Adum shop", { town: "Kumasi" });
+  const other = await shops.createShop("Adum shop");
   await rememberShopAccounts([shopId, other.id], { userId: "u-1", role: ${JSON.stringify(role)} }, { replace: true });
 `;
 
@@ -138,14 +138,14 @@ test("47 at 360 and 1280: the Add a shop row for every signed-in owner, and Back
 test("85 and 86 at 360, 800 and 1280: who sees the switcher, Add a shop, and the unsaved-input question",{ skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds }, async (app) => {
     for (const [width, height] of WIDTHS) {
-      // An owner with two shops: the block opens the list, the open shop selected, the other with its town.
+      // An owner with two shops: the block opens the list, the open shop selected, the other by name.
       await app.open("ownerTwo", width, height);
       await openSwitcher(app, width);
       const rows = await app.evaluate(`[...document.querySelectorAll("[data-shop-row]")].map((row) => ({ text: row.textContent, checked: row.getAttribute("aria-checked"), height: row.getBoundingClientRect().height }))`);
       assert.equal(rows.length, 2, `two shops at ${width}px`);
       assert.equal(rows.filter((row) => row.checked === "true").length, 1, "the open shop is selected");
       assert.match(rows.find((row) => row.checked === "true").text, /Kejetia shop/);
-      assert.match(rows.find((row) => row.checked !== "true").text, /Adum shop.*Kumasi/);
+      assert.match(rows.find((row) => row.checked !== "true").text, /Adum shop/);
       assert.ok(rows.every((row) => row.height >= 48), "rows are 48px or taller");
       assert.ok(await app.evaluate(`[...document.querySelectorAll("[data-add-shop]")].some((el) => el.offsetParent)`), "+ Add another shop");
       // Choosing the other shop switches to it, on Home.

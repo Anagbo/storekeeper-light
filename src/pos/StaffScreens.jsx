@@ -405,9 +405,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
         {otherShops.map((shop) => (
           <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-slate-300 bg-white px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <span className="min-w-0 flex-1">
-              <span className="block break-words text-[17px] font-name text-[#0F172A]">{shopLabel(shop)}</span>
-              {shop.town && <span className="block text-[15px] font-body text-[#475569]">{shop.town}</span>}
-            </span>
+              <span className="block break-words text-[17px] font-name text-[#0F172A]">{shopLabel(shop)}</span>            </span>
             <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
           </button>
         ))}

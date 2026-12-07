@@ -39,7 +39,6 @@ export async function loadOwnerShops({ currentId = getShopState().shopId, accoun
   const withUnsent = shops.map((row) => ({
     id: row.id,
     name: row.name ?? "",
-    town: row.town ?? "",
     parked: isParked(row),
     unsentSales: isParked(row) ? 0 : row.id === currentId ? openUnsent : (Number.isSafeInteger(row.unsentSales) ? row.unsentSales : 0)
   }));
