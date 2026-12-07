@@ -340,8 +340,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
             <strong data-line-name="" className={LINE_NAME}>{line.name}</strong>
             <b className={LINE_AMOUNT}>{formatGhs(line.total_amount)}</b>
           </div>
-          {overStock(line) && <p data-over-stock="" className="text-[15px] font-body text-[#92400E]">{overStock(line)}</p>}
-          <div className="flex items-center justify-between gap-2">
+          <div data-line-controls="" className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -378,6 +377,8 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
               <Trash2 size={22} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
+          {/* Under the controls (as on Review and pay), so Less and More never move when it appears. */}
+          {overStock(line) && <p data-over-stock="" className="text-[15px] font-body text-[#92400E]">{overStock(line)}</p>}
         </div>
       ))}
     </section>

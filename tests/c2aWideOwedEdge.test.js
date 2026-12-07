@@ -12,6 +12,43 @@ const SEEDS = { c2a: `await setPreference("posSetupCompleted", true); await setP
   await recordDebtPayment({ debtId, amountPesewas: 1234500, paymentMethod: "cash" });
   await recordExpense({ amountPesewas: 1234500, paidAmountPesewas: 0, category: "stock", newSupplier: { name: "Kofi Wholesale" }, paidWith: "cash", payBy: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10) });` };
 
+const SELL = { sell: `await setPreference("posSetupCompleted", true);
+  await createProduct({ name: "Bread", pricePesewas: 500, stock: { trackStock: true, unit: "piece", lowStockAtMilli: null, countedQuantityMilli: 1000 } });
+  await createProduct({ name: "Soap" });` };
+
+const box = (selector) => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, t: r.top }; })()`;
+const MAIN = "[role=dialog] [data-look=main]";
+const LESS = "[data-sale-line] button[aria-label^=Less]";
+const MORE = "[data-sale-line] button[aria-label^=More]";
+
+test("C2a 7 at 768 and 1280: Save price and Add are 240px at most; the stock note goes under Less and More", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SELL, env: ENV }, async (app) => {
+    for (const width of [768, 1280]) {
+      await app.open("sell", width, 900);
+      await app.steps(["^Sell$", "Add items"]);
+      for (const [tile, at] of [["Soap", "Save price"], ["Bread", "Add"]]) {
+        await app.evaluate(`document.querySelector("[data-item-tile=${tile}]").click()`);
+        await waitFor(() => app.evaluate(`!!document.querySelector("${MAIN}")`), `${width}: ${at}`);
+        await sleep(300);
+        const button = await app.evaluate(box(MAIN));
+        assert.ok(button.w <= 240 && button.h >= 48, `${width}: ${at} ${button.w}x${button.h}`);
+        if (tile === "Soap") await app.click("^Back$");
+        else await app.evaluate(`document.querySelector("${MAIN}").click()`);
+        await sleep(500);
+      }
+      const before = await app.evaluate(box(MORE));
+      assert.equal(await app.evaluate(box("[data-over-stock]")), null, `${width}: one Bread is in stock`);
+      await app.evaluate(`document.querySelector("${MORE}").click()`);
+      await sleep(500);
+      const after = await app.evaluate(box(MORE));
+      const note = await app.evaluate(box("[data-over-stock]"));
+      assert.equal(after.t, before.t, `${width}: More does not move`);
+      assert.ok(note.t >= after.t + after.h, `${width}: the note is under the controls`);
+      for (const control of [after, await app.evaluate(box(LESS))]) assert.ok(control.w >= 48 && control.h >= 48 && control.w <= 240, `${width}: ${control.w}x${control.h}`);
+    }
+  });
+});
+
 const TABLE = `(() => {
   const th = [...document.querySelectorAll("thead th")].at(-1);
   const tops = new Set(); const walker = document.createTreeWalker(th, NodeFilter.SHOW_TEXT);
