@@ -40,7 +40,7 @@ import {
 import { screenAllowed } from "./ownerRoutes.js";
 import { can, useCanCheck } from "../sync/role.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
-import { dropJustSignedIn } from "../sync/signInNotice.js";
+import SignedInLine from "./SignedInLine.jsx";
 import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
@@ -258,13 +258,6 @@ export default function PosApp() {
       .finally(() => { if (active) setSetupReady(true); });
     return () => { active = false; };
   }, []);
-
-  // Wiring 22: a sign-in that ends anywhere but Home (opened from Settings, first-run setup) is not
-  // announced on a later visit to Home.
-  useEffect(() => {
-    const current = routeState.current;
-    if (setupReady && current !== POS_ROUTES.Home && !AUTH_FLOW_ROUTES.has(current)) dropJustSignedIn();
-  }, [setupReady, routeState.current]);
 
   // Wiring 16 (11 Nov 2026): leaving a sale draft that holds MoMo money already received (a locked
   // MoMo row on 16) asks first. Stay keeps everything; only Leave runs `proceed`, which must drop
@@ -1114,6 +1107,13 @@ export default function PosApp() {
           />
         )}
         <div data-page-area="" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={layout.wide ? { scrollbarGutter: "stable", ...(DASHBOARD_ROUTES.has(route) || taskColumn ? { backgroundColor: DASHBOARD_BACKGROUND } : {}) } : undefined}>
+          {/* Wiring 22: the one place of the signed-in line. No height of its own and stuck to the top, so
+              it lies over any screen, scrolled or not, and nothing moves. */}
+          <div className="sticky top-0 z-20 h-0 w-full shrink-0">
+            <div className="relative mx-auto w-full" style={layout.wide ? { maxWidth: WIDE_CONTENT_MAX_PX } : undefined}>
+              <SignedInLine wide={layout.wide} ready={setupReady} onSignInScreen={AUTH_FLOW_ROUTES.has(route)} />
+            </div>
+          </div>
           {layout.wide ? (
             <div data-wide-content="" className="mx-auto flex w-full min-w-0 flex-[1_0_auto] flex-col" style={{ maxWidth: WIDE_CONTENT_MAX_PX }}>
               <TaskColumnContext.Provider value={taskColumn ? layout.mode : null}>{page}</TaskColumnContext.Provider>

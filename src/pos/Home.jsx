@@ -25,7 +25,6 @@ import { hasSavedPhone, PersonRow } from "./PartyCard.jsx";
 import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { useReminderCheck } from "./ReminderCheck.jsx";
 import ConnectNotice, { useConnectNotice } from "./ConnectNotice.jsx";
-import { useSignedInLine } from "./SignedInLine.jsx";
 import StockNotice, { stockAttention } from "./StockNotice.jsx";
 import { isDeleted } from "../db/envelope.js";
 import { phoneHeroSize, SOFT_HERO, SOFT_HERO_EYE, SOFT_HERO_LABEL, WIDE_HERO } from "./softTile.js";
@@ -369,12 +368,10 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const noticeLine = notice && <p role="status" className="rounded-xl border-2 border-emerald-900 bg-emerald-100 p-3 text-base font-body text-emerald-950">{notice}</p>;
   const loading = <PosCard><p className="text-base font-body">{t("home.loading")}</p></PosCard>;
   const showConnect = useConnectNotice(Boolean(data?.hasSale));
-  const signedInLine = useSignedInLine(wide);
 
   if (!wide) {
     return (
-      <PosPage style={{ paddingTop: 14 }} className="relative flex flex-col gap-3 px-4 sm:px-6">
-        {signedInLine}
+      <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 px-4 sm:px-6">
         {topNote}
         {noticeLine}
         {!data ? loading : (
@@ -406,8 +403,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const twoColumns = sidebar && urgent.length > 0 && lowerWidth >= HOME_TWO_COLUMN_MIN_PX;
   return (
     // Money on wide screens uses equal-width digits (wide_layout.sizes), so the whole page is tabular-nums.
-    <PosPage wide rail={!sidebar} className="relative flex flex-col gap-5 tabular-nums">
-      {signedInLine}
+    <PosPage wide rail={!sidebar} className="flex flex-col gap-5 tabular-nums">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("home.title")}</h1>
         {/* The rail has no room for the date under the shop name (D6): it sits beside the title. */}

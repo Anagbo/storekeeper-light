@@ -3,7 +3,7 @@ import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
-import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // Wiring 47, 22 and 23 (7 Dec 2026): Sign out asks first, the app-level "Signed in as" and "Signed out."
 // lines, and the Menu account block. The real browser part is signOutAndConfirmationsEdge.test.js.
@@ -61,6 +61,29 @@ async function signedIn(extra = {}) {
 
 const button = (view, name) => [...walk(view.tree)].find((node) => node.type === "button" && textOf(node) === name);
 const until = async (check) => { for (let tries = 0; tries < 100 && !check(); tries += 1) await new Promise((resolve) => setTimeout(resolve, 10)); };
+
+function line(props = {}) {
+  const view = render({ type: app.SignedInLine, props });
+  const draw = () => { view.rerender(); flushEffects(view, { tracked: true }); view.rerender(); };
+  draw();
+  const region = () => [...walk(view.tree)].find((node) => node.props?.["data-signed-in-line"] !== undefined);
+  return { draw, text: () => (region() ? textOf(region()) : null) };
+}
+
+test("22: the signed-in line waits on a sign-in screen and shows on the screen landed on", async () => {
+  routes["POST /v1/auth/login"] = () => [200, session({ name: "ama mensah" })];
+  const view = render({ type: app.SignIn, props: { onSignedIn() {}, onNavigate() {} } });
+  const inputs = () => [...walk(view.tree)].filter((node) => node.type === "input");
+  inputs().find((node) => node.props.type === "tel").props.onChange({ target: { value: "024 412 3456" } });
+  view.rerender();
+  inputs().find((node) => node.props.inputMode === "numeric").props.onChange({ target: { value: PIN } });
+  view.rerender();
+  await [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  assert.equal(line({ onSignInScreen: true }).text(), null);
+  assert.equal(line({ ready: false }).text(), null);
+  assert.equal(line().text(), "Signed in as Ama Mensah.");
+  assert.equal(line().text(), null, "once only");
+});
 
 function dialog() {
   const seen = { stayed: 0, signedOut: 0 };

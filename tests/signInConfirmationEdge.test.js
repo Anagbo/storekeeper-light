@@ -4,7 +4,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // Wiring 22 "Signed-in confirmation" in real Edge: a real sign-in on 74 lands on Home with the line over
 // the top, above note 91; Home does not move when it goes, nothing scrolls sideways, and a sign-in that
-// returns to Settings says nothing on a later Home.
+// returns to Settings says so there, once.
 
 // A server that signs in a salesperson of the open shop; the phone also holds a parked shop (note 91).
 const server = (start) => `
@@ -76,7 +76,7 @@ test("74 to Home at 340, 360, 393 and 1280: the line above note 91, no jump, no 
   });
 });
 
-test("a sign-in that returns to another screen is not announced on a later Home", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("a sign-in that returns to Settings is announced there, and not again on a later Home",{ skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   // Sign in opened from Settings (its history below), as the Settings button does.
   const seeds = { settings: server(`setStartRoute("SettingsProfitTools");`) };
   await withEdgeApp({ seeds }, async (app) => {
@@ -84,6 +84,8 @@ test("a sign-in that returns to another screen is not announced on a later Home"
     await app.click("^Sign in");
     await signIn(app);
     await waitFor(() => app.evaluate(`!document.querySelector("main input[type=tel]") && /Signed in as/.test(document.body.innerText)`), "back on Settings");
+    await waitFor(async () => (await app.evaluate(lineText)) === LINE, "the line on Settings");
+    await waitFor(async () => (await app.evaluate(lineText)) === null, "the line gone");
     await app.click("^Home$");
     await waitFor(() => app.evaluate(`!!document.querySelector('[data-block="money-in"]')`), "Home");
     await sleep(500);

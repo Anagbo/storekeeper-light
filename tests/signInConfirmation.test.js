@@ -76,10 +76,9 @@ async function choosePin() {
   await submit(view);
 }
 
-// Home's use of the line, drawn alone.
+// The app's line, drawn alone, as on the screen the person lands on.
 function openHome() {
-  function Line() { return app.useSignedInLine(false); }
-  const view = render({ type: Line, props: {} });
+  const view = render({ type: app.SignedInLine, props: {} });
   const draw = () => { view.rerender(); flushEffects(view, { tracked: true }); view.rerender(); };
   draw();
   const region = () => [...walk(view.tree)].find((node) => node.props?.["data-signed-in-line"] !== undefined);
