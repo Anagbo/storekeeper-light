@@ -15,7 +15,7 @@ import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, is
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
 import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
-import { SOFT_TILE } from "./softTile.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 import { shortSaveName } from "./saveLabel.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { buildCreditSaleReceipt, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
@@ -881,7 +881,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
         {/* Decided 16 Nov 2026: the capped notice is live under the field (not in the box) and goes as
             soon as the amount is changed to one within the maximum. */}
         {installmentCappedShown && (
-          <span role="status" data-installment-capped="" className="mt-1 block text-sm font-body text-rose-900">{t("credit.installmentCapped")}</span>
+          <span role="status" data-installment-capped="" className={`mt-1 block px-4 py-3 text-[15px] font-body ${AMBER_NOTICE} ${AMBER_NOTICE_TEXT}`}>{t("credit.installmentCapped")}</span>
         )}
       </label>
       <fieldset className={wide ? "col-span-2" : undefined}>

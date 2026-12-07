@@ -42,6 +42,12 @@ test("5: the Add a person card has the thin green border of the PIN card", () =>
   assert.doesNotMatch(card, /border-slate-900/);
 });
 
+test("6: the capped installment notice is amber, not red", () => {
+  const line = source("src/pos/CreditScreens.jsx").split("\n").find((text) => text.includes("data-installment-capped="));
+  assert.match(line, /\$\{AMBER_NOTICE\} \$\{AMBER_NOTICE_TEXT\}/);
+  assert.doesNotMatch(line, /rose/);
+});
+
 async function editor(onSave, others = []) {
   const { default: SupplierEditor } = await loadJsx("src/pos/SupplierEditor.jsx");
   setLiveQuery(() => others);
