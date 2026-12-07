@@ -159,12 +159,14 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
         <tbody>
           {rows.map((row) => {
             const view = describeWideRow(row);
+            // Rail: a "You owe {Supplier}" chip (24) or line (22) already names the supplier, so no grey name too.
+            const supplierNamedBelow = compact ? row.kind === "credit" : view.details.some((chip) => chip.kind === "person");
             return (
               <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} className="border-b border-slate-200 align-top">
                 <td className="whitespace-nowrap p-2 font-body text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time></td>
                 <td data-cell="what" className="min-w-0 p-2 font-name leading-snug [overflow-wrap:break-word]">
                   <WhatText text={view.title} masked={maskedAmount} />
-                  {!personColumn && view.person && <span data-cell="person" className="block font-name text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
+                  {!personColumn && view.person && !supplierNamedBelow && <span data-cell="person" className="block font-name text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
                   {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block font-body text-slate-600">{compactLine(row, amount)}</span>}
                   {!compact && (view.details.length > 0 || row.soldByName) && (
                     <span data-cell="chips" className="mt-1 flex flex-wrap gap-1.5">
