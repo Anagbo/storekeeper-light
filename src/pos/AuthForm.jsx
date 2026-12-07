@@ -81,7 +81,8 @@ export function TextLink({ children, ...props }) {
 // sentence; "refused" is the i18n key of the screen's own generic sentence, which offers support (the
 // screen 79 support number, hidden when VITE_SUPPORT_WHATSAPP is empty). onSignIn: the Sign in link
 // under "already has an account" (75). fieldKeys: a screen's own sentence (i18n key) for a refused field.
-export function AuthFailureLine({ failure, id, refused, fieldKeys, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
+// wrongNote: a second line under the wrong phone or PIN sentence only (i18n key; Sign in 74, B1).
+export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
   if (!failure) return null;
   if (failure.kind === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
   const text = {
@@ -97,7 +98,7 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, onSignIn, sup
   }[failure.kind]?.() ?? t(refused);
   return (
     <div data-auth-failure={failure.kind} className="flex flex-col gap-1">
-      <AuthErrorLine id={id}>{text}</AuthErrorLine>
+      <AuthErrorLine id={id}>{text}{failure.kind === "wrong" && wrongNote && <span data-auth-wrong-note="" className="block">{t(wrongNote)}</span>}</AuthErrorLine>
       {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
       {["refused", "phoneNotReady"].includes(failure.kind) && supportNumber && (
         <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>

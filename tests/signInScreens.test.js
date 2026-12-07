@@ -12,6 +12,8 @@ import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx
 const URL = "http://localhost:8080";
 const PIN = "482913";
 const NEW_PIN = "905172";
+// B1 (5 Dec 2026): on 74 the wrong phone or PIN line has a second line for someone removed from the shop.
+const WRONG_74 = "Check the number and PIN, or try again in 15 minutes.If you were removed from this shop, ask your owner.";
 const fixture = (name) => JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
 
 let app;
@@ -140,7 +142,7 @@ for (const [name, why] of [["wrong PIN", "wrong"], ["unknown number", "unknown"]
     const { view, done } = signIn();
     await fillSignIn(view);
     await submit(view);
-    assert.equal(textOf(errorLine(view)), "Check the number and PIN, or try again in 15 minutes.");
+    assert.equal(textOf(errorLine(view)), WRONG_74);
     assert.equal(pinInputs(view)[0].props["aria-invalid"], true);
     assert.equal(pinInputs(view)[0].props.value, PIN, "the form is kept");
     assert.equal(done.signedIn, 0);
@@ -215,7 +217,7 @@ test("78: a temporary PIN that no longer works goes back to Sign in with the red
   assert.deepEqual(back, [{ phone: "0244123456", failure: { kind: "wrong" } }]);
   assert.equal(app.heldTemporaryPin(), "");
   const { view } = signIn({ params: back[0] });
-  assert.equal(textOf(errorLine(view)), "Check the number and PIN, or try again in 15 minutes.");
+  assert.equal(textOf(errorLine(view)), WRONG_74);
   assert.equal(pinInputs(view)[0].props["aria-invalid"], true);
 });
 
@@ -748,7 +750,7 @@ test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", a
     const expected = (generic) => sentence ?? generic;
     // Wiring 92: device_revoked on Sign in raises the access-lost screen (drawn by PosApp), not a red line.
     if (reply[1].error === "device_revoked") assert.equal(errorLine(sign), undefined, "74 device_revoked: no red line");
-    else assert.equal(textOf(errorLine(sign)), expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
+    else assert.equal(textOf(errorLine(sign)), reply[1].error === "invalid_credentials" ? WRONG_74 : expected("We could not sign you in. Try again in a moment. If it keeps happening, contact support."), `74 ${reply[1].error}`);
     assert.equal(textOf(errorLine(forgot)), expected("We could not set your PIN. Try again in a moment. If it keeps happening, contact support."), `77 ${reply[1].error}`);
     // 78 cannot retry a temporary PIN that is refused: it hands the line to Sign in.
     if (reply[1].error === "invalid_credentials") assert.deepEqual(sentBack.map((params) => params.failure), [{ kind: "wrong" }], "78 goes back to Sign in");

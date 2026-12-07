@@ -329,9 +329,11 @@ test("74: a wrong PIN keeps the usual line and never reveals removed_from_shop; 
   const wrong = signIn();
   fill(wrong);
   await submit(wrong);
-  assert.equal(textOf(byData(wrong, "data-auth-error")), "Check the number and PIN, or try again in 15 minutes.");
+  // B1 (5 Dec 2026): 74's wrong phone or PIN line has the removed-from-shop line under it.
+  assert.equal(textOf(byData(wrong, "data-auth-error")), "Check the number and PIN, or try again in 15 minutes.If you were removed from this shop, ask your owner.");
   assert.equal(app.getAccessLost(), null);
-  assert.doesNotMatch(textOf(wrong.tree), /removed/i);
+  // The removed line is the same for every wrong PIN, so it tells nothing; the server's own words never show.
+  assert.doesNotMatch(textOf(wrong.tree), /removed_from_shop|by the owner/i);
 
   server.login = () => [403, { error: "removed_from_shop", message: "You were removed from this shop by the owner." }];
   const right = signIn();

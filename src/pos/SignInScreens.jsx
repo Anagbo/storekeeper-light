@@ -75,7 +75,8 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} />
         <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={wrong} describedBy={wrong ? "sign-in-error" : undefined} />
         {again && <FieldHint>{t("auth.signInAgainTemporary")}</FieldHint>}
-        <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" />
+        {/* B1: someone removed from the shop gets the same wrong-PIN answer, so the line says what to do. */}
+        <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" wrongNote="auth.removedAskOwner" />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.signIn")}</PosPrimaryButton>
       </form>
       <TextLink onClick={() => onNavigate("ForgotPin", { phone })}>{t("auth.forgotPin")}</TextLink>

@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { freshShop, openAs } from "./helpers/roleApp.js";
-import { textOf, walk } from "./helpers/renderJsx.js";
+import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // B1 Fresh-phone staff path (Option A, decided 5 Dec 2026): a salesperson an owner added opens StoreKeeper
 // on a fresh phone and finds Sign in at once; the server decides the flow. Through the real PosApp where
@@ -168,4 +168,32 @@ test("4: no answer on Sign in: the amber notice asks to check the connection", a
   }
   const { VERIFY_UNAVAILABLE_MESSAGE } = await import("../src/db/subscriptionPayments.js");
   assert.equal(VERIFY_UNAVAILABLE_MESSAGE, "Could not check the payment. Try again when you are online.");
+});
+
+const REMOVED = "If you were removed from this shop, ask your owner.";
+
+test("5: wrong phone or PIN on Sign in: the red line, and under it the line for someone removed", async () => {
+  const { app } = await signInAnswered([401, { error: "invalid_credentials" }]);
+  const line = byData(app.view.tree, "data-auth-error");
+  assert.match(textOf(line), /^Check the number and PIN, or try again in 15 minutes\./);
+  const note = byData(line, "data-auth-wrong-note");
+  assert.equal(textOf(note), REMOVED, "a second line inside the same red line");
+  assert.match(note.props.className, /\bblock\b/);
+  app.restoreConsole();
+});
+
+test("5: not on the rate-limited, phone-used-by-other or no-answer lines", async () => {
+  for (const reply of [[429, { error: "too_many_attempts" }], [400, { error: "phone_used_by_other" }], new TypeError("Failed to fetch")]) {
+    const { app } = await signInAnswered(reply);
+    assert.doesNotMatch(app.text(), /removed from this shop/, JSON.stringify(reply));
+    app.restoreConsole();
+  }
+  // The other screens that show the wrong line (77, 78, New recovery code) keep it alone.
+  const { AuthFailureLine } = await loadJsx("src/pos/AuthForm.jsx");
+  const plain = render({ type: AuthFailureLine, props: { failure: { kind: "wrong" }, id: "x", refused: "auth.refused.pin" } });
+  assert.equal(textOf(plain.tree), "Check the number and PIN, or try again in 15 minutes.");
+  const used = render({ type: AuthFailureLine, props: { failure: { kind: "phoneUsedByOther" }, id: "x", refused: "auth.refused.signIn", wrongNote: "auth.removedAskOwner" } });
+  assert.doesNotMatch(textOf(used.tree), /removed/);
+  const locked = render({ type: AuthFailureLine, props: { failure: { kind: "tooManyAttempts" }, id: "x", refused: "auth.refused.signIn", wrongNote: "auth.removedAskOwner" } });
+  assert.doesNotMatch(textOf(locked.tree), /removed/);
 });
