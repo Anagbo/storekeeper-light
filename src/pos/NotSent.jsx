@@ -15,6 +15,7 @@ import { activeSyncEngine } from "../sync/engine.js";
 import { syncCountsChanged } from "../sync/status.js";
 import { AuthPage, IntroTile } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
+import { useLayoutContext } from "./layout.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { gotNoAnswer, reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
@@ -124,7 +125,11 @@ const TIMERS = { set: (run, ms) => setTimeout(run, ms), clear: (id) => clearTime
 
 const recordKey = (card) => `${card.row.table}:${card.row.recordId}`;
 
+// The screen's buttons: the column's width on the phone, 240px at most and centred on wide.
+const useButtonWidth = () => (useLayoutContext().mode === "phone" ? "w-full" : "w-full max-w-[240px] self-center");
+
 function Card({ card, now, onTryAgain, onGotIt, sending, sent, fadeDelayMs, message }) {
+  const buttonWidth = useButtonWidth();
   const messageId = `not-sent-message-${card.row.id}`;
   if (sent) {
     return (
@@ -144,12 +149,12 @@ function Card({ card, now, onTryAgain, onGotIt, sending, sent, fadeDelayMs, mess
       {message && <p id={messageId} role="status" data-not-sent-message="" className="text-[17px] text-[#0F172A]">{message}</p>}
       {canTryAgain(card) && (
         // While it is sent, the button itself says why it waits ("Sending…").
-        <PosSecondaryButton type="button" data-not-sent-try-again="" disabled={sending} aria-describedby={message ? messageId : undefined} onClick={() => onTryAgain(card)} className="w-full">
+        <PosSecondaryButton type="button" data-not-sent-try-again="" disabled={sending} aria-describedby={message ? messageId : undefined} onClick={() => onTryAgain(card)} className={buttonWidth}>
           {sending ? t("notSent.sending") : t("notSent.tryAgain")}
         </PosSecondaryButton>
       )}
       {card.kind === "signature" && (
-        <PosSecondaryButton type="button" onClick={() => onGotIt(card)} className="w-full">{t("notSent.gotIt")}</PosSecondaryButton>
+        <PosSecondaryButton type="button" onClick={() => onGotIt(card)} className={buttonWidth}>{t("notSent.gotIt")}</PosSecondaryButton>
       )}
     </li>
   );
@@ -177,13 +182,14 @@ function withHeld(cards, held) {
 
 // Nothing left to send. allSent: the last card left because the server accepted its record.
 function EmptyList({ allSent, onHome }) {
+  const buttonWidth = useButtonWidth();
   return (
     <>
       <div role="status" data-not-sent-empty="" className="flex flex-col items-center gap-3 py-4 text-center">
         {allSent && <Check size={48} aria-hidden="true" data-not-sent-tick="" className="shrink-0 text-emerald-700" />}
         <p className="text-[19px] font-name text-[#0F172A]">{t(allSent ? "notSent.allSent" : "notSent.nothingWaiting")}</p>
       </div>
-      <PosPrimaryButton type="button" onClick={onHome}>{t("notSent.goHome")}</PosPrimaryButton>
+      <PosPrimaryButton type="button" onClick={onHome} className={buttonWidth}>{t("notSent.goHome")}</PosPrimaryButton>
     </>
   );
 }

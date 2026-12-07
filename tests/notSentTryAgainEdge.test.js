@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// A2: Not sent (79) in real Edge at 360 and 1280: a refused sale has Try again; pressed, it says
+// A2: Not sent (79) in real Edge at 360, 768 and 1280: a refused sale has Try again; pressed, it says
 // Sending… (disabled) while the server does not answer. Both stay 48px or taller, inside the 480px
-// column and the window, with no sideways scroll.
+// column and the window, with no sideways scroll. On wide the button is 160 to 240px; on the phone it
+// fills the card.
 
 const SEEDS = {
   refused: `
@@ -32,7 +33,10 @@ const MEASURE = `(() => {
   const button = document.querySelector("[data-not-sent-try-again]");
   if (!column || !button) return null;
   const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, h: r.height }; };
-  return { innerWidth, scrollWidth: document.documentElement.scrollWidth, column: box(column), button: { ...box(button), text: button.textContent.trim(), disabled: button.disabled } };
+  const card = button.closest("[data-not-sent-card]");
+  const style = getComputedStyle(card);
+  const cardContent = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  return { innerWidth, scrollWidth: document.documentElement.scrollWidth, column: box(column), cardContent, button: { ...box(button), text: button.textContent.trim(), disabled: button.disabled } };
 })()`;
 
 function check(m, at, text, disabled) {
@@ -42,11 +46,13 @@ function check(m, at, text, disabled) {
   assert.ok(m.button.l >= m.column.l - 0.5 && m.button.r <= m.column.r + 0.5, `${at}: inside the column`);
   assert.ok(m.column.w <= 480 + 0.5, `${at}: the column is 480px at most (${m.column.w})`);
   assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
+  if (m.innerWidth < 768) assert.ok(Math.abs(m.button.w - m.cardContent) <= 1, `${at}: fills the card (${m.button.w} of ${m.cardContent})`);
+  else assert.ok(m.button.w >= 160 - 0.5 && m.button.w <= 240 + 0.5, `${at}: 160 to 240px (${m.button.w})`);
 }
 
-test("79 Try again at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+test("79 Try again at 360, 768 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
-    for (const [width, height] of [[360, 780], [1280, 800]]) {
+    for (const [width, height] of [[360, 780], [768, 1024], [1280, 800]]) {
       await app.open("refused", width, height);
       await app.click("^Not sent");
       const before = await waitFor(() => app.evaluate(MEASURE), `${width}: 79 opens`, 30_000);
