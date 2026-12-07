@@ -75,6 +75,7 @@ test("a customer stored as KOFI MENSAH shows Kofi Mensah on 32 and 17; the datab
   assert.match(app.text(), /KKofi Mensah/);
   const customers = await db.customers.toArray();
   assert.deepEqual(customers.map((row) => row.name), ["KOFI MENSAH"]);
+  // The debt keeps no copy of the name (A3): it points at the person, who keeps KOFI MENSAH.
   const debts = await db.debts.toArray();
-  assert.deepEqual(debts.map((row) => row.customerName), ["KOFI MENSAH"]);
+  assert.deepEqual(debts.map((row) => [row.customerId, "customerName" in row]), [[customers[0].id, false]]);
 });

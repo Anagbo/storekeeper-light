@@ -61,7 +61,9 @@ async function seedDay() {
   await recordCreditSale({ amountPesewas: 800, name: "juju", initialPaymentPesewas: 400, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 400 }], paymentMethod: "cash", note: "Sale" });
   await recordCreditSale({ amountPesewas: 800, name: "juju", note: "Sale" });
   await recordCreditSale({ amountPesewas: 1000, name: "ama", initialPaymentPesewas: 300, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 200 }, { paymentMethod: "momo", amountPesewas: 100 }], paymentMethod: "cash", note: "Sale" });
-  const ama = (await db.debts.toArray()).find((debt) => (debt.customerName ?? debt.customer_name ?? "").toLowerCase() === "ama");
+  // A debt keeps no name copy: find Ama's debt through her person record.
+  const amaPerson = (await db.customers.toArray()).find((customer) => customer.name.toLowerCase() === "ama");
+  const ama = (await db.debts.toArray()).find((debt) => debt.customerId === amaPerson.id);
   await recordDebtCollection({ debtId: ama.id, parts: [{ paymentMethod: "cash", amountPesewas: 150 }] });
   await recordExpense({ amountPesewas: 500, paidAmountPesewas: 500, category: "transport", note: "" });
 }

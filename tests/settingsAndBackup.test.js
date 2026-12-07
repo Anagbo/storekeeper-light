@@ -363,12 +363,25 @@ test("71: a backup of another format version (older or newer) shows the version 
 test("71: Restore of a backup from a different shop shows the shop message and changes nothing", async () => {
   await db.transactions.add(sale);
   const { view } = await mountBackup();
-  const other = { ...validBackup({ transactions: [{ ...sale, id: "sale-9" }] }), shop: { shopId: "other-shop", localOwnerActorId: "other-owner" } };
+  const other = { ...validBackup({ transactions: [{ ...sale, id: "sale-9" }] }), shop: { shopId: "other-shop", localOwnerActorId: "other-owner", record: { ...TEST_SHOP.record, id: "other-shop", shopId: "other-shop" } } };
   await chooseFile(view, fileOf(other));
   button(view.tree, "Restore").props.onClick();
   await waitFor(() => { view.rerender(); return /different shop/.test(textOf(view.tree)); }, "different shop");
   assert.ok(textOf(view.tree).includes("This backup belongs to a different shop and cannot be restored on this phone. Nothing was changed."));
   assert.equal(await db.transactions.count(), 1);
+});
+
+test("71: a file without the shop record shows the incomplete line, offers no Restore and changes nothing (A3)", async () => {
+  await db.transactions.add(sale);
+  const { view } = await mountBackup();
+  const { record: _record, ...header } = TEST_SHOP;
+  const incomplete = { ...validBackup({ transactions: [{ ...sale, id: "sale-9" }] }), shop: header };
+  await fileInput(view.tree).props.onChange({ target: { files: [fileOf(incomplete)], value: "x" } });
+  await waitFor(() => { view.rerender(); return /incomplete/.test(textOf(view.tree)); }, "the incomplete line");
+  const alert = nodes(view.tree, (node) => node.props?.role === "alert")[0];
+  assert.equal(textOf(alert), "This backup file is incomplete, so it was not restored. Nothing on this phone was changed.");
+  assert.equal(button(view.tree, "Restore"), undefined);
+  assert.deepEqual((await db.transactions.toArray()).map((row) => row.id), ["sale-1"]);
 });
 
 test("71: a file that cannot be read shows the safe message", async () => {

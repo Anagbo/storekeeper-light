@@ -220,19 +220,21 @@ export function productIdsOfLines(lines = []) {
 
 // Sale lines as saved: a line of a tracked item gets stockBeforeMilli (the on-hand the device saw when
 // the sale was saved) and soldBelowZero (true when that was less than the quantity sold). A second line
-// of the same item in one sale sees what the first line left. Other lines are returned unchanged. Runs
-// in the sale's own transaction (products, stockEvents and transactions in its table list). The sale
-// is never refused or changed because of stock.
+// of the same item in one sale sees what the first line left. A line of an item that is not tracked
+// gets stockBeforeMilli: null (contract section 12) and no soldBelowZero (the contract is silent for
+// those lines). Keypad and Other amount lines (no item) are returned unchanged. Readers treat a missing
+// stockBeforeMilli (older lines) and null the same. Runs in the sale's own transaction (products,
+// stockEvents and transactions in its table list). The sale is never refused or changed because of stock.
 export async function withStockAtSale(lines, database = defaultDb) {
   const productIds = productIdsOfLines(lines);
   if (!productIds.length) return lines;
   const products = (await database.products.bulkGet(productIds)).filter(isTracked);
-  if (!products.length) return lines;
   const missingCache = products.filter((product) => !Number.isSafeInteger(product.onHandMilli)).map((product) => product.id);
   const recomputed = missingCache.length ? await recomputeOnHand(missingCache, database) : {};
   const onHand = new Map(products.map((product) => [product.id, recomputed[product.id] ?? product.onHandMilli]));
   return lines.map((line) => {
-    if (!onHand.has(line?.productId)) return line;
+    if (!isRecordId(line?.productId)) return line;
+    if (!onHand.has(line.productId)) return { ...line, stockBeforeMilli: null };
     const stockBeforeMilli = onHand.get(line.productId);
     onHand.set(line.productId, stockBeforeMilli - line.quantityMilli);
     return { ...line, stockBeforeMilli, soldBelowZero: stockBeforeMilli < line.quantityMilli };

@@ -37,11 +37,13 @@ async function seedDebt(name, amountPesewas) {
 async function ledger(name) {
   const lower = name.toLowerCase();
   const byName = (row) => (row.customer_name ?? row.customerName ?? "").trim().toLowerCase() === lower;
-  const debts = (await db.debts.toArray()).filter(byName);
+  const customers = (await db.customers.toArray()).filter((row) => (row.nameLower ?? row.name.toLowerCase()) === lower);
+  // A debt keeps no name copy (A3): its person is found by customerId.
+  const ids = new Set(customers.map((row) => row.id));
+  const debts = (await db.debts.toArray()).filter((row) => ids.has(row.customerId));
   const unpaid = debts.filter((debt) => debt.status === "unpaid");
   const transactions = (await db.transactions.toArray()).filter(byName);
   const payments = (await db.payments.toArray()).filter(byName);
-  const customers = (await db.customers.toArray()).filter((row) => (row.nameLower ?? row.name.toLowerCase()) === lower);
   return {
     debts,
     unpaid,

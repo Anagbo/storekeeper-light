@@ -45,8 +45,8 @@ beforeEach(async () => {
 const DAY = 86_400_000;
 
 async function owe(name, amountPesewas, daysAgo = 3) {
-  await recordCreditSale({ name, amountPesewas, now: Date.now() - daysAgo * DAY });
-  return (await db.debts.toArray()).find((debt) => debt.customerName === name && debt.status === "unpaid");
+  const { customerId } = await recordCreditSale({ name, amountPesewas, now: Date.now() - daysAgo * DAY });
+  return (await db.debts.toArray()).find((debt) => debt.customerId === customerId && debt.status === "unpaid");
 }
 
 async function correctToZero(debt) {
@@ -154,12 +154,12 @@ test("the owed helpers count only balances above zero", () => {
 });
 
 test("32 loaders skip unpaid debts with a zero balance", async () => {
-  await owe("Kofi", 1200);
+  const kofi = await owe("Kofi", 1200);
   const juju = await owe("Juju", 1000);
   await correctToZero(juju);
-  assert.deepEqual((await loadAllUnpaidDebts()).map((debt) => debt.customerName), ["Kofi"]);
+  assert.deepEqual((await loadAllUnpaidDebts()).map((debt) => debt.id), [kofi.id]);
   const page = await loadUnpaidDebtPage({ pageSize: 1 });
-  assert.deepEqual(page.debts.map((debt) => debt.customerName), ["Kofi"]);
+  assert.deepEqual(page.debts.map((debt) => debt.id), [kofi.id]);
   assert.equal(page.hasMore, false, "the zero debt does not make a second page");
 });
 

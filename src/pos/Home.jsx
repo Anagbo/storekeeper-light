@@ -308,18 +308,19 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const [lowerRef, lowerWidth] = useMeasuredWidth();
   const data = useLiveQuery(async () => {
     // rules_global.hide_amounts: the setting loads with the figures, so they never show before it is known.
-    const [records, debts, reminderEvents, hideAmounts] = await Promise.all([
+    const [records, debts, reminderEvents, hideAmounts, customers] = await Promise.all([
       getFinancialTransactions(range),
       db.debts.where("status").equals("unpaid").toArray(),
       loadReminderEvents(),
-      loadHideAmounts()
+      loadHideAmounts(),
+      db.customers.toArray()
     ]);
     const transactions = seesSpent ? records : withoutMoneySpent(records);
     // A record that cannot be counted is left out and logged; it must not stop Home loading.
     const { totals, skipped } = summarizePosMoneySafely(transactions);
     // The people behind Collect first, for the shared reminder check. The phone's one person is
     // urgentDebt (as before); wide Home adds the next one (urgentMore).
-    const [urgentDebt = null, ...more] = getUrgentCustomerDebts(debts).slice(0, wide ? COLLECT_FIRST_WIDE : COLLECT_FIRST_PHONE);
+    const [urgentDebt = null, ...more] = getUrgentCustomerDebts(debts, new Date(), customers).slice(0, wide ? COLLECT_FIRST_WIDE : COLLECT_FIRST_PHONE);
     // The person key for the reminder log (stored values, as before; the sheet shows it through displayName).
     const personOf = (debt) => ({
       customerId: debt.customerId || (debts.find((row) => row.id === debt.debtId)?.customerId ?? ""),

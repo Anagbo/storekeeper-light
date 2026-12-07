@@ -4,6 +4,7 @@ import { getPreference, saveSellMode } from "../db/preferences.js";
 import { updateProduct } from "../db/products.js";
 import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searchStarterCategories, shouldGroupStarterList, STARTER_CATEGORIES } from "../db/starterItems.js";
 import { formatGhs } from "../lib/money.js";
+import { itemPricePesewas } from "../lib/itemPrice.js";
 import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, formatQuantity, isQuantityMilli, isTooSmallToSell, quantityMilliFromPad, quantityText } from "../lib/quantity.js";
@@ -292,7 +293,8 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
   const product = params.product;
   const unitPricePesewas = params.unitPricePesewas ??
-    (product ? product.defaultPricePesewas : null);
+    // Not priced yet (null, or 0 in older data) reads as 0 here, as before: Add to sale refuses it.
+    (product ? itemPricePesewas(product) ?? 0 : null);
   const isEditingExisting = params.mode === "edit" || params.setQuantity === true;
   const unit = product?.unit ?? DEFAULT_UNIT;
   const decimals = unitAllowsFraction(unit);

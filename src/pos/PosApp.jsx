@@ -618,7 +618,8 @@ export default function PosApp() {
         initialPaymentPesewas: paidParts.reduce((sum, part) => sum + part.amountPesewas, 0),
         initialPaymentParts: paidParts,
         paymentMethod: paidParts.some((part) => part.paymentMethod === "momo") ? "momo" : "cash",
-        note: details.saleItems?.map((item) => item.name).join(", ") || "Sale",
+        // The same note as the plain credit path: each item with its quantity ("Sugar × 2.5 kg").
+        note: details.saleItems?.map((item) => nameWithQuantity(item.name, item.quantityMilli, item.unit)).join(", ") || "Sale",
         saleItems: details.saleItems ?? [],
         // Wiring 18 split: the reason held in the draft is saved with the credit on Done on 16.
         creditReason: getSaleCreditReason(details),

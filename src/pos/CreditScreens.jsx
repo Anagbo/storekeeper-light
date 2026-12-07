@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Banknote, Smartphone } from "lucide-react";
 import SearchField from "./SearchField.jsx";
 import { hasSearchText, matchesSearch } from "../lib/searchMatch.js";
+import { debtPersonName } from "../lib/debtName.js";
 import { db } from "../db/db.js";
 import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatDate } from "../lib/formatDate.js";
@@ -131,7 +132,8 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
           { ...customer, totalDebtPesewas: 0 }
         ]));
         for (const debt of unpaidDebts) {
-          const name = (debt.customerName ?? debt.customer_name ?? "").trim();
+          // The person's current name; an older debt's copy only when the person is missing.
+          const name = debtPersonName(debt, byId.get(debt.customerId));
           if (!debt.customerId || !name) continue;
           const customer = byId.get(debt.customerId) ?? {
             id: debt.customerId,

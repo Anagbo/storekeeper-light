@@ -64,7 +64,7 @@ test("cash and MoMo sale persistence records split tender and item detail atomic
   assert.equal(transaction.cashReceivedPesewas, 1000);
   assert.equal(transaction.momoReceivedPesewas, 500);
   assert.deepEqual(JSON.parse(transaction.items_json), [
-    saleLine({ productId: productIdFor(1), name: "Rice", quantity: 3, unitPricePesewas: 500, cost: null }, { saved: true })
+    { ...saleLine({ productId: productIdFor(1), name: "Rice", quantity: 3, unitPricePesewas: 500, cost: null }, { saved: true }), stockBeforeMilli: null }
   ]);
   assert.deepEqual(await db.transactions.toArray(), [transaction]);
 });
@@ -77,7 +77,7 @@ test("starter products retain the selected category and ignore unknown items", a
   const [product] = await db.products.toArray();
   assert.equal(product.name, "MTN airtime");
   assert.equal(product.category, "Phone and airtime");
-  assert.equal(product.defaultPricePesewas, 0);
+  assert.equal(product.defaultPricePesewas, null, "a starter item is not priced yet");
 });
 
 test("invalid cash and MoMo totals or item totals do not write sale transactions", async () => {

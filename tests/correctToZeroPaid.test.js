@@ -138,7 +138,8 @@ test("a partial correction leaves the debt unpaid, and every view shows the new 
   assert.equal(stored.amountPesewas, 400);
   assert.equal(stored.dueDate, DUE, "the due date stays");
 
-  const urgent = getMostUrgentCustomerDebt(await db.debts.toArray());
+  // The name is the person's (a debt keeps no copy, A3).
+  const urgent = getMostUrgentCustomerDebt(await db.debts.toArray(), new Date(), await db.customers.toArray());
   assert.equal(urgent.customerName, "Juju");
   assert.equal(urgent.amountPesewas, 400);
   assert.deepEqual((await loadAllUnpaidDebts()).map((row) => row.id), [debt.id]);

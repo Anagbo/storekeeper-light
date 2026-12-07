@@ -5,6 +5,7 @@ import { requeueRejected } from "../db/envelope.js";
 import { currentShopName } from "../db/shops.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
+import { debtPersonName } from "../lib/debtName.js";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
@@ -70,7 +71,9 @@ async function loadRejected() {
       record = null;
     }
     const amount = Number.isSafeInteger(record?.amountPesewas) ? record.amountPesewas : Number.isSafeInteger(record?.total_amount) ? record.total_amount : null;
-    const name = record?.customerName || record?.name || "";
+    // A debt keeps no copy of the name: its person's current name (an older debt's copy when missing).
+    const person = row.table === "debts" && record?.customerId ? await db.customers.get(record.customerId).catch(() => null) : null;
+    const name = row.table === "debts" ? debtPersonName(record, person) : record?.customerName || record?.name || "";
     const time = record?.createdAt ?? record?.timestamp ?? row.at;
     return { row, typeKey: notSentTypeKey(row, record), amount, name, time, kind: notSentReason(row) };
   }));

@@ -8,6 +8,7 @@ import { lastReminderValue } from "./reminderLabel.js";
 import { useReminderCheck } from "./ReminderCheck.jsx";
 import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
 import { formatDate } from "../lib/formatDate.js";
+import { debtPersonName } from "../lib/debtName.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { maskGhanaCard } from "../utils/formatters.js";
 import { loadCustomerHistory } from "../utils/loadCustomerDebtHistory.js";
@@ -89,14 +90,15 @@ function latestPaymentReceiptOrNull(details) {
 }
 
 // The debt being collected is found by its id; its person by the debt's customerId (data model 1C:
-// never by name). customerName is only the name to show when the debt has none.
+// never by name). The name shown is the person's current one; an older debt's copy, then the
+// customerName passed in, only when the person is missing.
 function useCollectionDebt(debtId, customerName) {
   return useLiveQuery(async () => {
     const debt = debtId ? await db.debts.get(debtId) : null;
     if (!debt) return null;
 
-    const name = debt.customerName ?? debt.customer_name ?? customerName ?? "";
     const customer = debt.customerId ? await db.customers.get(debt.customerId) : null;
+    const name = debtPersonName(debt, customer) || (customerName ?? "");
     return {
       ...debt,
       customerName: name,
@@ -696,8 +698,11 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   useBackHandler(correctionOpen, () => setCorrectionOpen(false));
   const data = useLiveQuery(async () => {
     const selectedDebt = params?.debtId ? await db.debts.get(params.debtId) : null;
-    const name = selectedDebt?.customerName ?? selectedDebt?.customer_name ?? params?.customerName ?? "";
     const customerId = selectedDebt?.customerId ?? params?.customerId ?? "";
+    const customer = customerId ? await db.customers.get(customerId) : null;
+    // The person's current name; an older debt's copy, then the name passed in, only when the person
+    // is missing.
+    const name = debtPersonName(selectedDebt, customer) || (params?.customerName ?? "");
     if (!name) return null;
     // The person's debts by id only (data model 1C): someone else with the same name is never here.
     const debts = await db.debts.toArray();
@@ -705,7 +710,6 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       ? debts.filter((debt) => debt.customerId === customerId)
       : selectedDebt ? [selectedDebt] : [];
     const debtIds = new Set(customerDebts.map((debt) => debt.id));
-    const customer = customerId ? await db.customers.get(customerId) : null;
     const history = await loadCustomerHistory(customer?.id ?? customerId);
     // rules_global.reminders: the latest reminder recorded for this person (any screen).
     const lastReminderAt = latestReminderAt(await loadReminderEvents(), { customerId: customer?.id ?? customerId, customerName: name });
@@ -947,7 +951,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               and disabled without a valid phone. Add contact is not here (Edit contact in the header). */}
           {/* D3: Collect is the widest; Call only with a valid number (no greyed Call in the pane). */}
           <div data-row="debtor-actions" className={`grid gap-2 sm:gap-3 ${embedded ? embeddedActionColumns(isLate, Boolean(phone)) : isLate ? "grid-cols-2" : "grid-cols-3"}`}>
-            <button type="button" disabled={data.balancePesewas <= 0 || !data.debt?.id} onClick={() => onCollect(data.debt)} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} border-emerald-900 bg-emerald-900 text-white disabled:opacity-50`}>
+            <button type="button" disabled={data.balancePesewas <= 0 || !data.debt?.id} onClick={() => onCollect({ ...data.debt, customerName: data.name })} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} border-emerald-900 bg-emerald-900 text-white disabled:opacity-50`}>
               <Banknote size={26} aria-hidden="true" /><span>{t("collect.collect")}</span>
             </button>
             {!isLate && reminderControl({

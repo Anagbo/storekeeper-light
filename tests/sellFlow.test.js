@@ -112,8 +112,12 @@ test("journey C carries the typed amount through the cart and review into screen
     now: 123
   });
   assert.equal(transaction.payment_method, "cash");
-  // Each saved line also carries its cost snapshot (null here: no cost set).
-  assert.deepEqual(JSON.parse(transaction.items_json), [otherAmount, bread].map((line) => ({ ...line, cost_at_sale_pesewas: null })));
+  // Each saved line also carries its cost snapshot (null here: no cost set); the item line also
+  // carries stockBeforeMilli: null (not a tracked item), the Other amount line has no item.
+  assert.deepEqual(JSON.parse(transaction.items_json), [
+    { ...otherAmount, cost_at_sale_pesewas: null },
+    { ...bread, cost_at_sale_pesewas: null, stockBeforeMilli: null }
+  ]);
 });
 
 test("a sale without items completes directly from screen 15", async () => {

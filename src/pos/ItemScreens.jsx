@@ -7,6 +7,7 @@ import { createProduct, normalizeProductInput, removeProduct, updateProduct, add
 import { getAllStarterItems, groupCoreItemsByCategory, mergeStarterItems, starterChipCategories, starterItemsForChip } from "../db/starterItems.js";
 import { loadStarterCategories } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
+import { itemPricePesewas } from "../lib/itemPrice.js";
 import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
@@ -108,8 +109,10 @@ function ItemRow({ edits, onOpen, className, ...props }) {
   return edits ? <button type="button" onClick={onOpen} className={className} {...props} /> : <div className={className} {...props} />;
 }
 
+// Not priced yet (null, or 0 in older data) reads "Set price" / "No price yet".
 function itemPriceText(item, edits) {
-  return item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t(edits ? "items.setPrice" : "items.noPrice");
+  const price = itemPricePesewas(item);
+  return price !== null ? formatGhs(price) : t(edits ? "items.setPrice" : "items.noPrice");
 }
 
 function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
@@ -169,7 +172,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
                 {seesCost && hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
-                <span className={`font-amount ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
+                <span className={`font-amount ${itemPricePesewas(item) !== null ? "text-emerald-900" : "text-[#0F172A]"}`}>
                   {itemPriceText(item, edits)}
                 </span>
                 <StockChip product={item} showUncounted />
@@ -203,7 +206,8 @@ function keepEnterInField(event) {
 
 // The Price field's text for a saved item ("" when it has no price yet).
 function priceText(item) {
-  return item?.defaultPricePesewas > 0 ? formatPesewasText(item.defaultPricePesewas) : "";
+  const price = itemPricePesewas(item);
+  return price !== null ? formatPesewasText(price) : "";
 }
 
 // The cost field's text for a saved item ("" when no cost is set; "0.00" for a real cost of 0).

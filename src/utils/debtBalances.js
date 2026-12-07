@@ -1,10 +1,14 @@
 import { getInstallmentsLeft } from "./installments.js";
+import { debtPersonName } from "../lib/debtName.js";
 
-export function getLargestUnpaidBalances(debts) {
+// customers: the people behind the debts; the name is the person's current one (an older debt's copy
+// only when its person is missing).
+export function getLargestUnpaidBalances(debts, customers = []) {
   const balancesByCustomer = new Map();
+  const customersById = new Map(customers.map((customer) => [customer.id, customer]));
 
   for (const debt of debts) {
-    const customerName = (debt.customerName ?? debt.customer_name ?? "").trim();
+    const customerName = debtPersonName(debt, debt.customerId ? customersById.get(debt.customerId) : null);
     // Grouped by person id, never by name (data model 1C).
     const key = debt.customerId || `unnamed:${debt.id}`;
     const balance = balancesByCustomer.get(key);

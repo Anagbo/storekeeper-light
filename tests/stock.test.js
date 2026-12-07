@@ -190,8 +190,9 @@ test("a sale of a tracked item keeps the stock it saw; a sale below zero is save
   const [riceLine, breadLine] = savedLines(first);
   assert.equal(riceLine.stockBeforeMilli, 3_000);
   assert.equal(riceLine.soldBelowZero, false);
-  assert.equal("stockBeforeMilli" in breadLine, false, "an item that is not tracked gets no stock fields");
-  assert.equal("soldBelowZero" in breadLine, false);
+  assert.equal(breadLine.stockBeforeMilli, null, "an item that is not tracked saves an explicit null (contract section 12)");
+  assert.equal("stockBeforeMilli" in breadLine, true);
+  assert.equal("soldBelowZero" in breadLine, false, "the contract is silent on soldBelowZero for an untracked item");
   assert.equal(await onHand(rice.id), 1_000);
 
   // Two more with only one left: saved as asked, flagged, and the on-hand goes below zero.
@@ -223,11 +224,32 @@ test("a credit sale of a tracked item does the same; two lines of one item see w
   await expectConsistent();
 });
 
-test("a sale with no tracked item is saved exactly as before (no stock fields)", async () => {
+test("a sale with no tracked item saves stockBeforeMilli: null and no soldBelowZero; a keypad line is unchanged", async () => {
   const bread = await createProduct({ name: "Bread", pricePesewas: 300 });
-  const saved = await recordCashSale({ amountPesewas: 600, saleItems: [saleLine({ productId: bread.id, name: "Bread", quantity: 2, unitPricePesewas: 300 })] });
-  const [line] = savedLines(saved);
-  assert.equal("stockBeforeMilli" in line, false);
+  const saved = await recordCashSale({
+    amountPesewas: 800,
+    saleItems: [
+      saleLine({ productId: bread.id, name: "Bread", quantity: 2, unitPricePesewas: 300 }),
+      saleLine({ productId: null, name: "Other amount", quantity: 1, unitPricePesewas: 200 })
+    ]
+  });
+  const [line, keypadLine] = savedLines(saved);
+  assert.equal(line.stockBeforeMilli, null);
+  assert.equal("stockBeforeMilli" in line, true);
   assert.equal("soldBelowZero" in line, false);
+  assert.equal("stockBeforeMilli" in keypadLine, false, "a line with no item has no stock to report");
   assert.equal("onHandMilli" in await db.products.get(bread.id), false);
+  assert.equal(await db.stockEvents.count(), 0);
+});
+
+test("an old sale line of a tracked item without stockBeforeMilli still counts in the on-hand", async () => {
+  const rice = await trackedItem();
+  await recordStockIn({ productId: rice.id, quantityMilli: 5_000 });
+  const oldLine = saleLine({ productId: rice.id, name: "Rice", quantityMilli: 2_000 }, { saved: true });
+  assert.equal("stockBeforeMilli" in oldLine, false);
+  await db.transactions.add(sale({ items: [oldLine], amountPesewas: 1_000 }));
+  await db.products.update(rice.id, { onHandMilli: undefined });
+  await recomputeOnHand([rice.id]);
+  assert.equal(await onHand(rice.id), 3_000);
+  await expectConsistent();
 });

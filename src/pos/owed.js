@@ -1,12 +1,9 @@
 import Dexie from "dexie";
 import { db } from "../db/db.js";
 import { matchesSearch } from "../lib/searchMatch.js";
+import { debtPersonName } from "../lib/debtName.js";
 
 export const OWED_PAGE_SIZE = 25;
-
-function getDebtName(debt) {
-  return (debt.customerName ?? debt.customer_name ?? "").trim();
-}
 
 function getDebtBalance(debt) {
   return debt.amountPesewas ?? 0;
@@ -112,10 +109,10 @@ export function groupUnpaidDebts(debts, customers = []) {
   const grouped = new Map();
   for (const debt of debts) {
     if (getDebtBalance(debt) <= 0) continue;
-    const name = getDebtName(debt);
     // One row per person id (data model 1C): two people with the same name are two rows.
     const key = debt.customerId || `unnamed:${debt.id}`;
     const customer = debt.customerId ? customersById.get(debt.customerId) : null;
+    const name = debtPersonName(debt, customer);
     const existing = grouped.get(key);
     if (existing) {
       existing.balancePesewas += getDebtBalance(debt);
@@ -132,7 +129,7 @@ export function groupUnpaidDebts(debts, customers = []) {
     grouped.set(key, {
       id: key,
       customerId: debt.customerId ?? customer?.id ?? "",
-      customerName: customer?.name || name || "Unnamed customer",
+      customerName: name || "Unnamed customer",
       phone: customer?.phone || debt.phone || debt.customer_phone || "",
       ghanaCardNumber: customer?.ghanaCardNumber || debt.ghanaCardNumber || "",
       balancePesewas: getDebtBalance(debt),

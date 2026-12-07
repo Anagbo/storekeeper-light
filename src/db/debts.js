@@ -209,9 +209,8 @@ async function addDebtToCustomer({
         totalInstallments: (existingDebt.totalInstallments ?? previousRemaining) + nextRemaining - previousRemaining
       };
     }
+    // No name copy on the debt (the name is the person's, by customerId); an older debt keeps its own.
     const updatedDebt = withoutDebtCacheFields({
-      customerName: existingDebt.customerName ?? existingDebt.customer_name ?? customerName,
-      customer_name: existingDebt.customer_name ?? existingDebt.customerName ?? customerName,
       customerId,
       phone: phone.trim() || existingDebt.phone || existingDebt.customer_phone || "",
       customer_phone: phone.trim() || existingDebt.customer_phone || existingDebt.phone || "",
@@ -241,9 +240,8 @@ async function addDebtToCustomer({
   const newDebt = {
     id: createId(),
     ...(transactionId && { transactionId }),
+    // The name is the person's (customerId -> customers); the debt keeps no copy of it.
     customerId,
-    customerName,
-    customer_name: customerName,
     phone: phone.trim(),
     customer_phone: phone.trim(),
     ghanaCardNumber: cleanGhanaCardNumber,

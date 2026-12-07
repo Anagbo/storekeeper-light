@@ -36,18 +36,21 @@ const COST_PROBLEM = "Enter a valid amount for what you paid, or leave it empty.
 
 export function normalizeProductInput({ name, price = "", pricePesewas: givenPesewas, cost, costPricePesewas }) {
   const cleanName = cleanItemName(name);
-  const hasPesewas = givenPesewas !== undefined;
-  const priceText = hasPesewas ? "" : String(price).trim();
-  const pricePesewas = hasPesewas ? givenPesewas : priceText ? toPesewas(priceText) : 0;
+  const hasPesewas = givenPesewas !== undefined && givenPesewas !== null;
+  const priceText = hasPesewas || givenPesewas === null ? "" : String(price ?? "").trim();
+  // Blank (or null) is "not priced yet": null, never 0, like the cost price.
+  const pricePesewas = hasPesewas ? givenPesewas : priceText ? toPesewas(priceText) : null;
   if (!cleanName) throw new TypeError("Enter an item name.");
   if (cleanName.length > 80) throw new TypeError("Item names must be 80 characters or fewer.");
-  if (!Number.isSafeInteger(pricePesewas) || ((priceText || hasPesewas) && pricePesewas <= 0)) {
+  const notPriced = !hasPesewas && !priceText;
+  if (!notPriced && (!Number.isSafeInteger(pricePesewas) || pricePesewas <= 0)) {
     throw new TypeError(`Enter a valid item price greater than ${formatGhs(0)}.`);
   }
   const costPesewas = normalizeCostInput({ cost, costPricePesewas });
   return {
     name: cleanName,
-    // Whole pesewas, never cedis: "12.50" typed is 1250, blank or "0" is 0 (no price yet).
+    // Whole pesewas, never cedis: "12.50" typed is 1250; blank is null (not priced yet); a typed "0"
+    // is refused. Older data may hold 0 for "not priced yet": src/lib/itemPrice.js reads both.
     defaultPricePesewas: pricePesewas,
     // Absent key: updateProduct keeps the saved cost (the 37 Set price path sends no cost).
     ...(costPesewas !== undefined && { cost_price_pesewas: costPesewas })
@@ -229,7 +232,7 @@ export async function addStarterProducts(names) {
       .filter((product) => !isDeleted(product))
       .map((product) => product.name.trim().toLowerCase()));
     const newItems = [...selectedItems.values()].filter((item) => !existingNames.has(item.name.toLowerCase()));
-    const products = newItems.map(({ name, category }) => pendingProduct({ name, category, defaultPricePesewas: 0 }));
+    const products = newItems.map(({ name, category }) => pendingProduct({ name, category, defaultPricePesewas: null }));
     if (products.length) await bulkAddThings(db.products, products);
     return products.length;
   });

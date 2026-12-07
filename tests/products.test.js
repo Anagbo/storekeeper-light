@@ -5,8 +5,11 @@ import { normalizeProductInput } from "../src/db/products.js";
 test("item prices are optional but must be positive valid GH₵ amounts when entered", () => {
   assert.deepEqual(normalizeProductInput({ name: "  Bread  " }), {
     name: "Bread",
-    defaultPricePesewas: 0
+    defaultPricePesewas: null
   });
+  assert.deepEqual(normalizeProductInput({ name: "Bread", price: "  " }), { name: "Bread", defaultPricePesewas: null });
+  assert.deepEqual(normalizeProductInput({ name: "Bread", pricePesewas: null }), { name: "Bread", defaultPricePesewas: null });
+  assert.throws(() => normalizeProductInput({ name: "Water", pricePesewas: 0 }), /greater than/);
   assert.deepEqual(normalizeProductInput({ name: "Water", price: "3.50" }), {
     name: "Water",
     defaultPricePesewas: 350

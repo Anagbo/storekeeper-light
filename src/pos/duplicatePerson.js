@@ -1,5 +1,6 @@
 import { db } from "../db/db.js";
 import { nationalNumber } from "../lib/phoneSearch.js";
+import { debtPersonName } from "../lib/debtName.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 
 // rules_global.duplicate_person (25 Nov 2026): before a new person (customer or supplier) is saved,
@@ -35,7 +36,8 @@ export async function loadKnownCustomers() {
   const [customers, debts] = await Promise.all([db.customers.toArray(), db.debts.toArray()]);
   const byId = new Map(customers.map((customer) => [customer.id, { ...customer, totalDebtPesewas: 0 }]));
   for (const debt of debts) {
-    const name = (debt.customerName ?? debt.customer_name ?? "").trim();
+    // The person's current name; an older debt's copy only when the person is missing.
+    const name = debtPersonName(debt, byId.get(debt.customerId));
     if (!debt.customerId || !personNameKey(name)) continue;
     const person = byId.get(debt.customerId) ?? {
       id: debt.customerId,

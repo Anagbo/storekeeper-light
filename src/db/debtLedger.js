@@ -5,6 +5,7 @@ import { upsertCustomer } from "./customers.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
 import { createId } from "../lib/ids.js";
+import { debtPersonName } from "../lib/debtName.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { currentShopCountry } from "./shopState.js";
@@ -61,10 +62,6 @@ export const DEBT_ADJUSTMENT_REASON_CODES = [
   "debt_forgiven",
   "other"
 ];
-
-function getCustomerName(record) {
-  return (record?.customerName ?? record?.customer_name ?? "").trim();
-}
 
 function getDebtBalance(debt) {
   return debt?.amountPesewas;
@@ -327,9 +324,8 @@ export async function recordManualDebt({
     const debt = existingDebt
       ? {
           ...existingDebt,
+          // No name copy written (the name is the person's); an older debt keeps the copy it has.
           customerId: customer.id,
-          customerName: customer.name,
-          customer_name: customer.name,
           phone: phone.trim() || existingDebt.phone || customer.phone || "",
           customer_phone: phone.trim() || existingDebt.customer_phone || customer.phone || "",
           ghanaCardNumber: cleanGhanaCardNumber || existingDebt.ghanaCardNumber || customer.ghanaCardNumber || "",
@@ -346,9 +342,8 @@ export async function recordManualDebt({
         }
       : {
           id: createId(),
+          // The name is the person's (customerId -> customers); the debt keeps no copy of it.
           customerId: customer.id,
-          customerName: customer.name,
-          customer_name: customer.name,
           phone: phone.trim() || customer.phone || "",
           customer_phone: phone.trim() || customer.phone || "",
           ghanaCardNumber: cleanGhanaCardNumber || customer.ghanaCardNumber || "",
@@ -584,17 +579,18 @@ export async function updateCustomerProfile({
     };
     await updateThing(db.customers, customer.id, customerUpdates);
 
-    // The person's open debts (things) follow the new details. Events already saved (sales,
-    // payments, corrections, reminders) keep the name they were saved with.
-    const matchingDebts = (await db.debts.where("customerId").equals(customer.id).toArray())
-      .filter((debt) => debt.status === "unpaid");
-    await Promise.all(matchingDebts.map((debt) => updateThing(db.debts, debt.id, {
-      customerName: cleanName,
-      customer_name: cleanName,
-      ...(cleanPhone !== undefined && { phone: normalizedPhone, customer_phone: normalizedPhone }),
-      ...(cleanGhanaCardNumber !== undefined && { ghanaCardNumber: cleanGhanaCardNumber }),
-      updatedAt: now
-    })));
+    // A debt keeps no name copy (every screen reads the person's name by customerId), so a name edit
+    // rewrites no debt. The person's open debts still follow a new phone or Ghana Card number. Events
+    // already saved (sales, payments, corrections, reminders) keep the name they were saved with.
+    if (cleanPhone !== undefined || cleanGhanaCardNumber !== undefined) {
+      const matchingDebts = (await db.debts.where("customerId").equals(customer.id).toArray())
+        .filter((debt) => debt.status === "unpaid");
+      await Promise.all(matchingDebts.map((debt) => updateThing(db.debts, debt.id, {
+        ...(cleanPhone !== undefined && { phone: normalizedPhone, customer_phone: normalizedPhone }),
+        ...(cleanGhanaCardNumber !== undefined && { ghanaCardNumber: cleanGhanaCardNumber }),
+        updatedAt: now
+      })));
+    }
 
     return { ...customer, ...customerUpdates };
   });
@@ -632,9 +628,10 @@ export async function correctDebtBalance({
       throw new TypeError("A correction cannot increase the balance. Use Add to debt instead.");
     }
 
-    const customerName = getCustomerName(debt);
     if (!debt.customerId) throw new Error("The debt has no customer.");
     const customer = await resolveCustomer({ customerId: debt.customerId, now });
+    // The person's current name (an older debt's copy only when the person has none).
+    const customerName = debtPersonName(debt, customer);
     // Data model 1D: the correction is a delta from the balance the events give; the cache must agree.
     const [personTransactions, personPayments] = await Promise.all([
       db.transactions.where("customerId").equals(customer.id).toArray(),
@@ -742,9 +739,11 @@ export async function updateCustomerPhone({
       });
       return db.debts.where("customerId").equals(customer.id).toArray();
     }
+    // The person's current name (a debt keeps no copy; an older debt's copy only when the person has none).
+    const person = debt.customerId ? await db.customers.get(debt.customerId) : null;
     const updated = await updateCustomerProfile({
       customerId: debt.customerId,
-      name: getCustomerName(debt),
+      name: debtPersonName(debt, person),
       phone: normalizedPhone,
       now
     });

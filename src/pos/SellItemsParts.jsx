@@ -4,6 +4,7 @@ import { Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { formatGhs } from "../lib/money.js";
+import { itemPricePesewas } from "../lib/itemPrice.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, formatQuantity, isTooSmallToSell, quantityText } from "../lib/quantity.js";
 import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction } from "../lib/units.js";
@@ -102,12 +103,13 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
   }
 
   function chooseProduct(product) {
-    const unitPricePesewas = product.defaultPricePesewas;
+    // Not priced yet (null, or 0 in older data): the owner types the price on 37 first.
+    const unitPricePesewas = itemPricePesewas(product);
     if (cart.some((line) => line.productId === product.id)) {
       addProduct(product, unitPricePesewas);
       return;
     }
-    if (Number.isSafeInteger(unitPricePesewas) && unitPricePesewas > 0) {
+    if (unitPricePesewas !== null) {
       onNavigate("HowManyItem", { product, saleItems: cart });
       return;
     }
@@ -151,8 +153,8 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
   return (
     <div className={gridClassName ?? "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
       {products.map((product) => {
-        const unitPrice = product.defaultPricePesewas;
-        const hasPrice = Number.isSafeInteger(unitPrice) && unitPrice > 0;
+        const unitPrice = itemPricePesewas(product);
+        const hasPrice = unitPrice !== null;
         const priceText = hasPrice ? formatGhs(unitPrice) : t(edits ? "items.setPrice" : "items.noPrice");
         // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
         // green border) with a ×n badge, never colour alone; the name says it too.
