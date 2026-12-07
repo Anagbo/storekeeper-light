@@ -1015,6 +1015,7 @@ const ENGLISH = Object.freeze({
   "signOut.title": "Sign out {name}?",
   "signOut.titleNoName": "Sign out?",
   "signOut.text": "Unsent records stay on this phone.",
+  "signOut.shared": "Other sellers use it too.",
   "signOut.offline": "You are offline. Signing in again needs internet.",
   "signOut.stay": "Stay signed in",
   "menu.roleOwner": "Owner",

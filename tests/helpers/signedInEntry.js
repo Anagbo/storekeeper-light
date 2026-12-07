@@ -9,3 +9,4 @@ export { default as SignOutDialog } from "../../src/pos/SignOutDialog.jsx";
 export { default as MenuDrawer } from "../../src/pos/MenuDrawer.jsx";
 export { PosSideNav } from "../../src/pos/PosComponents.jsx";
 export { currentShopDatabase } from "../../src/db/db.js";
+export { resetSellerListMemory, writeStoredSellers } from "../../src/sync/sellerList.js";

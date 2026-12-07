@@ -4,6 +4,7 @@ import { getAuthState, logout } from "../sync/auth.js";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { useSellerList } from "./sellingAsHooks.js";
 import { useOnline } from "./useOnline.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -14,6 +15,7 @@ export default function SignOutDialog({ onStay, onSignedOut }) {
   const [name] = useState(() => displayName(getAuthState().name ?? ""));
   const [busy, setBusy] = useState(false);
   const online = useOnline();
+  const { shared } = useSellerList();
   const stayRef = useRef(null);
   const outRef = useRef(null);
   const wideDialog = useWideDialogs();
@@ -57,6 +59,7 @@ export default function SignOutDialog({ onStay, onSignedOut }) {
       </h2>
       <div id="sign-out-text" className="flex flex-col gap-2 text-[17px] font-body text-slate-900">
         <p>{t("signOut.text")}</p>
+        {shared && <p data-sign-out-shared="">{t("signOut.shared")}</p>}
         {!online && <p data-sign-out-offline="">{t("signOut.offline")}</p>}
       </div>
       <PosPrimaryButton ref={stayRef} type="button" autoFocus disabled={busy} onClick={onStay}>{t("signOut.stay")}</PosPrimaryButton>
