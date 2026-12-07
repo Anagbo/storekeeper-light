@@ -12,6 +12,7 @@ import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { getAuthState } from "../sync/auth.js";
 import { activeSyncEngine } from "../sync/engine.js";
+import { syncCountsChanged } from "../sync/status.js";
 import { AuthPage, IntroTile } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
@@ -315,6 +316,8 @@ export default function NotSent({ onBack, onHome,supportNumber = supportWhatsApp
     // A dismissed note was not sent: no leaving by itself.
     setSentLast(false);
     await db.syncRejected.delete(card.row.id).catch((error) => console.warn("The note could not be dismissed.", error));
+    // The header chip counts again, so it goes with the last record.
+    syncCountsChanged();
   }
 
   return (

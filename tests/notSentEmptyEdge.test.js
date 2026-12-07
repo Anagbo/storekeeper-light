@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+
+// Wiring 79, the empty list in real Edge at 360 and 1280: the confirmation, Go to Home 48px or taller,
+// no sideways scroll, and the Not sent chip gone. The list is emptied with Got it (no server needed),
+// which stays on the screen.
+
+const SEEDS = {
+  conflict: `
+  const shopId = await openFreshShop();
+  const { appDb } = await import("./src/db/appDb.js");
+  await appDb.settings.put({ key: "connectedShopIds", value: [shopId] });
+  await db.syncRejected.add({ recordId: "sig-1", table: "signatures", reason: "conflict", at: Date.now() });`
+};
+
+const MEASURE = `(() => {
+  const status = document.querySelector("[data-not-sent-empty]");
+  const column = document.querySelector("[data-auth-column]");
+  const button = [...column.querySelectorAll("button")].find((b) => b.textContent.trim() === "Go to Home");
+  const box = button.getBoundingClientRect();
+  return {
+    innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    text: status.textContent.trim(), role: status.getAttribute("role"),
+    tick: !!status.querySelector("[data-not-sent-tick]"),
+    intro: !!column.querySelector("[data-auth-intro]"),
+    chip: !!document.querySelector("[data-sync-chip=notSent]") || /Not sent \\(/.test(document.body.textContent),
+    button: { height: box.height, width: box.width, left: box.left, right: box.right },
+    column: column.getBoundingClientRect().width
+  };
+})()`;
+
+test("79: the empty list at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const [width, height] of [[360, 740], [1280, 800]]) {
+      await app.open("conflict", width, height);
+      await app.click("^Not sent \\(1\\)$");
+      await app.click("^Got it$");
+      await app.shows("Go to Home");
+      const m = await waitFor(() => app.evaluate(MEASURE), `${width}: the confirmation`);
+      assert.equal(m.text, "All sent. Nothing is waiting on this phone.", `${width}`);
+      assert.equal(m.role, "status");
+      assert.equal(m.tick, true, `${width}: the tick`);
+      assert.equal(m.intro, false, `${width}: no intro tile`);
+      await waitFor(async () => !(await app.evaluate(MEASURE)).chip, `${width}: the chip goes`);
+      assert.ok(m.button.height >= 48 - 0.5, `${width}: Go to Home is ${m.button.height}px tall`);
+      assert.ok(Math.abs(m.button.width - m.column) <= 0.5, `${width}: full width of the column`);
+      assert.ok(m.button.left >= -0.5 && m.button.right <= m.innerWidth + 0.5, `${width}: inside the window`);
+      assert.ok(m.scrollWidth <= m.innerWidth, `${width}: no sideways scroll`);
+      await app.click("^Go to Home$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-sell]")`), `${width}: Home`);
+    }
+  });
+});

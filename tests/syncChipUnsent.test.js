@@ -99,6 +99,14 @@ test("6. Sign in to sync and Not sent (N) are unchanged, also with records unsen
   assert.deepEqual((({ kind, count }) => ({ kind, count }))(await chip(engine)), { kind: "notSent", count: 1 }, "a refused record: Not sent (1)");
 });
 
+test("6b. Not sent (N) goes once the list is empty", async () => {
+  const engine = engineWith({ send: unreachable, fetchPage: unreachable });
+  const id = await database.syncRejected.add({ recordId: "x", table: "transactions", reason: "future_time", at: Date.now() });
+  assert.equal((await chip(engine)).kind, "notSent");
+  await database.syncRejected.delete(id);
+  assert.notEqual((await chip(engine)).kind, "notSent", "nothing refused: no chip");
+});
+
 test("7. right after a save the chip is grey with pending 1 on the very next tick, not after a re-read", async () => {
   const tick = () => new Promise((resolve) => setImmediate(resolve));
   let latest = null;

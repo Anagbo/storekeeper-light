@@ -26,6 +26,12 @@ export async function readSyncCounts(database = currentShopDatabase()) {
   };
 }
 
+// The followers' reads, for a change that is neither a save nor a sync run (Got it on 79).
+const followers = new Set();
+export function syncCountsChanged() {
+  for (const read of followers) read();
+}
+
 // The counts behind the header chip, kept current for `onCounts`: read now; on a save, counted up in
 // the same step (the save signal comes inside the save's transaction, so the chip goes grey at once),
 // then read again when that transaction commits (or aborts). A read started before a save is dropped,
@@ -57,11 +63,13 @@ export function followSyncCounts(onCounts, { database = currentShopDatabase, now
     native.addEventListener("complete", read, { once: true });
     native.addEventListener("abort", read, { once: true });
   });
+  followers.add(read);
   read();
   return {
     read,
     stop() {
       stopped = true;
+      followers.delete(read);
       stopSave();
     }
   };
