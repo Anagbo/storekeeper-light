@@ -171,10 +171,93 @@ test("79: every refusal shows Try again (dev_forced_rejection and unknown reason
   assert.ok(buttonIn(shown.at(-1), "Got it"));
 });
 
+// A fake clock for the screen's own waits (the database keeps real time): advance(ms) runs what is due.
+function fakeClock() {
+  let now = 0;
+  let next = 1;
+  const pending = new Map();
+  return {
+    pending,
+    set(run, ms) { pending.set(next, { run, at: now + ms }); return next++; },
+    clear(id) { pending.delete(id); },
+    async advance(ms) {
+      now += ms;
+      for (const [id, timer] of [...pending]) {
+        if (timer.at > now) continue;
+        pending.delete(id);
+        timer.run();
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  };
+}
+
+const sentCards = (view) => cards(view).filter((card) => card.props["data-not-sent-sent"] !== undefined);
+
+function screen(clock, props = {}, options) {
+  return render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, timers: clock, ...props } }, options);
+}
+
+test("79: a fast accept still shows Sending… first, then Sent ✓ on the card, then the card goes; the others stay", async () => {
+  const first = await refused("dev_forced_rejection");
+  const second = await refused("dev_forced_rejection");
+  const clock = fakeClock();
+  const view = screen(clock, { runSync: pushWith(acceptAll) });
+  await settle(view);
+  const pending = buttonIn(cards(view)[0], "Try again").props.onClick();
+  await settle(view);
+  assert.equal(await first.database.syncRejected.count(), 1, "the server has answered");
+  assert.ok(buttonIn(cards(view)[0], "Sending…"), "still Sending…");
+  assert.equal(sentCards(view).length, 0);
+  await clock.advance(499);
+  view.rerender();
+  assert.ok(buttonIn(cards(view)[0], "Sending…"), "half a second at least");
+  await clock.advance(1);
+  await pending;
+  view.rerender();
+  assert.equal(cards(view).length, 2);
+  const [sent] = sentCards(view);
+  assert.ok(textOf(sent).includes("Sent ✓"));
+  assert.ok(textOf(sent).startsWith("Sale"));
+  assert.equal(buttonIn(sent, "Try again"), undefined);
+  assert.match(sent.props.className, /pos-notice-fade/);
+  assert.equal(sent.props.style.animationDelay, "900ms");
+  assert.ok([...walk(sent)].some((node) => node.props?.["data-not-sent-tick"] !== undefined), "the tick");
+  await clock.advance(1499);
+  view.rerender();
+  assert.equal(sentCards(view).length, 1);
+  await clock.advance(1);
+  view.rerender();
+  assert.equal(cards(view).length, 1, "the other record is still listed");
+  assert.ok(buttonIn(cards(view)[0], "Try again"));
+  assert.deepEqual((await second.database.syncRejected.toArray()).map((row) => row.recordId), [second.sale.id]);
+  assert.equal(clock.pending.size, 0);
+});
+
+test("79: leaving the screen clears its timers, while sending and while Sent ✓ is shown", async () => {
+  await refused("dev_forced_rejection");
+  await refused("dev_forced_rejection");
+  for (const waitForAnswer of [false, true]) {
+    const clock = fakeClock();
+    const view = screen(clock, { runSync: pushWith(acceptAll) });
+    await settle(view);
+    const pending = buttonIn(cards(view)[0], "Try again").props.onClick();
+    await settle(view);
+    if (waitForAnswer) {
+      await clock.advance(500);
+      await pending;
+    }
+    assert.equal(clock.pending.size, 1);
+    for (const instance of view.instances.values()) for (const hook of instance.hooks) hook?.cleanup?.();
+    await pending;
+    assert.equal(clock.pending.size, 0);
+  }
+});
+
 test("79: Try again, accepted: the same record (same id) is sent and the card clears", async () => {
   const { sale, database } = await refused("dev_forced_rejection");
   const calls = [];
-  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: pushWith(acceptAll, calls) } });
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, minSendingMs: 0, sentMs: 0, runSync: pushWith(acceptAll, calls) } });
   await settle(view);
   await buttonIn(cards(view)[0], "Try again").props.onClick();
   await settle(view);
@@ -195,6 +278,7 @@ test("79: Try again, refused again: one card stays, with the server’s reason s
   assert.equal(shown.length, 1);
   assert.ok(textOf(shown[0]).includes("Only the shop owner can make this record, so it was not sent."));
   assert.ok(buttonIn(shown[0], "Try again"));
+  assert.doesNotMatch(textOf(view.tree), /Sent ✓/);
   assert.deepEqual((await database.syncRejected.toArray()).map((row) => [row.recordId, row.reason]), [[sale.id, "owner_only"]]);
   assert.equal(await database.outbox.count(), 0);
 });

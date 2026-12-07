@@ -1031,6 +1031,7 @@ const ENGLISH = Object.freeze({
   "notSent.reason.other":"The server did not accept this record. Send this list to support.",
   "notSent.tryAgain": "Try again",
   "notSent.sending": "Sending…",
+  "notSent.sent": "Sent ✓",
   "notSent.offline": "Connect to the internet to try again.",
   "notSent.gotIt": "Got it",
   "notSent.sendToSupport": "Send this list to support",
