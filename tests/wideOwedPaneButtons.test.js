@@ -5,7 +5,8 @@ import { ENV } from "./helpers/lookChecks.js";
 
 // Wide Owed detail pane (E): row 1 Collect | Reminder | Call with the icon beside the label, row 2 Edit contact,
 // Correct balance and Show {Name} the record, row 3 the receipt button and Copy receipt. At 768 (rail) and
-// 1024 nothing wraps or clips, including "Receipt for GH₵12,345.00 payment"; the two receipt buttons may stack.
+// 1024 nothing clips; the buttons of rows 2 and 3 are 240px at most, so "Receipt for GH₵12,345.00 payment" may
+// take two lines and the two receipt buttons may stack.
 const SEEDS = { owed: `await setPreference("posSetupCompleted", true);
   const { recordDebtPayment } = await import("./src/db/debts.js");
   const { debtId } = await recordCreditSale({ name: "Ama Boateng", phone: "0244123456", amountPesewas: 2000000, dueDate: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10), now: Date.now() - 86400000 * 5 });
@@ -41,7 +42,9 @@ test("wide Owed pane: grouped rows, nothing wraps or clips at 768 and 1024", { s
       await sleep(300);
       const m = await app.evaluate(MEASURE);
       assert.deepEqual(m.overflow, [], `${at}: nothing clipped`);
-      assert.deepEqual(m.wrapped, [], `${at}: no label wraps`);
+      // 240px at most (C2a): the long receipt label may take a second line; nothing else wraps.
+      assert.deepEqual(m.wrapped.filter((text) => !text.startsWith("Receipt for ")), [], `${at}: no other label wraps`);
+      assert.ok([...m.row2, ...m.row3].every((b) => b.w <= 240), `${at}: 240px at most`);
       assert.equal(m.greySize, "17px", `${at}: grey label 17px`);
       assert.match(m.receipt, /Receipt for (?<!GH)₵12,345\.00 payment/);
       assert.equal(m.row1.length, 3, `${at}: Collect, Reminder, Call`);

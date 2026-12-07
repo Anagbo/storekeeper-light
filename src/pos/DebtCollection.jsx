@@ -68,6 +68,8 @@ function embeddedActionColumns(isLate, hasCall) {
 }
 
 const ACTION_BUTTON_WIDE = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-base font-button leading-tight whitespace-nowrap";
+// The pane's own buttons under the actions: side by side where they fit, otherwise stacked, 240px at most.
+const PANE_SECONDARY = "min-w-0 max-w-[240px] flex-[1_1_12rem] whitespace-nowrap";
 const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-base font-button leading-tight whitespace-nowrap sm:h-[72px] sm:text-[17px]";
 
 function WhatsAppIcon({ size = 28 }) {
@@ -778,8 +780,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const balanceActions = useReceiptActions(balanceReceiptText ?? "", phone ?? "");
   const receiptLabel = latestPayment ? t("collect.receiptForPayment", { amount: formatGhs(latestPayment.amountPesewas) }) : "";
   const balanceReceiptButton = balanceReceiptText && (
-    <button type="button" onClick={() => void balanceActions.send()} className={`flex min-h-14 w-full min-w-0 items-center justify-center rounded-2xl border-2 border-emerald-900 bg-white font-button text-emerald-900 ${embedded ? "gap-1.5 px-1 text-[15px]" : "gap-2 px-2 text-base sm:text-[17px]"}`}>
-      <ReceiptText size={26} aria-hidden="true" /> <span className={embedded ? "whitespace-nowrap" : "min-w-0 truncate"}>{receiptLabel}</span>
+    <button type="button" onClick={() => void balanceActions.send()} className={`flex min-h-14 w-full min-w-0 items-center justify-center rounded-2xl border-2 border-emerald-900 bg-white font-button text-emerald-900 ${embedded ? "gap-1 px-0.5 text-[15px]" : "gap-2 px-2 text-base sm:text-[17px]"}`}>
+      {/* Pane (240px at most): a smaller icon; a long amount takes a second line, never cut. */}
+      <ReceiptText size={embedded ? 18 : 26} aria-hidden="true" className="shrink-0" /> <span className={embedded ? "min-w-0 text-balance leading-tight" : "min-w-0 truncate"}>{receiptLabel}</span>
     </button>
   );
   // A paid debt is due on no date (a payment no longer clears the agreed due date, data model 1H-2).
@@ -894,7 +897,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       data-show-record=""
       aria-label={t("record.show", { name: displayName(data.name) })}
       onClick={() => onNavigate("CustomerRecordView", { customerId: data.customerId, customerName: data.name })}
-      className={embedded ? "min-w-0 flex-[1_1_12rem] gap-1! whitespace-nowrap px-3!" : "w-full min-w-0 gap-1! whitespace-nowrap px-3!"}
+      className={embedded ? `${PANE_SECONDARY} gap-1! px-3!` : "w-full min-w-0 gap-1! whitespace-nowrap px-3!"}
     >
       <span className="shrink-0">Show</span>{" "}
       <span className="min-w-0 truncate">{displayName(data.name)}</span>{" "}
@@ -904,7 +907,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const Page = embedded ? EmbeddedPane : PosPage;
   const correctBalanceShown = canCorrect && data && singleDebtMatchesTotal;
   const correctBalanceButton = correctBalanceShown && (
-    <PosSecondaryButton type="button" onClick={() => openCorrection()} disabled={!data.debt?.id || data.balancePesewas <= 0} className={embedded ? "min-w-0 flex-[1_1_12rem] whitespace-nowrap" : "mt-2 w-full"}>
+    <PosSecondaryButton type="button" onClick={() => openCorrection()} disabled={!data.debt?.id || data.balancePesewas <= 0} className={embedded ? PANE_SECONDARY : "mt-2 w-full"}>
       Correct balance
     </PosSecondaryButton>
   );
@@ -976,7 +979,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               one row under the Last reminder row. Same labels and handlers as the phone. */}
           {embedded && (
             <div data-row="debtor-secondary" className="flex min-w-0 flex-wrap gap-2">
-              <PosSecondaryButton type="button" onClick={() => setContactEditorOpen(true)} className="min-w-0 flex-[1_1_12rem] whitespace-nowrap">
+              <PosSecondaryButton type="button" onClick={() => setContactEditorOpen(true)} className={PANE_SECONDARY}>
                 <UserRoundPen size={20} aria-hidden="true" />{t("collect.editContact")}
               </PosSecondaryButton>
               {correctBalanceButton}
@@ -990,11 +993,11 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             <>
               {/* Pane: the receipt button and Copy receipt side by side; they stack only when both do not fit. */}
               <div data-row="debtor-receipt" className="flex min-w-0 flex-wrap items-start gap-2">
-                <div className="flex max-w-full shrink-0 grow flex-col gap-2">
+                <div className="flex max-w-[240px] shrink-0 grow flex-col gap-2">
                   {balanceReceiptButton}
                   <ReceiptOfflineLine online={balanceActions.online} />
                 </div>
-                <div className="min-w-[8.5rem] grow basis-[8.5rem]">
+                <div className="min-w-[8.5rem] max-w-[240px] grow basis-[8.5rem]">
                   <CopyReceiptButton onClick={() => void balanceActions.copy()} copied={balanceActions.copied} className="min-h-14" />
                 </div>
               </div>
