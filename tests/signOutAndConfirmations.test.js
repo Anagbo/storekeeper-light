@@ -1,0 +1,115 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, test } from "node:test";
+import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+
+// Wiring 47, 22 and 23 (7 Dec 2026): Sign out asks first, the app-level "Signed in as" and "Signed out."
+// lines, and the Menu account block. The real browser part is signOutAndConfirmationsEdge.test.js.
+
+const URL = "http://localhost:8080";
+const PIN = "482913";
+const fixture = JSON.parse(readFileSync(new globalThis.URL("./fixtures/contract/auth/login.json", import.meta.url), "utf8"));
+
+let app;
+let routes;
+let calls;
+let logged;
+const consoleMethods = ["log", "info", "warn", "error", "debug"];
+const realConsole = Object.fromEntries(consoleMethods.map((name) => [name, console[name]]));
+const realNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+
+const session = (extra = {}) => ({ ...fixture.response, accessExpiresAt: Date.now() + 15 * 60_000, refreshExpiresAt: Date.now() + 30 * 86_400_000, shopIds: [app.currentShopId()], ...extra });
+const setOnline = (onLine) => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine } });
+
+beforeEach(async () => {
+  globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+  app = await loadJsx("tests/helpers/signedInEntry.js");
+  app.stopShopSync();
+  await app.closeShop();
+  for (const name of await Dexie.getDatabaseNames()) await Dexie.delete(name);
+  app.resetAuthMemory();
+  app.dropJustSignedIn();
+  routes = { "POST /v1/auth/logout": () => [204, undefined] };
+  calls = [];
+  logged = [];
+  for (const name of consoleMethods) console[name] = (...args) => logged.push(args.map(String).join(" "));
+  app.setAuthFetch(async (url, init) => {
+    const path = url.slice(URL.length).split("?")[0];
+    calls.push(path);
+    const [status, reply] = routes[`${init.method} ${path}`]?.() ?? [503, undefined];
+    return { ok: status >= 200 && status < 300, status, text: async () => (reply === undefined ? "" : JSON.stringify(reply)) };
+  });
+  await app.setApiUrl(URL);
+  const { id } = await app.startShops();
+  await app.getMeta();
+  await app.setShopIdentity({ shopId: id, localOwnerActorId: fixture.response.userId });
+});
+
+afterEach(() => {
+  app.stopShopSync();
+  for (const name of consoleMethods) console[name] = realConsole[name];
+  Object.defineProperty(globalThis, "navigator", realNavigator);
+  for (const line of logged) assert.doesNotMatch(line, new RegExp(`${PIN}|Signed in|Signed out|Ama Mensah`, "i"), line);
+});
+
+async function signedIn(extra = {}) {
+  routes["POST /v1/auth/login"] = () => [200, session({ name: "ama mensah", ...extra })];
+  await app.login({ phone: "0244123456", pin: PIN });
+}
+
+const button = (view, name) => [...walk(view.tree)].find((node) => node.type === "button" && textOf(node) === name);
+const until = async (check) => { for (let tries = 0; tries < 100 && !check(); tries += 1) await new Promise((resolve) => setTimeout(resolve, 10)); };
+
+function dialog() {
+  const seen = { stayed: 0, signedOut: 0 };
+  const view = render({ type: app.SignOutDialog, props: { onStay: () => { seen.stayed += 1; }, onSignedOut: () => { seen.signedOut += 1; } } });
+  return { view, seen };
+}
+
+for (const role of ["owner", "salesperson"]) {
+  test(`47: the question names the ${role} and offers Sign out and Stay signed in`, async () => {
+    await signedIn({ role });
+    setOnline(true);
+    const { view } = dialog();
+    const text = textOf(view.tree);
+    assert.match(text, /Sign out Ama Mensah\?/);
+    assert.match(text, /Anything not sent yet stays on this phone\./);
+    assert.doesNotMatch(text, /You are offline/);
+    assert.equal(button(view, "Stay signed in").props.autoFocus, true);
+    assert.ok(button(view, "Sign out"));
+    assert.ok([...walk(view.tree)].some((node) => node.props?.role === "alertdialog"));
+  });
+}
+
+test("47: offline adds the line about needing internet; with no name the title is “Sign out?”", async () => {
+  await signedIn({ name: "" });
+  setOnline(false);
+  const { view } = dialog();
+  assert.match(textOf(view.tree), /Sign out\?.*You are offline\. You will need internet to sign in again\./);
+});
+
+test("47: Stay signed in changes nothing", async () => {
+  await signedIn();
+  const before = await app.appDb.meta.toArray();
+  const { view, seen } = dialog();
+  button(view, "Stay signed in").props.onClick();
+  assert.deepEqual(seen, { stayed: 1, signedOut: 0 });
+  assert.equal(app.getAuthState().state, "signedIn");
+  assert.deepEqual(await app.appDb.meta.toArray(), before);
+  assert.ok(!calls.includes("/v1/auth/logout"));
+});
+
+test("47: Sign out signs out, tells the server and keeps the records not sent yet", async () => {
+  await signedIn();
+  await app.recordCashSale({ amountPesewas: 1200 });
+  const unsent = await app.currentShopDatabase().outbox.count();
+  assert.ok(unsent > 0);
+  const { view, seen } = dialog();
+  button(view, "Sign out").props.onClick();
+  await until(() => seen.signedOut);
+  assert.equal(app.getAuthState().state, "signedOut");
+  assert.ok(calls.includes("/v1/auth/logout"));
+  assert.equal(await app.currentShopDatabase().outbox.count(), unsent);
+});

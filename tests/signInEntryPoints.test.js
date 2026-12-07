@@ -88,6 +88,14 @@ test("47: not connected, the Shop group has Connect my shop (75) and Sign in (74
   }
 });
 
+// Sign out asks first (wiring 47): the row opens the dialog, whose own Sign out button signs out.
+async function confirmSignOut(view) {
+  buttonNamed(view, "Sign out").props.onClick();
+  view.rerender();
+  await [...walk(view.tree)].find((node) => node.props?.["data-sign-out-confirm"] !== undefined && typeof node.type === "string").props.onClick();
+  for (let tries = 0; tries < 50 && app.getAuthState().state !== "signedOut"; tries += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+}
+
 test("47: connected, Signed in as {name} with Sign out and New recovery code; Sign out keeps the shop and shows Sign in", async () => {
   const shopId = await connectOwner("Ama Mensah");
   const navigated = [];
@@ -99,7 +107,7 @@ test("47: connected, Signed in as {name} with Sign out and New recovery code; Si
   view.rerender();
   assert.ok([...walk(view.tree)].some((node) => node.props?.["data-new-code-ask"] !== undefined), "asks for the PIN first");
   routes["POST /v1/auth/logout"] = () => [204, undefined];
-  await buttonNamed(view, "Sign out").props.onClick();
+  await confirmSignOut(view);
   await settle(view);
   assert.ok(calls.includes("/v1/auth/logout"));
   assert.equal(app.getAuthState().state, "signedOut");
@@ -116,7 +124,7 @@ test("47: Sign out offline still signs this phone out", async () => {
   app.setAuthFetch(async () => { throw new TypeError("Failed to fetch"); });
   const view = settings([]);
   await settle(view);
-  await buttonNamed(view, "Sign out").props.onClick();
+  await confirmSignOut(view);
   await settle(view);
   assert.equal(app.getAuthState().state, "signedOut");
 });

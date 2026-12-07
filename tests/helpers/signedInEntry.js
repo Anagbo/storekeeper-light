@@ -5,3 +5,5 @@ export { SIGNED_IN_MS, useSignedInLine } from "../../src/pos/SignedInLine.jsx";
 export { dropJustSignedIn, justSignedIn } from "../../src/sync/signInNotice.js";
 export { loadAuth } from "../../src/sync/auth.js";
 export { switchShop } from "../../src/sync/shopSwitch.js";
+export { default as SignOutDialog } from "../../src/pos/SignOutDialog.jsx";
+export { currentShopDatabase } from "../../src/db/db.js";

@@ -11,7 +11,7 @@ import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
 import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./PosComponents.jsx";
-import { logout } from "../sync/auth.js";
+import SignOutDialog from "./SignOutDialog.jsx";
 import { useShopConnection } from "../sync/connection.js";
 import { useCan, useIsOwner } from "../sync/role.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
@@ -81,7 +81,7 @@ function AccountRows({ onNavigate, wide = false }) {
   const { connected, auth } = useShopConnection();
   const owner = useIsOwner();
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const { narrow } = useLayoutContext();
   const accountRef = useRef(null);
   const wasAsking = useRef(false);
@@ -91,16 +91,9 @@ function AccountRows({ onNavigate, wide = false }) {
     wasAsking.current = asking;
   }, [asking]);
   if (connected === null) return null;
-  async function signOut() {
-    setBusy(true);
+  function signedOut() {
+    setSigningOut(false);
     setAsking(false);
-    try {
-      await logout();
-    } catch {
-      console.warn("The server could not be told about the sign-out; this phone is signed out.");
-    } finally {
-      setBusy(false);
-    }
   }
   const pad = wide ? "py-2" : "px-4 py-3";
   // A salesperson reads their name and role, never the phone number (without a name: the role alone).
@@ -118,12 +111,13 @@ function AccountRows({ onNavigate, wide = false }) {
           {owner && auth.name && auth.phone &&<p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
         <div className={narrow ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
-          <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("settings.signOut")}</PosSecondaryButton>
+          <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("settings.signOut")}</PosSecondaryButton>
           {owner && !asking && (
             <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
           )}
         </div>
         {asking && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
+        {signingOut && <SignOutDialog onStay={() => setSigningOut(false)} onSignedOut={signedOut} />}
       </div>
     );
   }
