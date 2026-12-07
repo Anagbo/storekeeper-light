@@ -250,16 +250,61 @@ function sessionRecord(reply, extra, stored) {
 // The refusal of a person who is not the one this phone belongs to in one of the reply's shops.
 export const PHONE_USED_BY_OTHER = "phone_used_by_other";
 
+// A6 unlink: a refused sign-in's session is ended on the server with unlinkDevice (the server takes the
+// person off this phone; the new PIN and recovery code stay). In the background: the refusal does not
+// wait. Its refresh token lives only in this memory (never stored, logged or put on an error) until the
+// call succeeds, the tries run out (an offline phone or an old server: silent), or the screen showing the
+// refusal closes (dropPendingUnlinks).
+const UNLINK_RETRY_DELAYS_MS = [2_000, 5_000];
+let unlinkRetryDelays = UNLINK_RETRY_DELAYS_MS;
+const pendingUnlinks = new Set();
+
+// Tests: shorter waits between tries (null for the real ones).
+export function setUnlinkRetryDelays(delays) {
+  unlinkRetryDelays = delays ?? UNLINK_RETRY_DELAYS_MS;
+}
+
+export function dropPendingUnlinks() {
+  for (const pending of pendingUnlinks) {
+    clearTimeout(pending.timer);
+    pending.refreshToken = null;
+  }
+  pendingUnlinks.clear();
+}
+
+function unlinkAfterRefusal(refreshToken) {
+  const pending = { refreshToken, timer: null };
+  const finish = () => {
+    pending.refreshToken = null;
+    pendingUnlinks.delete(pending);
+  };
+  const attempt = async (tries) => {
+    pending.timer = null;
+    if (!pending.refreshToken) return;
+    try {
+      await request("/auth/logout", { body: { refreshToken: pending.refreshToken, unlinkDevice: true } });
+      finish();
+    } catch {
+      if (!pending.refreshToken) return;
+      if (tries >= unlinkRetryDelays.length) return finish();
+      pending.timer = setTimeout(() => attempt(tries + 1), unlinkRetryDelays[tries]);
+      pending.timer?.unref?.();
+    }
+  };
+  pendingUnlinks.add(pending);
+  void attempt(0);
+}
+
 // A sign-in by an existing user (login, recover, change-pin; not sign-up, whose user id is this phone's
-// own). Refused before anything is kept: the session just made is ended on the server, when it can be
-// told, and the sign-in before it, its tokens and all local data stay as they are.
+// own). Refused before anything is kept: the session just made is ended on the server with the phone
+// link undone (unlinkAfterRefusal), and the sign-in before it, its tokens and all local data stay as
+// they are.
 // A refused recovery has already used the old recovery code on the server: the new one goes with the
 // refusal (error.recoveryCode, 77 shows it on 76), in memory only and not enumerable, so it is in no
 // log line or JSON of the error.
 async function saveSignIn(reply, phone) {
   if (isSession(reply) && await openedBySomeoneElse(reply.shopIds, reply.userId)) {
-    const body = { refreshToken: reply.refreshToken, ...(await deviceBody()) };
-    request("/auth/logout", { body }).catch(() => {});
+    unlinkAfterRefusal(reply.refreshToken);
     const refusal = new ApiError(0, PHONE_USED_BY_OTHER);
     if (typeof reply.recoveryCode === "string" && reply.recoveryCode) {
       Object.defineProperty(refusal, "recoveryCode", { value: reply.recoveryCode, enumerable: false });

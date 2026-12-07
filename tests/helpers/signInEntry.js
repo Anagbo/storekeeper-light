@@ -4,7 +4,7 @@ export { ChoosePin, ForgotPin, SignIn, formatRecoveryCode } from "../../src/pos/
 export { ConnectShop, NewRecoveryCodeAsk, RecoveryCode } from "../../src/pos/ConnectScreens.jsx";
 export { resetBrowserBack } from "../../src/pos/browserBack.js";
 export { saveShopName } from "../../src/db/shops.js";
-export { getAuthState, login, logout, refresh, resetAuthMemory, setApiUrl, setAuthFetch } from "../../src/sync/auth.js";
+export { dropPendingUnlinks, getAuthState, login, logout, recoverOwnerPin, refresh, registerShop, resetAuthMemory, setApiUrl, setAuthFetch, setUnlinkRetryDelays } from "../../src/sync/auth.js";
 export { afterSignIn, dropRecoveryCode, dropTemporaryPin, heldRecoveryCode, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin, pinChangeInterrupted, takeStartRoute } from "../../src/sync/signInFlow.js";
 export { backToSignInState, createRouteState, pushRoute, signInAgainState } from "../../src/pos/routes.js";
 export { stopShopSync } from "../../src/sync/engine.js";

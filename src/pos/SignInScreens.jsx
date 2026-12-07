@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { authErrorKind, changePin, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
+import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
@@ -31,6 +31,8 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   const ready = phoneCheck.ready && isFullPin(pin);
   useEffect(() => {
     if (params.notice === "temporaryPin") dropTemporaryPin();
+    // A6: a refusal shown here (74's own, or 78's) stops retrying its unlink when this screen closes.
+    return dropPendingUnlinks;
   }, []);
 
   async function submit(event) {

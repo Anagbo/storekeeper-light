@@ -4,7 +4,7 @@ import { getMeta } from "../db/meta.js";
 import { currentShopCountry, getShopState } from "../db/shopState.js";
 import { currentShopName } from "../db/shops.js";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
-import { newRecoveryCode, registerShop } from "../sync/auth.js";
+import { dropPendingUnlinks, newRecoveryCode, registerShop } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { startShopSync } from "../sync/engine.js";
 import { dropRecoveryCode, heldRecoveryCode, holdRecoveryCode } from "../sync/signInFlow.js";
@@ -91,7 +91,8 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
   // and shows nothing else; the code is never logged.
   const [copied, showCopied] = useCopiedFlag();
   useBackHandler(true, () => {});
-  useEffect(() => (notSignedIn ? dropRecoveryCode : undefined), [notSignedIn]);
+  // A6: a refused 77 also stops retrying its unlink when this screen closes.
+  useEffect(() => (notSignedIn ? () => { dropRecoveryCode(); dropPendingUnlinks(); } : undefined), [notSignedIn]);
 
   async function copy() {
     if (!clipboard?.writeText) return;
