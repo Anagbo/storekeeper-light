@@ -175,7 +175,7 @@ function withHeld(cards, held) {
   return shown;
 }
 
-// Nothing left to send. allSent: the list had records while this screen was open.
+// Nothing left to send. allSent: the last card left because the server accepted its record.
 function EmptyList({ allSent, onHome }) {
   return (
     <>
@@ -188,7 +188,7 @@ function EmptyList({ allSent, onHome }) {
   );
 }
 
-export default function NotSent({ onBack, onHome,supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp, shopName = currentShopName(), ownerPhone = getAuthState().phone, online: onlineProp, minSendingMs = MIN_SENDING_MS, sentMs = SENT_MS, homeMs = HOME_MS, timers = TIMERS }) {
+export default function NotSent({ onBack, onHome, supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp, shopName = currentShopName(), ownerPhone = getAuthState().phone, online: onlineProp, minSendingMs = MIN_SENDING_MS, sentMs = SENT_MS, homeMs = HOME_MS, timers = TIMERS }) {
   const browserOnline = useOnline();
   const online = onlineProp ?? browserOnline;
   // One message per card: { [recordId]: text }.
@@ -204,12 +204,10 @@ export default function NotSent({ onBack, onHome,supportNumber = supportWhatsApp
   const shown = withHeld(data?.cards ?? [], held);
   const unsent = shown.filter((entry) => entry.phase !== "sent").map((entry) => entry.card);
   const empty = Boolean(data) && shown.length === 0;
-  const hadCards = useRef(false);
-  if (shown.length) hadCards.current = true;
   // The list as it is now, for a wait that ends later.
   const listed = useRef([]);
   listed.current = data?.cards ?? [];
-  // The last record was sent from here: Home opens by itself.
+  // The last card left because it was sent from here (not dismissed): "All sent", and Home opens by itself.
   const [sentLast, setSentLast] = useState(false);
   const leaving = empty && sentLast;
   const homeTimer = useRef(null);
@@ -313,7 +311,7 @@ export default function NotSent({ onBack, onHome,supportNumber = supportWhatsApp
   }
 
   async function gotIt(card) {
-    // A dismissed note was not sent: no leaving by itself.
+    // A dismissed note was not sent: no "All sent" and no leaving by itself.
     setSentLast(false);
     await db.syncRejected.delete(card.row.id).catch((error) => console.warn("The note could not be dismissed.", error));
     // The header chip counts again, so it goes with the last record.
@@ -323,7 +321,7 @@ export default function NotSent({ onBack, onHome,supportNumber = supportWhatsApp
   return (
     <AuthPage title={t("notSent.title")} onBack={onBack}>
       {!empty && <IntroTile before={t("notSent.introBefore")} strong={t("notSent.introStrong")} after={t("notSent.introAfter")} />}
-      {!data ? <p role="status" className="text-[17px]">{t("app.loadingScreen")}</p> : empty ? <EmptyList allSent={hadCards.current} onHome={goHome} /> : (
+      {!data ? <p role="status" className="text-[17px]">{t("app.loadingScreen")}</p> : empty ? <EmptyList allSent={sentLast} onHome={goHome} /> : (
         <ul className="flex flex-col gap-3">
           {shown.map(({ card, phase }) => <Card key={recordKey(card) + (card.kind === "signature" ? ":signature" : "")} card={card} now={now} sending={phase === "sending"} sent={phase === "sent"} fadeDelayMs={Math.max(0, sentMs - FADE_MS)} message={messages[card.row.recordId] ?? ""} onTryAgain={tryAgain} onGotIt={gotIt} />)}
         </ul>

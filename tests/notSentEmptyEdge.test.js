@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // Wiring 79, the empty list in real Edge at 360 and 1280: the confirmation, Go to Home 48px or taller,
-// no sideways scroll, and the Not sent chip gone. The list is emptied with Got it (no server needed),
-// which stays on the screen.
+// no sideways scroll, and the Not sent chip gone. The list is emptied with Got it (no server needed):
+// nothing was sent, so "Nothing is waiting" with no tick, and the screen stays.
 
 const SEEDS = {
   conflict: `
@@ -38,9 +38,9 @@ test("79: the empty list at 360 and 1280", { skip: browser ? false : "no Chrome 
       await app.click("^Got it$");
       await app.shows("Go to Home");
       const m = await waitFor(() => app.evaluate(MEASURE), `${width}: the confirmation`);
-      assert.equal(m.text, "All sent. Nothing is waiting on this phone.", `${width}`);
+      assert.equal(m.text, "Nothing is waiting on this phone.", `${width}`);
       assert.equal(m.role, "status");
-      assert.equal(m.tick, true, `${width}: the tick`);
+      assert.equal(m.tick, false, `${width}: nothing was sent, no tick`);
       assert.equal(m.intro, false, `${width}: no intro tile`);
       await waitFor(async () => !(await app.evaluate(MEASURE)).chip, `${width}: the chip goes`);
       assert.ok(m.button.height >= 48 - 0.5, `${width}: Go to Home is ${m.button.height}px tall`);

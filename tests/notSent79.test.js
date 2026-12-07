@@ -303,15 +303,54 @@ test("79: opened with nothing waiting: the plain line and Go to Home, and the sc
   assert.equal(homes, 1);
 });
 
-test("79: a list emptied by Got it does not leave by itself", async () => {
-  await app.currentShopDatabase().syncRejected.add({ recordId: "sig-1", table: "signatures", reason: "conflict", at: Date.now() });
+const emptyText = (view) => textOf([...walk(view.tree)].find((node) => node.props?.["data-not-sent-empty"] !== undefined));
+const addConflict = () => app.currentShopDatabase().syncRejected.add({ recordId: "sig-1", table: "signatures", reason: "conflict", at: Date.now() });
+
+test("79: Got it on the last conflict: Nothing is waiting, no tick, and the screen stays", async () => {
+  await addConflict();
   const clock = fakeClock();
-  const view = screen(clock);
+  let homes = 0;
+  const view = screen(clock, { onHome: () => { homes += 1; } });
   await settle(view);
   await buttonIn(cards(view)[0], "Got it").props.onClick();
   await settle(view);
+  assert.equal(emptyText(view), "Nothing is waiting on this phone.");
+  assert.equal([...walk(view.tree)].some((node) => node.props?.["data-not-sent-tick"] !== undefined), false);
   assert.ok(goHomeButton(view));
   assert.equal(clock.pending.size, 0);
+  assert.equal(homes, 0);
+});
+
+test("79: one card sent and one dismissed: the message follows the last card that left", async () => {
+  for (const order of ["sent, then dismissed", "dismissed, then sent", "dismissed while Sent is shown"]) {
+    await app.currentShopDatabase().syncRejected.clear();
+    await refused("dev_forced_rejection");
+    await addConflict();
+    const clock = fakeClock();
+    let homes = 0;
+    const view = screen(clock, { runSync: pushWith(acceptAll), onHome: () => { homes += 1; } });
+    await settle(view);
+    const dismiss = async () => {
+      await buttonIn(view.tree, "Got it").props.onClick();
+      await settle(view);
+    };
+    if (order === "dismissed, then sent") await dismiss();
+    const pending = buttonIn(view.tree, "Try again").props.onClick();
+    await settle(view);
+    await clock.advance(500);
+    await pending;
+    view.rerender();
+    if (order === "dismissed while Sent is shown") await dismiss();
+    await clock.advance(1500);
+    await settle(view);
+    if (order === "sent, then dismissed") await dismiss();
+
+    const sentLeftLast = order !== "sent, then dismissed";
+    assert.equal(emptyText(view), sentLeftLast ? "All sent. Nothing is waiting on this phone." : "Nothing is waiting on this phone.", order);
+    await clock.advance(2000);
+    assert.equal(homes, sentLeftLast ? 1 : 0, order);
+    assert.equal(clock.pending.size, 0, order);
+  }
 });
 
 test("79: leaving the screen clears its timers, while sending and while Sent is shown", async () => {
