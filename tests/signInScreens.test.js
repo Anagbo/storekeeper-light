@@ -159,13 +159,13 @@ test("74: a failure with no answer (or no error code) is the amber notice, never
     await fillSignIn(view);
     await submit(view);
     assert.equal(errorLine(view), undefined);
-    assert.equal(textOf(notice(view)), "Could not reach the server. Try again when you are online.");
+    assert.equal(textOf(notice(view)), "Could not reach the server. Check your connection and try again.");
   }
   app.setAuthFetch(async () => { throw new TypeError("Failed to fetch"); });
   const { view } = signIn();
   await fillSignIn(view);
   await submit(view);
-  assert.equal(textOf(notice(view)), "Could not reach the server. Try again when you are online.");
+  assert.equal(textOf(notice(view)), "Could not reach the server. Check your connection and try again.");
 });
 
 test("74 to 78: a temporary PIN opens Choose your own PIN with the phone only; Save my PIN changes it", async () => {
@@ -539,7 +539,7 @@ test("74: an offline failure renders the amber notice; a wrong PIN renders the r
   assert.ok(amber, "the notice is shown");
   assert.notEqual(amber.props["data-amber-notice"], undefined, "it is the amber notice");
   for (const name of ["bg-[#FEF3C7]", "border-[#F59E0B]", "text-[#92400E]"]) assert.ok(classSet(amber).has(name), `${name} in ${[...classSet(amber)]}`);
-  assert.equal(textOf(amber), "Could not reach the server. Try again when you are online.");
+  assert.equal(textOf(amber), "Could not reach the server. Check your connection and try again.");
   assert.equal(errorLine(offline.view), undefined);
 
   app.setAuthFetch(stubFetch());

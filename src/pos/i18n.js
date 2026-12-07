@@ -918,7 +918,7 @@ const ENGLISH = Object.freeze({
   "auth.hide": "Hide",
   "auth.yourPhone": "Your phone number",
   "auth.wrongPhoneOrPin": "Check the number and PIN, or try again in 15 minutes.",
-  "auth.offline": "Could not reach the server. Try again when you are online.",
+  "auth.offline": "Could not reach the server. Check your connection and try again.",
   "auth.signInTitle": "Sign in",
   "auth.signInIntroStrong": "Sign in with your phone number and PIN.",
   "auth.signInIntroAfter": "If a shop owner added you, use the temporary PIN they gave you. You will choose your own PIN next.",

@@ -127,3 +127,45 @@ test("3: Continue tapped earlier with no records: removed silently, nothing to l
   assert.equal(result.parked, null);
   assert.deepEqual((await m.shops.listShops()).map((shop) => shop.id), [serverId]);
 });
+
+// --- 4, 5. Sign-in wording: the network notice and the generic red line ---
+
+const URL = "http://sync.test";
+
+// From 21 to 74, the number and PIN typed and Sign in pressed, the server answering with `reply`
+// ([status, body], or a thrown error for no answer).
+async function signInAnswered(reply) {
+  const { m, app } = await firstRun();
+  await m.setApiUrl(URL);
+  m.setAuthFetch(async () => {
+    if (reply instanceof Error) throw reply;
+    const [status, body] = reply;
+    return { ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? "" : JSON.stringify(body)) };
+  });
+  await app.tap(SIGN_IN_21);
+  nodes(app.view.tree).find((node) => node.type === "input" && node.props.type === "tel").props.onChange({ target: { value: "0244123456" } });
+  await app.settle();
+  nodes(app.view.tree).find((node) => node.type === "input" && node.props.inputMode === "numeric").props.onChange({ target: { value: "482913" } });
+  await app.settle();
+  await nodes(app.view.tree).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await app.settle();
+  return { m, app };
+}
+
+const OFFLINE_74 = "Could not reach the server. Check your connection and try again.";
+
+test("4: no answer on Sign in: the amber notice asks to check the connection", async () => {
+  for (const reply of [new TypeError("Failed to fetch"), [503, undefined]]) {
+    const { m, app } = await signInAnswered(reply);
+    const notice = byData(app.view.tree, "data-auth-notice");
+    assert.equal(textOf(notice), OFFLINE_74);
+    assert.equal(byData(app.view.tree, "data-auth-error"), null, "never red");
+    assert.doesNotMatch(app.text(), /Try again when you are online/);
+    // Only that notice changed: the helper under Sign in and the payment check keep their words.
+    assert.match(app.text(), /No internet\? Selling still works\. Sign in when you are online\./);
+    assert.equal(m.posText("auth.offline"), OFFLINE_74);
+    app.restoreConsole();
+  }
+  const { VERIFY_UNAVAILABLE_MESSAGE } = await import("../src/db/subscriptionPayments.js");
+  assert.equal(VERIFY_UNAVAILABLE_MESSAGE, "Could not check the payment. Try again when you are online.");
+});
