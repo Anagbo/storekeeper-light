@@ -3,9 +3,9 @@ import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { posText as t } from "../src/pos/i18n.js";
-import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
-// B4: the line under "Shared phone" on 89.
+// B4: the line under "Shared phone" on 89, the stock arrival's own guard, and 82 with fewer phones.
 let app;
 let shopId;
 let routes;
@@ -28,7 +28,7 @@ beforeEach(async () => {
   await app.startShops();
 });
 const views = [];
-afterEach(() => { for (const view of views.splice(0)) view.unmount?.(); });
+afterEach(() => { setLiveQuery(null); for (const view of views.splice(0)) view.unmount?.(); });
 
 async function signedIn(role, extra = {}) {
   shopId = app.currentShopId();
@@ -70,6 +70,38 @@ for (const [what, staffPhone, line] of [
     assert.match(seenLine(open89(staffPhone)), line);
   });
 }
+
+// The stock arrival's own guard: the save is refused even when the screen is already open.
+const stockSnapshot = async () => JSON.stringify([await app.db.products.toArray(), await app.db.stockEvents.toArray(), await app.db.outbox.toArray()]);
+
+test("a stock arrival without receive_stock is refused: nothing changes, and 80 says why", async (context) => {
+  context.mock.method(console, "error", () => {}); // the screen logs the refusal
+  // Made while nobody is signed in (the phone may do everything then).
+  const bread = await app.createProduct({ name: "Bread", stock: { trackStock: true, unit: "piece", lowStockAtMilli: null, countedQuantityMilli: 20000 } });
+  await signedIn("salesperson", { capabilities: ["sell", "view_items"] });
+  const before = await stockSnapshot();
+  const line = { productId: bread.id, quantityMilli: 1000 };
+  await assert.rejects(app.recordStockArrived({ lines: [line] }), { name: "OwnerOnlyError" });
+  await assert.rejects(app.recordStockIn(line), { name: "OwnerOnlyError" });
+
+  setLiveQuery(() => ({ products: [{ ...bread, onHandMilli: 20000 }], error: "" }));
+  const saved = [];
+  const view = render({ type: app.StockArrived, props: { params: { stockLines: [{ productId: bread.id, quantity: "1", cost: "" }] }, onBack() {}, onSaved: () => saved.push(true), onUpdateParams() {} } });
+  views.push(view);
+  nodes(view).find((node) => node.type === "button" && /^Save/.test(textOf(node))).props.onClick();
+  const alert = () => nodes(view).find((node) => node.type === "p" && node.props.role === "alert");
+  await until(view, alert, "the refusal");
+  assert.equal(textOf(alert()), t("plan.notInPlan"));
+  assert.equal(saved.length, 0);
+  assert.equal(await stockSnapshot(), before);
+});
+
+test("a salesperson with receive_stock still saves a stock arrival", async () => {
+  const bread = await app.createProduct({ name: "Bread", stock: { trackStock: true, unit: "piece", lowStockAtMilli: null, countedQuantityMilli: 20000 } });
+  await signedIn("salesperson");
+  await app.recordStockArrived({ lines: [{ productId: bread.id, quantityMilli: 1000 }] });
+  assert.equal((await app.db.products.get(bread.id)).onHandMilli, 21000);
+});
 
 // 82 and the old phones: the server leaves out those not seen for 30 days, so the list can be short.
 const staffReply = () => [{ userId: "u-2", name: "kofi", phone: "+233208765432", role: "salesperson", devices: [{ id: "d-old", lastSeenAt: 1 }] }];

@@ -131,7 +131,9 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       onSaved();
     } catch (saveError) {
       console.error("Could not save the stock that arrived.", saveError);
-      setError(saveError instanceof TypeError ? saveError.message : t("stock.saveFailed"));
+      // receive_stock is every role's, so a refusal here is the plan's.
+      if (saveError?.name === "OwnerOnlyError") setError(t("plan.notInPlan"));
+      else setError(saveError instanceof TypeError ? saveError.message : t("stock.saveFailed"));
     } finally {
       setSaving(false);
     }

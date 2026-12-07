@@ -71,6 +71,7 @@ function stockTables(database) {
 
 // Stock arrived: adds quantityMilli. Optional supplierId and what was paid for one (unitCostPesewas).
 export async function recordStockIn({ productId, quantityMilli, supplierId = null, unitCostPesewas = null, note = "", now = Date.now() }, database = defaultDb) {
+  assertCan("receive_stock");
   if (unitCostPesewas !== null) assertCan("set_costs");
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     await trackedProduct(productId, database);
@@ -118,6 +119,7 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
 // Stock arrived (80): one "in" event per line, all saved together or not at all. A line with a cost
 // (unitCostPesewas) also makes it the item's current cost; a line without one leaves the cost alone.
 export async function recordStockArrived({ lines, now = Date.now() }, database = defaultDb) {
+  assertCan("receive_stock");
   if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
   // A salesperson records what arrived, never what was paid for it.
   if (lines.some(({ unitCostPesewas = null }) => unitCostPesewas !== null)) assertCan("set_costs");
