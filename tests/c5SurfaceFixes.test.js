@@ -6,7 +6,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
-import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // C5 surface drift fixes (from the C4 surface sweep, 7 Dec 2026): D1, D2, D6 and D7.
 
@@ -74,4 +74,14 @@ test("D1, 29 on the phone: without a number Call stays greyed and disabled", asy
   assert.equal(call.type, "button");
   assert.equal(call.props.disabled, true);
   assert.match(call.props.className, /border-slate-300 bg-slate-100 text-slate-500/);
+});
+
+test("D2, 46: the supplier card has the same 2px #CBD5E1 border and 20px radius on phone and wide", async () => {
+  const { PartyCard } = await loadJsx("src/pos/PartyCard.jsx");
+  for (const cardWide of [false, true]) {
+    const { tree } = render({ type: PartyCard, props: { name: "Kofi Wholesale", amountPesewas: 20000, action: { label: "Pay", onClick() {} }, cardWide } });
+    const card = [...walk(tree)].find((node) => node.type === "section");
+    assert.match(card.props.className, /rounded-\[20px\] border-2 border-slate-300 bg-white p-4/, `cardWide ${cardWide}`);
+    assert.doesNotMatch(card.props.className, /border-slate-600|rounded-2xl/, `cardWide ${cardWide}`);
+  }
 });
