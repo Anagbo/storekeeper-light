@@ -105,7 +105,7 @@ test("a number that is not a Ghana mobile number is not saved", async () => {
   screen.rerender();
   findButton(screen.tree, "Save").props.onClick();
   await settled(screen);
-  assert.match(textOf(screen.tree), /Enter a Ghana mobile number/);
+  assert.match(textOf(screen.tree), /Enter a valid mobile number, like 024 123 4567\./);
   assert.equal((await getMerchantMomoSettings()).number, "");
   assert.equal(backs, 0);
 });

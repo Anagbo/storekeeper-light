@@ -124,7 +124,7 @@ test("MoMo payments: the number error sits under the field, inside the first box
       await app.type("123");
       await app.click("^Save$");
       const m = await waitFor(() => app.evaluate(`(() => {
-        const alert = [...document.querySelectorAll("[role=alert]")].find((el) => /Ghana mobile number/.test(el.textContent));
+        const alert = [...document.querySelectorAll("[role=alert]")].find((el) => /valid mobile number/.test(el.textContent));
         const input = document.querySelector("input[aria-label='My MoMo number']");
         const box = document.querySelector("[data-box=momo-numbers]");
         if (!alert || !input || !box) return null;

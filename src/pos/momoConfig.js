@@ -108,7 +108,7 @@ export function maskPhoneNumber(number) {
 export async function saveReceivingNumber({ enabled, number, network }) {
   assertCan("change_shop_settings");
   const newNumber = enabled ? normalizeReceivingNumber(number) : "";
-  if (newNumber === null) throw new TypeError("Enter a Ghana mobile number, like 024 123 4567.");
+  if (newNumber === null) throw new TypeError("Enter a valid mobile number, like 024 123 4567.");
   if (!RECEIVING_NETWORKS.includes(network)) throw new TypeError("Choose the network of your MoMo number.");
   // 1H-2: the number and network are shop settings (fields of the shop record); the change log stays
   // in this phone's settings table.

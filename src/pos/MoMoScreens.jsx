@@ -253,7 +253,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   const normalizedNumber = enabled ? normalizeReceivingNumber(numberInput) : "";
   const numberChanged = enabled && normalizedNumber !== null && normalizedNumber !== settings.number;
   // rules_global.form_errors: shown after Save with a bad number, gone once it is a Ghana number.
-  const numberErrors = useFormErrors([["number", enabled && normalizedNumber === null ? "Enter a Ghana mobile number, like 024 123 4567." : ""]]);
+  const numberErrors = useFormErrors([["number", enabled && normalizedNumber === null ? "Enter a valid mobile number, like 024 123 4567." : ""]]);
   async function save() {
     if (savingRef.current) return;
     setError("");

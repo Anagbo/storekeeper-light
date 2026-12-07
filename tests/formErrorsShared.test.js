@@ -185,9 +185,9 @@ test("MoMo settings: a bad MoMo number stays named while bad, goes once it is a 
   type(view, number(), "123");
   assert.deepEqual(alerts(view.tree), []);
   tap(view, "Save");
-  assert.deepEqual(alerts(view.tree), ["Enter a Ghana mobile number, like 024 123 4567."]);
+  assert.deepEqual(alerts(view.tree), ["Enter a valid mobile number, like 024 123 4567."]);
   type(view, number(), "1234");
-  assert.deepEqual(alerts(view.tree), ["Enter a Ghana mobile number, like 024 123 4567."]);
+  assert.deepEqual(alerts(view.tree), ["Enter a valid mobile number, like 024 123 4567."]);
   type(view, number(), "0241234567");
   assert.deepEqual(alerts(view.tree), []);
 });

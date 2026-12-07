@@ -27,7 +27,7 @@ function readTree(directory) {
 const sources = readTree(srcDirectory);
 const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
 
-// Not 024 123 4567: that is the fixed sample number in the "Enter a Ghana mobile number" message.
+// Not 024 123 4567: that is the fixed sample number in the "Enter a valid mobile number" message.
 const NUMBERS = ["0209876543", "0558765432"];
 function captureConsole() {
   const lines = [];

@@ -62,7 +62,7 @@ test("5b: the confirmation shows the number masked", () => {
 });
 
 test("5b: saving rejects an invalid number or network and writes nothing", async () => {
-  await assert.rejects(momoConfig.saveReceivingNumber({ enabled: true, number: "12345", network: "MTN" }), /Ghana mobile number/);
+  await assert.rejects(momoConfig.saveReceivingNumber({ enabled: true, number: "12345", network: "MTN" }), /valid mobile number/);
   await assert.rejects(momoConfig.saveReceivingNumber({ enabled: true, number: "0241234567", network: "Vodafone" }), /network/);
   assert.equal(await getPreference("momoReceivingNumber"), null);
   assert.deepEqual(await log(), []);
