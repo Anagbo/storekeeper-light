@@ -8,7 +8,7 @@ import { textOf, walk } from "./helpers/renderJsx.js";
 let m;
 let shopId;
 
-const menuRows = (app) => [...walk(app.drawer())].filter((node) => node.type === "button" && !node.props["aria-label"]).map(textOf);
+const menuRows = (app) => [...walk(app.drawer())].filter((node) => node.type === "button" && !node.props["aria-label"] && node.props["data-menu-account-action"] === undefined).map(textOf);
 const sideRows = (app) => [...walk(app.sideNav())].filter((node) => node.type === "button" && node.props["data-side-row"]).map((node) => node.props["data-side-row"]);
 
 beforeEach(async () => {
