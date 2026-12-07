@@ -232,27 +232,32 @@ export async function readTries(database, userId) {
   return { count: entry?.count ?? 0, lockedUntil: entry?.lockedUntil ?? 0 };
 }
 
-async function writeTries(database, userId, entry) {
+// `next(current)` gives the person's new entry (null removes it) from the one stored, read in the
+// same transaction, so two wrong PINs at once both count.
+async function writeTries(database, userId, next) {
   const real = resolveDatabase(database);
+  let entry = null;
   await real.transaction("rw", real.syncState, async () => {
     const record = (await real.syncState.get(SELLER_TRIES_KEY)) ?? { key: SELLER_TRIES_KEY, people: {} };
+    const stored = record.people[userId];
+    entry = next({ count: stored?.count ?? 0, lockedUntil: stored?.lockedUntil ?? 0 });
     if (entry) record.people[userId] = entry;
     else delete record.people[userId];
     await real.syncState.put(record);
   });
-}
-
-// One wrong PIN. The fifth starts the 1-minute wait (and the count starts again after it).
-export async function noteWrongTry(database, userId, now = Date.now()) {
-  const current = await readTries(database, userId);
-  const count = current.count + 1;
-  const entry = count >= MAX_WRONG_TRIES ? { count: 0, lockedUntil: now + WRONG_TRIES_WAIT_MS } : { count, lockedUntil: current.lockedUntil };
-  await writeTries(database, userId, entry);
   return entry;
 }
 
-export function clearTries(database, userId) {
-  return writeTries(database, userId, null);
+// One wrong PIN. The fifth starts the 1-minute wait (and the count starts again after it).
+export function noteWrongTry(database, userId, now = Date.now()) {
+  return writeTries(database, userId, (current) => {
+    const count = current.count + 1;
+    return count >= MAX_WRONG_TRIES ? { count: 0, lockedUntil: now + WRONG_TRIES_WAIT_MS } : { count, lockedUntil: current.lockedUntil };
+  });
+}
+
+export async function clearTries(database, userId) {
+  await writeTries(database, userId, () => null);
 }
 
 // Tests: forget the memory copies.

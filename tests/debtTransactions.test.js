@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
-import { correctDebtBalance } from "../src/db/debtLedger.js";
+import { correctDebtBalance, updateCustomerPhone, updateCustomerProfile } from "../src/db/debtLedger.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { loadSaveModule, resetSaveModules, withSaveModule } from "../src/pos/saveModules.js";
 import { db } from "../src/db/db.js";
@@ -1048,6 +1048,24 @@ test("a credit sale and a cash sale started together are saved once each, in the
   const { results, order } = await writeOrder(() => creditThenCash(customerId));
   assert.deepEqual(order, ["credit", "cash"]);
   await assertBothOnce(results, customerId);
+});
+
+// A1: updateCustomerPhone (no caller in src/) reads the person in the same transaction as its write,
+// so a rename started after it is not written back with the old name.
+test("a phone change and a rename of the same person started together both land, in the order started", async () => {
+  const customerId = await addCustomer();
+  await addDebt({ customerId });
+  const debtRecord = await db.debts.get("debt-1");
+  await Promise.all([
+    updateCustomerPhone({ debt: debtRecord, phone: "055 222 2222", updateAllMatching: true, now: 950 }),
+    updateCustomerProfile({ customerId, name: "Ama Owusu", now: 951 })
+  ]);
+  const customer = await db.customers.get(customerId);
+  assert.equal(customer.name, "Ama Owusu");
+  assert.equal(customer.phone, "+233552222222");
+  assert.equal(customer.updatedAt, 951);
+  assert.equal((await db.debts.get("debt-1")).customerName, "Ama Owusu");
+  assert.equal(await db.customers.count(), 1);
 });
 
 test("a credit sale whose save module is still loading waits for it: a cash sale started after it is saved first (documented, not queued)", async () => {

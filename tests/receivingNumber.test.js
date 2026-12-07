@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import * as momoConfig from "../src/pos/momoConfig.js";
-import { getPreference } from "../src/db/preferences.js";
+import { getPreference, setShopSettings } from "../src/db/preferences.js";
+import { forgetMetaCache } from "../src/db/meta.js";
 import { fieldPlaceholder } from "../src/pos/fieldPlaceholder.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
@@ -30,6 +31,19 @@ function section(start, end) {
 async function log() {
   return JSON.parse((await db.settings.get("momoReceivingNumberLog"))?.value ?? "[]");
 }
+
+// A1: a shop setting reads the shop's ids inside its transaction, so even on the first save after a
+// reload (ids not read yet) it keeps its place: the later save of the same field wins, both once.
+test("two shop setting saves started together land once each, in the order started, on the first save after a reload", async () => {
+  forgetMetaCache();
+  await Promise.all([
+    setShopSettings({ momoReceivingNumber: "0241111111", momoReceivingNetwork: "MTN" }),
+    momoConfig.saveReceivingNumber({ enabled: true, number: "055 222 2222", network: "Telecel" })
+  ]);
+  assert.equal(await getPreference("momoReceivingNumber"), "0552222222");
+  assert.equal(await getPreference("momoReceivingNetwork"), "Telecel");
+  assert.deepEqual((await log()).map(({ oldNumber, newNumber }) => [oldNumber, newNumber]), [["0241111111", "0552222222"]]);
+});
 
 test("5b: the receiving number accepts Ghana mobile formats and stores them as 0XXXXXXXXX", () => {
   const { normalizeReceivingNumber } = momoConfig;

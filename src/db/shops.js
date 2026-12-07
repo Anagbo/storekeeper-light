@@ -281,8 +281,10 @@ export async function loadShopName() {
 // keep their change. A missing record (a database no shop was opened in) is made first.
 export async function updateShopFields(changes, { now = Date.now(), database = currentShopDatabase() } = {}) {
   assertCan("change_shop_settings");
-  const { shopId, deviceId } = await getMeta(database);
+  // The shop's ids are read inside the save, so it opens at once (an await before it let a later
+  // save run first).
   await database.transaction("rw", database.shop, async () => {
+    const { shopId, deviceId } = await getMeta(database);
     if (!(await database.shop.get(shopId))) await putThing(database.shop, newShopRecord(shopId, "", now, deviceId));
     await updateThing(database.shop, shopId, { ...changes, updatedAt: now });
   });
@@ -292,8 +294,10 @@ export async function updateShopFields(changes, { now = Date.now(), database = c
 export async function saveShopName(name, { now = Date.now(), database = currentShopDatabase() } = {}) {
   assertCan("change_shop_settings");
   const cleanName = String(name ?? "").trim();
-  const { shopId, deviceId } = await getMeta(database);
+  let shopId;
   await database.transaction("rw", database.shop, async () => {
+    let deviceId;
+    ({ shopId, deviceId } = await getMeta(database));
     const stored = withShopEnvelope(withShopCountryDefaults(await database.shop.get(shopId)), deviceId);
     // An edit moves updatedAt only; v is the record schema version, as on other things.
     await putThing(database.shop, stored

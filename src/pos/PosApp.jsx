@@ -7,7 +7,7 @@ import { syncChipRoute, useHeaderSyncStatus } from "./syncStatusView.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { getSaleCreditReason } from "./creditDraft.js";
-import { loadSaveModule, requestSaveModules, withSaveModule } from "./saveModules.js";
+import { requestSaveModules, withSaveModule } from "./saveModules.js";
 import { formatGhs } from "../lib/money.js";
 import {
   backGoesHome,
@@ -539,9 +539,7 @@ export default function PosApp() {
   }
 
   async function saveCustomerContact(details) {
-    const { saveCustomerContact: persistCustomerContact } = await loadSaveModule("customerContact");
-    const customer = await persistCustomerContact(details);
-    return customer;
+    return withSaveModule("customerContact", ({ saveCustomerContact: persistCustomerContact }) => persistCustomerContact(details));
   }
 
   // SAVECREDIT / SAVE19 signature step (16 Nov 2026): the credit is already saved. When THAT credit

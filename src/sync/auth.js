@@ -196,12 +196,40 @@ function replyName(reply) {
 
 // A session reply (register, login, refresh, recover, change-pin): keeps the tokens and the session
 // details. needsRecoveryCode comes with owner replies only (absent for a salesperson).
+// A refresh passes refreshedFrom (the refresh token it sent): the kept session is read in the same
+// transaction as the write, and when it no longer holds that token (signed out, or signed in again,
+// while the request was out) the reply is an older copy and is not kept.
 async function saveSession(reply, extra = {}) {
   if (!isSession(reply)) throw new ApiError(200, "no_tokens", reply);
+  const { refreshedFrom, ...details } = extra;
+  let next = null;
+  let signedOutMeanwhile = false;
+  await appDb.transaction("rw", appDb.meta, async () => {
+    const stored = (await appDb.meta.get(AUTH_KEY)) ?? {};
+    if (refreshedFrom !== undefined && stored.refreshToken !== refreshedFrom) {
+      signedOutMeanwhile = !stored.refreshToken;
+      return;
+    }
+    next = sessionRecord(reply, details, stored);
+    await appDb.meta.put(next);
+    await rememberShopAccounts(next.shopIds, accountOf(next), { replace: details.phone !== undefined });
+  });
+  if (signedOutMeanwhile) throw new ApiError(401, "signed_out");
+  if (!next) return reply;
   accessToken = reply.accessToken;
   accessExpiresAt = reply.accessExpiresAt;
-  const stored = (await appDb.meta.get(AUTH_KEY)) ?? {};
-  const next = {
+  state = {
+    state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name,
+    capabilities: next.capabilities, limits: next.limits, planId: next.planId
+  };
+  emit();
+  return reply;
+}
+
+// The kept session after a reply. A refresh passes no phone: it is not a sign-in, so it never
+// replaces the account kept for a shop (it only brings the same person's plan up to date there).
+function sessionRecord(reply, extra, stored) {
+  return {
     key: AUTH_KEY,
     refreshToken: reply.refreshToken,
     refreshExpiresAt: reply.refreshExpiresAt,
@@ -217,18 +245,6 @@ async function saveSession(reply, extra = {}) {
     // What the person may do now (role AND plan) and the plan's limits, replaced by every reply.
     ...planFromReply(reply)
   };
-  // A refresh passes no phone: it is not a sign-in, so it never replaces the account kept for a shop
-  // (it only brings the same person's plan up to date there).
-  await appDb.transaction("rw", appDb.meta, async () => {
-    await appDb.meta.put(next);
-    await rememberShopAccounts(next.shopIds, accountOf(next), { replace: extra.phone !== undefined });
-  });
-  state = {
-    state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name,
-    capabilities: next.capabilities, limits: next.limits, planId: next.planId
-  };
-  emit();
-  return reply;
 }
 
 // The refusal of a person who is not the one this phone belongs to in one of the reply's shops.
@@ -251,8 +267,10 @@ async function saveSignIn(reply, phone) {
 async function endSession() {
   accessToken = null;
   accessExpiresAt = 0;
-  const stored = await appDb.meta.get(AUTH_KEY);
+  // The kept session is read in the same transaction as the write, so a refresh saved meanwhile is
+  // never written back over with an older copy.
   await appDb.transaction("rw", appDb.meta, async () => {
+    const stored = await appDb.meta.get(AUTH_KEY);
     // A session from before the accounts were kept: keep who was signed in.
     if (stored?.userId) await rememberShopAccounts(stored.shopIds ?? [], accountOf({ ...planFromReply(stored), userId: stored.userId, role: stored.role ?? null }));
     await appDb.meta.put({ key: AUTH_KEY, phone: stored?.phone ?? "", name: stored?.name ?? "" });
@@ -303,7 +321,7 @@ export function refresh() {
       throw new ApiError(401, "signed_out");
     }
     try {
-      return await saveSession(await request("/auth/refresh", { body: { refreshToken: stored.refreshToken, ...(await deviceBody()) } }));
+      return await saveSession(await request("/auth/refresh", { body: { refreshToken: stored.refreshToken, ...(await deviceBody()) } }), { refreshedFrom: stored.refreshToken });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) await endSession();
       throw error;

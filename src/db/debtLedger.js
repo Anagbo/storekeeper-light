@@ -728,21 +728,26 @@ export async function updateCustomerPhone({
 }) {
   const normalizedPhone = normalizeWhatsAppPhone(phone, currentShopCountry());
   if (!normalizedPhone) throw new TypeError(INVALID_PHONE_MESSAGE);
-  if (updateAllMatching) {
-    if (!debt.customerId) throw new Error("The debt has no customer.");
-    const customer = await resolveCustomer({ customerId: debt.customerId, now });
-    return updateCustomerProfile({
-      customerId: customer.id,
-      name: customer.name,
+  // One transaction from the person's read to the write (updateCustomerProfile joins it), so a rename
+  // saved meanwhile is never written back with the name read before it.
+  return runTransactionWithTimeout(db, [db.customers, db.debts], async () => {
+    if (updateAllMatching) {
+      if (!debt.customerId) throw new Error("The debt has no customer.");
+      const customer = await resolveCustomer({ customerId: debt.customerId, now });
+      await updateCustomerProfile({
+        customerId: customer.id,
+        name: customer.name,
+        phone: normalizedPhone,
+        now
+      });
+      return db.debts.where("customerId").equals(customer.id).toArray();
+    }
+    const updated = await updateCustomerProfile({
+      customerId: debt.customerId,
+      name: getCustomerName(debt),
       phone: normalizedPhone,
       now
-    }).then(() => db.debts.where("customerId").equals(customer.id).toArray());
-  }
-  const updated = await updateCustomerProfile({
-    customerId: debt.customerId,
-    name: getCustomerName(debt),
-    phone: normalizedPhone,
-    now
+    });
+    return db.debts.where("customerId").equals(updated.id).toArray();
   });
-  return db.debts.where("customerId").equals(updated.id).toArray();
 }
