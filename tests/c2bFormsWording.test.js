@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { posText as t } from "../src/pos/i18n.js";
+import { BACKUP_FORMAT_VERSION, BackupVersionError } from "../src/utils/backup.js";
 import { SUPPLIER_CATEGORIES } from "../src/utils/suppliers.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
@@ -46,6 +47,12 @@ test("6: the capped installment notice is amber, not red", () => {
   const line = source("src/pos/CreditScreens.jsx").split("\n").find((text) => text.includes("data-installment-capped="));
   assert.match(line, /\$\{AMBER_NOTICE\} \$\{AMBER_NOTICE_TEXT\}/);
   assert.doesNotMatch(line, /rose/);
+});
+
+test("8: an older backup has its own sentence; a newer one keeps the old one", () => {
+  assert.equal(new BackupVersionError(BACKUP_FORMAT_VERSION - 1).older, true);
+  assert.equal(new BackupVersionError(BACKUP_FORMAT_VERSION + 1).older, false);
+  assert.equal(t("backup.olderVersion"), "This backup was made with an older version of StoreKeeper.");
 });
 
 async function editor(onSave, others = []) {

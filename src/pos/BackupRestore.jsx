@@ -81,7 +81,7 @@ export default function BackupRestore({ onBack }) {
       setPending({ file, count: countRecords(validateBackupData(backup)) });
     } catch (readError) {
       console.error("Could not use the chosen backup file.", readError);
-      setError(readError instanceof BackupVersionError ? t("backup.otherVersion")
+      setError(readError instanceof BackupVersionError ? t(readError.older ? "backup.olderVersion" : "backup.otherVersion")
         : readError instanceof BackupIncompleteError ? t("backup.incomplete") : t("backup.badFile"));
     }
   }
@@ -106,7 +106,7 @@ export default function BackupRestore({ onBack }) {
     } catch (restoreError) {
       console.error("Could not restore the local database.", restoreError);
       setPending(null);
-      setError(restoreError instanceof BackupVersionError ? t("backup.otherVersion")
+      setError(restoreError instanceof BackupVersionError ? t(restoreError.older ? "backup.olderVersion" : "backup.otherVersion")
         : restoreError instanceof BackupShopError ? t("backup.otherShop")
         : restoreError instanceof BackupIncompleteError ? t("backup.incomplete")
         : restoreError instanceof TypeError ? t("backup.badFile") : t("backup.restoreFailed"));

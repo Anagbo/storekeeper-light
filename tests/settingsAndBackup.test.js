@@ -351,9 +351,11 @@ test("71: a backup of another format version (older or newer) shows the version 
   for (const formatVersion of [1, 2, 3, BACKUP_FORMAT_VERSION + 1]) {
     const { view } = await mountBackup();
     await fileInput(view.tree).props.onChange({ target: { files: [fileOf({ ...validBackup(), formatVersion })], value: "x" } });
-    await waitFor(() => { view.rerender(); return /different version/.test(textOf(view.tree)); }, "the version message");
+    await waitFor(() => { view.rerender(); return /(different|older) version/.test(textOf(view.tree)); }, "the version message");
     const alert = nodes(view.tree, (node) => node.props?.role === "alert")[0];
-    assert.equal(textOf(alert), "This backup was made by a different version of the app and cannot be restored. Nothing was changed.");
+    assert.equal(textOf(alert), formatVersion < BACKUP_FORMAT_VERSION
+      ? "This backup was made with an older version of StoreKeeper."
+      : "This backup was made by a different version of the app and cannot be restored. Nothing was changed.");
     assert.match(alert.props.className, /text-base/);
     assert.equal(button(view.tree, "Restore"), undefined);
     assert.equal(await db.transactions.count(), 1);

@@ -40,8 +40,10 @@ export const OTHER_BACKUP_MESSAGE = "This backup was made by a different version
 
 export class BackupVersionError extends TypeError {
   constructor(formatVersion) {
-    super(Number.isSafeInteger(formatVersion) && formatVersion < BACKUP_FORMAT_VERSION ? OLDER_BACKUP_MESSAGE : OTHER_BACKUP_MESSAGE);
+    const older = Number.isSafeInteger(formatVersion) && formatVersion < BACKUP_FORMAT_VERSION;
+    super(older ? OLDER_BACKUP_MESSAGE : OTHER_BACKUP_MESSAGE);
     this.name = "BackupVersionError";
+    this.older = older;
   }
 }
 
