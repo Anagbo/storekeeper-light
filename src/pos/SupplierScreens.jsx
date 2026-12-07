@@ -54,10 +54,10 @@ export function PaidWithChoice({ value, onChange }) {
   );
 }
 
+// No word in the box (C2b): only the grey 0.00. `label` is the field's accessible name.
 function AmountInput({ label, value, onChange }) {
   return (
     <label data-field-box="" className="block rounded-[18px] border-2 border-slate-600 bg-white px-3 py-2">
-      <span className="block text-base font-name">{label}</span>
       <MoneyField label={label} value={value} onValue={onChange} textClassName="text-3xl font-input" />
     </label>
   );

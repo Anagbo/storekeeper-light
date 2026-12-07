@@ -139,8 +139,8 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
         <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
       </div>
       <div data-debt-amount="" className="rounded-2xl border-2 border-slate-500 bg-white px-4 py-2 text-right">
-        <span className="block text-base font-name text-slate-700">Amount owed</span>
-        <strong className="block text-4xl font-amount-big text-[#0F172A] sm:text-5xl">{formatGhs(amountPesewas)}</strong>
+        <span className="sr-only">Amount owed</span>
+        <strong className={`block text-4xl font-amount-big sm:text-5xl ${amountPesewas > 0 ? "text-[#0F172A]" : "text-[#64748B]"}`}>{formatGhs(amountPesewas)}</strong>
       </div>
       {!typingNote && <AmountKeypad label="Amount keypad" onKey={pressAmount} />}
       <label className="block">
