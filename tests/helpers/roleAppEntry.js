@@ -7,7 +7,7 @@ export { startUp } from "../../src/sync/startUp.js";
 export { appDb } from "../../src/db/appDb.js";
 export { db } from "../../src/db/db.js";
 export { rememberShopAccounts } from "../../src/db/shopAccounts.js";
-export { resetAuthMemory } from "../../src/sync/auth.js";
+export { getAuthState, loadAuth, resetAuthMemory } from "../../src/sync/auth.js";
 export { resetBrowserBack } from "../../src/pos/browserBack.js";
 export * as shops from "../../src/db/shops.js";
 export * as products from "../../src/db/products.js";

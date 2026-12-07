@@ -8,7 +8,7 @@ import { weightRole } from "./helpers/weights.js";
 
 // Sign-in item 4: the entry points. Settings 47 (Connect my shop / Signed in as {name} with Sign out
 // and New recovery code / Sign in), the Home 22 notice (after the first sale, at most once a week until
-// connected), and 21 "Already use StoreKeeper? Sign in".
+// connected), and 21 "Already have an account? Sign in".
 
 const URL = "http://localhost:8080";
 const DAY = 86_400_000;
@@ -145,14 +145,15 @@ test("22 notice: the wording, amber not red, and the outlined Connect my shop op
   assert.deepEqual(navigated, ["ConnectShop"]);
 });
 
-test("21: Already use StoreKeeper? Sign in is a 48px text link under Continue that opens 74", async () => {
+test("21: Already have an account? Sign in is an outlined button under Continue that opens 74", async () => {
   const navigated = [];
   const view = render({ type: app.HowDoYouWantToSell, props: { onNavigate: (route) => navigated.push(route), onCompleteSetup() {} } });
   await settle(view, 3);
   // "Sign in" is held together by a non-breaking space.
-  const words = "Already use StoreKeeper? Sign in";
+  const words = "Already have an account? Sign in";
   const link = buttonNamed(view, words);
-  assert.match(link.props.className, /min-h-12/);
+  // B1 (5 Dec 2026): the quiet text link became an outlined button (52px).
+  assert.match(link.props.className, /min-h-\[52px\]/);
   const order = [...walk(view.tree)].filter((node) => node.type === "button").map(textOf);
   assert.ok(order.indexOf("Continue") < order.indexOf(words));
   link.props.onClick();

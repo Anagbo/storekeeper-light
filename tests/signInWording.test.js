@@ -43,7 +43,10 @@ test("every control and input label of 74 to 79 is an i18n string", () => {
     labels.push(...screen.controls.map((control) => control.label), ...(screen.inputs ?? []).map((input) => input.label));
   }
   labels.push(...wiring.screens["21"].controls.map((control) => control.label), "New recovery code", "Sign out");
-  const missing = [...new Set(labels)].filter((label) => !values.includes(label));
+  // B1 fresh phone (5 Dec 2026): the app already has the new 21 label; the contract still has the old
+  // one until the owner adds it. Remove this entry when the wiring names the new label.
+  const aheadOfContract = { "Already use StoreKeeper? Sign in": "Already have an account? Sign in" };
+  const missing = [...new Set(labels)].map((label) => aheadOfContract[label] ?? label).filter((label) => !values.includes(label));
   assert.deepEqual(missing, []);
   assert.ok(values.includes("Signed in as {}"));
 });

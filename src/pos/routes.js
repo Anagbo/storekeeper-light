@@ -268,7 +268,7 @@ export const POS_LINKS = Object.freeze([
   { from: "RecoveryCode", action: "done", to: "Home", via: "flow" },
   // A6: after a recovery refused because the phone is someone else’s, Done goes to Sign in.
   { from: "RecoveryCode", action: "doneNotSignedIn", to: "SignIn" },
-  // Entry points: 21 "Already use StoreKeeper? Sign in", the Home 22 notice, Settings 47 rows.
+  // Entry points: 21 "Already have an account? Sign in", the Home 22 notice, Settings 47 rows.
   { from: "HowDoYouWantToSell", action: "signIn", to: "SignIn" },
   { from: "Home", action: "connectShop", to: "ConnectShop" },
   { from: "SettingsProfitTools", action: "connectShop", to: "ConnectShop" },
