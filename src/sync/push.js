@@ -130,9 +130,22 @@ async function buildBatch(database, shopId, deviceId, actorId) {
   return { events, things, included, unsendable };
 }
 
+// Not sent (79): one card per refused record. Its earlier refusal (a Try again) is cleared when the
+// server accepts the record, and replaced by the new reason when it refuses it again. A signature
+// conflict (from the pull, "conflict") is not a refusal and stays until Got it.
+async function clearRefusals(database, row) {
+  await database.syncRejected.where("recordId").equals(row.recordId)
+    .filter((entry) => entry.table === row.table && entry.reason !== "conflict").delete();
+}
+
+async function noteRefusal(database, row, reason, at) {
+  await clearRefusals(database, row);
+  await database.syncRejected.add({ recordId: row.recordId, table: row.table, reason, at });
+}
+
 async function setAside(database, entries, now) {
   for (const { row, reason } of entries) {
-    await database.syncRejected.add({ recordId: row.recordId, table: row.table, reason, at: now });
+    await noteRefusal(database, row, reason, now);
     await database.outbox.delete(row.opId);
   }
 }
@@ -185,10 +198,11 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
         if (!noted.has(row.recordId)) {
           noted.add(row.recordId);
           rejectedCount += 1;
-          await database.syncRejected.add({ recordId: row.recordId, table: row.table, reason: rejected.get(row.recordId), at });
+          await noteRefusal(database, row, rejected.get(row.recordId), at);
         }
         await database.outbox.delete(row.opId);
       } else if (accepted.has(row.recordId)) {
+        await clearRefusals(database, row);
         await database.outbox.delete(row.opId);
       } else {
         await database.outbox.update(row.opId, { tries: (row.tries ?? 0) + 1, lastError: "not_acknowledged" });

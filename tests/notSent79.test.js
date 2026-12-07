@@ -53,9 +53,22 @@ test("the reasons in plain words, by the server's code", () => {
   assert.equal(app.notSentReason({ reason: "conflict", table: "signatures" }), "signature");
   assert.equal(app.notSentReason({ reason: "conflict", table: "transactions" }), "other");
   assert.equal(app.notSentReason({ reason: "unknown_type", table: "reminders" }), "other");
+  assert.equal(app.notSentReason({ reason: "invalid_quantity", table: "transactions" }), "quantity");
 });
 
-test("79: invalid_actor and owner_only have their own line, no Try again and no server code", async () => {
+test("79: invalid_quantity has its own plain line with Try again; an unknown reason still falls through to other", async () => {
+  await refused("invalid_quantity");
+  await refused("something_new");
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "" } });
+  await settle(view);
+  const [quantity, unknown] = cards(view);
+  assert.ok(textOf(quantity).includes("One item quantity is not valid. Check the item and try again."));
+  assert.ok(buttonIn(quantity, "Try again"));
+  assert.doesNotMatch(textOf(quantity), /invalid_quantity|quantityMilli/);
+  assert.ok(textOf(unknown).includes("The server did not accept this record. Send this list to support."));
+});
+
+test("79: invalid_actor and owner_only have their own line, Try again and no server code", async () => {
   const lines = {
     invalid_actor: "Another person made this record, so it cannot be sent from your account.",
     owner_only: "Only the shop owner can make this record, so it was not sent."
@@ -67,19 +80,19 @@ test("79: invalid_actor and owner_only have their own line, no Try again and no 
   assert.equal(shown.length, 2);
   for (const line of Object.values(lines)) assert.ok(shown.some((card) => textOf(card).includes(line)), line);
   for (const card of shown) {
-    assert.equal([...walk(card)].some((node) => node.type === "button"), false);
+    assert.ok(buttonIn(card, "Try again"));
     assert.doesNotMatch(textOf(card), /invalid_actor|owner_only/);
   }
 });
 
-test("79: invalid_soldBy (shared phone) says the person was never on this phone’s seller list, with no Try again", async () => {
+test("79: invalid_soldBy (shared phone) says the person was never on this phone’s seller list, with Try again", async () => {
   assert.equal(app.notSentReason({ reason: "invalid_soldBy", table: "transactions" }), "soldBy");
   await refused("invalid_soldBy");
   const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "" } });
   await settle(view);
   const [card] = cards(view);
   assert.ok(textOf(card).includes("This person was never on this phone’s seller list."));
-  assert.equal([...walk(card)].some((node) => node.type === "button"), false);
+  assert.ok(buttonIn(card, "Try again"));
   assert.doesNotMatch(textOf(card), /invalid_soldBy/);
 });
 
@@ -112,18 +125,138 @@ test("79: Try again queues the record once more and runs a sync; Got it dismisse
   const { sale, database } = await refused("future_time");
   await database.syncRejected.add({ recordId: "sig-1", table: "signatures", reason: "conflict", at: Date.now() });
   let runs = 0;
-  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", runSync: async () => { runs += 1; } } });
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: async () => { runs += 1; } } });
   await settle(view);
   await buttonIn(cards(view)[0], "Try again").props.onClick();
-  assert.equal(runs, 1);
+  assert.ok(runs >= 1);
   const queued = await database.outbox.toArray();
   assert.deepEqual(queued.map((row) => [row.table, row.recordId, row.kind]), [["transactions", sale.id, "event"]]);
   await settle(view);
-  assert.equal(cards(view).length, 1, "the sale left the list; a new refusal would bring it back");
-  await buttonIn(cards(view)[0], "Got it").props.onClick();
+  assert.equal(cards(view).length, 2, "the sale stays listed until the server answers");
+  await buttonIn(cards(view)[1], "Got it").props.onClick();
   await settle(view);
+  assert.equal(cards(view).length, 1);
+  assert.deepEqual((await database.syncRejected.toArray()).map((row) => row.recordId), [sale.id]);
+});
+
+// A2 item 1: Try again on every refusal, with the real push and a stub server.
+const ALL_REASONS = ["invalid_actor", "owner_only", "not_in_plan", "limit_reached", "invalid_soldBy", "future_time", "non_integer_money", "dev_forced_rejection", "unknown_type"];
+
+function pushWith(reply, calls = []) {
+  return async () => {
+    const database = app.currentShopDatabase();
+    const meta = await app.getMeta(database);
+    return app.pushOnce(meta.shopId, {
+      database,
+      isParked: async () => false,
+      send: async (body) => {
+        calls.push(body);
+        return reply(body);
+      }
+    });
+  };
+}
+const acceptAll = (body) => ({ acceptedIds: [...body.events, ...body.things].map((record) => record.id), rejected: [], cursor: 1 });
+const refuseAll = (reason) => (body) => ({ acceptedIds: [], rejected: [...body.events, ...body.things].map((record) => ({ id: record.id, reason })), cursor: 1 });
+
+test("79: every refusal shows Try again (dev_forced_rejection and unknown reasons too); a signature conflict shows Got it", async () => {
+  for (const reason of ALL_REASONS) await refused(reason);
+  await app.currentShopDatabase().syncRejected.add({ recordId: "sig-1", table: "signatures", reason: "conflict", at: Date.now() });
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "" } });
+  await settle(view);
+  const shown = cards(view);
+  assert.equal(shown.length, ALL_REASONS.length + 1);
+  for (const card of shown.slice(0, ALL_REASONS.length)) assert.ok(buttonIn(card, "Try again"), textOf(card));
+  assert.equal(buttonIn(shown.at(-1), "Try again"), undefined);
+  assert.ok(buttonIn(shown.at(-1), "Got it"));
+});
+
+test("79: Try again, accepted: the same record (same id) is sent and the card clears", async () => {
+  const { sale, database } = await refused("dev_forced_rejection");
+  const calls = [];
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: pushWith(acceptAll, calls) } });
+  await settle(view);
+  await buttonIn(cards(view)[0], "Try again").props.onClick();
+  await settle(view);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].events.map((record) => record.id), [sale.id]);
   assert.equal(cards(view).length, 0);
   assert.equal(await database.syncRejected.count(), 0);
+  assert.equal(await database.outbox.count(), 0);
+});
+
+test("79: Try again, refused again: one card stays, with the server’s reason shown again", async () => {
+  const { sale, database } = await refused("dev_forced_rejection");
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: pushWith(refuseAll("owner_only")) } });
+  await settle(view);
+  await buttonIn(cards(view)[0], "Try again").props.onClick();
+  await settle(view);
+  const shown = cards(view);
+  assert.equal(shown.length, 1);
+  assert.ok(textOf(shown[0]).includes("Only the shop owner can make this record, so it was not sent."));
+  assert.ok(buttonIn(shown[0], "Try again"));
+  assert.deepEqual((await database.syncRejected.toArray()).map((row) => [row.recordId, row.reason]), [[sale.id, "owner_only"]]);
+  assert.equal(await database.outbox.count(), 0);
+});
+
+test("79: Try again offline or with no answer: the card stays and says so; the record is not refused again", async () => {
+  const { sale, database } = await refused("dev_forced_rejection");
+  let runs = 0;
+  const offline = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: false, runSync: async () => { runs += 1; } } });
+  await settle(offline);
+  await buttonIn(cards(offline)[0], "Try again").props.onClick();
+  await settle(offline);
+  assert.equal(runs, 0);
+  assert.equal(await database.outbox.count(), 0, "nothing queued while offline");
+  assert.equal(cards(offline).length, 1);
+  assert.ok(textOf(cards(offline)[0]).includes("Connect to the internet to try again."));
+
+  const noAnswer = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: async () => ({ error: new TypeError("Failed to fetch") }) } });
+  await settle(noAnswer);
+  await buttonIn(cards(noAnswer)[0], "Try again").props.onClick();
+  await settle(noAnswer);
+  assert.equal(cards(noAnswer).length, 1);
+  assert.ok(textOf(cards(noAnswer)[0]).includes("Can’t reach StoreKeeper right now. Try again in a moment."));
+  assert.deepEqual((await database.syncRejected.toArray()).map((row) => [row.recordId, row.reason]), [[sale.id, "dev_forced_rejection"]]);
+  assert.deepEqual((await database.outbox.toArray()).map((row) => row.recordId), [sale.id], "it waits in the outbox for the next sync");
+});
+
+// A2 item 2: a refused record is never dropped, and never lost by trying again.
+test("79: a record refused twice is still listed, still on the phone and unchanged (same id, same payload)", async () => {
+  const { sale, database } = await refused("dev_forced_rejection");
+  const before = await database.transactions.get(sale.id);
+  const calls = [];
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: pushWith(refuseAll("dev_forced_rejection"), calls) } });
+  await settle(view);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await buttonIn(cards(view)[0], "Try again").props.onClick();
+    await settle(view);
+  }
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].events, calls[0].events, "the same payload both times");
+  assert.deepEqual(calls[0].events.map((event) => event.id), [sale.id]);
+  assert.deepEqual(await database.transactions.get(sale.id), before, "the record is unchanged");
+  assert.deepEqual((await database.syncRejected.toArray()).map((row) => [row.recordId, row.reason]), [[sale.id, "dev_forced_rejection"]]);
+  assert.equal(cards(view).length, 1);
+  assert.ok(buttonIn(cards(view)[0], "Try again"), "it can be tried again");
+  // Not sent: held in the Not sent list (not in the outbox, so it is never retried forever).
+  assert.equal(await database.outbox.count(), 0);
+});
+
+test("79: while Try again runs, its button is disabled and says Sending…", async () => {
+  await refused("dev_forced_rejection");
+  let finish;
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: () => new Promise((resolve) => { finish = resolve; }) } });
+  await settle(view);
+  const pending = buttonIn(cards(view)[0], "Try again").props.onClick();
+  await settle(view);
+  const busy = buttonIn(cards(view)[0], "Sending…");
+  assert.ok(busy);
+  assert.equal(busy.props.disabled, true);
+  finish({ error: new TypeError("Failed to fetch") });
+  await pending;
+  await settle(view);
+  assert.equal(buttonIn(cards(view)[0], "Try again").props.disabled, false);
 });
 
 test("79: Send this list to support opens WhatsApp to the support number with one line per record", async () => {
