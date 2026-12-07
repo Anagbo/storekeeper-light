@@ -648,12 +648,12 @@
      "to": "22"
     },
     {
-     "label": "Already use StoreKeeper? Sign in",
+     "label": "Already have an account? Sign in",
      "role": null,
      "disabled_initially": false,
      "type": "navigate",
      "to": "74",
-     "note": "Quiet text link under Continue (decided 30 Nov 2026), 48px target, shown only on first run while the local shop is untouched. After a successful sign-in the untouched empty local shop is replaced by the server shop; if the local shop already has records it is kept and the server shop is added beside it."
+     "note": "Outlined button (button system “other”), full width of the 21 column, under Continue (decided 5 Dec 2026, mock approved; replaces the quiet text link “Already use StoreKeeper? Sign in”), 48px target, shown only on first run while the local shop is untouched. One grey helper line under it (15px, #475569): “Added by a shop owner? Use the number and temporary PIN they gave you.” Back on 74 returns to 21. After a successful sign-in the untouched empty local shop is replaced by the server shop; if the local shop already has records it is kept and the server shop is added beside it. A salesperson who signs in here lands on the salesperson Home: no local shop is created, no first-run setup, owner screens are never drawn (a local shop with records is parked, see 91)."
     }
    ],
    "inputs": [],
@@ -809,7 +809,8 @@
     "Drawer: 320px wide, at most 86% of the screen, full height, white, a soft shadow on the right edge, slides in 200ms (no animation when the phone asks for reduced motion). Top: green home tile, shop name, the date (dd/mm/yyyy with the weekday) and a 48px Close button with an X. Then rows of at least 60px: icon, label (19px bold) and a short line under it: Home, Today’s transactions (Money in, spent, owed), My money (Week and month report), Items (Things you sell), a divider, Settings (the Language row was removed on 10 Nov 2026). The row for the page the owner came from is highlighted in light green with a green bar on the left and green text.",
     "Opening the drawer is not navigation: it adds nothing to the history and keeps every draft. Choosing a row closes the drawer and goes to that screen. Back from Settings, Items, My money or Today’s transactions returns to the page the drawer was opened from, not to the drawer (this replaces the old rule 'Back returns to the menu'). Focus moves into the drawer when it opens, stays inside it, and returns to the Menu button when it closes. The drawer has role dialog and the accessible name Menu.",
     "Touch targets 48px or more. At 340px nothing overflows. On tablets and wide screens (768px and up) the side menu or icon rail replaces the drawer and the header Menu button is hidden; the destinations are identical.",
-    "Only the screens that show the Menu button lose the green home tile. Every other screen keeps its header exactly as before, including the green home tile as the header Home button (and its draft rule). The phone must not lose the header Home on task screens such as 26, 27, 28, 29/43 and setup."
+    "Only the screens that show the Menu button lose the green home tile. Every other screen keeps its header exactly as before, including the green home tile as the header Home button (and its draft rule). The phone must not lose the header Home on task screens such as 26, 27, 28, 29/43 and setup.",
+    "Salesperson Menu block (built 7 Dec 2026): the shop name and, under it, the person’s name from the session (display case); no date. With no name in the session only the shop name. The owner’s block is unchanged (date, or town with two shops). Not yet changed: the wide sidebar shop block still shows the date for everyone; to show the person’s name for a salesperson there too (small, C2)."
    ]
   },
   "24": {
@@ -4111,11 +4112,13 @@
    "bottom_bar": false,
    "rules": [
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
-    "Wrong PIN, unknown number and locked user all show the same line: “Check the number and PIN, or try again in 15 minutes.” in red under the PIN, with the PIN boxes outlined red. Nothing else on the screen is red.",
+    "Wrong PIN, unknown number and locked user all show the same line: “Check the number and PIN, or try again in 15 minutes.” in red under the PIN, with the PIN boxes outlined red. Nothing else on the screen is red. Built 7 Dec 2026: under that line, in the same red line, a second sentence: “If you were removed from this shop, ask your owner.” Only for the wrong phone or PIN answer (the server sends the same answer for a locked user, so a locked user sees it too). Not on too many tries, phone used by another person, or no answer. Not on 77, 78 or New recovery code.",
     "Under the button: “No internet? Selling still works. Sign in when you are online.”",
     "One solid green button (Sign in). Forgot your PIN? is a text link with a 48px target.",
     "After a successful sign-in on a phone whose local shop holds records: an owner sees 90 before the server shop opens; a salesperson sees no question and gets the note 91 on Home. A local shop with no records is deleted silently. Nothing with records is ever deleted or hidden without a choice.",
-    "Coming from a refused Choose your own PIN (decided 7 Dec 2026): a red line (auth.pinSavedPhoneUsedByOther) “Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.” It disappears as soon as the person types. It can come back if they open Forgot your PIN and press Back without typing (accepted, same as the old wrong-PIN line). Sign in itself is unchanged: a plainly refused sign-in keeps its existing red line “This phone is already used by another person in this shop. Use your own phone.” (the last part of that sentence may be wrong for a person of another shop; to be reviewed later, not changed in this run)."
+    "Coming from a refused Choose your own PIN (decided 7 Dec 2026): a red line (auth.pinSavedPhoneUsedByOther) “Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.” It disappears as soon as the person types. It can come back if they open Forgot your PIN and press Back without typing (accepted, same as the old wrong-PIN line). Sign in itself is unchanged: a plainly refused sign-in keeps its existing red line “This phone is already used by another person in this shop. Use your own phone.” (the last part of that sentence may be wrong for a person of another shop; to be reviewed later, not changed in this run).",
+    "Intro tile (decided 5 Dec 2026, built 7 Dec 2026): one message for owner and staff: bold “Sign in with your phone number and PIN.” then “If a shop owner added you, use the temporary PIN they gave you. You will choose your own PIN next.” The server decides the staff flow: a temporary PIN leads to Choose your own PIN (78).",
+    "No answer from the server (offline, refused, timeout): amber notice “Could not reach the server. Check your connection and try again.” The helper under the button stays unchanged."
    ]
   },
   "75": {
@@ -4473,7 +4476,8 @@
     "Polish (5 Dec 2026): a phone with “Several people sell here” on shows the title “Shared phone”, then “Signed in as {name} · Last seen {time}”, then the tag “Several people sell here” (no full stop). The staff detail (83) Phone line reads “Shared phone · Last seen {time}” when shared. With the switch off nothing changes (“{name}’s phone”)."
    ],
    "rules": [
-    "Phone rows get a chevron and open 89 (approved 5 Dec 2026). Phones stay read-only except for the shared-phone switch and seller PINs on 89."
+    "Phone rows get a chevron and open 89 (approved 5 Dec 2026). Phones stay read-only except for the shared-phone switch and seller PINs on 89.",
+    "Signed-out state (built 7 Dec 2026): the Sign in button is outlined and full width on phone; at most 240px on wide screens. A shared phone’s row shows no chevron until a salesperson has signed in on that phone (any non-owner in the phone’s users); the row still opens 89, which is the only place to switch sharing off or remove the phone."
    ]
   },
   "83": {
@@ -4774,7 +4778,8 @@
     "Remove a person (5 Dec 2026): a row action opens a confirm “Remove {name} from this phone? Their earlier sales stay.” (Cancel / Remove); removing never needs a plan. “Add a person to this phone” needs manage_staff and the plan reasons apply. Needs a connection; offline show “Connect to the internet to change this phone.”",
     "Polish (5 Dec 2026): the heading is “Shared phone” while the switch is on (otherwise “{name}’s phone”); your own phone stays “This phone”. A plan refusal keeps the person row tappable (so a person can still be removed); Save PIN is disabled there and shows the plan reason.",
     "Remove this phone (6 Dec 2026, mock approved): not shown for “This phone” (your own). After removal the server hides the phone from the list; a phone removed in error is simply signed in again by its owner only after the owner re-adds the person.",
-    "Empty list (6 Dec 2026): with the switch on and nobody on the list, a soft note under the list reads “Nobody is on the list, so this phone sells as {name} until you add someone.”"
+    "Empty list (6 Dec 2026): with the switch on and nobody on the list, a soft note under the list reads “Nobody is on the list, so this phone sells as {name} until you add someone.”",
+    "Messages on 88 and 89 (built, added to the contract 7 Dec 2026): loading “Loading this phone…”; load failed “This phone could not be loaded. Try again.”; no salesperson signed in yet “First sign one of your salespersons in on this phone. Then you can share it.”; help under the switch “Each seller picks their name and types a seller PIN.”; change failed “This phone could not be changed. Try again.”; list heading “People on this phone”; empty list “No one is on this phone’s list yet.”; nobody left to add “Every salesperson of this shop is already on this phone.”; added “{name} was added to this phone.”; add failed “{name} could not be added. Try again.”; removed “{name} was removed from this phone.”; seller PIN set “Seller PIN set for {name}.”; second PIN box label “Type it again”; hints “Type a 4-digit PIN.” and “Type the PIN again.”; PIN failed “The seller PIN could not be saved. Try again.”; phone removed “Phone removed”; remove failed “This phone could not be removed. Try again.”; saving “Saving…”."
    ]
   },
   "90": {
