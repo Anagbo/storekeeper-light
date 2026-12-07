@@ -504,6 +504,8 @@ const ENGLISH = Object.freeze({
   "credit.noMatches": "No customers match that search.",
   "owed.stillOwedNow": "Still owed to you now",
   "owed.noSearchMatches": "No one matches that search.",
+  // Wide Owed (32), the right pane with nobody to show (C2a).
+  "owed.pickPerson": "Pick a person to see what they owe.",
   "credit.noDebtors": "No existing debtors yet. Add a new person to continue.",
   "credit.newPerson": "New person",
   "credit.next": "Next",

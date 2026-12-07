@@ -208,7 +208,7 @@ test("search and filters keep a valid selection: kept while listed, otherwise th
   await search(app, "zzz");
   assert.match(textOf(listColumn(app)), /No one matches that search\./);
   assert.equal(byData(listColumn(app), "data-owed-empty").length, 1, "the existing empty wording");
-  assert.equal(textOf(detailColumn(app)).trim(), "", "no person on the right");
+  assert.equal(textOf(detailColumn(app)).trim(), posText("owed.pickPerson"), "no person on the right");
   await search(app, "0207654321");
   assert.equal(rowButton(app, "Amoto").props["aria-current"], "true", "phone search finds Amoto and selects him");
 });

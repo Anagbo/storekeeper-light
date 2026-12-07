@@ -1,0 +1,73 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { after, beforeEach, test } from "node:test";
+import { db } from "../src/db/db.js";
+import { recordCreditSale } from "../src/db/debts.js";
+import { setPreference } from "../src/db/preferences.js";
+import { resetBrowserBack } from "../src/pos/browserBack.js";
+import { openPosApp } from "./helpers/posAppHarness.js";
+import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+
+// C2a items 4 to 6: rendered text and rules.
+
+globalThis.HTMLElement ??= class {};
+globalThis.localStorage ??= (() => {
+  const store = new Map();
+  return { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)), removeItem: (key) => store.delete(key), clear: () => store.clear() };
+})();
+
+let liveResults = new Map();
+const realLiveQuery = (deps, query) => {
+  const key = `${String(query)}|${JSON.stringify(deps)}`;
+  if (!liveResults.has(key)) {
+    liveResults.set(key, undefined);
+    Promise.resolve().then(query).then((value) => liveResults.set(key, value), () => liveResults.set(key, null));
+  }
+  return liveResults.get(key);
+};
+
+after(async () => {
+  setLiveQuery(null);
+  db.close();
+  await db.delete();
+});
+
+beforeEach(async () => {
+  resetBrowserBack();
+  liveResults = new Map();
+  setLiveQuery(realLiveQuery);
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings].map((table) => table.clear()));
+  await setPreference("posSetupCompleted", true);
+});
+
+const byData = (node, name) => [...walk(node)].filter((child) => child?.props?.[name] !== undefined);
+
+async function openOwed(width) {
+  const app = await openPosApp({ width });
+  after(() => app.restoreConsole());
+  if (app.sideNav()) await app.side("PeopleWhoOweYou");
+  else await app.tap("Owed");
+  return app;
+}
+
+const PICK = "Pick a person to see what they owe.";
+
+test("4: wide Owed with nobody in the filter shows one grey line in the pane, and All has the person again", async () => {
+  const now = Date.now();
+  await recordCreditSale({ name: "Sera", amountPesewas: 2000, dueDate: new Date(now - 3 * 86_400_000).toISOString().slice(0, 10), now: now - 5 * 86_400_000 });
+  const app = await openOwed(1280);
+  const pane = () => byData(app.view.tree, "data-owed-detail")[0];
+  assert.doesNotMatch(textOf(pane()), /Pick a person/, "All is the default and shows its first person");
+  await app.tap("Due soon");
+  assert.equal(textOf(pane()).trim(), PICK);
+  assert.match(byData(pane(), "data-owed-pick")[0].props.className, /text-\[15px\].*text-\[#475569\]/);
+  await app.tap("All");
+  assert.doesNotMatch(textOf(pane()), /Pick a person/);
+  assert.match(textOf(pane()), /Sera/);
+});
+
+test("4: the phone has no pick line", async () => {
+  const app = await openOwed(390);
+  await app.tap("Due soon");
+  assert.doesNotMatch(app.text(), /Pick a person/);
+});

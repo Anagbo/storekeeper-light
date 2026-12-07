@@ -414,7 +414,8 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
           )}
         </section>
         <section data-owed-detail="" aria-label={selected ? displayName(selected.customerName) : "Selected person"} className="min-w-0 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-5">
-          {selected && renderDetail({ customerId: selected.customerId, customerName: selected.customerName, debtId: selected.representativeDebtId })}
+          {selected ? renderDetail({ customerId: selected.customerId, customerName: selected.customerName, debtId: selected.representativeDebtId })
+            : !isLoading && !hasFailed && <p data-owed-pick="" className="text-[15px] font-body text-[#475569]">{posText("owed.pickPerson")}</p>}
         </section>
       </div>
     </PosPage>
