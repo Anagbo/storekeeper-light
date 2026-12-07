@@ -871,7 +871,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.RecoveryCode ? (
     <RecoveryCode onDone={leaveAuthFlow} />
   ) : route === POS_ROUTES.NotSent ? (
-    <NotSent onBack={navigateBack} />
+    <NotSent onBack={navigateBack} onHome={() => navigate(POS_ROUTES.Home)} />
   ) : route === POS_ROUTES.StaffAndDevices ? (
     <StaffAndDevices params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.AddSalesperson ? (

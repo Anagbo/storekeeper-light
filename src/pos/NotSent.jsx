@@ -14,7 +14,7 @@ import { getAuthState } from "../sync/auth.js";
 import { activeSyncEngine } from "../sync/engine.js";
 import { AuthPage, IntroTile } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
-import { PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { gotNoAnswer, reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
 
@@ -117,6 +117,8 @@ const MIN_SENDING_MS = 500;
 const SENT_MS = 1500;
 // pos-notice-fade runs 600ms: it starts so that it ends as the card goes.
 const FADE_MS = 600;
+// After the last record was sent from here, how long the confirmation is shown before Home opens.
+const HOME_MS = 2000;
 const TIMERS = { set: (run, ms) => setTimeout(run, ms), clear: (id) => clearTimeout(id) };
 
 const recordKey = (card) => `${card.row.table}:${card.row.recordId}`;
@@ -172,7 +174,20 @@ function withHeld(cards, held) {
   return shown;
 }
 
-export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp, shopName = currentShopName(), ownerPhone = getAuthState().phone, online: onlineProp, minSendingMs = MIN_SENDING_MS, sentMs = SENT_MS, timers = TIMERS }) {
+// Nothing left to send. allSent: the list had records while this screen was open.
+function EmptyList({ allSent, onHome }) {
+  return (
+    <>
+      <div role="status" data-not-sent-empty="" className="flex flex-col items-center gap-3 py-4 text-center">
+        {allSent && <Check size={48} aria-hidden="true" data-not-sent-tick="" className="shrink-0 text-emerald-700" />}
+        <p className="text-[19px] font-name text-[#0F172A]">{t(allSent ? "notSent.allSent" : "notSent.nothingWaiting")}</p>
+      </div>
+      <PosPrimaryButton type="button" onClick={onHome}>{t("notSent.goHome")}</PosPrimaryButton>
+    </>
+  );
+}
+
+export default function NotSent({ onBack, onHome,supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp, shopName = currentShopName(), ownerPhone = getAuthState().phone, online: onlineProp, minSendingMs = MIN_SENDING_MS, sentMs = SENT_MS, homeMs = HOME_MS, timers = TIMERS }) {
   const browserOnline = useOnline();
   const online = onlineProp ?? browserOnline;
   // One message per card: { [recordId]: text }.
@@ -187,6 +202,34 @@ export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(
   const now = Date.now();
   const shown = withHeld(data?.cards ?? [], held);
   const unsent = shown.filter((entry) => entry.phase !== "sent").map((entry) => entry.card);
+  const empty = Boolean(data) && shown.length === 0;
+  const hadCards = useRef(false);
+  if (shown.length) hadCards.current = true;
+  // The list as it is now, for a wait that ends later.
+  const listed = useRef([]);
+  listed.current = data?.cards ?? [];
+  // The last record was sent from here: Home opens by itself.
+  const [sentLast, setSentLast] = useState(false);
+  const leaving = empty && sentLast;
+  const homeTimer = useRef(null);
+  const stopHomeTimer = () => {
+    if (homeTimer.current !== null) timers.clear(homeTimer.current);
+    homeTimer.current = null;
+  };
+
+  useEffect(() => {
+    if (!leaving) return undefined;
+    homeTimer.current = timers.set(() => {
+      homeTimer.current = null;
+      onHome?.();
+    }, homeMs);
+    return stopHomeTimer;
+  }, [leaving]);
+
+  function goHome() {
+    stopHomeTimer();
+    onHome?.();
+  }
 
   useEffect(() => {
     gone.current = false;
@@ -263,18 +306,21 @@ export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(
     void wait(sentMs).then((stillHere) => {
       if (!stillHere) return;
       held.delete(key);
+      setSentLast(held.size === 0 && listed.current.every((other) => recordKey(other) === key));
       redraw();
     });
   }
 
   async function gotIt(card) {
+    // A dismissed note was not sent: no leaving by itself.
+    setSentLast(false);
     await db.syncRejected.delete(card.row.id).catch((error) => console.warn("The note could not be dismissed.", error));
   }
 
   return (
     <AuthPage title={t("notSent.title")} onBack={onBack}>
-      <IntroTile before={t("notSent.introBefore")} strong={t("notSent.introStrong")} after={t("notSent.introAfter")} />
-      {!data ? <p role="status" className="text-[17px]">{t("app.loadingScreen")}</p> : (
+      {!empty && <IntroTile before={t("notSent.introBefore")} strong={t("notSent.introStrong")} after={t("notSent.introAfter")} />}
+      {!data ? <p role="status" className="text-[17px]">{t("app.loadingScreen")}</p> : empty ? <EmptyList allSent={hadCards.current} onHome={goHome} /> : (
         <ul className="flex flex-col gap-3">
           {shown.map(({ card, phase }) => <Card key={recordKey(card) + (card.kind === "signature" ? ":signature" : "")} card={card} now={now} sending={phase === "sending"} sent={phase === "sent"} fadeDelayMs={Math.max(0, sentMs - FADE_MS)} message={messages[card.row.recordId] ?? ""} onTryAgain={tryAgain} onGotIt={gotIt} />)}
         </ul>

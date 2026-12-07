@@ -229,8 +229,86 @@ test("79: a fast accept still shows Sending… first, then Sent ✓ on the card,
   await clock.advance(1);
   view.rerender();
   assert.equal(cards(view).length, 1, "the other record is still listed");
+  assert.equal(buttonIn(view.tree, "Go to Home"), undefined, "the screen stays");
   assert.ok(buttonIn(cards(view)[0], "Try again"));
   assert.deepEqual((await second.database.syncRejected.toArray()).map((row) => row.recordId), [second.sale.id]);
+  assert.equal(clock.pending.size, 0);
+});
+
+const goHomeButton = (view) => buttonIn(view.tree, "Go to Home");
+
+// Sends the only record and lets "Sent ✓" run out: the confirmation is shown, with its timer running.
+async function sendLast(clock, view) {
+  await settle(view);
+  const pending = buttonIn(cards(view)[0], "Try again").props.onClick();
+  await settle(view);
+  await clock.advance(500);
+  await pending;
+  view.rerender();
+  assert.equal(sentCards(view).length, 1);
+  assert.equal(goHomeButton(view), undefined);
+  await clock.advance(1500);
+  await settle(view);
+}
+
+test("79: the last record sent: the intro goes, All sent with a tick is announced, and Home opens after 2 s", async () => {
+  await refused("dev_forced_rejection");
+  const clock = fakeClock();
+  let homes = 0;
+  const view = screen(clock, { runSync: pushWith(acceptAll), onHome: () => { homes += 1; } });
+  await sendLast(clock, view);
+  assert.equal(cards(view).length, 0);
+  assert.doesNotMatch(textOf(view.tree), /These records are/);
+  const status = [...walk(view.tree)].find((node) => node.props?.["data-not-sent-empty"] !== undefined);
+  assert.equal(status.props.role, "status");
+  assert.equal(textOf(status), "All sent. Nothing is waiting on this phone.");
+  assert.ok([...walk(status)].some((node) => node.props?.["data-not-sent-tick"] !== undefined), "the tick");
+  assert.ok(goHomeButton(view));
+  await clock.advance(1999);
+  assert.equal(homes, 0);
+  await clock.advance(1);
+  assert.equal(homes, 1);
+  assert.equal(clock.pending.size, 0);
+});
+
+test("79: Go to Home goes at once and cancels the timer; leaving the screen cancels it too", async () => {
+  for (const leave of ["button", "unmount"]) {
+    await refused("dev_forced_rejection");
+    const clock = fakeClock();
+    let homes = 0;
+    const view = screen(clock, { runSync: pushWith(acceptAll), onHome: () => { homes += 1; } });
+    await sendLast(clock, view);
+    assert.equal(clock.pending.size, 1, leave);
+    if (leave === "button") goHomeButton(view).props.onClick();
+    else for (const instance of view.instances.values()) for (const hook of instance.hooks) hook?.cleanup?.();
+    assert.equal(clock.pending.size, 0, leave);
+    await clock.advance(5000);
+    assert.equal(homes, leave === "button" ? 1 : 0, leave);
+  }
+});
+
+test("79: opened with nothing waiting: the plain line and Go to Home, and the screen stays", async () => {
+  const clock = fakeClock();
+  let homes = 0;
+  const view = screen(clock, { onHome: () => { homes += 1; } });
+  await settle(view);
+  const status = [...walk(view.tree)].find((node) => node.props?.["data-not-sent-empty"] !== undefined);
+  assert.equal(textOf(status), "Nothing is waiting on this phone.");
+  assert.doesNotMatch(textOf(view.tree), /These records are|All sent/);
+  assert.equal(clock.pending.size, 0);
+  assert.equal(homes, 0);
+  goHomeButton(view).props.onClick();
+  assert.equal(homes, 1);
+});
+
+test("79: a list emptied by Got it does not leave by itself", async () => {
+  await app.currentShopDatabase().syncRejected.add({ recordId: "sig-1", table: "signatures", reason: "conflict", at: Date.now() });
+  const clock = fakeClock();
+  const view = screen(clock);
+  await settle(view);
+  await buttonIn(cards(view)[0], "Got it").props.onClick();
+  await settle(view);
+  assert.ok(goHomeButton(view));
   assert.equal(clock.pending.size, 0);
 });
 
