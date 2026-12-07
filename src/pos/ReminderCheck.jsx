@@ -29,14 +29,6 @@ export function useReminderCheck({ record = recordReminderSent, now = () => Date
   const close = () => setPending(null);
   useBackHandler(Boolean(pending), close);
 
-  async function save(person) {
-    try {
-      await record({ customerId: person?.customerId ?? "", customerName: person?.name ?? "" });
-    } catch (error) {
-      console.error("Could not record the reminder.", error);
-    }
-  }
-
   // Double taps (A6): while one reminder tap is being handled (the record, or the share sheet), every
   // further tap on any reminder button of this screen is ignored, so two quick taps record one
   // reminder. A reminder recorded here also counts for the 7-day check at once, before the screen's
