@@ -92,6 +92,8 @@ export function PartyCard({
   dateText = "",
   cardWide = false,
   reserveCall = false,
+  onEdit,
+  editLabel,
   ...rest
 }) {
   const shown = displayName(name);
@@ -124,7 +126,11 @@ export function PartyCard({
       {nameColumn}{amount}
     </button>
   ) : (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">{nameColumn}{amount}</div>
+    // `onEdit` (46): a button laid over the whole top row (48px or taller), so the name stays a heading.
+    <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 ${onEdit ? "relative min-h-12 content-start" : ""}`}>
+      {nameColumn}{amount}
+      {onEdit && <button type="button" data-party-edit="" onClick={onEdit} aria-label={editLabel} className="absolute inset-0 rounded-lg active:bg-slate-900/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800" />}
+    </div>
   );
   const Frame = framed ? "section" : "div";
   return (

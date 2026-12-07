@@ -20,6 +20,7 @@ import { useLayoutContext } from "./layout.js";
 import { SOFT_TILE } from "./softTile.js";
 import { findDuplicatePerson, suppliersWithBalances } from "./duplicatePerson.js";
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
+import SupplierEditor from "./SupplierEditor.jsx";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
@@ -331,8 +332,9 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
 }
 
 
-export function YouOweSuppliers({ onBack, onPay }) {
+export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
   const [selectedSupplier, setSelectedSupplier] = useState(null);
+  const [editing, setEditing] = useState(null);
   const wideDialog = useWideDialogs();
   const layout = useLayoutContext();
   const [amount, setAmount] = useState("");
@@ -406,6 +408,8 @@ export function YouOweSuppliers({ onBack, onPay }) {
                 cardWide={layout.wide}
                 reserveCall={layout.wide || suppliers.some((entry) => Boolean(callHrefFor(entry.phone)))}
                 wording="supplier"
+                onEdit={onSaveSupplier ? () => setEditing(supplier) : undefined}
+                editLabel={t("supplier.editAria", { name })}
                 action={{ label: t("supplier.pay"), ariaLabel: t("supplier.payAria", { name }), icon: Wallet, outlined: !urgent, onClick: () => { setSelectedSupplier(supplier); setAmount((supplier.balancePesewas / 100).toFixed(2)); setPaidWith("cash"); setError(""); } }}
                 phone={supplier.phone}
                 callLabel={t("supplier.call", { name })}
@@ -415,6 +419,7 @@ export function YouOweSuppliers({ onBack, onPay }) {
           </div>
         </>
       )}
+      {editing && <SupplierEditor key={editing.id} supplier={editing} onClose={() => setEditing(null)} onSave={onSaveSupplier} />}
       {selectedSupplier && (() => {
         const payBody = (
           <>

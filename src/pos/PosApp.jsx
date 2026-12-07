@@ -683,6 +683,10 @@ export default function PosApp() {
     await withSaveModule("suppliers", ({ recordSupplierPayment }) => recordSupplierPayment({ supplierId, amountPesewas, paidWith }));
   }
 
+  async function saveSupplier(details) {
+    await withSaveModule("suppliers", ({ updateSupplier }) => updateSupplier(details));
+  }
+
   const route = routeState.current;
   // Shared phone (87, 88): who is selling. A touch, a key or a navigation is activity for the 5-minute
   // idle lock (src/sync/sellingAs.js).
@@ -1012,7 +1016,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.StockOnCredit ? (
     <StockOnCredit params={routeState.params} onBack={navigateBack} onUpdateParams={updateCurrentParams} onSaveExpense={saveStockExpense} />
   ) : route === POS_ROUTES.YouOweSuppliers ? (
-    <YouOweSuppliers onBack={navigateBack} onPay={paySupplier} />
+    <YouOweSuppliers onBack={navigateBack} onPay={paySupplier} onSaveSupplier={can("record_expenses") ? saveSupplier : null} />
   ) : route === POS_ROUTES.StockArrived ? (
     <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.CountStock ? (

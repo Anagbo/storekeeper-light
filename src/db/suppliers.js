@@ -1,7 +1,7 @@
 import { createId } from "../lib/ids.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { db } from "./db.js";
-import { addEvent, addThing } from "./envelope.js";
+import { addEvent, addThing, updateThing } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
 import { getSupplierBalances, validateSupplierExpense } from "../utils/suppliers.js";
 import { isValidDateString } from "../utils/installments.js";
@@ -82,6 +82,17 @@ export async function recordExpense({
     };
     await addEvent(db.transactions, transaction);
     return transaction;
+  });
+}
+
+// 46 Edit supplier: the same record (id, balance and history unchanged), a new name and phone.
+export async function updateSupplier({ supplierId, name, phone = "" }) {
+  assertCan("record_expenses");
+  const cleanName = String(name ?? "").trim();
+  if (!cleanName) throw new TypeError("A supplier name is required.");
+  return runTransactionWithTimeout(db, [db.suppliers], async () => {
+    if (!await db.suppliers.get(supplierId)) throw new Error("The selected supplier could not be found.");
+    await updateThing(db.suppliers, supplierId, { name: cleanName, nameLower: cleanName.toLowerCase(), phone: phone.trim() });
   });
 }
 
