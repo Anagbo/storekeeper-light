@@ -171,6 +171,48 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
   });
 });
 
+// The same shop with a long name on a shared phone last seen yesterday: the longest line 82 and 89 show.
+const LONG_NAME = "Kelvin Kwabena Owusu-Ansah";
+const LONG = { owner: SEEDS.owner
+  .replaceAll("Kofi Boateng", LONG_NAME)
+  .replace("let shared = false;", "let shared = true;")
+  .replace("lastSeenAt: Date.now() - 60000", "lastSeenAt: new Date().setHours(0, 0, 0, 0) - 21240000") };
+
+test("shared phone, long line: 82 and 89 wrap it whole at 340, 360, 393 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  const line = t("staff.sharedPhoneUser", { name: LONG_NAME, seen: t("staff.lastSeenYesterday", { time: "18:06" }) });
+  // Every character of the element is inside it and its card, and nothing hides an overflow.
+  const whole = (app, find) => app.evaluate(`(() => {
+    const el = ${find};
+    if (!el) return null;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const outer = (el.closest("[data-staff-list] > div") ?? el.closest("main")).getBoundingClientRect();
+    const inside = [...range.getClientRects()].every((r) => r.left >= outer.left - 0.5 && r.right <= outer.right + 0.5);
+    return { text: el.textContent, inside, clipped: el.scrollWidth > el.clientWidth + 1, ellipsis: getComputedStyle(el).textOverflow === "ellipsis", lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size };
+  })()`);
+  await withEdgeApp({ seeds: LONG }, async (app) => {
+    for (const [width, height] of [[340, 740], [360, 740], [393, 851], [1280, 800]]) {
+      await app.open("owner", width, height);
+      if (width < 768) await app.click("^Open menu$|^Menu$");
+      await app.click("^Settings$");
+      await app.click("^Staff and devices");
+      await title(app, "Staff and devices");
+      await shows(app, /Several people sell here/, `${width}: 82`);
+      const row = await whole(app, `[...document.querySelectorAll("[data-staff-list=staff-phones] span")].find((el) => el.textContent === ${JSON.stringify(line)})`);
+      assert.deepEqual([row?.text, row?.inside, row?.clipped, row?.ellipsis], [line, true, false, false], `${width}: the row on 82`);
+      if (width < 768) assert.ok(row.lines > 1, `${width}: wraps (${row.lines})`);
+      await fits(app, `${width} 82 long`);
+
+      await app.click(`^${t("staff.sharedPhoneName")}, `);
+      await title(app, t("staff.sharedPhoneName"));
+      await shows(app, /Several people sell on this phone/, `${width}: 89`);
+      const seen = await whole(app, `document.querySelector("[data-phone-seen]")`);
+      assert.deepEqual([seen?.text, seen?.inside, seen?.clipped, seen?.ellipsis], [line, true, false, false], `${width}: the line on 89`);
+      await fits(app, `${width} 89 long`);
+    }
+  });
+});
+
 test("remove this phone, owner: at the bottom of 89, asks first, then 82 says Phone removed at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
