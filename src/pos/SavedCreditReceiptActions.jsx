@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { currentShopCountry } from "../db/shopState.js";
-import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
+import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { posText as t } from "./i18n.js";
 import AddPhoneForWhatsApp from "./AddPhoneForWhatsApp.jsx";
 import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
@@ -12,11 +11,11 @@ import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, 
 export function useSavedCreditPhone(initialPhone) {
   const [addedContact, setAddedContact] = useState(null);
   const phone = addedContact?.phone || initialPhone || "";
-  return { phone, hasPhone: Boolean(normalizeWhatsAppPhone(phone, currentShopCountry())), setAddedContact };
+  return { phone, hasPhone: Boolean(toInternationalPhone(phone)), setAddedContact };
 }
 
 export default function SavedCreditReceiptActions({ text, phone, hasPhone, customer, onSaveCustomerContact, onSaved, wide = false, showCopy = true }) {
-  const actions = useReceiptActions(text, normalizeWhatsAppPhone(phone, currentShopCountry()) ?? "");
+  const actions = useReceiptActions(text, toInternationalPhone(phone) ?? "");
   const addPhone = (
     <AddPhoneForWhatsApp customer={customer} onSaveCustomerContact={onSaveCustomerContact} onSaved={onSaved} label={t("collect.addPhoneForReceipt")} />
   );

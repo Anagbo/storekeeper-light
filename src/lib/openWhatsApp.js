@@ -5,7 +5,7 @@
 // the merchant presses send.
 //
 // Order while online:
-//   1. A number that passes the shop country's check (normalizeWhatsAppPhone): on a phone (Android, iPhone,
+//   1. A number that passes the shop country's check (toInternationalPhone): on a phone (Android, iPhone,
 //      iPad) the installed app straight to that chat, whatsapp://send?phone=233…&text=…. On a desktop
 //      browser, wa.me/233…?text=… in a new tab.
 //   2. No number, or one that fails the check: the phone's share sheet (navigator.share), so the
@@ -19,7 +19,7 @@
 // chooser the links of 1 and 3 open as before.
 // Returns "app", "web", "share", "copied" or "cancelled" (a closed share sheet, or Not now).
 import { currentShopCountry } from "../db/shopState.js";
-import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
+import { toInternationalPhone } from "./phoneNumber.js";
 
 // The offline chooser: a function ({ text, kind, title }) => Promise<"open" | "copied" | "cancelled">.
 // setOfflineChooser returns the function that removes it again.
@@ -40,7 +40,7 @@ export function isPhoneBrowser(nav = globalThis.navigator) {
 // The number WhatsApp wants: digits only with the country's calling code (233… in a Ghana shop, 234… in
 // a Nigeria shop, 1G-2), or "" when it fails the check.
 export function whatsAppDigits(phone, country = currentShopCountry()) {
-  const normalized = typeof phone === "string" ? normalizeWhatsAppPhone(phone, country) : null;
+  const normalized = toInternationalPhone(phone, country);
   return normalized ? normalized.slice(1) : "";
 }
 
