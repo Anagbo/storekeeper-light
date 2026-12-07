@@ -161,7 +161,10 @@ export function AccessLostScreen({ lost, onSignIn = nothing, tryAgain = tryAgain
               <p data-access-lost-line="" className="text-[17px] font-body text-[#0F172A]">{line}</p>
               {note && <p data-access-lost-unsent={unsent} className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#0F172A]`}>{note}</p>}
               {/* Why the last button did not finish; the buttons wait (with their own label) while one runs. */}
-              {message && <p id="access-lost-message" role="status" data-access-lost-message="" className="text-[17px] font-body text-[#0F172A]">{message}</p>}
+              {/* Two lines are always kept for it, so the buttons never move when it appears. */}
+              <div data-access-lost-slot="" className="min-h-[52px] leading-[26px]">
+                {message && <p id="access-lost-message" role="status" data-access-lost-message="" className="text-[17px] font-body leading-[26px] text-[#0F172A]">{message}</p>}
+              </div>
               <div className={wide ? "mt-2 flex flex-wrap gap-3" : "mt-2 flex flex-col gap-3"}>
                 {primary}
                 {secondary}
