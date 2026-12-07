@@ -152,8 +152,8 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
             {personColumn && <th scope="col" className={`${head} text-left`}>{t("transactions.tablePerson")}</th>}
             <th scope="col" className={moneyHead}>{t("home.tableMoneyIn")}</th>
             {showSpent && <th scope="col" className={moneyHead}>{t("home.tableSpent")}</th>}
-            {/* "Given on credit" is long: on the rail it may wrap to two header lines so the column hugs its amounts and What keeps its room. */}
-            <th scope="col" className={rail ? `${head} text-right w-px min-w-[72px]` : moneyHead}>{t("transactions.tableOnCredit")}</th>
+            {/* "Given on credit" is long: on the rail it wraps to two header lines ("Given on / credit"). A table cell ignores min-width, so the width that keeps it from three lines is on the span; What gives up the room. */}
+            <th scope="col" className={rail ? `${head} text-right w-px` : moneyHead}>{rail ? <span className="inline-block w-[5rem]">{t("transactions.tableOnCredit")}</span> : t("transactions.tableOnCredit")}</th>
           </tr>
         </thead>
         <tbody>
