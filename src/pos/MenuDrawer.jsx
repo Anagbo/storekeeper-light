@@ -7,6 +7,7 @@ import { getAuthState } from "../sync/auth.js";
 import { displayName } from "../lib/displayName.js";
 import { useCan, useCanCheck, useIsOwner } from "../sync/role.js";
 import { ShopChevron } from "./PosComponents.jsx";
+import MenuAccount from "./MenuAccount.jsx";
 
 // Wiring 23 (14 Nov 2026): the Menu is a drawer over the current page, never a page of its own.
 // Opening it adds nothing to the in-app history and keeps every draft; the page behind is untouched.
@@ -27,8 +28,8 @@ function focusables(root) {
 
 // onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
 // Everyone else sees the plain block, with no chevron.
-// covered: Your shops is open over the drawer, which then leaves Escape and Tab to it.
-export default function MenuDrawer({ current, shopName, shopTown = "", onOpenShops = null, covered = false, onClose, onChoose, now = Date.now() }) {
+// covered: Your shops or the sign-out question is open over the drawer, which then leaves Escape and Tab to it.
+export default function MenuDrawer({ current, shopName, shopTown = "", onOpenShops = null, covered = false, onClose, onChoose, onSignOut, now = Date.now() }) {
   const allowed = useCanCheck();
   // Without the spent figures, Today's transactions says so in its line.
   const seesSpent = useCan("view_today_spent");
@@ -130,6 +131,9 @@ export default function MenuDrawer({ current, shopName, shopTown = "", onOpenSho
             );
           })}
         </nav>
+        <div className="px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <MenuAccount onSignOut={onSignOut} onSignIn={() => onChoose("SignIn")} />
+        </div>
       </aside>
     </div>
   );

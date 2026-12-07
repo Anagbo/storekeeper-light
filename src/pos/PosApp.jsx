@@ -57,6 +57,7 @@ import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
 import Home from "./Home.jsx";
 import MenuDrawer from "./MenuDrawer.jsx";
+import SignOutDialog from "./SignOutDialog.jsx";
 import WhatsAppOfflineSheet from "./WhatsAppOfflineSheet.jsx";
 import MyMoney from "./MyMoney.jsx";
 import TodaysTransactions from "./TodaysTransactions.jsx";
@@ -327,6 +328,10 @@ export default function PosApp() {
   }
   // Back from 86 opened here returns to Your shops (reopened below, once the layout is known).
   const [reopenShops, setReopenShops] = useState(false);
+
+  // Wiring 23: Sign out in the Menu block asks over the drawer, sidebar or rail (SignOutDialog).
+  const [signOutAsk, setSignOutAsk] = useState(false);
+  const askSignOut = () => setSignOutAsk(true);
 
   // The Menu drawer (wiring 23). The phone's Back closes it, like any open sheet; focus goes back
   // to the header Menu button when it closes.
@@ -1104,6 +1109,7 @@ export default function PosApp() {
             sync={headerSync}
             onSyncChip={openSyncChip}
             hideSaved={route === POS_ROUTES.MoMoDirect}
+            onSignOut={askSignOut}
           />
         )}
         <div data-page-area="" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={layout.wide ? { scrollbarGutter: "stable", ...(DASHBOARD_ROUTES.has(route) || taskColumn ? { backgroundColor: DASHBOARD_BACKGROUND } : {}) } : undefined}>
@@ -1122,7 +1128,8 @@ export default function PosApp() {
         </div>
       </div>
       {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} />}
-      {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} shopTown={shopTown} onOpenShops={openShops} covered={shopsOpen} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} shopTown={shopTown} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {shopsOpen && ownerShops.canSwitch && (
         <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />
       )}

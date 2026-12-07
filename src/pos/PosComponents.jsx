@@ -6,6 +6,7 @@ import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { useCanCheck } from "../sync/role.js";
+import MenuAccount from "./MenuAccount.jsx";
 import { useOnline } from "./useOnline.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
 
@@ -247,7 +248,7 @@ export function ShopChevron({ size = 22 }) {
 }
 
 // onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
-export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false }) {
+export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
   const ownRows = rowsFor(SIDEBAR_ROWS, useCanCheck());
@@ -299,6 +300,8 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
         {!statusLabel && sync?.kind === "syncing" && <SyncingLine className={rail ? "sr-only" : "px-1"} />}
         <SideConnectionStatus hideSaved={hideSaved} rail={rail} sync={sync} />
+        {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
+        {!bare && <MenuAccount rail={rail} onSignOut={onSignOut} onSignIn={() => onNavigate("SignIn")} />}
       </div>
     </nav>
   );

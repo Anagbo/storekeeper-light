@@ -139,8 +139,9 @@ test("23 rows: Home, Today’s transactions, My money, Items, a divider, Setting
   const app = await open();
   await app.tap("Open menu");
   const dialog = app.drawer();
-  const buttons = [...walk(dialog)].filter((node) => node.type === "button" && node.props?.["aria-label"] !== "Close menu");
-  assert.deepEqual(buttons.map(textOf), ["Home", "Today’s transactions" + "Money in, spent, owed", "My money" + "Week and month report", "Items" + "Things you sell", "Settings"]);
+  // The account block's own row (Sign out or Sign in, 48px) is below the screen rows.
+  const buttons = [...walk(dialog)].filter((node) => node.type === "button" && node.props?.["aria-label"] !== "Close menu" && node.props?.["data-menu-account-action"] === undefined);
+  assert.deepEqual(buttons.map(textOf), ["Home","Today’s transactions" + "Money in, spent, owed", "My money" + "Week and month report", "Items" + "Things you sell", "Settings"]);
   for (const button of buttons) assert.match(button.props.className, /min-h-\[60px\]/);
   assert.doesNotMatch(textOf(dialog), /Language/);
   const divider = [...walk(dialog)].find((node) => node.type === "div" && /h-px/.test(node.props?.className ?? ""));

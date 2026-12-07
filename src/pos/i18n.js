@@ -1017,6 +1017,8 @@ const ENGLISH = Object.freeze({
   "signOut.text": "Anything not sent yet stays on this phone.",
   "signOut.offline": "You are offline. You will need internet to sign in again.",
   "signOut.stay": "Stay signed in",
+  "menu.roleOwner": "Owner",
+  "menu.roleSalesperson": "Salesperson",
   "home.connectNoticeTitle": "Your shop is only on this phone.",
   "home.connectNoticeLine": "Connect it to keep a safe copy and use it on more phones.",
   "setup.alreadyUseSignIn": "Already have an account? Sign in",

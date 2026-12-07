@@ -6,4 +6,6 @@ export { dropJustSignedIn, justSignedIn, takeNotice } from "../../src/sync/signI
 export { loadAuth, logout } from "../../src/sync/auth.js";
 export { switchShop } from "../../src/sync/shopSwitch.js";
 export { default as SignOutDialog } from "../../src/pos/SignOutDialog.jsx";
+export { default as MenuDrawer } from "../../src/pos/MenuDrawer.jsx";
+export { PosSideNav } from "../../src/pos/PosComponents.jsx";
 export { currentShopDatabase } from "../../src/db/db.js";

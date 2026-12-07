@@ -169,6 +169,49 @@ test("47: Stay signed in changes nothing", async () => {
   assert.ok(!calls.includes("/v1/auth/logout"));
 });
 
+// The three places of the Menu block; `seen` collects what its row does.
+const MENUS = {
+  drawer: (seen) => ({ type: app.MenuDrawer, props: { current: "Home", shopName: "Shop", onClose() {}, onChoose: (route) => seen.push(route), onSignOut: () => seen.push("ask") } }),
+  sidebar: (seen) => ({ type: app.PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate: (route) => seen.push(route), onSignOut: () => seen.push("ask") } }),
+  rail: (seen) => ({ type: app.PosSideNav, props: { mode: "rail", current: "Home", onNavigate: (route) => seen.push(route), onSignOut: () => seen.push("ask") } })
+};
+const accountOf = (view) => {
+  const nodes = [...walk(view.tree)];
+  const marked = (name) => nodes.find((node) => node.props?.[name] !== undefined && typeof node.type === "string");
+  return { name: marked("data-menu-account-name"), role: marked("data-menu-account-role"), action: marked("data-menu-account-action") };
+};
+
+for (const [place, menu] of Object.entries(MENUS)) {
+  for (const [role, word] of [["owner", "Owner"], ["salesperson", "Salesperson"]]) {
+    test(`23 ${place}: the ${role}'s name, role and Sign out, which only asks`, async () => {
+      await signedIn({ role });
+      const seen = [];
+      const { name, role: shownRole, action } = accountOf(render(menu(seen)));
+      assert.equal(textOf(name), "Ama Mensah");
+      assert.equal(textOf(shownRole), word);
+      assert.equal(place === "rail" ? action.props["aria-label"] : textOf(action), "Sign out");
+      action.props.onClick();
+      assert.deepEqual(seen, ["ask"]);
+      assert.equal(app.getAuthState().state, "signedIn");
+    });
+  }
+
+  test(`23 ${place}: nobody signed in, a Sign in row that opens 74`, () => {
+    const seen = [];
+    const { name, role, action } = accountOf(render(menu(seen)));
+    assert.equal(name, undefined);
+    assert.equal(role, undefined);
+    assert.equal(place === "rail" ? action.props["aria-label"] : textOf(action), "Sign in");
+    action.props.onClick();
+    assert.deepEqual(seen, ["SignIn"]);
+  });
+}
+
+test("23: no account block in the side menu on setup and the sign-in screens", () => {
+  const view = render({ type: app.PosSideNav, props: { bare: true, onNavigate() {} } });
+  assert.equal(accountOf(view).action, undefined);
+});
+
 test("47: Sign out signs out, tells the server and keeps the records not sent yet", async () => {
   await signedIn();
   await app.recordCashSale({ amountPesewas: 1200 });
