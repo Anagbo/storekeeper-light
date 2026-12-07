@@ -6,7 +6,7 @@ import { loadCustomerHistory } from "../utils/loadCustomerDebtHistory.js";
 import { groupCollectionHistory } from "./historyRows.js";
 import EventRows from "./EventRows.jsx";
 import { posText as t } from "./i18n.js";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { PosBackButton, PosPage, useTaskColumn } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
 
 // Wiring 73 "Show {Name} the record" (rules_global.customer_proof, 16 Nov 2026). Look-only, for the
@@ -32,6 +32,8 @@ export async function loadCustomerRecord({ customerId, customerName }) {
 }
 
 export default function CustomerRecordView({ params = {}, onBack }) {
+  // Wide: inside the task column panel, where Back to shop is not stretched to the panel's width.
+  const taskColumn = useTaskColumn();
   const data = useLiveQuery(
     () => loadCustomerRecord({ customerId: params.customerId, customerName: params.customerName }),
     [params.customerId, params.customerName],
@@ -64,7 +66,7 @@ export default function CustomerRecordView({ params = {}, onBack }) {
           ) : <p className="text-lg text-slate-800">{t("record.nothingYet")}</p>}
         </>
       )}
-      <button type="button" onClick={onBack} className="h-[60px] w-full rounded-2xl border-[3px] border-emerald-900 bg-emerald-900 px-3 text-xl font-button text-white">
+      <button type="button" onClick={onBack} className={`h-[60px] ${taskColumn ? "w-60 self-center" : "w-full"} rounded-2xlborder-[3px] border-emerald-900 bg-emerald-900 px-3 text-xl font-button text-white`}>
         {t("record.backToShop")}
       </button>
     </PosPage>
