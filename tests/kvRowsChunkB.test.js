@@ -5,6 +5,7 @@ import { db } from "../src/db/db.js";
 import { recordCreditSale, recordDebtCollection } from "../src/db/debts.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { recordExpense } from "../src/db/suppliers.js";
+import { debtPersonName } from "../src/lib/debtName.js";
 import { getFinancialTransactions, summarizeFinancialTransactionsSafely } from "../src/lib/money.js";
 import { getMoneyPeriodRange } from "../src/pos/money.js";
 import { splitPartRows } from "../src/pos/splitTender.js";
@@ -61,7 +62,9 @@ async function todayHtml() {
   await recordCashSale({ amountPesewas: 1234500, cashReceivedPesewas: 1234500, momoReceivedPesewas: 0, parts: [{ paymentMethod: "cash", amountPesewas: 1234500 }], saleItems: [] });
   await recordCreditSale({ amountPesewas: 1234500, name: LONG_NAME, note: "Sale" });
   await recordCreditSale({ amountPesewas: 1000, name: "ama", initialPaymentPesewas: 300, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 300 }], paymentMethod: "cash", note: "Sale" });
-  const ama = (await db.debts.toArray()).find((debt) => /ama/i.test(debt.customerName ?? debt.customer_name ?? ""));
+  // A debt keeps no name copy (62254f7): read the name the way the app does, through the person record.
+  const customers = new Map((await db.customers.toArray()).map((customer) => [customer.id, customer]));
+  const ama = (await db.debts.toArray()).find((debt) => debtPersonName(debt, customers.get(debt.customerId)).toLowerCase() === "ama");
   await recordDebtCollection({ debtId: ama.id, parts: [{ paymentMethod: "cash", amountPesewas: 200 }] });
   await recordExpense({ amountPesewas: 1234500, paidAmountPesewas: 1234500, category: "transport", note: "" });
   const transactions = await getFinancialTransactions(getMoneyPeriodRange("day"));
