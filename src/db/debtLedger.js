@@ -8,9 +8,7 @@ import { createId } from "../lib/ids.js";
 import { debtPersonName } from "../lib/debtName.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCardNumber.js";
-import { currentShopCountry } from "./shopState.js";
-import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
-import { INVALID_PHONE_MESSAGE, isValidPhone } from "../lib/phoneNumber.js";
+import { INVALID_PHONE_MESSAGE, isValidPhone, toInternationalPhone } from "../lib/phoneNumber.js";
 import { needsSignature, signatureThresholdOf } from "../config/features.js";
 import { getShopRecord } from "./shops.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
@@ -561,7 +559,7 @@ export async function updateCustomerProfile({
   }
   const normalizedPhone = cleanPhone === undefined
     ? undefined
-    : normalizeWhatsAppPhone(cleanPhone, currentShopCountry()) || "";
+    : toInternationalPhone(cleanPhone) || "";
 
   if (!customerId) throw new TypeError("A customer is required to update a profile.");
   return runTransactionWithTimeout(db, [db.customers, db.debts], async () => {
@@ -723,7 +721,7 @@ export async function updateCustomerPhone({
   updateAllMatching = false,
   now = Date.now()
 }) {
-  const normalizedPhone = normalizeWhatsAppPhone(phone, currentShopCountry());
+  const normalizedPhone = toInternationalPhone(phone);
   if (!normalizedPhone) throw new TypeError(INVALID_PHONE_MESSAGE);
   // One transaction from the person's read to the write (updateCustomerProfile joins it), so a rename
   // saved meanwhile is never written back with the name read before it.

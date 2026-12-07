@@ -3,8 +3,7 @@ import { assertCan } from "../db/ownerOnly.js";
 import { getPreference, setPreference, setShopSettings } from "../db/preferences.js";
 import { runTransactionWithTimeout } from "../db/runTransactionWithTimeout.js";
 import { FEATURE_FLAGS } from "../config/features.js";
-import { currentShopCountry } from "../db/shopState.js";
-import { normalizeWhatsAppPhone } from "../utils/whatsapp.js";
+import { toInternationalPhone } from "../lib/phoneNumber.js";
 export { MOMO_METHODS, MOMO_VERIFICATION } from "./momoMapping.js";
 
 // The Phone request fee is configuration (who pays it is the owner's decision). It must be a
@@ -89,9 +88,9 @@ const RECEIVING_LOG_KEY = "momoReceivingNumberLog";
 const RECEIVING_LOG_LIMIT = 50;
 
 // The number customers send to on 62, stored as 0XXXXXXXXX. Returns null when it is
-// not a Ghana mobile number. Reuses the WhatsApp normalizer (+233, 0xx, spaces).
+// not a Ghana mobile number. The one phone rule (phoneNumber.js: +233, 0xx, spaces).
 export function normalizeReceivingNumber(input) {
-  const international = normalizeWhatsAppPhone(typeof input === "string" ? input : "", currentShopCountry());
+  const international = toInternationalPhone(input);
   return international ? `0${international.slice(4)}` : null;
 }
 
