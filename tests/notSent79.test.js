@@ -208,6 +208,28 @@ test("79: Try again offline or with no answer: the card stays and says so; the r
   assert.deepEqual((await database.outbox.toArray()).map((row) => row.recordId), [sale.id], "it waits in the outbox for the next sync");
 });
 
+// A2 item 2: a refused record is never dropped, and never lost by trying again.
+test("79: a record refused twice is still listed, still on the phone and unchanged (same id, same payload)", async () => {
+  const { sale, database } = await refused("dev_forced_rejection");
+  const before = await database.transactions.get(sale.id);
+  const calls = [];
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, runSync: pushWith(refuseAll("dev_forced_rejection"), calls) } });
+  await settle(view);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await buttonIn(cards(view)[0], "Try again").props.onClick();
+    await settle(view);
+  }
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].events, calls[0].events, "the same payload both times");
+  assert.deepEqual(calls[0].events.map((event) => event.id), [sale.id]);
+  assert.deepEqual(await database.transactions.get(sale.id), before, "the record is unchanged");
+  assert.deepEqual((await database.syncRejected.toArray()).map((row) => [row.recordId, row.reason]), [[sale.id, "dev_forced_rejection"]]);
+  assert.equal(cards(view).length, 1);
+  assert.ok(buttonIn(cards(view)[0], "Try again"), "it can be tried again");
+  // Not sent: held in the Not sent list (not in the outbox, so it is never retried forever).
+  assert.equal(await database.outbox.count(), 0);
+});
+
 test("79: while Try again runs, its button is disabled and says Sending…", async () => {
   await refused("dev_forced_rejection");
   let finish;
