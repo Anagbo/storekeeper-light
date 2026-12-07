@@ -143,7 +143,7 @@ for (const role of ["owner", "salesperson"]) {
     const { view } = dialog();
     const text = textOf(view.tree);
     assert.match(text, /Sign out Ama Mensah\?/);
-    assert.match(text, /Anything not sent yet stays on this phone\./);
+    assert.match(text, /Unsent records stay on this phone\./);
     assert.doesNotMatch(text, /You are offline/);
     assert.equal(button(view, "Stay signed in").props.autoFocus, true);
     assert.ok(button(view, "Sign out"));
@@ -155,7 +155,7 @@ test("47: offline adds the line about needing internet; with no name the title i
   await signedIn({ name: "" });
   setOnline(false);
   const { view } = dialog();
-  assert.match(textOf(view.tree), /Sign out\?.*You are offline\. You will need internet to sign in again\./);
+  assert.match(textOf(view.tree), /Sign out\?.*You are offline\. Signing in again needs internet\./);
 });
 
 test("47: Stay signed in changes nothing", async () => {
