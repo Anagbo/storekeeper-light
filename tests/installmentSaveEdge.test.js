@@ -10,10 +10,8 @@ import { ENV, SEEDS as BASE_SEEDS } from "./helpers/lookChecks.js";
 const SKIP = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SEEDS = {
   offline: `${BASE_SEEDS.base}
-  globalThis.__saveModuleLoaders = {
-    debts: () => Promise.reject(new TypeError("Failed to fetch dynamically imported module: http://localhost/src/db/debts.js")),
-    debtLedger: () => Promise.reject(new TypeError("Failed to fetch dynamically imported module: http://localhost/src/db/debtLedger.js"))
-  };`
+  saveModuleLoaders.debts = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module: http://localhost/src/db/debts.js"));
+  saveModuleLoaders.debtLedger = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module: http://localhost/src/db/debtLedger.js"));`
 };
 const VISITS = [
   { width: 360, height: 760, sell: ["^Sell$"] },

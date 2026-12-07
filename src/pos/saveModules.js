@@ -12,12 +12,10 @@ const requested = new Map();
 const loaded = new Map();
 
 // The module, from the early request when there is one. A failed load is forgotten, so the next
-// save asks again.
-export function loadSaveModule(name) {
+// save asks again. `loaders` is for tests, which pass fakes; the app always uses the table above.
+export function loadSaveModule(name, loaders = saveModuleLoaders) {
   if (!requested.has(name)) {
-    // globalThis.__saveModuleLoaders lets a test that renders a bundled copy of a screen stand in
-    // for a loader; nothing in the app sets it.
-    const pending = Promise.resolve().then(() => ({ ...saveModuleLoaders, ...globalThis.__saveModuleLoaders })[name]());
+    const pending = Promise.resolve().then(() => loaders[name]());
     pending.then((module) => {
       if (requested.get(name) === pending) loaded.set(name, module);
     }, () => {
@@ -43,8 +41,8 @@ export function withSaveModule(name, use) {
 }
 
 // Fire and forget: a failure shows nothing here; Save plan reports it when it is pressed.
-export function requestSaveModules(names) {
-  for (const name of names) loadSaveModule(name).catch(() => {});
+export function requestSaveModules(names, loaders) {
+  for (const name of names) loadSaveModule(name, loaders).catch(() => {});
 }
 
 export function isModuleLoadError(error) {

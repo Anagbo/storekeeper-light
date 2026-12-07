@@ -21,14 +21,14 @@ const LOAD_FAILURE = () => new TypeError("Failed to fetch dynamically imported m
 
 const originalConsoleError = console.error;
 beforeEach(() => { console.error = () => {}; });
-afterEach(() => { delete globalThis.__saveModuleLoaders; console.error = originalConsoleError; });
+afterEach(() => { console.error = originalConsoleError; });
 
 const PARAMS = { amountPesewas: 5000, installmentAmount: "20", frequency: "weekly", startToday: false, nextDueDate: plusDays(7) };
 
-async function open19(onSaveCredit, params = PARAMS) {
+async function open19(onSaveCredit, saveLoaders) {
   const { default: CreditScreens } = await loadJsx("src/pos/CreditScreens.jsx");
   const view = render({ type: CreditScreens, props: {
-    route: "ALittleAtATime", params, onBack() {}, onNavigate() {}, onUpdateParams() {}, onReturnToSplit() {}, onSaveCredit
+    route: "ALittleAtATime", params: PARAMS, onBack() {}, onNavigate() {}, onUpdateParams() {}, onReturnToSplit() {}, onSaveCredit, saveLoaders
   } });
   flushEffects(view);
   return view;
@@ -46,11 +46,10 @@ async function pressSave(view) {
 // First on purpose: the bundled screen remembers what it already requested, so only the first open asks.
 test("opening the screen requests the debt modules at once, and a failed early request shows nothing", async () => {
   const asked = [];
-  globalThis.__saveModuleLoaders = {
+  const view = await open19(async () => {}, {
     debts: () => { asked.push("debts"); return Promise.reject(LOAD_FAILURE()); },
     debtLedger: () => { asked.push("debtLedger"); return Promise.resolve({}); }
-  };
-  const view = await open19(async () => {});
+  });
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(asked.sort(), ["debtLedger", "debts"]);
   view.rerender();

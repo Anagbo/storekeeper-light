@@ -549,7 +549,7 @@ function PayingTodayPanel({ wide, single = false, totalPesewas, stillOwedPesewas
   );
 }
 
-function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnToSplit, onSaveCredit }) {
+function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnToSplit, onSaveCredit, saveLoaders }) {
   const today = localDateString();
   const [installmentAmount, setInstallmentAmount] = useState(params.installmentAmount ?? "");
   const [frequency, setFrequency] = useState(params.frequency ?? "weekly");
@@ -669,7 +669,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   // Everything Save plan loads on demand (a credit sale, a manual debt) is requested now, so saving
   // never waits on a network request. A failure shows nothing until Save plan is pressed.
   useEffect(() => {
-    requestSaveModules(["debts", "debtLedger"]);
+    requestSaveModules(["debts", "debtLedger"], saveLoaders);
   }, []);
 
   // Money received on 62 after Save plan: commit once, straight away (the large-amount ask already ran).
@@ -1126,11 +1126,11 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
   );
 }
 
-export default function CreditScreens({ route, params, onBack, onNavigate, onUpdateParams, onReturnToSplit, onSaveCredit, onSaveCustomerContact, onHome, shopName }) {
+export default function CreditScreens({ route, params, onBack, onNavigate, onUpdateParams, onReturnToSplit, onSaveCredit, onSaveCustomerContact, onHome, shopName, saveLoaders }) {
   if (route === "WhoOwesYou") return <WhoOwesYou params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "NewPerson") return <NewPerson params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "WhenWillTheyPay") return <WhenWillTheyPay params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} onReturnToSplit={onReturnToSplit} onSaveCredit={onSaveCredit} />;
-  if (route === "ALittleAtATime") return <ALittleAtATime params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} onReturnToSplit={onReturnToSplit} onSaveCredit={onSaveCredit} />;
+  if (route === "ALittleAtATime") return <ALittleAtATime params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} onReturnToSplit={onReturnToSplit} onSaveCredit={onSaveCredit} saveLoaders={saveLoaders} />;
   if (route === "CreditSaved") return <CreditSaved params={params} onHome={onHome} onNavigate={onNavigate} onSaveCustomerContact={onSaveCustomerContact} shopName={shopName} />;
   return null;
 }

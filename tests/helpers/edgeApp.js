@@ -34,7 +34,8 @@ export async function waitFor(check, what, ms = 20_000) {
 }
 
 // `seed` is the body of an async function run in the page before PosApp renders, with db, the
-// preferences, debts, products and suppliers writers in scope; ?case=<name> picks it.
+// preferences, debts, products and suppliers writers in scope; ?case=<name> picks it. A seed may also
+// put a fake in saveModuleLoaders (the app's loader table), to make a save module fail to load.
 function entry(seeds) {
   const cases = Object.entries(seeds).map(([name, body]) => `${JSON.stringify(name)}: async () => {\n${body}\n}`).join(",\n");
   return `
@@ -48,6 +49,7 @@ import { recordExpense } from "./src/db/suppliers.js";
 import { startShops } from "./src/db/shops.js";
 import { rememberShopAccounts } from "./src/db/shopAccounts.js";
 import PosApp from "./src/pos/PosApp.jsx";
+import { saveModuleLoaders } from "./src/pos/saveModules.js";
 // A fresh open shop, set up by its owner: \`const shopId = await openFreshShop(); ... await becomeRole(shopId, role)\`.
 async function openFreshShop() {
   for (const { name } of await indexedDB.databases()) {
