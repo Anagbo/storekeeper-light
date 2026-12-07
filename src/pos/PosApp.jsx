@@ -267,9 +267,9 @@ export default function PosApp() {
   // (useLeaveGuard, leaveGuard.js) with that screen's question; Leave clears its flag, then proceeds.
   const [leaveAsk, setLeaveAsk] = useState(null);
   const leaveGuards = useLeaveGuards();
-  function askLeaveGuard(proceed, options) {
+  function askLeaveGuard(proceed) {
     const entry = leaveGuards.entry;
-    if (!guardAsks(entry, options)) {
+    if (!guardAsks(entry)) {
       proceed();
       return;
     }
@@ -323,7 +323,7 @@ export default function PosApp() {
   function addAnotherShop() {
     setShopsOpen(false);
     setMenuOpen(false);
-    askLeaveGuard(() => navigate(POS_ROUTES.AddShop, { fromShops: true }), { push: true });
+    askLeaveGuard(() => navigate(POS_ROUTES.AddShop, { fromShops: true }));
   }
   // Back from 86 opened here returns to Your shops (reopened below, once the layout is known).
   const [reopenShops, setReopenShops] = useState(false);
@@ -522,7 +522,7 @@ export default function PosApp() {
     setMenuOpen(false);
     if (target === routeRef.current.current) return;
     if (target === POS_ROUTES.Home) navigate(target);
-    else askLeaveGuard(() => navigate(target), { push: true });
+    else askLeaveGuard(() => navigate(target));
   }
 
   // wide_layout (decided 21 Nov 2026): a sidebar or rail tap is a Menu choice, not a bottom-bar tab. It
@@ -535,7 +535,7 @@ export default function PosApp() {
     if (target === routeRef.current.current) return;
     const go = () => navigate(target, { [VIA_SIDEBAR]: true });
     if (target === POS_ROUTES.Home) go();
-    else askLeaveGuard(go, { push: true });
+    else askLeaveGuard(go);
   }
 
   // D11: attemptId comes from the screen (useSaveAttempt) and is passed to every writer.
