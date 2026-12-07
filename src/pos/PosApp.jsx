@@ -139,7 +139,8 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
-  POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone, POS_ROUTES.AddShop
+  POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone, POS_ROUTES.AddShop,
+  POS_ROUTES.NotSent
 ]);
 
 // Wide D13: the Settings section each of 63, 64 and 71 is drawn in.
