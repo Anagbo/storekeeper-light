@@ -170,7 +170,8 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     content = (
       <>
         <StaffLine>{t("staff.signIn")}</StaffLine>
-        <PosSecondaryButton type="button" onClick={() => open("SignIn")} className="w-full max-w-[240px]">{t("auth.signIn")}</PosSecondaryButton>
+        {/* L234b: full width on phone like the other phone buttons; wide screens keep it 240px at most. */}
+        <PosSecondaryButton type="button" data-staff-sign-in="" onClick={() => open("SignIn")} className={wide ? "w-full max-w-[240px]" : "w-full"}>{t("auth.signIn")}</PosSecondaryButton>
       </>
     );
   } else if (status === "failed") {

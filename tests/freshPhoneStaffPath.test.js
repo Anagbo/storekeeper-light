@@ -197,3 +197,24 @@ test("5: not on the rate-limited, phone-used-by-other or no-answer lines", async
   const locked = render({ type: AuthFailureLine, props: { failure: { kind: "tooManyAttempts" }, id: "x", refused: "auth.refused.signIn", wrongNote: "auth.removedAskOwner" } });
   assert.doesNotMatch(textOf(locked.tree), /removed/);
 });
+
+// --- 6. Staff and devices (82), signed out: Sign in is full width on phone ---
+// Never signed in, no server: 82 says to sign in (staff.js). The pixel widths are in the Edge test.
+
+for (const width of [undefined, 1280]) {
+  test(`6: 82 signed out, ${width ?? "phone"}: the Sign in button is ${width ? "240px at most" : "full width"}`, async () => {
+    const { m, shopId } = await freshShop();
+    const app = await openAs(m, shopId, "owner", { width });
+    const node = nodes(app.view.tree).find((entry) => typeof entry.props?.onNavigate === "function" && !/Nav$|^SideRow$/.test(entry.type?.name ?? ""));
+    node.props.onNavigate("StaffAndDevices", {});
+    await app.settle();
+    assert.match(app.text(), /Sign in to your shop to see your staff\./);
+    const button = byData(app.view.tree, "data-staff-sign-in");
+    const classes = button.props.className.split(/\s+/);
+    assert.ok(classes.includes("w-full"));
+    assert.equal(classes.includes("max-w-[240px]"), Boolean(width));
+    await app.tap("Sign in");
+    assert.equal(app.route, "SignIn");
+    app.restoreConsole();
+  });
+}
