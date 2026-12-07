@@ -6,6 +6,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
+import { freshShop, openAs } from "./helpers/roleApp.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // C2a items 4 to 6: rendered text and rules.
@@ -93,4 +94,28 @@ test("4: the phone has no pick line", async () => {
   const app = await openOwed(390);
   await app.tap("Due soon");
   assert.doesNotMatch(app.text(), /Pick a person/);
+});
+
+// Last in the file: freshShop() starts the phone's shops again.
+test("6: the wide sidebar names a salesperson under the shop name, with no date; the owner's block is unchanged", async () => {
+  const { m, shopId } = await freshShop();
+  await m.shops.saveShopName("Adum Stores");
+  await m.appDb.meta.put({ key: "auth", refreshToken: "r", refreshExpiresAt: Date.now() + 9e8, userId: "u-9", role: "salesperson", shopIds: [shopId], phone: "+233244123456", name: "ama owusu" });
+  await m.loadAuth();
+  const brand = (app) => byData(app.view.tree, "data-side-brand")[0];
+  for (const width of [768, 1280]) {
+    resetBrowserBack();
+    const app = await openAs(m, shopId, "salesperson", { width });
+    assert.match(textOf(brand(app)), /Adum Stores\s*Ama Owusu/, `${width}`);
+    assert.equal(textOf(byData(brand(app), "data-side-person")[0]), "Ama Owusu");
+    assert.equal(byData(brand(app), "data-side-date").length, 0, `${width}: no date`);
+    app.restoreConsole();
+  }
+  m.resetAuthMemory();
+  await m.appDb.meta.clear();
+  resetBrowserBack();
+  const app = await openAs(m, shopId, "owner", { width: 768 });
+  assert.equal(byData(brand(app), "data-side-person").length, 0);
+  assert.equal(byData(brand(app), "data-side-date").length, 1, "the owner keeps the date on the rail");
+  app.restoreConsole();
 });

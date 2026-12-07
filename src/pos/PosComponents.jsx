@@ -5,7 +5,9 @@ import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
-import { useCanCheck } from "../sync/role.js";
+import { useCanCheck, useIsOwner } from "../sync/role.js";
+import { getAuthState } from "../sync/auth.js";
+import { displayName } from "../lib/displayName.js";
 import MenuAccount from "./MenuAccount.jsx";
 import { useOnline } from "./useOnline.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
@@ -250,6 +252,9 @@ export function ShopChevron({ size = 22 }) {
 export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
+  // As the phone Menu (23): a salesperson sees whose menu it is (the name the session brought), no date.
+  const owner = useIsOwner();
+  const sellerName = owner ? "" : displayName(getAuthState().name ?? "");
   const ownRows = rowsFor(SIDEBAR_ROWS, useCanCheck());
   const rows = bare ? [] : ownRows;
   const top = rows.filter((row) => !row.bottom);
@@ -283,7 +288,9 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
             </span>
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
               <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
-              {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
+              {owner
+                ? !collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>
+                : sellerName && <span data-side-person="" className="block truncate text-[15px] font-body text-slate-700">{sellerName}</span>}
             </span>
           </>
         )}
