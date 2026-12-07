@@ -253,11 +253,18 @@ export const PHONE_USED_BY_OTHER = "phone_used_by_other";
 // A sign-in by an existing user (login, recover, change-pin; not sign-up, whose user id is this phone's
 // own). Refused before anything is kept: the session just made is ended on the server, when it can be
 // told, and the sign-in before it, its tokens and all local data stay as they are.
+// A refused recovery has already used the old recovery code on the server: the new one goes with the
+// refusal (error.recoveryCode, 77 shows it on 76), in memory only and not enumerable, so it is in no
+// log line or JSON of the error.
 async function saveSignIn(reply, phone) {
   if (isSession(reply) && await openedBySomeoneElse(reply.shopIds, reply.userId)) {
     const body = { refreshToken: reply.refreshToken, ...(await deviceBody()) };
     request("/auth/logout", { body }).catch(() => {});
-    throw new ApiError(0, PHONE_USED_BY_OTHER);
+    const refusal = new ApiError(0, PHONE_USED_BY_OTHER);
+    if (typeof reply.recoveryCode === "string" && reply.recoveryCode) {
+      Object.defineProperty(refusal, "recoveryCode", { value: reply.recoveryCode, enumerable: false });
+    }
+    throw refusal;
   }
   await saveSession(reply, { phone });
 }

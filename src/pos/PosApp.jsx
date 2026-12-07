@@ -34,6 +34,7 @@ import {
   AUTH_FLOW_ROUTES,
   leaveAuthFlowState,
   signInAgainState,
+  backToSignInState,
   withoutStockDraft
 } from "./routes.js";
 import { screenAllowed } from "./ownerRoutes.js";
@@ -869,7 +870,9 @@ export default function PosApp() {
   ) : route === POS_ROUTES.ConnectShop ? (
     <ConnectShop onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.RecoveryCode ? (
-    <RecoveryCode onDone={leaveAuthFlow} />
+    routeState.params?.notSignedIn === true
+      ? <RecoveryCode notSignedIn onDone={() => { commit((current) => backToSignInState(current, { phone: routeState.params.phone })); setNotice(""); }} />
+      : <RecoveryCode onDone={leaveAuthFlow} />
   ) : route === POS_ROUTES.NotSent ? (
     <NotSent onBack={navigateBack} onHome={() => navigate(POS_ROUTES.Home)} />
   ) : route === POS_ROUTES.StaffAndDevices ? (

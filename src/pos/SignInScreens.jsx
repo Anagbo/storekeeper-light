@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { authErrorKind, changePin, getAuthState, login, logout, recoverOwnerPin } from "../sync/auth.js";
+import { authErrorKind, changePin, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
@@ -110,6 +110,16 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
       const result = await afterSignIn(reply, { next: "RecoveryCode" });
       if (!result.opened && !result.question) onNavigate("RecoveryCode");
     } catch (error) {
+      // The server set the new PIN and made a new code, but this phone belongs to someone else: the code
+      // is shown on 76 (held in memory only) and the person is not signed in here.
+      if (error?.code === PHONE_USED_BY_OTHER && error.recoveryCode) {
+        setPin("");
+        setAgain("");
+        setCode("");
+        holdRecoveryCode(error.recoveryCode);
+        onNavigate("RecoveryCode", { notSignedIn: true, phone });
+        return;
+      }
       setFailure(authFailure(error));
     } finally {
       setBusy(false);

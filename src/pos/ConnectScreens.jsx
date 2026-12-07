@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { getMeta } from "../db/meta.js";
 import { currentShopCountry, getShopState } from "../db/shopState.js";
@@ -8,7 +8,7 @@ import { newRecoveryCode, registerShop } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { startShopSync } from "../sync/engine.js";
 import { dropRecoveryCode, heldRecoveryCode, holdRecoveryCode } from "../sync/signInFlow.js";
-import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, AuthTextField, FieldHint, IntroTile, useAuthPhone } from "./AuthForm.jsx";
+import { AuthErrorLine, AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, AuthTextField, FieldHint, IntroTile, useAuthPhone } from "./AuthForm.jsx";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
@@ -81,13 +81,17 @@ export function ConnectShop({ onBack, onNavigate }) {
 
 // 76. Shown once: Copy code, the tick row, Done (off until ticked). No Back, and the phone's back does
 // nothing here, so the code cannot be skipped by accident. After Done the code is kept nowhere.
-export function RecoveryCode({ onDone, clipboard = globalThis.navigator?.clipboard }) {
+// notSignedIn (A6): a recovery refused because this phone belongs to someone else. The PIN and the
+// code are new on the server, the person is not signed in here: the line says so, the code is dropped
+// when the screen goes, and Done (onDone) leads to Sign in.
+export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalThis.navigator?.clipboard }) {
   const [code] = useState(() => heldRecoveryCode());
   const [written, setWritten] = useState(false);
   // UI polish 3: "Copied" for two seconds, the same flag as Copy receipt. A failed copy keeps the label
   // and shows nothing else; the code is never logged.
   const [copied, showCopied] = useCopiedFlag();
   useBackHandler(true, () => {});
+  useEffect(() => (notSignedIn ? dropRecoveryCode : undefined), [notSignedIn]);
 
   async function copy() {
     if (!clipboard?.writeText) return;
@@ -108,6 +112,7 @@ export function RecoveryCode({ onDone, clipboard = globalThis.navigator?.clipboa
   return (
     <AuthPage title={t("auth.recoveryTitle")}>
       <IntroTile strong={t("auth.recoveryIntroStrong")} after={t("auth.recoveryIntroAfter")} />
+      {notSignedIn && <AuthErrorLine id="recovery-not-signed-in">{t("auth.recoveredPhoneUsedByOther")}</AuthErrorLine>}
       <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-amount-big tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
       <CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} />
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-name text-[#0F172A]">

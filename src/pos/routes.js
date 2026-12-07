@@ -266,6 +266,8 @@ export const POS_LINKS = Object.freeze([
   // Settings > New recovery code (asks for the PIN first).
   { from: "SettingsProfitTools", action: "newRecoveryCode", to: "RecoveryCode" },
   { from: "RecoveryCode", action: "done", to: "Home", via: "flow" },
+  // A6: after a recovery refused because the phone is someone else’s, Done goes to Sign in.
+  { from: "RecoveryCode", action: "doneNotSignedIn", to: "SignIn" },
   // Entry points: 21 "Already use StoreKeeper? Sign in", the Home 22 notice, Settings 47 rows.
   { from: "HowDoYouWantToSell", action: "signIn", to: "SignIn" },
   { from: "Home", action: "connectShop", to: "ConnectShop" },
@@ -317,6 +319,16 @@ export function signInAgainState(state, params = {}) {
   if (previous?.current === POS_ROUTES.SignIn) return { current: POS_ROUTES.SignIn, params: { ...previous.params, ...params }, history: state.history.slice(0, -1) };
   const history = state.history.length ? state.history : [{ current: POS_ROUTES.Home, params: {} }];
   return { current: POS_ROUTES.SignIn, params, history };
+}
+
+// A6: 76 after a refused recovery (not signed in): Done goes back to the Sign in that led to 77 (its
+// screens above it closed), or, without one, to a new Sign in over what was there before the sign-in
+// screens (Home when nothing was).
+export function backToSignInState(state, params = {}) {
+  const at = state.history.findLastIndex((entry) => entry.current === POS_ROUTES.SignIn);
+  if (at >= 0) return { current: POS_ROUTES.SignIn, params: { ...state.history[at].params, ...params }, history: state.history.slice(0, at) };
+  const behind = leaveAuthFlowState(state);
+  return { current: POS_ROUTES.SignIn, params, history: [...behind.history, { current: behind.current, params: behind.params }] };
 }
 
 export function createRouteState(route = POS_ROUTES.Home, params = {}) {
