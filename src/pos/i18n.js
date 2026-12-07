@@ -56,6 +56,8 @@ const ENGLISH = Object.freeze({
   "home.seeAll": "See all",
   "home.moreSeeAll": "+{count} more · See all",
   "home.title": "Home",
+  "home.signedInAs": "Signed in as {name}.",
+  "home.signedIn": "Signed in.",
   "home.tableTime": "Time",
   "home.tableWhat": "What",
   "home.tableMoneyIn": "Money in",

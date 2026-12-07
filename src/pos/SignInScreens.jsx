@@ -3,6 +3,7 @@ import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logo
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
+import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
@@ -51,10 +52,13 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
     try {
       const reply = await login({ phone, pin });
       setPin("");
+      // Wiring 22: Home says who signed in. Noted before the shop opens, which remounts the app.
+      noteJustSignedIn();
       const result = await afterSignIn(reply);
       // Wiring 90: the records question shows over this screen; its answer opens the shop.
       if (!result.opened && !result.question) onSignedIn?.();
     } catch (error) {
+      dropJustSignedIn();
       if (authErrorKind(error) === "pinChangeRequired") {
         holdTemporaryPin(pin);
         setPin("");
@@ -201,9 +205,11 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
       forget();
       setPin("");
       setAgain("");
+      noteJustSignedIn();
       const result = await afterSignIn(reply);
       if (!result.opened && !result.question) onSignedIn?.();
     } catch (error) {
+      dropJustSignedIn();
       // The server refuses before it saves the PIN, so the temporary PIN stays held while 78 is up.
       if (accessLostReason(error)) {
         setPin("");

@@ -40,6 +40,7 @@ import {
 import { screenAllowed } from "./ownerRoutes.js";
 import { can, useCanCheck } from "../sync/role.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
+import { dropJustSignedIn } from "../sync/signInNotice.js";
 import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
@@ -257,6 +258,13 @@ export default function PosApp() {
       .finally(() => { if (active) setSetupReady(true); });
     return () => { active = false; };
   }, []);
+
+  // Wiring 22: a sign-in that ends anywhere but Home (opened from Settings, first-run setup) is not
+  // announced on a later visit to Home.
+  useEffect(() => {
+    const current = routeState.current;
+    if (setupReady && current !== POS_ROUTES.Home && !AUTH_FLOW_ROUTES.has(current)) dropJustSignedIn();
+  }, [setupReady, routeState.current]);
 
   // Wiring 16 (11 Nov 2026): leaving a sale draft that holds MoMo money already received (a locked
   // MoMo row on 16) asks first. Stay keeps everything; only Leave runs `proceed`, which must drop

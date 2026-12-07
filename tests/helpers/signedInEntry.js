@@ -1,0 +1,7 @@
+// signInEntry.js plus the signed-in confirmation (wiring 22), in one bundle so the screens, the flag and
+// the line share their copies.
+export * from "./signInEntry.js";
+export { SIGNED_IN_MS, useSignedInLine } from "../../src/pos/SignedInLine.jsx";
+export { dropJustSignedIn, justSignedIn } from "../../src/sync/signInNotice.js";
+export { loadAuth } from "../../src/sync/auth.js";
+export { switchShop } from "../../src/sync/shopSwitch.js";
