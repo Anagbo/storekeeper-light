@@ -74,7 +74,9 @@ async function go(app, route, params = {}) {
 
 // What the balance screens say afterwards: Home 22 card, 32 list, 43 balance card. null = Kofi not listed.
 async function balanceScreens(app) {
-  const debt = (await db.debts.toArray()).find((row) => (row.customerName ?? "").toLowerCase() === "kofi");
+  // A debt keeps no name copy (A3): Kofi's debt is found through his person record.
+  const kofi = (await db.customers.toArray()).find((row) => row.name.toLowerCase() === "kofi");
+  const debt = (await db.debts.toArray()).find((row) => row.customerId === kofi?.id);
   await app.goHome();
   liveResults = new Map();
   await app.settle();
@@ -82,7 +84,7 @@ async function balanceScreens(app) {
   await app.tap(/^Owed$/);
   // 32 draws Home's person row (chunk C): the due tag sits between the name and the amount in text order.
   const list = flat(app).match(/Kofi.*?((?<!GH)₵[\d,]+\.\d{2})/);
-  await go(app, "DebtorDetail", { debtId: debt.id, customerName: debt.customerName });
+  await go(app, "DebtorDetail", { debtId: debt.id, customerName: kofi.name });
   // 43 at zero reads "Nothing owed" (297db30), which counts as 0.
   const detail = amountAfter(app, /Kofi owes ?((?<!GH)₵[\d,]+\.\d{2}|Nothing owed)/, "43");
   await go(app, "TodaysTransactions");

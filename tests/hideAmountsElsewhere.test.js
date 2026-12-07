@@ -87,7 +87,8 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43, 24 and 79 still show ev
   const home = () => [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
 
   for (const name of ["Ama Late", "Kojo Soon"]) {
-    const debt = (await db.debts.toArray()).find((row) => row.customerName === name);
+    const person = (await db.customers.toArray()).find((row) => row.name === name);
+    const debt = (await db.debts.toArray()).find((row) => row.customerId === person.id);
     home().props.onNavigate("DebtorDetail", { debtId: debt.id, customerName: name });
     await app.settle();
     assert.equal(app.route, "DebtorDetail", name);

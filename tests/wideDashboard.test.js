@@ -147,7 +147,7 @@ test("Home table: What wraps (no ellipsis), an amount in it is one unbreakable p
 
 test("Home D1: Collect first shows two people, most late first, from the same list as the phone tile", async () => {
   await seedOwing();
-  const expected = getUrgentCustomerDebts(await db.debts.where("status").equals("unpaid").toArray()).slice(0, 2).map((debt) => debt.customerName);
+  const expected = getUrgentCustomerDebts(await db.debts.where("status").equals("unpaid").toArray(), new Date(), await db.customers.toArray()).slice(0, 2).map((debt) => debt.customerName);
   assert.deepEqual(expected, ["Sera", "Amoto"]);
   const wide = await open(1280);
   const people = personRows(homeNode(wide));
@@ -225,7 +225,9 @@ test("Money spent is the shared outlined dark other button on the phone and on w
 
 test("Home D1 nobody owes: no Owed card; Today's transactions takes the full row", async () => {
   await seedToday();
-  await db.debts.where("customerName").equals("Yaw").modify({ status: "paid" });
+  // A debt keeps no name copy (A3): Yaw's debts are found through his person record.
+  const yaw = await db.customers.where("nameLower").equals("yaw").first();
+  await db.debts.where("customerId").equals(yaw.id).modify({ status: "paid" });
   const app = await open(1280);
   const home = homeNode(app);
   assert.equal(byData(home, "data-owed-card").length, 0);

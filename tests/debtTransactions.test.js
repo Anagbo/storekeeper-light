@@ -9,6 +9,7 @@ import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { prepareInstallmentPlan } from "../src/utils/installments.js";
 import { debt, openingCredit, person, saleLine } from "./helpers/builders.js";
+import { debtPersonName } from "../src/lib/debtName.js";
 
 const tables = [db.debts, db.customers, db.transactions, db.payments];
 
@@ -1064,7 +1065,11 @@ test("a phone change and a rename of the same person started together both land,
   assert.equal(customer.name, "Ama Owusu");
   assert.equal(customer.phone, "+233552222222");
   assert.equal(customer.updatedAt, 951);
-  assert.equal((await db.debts.get("debt-1")).customerName, "Ama Owusu");
+  // A rename rewrites no debt (A3): the old debt keeps its old copy, and the name shown is the person's.
+  const debtAfter = await db.debts.get("debt-1");
+  assert.equal(debtAfter.customerName, "Ama Mensah");
+  assert.equal(debtAfter.phone, "+233552222222", "the phone change still reaches the open debt");
+  assert.equal(debtPersonName(debtAfter, customer), "Ama Owusu");
   assert.equal(await db.customers.count(), 1);
 });
 

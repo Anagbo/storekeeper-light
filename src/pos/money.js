@@ -7,6 +7,7 @@ import {
   summarizePosMoney
 } from "../lib/money.js";
 import { formatDate } from "../lib/formatDate.js";
+import { debtPersonName } from "../lib/debtName.js";
 import { posText as t } from "./i18n.js";
 
 function timestampOf(record) {
@@ -58,21 +59,24 @@ export function summarizeOwedPeople(debts, today = new Date()) {
 
 // The phone's Collect first tile shows the first of these; wide Home (D1) the first two
 // (wide_layout.approved_additions 3): the same list, in the same order (most late first).
-export function getMostUrgentCustomerDebt(debts, today = new Date()) {
-  return getUrgentCustomerDebts(debts, today)[0] ?? null;
+export function getMostUrgentCustomerDebt(debts, today = new Date(), customers = []) {
+  return getUrgentCustomerDebts(debts, today, customers)[0] ?? null;
 }
 
-export function getUrgentCustomerDebts(debts, today = new Date()) {
+// customers: the people behind the debts; the name shown is the person's current one (a debt keeps no
+// copy; an older debt's copy is used only when its person is missing).
+export function getUrgentCustomerDebts(debts, today = new Date(), customers = []) {
   const todayDate = new Date(today);
   todayDate.setHours(0, 0, 0, 0);
   const grouped = new Map();
+  const customersById = new Map(customers.map((customer) => [customer.id, customer]));
 
   for (const debt of debts) {
     if (debt.status !== "unpaid") continue;
     // Wiring 22 "Nobody owes": only a balance above zero counts (older corrections to zero stayed unpaid; new ones are stored as paid).
     const balance = getDebtBalancePesewas(debt);
     if (balance <= 0) continue;
-    const name = (debt.customerName ?? debt.customer_name ?? "").trim();
+    const name = debtPersonName(debt, debt.customerId ? customersById.get(debt.customerId) : null);
     const key = debt.customerId || `unnamed:${debt.id}`;
     const item = grouped.get(key) ?? {
       customerId: debt.customerId ?? "",
