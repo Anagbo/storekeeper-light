@@ -214,7 +214,7 @@ test("74 refused: the same line as before, the form kept, nothing on the phone c
   type(view, phoneInput(view), "0244123456");
   type(view, pinInputs(view)[0], PIN);
   await submit(view);
-  assert.equal(textOf(errorLine(view)), "This phone is already used by another person in this shop. Use your own phone.");
+  assert.equal(textOf(errorLine(view)), "This phone is already used by another person. Use your own phone.");
   assert.equal(pinInputs(view)[0].props.value, PIN);
   assert.equal(app.getAuthState().state, "signedOut");
   assert.equal(await everythingStored(), before);

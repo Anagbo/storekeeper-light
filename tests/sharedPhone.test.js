@@ -133,5 +133,5 @@ test("shared phone: a shop left half copied belongs to the user who started the 
 });
 
 test("shared phone: the message", () => {
-  assert.equal(t("auth.phoneUsedByOther"), "This phone is already used by another person in this shop. Use your own phone.");
+  assert.equal(t("auth.phoneUsedByOther"), "This phone is already used by another person. Use your own phone.");
 });

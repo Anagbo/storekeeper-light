@@ -19,7 +19,7 @@ const OLD_CODE = "K7MQ-4XPD-9TWE";
 const NEW_CODE = "N9CF-6VBD-XS3M";
 const TOKEN = "Zr8RefusedSessionToken0nlyInMemory4u7Lq2Wd";
 const KOFI = "8c3e9b1a-4d2f-47a6-b5e0-92c17f3d6e41";
-const SIGN_IN_REFUSED = "This phone is already used by another person in this shop. Use your own phone.";
+const SIGN_IN_REFUSED = "This phone is already used by another person. Use your own phone.";
 const RECOVERED = "Your new PIN is set. This phone is already used by another person, so you’re not signed in here. Write down this code, then sign in on your own phone with your new PIN.";
 const PIN_SAVED = "Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.";
 const fixture = (name) => JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));

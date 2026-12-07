@@ -970,7 +970,7 @@ const ENGLISH = Object.freeze({
   "auth.alreadyRegistered": "This number already has a StoreKeeper account. Use Sign in.",
   "auth.shopHasAccount": "This shop already has a StoreKeeper account. Use Sign in.",
   "auth.phoneNotReady": "This shop could not be connected from this phone. Contact support.",
-  "auth.phoneUsedByOther": "This phone is already used by another person in this shop. Use your own phone.",
+  "auth.phoneUsedByOther": "This phone is already used by another person. Use your own phone.",
   "auth.pinSavedPhoneUsedByOther": "Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.",
   "auth.recoveredPhoneUsedByOther": "Your new PIN is set. This phone is already used by another person, so you’re not signed in here. Write down this code, then sign in on your own phone with your new PIN.",
   "auth.invalidField.name":"Check your name.",
