@@ -1,6 +1,6 @@
 import { localDateString } from "./installments.js";
 
-export const SUPPLIER_CATEGORIES = ["stock", "transport", "rent", "utilities", "other"];
+export const SUPPLIER_CATEGORIES = ["stock", "transport", "rent", "utilities", "refund", "other"];
 
 export function getSupplierBalances(transactions, suppliers, today = localDateString()) {
   const balances = new Map(suppliers.map((supplier) => [supplier.id, {

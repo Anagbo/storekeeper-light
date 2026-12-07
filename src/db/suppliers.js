@@ -6,7 +6,7 @@ import { assertCan } from "./ownerOnly.js";
 import { getSupplierBalances, validateSupplierExpense } from "../utils/suppliers.js";
 import { isValidDateString } from "../utils/installments.js";
 
-const CATEGORIES = new Set(["stock", "transport", "rent", "utilities", "other"]);
+const CATEGORIES = new Set(["stock", "transport", "rent", "utilities", "refund", "other"]);
 // Wiring 44/45/46 "Paid with": how the money that left was paid. Stored as paidWith on the expense
 // (for the part paid now) and on a supplier payment. Records saved before this have no paidWith;
 // My money (33) shows them as "Method not recorded". payment_method stays as it always was.

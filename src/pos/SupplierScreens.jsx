@@ -29,6 +29,7 @@ const CATEGORY_LABELS = Object.freeze({
   transport: "expense.category.transport",
   rent: "expense.category.rent",
   utilities: "expense.category.utilities",
+  refund: "expense.category.refund",
   other: "expense.category.other"
 });
 

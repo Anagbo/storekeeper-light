@@ -301,7 +301,7 @@ export function describeHomeTableRow(row) {
 function categoryLabel(category) {
   const text = String(category ?? "").trim();
   const key = `transactions.category.${text.toLowerCase()}`;
-  return ["stock", "transport", "rent", "utilities", "other"].includes(text.toLowerCase()) ? t(key) : text;
+  return ["stock", "transport", "rent", "utilities", "refund", "other"].includes(text.toLowerCase()) ? t(key) : text;
 }
 
 // What a salesperson may see of the records: no money spent, stock on credit or paid to a supplier.
