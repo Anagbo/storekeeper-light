@@ -80,7 +80,7 @@ async function settle(view, rounds = 8) {
   view.rerender();
 }
 
-test("79: not_in_plan and limit_reached have their own line, no Try again and no server code", async () => {
+test("79: not_in_plan and limit_reached have their own line, Try again and no server code", async () => {
   globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
   const app = await loadJsx("tests/helpers/notSentEntry.js");
   await app.closeShop();
@@ -106,7 +106,8 @@ test("79: not_in_plan and limit_reached have their own line, no Try again and no
   assert.equal(shown.length, 2);
   for (const line of Object.values(lines)) assert.ok(shown.some((card) => textOf(card).includes(line)), line);
   for (const card of shown) {
-    assert.equal([...walk(card)].some((node) => node.type === "button"), false, "no Try again");
+    // A2: every refusal has Try again (the plan may have changed since).
+    assert.deepEqual([...walk(card)].filter((node) => node.type === "button").map((node) => textOf(node)), ["Try again"]);
     assert.doesNotMatch(textOf(card), /not_in_plan|limit_reached|Upgrade/);
   }
 });

@@ -1028,6 +1028,8 @@ const ENGLISH = Object.freeze({
   "notSent.reason.soldBy": "This person was never on this phone’s seller list.",
   "notSent.reason.other":"The server did not accept this record. Send this list to support.",
   "notSent.tryAgain": "Try again",
+  "notSent.sending": "Sending…",
+  "notSent.offline": "Connect to the internet to try again.",
   "notSent.gotIt": "Got it",
   "notSent.sendToSupport": "Send this list to support",
   "notSent.supportIntro": "{shop}: the server did not accept these records.",

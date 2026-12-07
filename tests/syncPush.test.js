@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, mock, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getMeta } from "../src/db/meta.js";
-import { addEvent, addThing, updateThing } from "../src/db/envelope.js";
+import { addEvent, addThing, requeueRejected, updateThing } from "../src/db/envelope.js";
 import {
   BACKOFF_MAX_MS, FIRST_REQUEST_TIMEOUT_MS, PUSH_MAX_BYTES, PUSH_MAX_RECORDS, REQUEST_TIMEOUT_MS,
   backoffDelayMs, pushOnce, readSyncState, requestTimeoutMs, resetServerAwake
@@ -153,6 +153,33 @@ test("push: rejected records are kept in syncRejected with the reason and leave 
   assert.equal(left.recordId, ids[2]);
   assert.equal(left.tries, 1);
   assert.equal(left.lastError, "not_acknowledged");
+});
+
+// A2 item 1: Not sent (79) Try again puts the SAME record back; the next push sends it under its id.
+test("push: a re-queued refused record keeps its id and goes out in the next push; accepted clears its refusal", async () => {
+  const meta = await getMeta();
+  await addReminders(1);
+  const [{ recordId }] = await db.outbox.toArray();
+  await pushOnce(meta.shopId, { send: async () => ({ acceptedIds: [], rejected: [{ id: recordId, reason: "dev_forced_rejection" }], cursor: 1 }) });
+  const [refusal] = await db.syncRejected.toArray();
+  assert.equal(await db.outbox.count(), 0);
+  assert.equal(await requeueRejected(db, refusal), true);
+  assert.deepEqual((await db.outbox.toArray()).map((row) => [row.recordId, row.table, row.kind]), [[recordId, "reminders", "event"]]);
+  assert.equal(await db.syncRejected.count(), 1, "the card stays until the server answers");
+  const calls = [];
+  await pushOnce(meta.shopId, { send: acceptAll(calls) });
+  assert.deepEqual(calls[0].body.events.map((event) => event.id), [recordId]);
+  assert.equal(await db.syncRejected.count(), 0);
+  assert.equal(await db.outbox.count(), 0);
+});
+
+test("push: a signature conflict note is not cleared when the record is accepted", async () => {
+  const meta = await getMeta();
+  await addReminders(1);
+  const [{ recordId }] = await db.outbox.toArray();
+  await db.syncRejected.add({ recordId, table: "reminders", reason: "conflict", at: 1 });
+  await pushOnce(meta.shopId, { send: acceptAll([]) });
+  assert.deepEqual((await db.syncRejected.toArray()).map((row) => row.reason), ["conflict"]);
 });
 
 test("push: an empty outbox sends nothing; another shop's id is refused", async () => {

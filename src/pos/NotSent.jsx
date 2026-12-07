@@ -13,11 +13,13 @@ import { activeSyncEngine } from "../sync/engine.js";
 import { AuthPage, IntroTile } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
+import { gotNoAnswer, reachProblem } from "./serverReach.js";
+import { useOnline } from "./useOnline.js";
 
 // Wiring 79 Not sent (sign-in mock, 30 Nov 2026): the records the server refused (syncRejected), each
 // in a card with its type, amount or name, date and time, and one reason in plain words. Nothing is
-// hidden or deleted. Try again (a reason that can be fixed on the phone) queues the record again and
-// runs a sync; Got it dismisses a signature conflict; Send this list to support opens WhatsApp to
+// hidden or deleted. Try again (every refusal) queues the same record again and runs a sync; Got it
+// dismisses a signature conflict; Send this list to support opens WhatsApp to
 // VITE_SUPPORT_WHATSAPP (hidden when that is empty).
 
 const TYPE_KEYS = {
@@ -32,8 +34,8 @@ const TYPE_KEYS = {
   shop: "notSent.type.shop"
 };
 
-// "actor" (another person's record), "ownerOnly", "notInPlan" and "limitReached" (the owner's plan; no Try
-// again), "date" (a time in the future or before 2020), "money", "signature" (a signature conflict) or
+// "actor" (another person's record), "ownerOnly", "notInPlan" and "limitReached" (the owner's plan),
+// "date" (a time in the future or before 2020), "money", "signature" (a signature conflict) or
 // "other".
 export function notSentReason(row) {
   const reason = String(row?.reason ?? "");
@@ -41,7 +43,7 @@ export function notSentReason(row) {
   if (reason === "owner_only") return "ownerOnly";
   if (reason === "not_in_plan") return "notInPlan";
   if (reason === "limit_reached") return "limitReached";
-  // Shared phone: a seller the server never had on this phone's list (no Try again).
+  // Shared phone: a seller the server never had on this phone's list.
   if (reason === "invalid_soldBy") return "soldBy";
   if (/time|date|2020/.test(reason)) return "date";
   if (/money|amount|integer/.test(reason)) return "money";
@@ -86,7 +88,12 @@ export function supportText(cards, { shopName = "", ownerPhone = "", now = Date.
   return [intro, ...lines].join("\n");
 }
 
-function Card({ card, now, onTryAgain, onGotIt, busy }) {
+// Every refusal can be tried again (the server may accept it now, and the same id is never kept twice);
+// a signature conflict is not a refusal: Got it.
+const canTryAgain = (card) => card.kind !== "signature";
+
+function Card({ card, now, onTryAgain, onGotIt, sending, message }) {
+  const messageId = `not-sent-message-${card.row.id}`;
   return (
     <li data-not-sent-card="" data-reason={card.kind} className="flex flex-col gap-2 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
@@ -97,31 +104,68 @@ function Card({ card, now, onTryAgain, onGotIt, busy }) {
       </div>
       <span className="text-[15px] text-[#475569]">{formatDate(card.time)}, {formatTime(card.time)}</span>
       <p className="text-[17px] text-[#0F172A]">{reasonText(card.kind, now)}</p>
-      {(card.kind === "date" || card.kind === "money") && (
-        <PosSecondaryButton type="button" disabled={busy} onClick={() => onTryAgain(card)} className="w-full">{t("notSent.tryAgain")}</PosSecondaryButton>
+      {message && <p id={messageId} role="status" data-not-sent-message="" className="text-[17px] text-[#0F172A]">{message}</p>}
+      {canTryAgain(card) && (
+        // While it is sent, the button itself says why it waits ("Sending…").
+        <PosSecondaryButton type="button" data-not-sent-try-again="" disabled={sending} aria-describedby={message ? messageId : undefined} onClick={() => onTryAgain(card)} className="w-full">
+          {sending ? t("notSent.sending") : t("notSent.tryAgain")}
+        </PosSecondaryButton>
       )}
       {card.kind === "signature" && (
-        <PosSecondaryButton type="button" disabled={busy} onClick={() => onGotIt(card)} className="w-full">{t("notSent.gotIt")}</PosSecondaryButton>
+        <PosSecondaryButton type="button" onClick={() => onGotIt(card)} className="w-full">{t("notSent.gotIt")}</PosSecondaryButton>
       )}
     </li>
   );
 }
 
-export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp, shopName = currentShopName(), ownerPhone = getAuthState().phone }) {
-  const [busy, setBusy] = useState(false);
+// Is the record still waiting in the outbox (a run that was already going did not take it)?
+async function stillQueued(database, row) {
+  return (await database.outbox.where("recordId").equals(row.recordId).filter((entry) => entry.table === row.table).count()) > 0;
+}
+
+export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(), runSync = () => activeSyncEngine()?.run("retry"), share = openWhatsApp, shopName = currentShopName(), ownerPhone = getAuthState().phone, online: onlineProp }) {
+  const browserOnline = useOnline();
+  const online = onlineProp ?? browserOnline;
+  // The card being sent (its record id) and one message per card: { [recordId]: text }.
+  const [sending, setSending] = useState(null);
+  const [messages, setMessages] = useState({});
   const data = useLiveQuery(async () => ({ cards: await loadRejected() }), [], null);
   const now = Date.now();
   const cards = data?.cards ?? [];
 
+  const say = (card, text) => setMessages((current) => ({ ...current, [card.row.recordId]: text }));
+
+  // Try again: the SAME record (same id, unchanged) goes back in the outbox and a sync runs. Accepted:
+  // the push clears the card. Refused again: the push keeps the card with the server's reason. Offline
+  // or no answer: the card stays as it was and says so (the record waits in the outbox for the next sync).
   async function tryAgain(card) {
-    setBusy(true);
+    if (sending) return;
+    say(card, "");
+    if (reachProblem(online) === "offline") {
+      say(card, t("notSent.offline"));
+      return;
+    }
+    setSending(card.row.recordId);
     try {
-      await requeueRejected(currentShopDatabase(), card.row);
-      await runSync?.();
+      const database = currentShopDatabase();
+      if (!(await requeueRejected(database, card.row))) return;
+      // A run already going answers first without this record: one more run takes it.
+      for (let run = 0; run < 2; run += 1) {
+        const result = await runSync?.();
+        if (result?.skipped === "offline") {
+          say(card, t("notSent.offline"));
+          return;
+        }
+        if (result?.error) {
+          if (gotNoAnswer(result.error)) say(card, t("server.unreachable"));
+          return;
+        }
+        if (!(await stillQueued(database, card.row))) return;
+      }
     } catch (error) {
       console.warn("The record could not be sent again.", error);
     } finally {
-      setBusy(false);
+      setSending(null);
     }
   }
 
@@ -134,7 +178,7 @@ export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(
       <IntroTile before={t("notSent.introBefore")} strong={t("notSent.introStrong")} after={t("notSent.introAfter")} />
       {!data ? <p role="status" className="text-[17px]">{t("app.loadingScreen")}</p> : (
         <ul className="flex flex-col gap-3">
-          {cards.map((card) => <Card key={card.row.id} card={card} now={now} busy={busy} onTryAgain={tryAgain} onGotIt={gotIt} />)}
+          {cards.map((card) => <Card key={card.row.id} card={card} now={now} sending={sending === card.row.recordId} message={messages[card.row.recordId] ?? ""} onTryAgain={tryAgain} onGotIt={gotIt} />)}
         </ul>
       )}
       {supportNumber && cards.length > 0 && (

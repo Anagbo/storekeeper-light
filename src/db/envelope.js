@@ -166,19 +166,19 @@ function newThingWithClock(table, record, deviceId) {
 }
 
 // Not sent (79) Try again: a record the server refused left the outbox (it is in syncRejected), so it
-// is queued once more (an event as it is; a thing with every merged field it has) and its refusal is
-// removed in the same transaction. The next push sends it and the server checks it again; a second
-// refusal puts it back in syncRejected. Returns false when the record is gone.
+// is queued once more with the SAME id, unchanged (an event as it is; a thing with every merged field
+// it has). Its refusal stays until the push hears back: accepted clears it, refused again replaces it
+// with the new reason, no answer leaves it as it was (the server keeps a repeated id once, so sending
+// it again is harmless). Returns false when the record is gone.
 export async function requeueRejected(database, rejected) {
   const kind = syncKindOf(rejected?.table);
   if (!kind) return false;
   const table = database.table(rejected.table);
-  return database.transaction("rw", table, database.outbox, database.syncRejected, async () => {
+  return database.transaction("rw", table, database.outbox, async () => {
     const record = await table.get(rejected.recordId);
     if (!record) return false;
     const fields = kind === "thing" ? Object.keys(record).filter((field) => isClockedField(table.name, field)) : undefined;
     await enqueue(table, rejected.recordId, kind, fields);
-    await database.syncRejected.delete(rejected.id);
     return true;
   });
 }
