@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 
 // Phone review fixes, part 2 (25 Nov 2026), real Edge at 340 and 390px: the selected looks differ as
@@ -58,6 +58,7 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       // My money periods are a view switch: navy.
       await app.open("base", width, 800);
       await app.steps(["^Open menu$", "^My money"]);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-chip=view]").length === 3`), `${width}: the period buttons`);
       await sleep(400);
       const views = (await app.evaluate(CHIPS)).filter((chip) => chip.kind === "view");
       assert.equal(views.length, 3, `${width}: three period buttons`);
@@ -68,6 +69,7 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       // Collect sheet: Due now and Cash are mint choices with a tick, the three of a row fit on one line.
       await app.open("base", width, 800);
       await app.steps(["^Owed$", "^Collect from Amoto"]);
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-loading-tile]") && document.querySelectorAll('[data-chip=choice][data-selected=true]').length >= 2`), `${width}: the Collect choices`);
       await sleep(400);
       const collect = await app.evaluate(CHIPS);
       const mint = collect.filter((chip) => chip.selected && chip.kind === "choice");
@@ -85,6 +87,7 @@ test("Payment received: the helper does not touch the dashed button; countdown i
     for (const width of WIDTHS) {
       await app.open("base", width, 900);
       await app.steps(["^Owed$", "^Collect from Amoto", "^Received$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-helper]") && !!document.querySelector("[data-add-phone]")`), `${width}: Payment received`);
       await sleep(500);
       const m = await app.evaluate(`(() => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Wiring 22 D6 (22 Nov 2026), real Edge on the rail (768 and 1024): Sell and Money spent share the row
@@ -33,6 +33,7 @@ test("22 and 24 on the rail: Sell and Money spent fill the row; the person is a 
       const at = `${width}px`;
       await app.open("rail", width, height);
       await app.shows("^Collect");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-transactions] tr[data-row-kind=credit] td[data-cell=what]")`), `${at}: Home’s table`);
       await sleep(400);
       const m = await app.evaluate(MEASURE);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
@@ -47,6 +48,7 @@ test("22 and 24 on the rail: Sell and Money spent fill the row; the person is a 
       assert.ok(m.cellsFit, `${at}: no clipped amount on Home`);
 
       await app.click("^Today’s transactions");
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-home-transactions]") && !!document.querySelector("tr[data-row-kind=credit] td[data-cell=what]")`), `${at}: 24’s table`);
       await sleep(600);
       const p = await app.evaluate(MEASURE);
       assert.ok(p.scrollWidth <= p.innerWidth, `${at}: 24 no sideways scroll`);

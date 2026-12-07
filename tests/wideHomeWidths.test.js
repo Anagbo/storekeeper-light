@@ -30,6 +30,8 @@ test("wide Home: fits at 768 to 1440, amounts whole, labels on one line, buttons
       const at = `${width}x${height}`;
       await app.open("home", width, height);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-urgent-debtor]").length === 2`), `${at}: the Collect-first rows`);
+      // The money card and Today’s transactions load on their own, apart from the Owed rows.
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-transactions]") && !!document.querySelector("[data-block=money-left]") && document.querySelector("main").textContent.includes(${JSON.stringify(screenMoney(1234500))})`), `${at}: the money card and the transactions`);
       await sleep(300);
       const m = await app.evaluate(MEASURE);
       console.log(at, JSON.stringify({ card: m.card.h, actions: m.actions.h, person: m.people.map((p) => p.h), widths: m.controls.map((c) => `${c.label.slice(0, 14)}:${Math.round(c.w)}x${Math.round(c.h)}`).join(" "), small: m.small }));

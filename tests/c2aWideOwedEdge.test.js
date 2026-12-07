@@ -36,9 +36,11 @@ test("C2a 7 at 768 and 1280: Save price and Add are 240px at most; the stock not
         else await app.evaluate(`document.querySelector("${MAIN}").click()`);
         await sleep(500);
       }
+      await waitFor(() => app.evaluate(box(MORE)), `${width}: the Bread line`);
       const before = await app.evaluate(box(MORE));
       assert.equal(await app.evaluate(box("[data-over-stock]")), null, `${width}: one Bread is in stock`);
       await app.evaluate(`document.querySelector("${MORE}").click()`);
+      await waitFor(() => app.evaluate(box("[data-over-stock]")), `${width}: the stock note`);
       await sleep(500);
       const after = await app.evaluate(box(MORE));
       const note = await app.evaluate(box("[data-over-stock]"));
@@ -67,6 +69,8 @@ test("C2a 1 to 3 at 768 and 1280", { skip: browser ? false : "no Chrome or Edge 
         await app.open("c2a", width, 900);
         await app.shows("^Collect|^Sell");
         if (screen === "24") await app.click("^Today’s transactions");
+        // 22 has its table inside the Home section; 24 has it without that section.
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-transactions]") === ${screen === "22"} && !!document.querySelector("tr[data-row-kind=credit] td[data-cell=what]")`), `${at}: the credit row`);
         await sleep(700);
         const table = await app.evaluate(TABLE);
         assert.equal(table.header, "Given on credit", at);

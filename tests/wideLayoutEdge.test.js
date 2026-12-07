@@ -118,6 +118,7 @@ test("Home columns, the sidebar fold and the footer (1856, 1366, 1280, 1100, 390
     assert.equal(m.navWidth, 84);
     assert.equal(m.columns, "1");
     await app.open("today", 390, 800);
+    await app.shows("\\bSell\\b");
     await sleep(500);
     m = await app.evaluate(HOME);
     assert.equal(m.toggle, null, "no toggle at 390");

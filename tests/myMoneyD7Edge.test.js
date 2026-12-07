@@ -63,6 +63,7 @@ test("My money D7: fits, no comparison, hero follows the period, links, hidden a
         for (const row of m.rows) assert.ok(row.gap >= 0, `${at} ${label}: ${row.name} label does not overlap its amount`);
       }
       await app.click("^Today$");
+      await waitFor(() => app.evaluate(`document.querySelector("[data-block=money-left] p").textContent.trim() === "Money left today"`), `${at}: back on Today`);
       await sleep(200);
       const m = await app.evaluate(MEASURE);
       const credit = m.rows.find((row) => row.name === "on-credit");
@@ -95,6 +96,7 @@ test("My money: the Where your money should be total equals the hero amount (Thi
   await withEdgeApp({ seeds: UNREC, env: ENV }, async (app) => {
     await openMyMoney(app, 1280, 800).catch(async () => { await app.open("money", 1280, 800); await app.steps(["^My money$"]); await sleep(500); });
     await app.click("^This month$");
+    await waitFor(() => app.evaluate(`document.querySelector("[data-block=money-left] p")?.textContent.trim() === "Money left this month" && /Method not recorded/.test(document.querySelector("[data-card=should-have-left]")?.innerText ?? "")`), "This month with its rows");
     await sleep(400);
     const m = await app.evaluate(TIE);
     assert.equal(m.total, m.hero, "This month: card total equals the hero amount");
@@ -103,6 +105,7 @@ test("My money: the Where your money should be total equals the hero amount (Thi
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await openMyMoney(app, 1280, 800);
     await app.click("^Today$");
+    await waitFor(() => app.evaluate(`document.querySelector("[data-block=money-left] p")?.textContent.trim() === "Money left today"`), "Today");
     await sleep(400);
     const m = await app.evaluate(TIE);
     assert.equal(m.total, m.hero, "Today: card total equals the hero amount");
