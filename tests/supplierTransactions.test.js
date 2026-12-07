@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordExpense, recordSupplierPayment } from "../src/db/suppliers.js";
+import { recordCashSale } from "../src/db/sales.js";
+import { loadSaveModule, resetSaveModules, withSaveModule } from "../src/pos/saveModules.js";
 import { getSupplierBalances } from "../src/utils/suppliers.js";
 import { supplier } from "./helpers/builders.js";
 
@@ -44,6 +46,34 @@ test("two suppliers with the same name stay two suppliers, each with its own bal
   const third = await recordExpense({ amountPesewas: 500, paidAmountPesewas: 0, category: "stock", supplierId: second.supplierId, now: 4 });
   assert.equal(third.supplierId, second.supplierId);
   assert.equal(await db.suppliers.count(), 2);
+});
+
+// A1: PosApp's money-spent saves (withSaveModule) with the module loaded open their transaction at
+// once, so an expense and a supplier payment fired together with a cash sale keep the order started.
+test("an expense, a supplier payment and a cash sale started together are saved once each, in the order started", async () => {
+  resetSaveModules();
+  await loadSaveModule("suppliers");
+  const supplierId = await addSupplier();
+  await recordExpense({ amountPesewas: 5000, paidAmountPesewas: 0, category: "stock", supplierId, now: 1 });
+  const order = [];
+  const seen = (_key, record) => { order.push(record.id); };
+  db.transactions.hook("creating", seen);
+  let results;
+  try {
+    results = await Promise.all([
+      withSaveModule("suppliers", ({ recordExpense: save }) => save({ amountPesewas: 1200, paidAmountPesewas: 1200, category: "rent", paidWith: "cash", now: 2 })),
+      withSaveModule("suppliers", ({ recordSupplierPayment: pay }) => pay({ supplierId, amountPesewas: 2000, paidWith: "momo", now: 3 })),
+      recordCashSale({ amountPesewas: 700, now: 4 })
+    ]);
+  } finally {
+    db.transactions.hook("creating").unsubscribe(seen);
+  }
+  assert.deepEqual(order, results.map((record) => record.id));
+  const saved = await db.transactions.bulkGet(order);
+  assert.deepEqual(saved.map((record) => [record.type, record.amountPesewas]), [["expense", 1200], ["supplier_payment", 2000], ["sale", 700]]);
+  assert.equal(await db.transactions.count(), 4);
+  const [balance] = getSupplierBalances(await db.transactions.toArray(), await db.suppliers.toArray());
+  assert.equal(balance.balancePesewas, 3000);
 });
 
 test("concurrent supplier payments cannot exceed the payable balance", async () => {

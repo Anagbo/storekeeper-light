@@ -660,25 +660,22 @@ export default function PosApp() {
   }
 
   async function saveExpense(details) {
-    const { recordExpense } = await loadSaveModule("suppliers");
-    const result = await recordExpense(details);
+    const result = await withSaveModule("suppliers", ({ recordExpense }) => recordExpense(details));
     switchTab(POS_ROUTES.Home);
     setNotice(spentSavedNotice(result));
   }
 
   async function saveStockExpense(details) {
-    const { recordExpense } = await loadSaveModule("suppliers");
-    const result = await recordExpense({
+    const result = await withSaveModule("suppliers", ({ recordExpense }) => recordExpense({
       ...details
-    });
+    }));
     releaseLeaveGuard();
     switchTab(POS_ROUTES.Home);
     setNotice(stockSavedNotice(result));
   }
 
   async function paySupplier(supplierId, amountPesewas, paidWith) {
-    const { recordSupplierPayment } = await loadSaveModule("suppliers");
-    await recordSupplierPayment({ supplierId, amountPesewas, paidWith });
+    await withSaveModule("suppliers", ({ recordSupplierPayment }) => recordSupplierPayment({ supplierId, amountPesewas, paidWith }));
   }
 
   const route = routeState.current;
