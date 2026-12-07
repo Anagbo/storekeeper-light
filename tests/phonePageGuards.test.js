@@ -70,3 +70,54 @@ for (const [what, staffPhone, line] of [
     assert.match(seenLine(open89(staffPhone)), line);
   });
 }
+
+// 82 and the old phones: the server leaves out those not seen for 30 days, so the list can be short.
+const staffReply = () => [{ userId: "u-2", name: "kofi", phone: "+233208765432", role: "salesperson", devices: [{ id: "d-old", lastSeenAt: 1 }] }];
+const thisPhone = (deviceId) => ({ id: deviceId, name: "x", lastSeenAt: Date.now(), revokedAt: null, shared: false, sellerCount: 0, users: [{ userId: "me", userName: "Ama", role: "owner" }] });
+
+async function open82(devices) {
+  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, staffReply()];
+  routes["GET /v1/devices"] = () => [200, devices];
+  const view = render({ type: app.StaffAndDevices, props: { onBack() {}, onNavigate() {} } });
+  views.push(view);
+  await until(view, () => textOf(view.tree).includes("Kofi"), "82 loaded");
+  return view;
+}
+// The lists of 82 by their id, and the names of the phone rows.
+const lists = (view) => nodes(view).filter((node) => node.type === "section").map((node) => node.props["data-staff-list"]);
+const phoneRows = (view) => nodes(view).filter((node) => node.type === "button").map((node) => node.props["aria-label"]?.split(",")[0] ?? "").filter((name) => /phone/i.test(name));
+
+test("82: a reply with fewer phones lists only those", async () => {
+  await signedIn("owner");
+  const { deviceId } = await app.getDevice();
+  const view = await open82([thisPhone(deviceId)]);
+  assert.deepEqual(lists(view), ["staff-people", "staff-phones"]);
+  assert.deepEqual(phoneRows(view), [t("staff.thisPhone")]);
+});
+
+test("82: no phone to list shows no PHONES heading and no empty card", async () => {
+  await signedIn("owner");
+  const view = await open82([]);
+  assert.deepEqual(lists(view), ["staff-people"]);
+  assert.equal(textOf(view.tree).includes(t("staff.groupPhones")), false);
+});
+
+test("89 to 82: Remove this phone works, and 82 shows the shorter list", async () => {
+  await signedIn("owner");
+  const { deviceId } = await app.getDevice();
+  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, staffReply()];
+  routes[`GET /v1/shops/${shopId}/devices/d-2/sellers`] = () => [200, { deviceId: "d-2", shopId, shared: false, sellers: [] }];
+  let removed = 0;
+  routes["POST /v1/devices/d-2/remove"] = () => { removed += 1; return [204, null]; };
+  const returned = [];
+  const page = render({ type: app.StaffPhone, props: { params: { staffPhone: { id: "d-2", title: "Kofi’s phone", lastSeenAt: Date.now() } }, onBack() {}, onNavigate() {}, onReturnTo: (...args) => returned.push(args) } });
+  views.push(page);
+  const find = (attribute) => nodes(page).find((node) => node.type === "button" && node.props[attribute] !== undefined);
+  find("data-phone-remove-open").props.onClick();
+  page.rerender();
+  find("data-phone-remove-confirm").props.onClick();
+  await until(page, () => returned.length, "back to 82");
+  assert.equal(removed, 1);
+  assert.equal(returned[0][0], "StaffAndDevices");
+  assert.deepEqual(phoneRows(await open82([thisPhone(deviceId)])), [t("staff.thisPhone")]);
+});

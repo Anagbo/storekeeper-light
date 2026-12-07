@@ -198,23 +198,25 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
           })}
         </StaffList>
         <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
-        <StaffList id="staff-phones" title={t("staff.groupPhones")}>
-          {state.phones.length === 0 && <Row line={t("staff.noPhones")} />}
-          {state.phones.map((phone) => {
-            const ownTitle = phoneTitle(phone, state.people);
-            const shared = namedShared(phone, manages);
-            const title = shared ? t("staff.sharedPhoneName") : ownTitle;
-            const line = phoneLine(phone, shared);
-            const tag = phone.thisOne ? t("staff.thisOne") : null;
-            const note = manages && phone.shared ? t("staff.phoneShared") : null;
-            // 89 takes the phone's own title and picks the heading itself, as the switch can change there.
-            const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, blocked: phone.blocked, shared: phone.shared, thisOne: phone.thisOne, signedInName: phone.signedIn?.name ?? "", signedInOwner: Boolean(phone.signedIn?.owner) };
-            // L274: a shared phone shows no chevron until a salesperson has signed in on it. The row still opens
-            // 89, the only place to switch sharing off or remove the phone.
-            const sellerSignedIn = phone.users.some((user) => !user.owner);
-            return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} chevron={!phone.shared || sellerSignedIn} />;
-          })}
-        </StaffList>
+        {/* No phone to list (the server leaves old ones out): no PHONES heading and no empty card. */}
+        {state.phones.length > 0 && (
+          <StaffList id="staff-phones" title={t("staff.groupPhones")}>
+            {state.phones.map((phone) => {
+              const ownTitle = phoneTitle(phone, state.people);
+              const shared = namedShared(phone, manages);
+              const title = shared ? t("staff.sharedPhoneName") : ownTitle;
+              const line = phoneLine(phone, shared);
+              const tag = phone.thisOne ? t("staff.thisOne") : null;
+              const note = manages && phone.shared ? t("staff.phoneShared") : null;
+              // 89 takes the phone's own title and picks the heading itself, as the switch can change there.
+              const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, blocked: phone.blocked, shared: phone.shared, thisOne: phone.thisOne, signedInName: phone.signedIn?.name ?? "", signedInOwner: Boolean(phone.signedIn?.owner) };
+              // L274: a shared phone shows no chevron until a salesperson has signed in on it. The row still opens
+              // 89, the only place to switch sharing off or remove the phone.
+              const sellerSignedIn = phone.users.some((user) => !user.owner);
+              return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} chevron={!phone.shared || sellerSignedIn} />;
+            })}
+          </StaffList>
+        )}
       </>
     );
   }
