@@ -6,9 +6,7 @@ import { posText as t } from "./i18n.js";
 // component, so both screens look and read the same. The caller owns the text and the filtering.
 export default function SearchField({ value, onChange, wide = false }) {
   return (
-    <label className={wide
-      ? "flex min-h-14 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3"
-      : "flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3"}>
+    <label className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 border-slate-500 px-3${wide ? " bg-white" : ""}`}>
       <Search size={24} aria-hidden="true" />
       <PeopleSearchInput
         aria-label={t("credit.searchLabel")}

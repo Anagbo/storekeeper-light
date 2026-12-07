@@ -92,6 +92,16 @@ test("D6, 32: the wide All, Late and Due soon chips are the shared view chips, a
   }
 });
 
+test("D7: SearchField has a 2px border on phone and wide", async () => {
+  const { default: SearchField } = await loadJsx("src/pos/SearchField.jsx");
+  for (const wide of [false, true]) {
+    const { tree } = render({ type: SearchField, props: { value: "", onChange() {}, wide } });
+    const field = [...walk(tree)].find((node) => node.type === "label");
+    assert.match(field.props.className, /\bborder-2 border-slate-500\b/, `wide ${wide}`);
+    assert.doesNotMatch(field.props.className, /border-\[3px\]/, `wide ${wide}`);
+  }
+});
+
 test("D2, 46: the supplier card has the same 2px #CBD5E1 border and 20px radius on phone and wide", async () => {
   const { PartyCard } = await loadJsx("src/pos/PartyCard.jsx");
   for (const cardWide of [false, true]) {
