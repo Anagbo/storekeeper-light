@@ -105,7 +105,9 @@ test("74, 75, 76 and the header chips at 340, 390, 768 and 1280", { skip: browse
       for (const [caseName, words] of [["chipNotSent", "Not sent (2)"], ["chipWaiting", "Waiting to sync (1)"], ["chipSignIn", "Sign in to sync"]]) {
         const at = `${width} ${caseName}`;
         await app.open(caseName, width, height);
-        const m = await waitFor(async () => { const value = await app.evaluate(MEASURE_CHIP); return value.chip ? value : null; }, `${at}: the chip`, 30_000);
+        // The refused count is read after the first render: until it arrives a signed-out shop correctly
+        // shows Sign in to sync, so wait for the chip's settled words, not only for a chip.
+        const m = await waitFor(async () => { const value = await app.evaluate(MEASURE_CHIP); return value.chip && value.text.startsWith(words.slice(0, 8)) ? value : null; }, `${at}: the chip "${words}"`, 30_000);
         assert.equal(m.text.startsWith(words.slice(0, 8)), true, `${at}: "${m.text}"`);
         assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
         assert.ok(m.chip.h >= 48 - 0.5, `${at}: 48px tap target (${m.chip.h})`);
