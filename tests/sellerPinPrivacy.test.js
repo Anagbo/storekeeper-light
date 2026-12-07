@@ -78,6 +78,21 @@ async function everythingStored() {
   return JSON.stringify(dump);
 }
 
+// The PIN as a whole value or field name, at any depth and inside kept JSON text. Not as a substring:
+// the random ids and millisecond times also kept here can hold any four digits by chance.
+function holds(value, pin) {
+  if (value !== null && typeof value === "object") return Object.entries(value).some(([key, inner]) => key === pin || holds(inner, pin));
+  if (String(value) === pin) return true;
+  if (typeof value !== "string" || !/^\s*[[{"]/.test(value)) return false;
+  try {
+    return holds(JSON.parse(value), pin);
+  } catch {
+    return false;
+  }
+}
+// A log line: the PIN standing on its own, not part of a longer number or an id.
+const inLine = (line, pin) => new RegExp(`(?<![\\w-])${pin}(?![\\w-])`).test(line);
+
 test("the 88 flow leaves no typed PIN in IndexedDB, web storage, logs, or the state in memory", async () => {
   const database = app.currentShopDatabase();
   await app.writeStoredSellers(database, { shared: true, sellers: [
@@ -106,10 +121,11 @@ test("the 88 flow leaves no typed PIN in IndexedDB, web storage, logs, or the st
 
   const stored = await everythingStored();
   assert.ok(stored.includes(OWN.hash), "the new hash is kept (the scan sees the stores)");
-  const memory = JSON.stringify([app.getSellingAs(), list()]);
+  const kept = JSON.parse(stored);
+  const memory = JSON.parse(JSON.stringify([app.getSellingAs(), list()]));
   for (const pin of PINS) {
-    assert.ok(!stored.includes(pin), `${pin} not in IndexedDB or web storage`);
-    assert.ok(!memory.includes(pin), `${pin} not in the state in memory`);
-    assert.ok(!logged.some((line) => line.includes(pin)), `${pin} not logged`);
+    assert.ok(!holds(kept, pin), `${pin} not in IndexedDB or web storage`);
+    assert.ok(!holds(memory, pin), `${pin} not in the state in memory`);
+    assert.ok(!logged.some((line) => inLine(line, pin)), `${pin} not logged`);
   }
 });
