@@ -208,7 +208,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
             const tag = phone.thisOne ? t("staff.thisOne") : null;
             const note = manages && phone.shared ? t("staff.phoneShared") : null;
             // 89 takes the phone's own title and picks the heading itself, as the switch can change there.
-            const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, shared: phone.shared, thisOne: phone.thisOne, signedInName: phone.signedIn?.name ?? "" };
+            const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, blocked: phone.blocked, shared: phone.shared, thisOne: phone.thisOne, signedInName: phone.signedIn?.name ?? "", signedInOwner: Boolean(phone.signedIn?.owner) };
             // L274: a shared phone shows no chevron until a salesperson has signed in on it. The row still opens
             // 89, the only place to switch sharing off or remove the phone.
             const sellerSignedIn = phone.users.some((user) => !user.owner);

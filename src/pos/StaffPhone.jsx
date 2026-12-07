@@ -268,11 +268,16 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
 
   // The switch on this page decides; until the phone is read, what 82 knew.
   const shared = ready ? state.shared : Boolean(phone.shared);
-  const heading = shared && !phone.thisOne ? t("staff.sharedPhoneName") : phone.title;
+  const namedShared = shared && !phone.thisOne;
+  const heading = namedShared ? t("staff.sharedPhoneName") : phone.title;
+  // Under "Shared phone": whose account the phone is signed in with, worded as its row on 82.
+  const signedIn = phone.signedInOwner ? t("staff.you") : displayName(phone.signedInName ?? "");
+  const seen = phoneSeenText(phone);
+  const seenLine = namedShared && signedIn ? t("staff.sharedPhoneUser", { name: signedIn, seen }) : seen;
 
   return (
     <StaffPage title={heading} onBack={sheet ? close : onBack} busy={busy}>
-      <p data-phone-seen="" className="-mt-2 text-[15px] font-body text-[#475569]">{phoneSeenText(phone)}</p>
+      <p data-phone-seen="" className="-mt-2 min-w-0 break-words text-[15px] font-body text-[#475569]">{seenLine}</p>
       {plan && <PlanLimitNotice title={plan.title} line={plan.line} />}
       {notice && <StaffNotice key={notice} text={notice} added />}
       {failure && sheet?.kind !== "pin" && online && <AuthErrorLine id="shared-phone-failed">{failure}</AuthErrorLine>}
