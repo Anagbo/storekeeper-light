@@ -375,13 +375,35 @@ test("71: a file without the shop record shows the incomplete line, offers no Re
   await db.transactions.add(sale);
   const { view } = await mountBackup();
   const { record: _record, ...header } = TEST_SHOP;
-  const incomplete = { ...validBackup({ transactions: [{ ...sale, id: "sale-9" }] }), shop: header };
-  await fileInput(view.tree).props.onChange({ target: { files: [fileOf(incomplete)], value: "x" } });
-  await waitFor(() => { view.rerender(); return /incomplete/.test(textOf(view.tree)); }, "the incomplete line");
-  const alert = nodes(view.tree, (node) => node.props?.role === "alert")[0];
-  assert.equal(textOf(alert), "This backup file is incomplete, so it was not restored. Nothing on this phone was changed.");
-  assert.equal(button(view.tree, "Restore"), undefined);
-  assert.deepEqual((await db.transactions.toArray()).map((row) => row.id), ["sale-1"]);
+  // Without the record, and without the whole shop block.
+  for (const shop of [header, undefined]) {
+    const incomplete = { ...validBackup({ transactions: [{ ...sale, id: "sale-9" }] }), shop };
+    await fileInput(view.tree).props.onChange({ target: { files: [fileOf(incomplete)], value: "x" } });
+    await waitFor(() => { view.rerender(); return /incomplete/.test(textOf(view.tree)); }, "the incomplete line");
+    const alert = nodes(view.tree, (node) => node.props?.role === "alert")[0];
+    assert.equal(textOf(alert), "This backup file is incomplete, so it was not restored. Nothing on this phone was changed.");
+    assert.equal(button(view.tree, "Restore"), undefined);
+    assert.deepEqual((await db.transactions.toArray()).map((row) => row.id), ["sale-1"]);
+  }
+});
+
+// The file can read differently by the time Restore is chosen: the same lines apply there.
+test("71: Restore gives the same line as the file choice for an incomplete file and for a file that is not a backup", async () => {
+  await db.transactions.add(sale);
+  const good = validBackup({ transactions: [{ ...sale, id: "sale-9" }] });
+  const cases = [
+    [JSON.stringify({ ...good, shop: undefined }), "This backup file is incomplete, so it was not restored. Nothing on this phone was changed."],
+    [JSON.stringify({ hello: "world" }), "This file cannot be used. Choose a StoreKeeper backup file."],
+    ["this is not json {", "This file cannot be used. Choose a StoreKeeper backup file."]
+  ];
+  for (const [contents, line] of cases) {
+    const { view } = await mountBackup();
+    let reads = 0;
+    await chooseFile(view, { text: async () => (reads++ === 0 ? JSON.stringify(good) : contents) });
+    button(view.tree, "Restore").props.onClick();
+    await waitFor(() => { view.rerender(); return textOf(view.tree).includes(line); }, line);
+    assert.deepEqual((await db.transactions.toArray()).map((row) => row.id), ["sale-1"]);
+  }
 });
 
 test("71: a file that cannot be read shows the safe message", async () => {

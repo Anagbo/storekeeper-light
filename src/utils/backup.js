@@ -45,7 +45,7 @@ export class BackupVersionError extends TypeError {
   }
 }
 
-// A v8 file without the shop record (shop.record): the app always writes it, so such a file is
+// A v8 file without the shop record (shop.record, or no shop block): the app always writes it, so such a file is
 // incomplete and is refused before anything is written (backlog L108).
 export const INCOMPLETE_BACKUP_MESSAGE = "This backup file is incomplete, so it was not restored. Nothing on this phone was changed.";
 
@@ -202,19 +202,18 @@ function isShopRecord(record, shopId) {
 }
 
 export function validateBackupData(backup) {
-  if (!backup || typeof backup !== "object" || backup.app !== "StoreKeeper Light") {
+  // Recognisably a StoreKeeper backup: the app name, a formatVersion and a data block.
+  if (!backup || typeof backup !== "object" || backup.app !== "StoreKeeper Light" ||
+    backup.formatVersion === undefined || backup.formatVersion === null ||
+    !backup.data || typeof backup.data !== "object") {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
   }
   if (backup.formatVersion !== BACKUP_FORMAT_VERSION) throw new BackupVersionError(backup.formatVersion);
-  if (!backup.data || typeof backup.data !== "object" ||
-    !backup.shop || typeof backup.shop !== "object" ||
-    !isIdText(backup.shop.shopId) || !isIdText(backup.shop.localOwnerActorId)) {
-    throw new TypeError("This is not a supported StoreKeeper Light backup file.");
-  }
-  // The shop record (v6). Every backup the app writes has it; a file without one is incomplete and
-  // is refused here, before anything on the phone is changed.
-  if (backup.shop.record === undefined || backup.shop.record === null) throw new BackupIncompleteError();
-  if (!isShopRecord(backup.shop.record, backup.shop.shopId)) {
+  // The shop record (v6). Every backup the app writes has it; a file without one (or without the
+  // whole shop block) is incomplete and is refused here, before anything on the phone is changed.
+  if (backup.shop?.record === undefined || backup.shop.record === null) throw new BackupIncompleteError();
+  if (!isIdText(backup.shop.shopId) || !isIdText(backup.shop.localOwnerActorId) ||
+    !isShopRecord(backup.shop.record, backup.shop.shopId)) {
     throw new TypeError("This is not a supported StoreKeeper Light backup file.");
   }
   // Optional settings section (rules_global.hide_amounts). A backup made before it existed has none.

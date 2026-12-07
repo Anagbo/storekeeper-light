@@ -91,6 +91,21 @@ test("new phone: a file without a shop record changes nothing (the empty shop st
   assert.equal((await Dexie.getDatabaseNames()).filter((name) => name.includes(backup.shop.shopId)).length, 0, "no database for the file's shop");
 });
 
+test("no shop block at all is incomplete; not a backup or not JSON is a bad file; nothing changes", async () => {
+  const backup = await shopBackup();
+  const before = await phoneState();
+  const { shop: _shop, ...noShop } = backup;
+  await assert.rejects(importDatabaseFromJson(file(noShop)), BackupIncompleteError);
+  const general = (error) => error instanceof TypeError && !(error instanceof BackupIncompleteError);
+  const { formatVersion: _version, ...noVersion } = noShop;
+  const { data: _data, ...noData } = noShop;
+  for (const other of [{ hello: "world" }, noVersion, noData]) {
+    await assert.rejects(importDatabaseFromJson(file(other)), general);
+  }
+  await assert.rejects(importDatabaseFromJson({ text: async () => "this is not json {" }), general);
+  assert.deepEqual(await phoneState(), before);
+});
+
 test("a normal backup restores on a new phone, shop name included", async () => {
   const backup = await shopBackup();
   await freshDevice();

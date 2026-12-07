@@ -86,12 +86,15 @@ test("preserves debt adjustment relationships and correction metadata", () => {
 
 test("rejects unsupported or incomplete backup files", () => {
   assert.throws(() => validateBackupData({ ...makeBackup(), app: "Other" }), /supported/);
-  for (const formatVersion of [1, 2, 3, BACKUP_FORMAT_VERSION + 1, undefined, String(BACKUP_FORMAT_VERSION)]) {
+  for (const formatVersion of [1, 2, 3, BACKUP_FORMAT_VERSION + 1, String(BACKUP_FORMAT_VERSION)]) {
     assert.throws(() => validateBackupData({ ...makeBackup(), formatVersion }), BackupVersionError, String(formatVersion));
   }
+  // Not recognisably a backup (no formatVersion, no data block): the general refusal.
+  assert.throws(() => validateBackupData({ ...makeBackup(), formatVersion: undefined }), /supported/);
+  assert.throws(() => validateBackupData({ ...makeBackup(), data: undefined }), /supported/);
   const noShop = makeBackup();
   delete noShop.shop;
-  assert.throws(() => validateBackupData(noShop), /supported/);
+  assert.throws(() => validateBackupData(noShop), /incomplete/);
   const incomplete = makeBackup();
   delete incomplete.data.customers;
   assert.throws(() => validateBackupData(incomplete), /customers/);
