@@ -24,6 +24,7 @@ import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sa
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
 import { useLayoutContext } from "./layout.js";
+import { useKeyboardInset } from "./useShowAboveKeyboard.js";
 import { useCan } from "../sync/role.js";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
@@ -596,6 +597,7 @@ const chipClass = (pressed) => `min-h-11 rounded-full border-2 px-4 text-base fo
 // unchanged): "Add from starter list", nothing ticked, category chips (All, the setup categories or the
 // popular ones, More categories), search across every category, items already in My items shown as
 // "Added" and not tickable (name, case ignored), "Add N items" disabled at 0, Back only, back to 39.
+// "Add N items" is pinned (7 Dec 2026): a bar at the bottom of the screen, with the reason line at 0.
 // dialog (wide D8): the same content as a WideDialog over the Items page; Back, Escape and the scrim close it.
 function StarterBrowse({ onBack, onAdd, dialog = false }) {
   const result = useActiveProducts();
@@ -608,8 +610,10 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   useBackBlock(saving);
+  const { wide } = useLayoutContext();
+  const keyboard = useKeyboardInset();
   const existingNames = new Set((result?.products ?? []).map((product) => product.name.trim().toLowerCase()));
-  const isAdded = ({ name }) => existingNames.has(name.trim().toLowerCase());
+  const isAdded =({ name }) => existingNames.has(name.trim().toLowerCase());
   const searchText = query.trim().toLowerCase();
   const items = searchText
     ? starterItemsForChip("all", chips).filter(({ name }) => name.toLowerCase().includes(searchText))
@@ -649,6 +653,8 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
       setSaving(false);
     }
   }
+
+  const needsTick = result !== undefined && selectedCount === 0;
 
   const chipButton = ({ id, name }) => (
     <button key={id} type="button" aria-pressed={chip === id} onClick={() => pickChip(id)} className={chipClass(chip === id)}>{name}</button>
@@ -698,17 +704,27 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
         </div>
       )}
       <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
-      <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} onClick={() => void addSelected()} className={dialog ? "shrink-0" : "mt-auto"}>
-        {saving ? t("items.saving") : t(selectedCount === 1 ? "items.addOne" : "items.addCount", { count: selectedCount })}
-      </PosPrimaryButton>
+      {/* The pinned bar. On a page it is sticky inside the page area, so it stays inside the pane and takes
+          its own room after the list; with the keyboard up it moves above it, and the margin keeps the
+          list's end reachable. In the dialog the list scrolls by itself above it. */}
+      <div
+        data-pinned-add=""
+        style={!dialog && keyboard ? { bottom: keyboard, marginBottom: keyboard } : undefined}
+        className={`flex shrink-0 flex-col gap-1 border-t border-[#E2E8F0] bg-white pt-2 ${dialog ? "" : "safe-bottom sticky bottom-0 z-10 -mx-4 mt-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}`}
+      >
+        {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+        {needsTick && <p id="starter-add-reason" className={`text-[15px] font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("items.tickToAdd")}</p>}
+        <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={needsTick ? "starter-add-reason" : undefined} onClick={() => void addSelected()} className={`h-12 min-h-12! ${wide ? "max-w-[240px] self-end" : ""}`}>
+          <span aria-live="polite" aria-atomic="true">{saving ? t("items.saving") : t(selectedCount === 1 ? "items.addOne" : "items.addCount", { count: selectedCount })}</span>
+        </PosPrimaryButton>
+      </div>
     </>
   );
   if (dialog) {
     return (
       <WideDialog labelledBy="starter-browse-title" onClose={() => { if (!saving) onBack(); }}>
         {/* Wide dialog: the header button is Close; the list scrolls by itself and the action stays in view. */}
-        <div className="flex max-h-[calc(100dvh-84px)] min-h-0 min-w-0 flex-col gap-3">
+        <div style={keyboard ? { maxHeight: `calc(100dvh - ${84 + keyboard}px)`, marginBottom: keyboard } : undefined} className="flex max-h-[calc(100dvh-84px)] min-h-0 min-w-0 flex-col gap-3">
           <div className="flex shrink-0 items-center gap-3">
             <PosSecondaryButton type="button" onClick={onBack} disabled={saving}><X size={22} aria-hidden="true" />{t("collect.close")}</PosSecondaryButton>
             <h2 id="starter-browse-title" className="line-clamp-2 min-w-0 break-words text-2xl font-title leading-tight">{t("items.starterBrowseTitle")}</h2>
@@ -719,7 +735,9 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
     );
   }
   return (
-    <PosPage className="flex flex-col gap-3">
+    // The page must not be its own scroll box, or the bar would not stick to the page area; no bottom
+    // padding, so the bar sits at the very bottom.
+    <PosPage className="flex flex-col gap-3 overflow-x-clip! overflow-y-visible! pb-0! lg:pb-0!">
       <ScreenHeader title={t("items.starterBrowseTitle")} onBack={onBack} />
       {body}
     </PosPage>

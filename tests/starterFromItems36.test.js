@@ -222,6 +222,58 @@ test("36 from 39: no text joins two facts with \" · \"", async () => {
   assert.deepEqual(strings.filter((value) => value.includes(" · ")), []);
 });
 
+// ---- the pinned Add button (decided 7 Dec 2026) ----
+
+const REASON = "Tick an item to add it.";
+const bar = (tree) => [...walk(tree)].find((node) => node.props?.["data-pinned-add"] !== undefined);
+const addButtons = (tree) => buttons(tree).filter((node) => /^Add \d+ items?$/.test(text(node)));
+
+test("36 pinned bar: one Add button, disabled at 0 with the reason; the count follows the ticks and is announced", async () => {
+  const view = await browse({ setupCategories: ["provisions"] });
+  const check = (label, disabled) => {
+    assert.equal(addButtons(view.tree).length, 1, "one Add button only");
+    const add = button(bar(view.tree), label);
+    assert.ok(add, `${label} is in the pinned bar`);
+    assert.equal(add.props.disabled, disabled);
+    assert.equal(text(bar(view.tree)).includes(REASON), disabled, "the reason shows only while disabled");
+    assert.equal(Boolean(add.props["aria-describedby"]), disabled);
+    assert.ok([...walk(add)].some((node) => node.props?.["aria-live"] === "polite"), "the count is announced");
+  };
+  check("Add 0 items", true);
+  button(view.tree, "Rice").props.onClick();
+  view.rerender();
+  check("Add 1 item", false);
+  button(view.tree, "Rice").props.onClick();
+  view.rerender();
+  check("Add 0 items", true);
+});
+
+test("36 pinned bar: search results are ticked and counted, Added rows are not, and a double tap adds once", async () => {
+  await db.products.add(product({ name: "Rice", category: "Provisions shop", defaultPricePesewas: 0 }));
+  let backs = 0;
+  const view = await browse({ setupCategories: ["provisions"], products: await db.products.toArray(), onBack: () => { backs += 1; } });
+  const search = (value) => {
+    [...walk(view.tree)].find((node) => node.type === "input").props.onChange({ target: { value } });
+    view.rerender();
+  };
+  search("rice");
+  assert.equal(button(view.tree, "Rice"), undefined, "the Added row cannot be ticked");
+  assert.ok(button(view.tree, "Add 0 items"));
+  search("primer");
+  button(view.tree, "Primer").props.onClick();
+  search("bread");
+  button(view.tree, "Bread").props.onClick();
+  view.rerender();
+  const add = button(view.tree, "Add 2 items");
+  add.props.onClick();
+  view.rerender();
+  buttons(bar(view.tree))[0].props.onClick();
+  await waitFor(() => backs > 0, "back to 39 after adding");
+  await settle();
+  assert.equal(backs, 1);
+  assert.deepEqual((await db.products.toArray()).map(({ name }) => name).sort(), ["Bread", "Primer", "Rice"]);
+});
+
 // ---- setup mode unchanged ----
 
 test("setup 36: wording unchanged and the chosen categories are passed on when setup finishes", async () => {
@@ -237,6 +289,7 @@ test("setup 36: wording unchanged and the chosen categories are passed on when s
   assert.equal([...walk(view.tree)].filter((node) => node.type === "input").length, 0, "no search in setup 36");
   assert.ok(button(view.tree, `Continue · ${category("provisions").core.length} items`), "the core list is ticked, Continue · N items");
   assert.ok(button(view.tree, "Show more (63)"));
+  assert.equal(bar(view.tree), undefined, "no pinned bar in setup");
   await button(view.tree, "Skip, I’ll add items later").props.onClick();
   await settle();
   assert.deepEqual(finished, [{ starterCategories: ["provisions"] }]);

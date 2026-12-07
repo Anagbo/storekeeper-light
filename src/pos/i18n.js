@@ -292,6 +292,7 @@ const ENGLISH = Object.freeze({
   "items.added": "Added",
   "items.addOne": "Add 1 item",
   "items.addCount": "Add {count} items",
+  "items.tickToAdd": "Tick an item to add it.",
   "items.countOne": "1 item",
   "items.countMany": "{count} items",
   "items.starterShort": "Starter list",
