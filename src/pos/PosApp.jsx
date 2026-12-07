@@ -7,7 +7,7 @@ import { syncChipRoute, useHeaderSyncStatus } from "./syncStatusView.js";
 import { useSubscription } from "../hooks/useSubscription.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { getSaleCreditReason } from "./creditDraft.js";
-import { loadSaveModule, requestSaveModules } from "./saveModules.js";
+import { loadSaveModule, requestSaveModules, withSaveModule } from "./saveModules.js";
 import { formatGhs } from "../lib/money.js";
 import {
   backGoesHome,
@@ -534,8 +534,7 @@ export default function PosApp() {
 
   // D11: attemptId comes from the screen (useSaveAttempt) and is passed to every writer.
   async function saveDebtCollection(debtId, parts, attemptId) {
-    const { recordDebtCollection } = await loadSaveModule("debts");
-    const result = await recordDebtCollection({ debtId, parts, attemptId });
+    const result = await withSaveModule("debts", ({ recordDebtCollection }) => recordDebtCollection({ debtId, parts, attemptId }));
     navigate(POS_ROUTES.PaymentReceived, result);
   }
 
@@ -565,8 +564,7 @@ export default function PosApp() {
 
   async function saveCreditSale(details) {
     if (details.manualDebt) {
-      const { recordManualDebt } = await loadSaveModule("debtLedger");
-      const manualDebtResult = await recordManualDebt({
+      const manualDebtResult = await withSaveModule("debtLedger", ({ recordManualDebt }) => recordManualDebt({
         customerId: details.customer?.id ?? details.customerId,
         debtId: details.debtId,
         name: details.customer?.name ?? details.customerName ?? "",
@@ -582,12 +580,11 @@ export default function PosApp() {
         takenOn: details.takenOn ?? "",
         attemptId: details.attemptId,
         now: Date.now()
-      });
+      }));
       continueAfterCredit(manualDebtResult.event, POS_ROUTES.ManualDebtSaved, { ...details, manualDebtResult });
       return;
     }
-    const { recordCreditSale } = await loadSaveModule("debts");
-    const creditResult = await recordCreditSale({
+    const creditResult = await withSaveModule("debts", ({ recordCreditSale }) => recordCreditSale({
       amountPesewas: details.amountPesewas,
       customerId: details.customer?.id || undefined,
       name: details.customer?.name ?? "",
@@ -604,7 +601,7 @@ export default function PosApp() {
       saleItems: details.saleItems,
       creditReason: getSaleCreditReason(details),
       attemptId: details.attemptId
-    });
+    }));
     continueAfterCredit(creditResult.saleTransaction, POS_ROUTES.CreditSaved, { ...details, creditResult });
   }
 
@@ -612,8 +609,7 @@ export default function PosApp() {
     const owePart = details.parts?.find((part) => part.paymentMethod === "owe");
     if (owePart) {
       const paidParts = details.parts.filter((part) => part.paymentMethod !== "owe");
-      const { recordCreditSale } = await loadSaveModule("debts");
-      const creditResult = await recordCreditSale({
+      const creditResult = await withSaveModule("debts", ({ recordCreditSale }) => recordCreditSale({
         amountPesewas: details.amountPesewas,
         customerId: details.customer?.id || undefined,
         name: details.customer?.name ?? "",
@@ -629,7 +625,7 @@ export default function PosApp() {
         // Wiring 18 split: the reason held in the draft is saved with the credit on Done on 16.
         creditReason: getSaleCreditReason(details),
         attemptId: details.attemptId
-      });
+      }));
       // Wiring 16 (11 Nov 2026): money received today (a Cash or MoMo part above zero) ends on 30;
       // a split owed in full ends on 31 Saved as credit, as a plain credit sale from 15 does.
       // Both are result screens: the stack starts fresh, so the phone back goes Home.

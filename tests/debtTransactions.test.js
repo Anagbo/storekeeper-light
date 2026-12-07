@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { recordCreditSale, recordDebtCollection, undoDebtCollection } from "../src/db/debts.js";
 import { correctDebtBalance } from "../src/db/debtLedger.js";
+import { recordCashSale } from "../src/db/sales.js";
+import { loadSaveModule, resetSaveModules, withSaveModule } from "../src/pos/saveModules.js";
 import { db } from "../src/db/db.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { prepareInstallmentPlan } from "../src/utils/installments.js";
@@ -1007,4 +1009,51 @@ test("balance correction succeeds after multiple credit sales with initial payme
 
   const updatedDebt = await db.debts.get(firstSale.debtId);
   assert.equal(updatedDebt.amountPesewas, 5000);
+});
+
+// A1: the order in which sales are written (the transactions table's creating hook sees each add).
+async function writeOrder(start) {
+  const order = [];
+  const seen = (_key, record) => { order.push(record.id); };
+  db.transactions.hook("creating", seen);
+  try {
+    const results = await Promise.all(start());
+    const ids = [results[0].saleTransaction.id, results[1].id];
+    return { results, order: order.filter((id) => ids.includes(id)).map((id) => (id === ids[0] ? "credit" : "cash")) };
+  } finally {
+    db.transactions.hook("creating").unsubscribe(seen);
+  }
+}
+
+// PosApp's credit save (withSaveModule) and a cash sale fired together, no await between.
+function creditThenCash(customerId) {
+  return [
+    withSaveModule("debts", ({ recordCreditSale: save }) => save({ customerId, amountPesewas: 2000, name: "Ama Mensah", now: 901 })),
+    recordCashSale({ amountPesewas: 700, now: 902 })
+  ];
+}
+
+async function assertBothOnce([credit, cash], customerId) {
+  assert.equal((await db.transactions.get(cash.id)).amountPesewas, 700);
+  assert.equal((await db.transactions.get(credit.saleTransaction.id)).amountPesewas, 2000);
+  assert.equal(await countWrites(), 2);
+  assert.equal((await db.debts.get(credit.debtId)).amountPesewas, 2000);
+  assert.equal((await db.customers.get(customerId)).totalDebtPesewas, 2000);
+}
+
+test("a credit sale and a cash sale started together are saved once each, in the order started, when the save module is loaded", async () => {
+  resetSaveModules();
+  await loadSaveModule("debts");
+  const customerId = await addCustomer();
+  const { results, order } = await writeOrder(() => creditThenCash(customerId));
+  assert.deepEqual(order, ["credit", "cash"]);
+  await assertBothOnce(results, customerId);
+});
+
+test("a credit sale whose save module is still loading waits for it: a cash sale started after it is saved first (documented, not queued)", async () => {
+  resetSaveModules();
+  const customerId = await addCustomer();
+  const { results, order } = await writeOrder(() => creditThenCash(customerId));
+  assert.deepEqual(order, ["cash", "credit"]);
+  await assertBothOnce(results, customerId);
 });
