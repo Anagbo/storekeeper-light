@@ -4297,7 +4297,7 @@
      "role": null,
      "disabled_initially": false,
      "type": "selection_or_edit",
-     "effect": "Runs a sync now and re-checks this record. Shown on records whose reason can be fixed on the phone (for example the date)."
+     "effect": "Shown on EVERY refused record except a signature conflict (decided 7 Dec 2026). Puts the same record back in the outbox (same id, nothing changed) and runs a sync now. Accepted: the card goes away. Refused again: the card stays with the server's latest reason (one card only). Offline: nothing is queued, the card says “Connect to the internet to try again.” No answer from the server: the card stays with “Can’t reach StoreKeeper right now.” and the record is NOT marked refused again. While it runs the button is disabled and reads “Sending…”."
     },
     {
      "label": "Got it",
@@ -4319,10 +4319,11 @@
    "rules": [
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
     "Opens from the amber header chip Not sent (N). Lists the records the server refused (syncRejected). Nothing is hidden or deleted; each card shows the record type, amount or name, date and time (dd/mm/yyyy, formatTime) and one reason in plain words.",
-    "Reasons: future_time or a time before 2020 → “The date on this phone looks wrong. It says {date}. Fix the date and time, then try again.” (Try again). Invalid or non-integer money → “The server could not read this amount. Open the record and check it.” Signature conflict → “Two phones signed this credit. The first signature was kept.” (Got it). Anything else → “The server did not accept this record. Send this list to support.”",
-    "Reasons added 2 Dec 2026 (no Try again, not fixable by the user): invalid_actor → “Another person made this record, so it cannot be sent from your account.” owner_only → “Only the shop owner can make this record, so it was not sent.”",
+    "Reasons: future_time or a time before 2020 → “The date on this phone looks wrong. It says {date}. Fix the date and time, then try again.” (Try again). invalid_quantity → “One item quantity is not valid. Check the item and try again.” (Try again). Invalid or non-integer money → “The server could not read this amount. Open the record and check it.” Signature conflict → “Two phones signed this credit. The first signature was kept.” (Got it). Anything else → “The server did not accept this record. Send this list to support.”",
+    "Reasons added 2 Dec 2026 (Try again shows on every refusal since 7 Dec 2026; the owner or the phone may have changed since): invalid_actor → “Another person made this record, so it cannot be sent from your account.” owner_only → “Only the shop owner can make this record, so it was not sent.”",
     "Intro tile: “These records are saved on this phone, but the server did not accept them. Nothing is lost.”",
-    "Plan reasons (5 Dec 2026): not_in_plan “Your plan does not include this record, so it was not sent.” (no Try again) and limit_reached “Your plan limit was reached, so this was not sent.” (no Try again). Selling records are never refused for plan reasons."
+    "Plan reasons (5 Dec 2026): not_in_plan “Your plan does not include this record, so it was not sent.” (Try again) and limit_reached “Your plan limit was reached, so this was not sent.” (Try again). Selling records are never refused for plan reasons.",
+    "Try again on every refused record (decided 7 Dec 2026): the server accepts the same record id twice without a duplicate, so retrying is safe. A refused record is kept on the phone and listed (it leaves the outbox when refused, and goes back into it on Try again); it is never dropped or copied. The soldBy reason (invalid_soldBy) uses the general line until its own wording is decided. Only a signature conflict has Got it instead of Try again."
    ]
   },
   "80": {
