@@ -59,16 +59,19 @@ async function openMenu(app) {
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-menu-drawer]")`), "the Menu drawer");
 }
 
-// The shop block that opens Your shops, or null.
+const shopBlock = (width) => JSON.stringify(phone(width) ? "[data-menu-shop-block]" : "[data-side-shop-block]");
+
+// Whether there is a shop block that opens Your shops now.
 async function switcherBlock(app, width) {
   if (phone(width)) await openMenu(app);
-  const selector = phone(width) ? "[data-menu-shop-block]" : "[data-side-shop-block]";
-  return app.evaluate(`!!document.querySelector(${JSON.stringify(selector)})`);
+  return app.evaluate(`!!document.querySelector(${shopBlock(width)})`);
 }
 
 async function openSwitcher(app, width) {
-  assert.ok(await switcherBlock(app, width), `the shop block opens Your shops at ${width}px`);
-  await app.evaluate(`document.querySelector(${JSON.stringify(phone(width) ? "[data-menu-shop-block]" : "[data-side-shop-block]")}).click(), true`);
+  if (phone(width)) await openMenu(app);
+  // The shops are read after the first paint, so the block can come a moment later.
+  await waitFor(() => app.evaluate(`!!document.querySelector(${shopBlock(width)})`), `the shop block opens Your shops at ${width}px`);
+  await app.evaluate(`document.querySelector(${shopBlock(width)}).click(), true`);
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-switcher]")`), "Your shops");
 }
 
