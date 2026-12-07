@@ -964,7 +964,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               children: <><WhatsAppIcon size={26} /><span>Reminder</span></>
             })}
             {phone
-              ? <a href={`tel:${phone}`} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} ${embedded ? "border-[#0F172A] bg-white text-[#0F172A]" : "border-slate-500 bg-slate-300 text-slate-950"}`}>
+              ? <a href={`tel:${phone}`} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} border-[#0F172A] bg-white text-[#0F172A]`}>
                   <Phone size={26} aria-hidden="true" /><span>{t("collect.call")}</span>
                 </a>
               : !embedded && <button type="button" disabled aria-disabled="true" className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} cursor-not-allowed border-slate-300 bg-slate-100 text-slate-500`}>
