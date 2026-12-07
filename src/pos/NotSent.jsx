@@ -113,7 +113,7 @@ function CardHead({ card }) {
   );
 }
 
-// How long "Sending…" is shown at least, and how long an accepted card says "Sent ✓" before it goes.
+// How long "Sending…" is shown at least, and how long an accepted card says "Sent" before it goes.
 const MIN_SENDING_MS = 500;
 const SENT_MS = 1500;
 // pos-notice-fade runs 600ms: it starts so that it ends as the card goes.
@@ -278,7 +278,7 @@ export default function NotSent({ onBack, onHome,supportNumber = supportWhatsApp
   }
 
   // Try again: the SAME record (same id, unchanged) goes back in the outbox and a sync runs, with
-  // "Sending…" shown for at least minSendingMs. Accepted: the card says "Sent ✓" for sentMs, then goes.
+  // "Sending…" shown for at least minSendingMs. Accepted: the card says "Sent" with a tick for sentMs, then goes.
   // Refused again: the card stays with the server's reason. Offline or no answer: the card stays as it
   // was and says so (the record waits in the outbox for the next sync).
   async function tryAgain(card) {

@@ -198,7 +198,7 @@ function screen(clock, props = {}, options) {
   return render({ type: app.NotSent, props: { onBack() {}, supportNumber: "", online: true, timers: clock, ...props } }, options);
 }
 
-test("79: a fast accept still shows Sending… first, then Sent ✓ on the card, then the card goes; the others stay", async () => {
+test("79: a fast accept still shows Sending… first, then Sent with one tick on the card, then the card goes; the others stay", async () => {
   const first = await refused("dev_forced_rejection");
   const second = await refused("dev_forced_rejection");
   const clock = fakeClock();
@@ -217,7 +217,9 @@ test("79: a fast accept still shows Sending… first, then Sent ✓ on the card,
   view.rerender();
   assert.equal(cards(view).length, 2);
   const [sent] = sentCards(view);
-  assert.ok(textOf(sent).includes("Sent ✓"));
+  assert.ok(textOf(sent).endsWith("Sent"));
+  assert.doesNotMatch(textOf(view.tree), /[✓✔]/, "no tick character: the icon is the one tick");
+  assert.equal([...walk(sent)].filter((node) => node.type === "svg").length, 1, "one tick");
   assert.ok(textOf(sent).startsWith("Sale"));
   assert.equal(buttonIn(sent, "Try again"), undefined);
   assert.match(sent.props.className, /pos-notice-fade/);
@@ -237,7 +239,7 @@ test("79: a fast accept still shows Sending… first, then Sent ✓ on the card,
 
 const goHomeButton = (view) => buttonIn(view.tree, "Go to Home");
 
-// Sends the only record and lets "Sent ✓" run out: the confirmation is shown, with its timer running.
+// Sends the only record and lets "Sent" run out: the confirmation is shown, with its timer running.
 async function sendLast(clock, view) {
   await settle(view);
   const pending = buttonIn(cards(view)[0], "Try again").props.onClick();
@@ -312,7 +314,7 @@ test("79: a list emptied by Got it does not leave by itself", async () => {
   assert.equal(clock.pending.size, 0);
 });
 
-test("79: leaving the screen clears its timers, while sending and while Sent ✓ is shown", async () => {
+test("79: leaving the screen clears its timers, while sending and while Sent is shown", async () => {
   await refused("dev_forced_rejection");
   await refused("dev_forced_rejection");
   for (const waitForAnswer of [false, true]) {
@@ -356,7 +358,7 @@ test("79: Try again, refused again: one card stays, with the server’s reason s
   assert.equal(shown.length, 1);
   assert.ok(textOf(shown[0]).includes("Only the shop owner can make this record, so it was not sent."));
   assert.ok(buttonIn(shown[0], "Try again"));
-  assert.doesNotMatch(textOf(view.tree), /Sent ✓/);
+  assert.equal(sentCards(view).length, 0);
   assert.deepEqual((await database.syncRejected.toArray()).map((row) => [row.recordId, row.reason]), [[sale.id, "owner_only"]]);
   assert.equal(await database.outbox.count(), 0);
 });
