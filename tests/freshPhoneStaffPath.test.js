@@ -198,6 +198,44 @@ test("5: not on the rate-limited, phone-used-by-other or no-answer lines", async
   assert.doesNotMatch(textOf(locked.tree), /removed/);
 });
 
+// --- 7. Salesperson Menu: the shop name and the person's name, no date ---
+
+const WEEKDAY_DATE = /(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d\d\/\d\d\/\d{4}/;
+
+async function menuBlock(app) {
+  await app.tap("Open menu");
+  const header = nodes(app.drawer()).find((node) => node.type === "div" && /border-b/.test(node.props?.className ?? ""));
+  return header;
+}
+
+test("7: a signed-in salesperson's Menu shows the shop name and their name, no date", async () => {
+  const { m, shopId } = await freshShop();
+  await m.shops.saveShopName("Adum Stores");
+  await m.appDb.meta.put({ key: "auth", refreshToken: "r", refreshExpiresAt: Date.now() + 9e8, userId: "u-9", role: "salesperson", shopIds: [shopId], phone: "+233244123456", name: "ama owusu" });
+  await m.loadAuth();
+  assert.equal(m.getAuthState().name, "ama owusu");
+  const app = await openAs(m, shopId, "salesperson");
+  const block = await menuBlock(app);
+  assert.match(textOf(block), /Adum Stores/);
+  assert.equal(textOf(byData(block, "data-menu-person")), "Ama Owusu", "the name the session brought");
+  assert.doesNotMatch(textOf(block), WEEKDAY_DATE, "no date");
+  app.restoreConsole();
+});
+
+test("7: a salesperson with no name in the session sees no date either; the owner keeps the date", async () => {
+  const { m, shopId } = await freshShop();
+  let app = await openAs(m, shopId, "salesperson");
+  let block = await menuBlock(app);
+  assert.equal(byData(block, "data-menu-person"), null);
+  assert.doesNotMatch(textOf(block), WEEKDAY_DATE);
+  app.restoreConsole();
+  app = await openAs(m, shopId, "owner");
+  block = await menuBlock(app);
+  assert.match(textOf(block), WEEKDAY_DATE, "the owner's Menu is unchanged");
+  assert.equal(byData(block, "data-menu-person"), null);
+  app.restoreConsole();
+});
+
 // --- 6. Staff and devices (82), signed out: Sign in is full width on phone ---
 // Never signed in, no server: 82 says to sign in (staff.js). The pixel widths are in the Edge test.
 

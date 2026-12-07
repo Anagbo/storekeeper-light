@@ -3,7 +3,9 @@ import { BarChart3, Home as HomeIcon, List, Package, Settings, X } from "lucide-
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
-import { useCan, useCanCheck } from "../sync/role.js";
+import { getAuthState } from "../sync/auth.js";
+import { displayName } from "../lib/displayName.js";
+import { useCan, useCanCheck, useIsOwner } from "../sync/role.js";
 import { ShopChevron } from "./PosComponents.jsx";
 
 // Wiring 23 (14 Nov 2026): the Menu is a drawer over the current page, never a page of its own.
@@ -30,6 +32,8 @@ export default function MenuDrawer({ current, shopName, shopTown = "", onOpenSho
   const allowed = useCanCheck();
   // Without the spent figures, Today's transactions says so in its line.
   const seesSpent = useCan("view_today_spent");
+  const owner = useIsOwner();
+  const sellerName = owner ? "" : displayName(getAuthState().name ?? "");
   const panelRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -93,7 +97,10 @@ export default function MenuDrawer({ current, shopName, shopTown = "", onOpenSho
           ) : (
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[19px] font-button">{shopName}</span>
-              <span className="block text-[15px] text-slate-800">{formatWeekdayDate(now)}</span>
+              {/* L236b: a salesperson sees whose Menu it is (the name the session brought), no date. */}
+              {owner
+                ? <span className="block text-[15px] text-slate-800">{formatWeekdayDate(now)}</span>
+                : sellerName && <span data-menu-person="" className="block truncate text-[15px] text-slate-800">{sellerName}</span>}
             </span>
           )}
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
