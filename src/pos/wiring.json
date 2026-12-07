@@ -4114,7 +4114,8 @@
     "Wrong PIN, unknown number and locked user all show the same line: “Check the number and PIN, or try again in 15 minutes.” in red under the PIN, with the PIN boxes outlined red. Nothing else on the screen is red.",
     "Under the button: “No internet? Selling still works. Sign in when you are online.”",
     "One solid green button (Sign in). Forgot your PIN? is a text link with a 48px target.",
-    "After a successful sign-in on a phone whose local shop holds records: an owner sees 90 before the server shop opens; a salesperson sees no question and gets the note 91 on Home. A local shop with no records is deleted silently. Nothing with records is ever deleted or hidden without a choice."
+    "After a successful sign-in on a phone whose local shop holds records: an owner sees 90 before the server shop opens; a salesperson sees no question and gets the note 91 on Home. A local shop with no records is deleted silently. Nothing with records is ever deleted or hidden without a choice.",
+    "Coming from a refused Choose your own PIN (decided 7 Dec 2026): a red line (auth.pinSavedPhoneUsedByOther) “Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.” It disappears as soon as the person types. It can come back if they open Forgot your PIN and press Back without typing (accepted, same as the old wrong-PIN line). Sign in itself is unchanged: a plainly refused sign-in keeps its existing red line “This phone is already used by another person in this shop. Use your own phone.” (its “in this shop” may be wrong for a person of another shop; to be reviewed later, not changed in this run)."
    ]
   },
   "75": {
@@ -4205,7 +4206,8 @@
    "rules": [
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
     "No Back is offered: Done is the only exit, so the code cannot be skipped by accident.",
-    "Opens after Connect my shop (75), after a PIN recovery (77) and after Settings > New recovery code (asks for the PIN first). Under Done: “Lost both your PIN and this code? Contact StoreKeeper support.”"
+    "Opens after Connect my shop (75), after a PIN recovery (77) and after Settings > New recovery code (asks for the PIN first). Under Done: “Lost both your PIN and this code? Contact StoreKeeper support.”",
+    "After a refused recovery (decided 7 Dec 2026): when the owner recovers the PIN on a phone that is already used by another person (error phone_used_by_other), the server has already set the new PIN and made a new recovery code. 77 still opens this screen with the new code, and shows above the code (auth.recoveredPhoneUsedByOther): “Your new PIN is set. This phone is already used by another person, so you’re not signed in here. Write down this code, then sign in on your own phone with your new PIN.” The person is NOT signed in: Done goes to Sign in (74), back to the 74 that led to 77 if there is one (route RecoveryCode.doneNotSignedIn → 74), not to 22. The code is held in memory only, never stored or logged, and dropped when this screen closes. Nothing on the phone changes (unsent records, sign-in, accounts and shop data stay)."
    ]
   },
   "77": {
@@ -4248,7 +4250,8 @@
    "bottom_bar": false,
    "rules": [
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
-    "Owner only. A salesperson who forgot the PIN asks the owner, who resets it from the devices and staff screens (a later mock)."
+    "Owner only. A salesperson who forgot the PIN asks the owner, who resets it from the devices and staff screens (a later mock).",
+    "Refused recovery (decided 7 Dec 2026): see 76. The new recovery code travels in memory only to 76, never in a log or in the error text."
    ]
   },
   "78": {
@@ -4280,7 +4283,8 @@
    "bottom_bar": false,
    "rules": [
     "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
-    "Opens right after a sign-in whose reply says the PIN must be changed (a new salesperson, or after the owner reset the PIN). No Back. Note under the button: “Only you should know this PIN. Your owner can reset it if you forget it.”"
+    "Opens right after a sign-in whose reply says the PIN must be changed (a new salesperson, or after the owner reset the PIN). No Back. Note under the button: “Only you should know this PIN. Your owner can reset it if you forget it.”",
+    "Refused after the PIN was saved (decided 7 Dec 2026): when the phone is already used by another person (phone_used_by_other) the server has already saved the new PIN. Do not leave the person on 78 with an error: drop the temporary PIN from memory and go to Sign in (74) with the line auth.pinSavedPhoneUsedByOther (see 74). There is only one server call; nothing on the phone changes."
    ]
   },
   "79": {
