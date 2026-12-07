@@ -85,3 +85,58 @@ test("47: offline and not shared; the switch on with nobody on the list is not s
   await share([]);
   assert.deepEqual(dialogText().lines, [TEXT, OFFLINE]);
 });
+
+// The three places of the Menu block.
+const MENUS = {
+  drawer: () => ({ type: app.MenuDrawer, props: { current: "Home", shopName: "Shop", onClose() {}, onChoose() {}, onSignOut() {} } }),
+  sidebar: () => ({ type: app.PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate() {}, onSignOut() {} } }),
+  rail: () => ({ type: app.PosSideNav, props: { mode: "rail", current: "Home", onNavigate() {}, onSignOut() {} } })
+};
+const accountOf = (view) => {
+  const marked = (name) => nodes(view).filter((node) => node.props?.[name] !== undefined && typeof node.type === "string");
+  return { block: marked("data-menu-account")[0], name: marked("data-menu-account-name")[0], role: marked("data-menu-account-role")[0], action: marked("data-menu-account-action")[0], notes: marked("data-menu-account-note") };
+};
+
+for (const [place, menu] of Object.entries(MENUS)) {
+  test(`23 ${place}: shared, the account's name and the two grey lines, no Sign out`, async () => {
+    await signedIn();
+    await share();
+    const { block, name, role, action, notes } = accountOf(render(menu()));
+    assert.equal(textOf(name), "Ama Mensah");
+    assert.deepEqual(notes.map(textOf), ["Shared phone", "Sign out is in Settings."]);
+    assert.equal(role, undefined);
+    assert.equal(action, undefined);
+    assert.equal(nodes({ tree: block }).some((node) => node.type === "button"), false);
+    assert.equal(block.props.title, place === "rail" ? "Ama Mensah · Shared phone · Sign out is in Settings." : undefined);
+  });
+
+  test(`23 ${place}: not shared, name, role and the Sign out row`, async () => {
+    await signedIn();
+    const { name, role, action, notes } = accountOf(render(menu()));
+    assert.equal(textOf(name), "Ama Mensah");
+    assert.equal(textOf(role), "Salesperson");
+    assert.equal(action.props["data-menu-account-action"], "sign-out");
+    assert.deepEqual(notes, []);
+  });
+}
+
+test("23: shared and signed out, the Sign in row as on any phone", async () => {
+  await share();
+  const { action, notes } = accountOf(render(MENUS.drawer()));
+  assert.equal(action.props["data-menu-account-action"], "sign-in");
+  assert.deepEqual(notes, []);
+});
+
+test("47: on a shared phone Settings still signs out, after the question with the extra line", async () => {
+  await signedIn();
+  await share();
+  const view = render({ type: app.SettingsProfitTools, props: { shopName: "My shop", onNavigate() {}, onBack() {} } });
+  const draw = async () => { for (let tries = 0; tries < 100 && !button(view, "Sign out"); tries += 1) { flushEffects(view, { tracked: true }); await new Promise((resolve) => setTimeout(resolve, 10)); view.rerender(); } };
+  await draw();
+  button(view, "Sign out").props.onClick();
+  view.rerender();
+  assert.ok(nodes(view).some((node) => node.props?.["data-sign-out-shared"] !== undefined && textOf(node) === OTHERS));
+  nodes(view).find((node) => node.type === "button" && node.props["data-sign-out-confirm"] !== undefined).props.onClick();
+  for (let tries = 0; tries < 100 && app.getAuthState().state !== "signedOut"; tries += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(app.getAuthState().state, "signedOut");
+});

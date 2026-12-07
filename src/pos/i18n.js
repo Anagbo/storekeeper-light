@@ -1020,6 +1020,7 @@ const ENGLISH = Object.freeze({
   "signOut.stay": "Stay signed in",
   "menu.roleOwner": "Owner",
   "menu.roleSalesperson": "Salesperson",
+  "menu.signOutInSettings": "Sign out is in Settings.",
   "home.connectNoticeTitle": "Your shop is only on this phone.",
   "home.connectNoticeLine": "Connect it to keep a safe copy and use it on more phones.",
   "setup.alreadyUseSignIn": "Already have an account? Sign in",

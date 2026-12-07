@@ -1,23 +1,39 @@
 import { useSyncExternalStore } from "react";
-import { LogIn, LogOut } from "lucide-react";
+import { LogIn, LogOut, Users } from "lucide-react";
 import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { useIsOwner } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
+import { useSellerList } from "./sellingAsHooks.js";
 
 // Wiring 23 "Account block in the Menu" (7 Dec 2026): at the bottom of the drawer, the sidebar and the
 // rail. Signed in: the name, the role in grey and Sign out (which asks first, SignOutDialog). Nobody
 // signed in: Sign in (74). It names the account signed in on the phone. On the rail the words are the
 // button's accessible name and the name and role are for screen readers only.
+// Shared phone: no Sign out here (it would end the session for every seller; Settings keeps it). The
+// block names the phone's account and says where Sign out is. The rail shows an icon with the name,
+// cut to its width; the two lines are for screen readers and the title.
 export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const owner = useIsOwner();
+  const { shared } = useSellerList();
   const signedIn = auth.state === "signedIn";
   // As on Settings: an owner without a kept name is known by the number, a salesperson by the role alone.
   const name = signedIn ? displayName(auth.name ?? "") || (owner && auth.phone ? formatPhoneForDisplay(auth.phone) : "") : "";
   const label = signedIn ? t("settings.signOut") : t("auth.signIn");
   const Icon = signedIn ? LogOut : LogIn;
+  if (signedIn && shared) {
+    const words = [name, t("staff.sharedPhoneName"), t("menu.signOutInSettings")].filter(Boolean);
+    return (
+      <div data-menu-account="" data-menu-account-shared="" title={rail ? words.join(" · ") : undefined} className={`flex shrink-0 flex-col border-t-2 border-slate-200 pt-2 ${rail ? "w-14 items-center gap-1" : "min-w-0 px-4"}`}>
+        {rail && <Users size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-emerald-900" />}
+        {name && <p data-menu-account-name="" className={`truncate font-name text-[#0F172A] ${rail ? "w-full text-center text-[15px]" : "text-[17px]"}`}>{name}</p>}
+        <p data-menu-account-note="" className={rail ? "sr-only" : "text-[15px] font-body text-[#475569]"}>{t("staff.sharedPhoneName")}</p>
+        <p data-menu-account-note="" className={rail ? "sr-only" : "text-[15px] font-body text-[#475569]"}>{t("menu.signOutInSettings")}</p>
+      </div>
+    );
+  }
   return (
     <div data-menu-account="" className={`flex shrink-0 flex-col gap-1 border-t-2 border-slate-200 pt-2 ${rail ? "w-full items-center" : ""}`}>
       {signedIn && (
