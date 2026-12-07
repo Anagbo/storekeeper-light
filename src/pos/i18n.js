@@ -1026,6 +1026,7 @@ const ENGLISH = Object.freeze({
   "notSent.reason.notInPlan": "Your plan does not include this record, so it was not sent.",
   "notSent.reason.limitReached": "Your plan limit was reached, so this was not sent.",
   "notSent.reason.soldBy": "This person was never on this phone’s seller list.",
+  "notSent.reason.quantity": "One item quantity is not valid. Check the item and try again.",
   "notSent.reason.other":"The server did not accept this record. Send this list to support.",
   "notSent.tryAgain": "Try again",
   "notSent.sending": "Sending…",

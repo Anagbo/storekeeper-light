@@ -53,6 +53,19 @@ test("the reasons in plain words, by the server's code", () => {
   assert.equal(app.notSentReason({ reason: "conflict", table: "signatures" }), "signature");
   assert.equal(app.notSentReason({ reason: "conflict", table: "transactions" }), "other");
   assert.equal(app.notSentReason({ reason: "unknown_type", table: "reminders" }), "other");
+  assert.equal(app.notSentReason({ reason: "invalid_quantity", table: "transactions" }), "quantity");
+});
+
+test("79: invalid_quantity has its own plain line with Try again; an unknown reason still falls through to other", async () => {
+  await refused("invalid_quantity");
+  await refused("something_new");
+  const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "" } });
+  await settle(view);
+  const [quantity, unknown] = cards(view);
+  assert.ok(textOf(quantity).includes("One item quantity is not valid. Check the item and try again."));
+  assert.ok(buttonIn(quantity, "Try again"));
+  assert.doesNotMatch(textOf(quantity), /invalid_quantity|quantityMilli/);
+  assert.ok(textOf(unknown).includes("The server did not accept this record. Send this list to support."));
 });
 
 test("79: invalid_actor and owner_only have their own line, Try again and no server code", async () => {

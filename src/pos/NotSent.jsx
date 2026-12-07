@@ -35,7 +35,7 @@ const TYPE_KEYS = {
 };
 
 // "actor" (another person's record), "ownerOnly", "notInPlan" and "limitReached" (the owner's plan),
-// "date" (a time in the future or before 2020), "money", "signature" (a signature conflict) or
+// "soldBy", "quantity", "date" (a time in the future or before 2020), "money", "signature" (a signature conflict) or
 // "other".
 export function notSentReason(row) {
   const reason = String(row?.reason ?? "");
@@ -45,6 +45,8 @@ export function notSentReason(row) {
   if (reason === "limit_reached") return "limitReached";
   // Shared phone: a seller the server never had on this phone's list.
   if (reason === "invalid_soldBy") return "soldBy";
+  // A bad quantityMilli or unit on an item.
+  if (reason === "invalid_quantity") return "quantity";
   if (/time|date|2020/.test(reason)) return "date";
   if (/money|amount|integer/.test(reason)) return "money";
   if (reason === "conflict" && row.table === "signatures") return "signature";
