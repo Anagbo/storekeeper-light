@@ -100,7 +100,7 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.match(columns.props.style.gridTemplateColumns, /^min\(400px, 44%\) minmax\(0, 1fr\)$/, "the list about 400px");
     const list = listColumn(app);
     assert.ok(all(list).some((node) => node?.type === "input" && node.props["aria-label"] === "Search by name or phone"), "search");
-    assert.deepEqual(all(list).filter((node) => node?.props?.role === "tab").map((tab) => textOf(tab)), ["All", "Late", "Due soon"]);
+    assert.deepEqual(all(list).filter((node) => node?.type === "button" && node.props.role === "tab").map((tab) => textOf(tab)), ["All", "Late", "Due soon"]);
     const summary = byData(list, "data-owed-summary")[0];
     assert.equal(textOf(summary).trim(), `${posText("owed.stillOwedNow")}${screenMoney(4100)}`, "the plain summary card");
     assert.match(summary.props.className, /bg-\[#F1F5F9\]/);

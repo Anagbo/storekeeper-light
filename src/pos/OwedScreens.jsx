@@ -341,16 +341,18 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
               padding as the others at 768px with Inter (equal thirds were too narrow for it). */}
           <div className="flex gap-2" role="tablist" aria-label="Debt filters">
             {FILTERS.map(([value, label]) => (
-              <button
+              <ChoiceChip
+                kind="view"
                 key={value}
-                type="button"
                 role="tab"
+                aria-pressed={undefined}
                 aria-selected={value === filter}
+                selected={value === filter}
                 onClick={() => setFilter(value)}
-                className={`min-h-14 flex-auto whitespace-nowrap rounded-2xl border-2 px-2 text-base font-button ${value === filter ? "border-slate-900 bg-slate-900 text-white" : "border-slate-500 bg-white text-slate-900 hover:bg-slate-50"}`}
+                className="min-h-14 flex-auto whitespace-nowrap px-2 text-base"
               >
                 {label}
-              </button>
+              </ChoiceChip>
             ))}
           </div>
           {isLoading ? (

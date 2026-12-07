@@ -76,6 +76,22 @@ test("D1, 29 on the phone: without a number Call stays greyed and disabled", asy
   assert.match(call.props.className, /border-slate-300 bg-slate-100 text-slate-500/);
 });
 
+test("D6, 32: the wide All, Late and Due soon chips are the shared view chips, as on the phone", async () => {
+  const chips = (app) => [...walk(app.view.tree)].filter((node) => node.type === "button" && node.props.role === "tab");
+  for (const width of [undefined, 1280]) {
+    await db.debts.clear();
+    liveResults = new Map();
+    resetBrowserBack();
+    const app = await openOwed({ width });
+    const found = chips(app);
+    assert.deepEqual(found.map((chip) => textOf(chip)), ["All", "Late", "Due soon"], `${width}`);
+    assert.deepEqual(found.map((chip) => chip.props["data-chip"]), ["view", "view", "view"], `${width}`);
+    assert.deepEqual(found.map((chip) => chip.props["aria-selected"]), [true, false, false], `${width}`);
+    assert.deepEqual(found.map((chip) => chip.props["aria-pressed"]), [undefined, undefined, undefined], `${width}`);
+    for (const chip of found) assert.match(chip.props.className, /rounded-\[14px\]/, `${width}`);
+  }
+});
+
 test("D2, 46: the supplier card has the same 2px #CBD5E1 border and 20px radius on phone and wide", async () => {
   const { PartyCard } = await loadJsx("src/pos/PartyCard.jsx");
   for (const cardWide of [false, true]) {
