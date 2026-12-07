@@ -804,14 +804,14 @@
    "inputs": [],
    "bottom_bar": false,
    "rules": [
-    "Owner with two or more shops (approved 2 Dec 2026, mock): the shop block at the top shows the shop name, town and a chevron and opens Your shops (85). Salesperson variant (live app, confirmed 2 Dec 2026): the block shows shop and person name with no chevron; phone Menu rows: Home, Today’s transactions, Items (view only), Settings (Sell is the big button on Home); sidebar on wide: Home, Sell, Owed, Today’s transactions, Items, Settings. No My money, Suppliers you owe or Staff and devices.",
+    "Owner with two or more shops (approved 2 Dec 2026, mock): the shop block at the top shows the shop name and a chevron and opens Your shops (85). Salesperson variant (live app, confirmed 2 Dec 2026): the block shows shop and person name with no chevron; phone Menu rows: Home, Today’s transactions, Items (view only), Settings (Sell is the big button on Home); sidebar on wide: Home, Sell, Owed, Today’s transactions, Items, Settings. No My money, Suppliers you owe or Staff and devices.",
     "23 is no longer a page. It is a drawer that slides in from the left over the page the owner is on (decided 14 Nov 2026, from the owner's request and a reference design). The page stays visible and untouched behind a dimmed layer (rgba 15,23,42 at 55%).",
     "The Menu button sits at the LEFT of the header on every screen that had it (Home 22; on 25 the sheet dims it and it is not tappable): hamburger icon plus the word Menu, 48px high, dark border, in the place where the green home tile used to be. Then the shop name (truncates with an ellipsis on a long name), then the connection status on the right.",
     "Drawer: 320px wide, at most 86% of the screen, full height, white, a soft shadow on the right edge, slides in 200ms (no animation when the phone asks for reduced motion). Top: green home tile, shop name, the date (dd/mm/yyyy with the weekday) and a 48px Close button with an X. Then rows of at least 60px: icon, label (19px bold) and a short line under it: Home, Today’s transactions (Money in, spent, owed), My money (Week and month report), Items (Things you sell), a divider, Settings (the Language row was removed on 10 Nov 2026). The row for the page the owner came from is highlighted in light green with a green bar on the left and green text.",
     "Opening the drawer is not navigation: it adds nothing to the history and keeps every draft. Choosing a row closes the drawer and goes to that screen. Back from Settings, Items, My money or Today’s transactions returns to the page the drawer was opened from, not to the drawer (this replaces the old rule 'Back returns to the menu'). Focus moves into the drawer when it opens, stays inside it, and returns to the Menu button when it closes. The drawer has role dialog and the accessible name Menu.",
     "Touch targets 48px or more. At 340px nothing overflows. On tablets and wide screens (768px and up) the side menu or icon rail replaces the drawer and the header Menu button is hidden; the destinations are identical.",
     "Only the screens that show the Menu button lose the green home tile. Every other screen keeps its header exactly as before, including the green home tile as the header Home button (and its draft rule). The phone must not lose the header Home on task screens such as 26, 27, 28, 29/43 and setup.",
-    "Salesperson Menu block (built 7 Dec 2026): the shop name and, under it, the person’s name from the session (display case); no date. With no name in the session only the shop name. The owner’s block is unchanged (date, or town with two shops). The wide sidebar shop block does the same (built 7 Dec 2026): for a salesperson the shop name and under it the person’s name from the session, no date; the owner’s block is unchanged.",
+    "Salesperson Menu block (built 7 Dec 2026): the shop name and, under it, the person’s name from the session (display case); no date. With no name in the session only the shop name. The owner’s block is unchanged (the date). The wide sidebar shop block does the same (built 7 Dec 2026): for a salesperson the shop name and under it the person’s name from the session, no date; the owner’s block is unchanged.",
     "Account block in the Menu (decided 7 Dec 2026, owner): at the bottom of the Menu (phone drawer, wide sidebar and rail) the person’s name with the role in grey and a Sign out row (48px); the row opens the same confirmation dialog as Settings (see 47). When nobody is signed in the same place shows a Sign in row. The Settings Account card stays as it is. Shared phone (decided 7 Dec 2026, owner, mock approved): when the phone is shared by several sellers (“Several people sell here” is on) the block shows the name of the phone’s account and the grey line “Shared phone”, then the grey line “Sign out is in Settings.”; there is no Sign out row in the Menu, because signing out ends the session for every seller on the phone. Sign out stays in Settings and Account with the same dialog (see 47). Sellers are not signed in or out on a shared phone: each one picks their name in “Who is selling?” at the sale."
    ]
   },
@@ -2501,6 +2501,13 @@
      "effect": "Selects or edits a value on this screen. No navigation."
     },
     {
+     "label": "Refund",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Selects or edits a value on this screen. No navigation."
+    },
+    {
      "label": "Other",
      "role": null,
      "disabled_initially": false,
@@ -2550,7 +2557,8 @@
    "rules": [
     "\"Paid with\" (Cash or MoMo, default Cash) appears under \"Paid all now?\" and is stored with the expense. When the answer is No, it is not asked here; it is asked when the supplier is paid (the Pay action on 46), which also records Cash or MoMo.",
     "Spending saved before this existed has no method; 33 shows it as \"Method not recorded\".",
-    "Screen 45 (Stock on credit): when \"Paid now\" is above zero, 45 asks \"Paid with\" (Cash or MoMo, default Cash) for that part, the same control as on 44. With nothing paid now it is not asked. The method is stored in a new paidWith field; older records have none and are not migrated."
+    "Screen 45 (Stock on credit): when \"Paid now\" is above zero, 45 asks \"Paid with\" (Cash or MoMo, default Cash) for that part, the same control as on 44. With nothing paid now it is not asked. The method is stored in a new paidWith field; older records have none and are not migrated.",
+    "Refund category (decided 6 Dec 2026, built 7 Dec 2026): a cash refund to a customer is recorded here with the category “Refund” (before Other). It counts as Other spending, not Stock, and shows in Today’s transactions. “Goods returned” on the debt correction keeps its name and does not give stock back in the pilot. The amount box has no visible word “Amount” inside it; only the grey ₵0.00 shows (accessible name “Amount, Ghana cedis”)."
    ]
   },
   "45": {
@@ -2663,7 +2671,8 @@
     "Empty state: \"You don't owe any suppliers.\" with no summary card.",
     "The Pay and Call buttons keep their accessible names (\"Pay Kofi Wholesale\", \"Call Kofi Wholesale\").",
     "Pay sheet (opened by Pay): the title \"Pay {Supplier name}\" wraps onto more lines for a long name and never runs past the sheet edge at 360px (overflow-wrap anywhere). The supplier name is capitalised as on the list. \"Record payment\" is the full-width green button and \"Cancel\" is a full-width outlined button below it (same width, 52px).",
-    "Look decided 24 Nov 2026: Pay is solid green only for Late and Due in 3 days or less, outlined green otherwise; the due date (dd/mm/yyyy) is shown under the tag; the Call slot stays reserved (same Pay width on every card)."
+    "Look decided 24 Nov 2026: Pay is solid green only for Late and Due in 3 days or less, outlined green otherwise; the due date (dd/mm/yyyy) is shown under the tag; the Call slot stays reserved (same Pay width on every card).",
+    "Edit supplier (built 7 Dec 2026): tapping the top of a supplier card (accessible name “Edit {name}”) opens “Edit supplier”: fields “Supplier name” and “Phone (optional)”, pre-filled; buttons “Save” (“Saving…”) and “Cancel”. A sheet on phone, a dialog on wide. Cancel and Back keep nothing. Only suppliers you owe are listed on this screen, so a paid-up supplier cannot be edited here (accepted for the pilot). A phone that matches another supplier is saved without a question. Messages: “Enter a name for the supplier.”; “Add a surname or area to the name so the two people are told apart.” (the name is changed to another supplier’s name); “Enter a valid mobile number, like 024 123 4567”; “The supplier could not be saved. Try again.”"
    ]
   },
   "47": {
@@ -3963,7 +3972,8 @@
     "Look: heading 19px bold, card text 16px grey (#475569), both buttons 56px tall with bold (800) 18px text. Download backup is solid green (#03543F, white text). Choose backup file is white with a dark (#0F172A) 2px outline and dark text, not green. Cards have a 2px light grey (#CBD5E1) border, 18px corners, 16px padding, 14px gap between cards.",
     "After a restore the message says only what the app knows exactly: \"Restore finished. {total} record(s) in the file. {kept} saved sale(s), payment(s) and debt(s) were already on this phone and were kept.\" Use the singular for 1 (\"1 record\", \"1 saved sale, payment or debt was\"). Do not say \"added or updated\" unless the restore returns an exact count of them.",
     "Restore and signatures (decided 16 Nov 2026): if a backup holds a signature that cannot be read (wrong shape, too many points, too large), the event restores as Not signed and the result says \"1 signature in the file could not be read and was left out.\" (plural: \"{n} signatures in the file could not be read and were left out.\"). The rest of the file restores. If the phone already has the same event unsigned, restore adds only the signature fields (signature, signedAt, signedAmountPesewas, signedReason) from the backup, nothing else; it never replaces an existing signature.",
-    "Backup file without a shop record (decided 7 Dec 2026, clarified 7 Dec after a hand test): the app always writes the shop record. A file that is clearly a StoreKeeper backup (app “StoreKeeper Light”, a formatVersion, and a data block) but has NO shop record, or no shop block at all, is refused BEFORE anything on the phone changes, on the file-choice step and on Restore, with the line (backup.incomplete): “This backup file is incomplete, so it was not restored. Nothing on this phone was changed.” A file that is not recognisably a StoreKeeper backup (no app name, no formatVersion or no data block, not JSON) keeps the general line “This file cannot be used. Choose a StoreKeeper backup file.” An older complete backup (including prices saved as 0 and debts with a customer name copy) that has its shop record still restores."
+    "Backup file without a shop record (decided 7 Dec 2026, clarified 7 Dec after a hand test): the app always writes the shop record. A file that is clearly a StoreKeeper backup (app “StoreKeeper Light”, a formatVersion, and a data block) but has NO shop record, or no shop block at all, is refused BEFORE anything on the phone changes, on the file-choice step and on Restore, with the line (backup.incomplete): “This backup file is incomplete, so it was not restored. Nothing on this phone was changed.” A file that is not recognisably a StoreKeeper backup (no app name, no formatVersion or no data block, not JSON) keeps the general line “This file cannot be used. Choose a StoreKeeper backup file.” An older complete backup (including prices saved as 0 and debts with a customer name copy) that has its shop record still restores.",
+    "Restore refusal for the backup’s version (built 7 Dec 2026), red alert under the sections: an older backup says “This backup was made with an older version of StoreKeeper.”; any other version keeps “This backup was made by a different version of the app and cannot be restored. Nothing was changed.”"
    ]
   },
   "ManualDebtSaved": {
@@ -4605,7 +4615,7 @@
    "bottom_bar": false,
    "notes": [
     "Approved 2 Dec 2026 (mock). A bottom sheet over Menu (23) on phone; on rail and sidebar the shop block at the top opens the same list as a dialog (layout only). Shown only to an owner with two or more shops; a one-shop owner and every salesperson see a plain shop block (no chevron, no sheet). The header always shows the shop name.",
-    "Each row: shop name, town, and “{n} sales not sent” when records wait on this phone for that shop. Only the open shop syncs, so this tells the owner what is waiting.",
+    "Each row: shop name and “{n} sales not sent” when records wait on this phone for that shop. Only the open shop syncs, so this tells the owner what is waiting.",
     "Switching: wait for any save in progress, close the old shop database, open the new one, reload the screens. If the current screen has input that is not saved, ask first: “You have something not saved here. Switch anyway?” (Stay / Switch) (proposed). Nothing is deleted.",
     "Sign-in opens the last shop used, not the first in the list. A sale is always saved in the shop that is open.",
     "Parked shops (5 Dec 2026): for an owner, a parked local shop is listed as a row with the tag “On this phone only” (small grey tag, right). Opening it works like any other row but the shop never syncs and shows no Saved ✓ sync state beyond “Saved on this device”. Never shown to a salesperson."
@@ -4630,13 +4640,6 @@
      "effect": "Required. Placeholder “For example: Kumasi shop”."
     },
     {
-     "label": "Town",
-     "role": null,
-     "disabled_initially": false,
-     "type": "selection_or_edit",
-     "effect": "Optional. Placeholder “For example: Kumasi”."
-    },
-    {
      "label": "Add shop",
      "role": null,
      "disabled_initially": true,
@@ -4652,7 +4655,8 @@
     "One plan covers all of an owner’s shops. Needs a connection; offline shows “Connect to the internet to add a shop.”",
     "Plan limit (architecture, 5 Dec 2026): reaching max_shops gives reason limit_reached: “Your plan allows {n} shops. Upgrade to add more.” The pilot plan has no limit.",
     "Plan wording (approved 5 Dec 2026): “Your plan allows 1 shop.” when the limit is 1; “Your plan limit was reached. Upgrade to add more.” when the phone does not know the limit after one refresh.",
-    "Plan limit notice (approved 5 Dec 2026, mock): when the limit is known and reached, show an amber notice directly under the title, before the form: bold line “You have reached your plan’s limit.” and the line below it. The form fields are dimmed and disabled and the primary button is disabled (the notice is its reason). The amber look is the one used by the “Could not reach the server” card. A server refusal (limit_reached) shows the same notice and disables the form. Wording replaces every earlier “Upgrade to add more.” line: when the plan has an upgrade flow the line becomes an Upgrade button; until then it ends “Contact StoreKeeper to add more.” Lines: “Your plan allows {n} shops. Contact StoreKeeper to add more.”, “Your plan allows 1 shop. Contact StoreKeeper to add more.”, unknown limit “Your plan limit was reached. Contact StoreKeeper to add more.”"
+    "Plan limit notice (approved 5 Dec 2026, mock): when the limit is known and reached, show an amber notice directly under the title, before the form: bold line “You have reached your plan’s limit.” and the line below it. The form fields are dimmed and disabled and the primary button is disabled (the notice is its reason). The amber look is the one used by the “Could not reach the server” card. A server refusal (limit_reached) shows the same notice and disables the form. Wording replaces every earlier “Upgrade to add more.” line: when the plan has an upgrade flow the line becomes an Upgrade button; until then it ends “Contact StoreKeeper to add more.” Lines: “Your plan allows {n} shops. Contact StoreKeeper to add more.”, “Your plan allows 1 shop. Contact StoreKeeper to add more.”, unknown limit “Your plan limit was reached. Contact StoreKeeper to add more.”",
+    "Town field removed (decided 6 Dec 2026, built 7 Dec 2026): a shop has a name only. A town saved earlier is no longer shown anywhere (Menu, sidebar, Your shops, Move to shop); nothing stored was deleted."
    ]
   },
   "87": {
