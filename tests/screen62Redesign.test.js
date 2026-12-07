@@ -13,10 +13,10 @@ import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk }
 globalThis.HTMLElement ??= class {};
 
 // Screen 62 "Customer sends" redesign (wiring 62 rules, 12 Nov 2026): layout and wording only.
-// Header Back + "Customer sends"; green hero with the amount; "Send to my number" card with Copy,
+// Header Back + "Customer sends"; soft hero tile with the amount (C2a); "Send to my number" card with Copy,
 // the number, network chip and name line; amber "Before you tap Money received" card with three
 // numbered steps; pinned footer with Money received and "Will be recorded as MoMo · you confirmed.".
-// Never "Saved" on this screen; a split adds "MoMo part of a GH₵{total} sale".
+// The screen's own words never say "Saved" (the app header does, C2a); a split adds "MoMo part of a GH₵{total} sale".
 
 let liveResults = new Map();
 setLiveQuery((deps, query) => {
@@ -103,7 +103,8 @@ test("62: the amount is the hero at 42px through formatGhs; the number at 34px; 
   const amount = nodes(view.tree).find((node) => textOf(node) === formatGhs(1300) && classOf(node).includes("text-[42px]"));
   assert.ok(amount, "amount at 42px");
   const hero = nodes(view.tree).find((node) => node.type === "section" && textOf(node).startsWith("Ask the customer to send"));
-  assert.match(classOf(hero), /bg-emerald-900/);
+  assert.match(classOf(hero), /bg-\[#F1F5F9\]/, "a soft tile: Money received is the one saturated block");
+  assert.doesNotMatch(classOf(hero), /bg-emerald/);
   const number = nodes(view.tree).find((node) => textOf(node) === "024 123 4567");
   assert.match(classOf(number), /text-\[34px\]/);
   const chip = nodes(view.tree).find((node) => node.type === "span" && textOf(node) === "MTN");
@@ -190,7 +191,7 @@ test("62: Copy shows Copied on the button for two seconds, and copies the number
   }
 });
 
-test("62 in the app (collect split Done): no Saved anywhere on the page, the header included", async () => {
+test("62 in the app (collect split Done): the header says Saved as on other screens", async () => {
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   const app = await openPosApp();
   after(() => app.restoreConsole());
@@ -206,7 +207,7 @@ test("62 in the app (collect split Done): no Saved anywhere on the page, the hea
   await app.tap(/^Customer sends to my number/);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.doesNotMatch(app.text(), /saved/i);
+  assert.match(app.text(), /Saved/);
   assert.match(app.text(), /Customer sends/);
 });
 

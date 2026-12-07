@@ -1082,10 +1082,8 @@ export default function PosApp() {
       {!layout.wide && (
         <PosHeader
           shopName={shopName}
-          // Wiring 62: never "Saved" on Customer sends (nothing is recorded before Money received).
           sync={headerSync}
           onSyncChip={openSyncChip}
-          hideSaved={route === POS_ROUTES.MoMoDirect}
           onHome={() => switchTab(POS_ROUTES.Home)}
           onMenu={openMenu}
           menuOpen={menuOpen}
@@ -1108,7 +1106,6 @@ export default function PosApp() {
             onOpenShops={isSetupFlow || SIGN_IN_ROUTES.has(route) ? null : openShops}
             sync={headerSync}
             onSyncChip={openSyncChip}
-            hideSaved={route === POS_ROUTES.MoMoDirect}
             onSignOut={askSignOut}
           />
         )}

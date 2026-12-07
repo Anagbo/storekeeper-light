@@ -6,6 +6,7 @@ import { secondsUntil } from "../lib/countdown.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, recordMomoLastUsed, saveReceivingNumber } from "./momoConfig.js";
 import { getMomoAmountPesewas } from "./paymentAmount.js";
 import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBackButton, useTaskColumn } from "./PosComponents.jsx";
+import { SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
@@ -147,12 +148,13 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
   // line show only once one is known (owner question, 12 Nov 2026).
   const accountName = settings.accountName ?? "";
   const steps = ["Wait for the MoMo message.", "Check that the amount and the name are right.", "Check your MoMo balance went up, not only the SMS."];
-  // Layout and wording only (redesign 12 Nov 2026). Never "Saved" here: nothing is recorded until
-  // Money received is tapped. The body scrolls; the footer with Money received is pinned.
+  // Layout and wording only (redesign 12 Nov 2026). The screen's own words never say "Saved": nothing is
+  // recorded until Money received is tapped. The body scrolls; the footer with Money received is pinned.
   return <PosPage className="flex flex-col gap-3 !pb-40">
     <div className="flex items-center gap-3"><PosBackButton onClick={onBack} /><h1 className="min-w-0 text-2xl font-title leading-tight">Customer sends</h1></div>
-    <section className="amount-fit-container rounded-[20px] bg-emerald-900 px-[18px] py-3.5 text-white">
-      <p className="text-[17px] font-name">Ask the customer to send</p>
+    {/* A soft tile, so Money received is the one saturated block on the screen. */}
+    <section className={`amount-fit-container ${SOFT_HERO} px-[18px] py-3.5`}>
+      <p className={`text-[17px] font-name ${SOFT_HERO_LABEL}`}>Ask the customer to send</p>
       {/* 42px; only an amount too long for a narrow phone shrinks to fit the card. */}
       <p className="mt-0.5 overflow-hidden whitespace-nowrap text-[42px] font-amount-big leading-[1.1]" style={{ fontSize: heroAmountSize(formatGhs(paymentAmountPesewas)) }}>{formatGhs(paymentAmountPesewas)}</p>
     </section>

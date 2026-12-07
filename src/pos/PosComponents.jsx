@@ -108,13 +108,12 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 }
 
 // Where "Saved ✓" was: the connection status. While a save or sync runs, statusLabel shows instead.
-// hideSaved (62) leaves out the word Saved: online shows only the dot; offline keeps its icon and word.
 // Wiring 22/23 (14 Nov 2026): the Menu button is at the left (hamburger + Menu, 48px) where the green
 // home tile was, then the shop name (cut with an ellipsis), then the connection status. It opens the
 // Menu drawer over the page. Phone layout only: on wide screens (layout.js) PosApp shows the sidebar instead.
 // sync (rules_global.sync_status, from syncStatusView.js): when given, the status follows the account
 // and sync state; a chip that opens a screen calls onSyncChip(kind). Without it, as before.
-export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
+export function PosHeader({ shopName, statusLabel, onHome, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
   const online = useOnline();
   const unreachable = useServerUnreachable();
   // Below 400px (layout.js narrow) the grey and amber waiting chips use their short wording.
@@ -153,7 +152,7 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
         ) : sync?.kind === "device" && online && !statusLabel ? (
           <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <DeviceDot />
-            {hideSaved ? null : <span className="text-slate-700">{t(narrow ? "status.savedOnDeviceShort" : "status.savedOnDevice")}</span>}
+            <span className="text-slate-700">{t(narrow ? "status.savedOnDeviceShort" : "status.savedOnDevice")}</span>
           </button>
         ) : statusLabel ? (
           <p className="flex shrink-0 items-center gap-1 text-sm font-button text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
@@ -161,7 +160,7 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
           <button type="button" onClick={() => setExplained((open) => !open)} aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             {online ? <OnlineDot /> : <OfflineIcon />}
             {online
-              ? (hideSaved ? null : <span className="text-emerald-900">{t("status.savedCheck")}</span>)
+              ? <span className="text-emerald-900">{t("status.savedCheck")}</span>
               : <span style={{ color: OFFLINE_BROWN }}>{t("status.offlineWord")}</span>}
           </button>
         )}
@@ -248,7 +247,7 @@ export function ShopChevron({ size = 22 }) {
 }
 
 // onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
-export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", hideSaved = false, now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
+export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", shopTown = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
   const ownRows = rowsFor(SIDEBAR_ROWS, useCanCheck());
@@ -299,7 +298,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
         {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-button text-emerald-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
         {!statusLabel && sync?.kind === "syncing" && <SyncingLine className={rail ? "sr-only" : "px-1"} />}
-        <SideConnectionStatus hideSaved={hideSaved} rail={rail} sync={sync} />
+        <SideConnectionStatus rail={rail} sync={sync} />
         {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
         {!bare && <MenuAccount rail={rail} onSignOut={onSignOut} onSignIn={() => onNavigate("SignIn")} />}
       </div>
@@ -308,8 +307,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
 }
 
 // The bottom of the sidebar on wide screens: the same status, with "Saved on this device" under it.
-// 62 (hideSaved) leaves out "Saved on this device": nothing is recorded there yet. The rail shows the
-// dot or the crossed Wi-Fi icon only; the words stay as its accessible name.
+// The rail shows the dot or the crossed Wi-Fi icon only; the words stay as its accessible name.
 // The sidebar's chip, above the connection status; the waiting chip explains in place.
 function SideChip({ sync, rail, onSyncChip }) {
   const [explained, setExplained] = useState(false);
@@ -322,7 +320,7 @@ function SideChip({ sync, rail, onSyncChip }) {
 }
 
 // sync: "Saved ✓" once connected and synced; "Saved on this device" otherwise (as before).
-function SideConnectionStatus({ hideSaved, rail = false, sync = null }) {
+function SideConnectionStatus({ rail = false, sync = null }) {
   const online = useOnline();
   const unreachable = useServerUnreachable();
   const savedWords = sync?.kind === "saved" ? t("status.savedCheck") : t("status.savedOnDevice");
@@ -332,7 +330,7 @@ function SideConnectionStatus({ hideSaved, rail = false, sync = null }) {
       <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
       <span className={rail ? "sr-only" : "flex flex-col text-[15px]"}>
         <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "#14532D" }}>{word}</span>
-        {!hideSaved && <span className="text-slate-700">{savedWords}</span>}
+        <span className="text-slate-700">{savedWords}</span>
       </span>
     </div>
   );

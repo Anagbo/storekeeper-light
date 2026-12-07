@@ -331,9 +331,7 @@ for (const mode of ["sidebar", "rail"]) {
   });
 }
 
-test("the sidebar keeps the connection status (Saved on this device; 62 leaves it out)", async () => {
+test("the sidebar keeps the connection status (Saved on this device)", async () => {
   const view = await sideNav({ mode: "sidebar" });
   assert.match(textOf(view.tree), /Saved on this device/);
-  const hidden = await sideNav({ mode: "sidebar", hideSaved: true });
-  assert.doesNotMatch(textOf(hidden.tree), /Saved on this device/);
 });

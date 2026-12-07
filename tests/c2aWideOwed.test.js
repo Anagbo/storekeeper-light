@@ -66,6 +66,29 @@ test("4: wide Owed with nobody in the filter shows one grey line in the pane, an
   assert.match(textOf(pane()), /Sera/);
 });
 
+test("5: Customer sends has a soft hero tile and the header status reads as on Home", async () => {
+  await setPreference("momoReceivingNumber", "0241234567");
+  await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
+  for (const width of [390, 1280]) {
+    resetBrowserBack();
+    const app = await openPosApp({ width });
+    after(() => app.restoreConsole());
+    const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+    // Not signed in here, so the words are the on-this-device ones; a synced shop reads "Saved ✓" everywhere.
+    const words = () => (app.sideNav() ? textOf(app.sideNav()) : app.text()).match(/Saved on this device|Saved ✓|On this device/)?.[0];
+    const onHome = words();
+    assert.ok(onHome, `${width}: Home has the status words`);
+    const home = [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
+    home.props.onNavigate("MoMoDirect", { debtId: debt.id, customerName: "Juju", amountPesewas: 500 });
+    await app.settle();
+    assert.equal(app.route, "MoMoDirect");
+    assert.equal(words(), onHome, `${width}: the same words on Customer sends`);
+    const hero = [...walk(app.view.tree)].find((node) => node.type === "section" && textOf(node).startsWith("Ask the customer to send"));
+    assert.match(hero.props.className, /bg-\[#F1F5F9\]/);
+    assert.doesNotMatch(hero.props.className, /bg-emerald|text-white/);
+  }
+});
+
 test("4: the phone has no pick line", async () => {
   const app = await openOwed(390);
   await app.tap("Due soon");

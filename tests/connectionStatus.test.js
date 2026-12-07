@@ -93,16 +93,6 @@ test("Saving… shows while a save runs, in place of the connection status", asy
   assert.equal(statusButton(tree), undefined);
 });
 
-test("62 (hideSaved): online shows only the dot, offline still shows the icon and the word", async () => {
-  setOnline(true);
-  let button = statusButton((await showHeader({ hideSaved: true })).tree);
-  assert.equal(textOf(button), "");
-  assert.equal(button.props["aria-label"], ONLINE_NAME);
-  setOnline(false);
-  button = statusButton((await showHeader({ hideSaved: true })).tree);
-  assert.equal(textOf(button), "Offline");
-});
-
 test("wide layout: the sidebar ends with Online or Offline and Saved on this device", async () => {
   const { PosSideNav } = await loadJsx("src/pos/PosComponents.jsx");
   for (const [onLine, word, name] of [[true, "Online", ONLINE_NAME], [false, "Offline", OFFLINE_NAME]]) {
@@ -113,15 +103,6 @@ test("wide layout: the sidebar ends with Online or Offline and Saved on this dev
     assert.ok(node, "the sidebar status carries the accessible name");
     assert.equal(textOf(node), `${word}Saved on this device`);
   }
-});
-
-test("62 (hideSaved): the sidebar leaves out Saved on this device", async () => {
-  const { PosSideNav } = await loadJsx("src/pos/PosComponents.jsx");
-  setOnline(true);
-  const view = render({ type: PosSideNav, props: { current: "MoMoDirect", onNavigate() {}, hideSaved: true } });
-  flushEffects(view);
-  const node = [...walk(view.tree)].find((item) => item.props?.["aria-label"] === ONLINE_NAME);
-  assert.equal(textOf(node), "Online");
 });
 
 // Real render at 340, 360 and 393px is checked in a browser (see the report); the markup rules that
