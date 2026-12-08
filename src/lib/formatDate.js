@@ -50,12 +50,12 @@ const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "S
 // From and To are in different years or not in this year ("28 Dec 2025 – 3 Jan 2026"); one day alone
 // is "7 Dec". From and To are "yyyy-mm-dd" local days; anything else gives "".
 export function formatDayMonthRange(fromKey, toKey, now = new Date()) {
-  const from = ISO_DATE.exec(fromKey ?? "");
-  const to = ISO_DATE.exec(toKey ?? "");
-  if (!from || !to || !fromParts(Number(from[1]), Number(from[2]), Number(from[3])) || !fromParts(Number(to[1]), Number(to[2]), Number(to[3]))) return "";
-  const thisYear = String(now.getFullYear());
-  const withYear = from[1] !== to[1] || from[1] !== thisYear;
-  const day = ([, year, month, date]) => `${Number(date)} ${MONTHS_SHORT[Number(month) - 1]}${withYear ? ` ${Number(year)}` : ""}`;
+  const digits = (match) => (match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null);
+  const from = digits(ISO_DATE.exec(fromKey ?? ""));
+  const to = digits(ISO_DATE.exec(toKey ?? ""));
+  if (!from || !to || !fromParts(...from) || !fromParts(...to)) return "";
+  const withYear = from[0] !== to[0] || from[0] !== now.getFullYear();
+  const day = ([year, month, date]) => `${date} ${MONTHS_SHORT[month - 1]}${withYear ? ` ${year}` : ""}`;
   return fromKey === toKey ? day(from) : `${day(from)} – ${day(to)}`;
 }
 
