@@ -1,5 +1,20 @@
 import { posText as t } from "./i18n.js";
 import { Amount } from "./HiddenAmount.jsx";
+import { displayName } from "../lib/displayName.js";
+import { getShopState } from "../db/shopState.js";
+import { getAuthState, listStaff } from "../sync/auth.js";
+
+// Sales by seller: the names of the shop's staff accounts, asked from the server when the screen opens
+// (staff_and_phones: nothing is kept). Not signed in, offline or refused: no names (the rows of those
+// sellers go on Name not recorded).
+export async function loadStaffNames() {
+  const { shopId } = getShopState();
+  if (getAuthState().state !== "signedIn" || !shopId) return new Map();
+  const staff = await listStaff(shopId);
+  return new Map((Array.isArray(staff) ? staff : [])
+    .filter((person) => typeof person?.userId === "string" && typeof person.name === "string")
+    .map((person) => [person.userId, person.name]));
+}
 
 // Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards. White cards with the same
 // thin border as Money in and Money spent; the Total row is the figure already on the screen.
@@ -27,6 +42,28 @@ function TotalRow({ pesewas, hidden, wide, ...rest }) {
       <span className="min-w-0 font-name">{t("money.total")}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={pesewas} /></strong>
     </p>
+  );
+}
+
+// SALES BY SELLER: one compact row per seller (name, number of sales, amount sold), biggest first, Name
+// not recorded last; the Total is the Sales figure of the profit card. Hide amounts hides only the money.
+export function SalesBySeller({ breakdown, hidden, wide = false, className = "" }) {
+  return (
+    <section data-card="sales-by-seller" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+      <Heading wide={wide}>{t("money.salesBySeller")}</Heading>
+      <ul className="flex min-w-0 flex-col">
+        {breakdown.rows.map((row) => (
+          <li key={row.sellerId ?? "not-recorded"} data-seller-row={row.notRecorded ? "not-recorded" : row.sellerId} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 py-1 ${rowText(wide)}`}>
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span className={`min-w-0 break-words ${row.notRecorded ? "font-body text-[#475569]" : "font-name"}`}>{row.notRecorded ? row.name : displayName(row.name)}</span>
+              <span data-sales-count="" className={HELPER}>{row.count === 1 ? t("money.salesCountOne") : t("money.salesCount", { n: row.count })}</span>
+            </span>
+            <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
+          </li>
+        ))}
+      </ul>
+      <TotalRow data-row="sales-total" pesewas={breakdown.total} hidden={hidden} wide={wide} />
+    </section>
   );
 }
 

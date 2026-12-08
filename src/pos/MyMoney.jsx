@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan } from "../sync/role.js";
@@ -14,7 +14,8 @@ import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { OtherDatesRow, OtherDatesSheet, RangeChip } from "./MyMoneyDates.jsx";
-import { WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
+import { loadStaffNames as defaultLoadStaffNames, SalesBySeller, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
+import { sellerBreakdown } from "./myMoneyBreakdowns.js";
 import { formatDayMonthRange } from "../lib/formatDate.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
@@ -58,7 +59,7 @@ function CardTitle({ children, amountPesewas, hidden, wide = false, stacked = wi
 // layout comes from PosApp (layout.js, the one decision). D7 from 1024px (layout.wideMyMoney); below that
 // the phone layout. On every wide screen (rail or sidebar) Back is not shown: the sidebar reaches every
 // page (wide_layout.same_as_phone (b)).
-export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"), layout = PHONE_LAYOUT }) {
+export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"), layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames }) {
   const wide = layout.wideMyMoney;
   const w = (wideClasses, phoneClasses = "") => (wide ? wideClasses : phoneClasses);
   const card = wide ? WIDE_CARD : cardClass;
@@ -88,6 +89,24 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
   const toggleHidden = () => saveHideAmounts(!hidden).catch(() => {});
   // Profit figures need view_profit as well as the screen's view_reports (and the Settings switch).
   const showProfit = useCan("view_profit") && Boolean(report?.showProfit);
+  // Wiring 33 SALES BY SELLER: owners only (a salesperson has no view_reports and never reaches 33);
+  // drawn only when two or more rows have sales. The Total is the Sales figure of the profit card.
+  const canSeeSellers = useCan("view_reports");
+  const [staffNames, setStaffNames] = useState(null);
+  useEffect(() => {
+    if (!canSeeSellers) return undefined;
+    let live = true;
+    loadStaffNames().then((names) => { if (live) setStaffNames(names); }, () => {});
+    return () => { live = false; };
+  }, [canSeeSellers, loadStaffNames]);
+  const sellers = useMemo(() => (canSeeSellers && report?.summary ? sellerBreakdown(report.salesBySeller ?? [], {
+    ownerId: report.ownerId,
+    names: new Map([...(report.sellerNames ?? []), ...(staffNames ?? [])]),
+    sales: report.summary.sales,
+    you: t("money.you"),
+    notRecorded: t("money.nameNotRecorded")
+  }) : null), [canSeeSellers, report, staffNames]);
+  const showSellers = Boolean(sellers && sellers.rows.length >= 2);
 
   return (
     // Wide layout (D7): the title with the period selector at the top right; Money left and
@@ -228,8 +247,9 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
 
           {/* (7) MY MONEY 2: after the existing cards. Wide: one row of two equal white cards (Where the
               money went and Sales by seller); Where the money went alone is one card at most 640px. */}
-          <div data-my-money-2="" className={`min-w-0 ${w("order-6 col-span-2 flex items-stretch gap-6", "flex flex-col gap-2.5")}`}>
-            <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w("w-full max-w-[640px]")} />
+          <div data-my-money-2="" className={`min-w-0 ${w(`order-6 col-span-2 gap-6 ${showSellers ? "grid grid-cols-2 items-stretch" : "flex"}`, "flex flex-col gap-2.5")}`}>
+            <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />
+            {showSellers && <SalesBySeller breakdown={sellers} hidden={hidden} wide={wide} />}
           </div>
         </>
       )}

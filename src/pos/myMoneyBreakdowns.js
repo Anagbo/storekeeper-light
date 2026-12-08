@@ -3,7 +3,7 @@
 // reversal, a split sale or a part payment counts in a row exactly as it counts in the figure. The rows
 // must add up to that figure; if they ever do not, the screen shows the figure and the problem is logged
 // (tieToFigure), never a wrong Total.
-import { summarizePosMoney } from "../lib/money.js";
+import { isSaleRecord, summarizePosMoney } from "../lib/money.js";
 import { SUPPLIER_CATEGORIES } from "../utils/suppliers.js";
 
 const isReversal = (record) => record.type === "income_reversal";
@@ -31,6 +31,52 @@ export function spentByCategory(transactions) {
     .filter((category) => groups.has(category))
     .map((category) => ({ category, pesewas: summarizePosMoney([...groups.get(category), ...reversals]).moneySpent }))
     .filter((row) => row.pesewas > 0);
+}
+
+// Who sold a sale: the shared phone's seller (soldBy), else the account that saved it (a staff account
+// or the owner, actorId), else nobody recorded (an old sale): null.
+export function sellerIdOf(record) {
+  return record.soldBy || record.actorId || null;
+}
+
+// Sales per seller (wiring 33 SALES BY SELLER): the Sales figure of each seller's own sale records with
+// every reversal (a credit sale counts whole, when it is sold; a split sale once), and how many sales.
+export function salesBySeller(transactions) {
+  const reversals = transactions.filter(isReversal);
+  const groups = new Map();
+  for (const record of transactions) {
+    if (!isSaleRecord(record)) continue;
+    const sellerId = sellerIdOf(record);
+    if (!groups.has(sellerId)) groups.set(sellerId, []);
+    groups.get(sellerId).push(record);
+  }
+  return [...groups].map(([sellerId, records]) => ({
+    sellerId,
+    pesewas: summarizePosMoney([...records, ...reversals]).sales,
+    count: records.filter((record) => summarizePosMoney([record, ...reversals]).sales > 0).length
+  })).filter((row) => row.pesewas > 0);
+}
+
+/**
+ * The rows the screen shows: the owner's own sales as You (`you`), each other seller under the name
+ * `names` has for them, biggest first, ties by name; sales with no seller, or a seller whose name this
+ * phone does not have, on a last row `notRecorded` (only when above zero). The Total is the Sales
+ * figure (tieToFigure).
+ */
+export function sellerBreakdown(raw, { ownerId = null, names = new Map(), sales, you, notRecorded }) {
+  const named = [];
+  const unnamed = { sellerId: null, name: notRecorded, pesewas: 0, count: 0, notRecorded: true };
+  for (const row of raw) {
+    const name = row.sellerId && row.sellerId === ownerId ? you : String((row.sellerId && names.get(row.sellerId)) ?? "").trim();
+    if (name) {
+      named.push({ ...row, name });
+    } else {
+      unnamed.pesewas += row.pesewas;
+      unnamed.count += row.count;
+    }
+  }
+  const rows = [...biggestFirst(named), ...(unnamed.pesewas > 0 ? [unnamed] : [])];
+  return { rows, ...tieToFigure(rows, sales, "Sales by seller") };
 }
 
 // Biggest first, ties by name (rows have `name` and `pesewas`).

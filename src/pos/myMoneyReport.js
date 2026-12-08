@@ -7,7 +7,9 @@ import { getOutstandingDebtPesewas } from "./money.js";
 import { toMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
-import { biggestFirst, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
+import { biggestFirst, salesBySeller, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
+import { currentActorId } from "../db/envelope.js";
+import { SELLERS_KEY } from "../sync/sellerList.js";
 import { posText as t } from "./i18n.js";
 
 // Brief 3.11 / wiring screen 33: the numbers behind My money. All amounts are integer pesewas.
@@ -124,6 +126,8 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
   return {
     summary,
     spending: spendingBreakdown(countable, summary.moneySpent),
+    // Wiring 33 SALES BY SELLER: Sales per seller id; the screen names the rows (sellerBreakdown).
+    salesBySeller: salesBySeller(countable),
     uncounted,
     showProfit: showProfit !== false,
     // Wiring 33 PROFIT VIEW: profit from the cost saved on each sale line, with N of M lines counted.
@@ -150,7 +154,7 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   const periodObject = toMyMoneyPeriod(period, now);
   const current = { start: periodObject.start, end: periodObject.end };
   // rules_global.hide_amounts: the setting is read with the figures, so 33 never shows them before it is known.
-  const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting] = await Promise.all([
+  const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting, ownerId, keptSellers] = await Promise.all([
     getFinancialTransactions(current, database),
     database.debts.where("status").equals("unpaid").toArray(),
     database.transactions.toArray(),
@@ -159,8 +163,15 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     // A shop setting (1H-2): a field of the shop record.
     getShopRecord(database).then((shop) => ({ value: shop?.[SHOW_PROFIT_PREFERENCE] })),
     // A device setting (1G-1): the same for every shop.
-    appDb.settings.get(HIDE_AMOUNTS_PREFERENCE)
+    appDb.settings.get(HIDE_AMOUNTS_PREFERENCE),
+    // Sales by seller: the person looking (the owner: You) and the names this phone keeps for the
+    // sellers of a shared phone. Neither may stop the screen.
+    currentActorId(database).catch(() => null),
+    (async () => database.syncState?.get(SELLERS_KEY))().catch(() => null)
   ]);
+  const sellerNames = (Array.isArray(keptSellers?.sellers) ? keptSellers.sellers : [])
+    .filter((seller) => typeof seller?.userId === "string" && typeof seller.name === "string" && seller.name.trim())
+    .map((seller) => [seller.userId, seller.name]);
   const showProfit = profitSetting?.value !== false;
   // The four-week average is for This week only, never for another week or a picked range.
   const averageProfitPesewas = showProfit && periodObject.kind === "week" ? await loadAverageWeeklyProfit(current, database) : null;
@@ -169,7 +180,9 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas }),
     // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + owedAtEnd.
     ...owedOverPeriod({ transactions: allTransactions, payments: allPayments }, current),
-    hideAmounts: hideSetting?.value === true
+    hideAmounts: hideSetting?.value === true,
+    ownerId: ownerId ?? null,
+    sellerNames
   };
 }
 
