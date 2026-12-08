@@ -644,6 +644,12 @@ const ENGLISH = Object.freeze({
   "money.showingDates": "Showing {dates}",
   "money.moneyLeftRange": "Money left, {dates}",
   "money.profitForPeriod": "Profit for the period",
+  // Wiring 33 MY MONEY 2 (7 Dec 2026).
+  "money.biggestFirst": "Biggest first",
+  "money.total": "Total",
+  "money.amountsHidden": "Amounts are hidden",
+  "money.whereMoneyWent": "Where the money went",
+  "money.noMoneySpent": "No money spent in this period.",
   "money.cash": "Cash",
   "money.momo": "MoMo",
   "money.debtsPaid": "Paid back",

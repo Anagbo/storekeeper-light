@@ -14,6 +14,7 @@ import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { OtherDatesRow, OtherDatesSheet, RangeChip } from "./MyMoneyDates.jsx";
+import { WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
 import { formatDayMonthRange } from "../lib/formatDate.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
@@ -223,6 +224,12 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
                 </span>
               </button>
             ))}
+          </div>
+
+          {/* (7) MY MONEY 2: after the existing cards. Wide: one row of two equal white cards (Where the
+              money went and Sales by seller); Where the money went alone is one card at most 640px. */}
+          <div data-my-money-2="" className={`min-w-0 ${w("order-6 col-span-2 flex items-stretch gap-6", "flex flex-col gap-2.5")}`}>
+            <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w("w-full max-w-[640px]")} />
           </div>
         </>
       )}

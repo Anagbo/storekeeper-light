@@ -7,6 +7,8 @@ import { getOutstandingDebtPesewas } from "./money.js";
 import { toMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
+import { biggestFirst, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
+import { posText as t } from "./i18n.js";
 
 // Brief 3.11 / wiring screen 33: the numbers behind My money. All amounts are integer pesewas.
 
@@ -95,8 +97,16 @@ export function summarizeMyMoneyChecked(allTransactions) {
       otherCosts,
       profit
     },
+    countable: transactions,
     skipped
   };
+}
+
+// Wiring 33 WHERE THE MONEY WENT: Money spent per category with spending, biggest first, ties by
+// category name; the Total is Money spent itself (tieToFigure). `name` is the category's label.
+export function spendingBreakdown(countable, moneySpent) {
+  const rows = biggestFirst(spentByCategory(countable).map((row) => ({ ...row, name: t(`expense.category.${row.category}`) })));
+  return { rows, ...tieToFigure(rows, moneySpent, "Where the money went") };
 }
 
 function withCorrections(itemProfit, corrected) {
@@ -104,7 +114,7 @@ function withCorrections(itemProfit, corrected) {
 }
 
 export function buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas = null }) {
-  const { summary, skipped: skippedNow } = summarizeMyMoneyChecked(currentTransactions);
+  const { summary, countable, skipped: skippedNow } = summarizeMyMoneyChecked(currentTransactions);
   // What is left out of the figures shown (this period only).
   const skipped = skippedNow;
   const uncounted = {
@@ -113,6 +123,7 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
   };
   return {
     summary,
+    spending: spendingBreakdown(countable, summary.moneySpent),
     uncounted,
     showProfit: showProfit !== false,
     // Wiring 33 PROFIT VIEW: profit from the cost saved on each sale line, with N of M lines counted.
