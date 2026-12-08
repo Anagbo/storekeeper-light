@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Wiring 22/24 on the rail (22 Nov 2026), real Edge at 768x1024 and 1024x768, GH₵12,345.00 in every amount
@@ -30,6 +30,9 @@ const MEASURE = `(() => {
   return { innerWidth, scrollWidth: document.documentElement.scrollWidth, rows, cols: document.querySelector("table").getAttribute("data-columns") };
 })()`;
 
+// True once screen 22 (home) or 24 has drawn its table with the three seeded rows.
+const rowsOn = (home) => `!!document.querySelector("[data-home-transactions]") === ${home} && !!document.querySelector("table") && document.querySelectorAll("tr[data-wide-row]").length >= 3`;
+
 function check(m, at, short, home) {
   assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
   assert.equal(m.cols, "5", `${at}: rail has no Person column`);
@@ -55,9 +58,12 @@ test("22 and 24 on the rail: money columns hug their content, What keeps room, r
       for (const seed of ["rail", "short"]) {
         await app.open(seed, width, height);
         await app.shows("^Collect|^Sell");
+        // The buttons show before the rows are read from the database, so wait for the table itself.
+        await waitFor(() => app.evaluate(rowsOn(true)), `22 ${seed} ${width}px: the rows`);
         await sleep(500);
         check(await app.evaluate(MEASURE), `22 ${seed} ${width}px`, seed === "short", true);
         await app.click("^Today’s transactions");
+        await waitFor(() => app.evaluate(rowsOn(false)), `24 ${seed} ${width}px: the rows`);
         await sleep(700);
         check(await app.evaluate(MEASURE), `24 ${seed} ${width}px`, seed === "short", false);
       }
