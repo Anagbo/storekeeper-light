@@ -5,6 +5,7 @@
 // (tieToFigure), never a wrong Total.
 import { isSaleRecord, summarizePosMoney } from "../lib/money.js";
 import { SUPPLIER_CATEGORIES } from "../utils/suppliers.js";
+import { localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
 
 const isReversal = (record) => record.type === "income_reversal";
 
@@ -55,6 +56,27 @@ export function salesBySeller(transactions) {
     pesewas: summarizePosMoney([...records, ...reversals]).sales,
     count: records.filter((record) => summarizePosMoney([record, ...reversals]).sales > 0).length
   })).filter((row) => row.pesewas > 0);
+}
+
+// Sales per local day (wiring 33 SOLD EACH DAY): one entry {day: "yyyy-mm-dd", pesewas} for every day
+// of the period, a day with no sales at 0. Each day's figure is the Sales figure of that day's own sale
+// records (by the local date of createdAt) with every reversal, so a credit sale counts whole on the
+// day it is sold and a split sale once. The days add up to the Sales figure of the period.
+export function salesByDay(transactions, period) {
+  const reversals = transactions.filter(isReversal);
+  const groups = new Map();
+  for (const record of transactions) {
+    if (!isSaleRecord(record)) continue;
+    const day = localDayKey(new Date(record.createdAt));
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(record);
+  }
+  const days = [];
+  for (let date = parseLocalDay(period.from); date && localDayKey(date) <= period.to; date.setDate(date.getDate() + 1)) {
+    const day = localDayKey(date);
+    days.push({ day, pesewas: groups.has(day) ? summarizePosMoney([...groups.get(day), ...reversals]).sales : 0 });
+  }
+  return days;
 }
 
 /**

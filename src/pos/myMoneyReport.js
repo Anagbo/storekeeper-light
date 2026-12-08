@@ -7,7 +7,7 @@ import { getOutstandingDebtPesewas } from "./money.js";
 import { toMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
-import { biggestFirst, salesBySeller, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
+import { biggestFirst, salesByDay, salesBySeller, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
 import { currentActorId } from "../db/envelope.js";
 import { SELLERS_KEY } from "../sync/sellerList.js";
 import { posText as t } from "./i18n.js";
@@ -115,7 +115,14 @@ function withCorrections(itemProfit, corrected) {
   return corrected > 0 ? { ...itemProfit, profitPesewas: itemProfit.profitPesewas - corrected } : itemProfit;
 }
 
-export function buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas = null }) {
+// Wiring 33 SOLD EACH DAY: Sales per local day of the period; the days add up to the Sales figure
+// (tieToFigure: if they ever do not, the problem is logged and `matches` is false).
+export function dailySalesBreakdown(countable, period, sales) {
+  const days = salesByDay(countable, period);
+  return { days, ...tieToFigure(days, sales, "Sold each day") };
+}
+
+export function buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas = null, period = null }) {
   const { summary, countable, skipped: skippedNow } = summarizeMyMoneyChecked(currentTransactions);
   // What is left out of the figures shown (this period only).
   const skipped = skippedNow;
@@ -126,6 +133,7 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
   return {
     summary,
     spending: spendingBreakdown(countable, summary.moneySpent),
+    dailySales: period ? dailySalesBreakdown(countable, period, summary.sales) : null,
     // Wiring 33 SALES BY SELLER: Sales per seller id; the screen names the rows (sellerBreakdown).
     salesBySeller: salesBySeller(countable),
     uncounted,
@@ -177,7 +185,7 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   const averageProfitPesewas = showProfit && periodObject.kind === "week" ? await loadAverageWeeklyProfit(current, database) : null;
   return {
     period: periodObject,
-    ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas }),
+    ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas, period: periodObject }),
     // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + owedAtEnd.
     ...owedOverPeriod({ transactions: allTransactions, payments: allPayments }, current),
     hideAmounts: hideSetting?.value === true,
