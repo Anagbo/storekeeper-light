@@ -165,6 +165,75 @@ test("pull cursor: a server whose seqs are lower than the old cursor; after the 
   assert.equal((await readSyncState(db)).cursor, 1);
 });
 
+// A run as the engine does it: push batch after batch, then pull.
+async function syncWith(server, shopId, caller) {
+  for (let batch = 0; batch < 50; batch += 1) {
+    const pushed = await pushOnce(shopId, { send: server.sendAs(caller), actorId: caller.userId, database: db });
+    if (pushed.error) throw pushed.error;
+    if (!pushed.remaining || pushed.sent === 0) break;
+  }
+  const pulled = await pullOnce(shopId, { fetchPage: server.fetchPage, database: db });
+  if (pulled.error) throw pulled.error;
+}
+
+const thingWire = (meta, id, kind, at, changes) => ({ id, shopId: meta.shopId, kind, deviceId: "phone-b", actorId: OWNER, at, changes });
+
+test("fake server, restore push: owner only; actorId kept; identical repeat accepted; other content a conflict; without restore invalid_actor", async () => {
+  const meta = await getMeta(db);
+  const server = createFakeServer({ now: () => AT + 1_000, shops: [meta.shopId] });
+  const theirSale = { id: "sale-1", shopId: meta.shopId, deviceId: "phone-b", actorId: SALESPERSON, type: "transaction", v: 1, createdAt: AT, reversalOf: null, payload: { type: "sale", amountPesewas: 700, total_amount: 700 } };
+  const batch = (events, restore) => ({ deviceId: "phone-b", batchId: "b", shopId: meta.shopId, events, things: [], ...(restore ? { restore: true } : {}) });
+
+  await assert.rejects(server.sendAs({ role: "salesperson", userId: SALESPERSON })(batch([theirSale], true)), (error) => error.status === 403 && error.body.error === "owner_only");
+  assert.equal(server.eventCount(), 0);
+  assert.deepEqual((await server.sendAs({ role: "owner", userId: OWNER })(batch([theirSale], false))).rejected, [{ id: "sale-1", reason: "invalid_actor" }]);
+
+  const owner = server.sendAs({ role: "owner", userId: OWNER });
+  assert.deepEqual((await owner(batch([theirSale], true))).acceptedIds, ["sale-1"]);
+  assert.equal(server.event("sale-1").actorId, SALESPERSON);
+  assert.deepEqual((await owner(batch([theirSale], true))).acceptedIds, ["sale-1"], "an identical repeat");
+  const changed = { ...theirSale, payload: { ...theirSale.payload, amountPesewas: 800, total_amount: 800 } };
+  assert.deepEqual((await owner(batch([changed], true))).rejected, [{ id: "sale-1", reason: "conflict" }]);
+  assert.equal(server.eventCount(), 1);
+  assert.equal(server.metrics.restorePushes, 4);
+});
+
+test("round trip: phone with N records, server wiped, resend: the server holds exactly N; again still N; server-only records come down; shared ones are stored once", async () => {
+  const meta = await getMeta(db);
+  await fillEveryTable();
+  await db.outbox.clear(); // all accepted by the server that was then wiped
+  const before = await everyRecord();
+  const n = countOf(before);
+  const owner = { role: "owner", userId: OWNER };
+
+  const wiped = createFakeServer({ now: () => AT + 10_000, shops: [meta.shopId] });
+  // Another phone of the shop already sent to the new server.
+  const otherSale = { id: "other-sale", shopId: meta.shopId, deviceId: "phone-b", actorId: OWNER, type: "transaction", v: 1, createdAt: AT + 20, reversalOf: null, payload: { type: "sale", amountPesewas: 300, total_amount: 300 } };
+  wiped.push({ deviceId: "phone-b", batchId: "b-1", shopId: meta.shopId, events: [otherSale], things: [thingWire(meta, "other-supplier", "supplier", AT + 20, { name: "Yaw Supplies", createdAt: AT + 20, deletedAt: null })] });
+  await saveSyncState(db, { cursor: 9_999 });
+
+  await startResend(db);
+  await syncWith(wiped, meta.shopId, owner);
+
+  const ids = (server) => [...before.transactions, ...before.payments, ...before.reminders, ...before.signatures, ...before.stockEvents]
+    .filter((record) => server.event(record.id)).length + Object.keys(THING_TABLES).flatMap((name) => before[name]).filter((record) => server.thing(record.id)).length;
+  assert.equal(ids(wiped), n, "every phone record is on the server");
+  assert.equal(wiped.eventCount() + wiped.thingCount(), n + 2, "exactly N of the phone's, plus the other phone's two");
+  assert.equal(wiped.event(before.transactions.find((record) => record.actorId === SALESPERSON).id).actorId, SALESPERSON);
+  assert.ok(wiped.metrics.restorePushes > 0);
+
+  await startResend(db);
+  await syncWith(wiped, meta.shopId, owner);
+  assert.equal(wiped.eventCount() + wiped.thingCount(), n + 2, "a second resend adds nothing");
+
+  const now = await everyRecord();
+  assert.equal(countOf(now), n + 2, "the server-only records came down, the shared ones are stored once");
+  assert.equal((await db.transactions.get("other-sale"))?.amountPesewas, 300);
+  assert.equal((await db.suppliers.get("other-supplier"))?.name, "Yaw Supplies");
+  assert.deepEqual(await resendProgress(db), { total: n + 2, remaining: 0 }, "the second resend also queued the two pulled records");
+  assert.equal(await db.syncRejected.count(), 0);
+});
+
 test("claimUnsentEvent: leaves a resend row's actorId alone and still stamps a normal unsent row", async () => {
   const meta = await getMeta(db);
   const resent = { type: "sale", amountPesewas: 1200, total_amount: 1200, actorId: SALESPERSON, createdAt: AT };

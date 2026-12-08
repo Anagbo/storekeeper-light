@@ -109,7 +109,7 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
   const seqs = new Map();
   const events = new Map();
   const things = new Map();
-  const metrics = { strippedCacheFields: 0, pushes: 0 };
+  const metrics = { strippedCacheFields: 0, pushes: 0, restorePushes: 0 };
 
   const nextSeq = (shopId) => {
     const seq = (seqs.get(shopId) ?? 0) + 1;
@@ -161,12 +161,20 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
     return "";
   }
 
-  // POST /v1/sync/push. Throws FakeServerError for a whole-batch refusal (404, 413).
-  function push(batch) {
+  // POST /v1/sync/push. Throws FakeServerError for a whole-batch refusal (403, 404, 413).
+  // `caller` is who sends it: role (owner by default) and, when given, userId. With a userId a record
+  // under another actorId is refused with invalid_actor, as on the server. A restore push (restore:
+  // true, contract "Restore push") is owner only (403 owner_only) and keeps every actorId as sent: the
+  // actor check is skipped (this fake has no soldBy or plan checks). Identical repeats are accepted
+  // and the same id with other content is a conflict, as in any push.
+  function push(batch, { role = "owner", userId = null } = {}) {
     metrics.pushes += 1;
     const records = [...(batch.events ?? []), ...(batch.things ?? [])];
     if (records.length > 200) throw new FakeServerError(413, { error: "too_many_records" });
     if (!registered.has(batch.shopId)) throw new FakeServerError(404, { error: "shop_not_registered" });
+    const restore = batch.restore === true;
+    if (restore) metrics.restorePushes += 1;
+    if (restore && role !== "owner") throw new FakeServerError(403, { error: "owner_only" });
     const at = now();
     const acceptedIds = [];
     const rejected = [];
@@ -174,8 +182,13 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
       if (reason) rejected.push({ id: record.id, reason });
       else if (!acceptedIds.includes(record.id)) acceptedIds.push(record.id);
     };
-    for (const event of batch.events ?? []) answer(event, event.shopId !== batch.shopId ? "shop_mismatch" : applyEvent(event, at));
-    for (const change of batch.things ?? []) answer(change, change.shopId !== batch.shopId ? "shop_mismatch" : applyThing(change, at));
+    const checkFirst = (record) => {
+      if (record.shopId !== batch.shopId) return "shop_mismatch";
+      if (!restore && userId && record.actorId && record.actorId !== userId) return "invalid_actor";
+      return "";
+    };
+    for (const event of batch.events ?? []) answer(event, checkFirst(event) || applyEvent(event, at));
+    for (const change of batch.things ?? []) answer(change, checkFirst(change) || applyThing(change, at));
     return { acceptedIds, rejected, cursor: seqs.get(batch.shopId) ?? 0 };
   }
 
@@ -247,6 +260,8 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
     metrics,
     // The `send` pushOnce takes: the same answer a real server gives, as a promise.
     send: async (body) => push(structuredClone(body)),
+    // The same for a given caller: sendAs({ role, userId }).
+    sendAs: (caller) => async (body) => push(structuredClone(body), caller),
     // The `fetchPage` pullOnce takes, for an owner or (fetchPageAs("salesperson")) a salesperson.
     fetchPage: async (query) => structuredClone(pull(query)),
     fetchPageAs: (role) => async (query) => structuredClone(pull({ ...query, role }))
