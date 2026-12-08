@@ -12,6 +12,7 @@ function ProfitAmount({ pesewas, hidden }) {
 import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
+import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 
@@ -62,7 +63,9 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
   const [period, setPeriod] = useState("day");
   // The day the report is for is fixed when the period is chosen, so the screen does not re-read at midnight.
   const now = useMemo(() => new Date(), [period]);
-  const report = useLiveQuery(() => loadMyMoneyReport({ period, now }), [period, now.getTime()], null);
+  // M2a item 1: one period object {from, to, start, end} on the local date for every figure.
+  const periodObject = useMemo(() => buildMyMoneyPeriod(period, now), [period, now]);
+  const report = useLiveQuery(() => loadMyMoneyReport({ period: periodObject, now }), [periodObject.kind, periodObject.start, periodObject.end], null);
   const periodWords = t(PERIOD_WORDS[period]);
   const summary = report?.summary;
   // Hidden until the setting is known to be false: a real amount never flashes.

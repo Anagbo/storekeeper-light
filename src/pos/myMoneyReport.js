@@ -3,7 +3,8 @@ import { appDb } from "../db/appDb.js";
 import { HIDE_AMOUNTS_PREFERENCE } from "../db/preferences.js";
 import { getShopRecord } from "../db/shops.js";
 import { getFinancialTransactions, isSaleRecord, owedOverPeriod, splitCountableTransactions, summarizeFinancialTransactions, summarizePosMoney } from "../lib/money.js";
-import { getMoneyPeriodRange, getOutstandingDebtPesewas } from "./money.js";
+import { getOutstandingDebtPesewas } from "./money.js";
+import { toMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
 
@@ -134,7 +135,9 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
  * parameter so the first week of a month, the year start and the days the clock changes can be tested.
  */
 export async function loadMyMoneyReport({ period, now = new Date(), database = defaultDb }) {
-  const current = getMoneyPeriodRange(period, now);
+  // M2a item 1: every figure reads the one period object {from, to, start, end} (local days).
+  const periodObject = toMyMoneyPeriod(period, now);
+  const current = { start: periodObject.start, end: periodObject.end };
   // rules_global.hide_amounts: the setting is read with the figures, so 33 never shows them before it is known.
   const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting] = await Promise.all([
     getFinancialTransactions(current, database),
@@ -148,8 +151,10 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     appDb.settings.get(HIDE_AMOUNTS_PREFERENCE)
   ]);
   const showProfit = profitSetting?.value !== false;
-  const averageProfitPesewas = showProfit && period === "week" ? await loadAverageWeeklyProfit(current, database) : null;
+  // The four-week average is for This week only, never for another week or a picked range.
+  const averageProfitPesewas = showProfit && periodObject.kind === "week" ? await loadAverageWeeklyProfit(current, database) : null;
   return {
+    period: periodObject,
     ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas }),
     // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + owedAtEnd.
     ...owedOverPeriod({ transactions: allTransactions, payments: allPayments }, current),
