@@ -3,7 +3,7 @@ import { db as defaultDb } from "./db.js";
 import { getMeta } from "./meta.js";
 import { shopAccount } from "./shopAccounts.js";
 import { getAuthState } from "../sync/auth.js";
-import { isClockedField, syncKindOf } from "../sync/syncedTables.js";
+import { EVENT_TABLES, THING_TABLES, isClockedField, syncKindOf } from "../sync/syncedTables.js";
 import { signalLocalSave } from "../sync/saveSignal.js";
 import { isSharedPhone } from "../sync/sellerList.js";
 import { chosenSeller } from "../sync/sellingAs.js";
@@ -79,12 +79,15 @@ export async function stampEvent(record, database = defaultDb, now = Date.now())
 // because the server takes only that user's records. Returns the record to send. Only an event made
 // here (this device, or this shop's local owner before sign-up) is changed: one restored from a backup
 // that another person made on another phone may already be on the server, so it stays as it is.
+// A resend row (requeueAll) is never claimed: the record was sent before under its own actorId, and a
+// salesperson's sale made on this device stays the salesperson's.
 export async function claimUnsentEvent(table, record, actorId, opId) {
   const meta = await getMeta(table.db);
   if (!actorId || record.actorId === actorId || record.shopId !== meta.shopId) return record;
   if (record.deviceId !== meta.deviceId && record.actorId !== meta.localOwnerActorId) return record;
   return inWriteTransaction(table, async () => {
-    if (!(await table.db.outbox.get(opId))) return record;
+    const row = await table.db.outbox.get(opId);
+    if (!row || row.resend) return record;
     await table.update(record.id, { actorId });
     return { ...record, actorId };
   });
@@ -181,6 +184,41 @@ export async function requeueRejected(database, rejected) {
     await enqueue(table, rejected.recordId, kind, fields);
     return true;
   });
+}
+
+// A4-2 resend: after the server lost the shop, every record of every synced table that has no outbox
+// row yet is queued once more with the SAME id: an event as it is, a thing with every merged field it
+// has (the requeueRejected rule). The records themselves are not changed. Rows carry resend: true, so
+// claimUnsentEvent leaves their actorId alone and the push sends them on their own, as a restore
+// (src/sync/push.js). About 500 records per transaction. A second run queues nothing twice (a
+// record with a row is skipped). Returns the number of rows queued.
+export const REQUEUE_CHUNK = 500;
+
+export async function requeueAll(database = defaultDb, now = Date.now()) {
+  let queued = 0;
+  for (const tableName of [...Object.keys(EVENT_TABLES), ...Object.keys(THING_TABLES)]) {
+    const kind = syncKindOf(tableName);
+    const table = database.table(tableName);
+    const ids = await table.toCollection().primaryKeys();
+    for (let start = 0; start < ids.length; start += REQUEUE_CHUNK) {
+      const chunk = ids.slice(start, start + REQUEUE_CHUNK);
+      queued += await database.transaction("rw", table, database.outbox, async () => {
+        const waiting = new Set((await database.outbox.where("recordId").anyOf(chunk).toArray())
+          .filter((row) => row.table === tableName).map((row) => row.recordId));
+        const rows = [];
+        for (const record of await table.bulkGet(chunk)) {
+          if (!record || waiting.has(record.id)) continue;
+          const row = { opId: createId(), table: tableName, recordId: record.id, kind, createdAt: now, tries: 0, lastError: "", resend: true };
+          if (kind === "thing") row.fields = Object.keys(record).filter((field) => isClockedField(tableName, field));
+          rows.push(row);
+        }
+        await database.outbox.bulkAdd(rows);
+        return rows.length;
+      });
+    }
+  }
+  if (queued) signalLocalSave();
+  return queued;
 }
 
 // Shared phone (contract shared-phone.json, soldBy.allowedOn): the records that may carry soldBy.
