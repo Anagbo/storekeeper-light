@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { ENV } from "./helpers/lookChecks.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
+
+// M2d item 2, wiring 33 PROFIT DETAILS in real Edge at 340, 768 and 1280: the line on the profit card
+// is a 48px row that opens the sheet (bottom sheet on the phone, small dialog on wide); nothing
+// overflows, every row and button is 48px or taller, a long item name wraps and keeps its amount in the
+// row, Hide amounts hides the money (names and quantities stay), Back and Close close it, and Add cost
+// opens that item.
+const LONG = "Golden Harvest long grain parboiled rice family size bag";
+const SEEDS = {
+  details: `await setPreference("posSetupCompleted", true);
+  const bread = await createProduct({ name: "Bread", pricePesewas: 500, costPricePesewas: 300 });
+  const rice = await createProduct({ name: ${JSON.stringify(LONG)}, pricePesewas: 123450, costPricePesewas: 100000 });
+  const sugar = await createProduct({ name: "Sugar", pricePesewas: 800 });
+  await recordCashSale({ amountPesewas: 1000, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 2000, unit: "piece", unitPricePesewas: 500 }] });
+  await recordCashSale({ amountPesewas: 123450, saleItems: [{ productId: rice.id, name: ${JSON.stringify(LONG)}, quantityMilli: 1000, unit: "piece", unitPricePesewas: 123450 }] });
+  await recordCashSale({ amountPesewas: 800, saleItems: [{ productId: sugar.id, name: "Sugar", quantityMilli: 1000, unit: "piece", unitPricePesewas: 800 }] });
+  await recordCashSale({ amountPesewas: 700 });`
+};
+
+// Bread and the long-named item have a cost (N = 2); Sugar has none and the keypad sale has no item (M = 4).
+const OPEN = "^Profit counts 2 of 4 sales lines$";
+const SHEET = `document.querySelector("[data-profit-details-sheet] [role=dialog]")`;
+
+const MEASURE = `(() => {
+  const dialog = ${SHEET};
+  if (!dialog) return null;
+  const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  const visible = (el) => el.getClientRects().length > 0;
+  const long = [...dialog.querySelectorAll("[data-counted-row]")].find((row) => row.textContent.includes(${JSON.stringify(LONG.slice(0, 20))}));
+  const name = long?.querySelector("span span");
+  const amount = long?.querySelector("strong");
+  return {
+    innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth,
+    dialog: box(dialog),
+    text: dialog.innerText,
+    overflows: [...dialog.querySelectorAll("*")].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible").length,
+    outside: [...dialog.querySelectorAll("*")].filter(visible).map(box).filter((b) => b.l < box(dialog).l - 0.5 || b.r > box(dialog).r + 0.5).length,
+    rows: [...dialog.querySelectorAll("li")].map((li) => box(li).h),
+    buttons: [...dialog.querySelectorAll("button")].map((b) => ({ text: b.textContent.trim(), ...box(b) })),
+    long: long ? { row: box(long), nameLines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)), amount: box(amount) } : null,
+    line: (() => { const row = document.querySelector("[data-profit-counts]"); return row ? { h: box(row).h, chevron: !!row.querySelector("svg") } : null; })()
+  };
+})()`;
+
+async function openSheet(app, width, height) {
+  await app.open("details", width, height);
+  await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+  await waitFor(() => app.evaluate(`!!document.querySelector("[data-profit-counts]")`), `${width}px: the Profit counts line`);
+  await app.click(OPEN);
+  await waitFor(() => app.evaluate(`!!${SHEET}`), `${width}px: the sheet`);
+  await sleep(300);
+  return app.evaluate(MEASURE);
+}
+
+test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, Close and Add cost", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 740], [768, 1024], [1280, 800]]) {
+      const at = `${width}px`;
+      const m = await openSheet(app, width, height);
+      assert.ok(m.line.h >= 48 && m.line.chevron, `${at}: the line is a 48px row with a chevron`);
+      assert.match(m.text, /^Profit details\n+Today\n/, `${at}: title and period`);
+      assert.match(m.text, /Counted \(cost known\)/);
+      assert.match(m.text, /Bread × 2\nSold (?:GH)?₵\s?10\.00, cost (?:GH)?₵\s?3\.00 each/, `${at}: quantity and the small line`);
+      // Bread (5.00 - 3.00) x 2 and the long-named item 1,234.50 - 1,000.00: the card amount.
+      assert.match(m.text, /Profit counted\s*(?:GH)?₵\s?238\.50/, `${at}: Profit counted is the card amount`);
+      assert.doesNotMatch(m.text, /Corrected/, `${at}: no Corrected row when nothing was corrected`);
+      assert.match(m.text, /Sugar × 1\nCost not set/, `${at}: Sugar is not counted`);
+      assert.doesNotMatch(m.text, /₵\s?0\.00/,`${at}: an unknown cost is never 0.00`);
+      assert.match(m.text, /Amounts typed without an item\n1 line/, `${at}: the typed row shows lines`);
+      assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
+      assert.equal(m.overflows, 0, `${at}: nothing in the sheet overflows`);
+      assert.equal(m.outside, 0, `${at}: nothing sticks out of the sheet`);
+      assert.ok(m.dialog.l >= 0 && m.dialog.r <= m.innerWidth + 0.5 && m.dialog.b <= m.innerHeight + 0.5, `${at}: the sheet is on the screen`);
+      for (const h of m.rows) assert.ok(h >= 47.5, `${at}: every row is 48px or taller (${h})`);
+      for (const b of m.buttons) assert.ok(b.h >= 47.5, `${at}: ${b.text} is 48px or taller`);
+      const close = m.buttons.find((b) => b.text === "Close");
+      assert.ok(close && close.w <= 240.5, `${at}: Close is of normal width`);
+      if (width === 340) assert.ok(m.long.nameLines >= 2, `${at}: the long name wraps`);
+      assert.ok(m.long.amount.r <= m.long.row.r + 0.5 && m.long.amount.l >= m.long.row.l, `${at}: the long name does not push the amount out`);
+      if (width >= 1024) {
+        assert.ok(m.dialog.w <= 560.5 && m.dialog.l > 0 && m.dialog.b < m.innerHeight, `${at}: a small dialog, not a bottom sheet`);
+      } else {
+        assert.ok(Math.abs(m.dialog.b - m.innerHeight) < 1 && Math.abs(m.dialog.w - m.innerWidth) < 1, `${at}: a bottom sheet`);
+      }
+
+      // Back closes it, as on every sheet.
+      await app.evaluate("history.back(), true");
+      await waitFor(() => app.evaluate(`!${SHEET}`), `${at}: Back closes the sheet`);
+      assert.ok(await app.evaluate(`!!document.querySelector("[data-card=profit]")`), `${at}: still on My money`);
+
+      // Hide amounts: every money figure hidden, names and quantities stay; Close closes.
+      await app.click("^Hide amounts$");
+      await app.click(OPEN);
+      await waitFor(() => app.evaluate(`!!${SHEET}`), `${at}: the sheet again`);
+      const hidden = await app.evaluate(MEASURE);
+      assert.doesNotMatch(hidden.text, /\d\.\d\d/, `${at}: no amount shows`);
+      assert.match(hidden.text, new RegExp(`Bread × 2\\nSold ${SCREEN_SYMBOL} ••••, cost ${SCREEN_SYMBOL} ••••`), `${at}: names and quantities stay`);
+      await app.click("^Close$");
+      await waitFor(() => app.evaluate(`!${SHEET}`), `${at}: Close closes the sheet`);
+      await app.click("^Show amounts$");
+
+      // Add cost opens that item.
+      await app.click(OPEN);
+      await app.click("^Add cost: Sugar$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-cost-field] input") && !document.querySelector("[data-card=profit]")`), `${at}: Add cost opens Sugar`);
+      assert.match(await app.evaluate(`document.querySelector("main").innerText`), /Sugar/, `${at}: the Sugar item`);
+    }
+  });
+});

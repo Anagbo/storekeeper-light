@@ -14,6 +14,7 @@ import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { OtherDatesRow, OtherDatesSheet, RangeChip } from "./MyMoneyDates.jsx";
+import { ProfitCountsRow, ProfitDetailsSheet } from "./ProfitDetails.jsx";
 import { SalesBySeller, SoldEachDay, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
 import { loadStaffNames as defaultLoadStaffNames } from "./staffNames.js";
 import { sellerBreakdown } from "./myMoneyBreakdowns.js";
@@ -26,6 +27,7 @@ import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softT
 // No coloured left edge and no red or amber amounts (rules_global.left_edge_marker). Every figure follows the period except Owed to you and You owe suppliers.
 export const MY_MONEY_PERIODS = [["day", "money.today"], ["week", "money.thisWeek"], ["month", "money.thisMonth"]];
 const PERIOD_WORDS = { day: "money.periodToday", week: "money.periodThisWeek", month: "money.periodThisMonth" };
+const capitalize = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 const cardClass = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-3.5 py-3";
 // Wide (D7): one inner padding (24px) and 8px-grid gaps for every card; neutral dark amounts at 700.
 const WIDE_CARD = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white p-6";
@@ -71,6 +73,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
   // The button an X on the range chip returns to.
   const [lastButton, setLastButton] = useState("day");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const period = choice.kind;
   const isButtonPeriod = Boolean(PERIOD_WORDS[period]);
   // The day the report is for is fixed when the period is chosen, so the screen does not re-read at midnight.
@@ -201,16 +204,28 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
             <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${cardClass}`)}`}>
               <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{isButtonPeriod ? t("money.profitTitle", { period: periodWords }) : t("money.profitForPeriod")}</p>
               <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
+              {/* Wiring 33 PROFIT DETAILS: the line opens the sheet (also when every line is counted). */}
               {report.itemProfit.countedLines < report.itemProfit.totalLines ? (
                 <>
-                  <p data-profit-counts="" className={`${note("text-base leading-snug")} text-[#0F172A]`}>{t("money.profitCounts", { counted: report.itemProfit.countedLines, total: report.itemProfit.totalLines })}</p>
+                  <ProfitCountsRow onOpen={() => setDetailsOpen(true)}>{t("money.profitCounts", { counted: report.itemProfit.countedLines, total: report.itemProfit.totalLines })}</ProfitCountsRow>
                   <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
                   <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>
                 </>
               ) : (
-                <p data-profit-counts="" className={`${note("text-base leading-snug")} text-[#0F172A]`}>{report.itemProfit.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: report.itemProfit.totalLines })}</p>
+                <ProfitCountsRow onOpen={() => setDetailsOpen(true)}>{report.itemProfit.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: report.itemProfit.totalLines })}</ProfitCountsRow>
               )}
             </section>
+          )}
+          {detailsOpen && showProfit && report.profitDetails && report.itemProfit?.countedLines > 0 && (
+            <ProfitDetailsSheet
+              details={report.profitDetails}
+              profitPesewas={report.itemProfit.profitPesewas}
+              period={isButtonPeriod ? capitalize(periodWords) : rangeDates}
+              hidden={hidden}
+              wide={wide}
+              onAddCost={(itemId) => { setDetailsOpen(false); onNavigate("EditItem", { itemId }); }}
+              onClose={() => setDetailsOpen(false)}
+            />
           )}
           {showProfit && !(report.itemProfit?.countedLines > 0) && (
             <section data-card="profit" className={`amount-fit-container flex flex-col ${w("order-2 justify-start gap-2", "gap-0.5")} ${card}`}>

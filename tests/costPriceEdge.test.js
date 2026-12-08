@@ -17,7 +17,7 @@ const SEEDS = {
   const bread = await createProduct({ name: "Bread", pricePesewas: 500 });
   window.__sellBread = () => recordCashSale({ amountPesewas: 500, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 1000, unit: "piece", unitPricePesewas: 500 }] }).then(() => true);
   await window.__sellBread();`,
-  // One sold line with a cost and one without: Profit counts 1 of 2 items sold.
+  // One sold line with a cost and one without: Profit counts 1 of 2 sales lines.
   mixed: `await setPreference("posSetupCompleted", true);
   const bread = await createProduct({ name: "Bread", pricePesewas: 500, costPricePesewas: 300 });
   const sugar = await createProduct({ name: "Sugar", pricePesewas: 800 });
@@ -173,7 +173,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       assert.match(m.text, /^Profit today/, `${at}: the title follows the period`);
       // Bread (5.00 - 3.00) x 2; Sugar has no cost and is not counted.
       assert.match(m.text, /(?<!GH)₵\s?4\.00/, `${at}: profit of the costed line only`);
-      assert.match(m.text, /Profit counts 1 of 2 items sold/, `${at}: N of M`);
+      assert.match(m.text, /Profit counts 1 of 2 sales lines/, `${at}: N of M`);
       assert.match(m.text, /A good guess, not exact/, `${at}: helper`);
       assert.ok(m.button && m.button.h >= 48, `${at}: Add costs to the rest is 48px or taller`);
       assert.ok(m.card.l >= 0 && m.card.r <= m.innerWidth + 0.5 && m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
@@ -191,7 +191,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       await waitFor(() => app.evaluate(`!document.querySelector("[data-card=profit]") && /Sugar/.test(document.querySelector("main").innerText) && /Cost not set/.test(document.querySelector("main").innerText)`), `${at}: Add costs to the rest opens Items`);
 
       const all = await openMyMoney(app, "all", width, height);
-      assert.match(all.text, /Profit counts the 1 item sold\. A good guess, not exact\./, `${at}: all counted`);
+      assert.match(all.text, /Profit counts the 1 sales line\. A good guess, not exact\./, `${at}: all counted`);
       assert.equal(all.button, null, `${at}: no button when all are counted`);
     }
 
@@ -208,6 +208,6 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
     assert.equal(await app.evaluate("window.__sellBread()"), true);
     await app.click("^Back$");
     await app.steps(["^Open menu$", "^My money"]);
-    await waitFor(() => app.evaluate(`/Profit counts 1 of 2 items sold/.test(document.querySelector("[data-card=profit]")?.innerText || "")`), "the item-level card after the second sale");
+    await waitFor(() => app.evaluate(`/Profit counts 1 of 2 sales lines/.test(document.querySelector("[data-card=profit]")?.innerText || "")`), "the item-level card after the second sale");
   });
 });

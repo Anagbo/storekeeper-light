@@ -1,0 +1,151 @@
+import { useEffect, useRef } from "react";
+import { ChevronRight } from "lucide-react";
+import { formatQuantity } from "../lib/quantity.js";
+import { useBackHandler } from "./browserBack.js";
+import { Amount, amountText } from "./HiddenAmount.jsx";
+import { posText as t } from "./i18n.js";
+import { PosSecondaryButton } from "./PosComponents.jsx";
+
+// Wiring 33 PROFIT DETAILS (8 Dec 2026): the line "Profit counts N of M sales lines" on the profit card
+// is a 48px tappable row with a chevron; it opens a sheet (bottom sheet on the phone, small dialog on
+// wide) with the counted items, the items not counted and the amounts typed without an item, for the
+// same period as the card. Hide amounts hides every money figure; names and quantities stay.
+
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
+
+// The line on the card. It wraps at 340px and stays 48px or taller; the chevron says it opens.
+export function ProfitCountsRow({ children, onOpen }) {
+  return (
+    <button type="button" data-profit-counts="" onClick={onOpen} aria-haspopup="dialog" className={`flex min-h-12 w-full min-w-0 items-center gap-2 rounded-[14px] px-1 text-left text-[17px] font-name leading-snug text-[#0F172A] ${FOCUS_RING}`}>
+      <span className="min-w-0 flex-1">{children}</span>
+      <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+    </button>
+  );
+}
+
+// A sign that is a real minus (U+2212), never a hyphen, and none while hidden.
+function Signed({ pesewas, hidden, minus = pesewas < 0 }) {
+  return <>{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={Math.abs(pesewas)} /></>;
+}
+
+// One row: the name and quantity (a long name wraps), a small line under it, and the right side.
+function DetailRow({ name, quantityMilli, unit, line, right, ...rest }) {
+  return (
+    <li {...rest} className="flex min-h-12 min-w-0 items-center gap-3 border-t border-slate-200 py-2 first:border-t-0">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="break-words text-[17px] font-name leading-snug text-[#0F172A]">
+          {name}{quantityMilli !== undefined && <span className="whitespace-nowrap font-body">{` × ${formatQuantity(quantityMilli, unit)}`}</span>}
+        </span>
+        {line && <span className={HELPER}>{line}</span>}
+      </span>
+      {right}
+    </li>
+  );
+}
+
+function SectionTitle({ id, children }) {
+  return <h3 id={id} className="pt-1 text-[17px] font-title leading-snug text-[#0F172A]">{children}</h3>;
+}
+
+export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wide = false, onAddCost, onClose }) {
+  const closeRef = useRef(null);
+  useBackHandler(true, onClose);
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const opener = document.activeElement;
+    closeRef.current?.focus();
+    return () => { if (typeof HTMLElement !== "undefined" && opener instanceof HTMLElement) opener.focus(); };
+  }, []);
+
+  function handleKeyDown(event) {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  }
+
+  // When the rows do not add up to Sales (logged in buildProfitDetails), only Profit counted is shown.
+  const rows = details.matches;
+  const amountRight = (pesewas, extra = "") => <strong className={`shrink-0 whitespace-nowrap text-[17px] font-amount ${extra}`}><Signed hidden={hidden} pesewas={pesewas} /></strong>;
+
+  return (
+    <div data-profit-details-sheet="" className={`fixed inset-0 z-50 flex justify-center bg-slate-950/60 ${wide ? "items-center p-4" : "items-end"}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profit-details-title"
+        onKeyDown={handleKeyDown}
+        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-2 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[560px] rounded-[28px] border-[3px] border-slate-950" : "rounded-t-[28px] border-t-[3px] border-slate-950"}`}
+      >
+        <div className="flex min-w-0 flex-col">
+          <h2 id="profit-details-title" className="text-[22px] font-title leading-tight text-slate-950">{t("money.profitDetails")}</h2>
+          {period && <p data-profit-details-period="" className="text-[17px] font-body leading-snug text-[#0F172A]">{period}</p>}
+        </div>
+
+        {rows && details.counted.length > 0 && (
+          <section aria-labelledby="profit-details-counted" className="flex min-w-0 flex-col">
+            <SectionTitle id="profit-details-counted">{t("money.profitDetailsCounted")}</SectionTitle>
+            <ul className="flex min-w-0 flex-col">
+              {details.counted.map((row) => (
+                <DetailRow
+                  key={row.key}
+                  data-counted-row=""
+                  name={row.name}
+                  quantityMilli={row.quantityMilli}
+                  unit={row.unit}
+                  line={amountText("money.profitDetailsSoldCost", { sold: row.soldPesewas, cost: row.costEachPesewas }, hidden)}
+                  right={amountRight(row.profitPesewas)}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <ul className="flex min-w-0 flex-col border-t-[3px] border-slate-300">
+          {rows && details.corrected > 0 && (
+            <DetailRow data-row="corrected" name={t("money.profitDetailsCorrected")} right={<strong className="shrink-0 whitespace-nowrap text-[17px] font-amount"><Signed hidden={hidden} pesewas={details.corrected} minus /></strong>} />
+          )}
+          <li data-row="profit-counted" className="flex min-h-12 min-w-0 items-center justify-between gap-3 py-2">
+            <span className="min-w-0 break-words text-[18px] font-title leading-snug text-[#0F172A]">{t("money.profitDetailsProfitCounted")}</span>
+            <strong className="shrink-0 whitespace-nowrap text-[18px] font-amount text-[#0F172A]"><Signed hidden={hidden} pesewas={profitPesewas} /></strong>
+          </li>
+        </ul>
+
+        {rows && (details.notCounted.length > 0 || details.typed) && (
+          <section aria-labelledby="profit-details-not-counted" className="flex min-w-0 flex-col">
+            <SectionTitle id="profit-details-not-counted">{t("money.profitDetailsNotCounted")}</SectionTitle>
+            <ul className="flex min-w-0 flex-col">
+              {details.notCounted.map((row) => (
+                <DetailRow
+                  key={row.key}
+                  data-not-counted-row=""
+                  name={row.name}
+                  quantityMilli={row.quantityMilli}
+                  unit={row.unit}
+                  line={t("money.profitDetailsCostNotSet")}
+                  right={row.canAddCost ? (
+                    // rules_global.button_system: never an underlined link; the outlined "other" look, its own width.
+                    <PosSecondaryButton type="button" data-add-cost="" onClick={() => onAddCost(row.productId)} aria-label={t("money.profitDetailsAddCostFor", { item: row.name })} className="shrink-0 whitespace-nowrap px-3">
+                      {t("money.profitDetailsAddCost")}
+                    </PosSecondaryButton>
+                  ) : null}
+                />
+              ))}
+              {details.typed && (
+                <DetailRow
+                  data-row="typed"
+                  name={t("money.profitDetailsTyped")}
+                  line={details.typed.lines === 1 ? t("money.profitDetailsLineOne") : t("money.profitDetailsLines", { n: details.typed.lines })}
+                  right={amountRight(details.typed.pesewas, "text-[#475569]")}
+                />
+              )}
+            </ul>
+          </section>
+        )}
+
+        <PosSecondaryButton ref={closeRef} type="button" data-close-profit-details="" onClick={onClose} className="mt-1 w-full max-w-[240px] self-start">{t("money.profitDetailsClose")}</PosSecondaryButton>
+      </section>
+    </div>
+  );
+}
