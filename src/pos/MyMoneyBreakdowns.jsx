@@ -85,12 +85,15 @@ export function WhereMoneyWent({ spending, hidden, wide = false, className = "" 
             {rows.map((row) => (
               <li key={row.category} data-spent-row={row.category} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
                 <span className={`flex min-w-0 items-baseline justify-between gap-3 ${rowText(wide)}`}>
-                  <span className="min-w-0 break-words font-body">{row.name}</span>
+                  <span className="min-w-0 break-words font-body">{t(`expense.category.${row.category}`)}</span>
                   <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
                 </span>
                 {!hidden && (
-                  <span aria-hidden="true" data-bar="" className="block h-2 w-full">
-                    <span className="block h-2 rounded-full bg-[#92400E]" style={{ width: `max(2px, ${(row.pesewas / biggest) * 100}%)` }} />
+                  // Scaled to the biggest row by flex shares of whole pesewas (no percentages): the bar
+                  // takes row.pesewas parts of the line and the rest biggest − row.pesewas; never under 2px.
+                  <span aria-hidden="true" data-bar="" className="flex h-2 w-full">
+                    <span className="block h-2 min-w-[2px] rounded-full bg-[#92400E]" style={{ flexGrow: row.pesewas, flexBasis: 0 }} />
+                    <span className="block h-2" style={{ flexGrow: biggest - row.pesewas, flexBasis: 0 }} />
                   </span>
                 )}
               </li>

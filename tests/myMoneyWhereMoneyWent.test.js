@@ -157,12 +157,15 @@ test("33: Where the money went comes after the existing cards: heading, Biggest 
   assert.doesNotMatch(text, /%/, "no percentages");
   const all = [...walk(view.tree)].map((node) => node.props?.["data-card"]).filter(Boolean);
   assert.ok(all.indexOf("where-money-went") > all.indexOf("money-spent"), "after the existing cards");
-  const widths = bars(view).map((bar) => bar.props.children.props.style.width);
-  assert.deepEqual(widths, ["max(2px, 100%)", "max(2px, 0.25%)", "max(2px, 0.25%)", "max(2px, 0.00025%)"], "scaled to the biggest, never under 2px");
+  // Each bar takes row.pesewas shares of the line and leaves biggest − row.pesewas: scaled to the biggest.
+  const shares = bars(view).map((bar) => bar.props.children.map((part) => part.props.style.flexGrow));
+  assert.deepEqual(shares, [[400000, 0], [1000, 399000], [1000, 399000], [1, 399999]], "scaled to the biggest row");
   for (const bar of bars(view)) {
     assert.equal(bar.props["aria-hidden"], "true");
-    assert.match(bar.props.children.props.className, /\bh-2\b/, "8px");
-    assert.match(bar.props.children.props.className, /bg-\[#92400E\]/);
+    const [fill] = bar.props.children;
+    assert.match(fill.props.className, /\bh-2\b/, "8px");
+    assert.match(fill.props.className, /min-w-\[2px\]/, "never under 2px");
+    assert.match(fill.props.className, /bg-\[#92400E\]/);
   }
   for (const row of [...walk(section(view))].filter((node) => node.props?.["data-spent-row"])) assert.match(row.props.className, /\bmin-h-12\b/, "rows 48px or taller");
 });
