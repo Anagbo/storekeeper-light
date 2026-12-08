@@ -66,7 +66,12 @@ function sourceFiles(dir) {
 test("hide_amounts: only Home and My money use the hidden rendering; only they and the store read the setting", () => {
   const files = sourceFiles(join(root, "src"));
   const usesHidden = files.filter((file) => /HiddenAmount(\.jsx)?["']/.test(readFileSync(join(root, file), "utf8")));
-  assert.deepEqual(usesHidden.sort(), ["src/pos/Home.jsx", "src/pos/MyMoney.jsx"]);
+  assert.deepEqual(usesHidden.sort(), [
+    "src/pos/Home.jsx",
+    "src/pos/MyMoney.jsx",
+    "src/pos/MyMoneyBreakdowns.jsx", // part of 33: Sold each day, Where the money went, Sales by seller
+    "src/pos/ProfitDetails.jsx" // part of 33: Profit details, opened from the profit card
+  ]);
   const readsSetting = files.filter((file) => /HIDE_AMOUNTS_PREFERENCE|loadHideAmounts|saveHideAmounts|hideAmounts/.test(readFileSync(join(root, file), "utf8")));
   assert.deepEqual(readsSetting.sort(), ["src/db/appDb.js", "src/db/preferences.js", "src/pos/Home.jsx", "src/pos/MyMoney.jsx", "src/pos/myMoneyReport.js", "src/utils/backup.js"]);
 });
