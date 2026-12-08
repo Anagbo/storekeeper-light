@@ -70,6 +70,21 @@ test("D3, 73 Show the record at 360 and 1280", { skip, timeout: 300_000 }, async
   });
 });
 
+test("73 Back to shop has its 3px border and rounded corners at 360 and 1280", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
+    for (const [width, height] of [[360, 780], [1280, 800]]) {
+      await app.open("record", width, height);
+      await app.click("^Owed");
+      if (width < 768) await app.click("^Open Amoto’s details$");
+      await app.click("^Show Amoto the record$");
+      await waitFor(() => app.evaluate(MEASURE("[data-record-notice]")), `${width}: 73 opens`, 30_000);
+      const back = (await app.measure()).controls.find((control) => control.text === "Back to shop");
+      assert.match(back.border, /^solid 3px /, `73 at ${width}: a 3px border (${back.border})`);
+      assert.ok(parseFloat(back.radius) > 0, `73 at ${width}: rounded corners (${back.radius})`);
+    }
+  });
+});
+
 test("D4, 79 Not sent at 360 and 1280", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
     for (const [width, height] of [[360, 780], [1280, 800]]) {
