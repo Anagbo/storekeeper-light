@@ -90,7 +90,8 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
   // Profit figures need view_profit as well as the screen's view_reports (and the Settings switch).
   const showProfit = useCan("view_profit") && Boolean(report?.showProfit);
   // Wiring 33 SALES BY SELLER: owners only (a salesperson has no view_reports and never reaches 33);
-  // drawn only when two or more rows have sales. The Total is the Sales figure of the profit card.
+  // drawn only when two or more real names have sales (Name not recorded never counts). The Total is
+  // the Sales figure of the profit card.
   const canSeeSellers = useCan("view_reports");
   const [staffNames, setStaffNames] = useState(null);
   useEffect(() => {
@@ -106,7 +107,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
     you: t("money.you"),
     notRecorded: t("money.nameNotRecorded")
   }) : null), [canSeeSellers, report, staffNames]);
-  const showSellers = Boolean(sellers && sellers.rows.length >= 2);
+  const showSellers = Boolean(sellers && sellers.nameCount >= 2);
 
   return (
     // Wide layout (D7): the title with the period selector at the top right; Money left and

@@ -154,6 +154,23 @@ test("33: Sales by seller is not drawn when only one name has sales (no empty he
   assert.equal(section(none), undefined);
 });
 
+test("33: Name not recorded does not count as a name: owner plus old unrecorded sales is not drawn; owner plus one seller is", async () => {
+  const m = await asRole("owner");
+  const oldOnly = screenReport([RAW[0], RAW[2]]);
+  const breakdown = sellerBreakdown(oldOnly.salesBySeller, { ownerId: "owner-1", names: new Map(oldOnly.sellerNames), sales: oldOnly.summary.sales, ...LABELS });
+  assert.equal(breakdown.nameCount, 1);
+  assert.equal(breakdown.total, oldOnly.summary.sales, "Total still equals Sales");
+  assert.equal(breakdown.matches, true);
+  const view = await mount(m, oldOnly);
+  assert.equal(section(view), undefined);
+  assert.doesNotMatch(textOf(view.tree), /Sales by seller/);
+
+  const withSeller = screenReport([RAW[0], RAW[1]]);
+  const drawn = section(await mount(m, withSeller));
+  assert.ok(drawn, "owner plus one seller is drawn");
+  assert.ok(textOf(drawn).endsWith(`Total${formatGhs(withSeller.summary.sales)}`));
+});
+
 test("33: Sales by seller is never drawn for a salesperson (can(\"view_reports\") is false)", async () => {
   const m = await asRole("salesperson");
   assert.equal(m.can("view_reports"), false);

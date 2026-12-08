@@ -61,7 +61,8 @@ export function salesBySeller(transactions) {
  * The rows the screen shows: the owner's own sales as You (`you`), each other seller under the name
  * `names` has for them, biggest first, ties by name; sales with no seller, or a seller whose name this
  * phone does not have, on a last row `notRecorded` (only when above zero). The Total is the Sales
- * figure (tieToFigure).
+ * figure (tieToFigure). `nameCount` is how many real names have sales: Name not recorded never counts,
+ * so the section is drawn only when it is 2 or more.
  */
 export function sellerBreakdown(raw, { ownerId = null, names = new Map(), sales, you, notRecorded }) {
   const named = [];
@@ -76,7 +77,7 @@ export function sellerBreakdown(raw, { ownerId = null, names = new Map(), sales,
     }
   }
   const rows = [...biggestFirst(named), ...(unnamed.pesewas > 0 ? [unnamed] : [])];
-  return { rows, ...tieToFigure(rows, sales, "Sales by seller") };
+  return { rows, nameCount: rows.filter((row) => !row.notRecorded).length, ...tieToFigure(rows, sales, "Sales by seller") };
 }
 
 // Biggest first, ties by name (rows have `name` and `pesewas`).
