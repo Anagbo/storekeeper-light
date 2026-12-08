@@ -3,8 +3,9 @@ import { posText as t } from "./i18n.js";
 import { Amount } from "./HiddenAmount.jsx";
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
-import { formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
+import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
 import { localDayKey } from "./myMoneyPeriod.js";
+import { PosSecondaryButton } from "./PosComponents.jsx";
 
 // Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards. White cards with the same
 // thin border as Money in and Money spent; the Total row is the figure already on the screen.
@@ -93,6 +94,7 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
     pick(next);
   };
   const chartShown = !hidden && drawable && !listShown;
+  const labels = weekColumns ? [] : thinLabels(days);
   const listLink = listShown ? (drawable ? "money.showAsChart" : "money.hideList") : "money.showAsList";
 
   return (
@@ -128,11 +130,16 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
                     className={`flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end ${weekColumns ? "px-1.5 sm:px-3" : "px-px"}`}
                   >
                     {day.pesewas > 0 ? (
-                      <span
-                        data-bar=""
-                        className={`block w-full rounded-t-[4px] bg-[#03543F] ${index === selected ? "" : "opacity-40"}`}
-                        style={{ height: `${(day.pesewas / biggest) * 100}%`, minHeight: 4 }}
-                      />
+                      // Scaled to the biggest day by flex shares of whole pesewas, as in Where the money
+                      // went: the bar takes day.pesewas parts of the height and the space above the rest.
+                      <>
+                        <span className="block w-full" style={{ flexGrow: biggest - day.pesewas, flexBasis: 0 }} />
+                        <span
+                          data-bar=""
+                          className={`block min-h-1 w-full rounded-t-[4px] bg-[#03543F] ${index === selected ? "" : "opacity-40"}`}
+                          style={{ flexGrow: day.pesewas, flexBasis: 0 }}
+                        />
+                      </>
                     ) : (
                       <span data-bar="" data-empty-day="" className="block h-[2px] w-full bg-[#94A3B8]" />
                     )}
@@ -146,10 +153,17 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
                   ))}
                 </div>
               ) : (
-                <div aria-hidden="true" data-day-labels="" className="relative h-6 min-w-0">
-                  {thinLabels(days).map((index) => {
-                    const edge = index === 0 ? { left: 0 } : index === days.length - 1 ? { right: 0 } : { left: `${((index + 0.5) / days.length) * 100}%`, transform: "translateX(-50%)" };
-                    return <span key={index} data-day-label={index} className="absolute top-0 whitespace-nowrap text-[15px] font-body text-[#475569]" style={edge}>{Number(days[index].day.slice(8, 10))}</span>;
+                // One cell under each column; a number wider than its cell runs into the cells beside it
+                // (to the right for the first, to the left for the last, both ways for the 15th).
+                <div aria-hidden="true" data-day-labels="" className="flex min-w-0">
+                  {days.map((day, index) => {
+                    const labelled = labels.includes(index);
+                    const align = index === 0 ? "justify-start" : index === days.length - 1 ? "justify-end" : "justify-center";
+                    return (
+                      <span key={day.day} className={`flex min-w-0 flex-1 ${align}`}>
+                        {labelled && <span data-day-label={index} className="whitespace-nowrap text-[15px] font-body text-[#475569]">{formatDayOfMonth(day.day)}</span>}
+                      </span>
+                    );
                   })}
                 </div>
               )}
@@ -158,15 +172,15 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
             </div>
           )}
           {listShown && <DayList days={days} wide={wide} />}
-          <button
+          <PosSecondaryButton
             type="button"
             data-list-toggle=""
             aria-expanded={drawable ? undefined : listShown}
             onClick={() => setListShown((shown) => !shown)}
-            className="min-h-12 self-start text-[17px] font-button text-emerald-900 underline underline-offset-4"
+            className="w-full max-w-[240px] self-start"
           >
             {t(listLink)}
-          </button>
+          </PosSecondaryButton>
         </>
       )}
     </section>

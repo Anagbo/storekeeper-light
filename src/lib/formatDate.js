@@ -76,6 +76,12 @@ export function formatWeekdayShort(key) {
   return parts ? WEEKDAYS_SHORT[parts.weekday] : "";
 }
 
+// The day of the month alone, "1", "15", "31" (the numbers under thin columns).
+export function formatDayOfMonth(key) {
+  const parts = isoDayParts(key);
+  return parts ? String(parts.day) : "";
+}
+
 export function formatWeekdayDayMonth(key) {
   const parts = isoDayParts(key);
   return parts ? `${WEEKDAYS_SHORT[parts.weekday]} ${parts.day} ${MONTHS_SHORT[parts.month - 1]}` : "";

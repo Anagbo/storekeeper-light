@@ -45,7 +45,11 @@ test("Sold each day, week: 7 columns with the day names, single colour, 4px roun
     assert.match(bar.props.className, /bg-\[#03543F\]/);
     assert.match(bar.props.className, /rounded-t-\[4px\]/);
   }
-  assert.equal(bars[1].props.style.height, "100%", "scaled to the biggest day");
+  // Scaled to the biggest day by flex shares of whole pesewas: the bar and the space above it.
+  assert.deepEqual(bars.map((bar) => bar.props.style.flexGrow), [3000, 148000, 1500]);
+  const spaces = [...walk(one(view, "data-chart"))].filter((node) => node.props?.style?.flexGrow !== undefined && node.props["data-bar"] === undefined).map((space) => space.props.style.flexGrow);
+  assert.deepEqual(spaces, [145000, 0, 146500]);
+  for (const bar of bars) assert.match(bar.props.className, /\bmin-h-1\b/, "a day with sales is at least 4px");
   const empty = find(view, "data-empty-day");
   assert.equal(empty.length, 4, "never a gap");
   for (const line of empty) assert.match(line.props.className, /h-\[2px\]/);
@@ -109,7 +113,10 @@ test("Sold each day: Show as a list (48px) swaps the chart for plain rows of 48p
   assert.equal(chart.props.role, "group");
   assert.equal(chart.props["aria-describedby"], srList.props.id, "described by the list");
   assert.match(srList.props.className, /\bsr-only\b/, "what screen readers get");
-  assert.match(toggle(view).props.className, /\bmin-h-12\b/);
+  const button = find(view, "data-list-toggle").find((node) => node.type === "button");
+  assert.equal(button.props["data-look"], "other", "the outlined dark button of the button system");
+  assert.match(button.props.className, /min-h-\[52px\]/, "48px or taller");
+  assert.match(button.props.className, /max-w-\[240px\]/);
   toggle(view).props.onClick();
   view.rerender();
   assert.equal(find(view, "data-chart").length, 0);
