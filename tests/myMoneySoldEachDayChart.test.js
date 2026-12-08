@@ -139,9 +139,10 @@ test("Sold each day: Show as a list (48px) swaps the chart for plain rows of 48p
   assert.equal(chart.props["aria-describedby"], srList.props.id, "described by the list");
   assert.match(srList.props.className, /\bsr-only\b/, "what screen readers get");
   const button = find(view, "data-list-toggle").find((node) => node.type === "button");
-  assert.equal(button.props["data-look"], "other", "the outlined dark button of the button system");
-  assert.match(button.props.className, /min-h-\[52px\]/, "48px or taller");
-  assert.match(button.props.className, /max-w-\[240px\]/);
+  assert.match(button.props.className, /\bh-12\b/, "48px high");
+  assert.match(button.props.className, /\btext-left\b/);
+  assert.match(button.props.className, /\bself-start\b/, "not stretched");
+  assert.doesNotMatch(button.props.className, /\bborder|underline/, "a text row: no outline, no link underline");
   toggle(view).props.onClick();
   view.rerender();
   assert.equal(find(view, "data-chart").length, 0);

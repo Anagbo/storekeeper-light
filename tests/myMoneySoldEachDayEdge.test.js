@@ -44,6 +44,7 @@ const MEASURE = `(() => {
     columns: columns.map((el) => ({ day: el.dataset.day, ...box(el), bar: box(el.querySelector("[data-bar]")) })),
     labels: [...card.querySelectorAll("[data-day-labels] span")].map(box),
     toggle: box(card.querySelector("[data-list-toggle]")),
+    toggleBorder: ["Top", "Right", "Bottom", "Left"].map((side) => parseFloat(getComputedStyle(card.querySelector("[data-list-toggle]"))["border" + side + "Width"])),
     readout: (card.querySelector("[data-day-readout]") || {}).textContent || "",
     order, grid: box(document.querySelector("[data-my-money-2]"))
   };
@@ -63,7 +64,12 @@ function checkFits(m, at) {
     assert.ok(m.columns[index].bar.left - m.columns[index - 1].bar.right >= 1.9, `${at}: at least 2px between bars ${index - 1} and ${index}`);
   }
   for (const label of m.labels) assert.ok(label.left >= m.card.left - 0.5 && label.right <= m.card.right + 0.5, `${at}: a day label is inside the card`);
-  assert.ok(m.toggle.height >= 48 - 0.5, `${at}: Show as a list is ${m.toggle.height}px high`);
+  checkTextRow(m, `${at}: Show as a list`);
+}
+
+function checkTextRow(m, at) {
+  assert.ok(Math.abs(m.toggle.height - 48) <= 0.5, `${at} is ${m.toggle.height}px high`);
+  assert.deepEqual(m.toggleBorder, [0, 0, 0, 0], `${at} has no border`);
 }
 
 // A real tap (mouse press and release) at the top of a column, far above its bar.
@@ -126,6 +132,11 @@ test("Sold each day: phone order and wide row, nothing overflows at 340, 768 and
         assert.equal(day, index === 0 ? m.columns[0].day : m.columns.at(-1).day);
         assert.ok(m.readout.startsWith(`${formatWeekdayDayMonth(day)}, `), `${at}: the tap picked ${day} (${m.readout})`);
       }
+
+      // The way back from the list view is the same text row.
+      await app.click("^Show as a list$");
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-card=sold-each-day] [data-chart]")`), `${at}: the list view`);
+      checkTextRow(await app.evaluate(MEASURE), `${at}: Show as a chart`);
     }
   });
 });

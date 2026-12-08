@@ -14,10 +14,13 @@ export const QUICK_RANGES = [["yesterday", "money.yesterday"], ["lastWeek", "mon
 const PROBLEM_LINES = { missing: "money.rangeMissing", future: "money.rangeFuture", order: "money.rangeOrder", tooLong: "money.rangeTooLong" };
 const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
 
-// A text row, 48px high, no button outline: calendar icon, label, chevron.
+// A text row, 48px high, no button outline. Also the Show as a list row of Sold each day.
+export const TEXT_ROW = `flex h-12 min-w-0 items-center gap-2 rounded-[14px] px-1 text-left text-[17px] font-name text-[#0F172A] ${FOCUS_RING}`;
+
+// The text row with a calendar icon, label and chevron.
 export function OtherDatesRow({ onOpen, className = "" }) {
   return (
-    <button type="button" data-other-dates="" onClick={onOpen} aria-haspopup="dialog" className={`flex h-12 min-w-0 items-center gap-2 rounded-[14px] px-1 text-left text-[17px] font-name text-[#0F172A] ${FOCUS_RING} ${className}`}>
+    <button type="button" data-other-dates="" onClick={onOpen} aria-haspopup="dialog" className={`${TEXT_ROW} ${className}`}>
       <CalendarDays size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
       <span className="min-w-0 flex-1">{t("money.otherDates")}</span>
       <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />

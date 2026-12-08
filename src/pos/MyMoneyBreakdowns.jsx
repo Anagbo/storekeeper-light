@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
+import { ChartColumn, List } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import { Amount } from "./HiddenAmount.jsx";
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
-import { PosSecondaryButton } from "./PosComponents.jsx";
+import { TEXT_ROW } from "./MyMoneyDates.jsx";
 
 // Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards. White cards with the same
 // thin border as Money in and Money spent; the Total row is the figure already on the screen.
@@ -103,6 +104,8 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
   const labels = weekColumns ? [] : thinLabels(days);
   const listLink = listShown ? (drawable ? "money.showAsChart" : "money.hideList") : "money.showAsList";
 
+  const ToggleIcon = listShown && drawable ? ChartColumn : List;
+
   return (
     <section data-card="sold-each-day" className={`flex flex-col gap-2 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
       <div className="flex min-w-0 flex-col">
@@ -178,15 +181,16 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
             </div>
           )}
           {listShown && <DayList days={days} wide={wide} />}
-          <PosSecondaryButton
+          <button
             type="button"
             data-list-toggle=""
             aria-expanded={drawable ? undefined : listShown}
             onClick={() => setListShown((shown) => !shown)}
-            className="w-full max-w-[240px] self-start"
+            className={`${TEXT_ROW} self-start`}
           >
-            {t(listLink)}
-          </PosSecondaryButton>
+            <ToggleIcon size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+            <span className="min-w-0">{t(listLink)}</span>
+          </button>
         </>
       )}
     </section>
