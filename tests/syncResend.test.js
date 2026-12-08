@@ -5,6 +5,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getMeta } from "../src/db/meta.js";
 import { REQUEUE_CHUNK, addEvent, addThing, claimUnsentEvent, requeueAll, writeRestoredRecords } from "../src/db/envelope.js";
+import { pushOnce } from "../src/sync/push.js";
 import { resendProgress, startResend } from "../src/sync/resend.js";
 import { EVENT_TABLES, SYNCED_TABLE_NAMES, THING_TABLES } from "../src/sync/syncedTables.js";
 
@@ -115,6 +116,32 @@ test("resend state: the total is kept in storage and survives a reload; remainin
   assert.deepEqual(await startResend(db), { queued: 1, total: 4 }, "a run while one is going adds to it");
   await db.outbox.clear();
   assert.deepEqual(await startResend(db), { queued: countOf(await everyRecord()), total: countOf(await everyRecord()) }, "a new run after a finished one starts again");
+});
+
+test("push: normal rows go first without restore; then resend rows only, with restore: true; never mixed", async () => {
+  const meta = await getMeta(db);
+  await fillEveryTable();
+  await db.outbox.clear();
+  const resent = await requeueAll(db);
+  const fresh = { customerId: "c-new", customerName: "Esi", channel: "sms", createdAt: AT + 50 };
+  await addEvent(db.reminders, fresh); // a save made while the resend waits
+  const bodies = [];
+  const send = async (body) => {
+    bodies.push(body);
+    return { acceptedIds: [...body.events, ...body.things].map((record) => record.id), rejected: [], cursor: 1 };
+  };
+
+  const first = await pushOnce(meta.shopId, { send, actorId: OWNER, database: db });
+  assert.equal(first.sent, 1);
+  assert.equal("restore" in bodies[0], false);
+  assert.deepEqual(bodies[0].events.map((event) => event.id), [fresh.id]);
+
+  const second = await pushOnce(meta.shopId, { send, actorId: OWNER, database: db });
+  assert.equal(second.sent, resent);
+  assert.equal(bodies[1].restore, true);
+  assert.equal(bodies[1].events.find((event) => event.amountPesewas === undefined && event.payload?.amountPesewas === 1200)?.actorId, SALESPERSON);
+  assert.equal(second.remaining, 0);
+  assert.deepEqual(await resendProgress(db), { total: 0, remaining: 0 });
 });
 
 test("claimUnsentEvent: leaves a resend row's actorId alone and still stamps a normal unsent row", async () => {

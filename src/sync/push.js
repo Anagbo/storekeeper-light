@@ -80,8 +80,13 @@ export async function saveSyncState(database, changes) {
 // The next batch: outbox rows in the order they were made, as wire records, up to 200 records and
 // 256 KB (measured before gzip, so always within the server's limit). Rows of one thing are sent as
 // one set of changes. A record that alone is too big, or that is gone, is set aside with its reason.
+// A4-2: resend rows (requeueAll) never share a batch with normal rows. Normal rows go first; once
+// none is left, a batch of resend rows only is sent as a restore (restore: true).
 async function buildBatch(database, shopId, deviceId, actorId) {
-  const rows = await database.outbox.orderBy("opId").toArray();
+  const all = await database.outbox.orderBy("opId").toArray();
+  const normal = all.filter((row) => !row.resend);
+  const restore = normal.length === 0 && all.length > 0;
+  const rows = restore ? all : normal;
   const events = [];
   const things = [];
   const included = [];
@@ -127,7 +132,7 @@ async function buildBatch(database, shopId, deviceId, actorId) {
     bytes += size;
     included.push(row);
   }
-  return { events, things, included, unsendable };
+  return { events, things, included, unsendable, restore };
 }
 
 // Not sent (79): one card per refused record. Its earlier refusal (a Try again) is cleared when the
@@ -161,7 +166,7 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
   if (meta.shopId !== shopId) throw new TypeError("This shop is not the one open on this phone.");
   // Wiring 74: a parked shop is never pushed, and its unsent events are never given an actor.
   if (await isParked(shopId)) return { sent: 0, accepted: 0, rejected: 0, remaining: await database.outbox.count(), skipped: "parked" };
-  const { events, things, included, unsendable } = await buildBatch(database, shopId, meta.deviceId, actorId);
+  const { events, things, included, unsendable, restore } = await buildBatch(database, shopId, meta.deviceId, actorId);
   if (unsendable.length) {
     await database.transaction("rw", database.outbox, database.syncRejected, () => setAside(database, unsendable, now()));
   }
@@ -169,6 +174,8 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
     return { sent: 0, accepted: 0, rejected: unsendable.length, remaining: await database.outbox.count() };
   }
   const body = { deviceId: meta.deviceId, batchId: createId(), shopId, events, things };
+  // A restore push (contract "Restore push", owner only): records keep their own actorId.
+  if (restore) body.restore = true;
   await saveSyncState(database, { status: "pushing" });
   let reply;
   try {
