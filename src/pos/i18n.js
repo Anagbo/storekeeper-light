@@ -658,6 +658,7 @@ const ENGLISH = Object.freeze({
   "money.salesCount": "{n} sales",
   "money.soldEachDay": "Sold each day",
   "money.soldEachDayLine": "Money in plus given on credit",
+  "money.tapBar": "Tap a bar to see a day",
   "money.showAsList": "Show as a list",
   "money.showAsChart": "Show as a chart",
   "money.hideList": "Hide the list",

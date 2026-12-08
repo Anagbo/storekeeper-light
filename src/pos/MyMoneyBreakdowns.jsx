@@ -4,7 +4,6 @@ import { Amount } from "./HiddenAmount.jsx";
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
-import { localDayKey } from "./myMoneyPeriod.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
 
 // Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards. White cards with the same
@@ -72,11 +71,11 @@ function thinLabels(days) {
  * on credit; one column per day (single colour #03543F, 4px rounded top, on the baseline, scaled to the
  * biggest day; a day with no sales is a 2px grey line). The picked day (tap, or arrow keys on the focused
  * chart) is full colour and the others dim; the line under the chart reads the day and the amount. Before
- * a pick it is today, or the last day of a past period. Every column is a hit area of the full chart
- * height. Show as a list (48px) swaps in plain rows, which screen readers always get. With Hide amounts
+ * a pick no bar is dim and the line reads Tap a bar to see a day; a second tap on the picked day (Enter
+ * or Space on the chart) clears the pick. Every column is a hit area of the full chart height. Show as a list (48px) swaps in plain rows, which screen readers always get. With Hide amounts
  * on: no chart and no list, one grey line Amounts are hidden.
  */
-export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(new Date()), className = "" }) {
+export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
   const days = daily?.days ?? [];
   const [listShown, setListShown] = useState(false);
   const [picked, setPicked] = useState(null);
@@ -84,11 +83,18 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
   const drawable = days.length > 1 && days.length <= SOLD_EACH_DAY_MAX_CHART_DAYS;
   const weekColumns = days.length <= WEEK_COLUMNS;
   const biggest = days.reduce((max, day) => Math.max(max, day.pesewas), 0);
-  const indexOf = (key) => days.findIndex((day) => day.day === key);
-  const selected = [indexOf(picked), indexOf(today), days.length - 1].find((index) => index >= 0) ?? -1;
+  // -1 until a day is picked.
+  const selected = days.findIndex((day) => day.day === picked);
   const pick = (index) => setPicked(days[Math.min(days.length - 1, Math.max(0, index))].day);
+  const tap = (index) => (index === selected ? setPicked(null) : pick(index));
   const onKeyDown = (event) => {
-    const next = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: days.length - 1 }[event.key];
+    if ((event.key === "Enter" || event.key === " ") && selected >= 0) {
+      event.preventDefault();
+      setPicked(null);
+      return;
+    }
+    // With nothing picked, left starts at the last day and right at the first.
+    const next = { ArrowLeft: selected < 0 ? days.length - 1 : selected - 1, ArrowRight: selected + 1, Home: 0, End: days.length - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     pick(next);
@@ -126,7 +132,7 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
                     key={day.day}
                     aria-hidden="true"
                     data-day={day.day}
-                    onClick={() => pick(index)}
+                    onClick={() => tap(index)}
                     className={`flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end ${weekColumns ? "px-1.5 sm:px-3" : "px-px"}`}
                   >
                     {day.pesewas > 0 ? (
@@ -136,7 +142,7 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
                         <span className="block w-full" style={{ flexGrow: biggest - day.pesewas, flexBasis: 0 }} />
                         <span
                           data-bar=""
-                          className={`block min-h-1 w-full rounded-t-[4px] bg-[#03543F] ${index === selected ? "" : "opacity-40"}`}
+                          className={`block min-h-1 w-full rounded-t-[4px] bg-[#03543F] ${selected < 0 || index === selected ? "" : "opacity-40"}`}
                           style={{ flexGrow: day.pesewas, flexBasis: 0 }}
                         />
                       </>
@@ -167,7 +173,7 @@ export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(n
                   })}
                 </div>
               )}
-              <p aria-live="polite" data-day-readout="" className={`${rowText(wide)} font-amount text-[#0F172A]`}>{selected >= 0 ? dayAmountText(days[selected]) : ""}</p>
+              <p aria-live="polite" data-day-readout="" className={selected >= 0 ? `${rowText(wide)} font-amount text-[#0F172A]` : HELPER}>{selected >= 0 ? dayAmountText(days[selected]) : t("money.tapBar")}</p>
               <DayList days={days} wide={wide} id={listId} className="sr-only" />
             </div>
           )}

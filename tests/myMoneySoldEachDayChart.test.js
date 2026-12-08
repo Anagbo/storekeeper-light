@@ -19,7 +19,7 @@ const WEEK = { "2026-11-16": 3000, "2026-11-17": 148000, "2026-11-18": 1500 };
 
 async function show(props) {
   const { SoldEachDay } = await loadJsx("src/pos/MyMoneyBreakdowns.jsx");
-  return render({ type: SoldEachDay, props: { hidden: false, today: TODAY, ...props } });
+  return render({ type: SoldEachDay, props: { hidden: false, ...props } });
 }
 const find = (view, attribute) => [...walk(view.tree)].filter((node) => node.props?.[attribute] !== undefined);
 const one = (view, attribute) => find(view, attribute)[0];
@@ -55,11 +55,36 @@ test("Sold each day, week: 7 columns with the day names, single colour, 4px roun
   for (const line of empty) assert.match(line.props.className, /h-\[2px\]/);
 });
 
-test("Sold each day: today is picked first, the others are dim, and the line reads the day and the amount", async () => {
+const dimmed = (view) => find(view, "data-bar").filter((bar) => bar.props["data-empty-day"] === undefined).map((bar) => /opacity-40/.test(bar.props.className));
+
+test("Sold each day: no bar is dim by default; a tap picks the day and dims the others; a second tap clears it", async () => {
   const view = await show({ daily: daily("week", WEEK) });
-  assert.equal(readout(view), `Wed 18 Nov, ${formatGhs(1500)}`);
-  const bars = find(view, "data-bar").filter((bar) => bar.props["data-empty-day"] === undefined);
-  assert.deepEqual(bars.map((bar) => /opacity-40/.test(bar.props.className)), [true, true, false]);
+  const unpicked = () => {
+    assert.equal(readout(view), "Tap a bar to see a day");
+    assert.deepEqual(dimmed(view), [false, false, false]);
+  };
+  const tap = (index) => { columns(view)[index].props.onClick(); view.rerender(); };
+  unpicked();
+  tap(1);
+  assert.equal(readout(view), `Tue 17 Nov, ${formatGhs(148000)}`);
+  assert.deepEqual(dimmed(view), [true, false, true]);
+  tap(1);
+  unpicked();
+});
+
+test("Sold each day, keyboard: arrows pick from an end when nothing is picked; Enter and Space clear the pick", async () => {
+  const view = await show({ daily: daily("week", WEEK) });
+  const press = (key) => { let prevented = false; one(view, "data-chart").props.onKeyDown({ key, preventDefault: () => { prevented = true; } }); view.rerender(); return prevented; };
+  assert.equal(press("Enter"), false, "nothing to clear");
+  press("ArrowLeft");
+  assert.match(readout(view), /^Sun 22 Nov/);
+  for (const key of ["Enter", " "]) {
+    assert.equal(press(key), true);
+    assert.equal(readout(view), "Tap a bar to see a day");
+    assert.deepEqual(dimmed(view), [false, false, false]);
+    press("ArrowRight");
+    assert.match(readout(view), /^Mon 16 Nov/);
+  }
 });
 
 test("Sold each day: a tap on the first and on the last column picks that day; arrow keys, Home and End move the day", async () => {
