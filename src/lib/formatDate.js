@@ -59,6 +59,28 @@ export function formatDayMonthRange(fromKey, toKey, now = new Date()) {
   return fromKey === toKey ? day(from) : `${day(from)} – ${day(to)}`;
 }
 
+const WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// One "yyyy-mm-dd" local day on My money's Sold each day (33): its short weekday ("Wed") and the
+// weekday with the day and month ("Wed 11 Nov"). Anything that is not a real day gives "".
+function isoDayParts(key) {
+  const match = ISO_DATE.exec(key ?? "");
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (!fromParts(year, month, day)) return null;
+  return { month, day, weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay() };
+}
+
+export function formatWeekdayShort(key) {
+  const parts = isoDayParts(key);
+  return parts ? WEEKDAYS_SHORT[parts.weekday] : "";
+}
+
+export function formatWeekdayDayMonth(key) {
+  const parts = isoDayParts(key);
+  return parts ? `${WEEKDAYS_SHORT[parts.weekday]} ${parts.day} ${MONTHS_SHORT[parts.month - 1]}` : "";
+}
+
 export function formatDate(value) {
   if (typeof value === "string") {
     const match = ISO_DATE.exec(value);

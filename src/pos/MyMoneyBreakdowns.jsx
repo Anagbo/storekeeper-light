@@ -1,6 +1,10 @@
+import { useId, useState } from "react";
 import { posText as t } from "./i18n.js";
 import { Amount } from "./HiddenAmount.jsx";
 import { displayName } from "../lib/displayName.js";
+import { formatGhs } from "../lib/money.js";
+import { formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
+import { localDayKey } from "./myMoneyPeriod.js";
 
 // Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards. White cards with the same
 // thin border as Money in and Money spent; the Total row is the figure already on the screen.
@@ -28,6 +32,144 @@ function TotalRow({ pesewas, hidden, wide, ...rest }) {
       <span className="min-w-0 font-name">{t("money.total")}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={pesewas} /></strong>
     </p>
+  );
+}
+
+// SOLD EACH DAY: the chart is drawn for 2 to 31 days; one day (Today, Yesterday) and longer ranges
+// only have the link Show as a list.
+export const SOLD_EACH_DAY_MAX_CHART_DAYS = 31;
+// Up to 7 days a column is a week day with its name under it; more days are thin columns.
+const WEEK_COLUMNS = 7;
+
+function dayAmountText(day) {
+  return t("money.dayAmount", { day: formatWeekdayDayMonth(day.day), amount: formatGhs(day.pesewas) });
+}
+
+// The plain rows, one per day (day, amount): the Show as a list view, and what screen readers get.
+function DayList({ days, wide, id, className = "" }) {
+  return (
+    <ul id={id} data-day-list="" className={`flex min-w-0 flex-col ${className}`}>
+      {days.map((day) => (
+        <li key={day.day} data-day-row={day.day} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 py-1 ${rowText(wide)}`}>
+          <span className="min-w-0 font-body">{formatWeekdayDayMonth(day.day)}</span>
+          <strong className="shrink-0 whitespace-nowrap font-amount">{formatGhs(day.pesewas)}</strong>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The day numbers under thin columns: 1, 15 and the last (the first, the 15th and the last day of a
+// range). The first sits at the left edge and the last at the right edge, so nothing overflows.
+function thinLabels(days) {
+  const last = days.length - 1;
+  return [0, 14, last].filter((index, position, all) => index <= last && all.indexOf(index) === position && !(index === 14 && last - 14 < 3));
+}
+
+/**
+ * Wiring 33 SOLD EACH DAY: a white card with the heading Sold each day and the line Money in plus given
+ * on credit; one column per day (single colour #03543F, 4px rounded top, on the baseline, scaled to the
+ * biggest day; a day with no sales is a 2px grey line). The picked day (tap, or arrow keys on the focused
+ * chart) is full colour and the others dim; the line under the chart reads the day and the amount. Before
+ * a pick it is today, or the last day of a past period. Every column is a hit area of the full chart
+ * height. Show as a list (48px) swaps in plain rows, which screen readers always get. With Hide amounts
+ * on: no chart and no list, one grey line Amounts are hidden.
+ */
+export function SoldEachDay({ daily, hidden, wide = false, today = localDayKey(new Date()), className = "" }) {
+  const days = daily?.days ?? [];
+  const [listShown, setListShown] = useState(false);
+  const [picked, setPicked] = useState(null);
+  const listId = useId();
+  const drawable = days.length > 1 && days.length <= SOLD_EACH_DAY_MAX_CHART_DAYS;
+  const weekColumns = days.length <= WEEK_COLUMNS;
+  const biggest = days.reduce((max, day) => Math.max(max, day.pesewas), 0);
+  const indexOf = (key) => days.findIndex((day) => day.day === key);
+  const selected = [indexOf(picked), indexOf(today), days.length - 1].find((index) => index >= 0) ?? -1;
+  const pick = (index) => setPicked(days[Math.min(days.length - 1, Math.max(0, index))].day);
+  const onKeyDown = (event) => {
+    const next = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: days.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    pick(next);
+  };
+  const chartShown = !hidden && drawable && !listShown;
+  const listLink = listShown ? (drawable ? "money.showAsChart" : "money.hideList") : "money.showAsList";
+
+  return (
+    <section data-card="sold-each-day" className={`flex flex-col gap-2 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+      <div className="flex min-w-0 flex-col">
+        <h2 className={wide ? "text-[18px] font-name leading-snug text-[#0F172A]" : "text-base font-name sm:text-lg"}>{t("money.soldEachDay")}</h2>
+        <p className={HELPER}>{t("money.soldEachDayLine")}</p>
+      </div>
+      {hidden ? (
+        <p data-amounts-hidden="" className={HELPER}>{t("money.amountsHidden")}</p>
+      ) : (
+        <>
+          {chartShown && (
+            <div data-chart-block="" className="flex min-w-0 flex-col gap-1">
+              {/* The columns are aria-hidden; the chart is described by the list of days (below, for
+                  screen readers only) and the line under it is read out when the day changes. */}
+              <div
+                role="group"
+                tabIndex={0}
+                aria-label={t("money.soldEachDayChart")}
+                aria-describedby={listId}
+                data-chart=""
+                data-columns={weekColumns ? "week" : "thin"}
+                onKeyDown={onKeyDown}
+                className={`flex min-w-0 items-stretch border-b-2 border-[#CBD5E1] outline-none focus-visible:ring-4 focus-visible:ring-[#03543F]/40 ${wide ? "h-[200px]" : "h-40"}`}
+              >
+                {days.map((day, index) => (
+                  <div
+                    key={day.day}
+                    aria-hidden="true"
+                    data-day={day.day}
+                    onClick={() => pick(index)}
+                    className={`flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end ${weekColumns ? "px-1.5 sm:px-3" : "px-px"}`}
+                  >
+                    {day.pesewas > 0 ? (
+                      <span
+                        data-bar=""
+                        className={`block w-full rounded-t-[4px] bg-[#03543F] ${index === selected ? "" : "opacity-40"}`}
+                        style={{ height: `${(day.pesewas / biggest) * 100}%`, minHeight: 4 }}
+                      />
+                    ) : (
+                      <span data-bar="" data-empty-day="" className="block h-[2px] w-full bg-[#94A3B8]" />
+                    )}
+                  </div>
+                ))}
+              </div>
+              {weekColumns ? (
+                <div aria-hidden="true" data-day-labels="" className="flex min-w-0">
+                  {days.map((day, index) => (
+                    <span key={day.day} className={`min-w-0 flex-1 text-center text-[15px] font-body ${index === selected ? "text-[#0F172A]" : "text-[#475569]"}`}>{formatWeekdayShort(day.day)}</span>
+                  ))}
+                </div>
+              ) : (
+                <div aria-hidden="true" data-day-labels="" className="relative h-6 min-w-0">
+                  {thinLabels(days).map((index) => {
+                    const edge = index === 0 ? { left: 0 } : index === days.length - 1 ? { right: 0 } : { left: `${((index + 0.5) / days.length) * 100}%`, transform: "translateX(-50%)" };
+                    return <span key={index} data-day-label={index} className="absolute top-0 whitespace-nowrap text-[15px] font-body text-[#475569]" style={edge}>{Number(days[index].day.slice(8, 10))}</span>;
+                  })}
+                </div>
+              )}
+              <p aria-live="polite" data-day-readout="" className={`${rowText(wide)} font-amount text-[#0F172A]`}>{selected >= 0 ? dayAmountText(days[selected]) : ""}</p>
+              <DayList days={days} wide={wide} id={listId} className="sr-only" />
+            </div>
+          )}
+          {listShown && <DayList days={days} wide={wide} />}
+          <button
+            type="button"
+            data-list-toggle=""
+            aria-expanded={drawable ? undefined : listShown}
+            onClick={() => setListShown((shown) => !shown)}
+            className="min-h-12 self-start text-[17px] font-button text-emerald-900 underline underline-offset-4"
+          >
+            {t(listLink)}
+          </button>
+        </>
+      )}
+    </section>
   );
 }
 
