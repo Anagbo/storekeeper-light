@@ -84,7 +84,8 @@ test("C2a 1 to 3 at 768 and 1280", { skip: browser ? false : "no Chrome or Edge 
       await sleep(300);
       const buttons = await app.evaluate(PANE);
       assert.equal(buttons.length, 5, `${width}: Edit contact, Correct balance, the record, the receipt, Copy`);
-      for (const b of buttons) assert.ok(b.w <= 240 && b.h >= 48 && b.fits, `${width}: ${b.text} ${b.w}x${b.h}`);
+      // Screen 32 SECOND FIX: no 240px cap on the rail below 1024, where the buttons fill the pane.
+      for (const b of buttons) assert.ok((width < 1024 || b.w <= 240) && b.h >= 48 && b.fits, `${width}: ${b.text} ${b.w}x${b.h}`);
     }
   });
 });
