@@ -9,13 +9,15 @@ import { ENV } from "./helpers/lookChecks.js";
 const SEEDS = { money: `await setPreference("posSetupCompleted", true);
   await recordCashSale({ amountPesewas: 1234500 });` };
 
-// Two rows for Sales by seller (You, and an old sale with no seller) and spending in two categories.
+// Rows for Sales by seller (You, a second seller, and an old sale with no seller; the card needs two
+// sellers and Name not recorded is not one) and spending in two categories.
 const CARDS = { money: `await setPreference("posSetupCompleted", true);
   await recordCashSale({ amountPesewas: 1234500 });
   await recordExpense({ amountPesewas: 1234500, paidAmountPesewas: 1234500, category: "transport", paidWith: "cash" });
   await recordExpense({ amountPesewas: 500, paidAmountPesewas: 500, category: "rent", paidWith: "momo" });
   const now = Date.now();
-  await db.transactions.put({ id: "old-sale", type: "sale", amountPesewas: 98765400, total_amount: 98765400, paymentType: "cash", payment_method: "cash", cashReceivedPesewas: 98765400, momoReceivedPesewas: 0, items_json: "[]", createdAt: now, updatedAt: now });` };
+  await db.transactions.put({ id: "old-sale", type: "sale", amountPesewas: 98765400, total_amount: 98765400, paymentType: "cash", payment_method: "cash", cashReceivedPesewas: 98765400, momoReceivedPesewas: 0, items_json: "[]", createdAt: now, updatedAt: now });
+  await db.transactions.put({ id: "second-seller", type: "sale", amountPesewas: 2500, total_amount: 2500, paymentType: "cash", payment_method: "cash", cashReceivedPesewas: 2500, momoReceivedPesewas: 0, items_json: "[]", createdAt: now, updatedAt: now, soldBy: "seller-not-on-this-phone" });` };
 
 const MEASURE = `(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
