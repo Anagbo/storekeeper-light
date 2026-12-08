@@ -52,6 +52,12 @@ test("36 from 39: the Add button is pinned at 360x640 and 1280x720", { skip: bro
       await app.open("items", width, height);
       await app.steps(width < 768 ? ["^Menu", "^Items", "Add from starter list"] : ["^Items$", "Add from starter list"]);
       await app.shows(" Add 0 items$");
+      // "Add 0 items" is on screen while the list still says it is loading, so wait for the rows MEASURE reads.
+      await waitFor(() => app.evaluate(`(() => {
+        const bar = document.querySelector("[data-pinned-add]");
+        const holder = bar?.closest("[data-wide-dialog]") ?? document.querySelector("[data-page-area]");
+        return !!bar && [...holder.querySelectorAll("button[aria-pressed]")].some((el) => !el.closest("[role=group]"));
+      })()`), "the starter rows");
       await sleep(300);
       let m = await app.evaluate(MEASURE);
       assert.ok(m.rows > 100, `${label}: a long list (${m.rows})`);
