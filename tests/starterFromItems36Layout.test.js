@@ -20,6 +20,9 @@ const SEEDS = {
 
 const WIDTHS = [340, 360, 393];
 
+// "Add 0 items" is on screen while the list still says it is loading, so wait for the chips themselves.
+const chipsShown = (app) => waitFor(() => app.evaluate(`!!document.querySelector("main [data-pinned-add]") && !!document.querySelector("main [role=group] button")`), "the starter chips");
+
 const MEASURE = `(() => {
   document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
   const lines = (el) => {
@@ -64,6 +67,7 @@ test("36 from 39 fits at 340, 360 and 393px: chips wrap, Added rows and Add N it
       await app.open("items", width, 800);
       await app.steps(["^Menu", "^Items", "Add from starter list"]);
       await app.shows(" Add 0 items$");
+      await chipsShown(app);
       await sleep(300);
       let m = await app.evaluate(MEASURE);
       assert.equal(m.title, "Add from starter list", label);
@@ -114,6 +118,7 @@ test("setup 35 -> 36 keeps its wording, and its categories are the chips when 36
       await app.steps(["^Skip, I’ll add items later$"]);
       await app.steps(["^Menu", "^Items", "Add from starter list"]);
       await app.shows(" Add 0 items$");
+      await chipsShown(app);
       await sleep(300);
       m = await app.evaluate(MEASURE);
       assert.deepEqual(m.chips.map(({ text }) => text), ["All", "Provisions shop", "Hair and beauty", "More categories"], `${label}: the setup categories are the chips`);
