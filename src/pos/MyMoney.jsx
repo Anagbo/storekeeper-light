@@ -14,7 +14,8 @@ import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { OtherDatesRow, OtherDatesSheet, RangeChip } from "./MyMoneyDates.jsx";
-import { loadStaffNames as defaultLoadStaffNames, SalesBySeller, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
+import { SalesBySeller, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
+import { loadStaffNames as defaultLoadStaffNames } from "./staffNames.js";
 import { sellerBreakdown } from "./myMoneyBreakdowns.js";
 import { formatDayMonthRange } from "../lib/formatDate.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
@@ -105,6 +106,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
     names: new Map([...(report.sellerNames ?? []), ...(staffNames ?? [])]),
     sales: report.summary.sales,
     you: t("money.you"),
+    anotherPerson: t("money.anotherPerson"),
     notRecorded: t("money.nameNotRecorded")
   }) : null), [canSeeSellers, report, staffNames]);
   const showSellers = Boolean(sellers && sellers.nameCount >= 2);

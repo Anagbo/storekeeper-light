@@ -6,6 +6,7 @@ import { formatGhs } from "../src/lib/money.js";
 import { salesBySeller, sellerBreakdown, sellerIdOf } from "../src/pos/myMoneyBreakdowns.js";
 import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
+import { loadStaffNames, STAFF_NAMES_KEY } from "../src/pos/staffNames.js";
 import { sale } from "./helpers/builders.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
@@ -14,7 +15,7 @@ import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx
 // the profit card, credit part included. Not drawn for one name, never for a salesperson.
 
 const NOW = new Date("2026-11-18T15:00:00"); // Wednesday; this week is Mon 16 Nov to Sun 22 Nov
-const LABELS = { you: "You", notRecorded: "Name not recorded" };
+const LABELS = { you: "You", anotherPerson: "Another person", notRecorded: "Name not recorded" };
 
 after(async () => {
   setLiveQuery(null);
@@ -77,11 +78,49 @@ test("Sales by seller: the Total equals the Sales figure of the profit card, wit
   ], "biggest first, ties by name, Name not recorded last");
 });
 
-test("Sales by seller: a seller whose name this phone does not have goes on Name not recorded; the Total still ties", async () => {
+test("Sales by seller: a seller id whose name this phone does not have goes on Another person, not on Name not recorded; the Total still ties", async () => {
   await seed();
   const report = await loadMyMoneyReport({ period: "week", now: NOW });
   const breakdown = sellerBreakdown(report.salesBySeller, { ownerId: "owner-1", names: new Map(report.sellerNames), sales: report.summary.sales, ...LABELS });
-  assert.deepEqual(breakdown.rows.at(-1), { sellerId: null, name: "Name not recorded", pesewas: 9000 + 1200, count: 2, notRecorded: true });
+  assert.deepEqual(breakdown.rows.slice(-2).map(({ name, count, pesewas }) => [name, count, pesewas]), [
+    ["Another person", 1, 9000],
+    ["Name not recorded", 1, 1200]
+  ]);
+  assert.equal(breakdown.nameCount, 4, "You, Ama, Kofi and Another person; Name not recorded does not count");
+  assert.equal(breakdown.total, report.summary.sales);
+  assert.equal(breakdown.matches, true);
+});
+
+// Item 2: the staff names last loaded from the server are kept on the phone (names and ids only).
+async function staffSaleBreakdown(names) {
+  await db.transactions.bulkPut([
+    { ...sale({ amountPesewas: 5000, createdAt: at(0) }), id: "own", actorId: "owner-1" },
+    { ...sale({ amountPesewas: 2500, createdAt: at(1000) }), id: "staff", actorId: "staff-yaw" }
+  ]);
+  const report = await loadMyMoneyReport({ period: "week", now: NOW });
+  return { report, breakdown: sellerBreakdown(report.salesBySeller, { ownerId: "owner-1", names, sales: report.summary.sales, ...LABELS }) };
+}
+const offline = async () => { throw new TypeError("Failed to fetch"); };
+
+test("staff names: loaded online they are kept on the phone (names and ids only); offline the kept name shows; Total = Sales", async () => {
+  const online = await loadStaffNames({ database: db, signedIn: true, shopId: "shop-1", fetchStaff: async () => [{ userId: "staff-yaw", name: "Yaw", phone: "+233200000000", role: "salesperson" }] });
+  assert.deepEqual([...online], [["staff-yaw", "Yaw"]]);
+  assert.deepEqual(await db.syncState.get(STAFF_NAMES_KEY), { key: STAFF_NAMES_KEY, staff: [{ userId: "staff-yaw", name: "Yaw" }] }, "names and ids only");
+  const names = await loadStaffNames({ database: db, signedIn: true, shopId: "shop-1", fetchStaff: offline });
+  assert.deepEqual([...names], [["staff-yaw", "Yaw"]]);
+  assert.deepEqual([...await loadStaffNames({ database: db, signedIn: false, shopId: "shop-1" })], [["staff-yaw", "Yaw"]], "signed out: the kept names");
+  const { report, breakdown } = await staffSaleBreakdown(names);
+  assert.deepEqual(breakdown.rows.map(({ name, pesewas }) => [name, pesewas]), [["You", 5000], ["Yaw", 2500]]);
+  assert.equal(breakdown.total, report.summary.sales);
+  assert.equal(breakdown.matches, true);
+});
+
+test("staff names: offline with no kept name the staff sale shows as Another person, which counts as a name; Total = Sales", async () => {
+  const names = await loadStaffNames({ database: db, signedIn: true, shopId: "shop-1", fetchStaff: offline });
+  assert.equal(names.size, 0);
+  const { report, breakdown } = await staffSaleBreakdown(names);
+  assert.deepEqual(breakdown.rows.map(({ name, pesewas }) => [name, pesewas]), [["You", 5000], ["Another person", 2500]]);
+  assert.equal(breakdown.nameCount, 2, "drawn: You and Another person");
   assert.equal(breakdown.total, report.summary.sales);
   assert.equal(breakdown.matches, true);
 });
@@ -169,6 +208,15 @@ test("33: Name not recorded does not count as a name: owner plus old unrecorded 
   const drawn = section(await mount(m, withSeller));
   assert.ok(drawn, "owner plus one seller is drawn");
   assert.ok(textOf(drawn).endsWith(`Total${formatGhs(withSeller.summary.sales)}`));
+});
+
+test("33: a seller with no name on the phone shows as Another person, above Name not recorded, and counts as a name", async () => {
+  const m = await asRole("owner");
+  const report = screenReport([RAW[0], { sellerId: "staff-unknown", pesewas: 700, count: 1 }, RAW[2]]);
+  const drawn = section(await mount(m, report));
+  assert.ok(drawn, "You and Another person: drawn");
+  assert.ok(textOf(drawn).includes(`Another person1 sale${formatGhs(700)}Name not recorded1 sale${formatGhs(1200)}Total${formatGhs(report.summary.sales)}`), textOf(drawn));
+  assert.ok([...walk(drawn)].some((node) => node.props?.["data-seller-row"] === "another-person"));
 });
 
 test("33: Sales by seller is never drawn for a salesperson (can(\"view_reports\") is false)", async () => {

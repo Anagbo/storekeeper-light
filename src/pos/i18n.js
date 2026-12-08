@@ -653,6 +653,7 @@ const ENGLISH = Object.freeze({
   "money.salesBySeller": "Sales by seller",
   "money.you": "You",
   "money.nameNotRecorded": "Name not recorded",
+  "money.anotherPerson": "Another person",
   "money.salesCountOne": "1 sale",
   "money.salesCount": "{n} sales",
   "money.cash": "Cash",
