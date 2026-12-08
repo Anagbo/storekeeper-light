@@ -92,6 +92,29 @@ function holds(value, pin) {
 }
 // A log line: the PIN standing on its own, not part of a longer number or an id.
 const inLine = (line, pin) => new RegExp(`(?<![\\w-])${pin}(?![\\w-])`).test(line);
+// The PIN inside longer text, only where a word says what it is: pin, code or passcode on either side,
+// up to 3 characters of punctuation or space away (and "is", "the" as in "1590 is the pin").
+function labelled(text, pin) {
+  const word = "(?:pin|code|passcode)";
+  const gap = "[^a-z0-9]{0,3}(?:is[^a-z0-9]{1,3})?(?:the[^a-z0-9]{1,3})?";
+  const digits = `(?<!\\d)${pin}(?!\\d)`;
+  return new RegExp(`${word}${gap}${digits}|${digits}${gap}${word}`, "i").test(text);
+}
+// Every string kept, field names included, at any depth.
+function stringsIn(value) {
+  if (typeof value === "string") return [value];
+  if (value === null || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, inner]) => [key, ...stringsIn(inner)]);
+}
+
+test("the labelled PIN check reads a PIN beside its word, not four digits inside other data", () => {
+  for (const text of ["pin=1590", '{"pin":"1590"}', "1590 is the pin", "Passcode: 1590", "code 1590", "sellerPin=1590"]) {
+    assert.ok(labelled(text, WRONG), text);
+  }
+  for (const text of ["1590", "id-1590-a2", "1767159012345", "pin=15901", "pinVersion 1, at 1590", "spent 1590 pesewas"]) {
+    assert.ok(!labelled(text, WRONG), text);
+  }
+});
 
 test("the 88 flow leaves no typed PIN in IndexedDB, web storage, logs, or the state in memory", async () => {
   const database = app.currentShopDatabase();
@@ -123,7 +146,10 @@ test("the 88 flow leaves no typed PIN in IndexedDB, web storage, logs, or the st
   assert.ok(stored.includes(OWN.hash), "the new hash is kept (the scan sees the stores)");
   const kept = JSON.parse(stored);
   const memory = JSON.parse(JSON.stringify([app.getSellingAs(), list()]));
+  const keptStrings = stringsIn(kept);
   for (const pin of PINS) {
+    assert.ok(!keptStrings.some((text) => labelled(text, pin)), `${pin} not written beside pin or code in IndexedDB or web storage`);
+    assert.ok(!logged.some((line) => labelled(line, pin)), `${pin} not logged beside pin or code`);
     assert.ok(!holds(kept, pin), `${pin} not in IndexedDB or web storage`);
     assert.ok(!holds(memory, pin), `${pin} not in the state in memory`);
     assert.ok(!logged.some((line) => inLine(line, pin)), `${pin} not logged`);
