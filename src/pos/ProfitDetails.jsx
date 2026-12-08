@@ -123,7 +123,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
                   name={row.name}
                   quantityMilli={row.quantityMilli}
                   unit={row.unit}
-                  line={t("money.profitDetailsCostNotSet")}
+                  line={amountText("money.profitDetailsCostNotSet", { sold: row.soldPesewas }, hidden)}
                   right={row.canAddCost ? (
                     // rules_global.button_system: never an underlined link; the outlined "other" look, its own width.
                     <PosSecondaryButton type="button" data-add-cost="" onClick={() => onAddCost(row.productId)} aria-label={t("money.profitDetailsAddCostFor", { item: row.name })} className="shrink-0 whitespace-nowrap px-3">

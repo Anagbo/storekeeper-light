@@ -14,10 +14,10 @@ const SEEDS = {
   details: `await setPreference("posSetupCompleted", true);
   const bread = await createProduct({ name: "Bread", pricePesewas: 500, costPricePesewas: 300 });
   const rice = await createProduct({ name: ${JSON.stringify(LONG)}, pricePesewas: 123450, costPricePesewas: 100000 });
-  const sugar = await createProduct({ name: "Sugar", pricePesewas: 800 });
+  const sugar = await createProduct({ name: "Sugar", pricePesewas: 98765400 });
   await recordCashSale({ amountPesewas: 1000, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 2000, unit: "piece", unitPricePesewas: 500 }] });
   await recordCashSale({ amountPesewas: 123450, saleItems: [{ productId: rice.id, name: ${JSON.stringify(LONG)}, quantityMilli: 1000, unit: "piece", unitPricePesewas: 123450 }] });
-  await recordCashSale({ amountPesewas: 800, saleItems: [{ productId: sugar.id, name: "Sugar", quantityMilli: 1000, unit: "piece", unitPricePesewas: 800 }] });
+  await recordCashSale({ amountPesewas: 98765400, saleItems: [{ productId: sugar.id, name: "Sugar", quantityMilli: 1000, unit: "piece", unitPricePesewas: 98765400 }] });
   await recordCashSale({ amountPesewas: 700 });`
 };
 
@@ -42,6 +42,11 @@ const MEASURE = `(() => {
     rows: [...dialog.querySelectorAll("li")].map((li) => box(li).h),
     buttons: [...dialog.querySelectorAll("button")].map((b) => ({ text: b.textContent.trim(), ...box(b) })),
     long: long ? { row: box(long), nameLines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)), amount: box(amount) } : null,
+    soldLine: (() => {
+      const row = dialog.querySelector("[data-not-counted-row]");
+      const line = row?.firstElementChild.children[1];
+      return line ? { lines: Math.round(line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight)), box: box(line), row: box(row), color: getComputedStyle(line).color, overflow: line.scrollWidth > line.clientWidth + 1 } : null;
+    })(),
     line: (() => { const row = document.querySelector("[data-profit-counts]"); return row ? { h: box(row).h, chevron: !!row.querySelector("svg") } : null; })()
   };
 })()`;
@@ -68,7 +73,10 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       // Bread (5.00 - 3.00) x 2 and the long-named item 1,234.50 - 1,000.00: the card amount.
       assert.match(m.text, /Profit counted\s*(?:GH)?₵\s?238\.50/, `${at}: Profit counted is the card amount`);
       assert.doesNotMatch(m.text, /Corrected/, `${at}: no Corrected row when nothing was corrected`);
-      assert.match(m.text, /Sugar × 1\nCost not set/, `${at}: Sugar is not counted`);
+      assert.match(m.text, /Sugar × 1\nCost not set, sold\s+(?:GH)?₵\s?987,654\.00/, `${at}: Sugar is not counted, with what it sold for`);
+      assert.equal(m.soldLine.color, "rgb(71, 85, 105)", `${at}: the line is grey`);
+      assert.ok(!m.soldLine.overflow && m.soldLine.box.l >= m.soldLine.row.l && m.soldLine.box.r <= m.soldLine.row.r + 0.5, `${at}: the line stays in its row`);
+      if (width === 340) assert.ok(m.soldLine.lines >= 2, `${at}: the line wraps`);
       assert.doesNotMatch(m.text, /₵\s?0\.00/,`${at}: an unknown cost is never 0.00`);
       assert.match(m.text, /Amounts typed without an item\n1 line/, `${at}: the typed row shows lines`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
@@ -94,11 +102,13 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
 
       // Hide amounts: every money figure hidden, names and quantities stay; Close closes.
       await app.click("^Hide amounts$");
+      await app.shows("Show amounts"); // saved first, then the screen redraws
       await app.click(OPEN);
       await waitFor(() => app.evaluate(`!!${SHEET}`), `${at}: the sheet again`);
       const hidden = await app.evaluate(MEASURE);
       assert.doesNotMatch(hidden.text, /\d\.\d\d/, `${at}: no amount shows`);
       assert.match(hidden.text, new RegExp(`Bread × 2\\nSold ${SCREEN_SYMBOL} ••••, cost ${SCREEN_SYMBOL} ••••`), `${at}: names and quantities stay`);
+      assert.match(hidden.text, new RegExp(`Sugar × 1\\nCost not set, sold\\s+${SCREEN_SYMBOL} ••••`), `${at}: the sold amount is hidden too`);
       await app.click("^Close$");
       await waitFor(() => app.evaluate(`!${SHEET}`), `${at}: Close closes the sheet`);
       await app.click("^Show amounts$");

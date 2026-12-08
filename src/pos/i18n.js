@@ -701,7 +701,7 @@ const ENGLISH = Object.freeze({
   "money.profitDetailsCounted": "Counted (cost known)",
   "money.profitDetailsNotCounted": "Not counted",
   "money.profitDetailsSoldCost": "Sold {sold}, cost {cost} each",
-  "money.profitDetailsCostNotSet": "Cost not set",
+  "money.profitDetailsCostNotSet": "Cost not set, sold {sold}",
   "money.profitDetailsAddCost": "Add cost",
   "money.profitDetailsAddCostFor": "Add cost: {item}",
   "money.profitDetailsTyped": "Amounts typed without an item",
