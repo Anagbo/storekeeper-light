@@ -5,6 +5,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getMeta } from "../src/db/meta.js";
 import { REQUEUE_CHUNK, addEvent, addThing, claimUnsentEvent, requeueAll, writeRestoredRecords } from "../src/db/envelope.js";
+import { resendProgress, startResend } from "../src/sync/resend.js";
 import { EVENT_TABLES, SYNCED_TABLE_NAMES, THING_TABLES } from "../src/sync/syncedTables.js";
 
 // A4-2: resend everything after the server lost the shop (requeueAll, resend rows, restore pushes).
@@ -93,6 +94,27 @@ test("requeueAll: more records than one chunk are all queued once", async () => 
   await db.outbox.clear();
   assert.equal(await requeueAll(db), records.length);
   assert.equal(new Set((await db.outbox.toArray()).map((row) => row.recordId)).size, records.length);
+});
+
+test("resend state: the total is kept in storage and survives a reload; remaining counts resend rows only", async () => {
+  assert.deepEqual(await resendProgress(db), { total: 0, remaining: 0 });
+  await fillEveryTable();
+  const unsent = await db.outbox.count();
+  await db.outbox.limit(3).delete(); // three records were sent before the server lost them
+  const { queued, total } = await startResend(db);
+  assert.equal(queued, 3);
+  assert.equal(total, 3);
+
+  db.close();
+  await db.open();
+  assert.deepEqual(await resendProgress(db), { total: 3, remaining: 3 });
+  assert.equal(await db.outbox.count(), unsent);
+
+  await db.outbox.filter((row) => row.resend === true).limit(1).delete();
+  assert.deepEqual(await resendProgress(db), { total: 3, remaining: 2 });
+  assert.deepEqual(await startResend(db), { queued: 1, total: 4 }, "a run while one is going adds to it");
+  await db.outbox.clear();
+  assert.deepEqual(await startResend(db), { queued: countOf(await everyRecord()), total: countOf(await everyRecord()) }, "a new run after a finished one starts again");
 });
 
 test("claimUnsentEvent: leaves a resend row's actorId alone and still stamps a normal unsent row", async () => {

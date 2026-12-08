@@ -1,0 +1,28 @@
+// A4-2: resending everything after the owner reconnects the same shop id (the server lost it). The
+// phone queues every record once more (requeueAll, rows marked resend: true) and the push sends them
+// as restore batches (src/sync/push.js). syncState.resend = { total } is kept in the shop database, so
+// the progress survives a reload: remaining is the resend rows still in the outbox. No screen yet.
+import { currentShopDatabase } from "../db/db.js";
+import { requeueAll } from "../db/envelope.js";
+import { readSyncState, saveSyncState } from "./push.js";
+
+export async function resendRemaining(database = currentShopDatabase()) {
+  return database.outbox.filter((row) => row.resend === true).count();
+}
+
+// { total, remaining }: total 0 when no resend ever ran.
+export async function resendProgress(database = currentShopDatabase()) {
+  const total = (await readSyncState(database)).resend?.total ?? 0;
+  return { total, remaining: await resendRemaining(database) };
+}
+
+// Queues everything once more and keeps the total. A run while an earlier resend is still going adds
+// what it queued to that total (the records already waiting are not queued twice). Returns
+// { queued, total }.
+export async function startResend(database = currentShopDatabase(), now = Date.now()) {
+  const before = await resendProgress(database);
+  const queued = await requeueAll(database, now);
+  const total = (before.remaining > 0 ? before.total : 0) + queued;
+  await saveSyncState(database, { resend: { total } });
+  return { queued, total };
+}
