@@ -107,7 +107,9 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
   const ToggleIcon = listShown && drawable ? ChartColumn : List;
 
   return (
-    <section data-card="sold-each-day" className={`flex flex-col gap-2 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+    // relative: the screen-reader day list (sr-only, position absolute) is placed in the card, not
+    // against the page, where it made the whole document taller than the window.
+    <section data-card="sold-each-day" className={`relative flex flex-col gap-2 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
       <div className="flex min-w-0 flex-col">
         <h2 className={wide ? "text-[18px] font-name leading-snug text-[#0F172A]" : "text-base font-name sm:text-lg"}>{t("money.soldEachDay")}</h2>
         <p className={HELPER}>{t("money.soldEachDayLine")}</p>
