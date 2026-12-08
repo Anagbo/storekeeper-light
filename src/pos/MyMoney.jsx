@@ -11,6 +11,7 @@ function ProfitAmount({ pesewas, hidden }) {
 }
 import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
+import { VIA_SIDEBAR } from "./routes.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { OtherDatesRow, OtherDatesSheet, RangeChip } from "./MyMoneyDates.jsx";
@@ -253,7 +254,9 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
                 <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className="h-[52px] w-full rounded-[14px] border-2 border-slate-500 bg-white text-[17px] font-button text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t(link)}</button>
               </div>
             ) : (
-              <button key={route} type="button" onClick={() => onNavigate(route)} className={`amount-fit-container min-w-0 rounded-[16px] border-2 border-slate-300 bg-white text-left text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 px-2.5 py-2 sm:px-3`}>
+              // Wiring 33 BACK FROM OWED AND SUPPLIERS: on the phone, Back from 32 or 46 returns here (routes.js
+              // VIA_SIDEBAR). The rail also draws these tiles and is wide, so it is unchanged.
+              <button key={route} type="button" onClick={() => (layout.wide ? onNavigate(route) : onNavigate(route, { [VIA_SIDEBAR]: true }))} className={`amount-fit-container min-w-0 rounded-[16px] border-2 border-slate-300 bg-white text-left text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 px-2.5 py-2 sm:px-3`}>
                 <span className="min-w-0">
                   <span className="block text-[15px] font-name leading-snug sm:text-[17px]">{t(label)}</span>
                   <span className="amount-fit block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>

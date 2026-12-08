@@ -691,7 +691,8 @@ const BACK_TO_HOME = new Set([POS_ROUTES.CollectPayment, POS_ROUTES.PeopleWhoOwe
 
 // wide_layout (21 Nov 2026): a sidebar tap pushes its destination over the page it was opened on (the
 // draft stays there), and marks it with this param. Back from such a screen returns to that page, also
-// on Owed, whose Back otherwise goes Home. The phone never sets it.
+// on Owed, whose Back otherwise goes Home. On the phone only My money's See who and See list set it
+// (wiring 33 BACK FROM OWED AND SUPPLIERS); the Menu and the Owed tab never do.
 export const VIA_SIDEBAR = "viaSidebar";
 
 export function backGoesHome(state) {

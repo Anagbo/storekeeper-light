@@ -7,6 +7,8 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { getPreference } from "../src/db/preferences.js";
 import { formatGhs } from "../src/lib/money.js";
 import { posText } from "../src/pos/i18n.js";
+import { getLayout } from "../src/pos/layout.js";
+import { backGoesHome, backRoute, createRouteState, navigateState, phoneBackState, POS_ROUTES } from "../src/pos/routes.js";
 import {
   SHOW_PROFIT_PREFERENCE,
   buildMyMoneyReport,
@@ -225,6 +227,37 @@ test("3.11: with the switch off the profit card is hidden and no nudge shows (an
   }
   for (const key of ["money.wantProfit", "money.profitSettingsPrompt", "money.openSettings"]) {
     assert.throws(() => posText(key), /Missing English POS string/);
+  }
+});
+
+test("33 BACK FROM OWED AND SUPPLIERS: on the phone, Back after See who or See list lands on My money; other ways in are unchanged", async () => {
+  const { view, navigations } = await mountMyMoney(reportFor());
+  findButton(view.tree, "See who", { substring: true }).props.onClick();
+  findButton(view.tree, "See list", { substring: true }).props.onClick();
+  const home = createRouteState(POS_ROUTES.Home);
+  const myMoney = navigateState(home, POS_ROUTES.MyMoney);
+  for (const [route, params] of navigations) {
+    const opened = navigateState(myMoney, route, params);
+    assert.equal(phoneBackState(opened).current, "MyMoney", `${route}: the phone's Back`);
+    assert.equal(backGoesHome(opened), false, `${route}: the screen's own Back is not Home`);
+    assert.equal(backRoute(opened).current, "MyMoney", `${route}: one step back`);
+  }
+  // From Home, and from the Menu opened over My money, Owed's Back is Home as before.
+  for (const from of [home, myMoney]) {
+    assert.equal(phoneBackState(navigateState(from, POS_ROUTES.PeopleWhoOweYou)).current, "Home");
+  }
+});
+
+test("33 BACK FROM OWED AND SUPPLIERS: the rail and wide tiles navigate as before, with no return flag", async () => {
+  const { default: MyMoney } = await loadJsx("src/pos/MyMoney.jsx");
+  for (const width of [800, 1280]) {
+    setLiveQuery(() => reportFor());
+    const navigations = [];
+    const view = render({ type: MyMoney, props: { layout: getLayout(width), onNavigate: (...args) => navigations.push(args) } });
+    setLiveQuery(null);
+    findButton(view.tree, "See who", { substring: true }).props.onClick({ stopPropagation() {} });
+    findButton(view.tree, "See list", { substring: true }).props.onClick({ stopPropagation() {} });
+    assert.deepEqual(navigations, [["PeopleWhoOweYou"], ["YouOweSuppliers"]], `${width}px`);
   }
 });
 
