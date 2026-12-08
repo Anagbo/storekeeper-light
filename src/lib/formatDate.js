@@ -44,6 +44,21 @@ export function formatTime(value) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// A date range on My money (33, CUSTOM DATE RANGE): "1 Nov – 14 Nov", with the year on both ends when
+// From and To are in different years or not in this year ("28 Dec 2025 – 3 Jan 2026"); one day alone
+// is "7 Dec". From and To are "yyyy-mm-dd" local days; anything else gives "".
+export function formatDayMonthRange(fromKey, toKey, now = new Date()) {
+  const from = ISO_DATE.exec(fromKey ?? "");
+  const to = ISO_DATE.exec(toKey ?? "");
+  if (!from || !to || !fromParts(Number(from[1]), Number(from[2]), Number(from[3])) || !fromParts(Number(to[1]), Number(to[2]), Number(to[3]))) return "";
+  const thisYear = String(now.getFullYear());
+  const withYear = from[1] !== to[1] || from[1] !== thisYear;
+  const day = ([, year, month, date]) => `${Number(date)} ${MONTHS_SHORT[Number(month) - 1]}${withYear ? ` ${Number(year)}` : ""}`;
+  return fromKey === toKey ? day(from) : `${day(from)} – ${day(to)}`;
+}
+
 export function formatDate(value) {
   if (typeof value === "string") {
     const match = ISO_DATE.exec(value);

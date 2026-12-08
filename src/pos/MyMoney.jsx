@@ -13,6 +13,8 @@ import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
+import { OtherDatesRow, OtherDatesSheet, RangeChip } from "./MyMoneyDates.jsx";
+import { formatDayMonthRange } from "../lib/formatDate.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 
@@ -60,13 +62,24 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
   const w = (wideClasses, phoneClasses = "") => (wide ? wideClasses : phoneClasses);
   const card = wide ? WIDE_CARD : cardClass;
   const note = (phoneClasses) => (wide ? WIDE_NOTE : phoneClasses);
-  const [period, setPeriod] = useState("day");
+  // The period showing: one of the three buttons, or a range from Other dates (Yesterday, Last week,
+  // Last month or picked dates, then `custom` is {from, to}). Not remembered after leaving (default Today).
+  const [choice, setChoice] = useState({ kind: "day" });
+  // The button an X on the range chip returns to.
+  const [lastButton, setLastButton] = useState("day");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const period = choice.kind;
+  const isButtonPeriod = Boolean(PERIOD_WORDS[period]);
   // The day the report is for is fixed when the period is chosen, so the screen does not re-read at midnight.
-  const now = useMemo(() => new Date(), [period]);
+  const now = useMemo(() => new Date(), [choice]);
   // M2a item 1: one period object {from, to, start, end} on the local date for every figure.
-  const periodObject = useMemo(() => buildMyMoneyPeriod(period, now), [period, now]);
+  const periodObject = useMemo(() => buildMyMoneyPeriod(choice.kind, now, choice.custom), [choice, now]);
   const report = useLiveQuery(() => loadMyMoneyReport({ period: periodObject, now }), [periodObject.kind, periodObject.start, periodObject.end], null);
-  const periodWords = t(PERIOD_WORDS[period]);
+  const periodWords = isButtonPeriod ? t(PERIOD_WORDS[period]) : "";
+  // A range: the chip and the headers show its dates (1 Nov – 14 Nov), never today / this week / this month.
+  const rangeDates = isButtonPeriod ? "" : formatDayMonthRange(periodObject.from, periodObject.to, now);
+  const chooseButton = (value) => { setLastButton(value); setChoice({ kind: value }); };
+  const chooseRange = (kind, custom) => { setSheetOpen(false); setChoice(custom ? { kind, custom } : { kind }); };
   const summary = report?.summary;
   // Hidden until the setting is known to be false: a real amount never flashes.
   const hidden = report?.hideAmounts !== false;
@@ -88,13 +101,20 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
       </div>
 
       {/* (0) Today / This week / This month: three equal buttons, 16px, one line each at 340px. With Inter
-          the labels are tracking-tight so "This month" keeps 4px or more free on each side at 340px. */}
-      <div data-periods="" className={`grid grid-cols-3 gap-1 sm:gap-2 ${w("w-[420px] shrink-0")}`} role="group" aria-label={t("money.choosePeriod")}>
-        {MY_MONEY_PERIODS.map(([value, label]) => (
-          <ChoiceChip kind="view" key={value} selected={period === value} onClick={() => setPeriod(value)} className="h-11 whitespace-nowrap px-0 text-base tracking-tight sm:h-[52px]">{t(label)}</ChoiceChip>
-        ))}
+          the labels are tracking-tight so "This month" keeps 4px or more free on each side at 340px.
+          While a range shows, none is highlighted and the chip with its dates sits above them; the quiet
+          Other dates row sits under them (wiring 33 CUSTOM DATE RANGE). */}
+      <div data-period-choice="" className={`flex min-w-0 flex-col gap-1 ${w("w-[420px] shrink-0")}`}>
+        {!isButtonPeriod && <RangeChip dates={rangeDates} onClear={() => chooseButton(lastButton)} />}
+        <div data-periods="" className="grid grid-cols-3 gap-1 sm:gap-2" role="group" aria-label={t("money.choosePeriod")}>
+          {MY_MONEY_PERIODS.map(([value, label]) => (
+            <ChoiceChip kind="view" key={value} selected={period === value} onClick={() => chooseButton(value)} className="h-11 whitespace-nowrap px-0 text-base tracking-tight sm:h-[52px]">{t(label)}</ChoiceChip>
+          ))}
+        </div>
+        <OtherDatesRow onOpen={() => setSheetOpen(true)} />
       </div>
       </div>
+      {sheetOpen && <OtherDatesSheet wide={wide} onChoose={chooseRange} onClose={() => setSheetOpen(false)} />}
 
       {!report ? (
         <PosCard className={w("col-span-2")}><p className="text-base font-body">{t("money.loading")}</p></PosCard>
@@ -102,7 +122,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
         <>
           {/* (1) The soft hero (wide: beside the profit card, or the full row when it is hidden). */}
           <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${showProfit ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
-            <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{t("money.moneyLeft", { period: periodWords })}</p>
+            <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</p>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
           </section>
@@ -156,7 +176,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
               cost never zero); until then the cash-based Estimated profit card stays as it was. */}
           {showProfit && report.itemProfit?.countedLines > 0 && (
             <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${cardClass}`)}`}>
-              <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitTitle", { period: periodWords })}</p>
+              <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{isButtonPeriod ? t("money.profitTitle", { period: periodWords }) : t("money.profitForPeriod")}</p>
               <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
               {report.itemProfit.countedLines < report.itemProfit.totalLines ? (
                 <>

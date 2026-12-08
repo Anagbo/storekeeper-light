@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from "react";
+import { CalendarDays, ChevronRight, X } from "lucide-react";
+import { posText as t } from "./i18n.js";
+import DateField from "./DateField.jsx";
+import { customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
+import { PosPrimaryButton } from "./PosComponents.jsx";
+
+// Wiring 33 CUSTOM DATE RANGE (7 Dec 2026): the quiet "Other dates" row under the three period buttons,
+// the sheet it opens (bottom sheet on the phone, small dialog on wide) and the chip with the dates and
+// an X shown above the buttons while a range is showing.
+
+export const QUICK_RANGES = [["yesterday", "money.yesterday"], ["lastWeek", "money.lastWeek"], ["lastMonth", "money.lastMonth"]];
+
+const PROBLEM_LINES = { missing: "money.rangeMissing", future: "money.rangeFuture", order: "money.rangeOrder", tooLong: "money.rangeTooLong" };
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+
+// A text row, 48px high, no button outline: calendar icon, label, chevron.
+export function OtherDatesRow({ onOpen, className = "" }) {
+  return (
+    <button type="button" data-other-dates="" onClick={onOpen} aria-haspopup="dialog" className={`flex h-12 min-w-0 items-center gap-2 rounded-[14px] px-1 text-left text-[17px] font-name text-[#0F172A] ${FOCUS_RING} ${className}`}>
+      <CalendarDays size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+      <span className="min-w-0 flex-1">{t("money.otherDates")}</span>
+      <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+    </button>
+  );
+}
+
+// The dates of the range showing, and an X (48px) that returns to the period before it.
+export function RangeChip({ dates, onClear, className = "" }) {
+  return (
+    <div data-range-chip="" className={`flex min-w-0 items-center gap-1 self-start rounded-[14px] border-2 border-[#0F172A] bg-white pl-3 text-[#0F172A] ${className}`}>
+      <span className="min-w-0 break-words text-[17px] font-name leading-snug" aria-label={t("money.showingDates", { dates })}>{dates}</span>
+      <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] ${FOCUS_RING}`}>
+        <X size={22} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+// onChoose(kind, custom): a quick row ("yesterday", "lastWeek", "lastMonth") or "custom" with {from, to}.
+export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onClose }) {
+  const [picking, setPicking] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [tried, setTried] = useState(false);
+  const firstRef = useRef(null);
+  const today = localDayKey(now);
+  const problem = customRangeProblem(from, to, now);
+  // A wrong pick shows its line at once; empty fields only after Show these dates is pressed.
+  const line = problem && (tried || problem !== "missing") ? t(PROBLEM_LINES[problem]) : "";
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const opener = document.activeElement;
+    firstRef.current?.focus();
+    return () => { if (typeof HTMLElement !== "undefined" && opener instanceof HTMLElement) opener.focus(); };
+  }, []);
+
+  function handleKeyDown(event) {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  }
+
+  function show() {
+    setTried(true);
+    if (!problem) onChoose("custom", { from, to });
+  }
+
+  // From can be no later than To (or today); To no earlier than From and no later than today.
+  const fromMax = to && parseLocalDay(to) && to < today ? to : today;
+  const rowClass = `flex min-h-14 w-full items-center justify-between gap-2 rounded-[14px] border-2 border-slate-300 bg-white px-4 text-left text-[18px] font-name text-[#0F172A] ${FOCUS_RING}`;
+  const fieldClass = "h-12 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input";
+
+  return (
+    <div data-other-dates-sheet="" className={`fixed inset-0 z-50 flex justify-center bg-slate-950/60 ${wide ? "items-center p-4" : "items-end"}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="other-dates-title"
+        onKeyDown={handleKeyDown}
+        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border-[3px] border-slate-950" : "rounded-t-[28px] border-t-[3px] border-slate-950"}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="other-dates-title" className="text-[22px] font-title leading-tight text-slate-950">{t("money.otherDatesTitle")}</h2>
+          <button type="button" onClick={onClose} aria-label={t("money.closeOtherDates")} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-[#0F172A] ${FOCUS_RING}`}>
+            <X size={24} aria-hidden="true" />
+          </button>
+        </div>
+        {QUICK_RANGES.map(([kind, label], index) => (
+          <button key={kind} ref={index === 0 ? firstRef : undefined} type="button" data-quick-range={kind} onClick={() => onChoose(kind)} className={rowClass}>
+            <span className="min-w-0">{t(label)}</span>
+          </button>
+        ))}
+        <button type="button" data-pick-dates="" aria-expanded={picking} onClick={() => setPicking((open) => !open)} className={rowClass}>
+          <span className="min-w-0">{t("money.pickDates")}</span>
+          <ChevronRight size={22} aria-hidden="true" className={`shrink-0 text-[#475569] transition-transform ${picking ? "rotate-90" : ""}`} />
+        </button>
+        {picking && (
+          <div data-pick-fields="" className="flex min-w-0 flex-col gap-3">
+            <div className={`grid min-w-0 gap-2 ${wide ? "grid-cols-2" : "grid-cols-1"}`}>
+              <label className="block min-w-0">
+                <span className="mb-1 block text-lg font-name">{t("money.from")}</span>
+                <DateField data-range-from="" max={fromMax} value={from} aria-describedby={line ? "range-problem" : undefined} onChange={(event) => setFrom(event.target.value)} className={fieldClass} />
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-1 block text-lg font-name">{t("money.to")}</span>
+                <DateField data-range-to="" min={from || undefined} max={today} value={to} aria-describedby={line ? "range-problem" : undefined} onChange={(event) => setTo(event.target.value)} className={fieldClass} />
+              </label>
+            </div>
+            {line && <p id="range-problem" role="alert" className="text-[17px] font-name leading-snug text-rose-900">{line}</p>}
+            <PosPrimaryButton type="button" data-show-dates="" onClick={show} className="max-w-[240px]">{t("money.showTheseDates")}</PosPrimaryButton>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
