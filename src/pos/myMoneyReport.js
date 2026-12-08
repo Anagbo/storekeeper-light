@@ -7,6 +7,7 @@ import { getOutstandingDebtPesewas } from "./money.js";
 import { toMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
+import { buildProfitDetails } from "./profitDetails.js";
 import { biggestFirst, salesByDay, salesBySeller, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
 import { currentActorId } from "../db/envelope.js";
 import { SELLERS_KEY } from "../sync/sellerList.js";
@@ -122,7 +123,7 @@ export function dailySalesBreakdown(countable, period, sales) {
   return { days, ...tieToFigure(days, sales, "Sold each day") };
 }
 
-export function buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas = null, period = null }) {
+export function buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas = null, period = null, products = [] }) {
   const { summary, countable, skipped: skippedNow } = summarizeMyMoneyChecked(currentTransactions);
   // What is left out of the figures shown (this period only).
   const skipped = skippedNow;
@@ -140,7 +141,11 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
     showProfit: showProfit !== false,
     // Wiring 33 PROFIT VIEW: profit from the cost saved on each sale line, with N of M lines counted.
     // The profit from costs is lowered by Corrected as well, so both profit views follow the one rule.
-    itemProfit: showProfit !== false ? withCorrections(getItemProfit(currentTransactions), summary.corrected) : null,
+    // It reads the counted records, the same as the Sales figure, so a sale left out of Sales (its
+    // amounts do not match) is left out of the profit too.
+    itemProfit: showProfit !== false ? withCorrections(getItemProfit(countable), summary.corrected) : null,
+    // Wiring 33 PROFIT DETAILS: the rows behind N of M (the Settings switch hides them with the card).
+    profitDetails: showProfit !== false ? buildProfitDetails(countable, { sales: summary.sales, corrected: summary.corrected, products }) : null,
     averageProfitPesewas,
     debtPesewas: getOutstandingDebtPesewas(debts),
     supplierBalancePesewas: getSupplierBalances(allTransactions, suppliers)
@@ -162,7 +167,7 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   const periodObject = toMyMoneyPeriod(period, now);
   const current = { start: periodObject.start, end: periodObject.end };
   // rules_global.hide_amounts: the setting is read with the figures, so 33 never shows them before it is known.
-  const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting, ownerId, keptSellers] = await Promise.all([
+  const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting, ownerId, keptSellers, products] = await Promise.all([
     getFinancialTransactions(current, database),
     database.debts.where("status").equals("unpaid").toArray(),
     database.transactions.toArray(),
@@ -175,7 +180,9 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     // Sales by seller: the person looking (the owner: You) and the names this phone keeps for the
     // sellers of a shared phone. Neither may stop the screen.
     currentActorId(database).catch(() => null),
-    (async () => database.syncState?.get(SELLERS_KEY))().catch(() => null)
+    (async () => database.syncState?.get(SELLERS_KEY))().catch(() => null),
+    // Profit details: the items' names now, and whether Add cost can open each one.
+    (async () => (database.products ? database.products.toArray() : []))().catch(() => [])
   ]);
   const sellerNames = (Array.isArray(keptSellers?.sellers) ? keptSellers.sellers : [])
     .filter((seller) => typeof seller?.userId === "string" && typeof seller.name === "string" && seller.name.trim())
@@ -185,7 +192,7 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   const averageProfitPesewas = showProfit && periodObject.kind === "week" ? await loadAverageWeeklyProfit(current, database) : null;
   return {
     period: periodObject,
-    ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas, period: periodObject }),
+    ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas, period: periodObject, products }),
     // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + owedAtEnd.
     ...owedOverPeriod({ transactions: allTransactions, payments: allPayments }, current),
     hideAmounts: hideSetting?.value === true,

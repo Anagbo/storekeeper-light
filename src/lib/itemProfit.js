@@ -7,7 +7,7 @@ import { isQuantityMilli, lineTotalPesewas } from "./quantity.js";
 // cost, an "Other amount" line and a keypad-only sale (no item line, counted as one) are not, and
 // make up M - N. An unknown cost is never treated as zero. Reversed sales are left out, as in the
 // money summary. All amounts are integer pesewas.
-function saleLines(sale) {
+export function saleLines(sale) {
   try {
     const lines = JSON.parse(sale.items_json || "[]");
     return Array.isArray(lines) ? lines : [];
@@ -18,7 +18,7 @@ function saleLines(sale) {
 
 // Data model 1E: the line total and the line cost use the same rule (lineTotalPesewas), so profit on
 // 1.5 kg is the rounded sale line less the rounded cost, and agrees with the saved total_amount.
-function lineProfit(line) {
+export function lineProfit(line) {
   const cost = line?.cost_at_sale_pesewas;
   const price = line?.unitPricePesewas;
   const quantityMilli = line?.quantityMilli;
