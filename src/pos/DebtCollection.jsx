@@ -68,8 +68,9 @@ function embeddedActionColumns(isLate, hasCall) {
 }
 
 const ACTION_BUTTON_WIDE = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-base font-button leading-tight whitespace-nowrap";
-// The pane's own buttons under the actions: side by side where they fit, otherwise stacked, 240px at most.
-const PANE_SECONDARY = "min-w-0 max-w-[240px] flex-[1_1_12rem] whitespace-nowrap";
+// The pane's own buttons under the actions: all one width, the pane's up to 240px; side by side only
+// where two of that width fit, otherwise stacked.
+const PANE_SECONDARY = "w-full min-w-0 max-w-[240px] whitespace-nowrap";
 const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-base font-button leading-tight whitespace-nowrap sm:h-[72px] sm:text-[17px]";
 
 function WhatsAppIcon({ size = 28 }) {
@@ -993,11 +994,11 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             <>
               {/* Pane: the receipt button and Copy receipt side by side; they stack only when both do not fit. */}
               <div data-row="debtor-receipt" className="flex min-w-0 flex-wrap items-start gap-2">
-                <div className="flex max-w-[240px] shrink-0 grow flex-col gap-2">
+                <div className="flex w-full min-w-0 max-w-[240px] flex-col gap-2">
                   {balanceReceiptButton}
                   <ReceiptOfflineLine online={balanceActions.online} />
                 </div>
-                <div className="min-w-[8.5rem] max-w-[240px] grow basis-[8.5rem]">
+                <div className="w-full min-w-0 max-w-[240px]">
                   <CopyReceiptButton onClick={() => void balanceActions.copy()} copied={balanceActions.copied} className="min-h-14" />
                 </div>
               </div>

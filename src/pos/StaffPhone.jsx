@@ -336,8 +336,8 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
       )}
       {!phone.thisOne && (!sheet || wideDialog) && (
         // Same outlined danger button as Remove {name} on 83. Phone: full width under a hairline with 24px above it.
-        <div data-phone-remove-zone="" className={wide ? "self-start" : "border-t border-slate-200 pt-6"}>
-          <PosSecondaryButton type="button" tone="danger" data-phone-remove-open="" onClick={() => open({ kind: "removePhone" })} disabled={!online || busy} aria-describedby={offlineReason} className={wide ? "" : "w-full"}>
+        <div data-phone-remove-zone="" className={wide ? "w-full max-w-[240px] self-start" : "border-t border-slate-200 pt-6"}>
+          <PosSecondaryButton type="button" tone="danger" data-phone-remove-open="" onClick={() => open({ kind: "removePhone" })} disabled={!online || busy} aria-describedby={offlineReason} className="w-full">
             {t("sharedPhone.removePhone")}
           </PosSecondaryButton>
         </div>
