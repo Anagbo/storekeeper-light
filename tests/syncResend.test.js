@@ -5,9 +5,11 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getMeta } from "../src/db/meta.js";
 import { REQUEUE_CHUNK, addEvent, addThing, claimUnsentEvent, requeueAll, writeRestoredRecords } from "../src/db/envelope.js";
-import { pushOnce } from "../src/sync/push.js";
+import { pullOnce } from "../src/sync/pull.js";
+import { pushOnce, readSyncState, saveSyncState } from "../src/sync/push.js";
 import { resendProgress, startResend } from "../src/sync/resend.js";
 import { EVENT_TABLES, SYNCED_TABLE_NAMES, THING_TABLES } from "../src/sync/syncedTables.js";
+import { createFakeServer } from "./helpers/fakeServer.js";
 
 // A4-2: resend everything after the server lost the shop (requeueAll, resend rows, restore pushes).
 
@@ -142,6 +144,25 @@ test("push: normal rows go first without restore; then resend rows only, with re
   assert.equal(bodies[1].events.find((event) => event.amountPesewas === undefined && event.payload?.amountPesewas === 1200)?.actorId, SALESPERSON);
   assert.equal(second.remaining, 0);
   assert.deepEqual(await resendProgress(db), { total: 0, remaining: 0 });
+});
+
+test("pull cursor: a server whose seqs are lower than the old cursor; after the resend's reset its records are applied", async () => {
+  const meta = await getMeta(db);
+  await saveSyncState(db, { cursor: 5_000 }); // from before the server was wiped
+  const other = createFakeServer({ now: () => AT + 1_000, shops: [meta.shopId] });
+  const theirs = { id: "other-phone-sale", shopId: meta.shopId, deviceId: "phone-b", actorId: OWNER, type: "transaction", v: 1, createdAt: AT + 10, reversalOf: null, payload: { type: "sale", amountPesewas: 700, total_amount: 700 } };
+  other.push({ deviceId: "phone-b", batchId: "b-1", shopId: meta.shopId, events: [theirs], things: [] });
+  assert.equal(other.cursor(meta.shopId), 1);
+
+  await pullOnce(meta.shopId, { fetchPage: other.fetchPage, database: db });
+  assert.equal(await db.transactions.get(theirs.id), undefined, "the stale cursor hides it");
+  assert.equal((await readSyncState(db)).cursor, 5_000);
+
+  await startResend(db);
+  assert.equal((await readSyncState(db)).cursor, 0);
+  await pullOnce(meta.shopId, { fetchPage: other.fetchPage, database: db });
+  assert.equal((await db.transactions.get(theirs.id))?.amountPesewas, 700);
+  assert.equal((await readSyncState(db)).cursor, 1);
 });
 
 test("claimUnsentEvent: leaves a resend row's actorId alone and still stamps a normal unsent row", async () => {

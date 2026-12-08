@@ -17,12 +17,15 @@ export async function resendProgress(database = currentShopDatabase()) {
 }
 
 // Queues everything once more and keeps the total. A run while an earlier resend is still going adds
-// what it queued to that total (the records already waiting are not queued twice). Returns
-// { queued, total }.
+// what it queued to that total (the records already waiting are not queued twice). The pull cursor
+// goes back to 0: the wiped server numbers its records from 1 again, and the pull only moves the
+// cursor forward (pull.js), so with the old high cursor the phone would never see what other phones
+// send. Pulling from 0 brings everything down again; what the phone already holds is kept once
+// (events by id, things merged by their clocks). Returns { queued, total }.
 export async function startResend(database = currentShopDatabase(), now = Date.now()) {
   const before = await resendProgress(database);
   const queued = await requeueAll(database, now);
   const total = (before.remaining > 0 ? before.total : 0) + queued;
-  await saveSyncState(database, { resend: { total } });
+  await saveSyncState(database, { resend: { total }, cursor: 0 });
   return { queued, total };
 }
