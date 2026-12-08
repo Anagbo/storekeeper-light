@@ -213,9 +213,9 @@ test("shared phone, long line: 82 and 89 wrap it whole at 340, 360, 393 and 1280
   });
 });
 
-test("remove this phone, owner: at the bottom of 89, asks first, then 82 says Phone removed at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("remove this phone, owner: at the bottom of 89, asks first, then 82 says Phone removed at 360, 768 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
-    for (const [width, height] of [[360, 740], [1280, 800]]) {
+    for (const [width, height] of [[360, 740], [768, 1024], [1280, 800]]) {
       await app.open("owner", width, height);
       if (width < 768) await app.click("^Open menu$|^Menu$");
       await app.click("^Settings$");
@@ -227,7 +227,7 @@ test("remove this phone, owner: at the bottom of 89, asks first, then 82 says Ph
       const open = await box(app, "[data-phone-remove-open]");
       assert.ok(open.height >= 48, `${width}: 48px tall (${open.height})`);
       if (width < 768) assert.ok(open.width >= 300, `${width}: full width on phone (${open.width})`);
-      else assert.ok(open.width <= 240, `${width}: natural width on wide (${open.width})`);
+      else assert.ok(Math.abs(open.width - 240) <= 1, `${width}: min(pane, 240px) on wide (${open.width})`);
       const look = await app.evaluate(`(() => { const b = document.querySelector("[data-phone-remove-open]"); const zone = b.parentElement; const add = document.querySelector("[data-seller-add-open]"); return { border: getComputedStyle(b).borderTopWidth, look: b.dataset.look, hairline: getComputedStyle(zone).borderTopWidth, above: b.getBoundingClientRect().top - zone.getBoundingClientRect().top, belowAdd: add ? zone.getBoundingClientRect().top >= add.getBoundingClientRect().bottom : null }; })()`);
       assert.equal(look.look, "danger", `${width}: the danger look of Remove {name}`);
       assert.notEqual(look.border, "0px", `${width}: outlined`);

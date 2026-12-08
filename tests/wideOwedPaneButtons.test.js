@@ -32,6 +32,30 @@ const MEASURE = `(() => {
   };
 })()`;
 
+// Rows 2 and 3 are one width: the pane's inner width up to 240px (screen 32, wide rule).
+const WIDTHS = `(() => {
+  const row = document.querySelector("[data-owed-detail] [data-row=debtor-secondary]");
+  return {
+    inner: row.getBoundingClientRect().width,
+    widths: [...document.querySelectorAll("[data-owed-detail] :is([data-row=debtor-secondary], [data-row=debtor-receipt]) button")].map((el) => el.getBoundingClientRect().width)
+  };
+})()`;
+
+test("wide Owed pane: every button under the actions is min(pane, 240px) wide at 768, 1280 and 1900", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[768, 1024], [1280, 800], [1900, 1000]]) {
+      await app.open("owed", width, height);
+      await app.steps(["^Owed$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-row=debtor-receipt]")`), `${width}: the pane with a receipt`);
+      await sleep(300);
+      const { inner, widths } = await app.evaluate(WIDTHS);
+      assert.equal(widths.length, 5, `${width}: Edit contact, Correct balance, the record, receipt, Copy receipt`);
+      const wanted = Math.min(inner, 240);
+      assert.ok(widths.every((w) => Math.abs(w - wanted) <= 1), `${width}: all ${wanted}px (${widths.map(Math.round).join(", ")})`);
+    }
+  });
+});
+
 test("wide Owed pane: grouped rows, nothing wraps or clips at 768 and 1024", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[768, 1024], [1024, 768], [1280, 800]]) {
