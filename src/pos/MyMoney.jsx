@@ -12,9 +12,9 @@ function ProfitAmount({ pesewas, hidden }) {
 import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
-import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
+import { buildMyMoneyPeriod, localDayKey } from "./myMoneyPeriod.js";
 import { OtherDatesRow, OtherDatesSheet, RangeChip } from "./MyMoneyDates.jsx";
-import { SalesBySeller, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
+import { SalesBySeller, SoldEachDay, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
 import { loadStaffNames as defaultLoadStaffNames } from "./staffNames.js";
 import { sellerBreakdown } from "./myMoneyBreakdowns.js";
 import { formatDayMonthRange } from "../lib/formatDate.js";
@@ -248,9 +248,11 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
             ))}
           </div>
 
-          {/* (7) MY MONEY 2: after the existing cards. Wide: one row of two equal white cards (Where the
-              money went and Sales by seller); Where the money went alone is one card at most 640px. */}
-          <div data-my-money-2="" className={`min-w-0 ${w(`order-6 col-span-2 gap-6 ${showSellers ? "grid grid-cols-2 items-stretch" : "flex"}`, "flex flex-col gap-2.5")}`}>
+          {/* (7) MY MONEY 2: after the existing cards, Sold each day first. Wide: Sold each day full width
+              in its own row; then one row of two equal white cards (Where the money went and Sales by
+              seller); Where the money went alone is one card at most 640px. */}
+          <SoldEachDay key={`${periodObject.from}|${periodObject.to}`} daily={report.dailySales} hidden={hidden} wide={wide} today={localDayKey(now)} className={w("order-6 col-span-2")} />
+          <div data-my-money-2="" className={`min-w-0 ${w(`order-7 col-span-2 gap-6 ${showSellers ? "grid grid-cols-2 items-stretch" : "flex"}`, "flex flex-col gap-2.5")}`}>
             <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />
             {showSellers && <SalesBySeller breakdown={sellers} hidden={hidden} wide={wide} />}
           </div>
