@@ -61,6 +61,41 @@ async function openSheet(app, width, height) {
   return app.evaluate(MEASURE);
 }
 
+test("Profit details in Edge: the Settings switch hides the card line and the sheet, and brings them back", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 740], [1280, 800]]) {
+      const at = `${width}px`;
+      const goTo = (page) => app.steps(width < 768 ? ["^Open menu$", `^${page}`] : [`^${page}$`]);
+      const toggle = async (on) => {
+        await goTo("Settings");
+        await waitFor(() => app.evaluate(`document.getElementById("settings-profit")?.checked === ${!on}`), `${at}: the switch`);
+        await app.evaluate(`document.getElementById("settings-profit").click(), true`);
+        await waitFor(() => app.evaluate(`document.getElementById("settings-profit").checked === ${on}`), `${at}: the switch moved`);
+        await sleep(300);
+        await goTo("My money");
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-tiles]")`), `${at}: My money has loaded`);
+        await sleep(300);
+      };
+      await app.open("details", width, height);
+      await goTo("My money");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-profit-counts]")`), `${at}: on by default`);
+
+      await toggle(false);
+      assert.deepEqual(await app.evaluate(`[
+        !!document.querySelector("[data-profit-counts]"),
+        !!document.querySelector("[data-card=profit]"),
+        !!${SHEET},
+        [...document.querySelectorAll("button")].some((b) => /Profit counts|Profit details/.test(b.textContent + (b.getAttribute("aria-label") || "")))
+      ]`), [false, false, false, false], `${at}: no line, no card, no sheet and nothing that opens it`);
+
+      await toggle(true);
+      await app.click(OPEN);
+      await waitFor(() => app.evaluate(`!!${SHEET}`), `${at}: the line is back and opens the sheet`);
+      await app.click("^Close$");
+    }
+  });
+});
+
 test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, Close and Add cost", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 740], [768, 1024], [1280, 800]]) {
