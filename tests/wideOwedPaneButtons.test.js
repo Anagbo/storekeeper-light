@@ -3,14 +3,15 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// Wide Owed detail pane (E): row 1 Collect | Reminder | Call with the icon beside the label, row 2 Edit contact,
-// Correct balance and Show {Name} the record, row 3 the receipt button and Copy receipt. At 768 (rail) and
-// 1024 nothing clips; the buttons of rows 2 and 3 are 240px at most, so "Receipt for GH₵12,345.00 payment" may
-// take two lines and the two receipt buttons may stack.
+// Wide Owed detail pane (E): Collect, Reminder and Call with the icon beside the label, then one column of Edit
+// contact, Correct balance, Show {Name} the record, the receipt button and Copy receipt. Nothing clips, and
+// "Receipt for GH₵12,345.00 payment" may take two lines.
 const SEEDS = { owed: `await setPreference("posSetupCompleted", true);
   const { recordDebtPayment } = await import("./src/db/debts.js");
   const { debtId } = await recordCreditSale({ name: "Ama Boateng", phone: "0244123456", amountPesewas: 2000000, dueDate: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10), now: Date.now() - 86400000 * 5 });
   await recordDebtPayment({ debtId, amountPesewas: 1234500, paymentMethod: "cash" });` };
+SEEDS.nophone = SEEDS.owed.replace(`phone: "0244123456", `, "");
+SEEDS.late = SEEDS.owed.replace("Date.now() + 9 * 86400000", "Date.now() - 3 * 86400000");
 const MEASURE = `(() => {
   const pane = document.querySelector("[data-owed-detail]");
   const r = (el) => { const b = el.getBoundingClientRect(); return { t: Math.round(b.top), l: Math.round(b.left), w: Math.round(b.width), h: Math.round(b.height), r: b.right }; };
@@ -32,29 +33,57 @@ const MEASURE = `(() => {
   };
 })()`;
 
-// Rows 2 and 3 are one width: the pane's inner width up to 240px (screen 32, wide rule).
-const WIDTHS = `(() => {
-  const row = document.querySelector("[data-owed-detail] [data-row=debtor-secondary]");
+// Screen 32, SECOND FIX (corrected): the five buttons are one column, 8px apart: the pane's inner width on the
+// rail (below 1024), 240px from 1024. Collect, Reminder and Call are stacked full width on the rail; from 1024
+// Collect and Reminder are equal (two halves of the pane, or beside Call).
+const SPEC = `(() => {
+  const pane = document.querySelector("[data-owed-detail]");
+  const cs = getComputedStyle(pane);
+  const box = pane.getBoundingClientRect();
+  const left = box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+  const right = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+  const rect = (el) => { const r = el.getBoundingClientRect(); return { name: el.textContent.trim(), l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height, spills: el.scrollWidth > el.clientWidth + 0.5 }; };
+  const all = (sel) => [...pane.querySelectorAll(sel)].filter((el) => el.getClientRects().length).map(rect);
   return {
-    inner: row.getBoundingClientRect().width,
-    widths: [...document.querySelectorAll("[data-owed-detail] :is([data-row=debtor-secondary], [data-row=debtor-receipt]) button")].map((el) => el.getBoundingClientRect().width)
+    left, right, inner: right - left,
+    every: all("button, a[href]"),
+    five: all(":is([data-row=debtor-secondary], [data-row=debtor-receipt]) button"),
+    actions: all("[data-row=debtor-actions] > *")
   };
 })()`;
 
-test("wide Owed pane: every button under the actions is min(pane, 240px) wide at 768, 1280 and 1900", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
-  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    for (const [width, height] of [[768, 1024], [1280, 800], [1900, 1000]]) {
-      await app.open("owed", width, height);
-      await app.steps(["^Owed$"]);
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-row=debtor-receipt]")`), `${width}: the pane with a receipt`);
-      await sleep(300);
-      const { inner, widths } = await app.evaluate(WIDTHS);
-      assert.equal(widths.length, 5, `${width}: Edit contact, Correct balance, the record, receipt, Copy receipt`);
-      const wanted = Math.min(inner, 240);
-      assert.ok(widths.every((w) => Math.abs(w - wanted) <= 1), `${width}: all ${wanted}px (${widths.map(Math.round).join(", ")})`);
-    }
+for (const [seed, who] of [["owed", "with a phone number"], ["nophone", "with no phone number"], ["late", "who is late"]]) {
+  test(`wide Owed pane, exact spec, a person ${who}: 768, 1024, 1280 and 1900`, { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+    await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+      for (const [width, height] of [[768, 1024], [1024, 768], [1280, 800], [1900, 1000]]) {
+        await app.open(seed, width, height);
+        await app.steps(["^Owed$"]);
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-row=debtor-receipt]")`), `${width}: the pane with a receipt`);
+        await sleep(300);
+        const m = await app.evaluate(SPEC);
+        assert.deepEqual(m.every.filter((b) => b.r > m.right + 0.5 || b.l < m.left - 0.5 || b.spills).map((b) => b.name), [], `${width}: nothing past the pane's inner edge`);
+
+        assert.equal(m.five.length, 5, `${width}: Edit contact, Correct balance, the record, receipt, Copy receipt`);
+        const wanted = width < 1024 ? m.inner : 240;
+        assert.ok(m.five.every((b) => Math.abs(b.w - wanted) <= 1), `${width}: all ${wanted}px (${m.five.map((b) => Math.round(b.w)).join(", ")})`);
+        assert.ok(m.five.every((b) => Math.abs(b.l - m.left) <= 1 && b.h >= 48), `${width}: left aligned, 48px or taller`);
+        assert.ok(m.five.slice(1).every((b, i) => Math.abs(b.t - m.five[i].b - 8) <= 1), `${width}: one column, 8px apart (${m.five.slice(1).map((b, i) => Math.round(b.t - m.five[i].b)).join(", ")})`);
+
+        // A late person's WhatsApp reminder is the wide button above this row.
+        assert.deepEqual(m.actions.map((b) => b.name), { owed: ["Collect", "Reminder", "Call"], nophone: ["Collect", "Reminder"], late: ["Collect", "Call"] }[seed], `${width}: the actions`);
+        const [collect, second, call] = m.actions;
+        if (width < 1024) {
+          assert.ok(m.actions.every((b) => Math.abs(b.w - m.inner) <= 1), `${width}: each the pane's width (${m.actions.map((b) => Math.round(b.w)).join(", ")})`);
+          assert.ok(m.actions.slice(1).every((b, i) => b.t >= m.actions[i].b - 0.5), `${width}: stacked`);
+        } else {
+          assert.ok(m.actions.every((b) => Math.abs(b.t - collect.t) <= 0.5), `${width}: one row`);
+          if (seed !== "late") assert.ok(Math.abs(collect.w - second.w) <= 1, `${width}: Collect and Reminder equal (${Math.round(collect.w)}, ${Math.round(second.w)})`);
+          assert.ok(Math.abs(collect.l - m.left) <= 1 && Math.abs((call ?? second).r - m.right) <= 1, `${width}: the row fills the pane`);
+        }
+      }
+    });
   });
-});
+}
 
 // The receipt button looks like Copy receipt and the record button (8 Dec 2026): dark outline and text,
 // one font size and height; its long label may take two lines, never cut.
@@ -100,13 +129,12 @@ test("wide Owed pane: grouped rows, nothing wraps or clips at 768 and 1024", { s
       assert.deepEqual(m.overflow, [], `${at}: nothing clipped`);
       // 240px at most (C2a): the long receipt label may take a second line; nothing else wraps.
       assert.deepEqual(m.wrapped.filter((text) => !text.startsWith("Receipt for ")), [], `${at}: no other label wraps`);
-      assert.ok([...m.row2, ...m.row3].every((b) => b.w <= 240), `${at}: 240px at most`);
+      if (width >= 1024) assert.ok([...m.row2, ...m.row3].every((b) => b.w <= 240), `${at}: 240px on wide`);
       assert.equal(m.greySize, "17px", `${at}: grey label 17px`);
       assert.match(m.receipt, /Receipt for (?<!GH)₵12,345\.00 payment/);
       assert.equal(m.row1.length, 3, `${at}: Collect, Reminder, Call`);
-      assert.ok(m.row1.every((b) => b.t === m.row1[0].t && b.flexDir === "row"), `${at}: row 1 one line, icon beside label`);
+      assert.ok(m.row1.every((b) => b.flexDir === "row"), `${at}: icon beside label`);
       assert.equal(m.row2.length, 3, `${at}: three row-2 buttons`);
-      if (m.row2.every((b) => b.t === m.row2[0].t)) assert.ok(m.row2.every((b) => Math.abs(b.w - m.row2[0].w) <= 1), `${at}: equal width in one row`);
       assert.equal(m.row3.length, 2);
     }
   });
