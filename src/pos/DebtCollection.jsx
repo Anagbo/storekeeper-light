@@ -780,11 +780,12 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     : null;
   const balanceActions = useReceiptActions(balanceReceiptText ?? "", phone ?? "");
   const receiptLabel = latestPayment ? t("collect.receiptForPayment", { amount: formatGhs(latestPayment.amountPesewas) }) : "";
+  // The same "other" button as Copy receipt (8 Dec 2026). A long label takes a second line, never cut;
+  // no top or bottom padding, so two lines stay as tall as the one-line buttons beside it.
   const balanceReceiptButton = balanceReceiptText && (
-    <button type="button" onClick={() => void balanceActions.send()} className={`flex min-h-14 w-full min-w-0 items-center justify-center rounded-2xl border-2 border-emerald-900 bg-white font-button text-emerald-900 ${embedded ? "gap-1 px-0.5 text-[15px]" : "gap-2 px-2 text-base sm:text-[17px]"}`}>
-      {/* Pane (240px at most): a smaller icon; a long amount takes a second line, never cut. */}
-      <ReceiptText size={embedded ? 18 : 26} aria-hidden="true" className="shrink-0" /> <span className={embedded ? "min-w-0 text-balance leading-tight" : "min-w-0 truncate"}>{receiptLabel}</span>
-    </button>
+    <PosSecondaryButton type="button" data-balance-receipt="" onClick={() => void balanceActions.send()} className="w-full min-w-0 px-2! py-0!">
+      <ReceiptText size={20} aria-hidden="true" className="shrink-0" /> <span className="min-w-0 text-balance">{receiptLabel}</span>
+    </PosSecondaryButton>
   );
   // A paid debt is due on no date (a payment no longer clears the agreed due date, data model 1H-2).
   const dueDate = data?.debt?.status === "paid" ? "" : data?.debt?.isInstallmentPlan ? data.debt.nextDueDate : data?.debt?.dueDate;
@@ -999,7 +1000,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                   <ReceiptOfflineLine online={balanceActions.online} />
                 </div>
                 <div className="w-full min-w-0 max-w-[240px]">
-                  <CopyReceiptButton onClick={() => void balanceActions.copy()} copied={balanceActions.copied} className="min-h-14" />
+                  <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
                 </div>
               </div>
               <ReceiptFailedLine failed={balanceActions.failed} />
@@ -1010,7 +1011,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 {balanceReceiptButton}
                 <ReceiptOfflineLine online={balanceActions.online} />
               </div>
-              <CopyReceiptButton onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
+              <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
               <ReceiptFailedLine failed={balanceActions.failed} />
             </>
           ))}

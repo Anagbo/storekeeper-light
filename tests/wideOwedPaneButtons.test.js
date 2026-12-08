@@ -56,6 +56,38 @@ test("wide Owed pane: every button under the actions is min(pane, 240px) wide at
   });
 });
 
+// The receipt button looks like Copy receipt and the record button (8 Dec 2026): dark outline and text,
+// one font size and height; its long label may take two lines, never cut.
+const LOOKS = `(() => [document.querySelector("[data-balance-receipt]"), [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Copy receipt"), document.querySelector("[data-show-record]")].map((el) => {
+  const cs = getComputedStyle(el);
+  const range = document.createRange();
+  range.selectNodeContents(el.querySelector("span:last-of-type"));
+  return {
+    look: [el.dataset.look, cs.borderTopColor, cs.borderTopWidth, cs.color, cs.fontSize, cs.fontWeight].join(" "),
+    height: el.getBoundingClientRect().height,
+    width: el.getBoundingClientRect().width,
+    cut: el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5,
+    lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+  };
+}))()`;
+
+test("the receipt button looks like the other outlined buttons, on the phone and in the pane", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 740], [390, 844], [768, 1024], [1280, 800]]) {
+      await app.open("owed", width, height);
+      await app.steps(width < 768 ? ["^Owed$", "Ama Boateng"] : ["^Owed$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-balance-receipt]")`), `${width}: the receipt button`);
+      await sleep(300);
+      const [receipt, copy, record] = await app.evaluate(LOOKS);
+      assert.match(receipt.look, /^other /, `${width}: the shared other button`);
+      assert.deepEqual([copy.look, record.look], [receipt.look, receipt.look], `${width}: one look`);
+      assert.ok([copy, record].every((b) => Math.abs(b.height - receipt.height) <= 1 && Math.abs(b.width - receipt.width) <= 1), `${width}: one size (${[receipt, copy, record].map((b) => `${b.width}x${b.height}`).join(", ")})`);
+      assert.ok(receipt.height >= 48, `${width}: 48px or taller`);
+      assert.ok(!receipt.cut && receipt.lines <= 2, `${width}: two lines at most, nothing cut (${receipt.lines})`);
+    }
+  });
+});
+
 test("wide Owed pane: grouped rows, nothing wraps or clips at 768 and 1024", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[768, 1024], [1024, 768], [1280, 800]]) {
