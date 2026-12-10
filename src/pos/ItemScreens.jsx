@@ -206,7 +206,9 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       </label>
       {/* Wiring 40/41 COST PRICE: optional, under Price; on the wide pane half the pane width. */}
       <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
-        <span className="mb-1 block text-lg font-name">{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
+        {/* On the wide pane the field is half the pane, but its label line may use the whole pane width, so
+            "(optional)" stays on the line with Inter when it fits and wraps only when it does not. */}
+        <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
         <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
         <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
       </label>
