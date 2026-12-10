@@ -45,9 +45,21 @@ async function typeInto(app, selector, text) {
 async function wrongSignIn(app, width, height) {
   await app.open("owner", width, height);
   await app.click("^Sign in to sync$");
+  await checkSignInWidth(app, "#sign-in-reason", width);
   await typeInto(app, "[data-auth-column] input[type=tel]", OWNER_PHONE);
   await typeInto(app, "[data-pin-field] input", PIN);
   await app.click("^Sign in$");
+  await checkSignInWidth(app, "#sign-in-error", width);
+}
+
+async function checkSignInWidth(app, message, viewportWidth) {
+  const widthDifference = await waitFor(() => app.evaluate(`(() => {
+    const form = document.querySelector("[data-auth-column] form");
+    if (!form?.querySelector(${JSON.stringify(message)})) return null;
+    const submit = form.querySelector('button[type="submit"]');
+    return { pixels: form.getBoundingClientRect().width - submit.getBoundingClientRect().width };
+  })()`), `Sign in form with ${message}`);
+  assert.ok(Math.abs(widthDifference.pixels) <= 1, `Sign in fills the form at ${viewportWidth}px with ${message}`);
 }
 
 const edge = { skip: !browser, timeout: 180_000 };

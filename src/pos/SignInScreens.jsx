@@ -105,7 +105,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         {/* B1: someone removed from the shop gets the same wrong-PIN answer, so the line says what to do. */}
         <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" wrongNote="auth.removedAskOwner" wrongExtraNote={owner ? undefined : "auth.resetAskOwner"} />
         {disabledReason && <FieldHint id="sign-in-reason">{t(disabledReason)}</FieldHint>}
-        <PosPrimaryButton type="submit" className="md:w-60 md:self-start" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>
+        <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>
       </form>
       <TextLink onClick={() => onNavigate("ForgotPin", { phone })}>{t("auth.forgotPin")}</TextLink>
       {owner && (
