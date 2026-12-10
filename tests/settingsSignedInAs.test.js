@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { formatPhoneForDisplay } from "../src/lib/phoneNumber.js";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // Settings 47, signed in (decided 10 Dec 2026): the owner's name is the main text ("Signed in as Ama
 // Mensah"), the phone number sits under it in the helper style (15px, #475569), in the shop country's
@@ -93,7 +94,8 @@ test("47 after Connect my shop: the owner's name is the main text, the number sm
   assert.ok(phone, "the phone line is there");
   assert.equal(textOf(phone), "024 412 3456");
   const classes = new Set(String(phone.props.className).split(/\s+/));
-  for (const name of ["text-[15px]", "text-[#475569]", "font-normal"]) assert.ok(classes.has(name), `helper style: ${name}`);
+  for (const name of ["text-[15px]", "text-[#475569]"]) assert.ok(classes.has(name), `helper style: ${name}`);
+  assert.equal(weightRole(phone), "body", "helper style: the body weight");
 });
 
 test("47 after a sign-in whose reply carries a name: that name is kept and shown", async () => {

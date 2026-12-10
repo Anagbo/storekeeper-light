@@ -64,7 +64,7 @@ test("47 Save: green (#03543F) with white bold text and tappable as soon as the 
   assert.match(save.props.className, /bg-\[#03543F\]/);
   assert.match(save.props.className, /text-white/);
   assert.doesNotMatch(save.props.className, /bg-slate-200|text-slate-500/);
-  assert.match(save.props.className, /font-extrabold/, "bold (800) from the class, now that no global rule overrides it");
+  assert.equal(weightRole(save), "button", "the button weight (600) from the class, no global rule overrides it");
   assert.equal(save.props.style, undefined);
 });
 

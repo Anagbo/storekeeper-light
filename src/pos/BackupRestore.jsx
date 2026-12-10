@@ -11,7 +11,7 @@ import { SOFT_TILE } from "./softTile.js";
 // and restore logic is the existing one in utils/backup.js. Restore asks first; a file that cannot
 // be used shows one plain message and changes nothing, never the raw error.
 const cardClass = "flex flex-col gap-[10px] rounded-[18px] border-2 border-[#CBD5E1] bg-white p-4";
-const headingClass = "text-[19px] font-bold text-[#0F172A]";
+const headingClass = "text-[19px] font-name text-[#0F172A]";
 // The two card icons are the prototype's own drawings (26px, 2.2 stroke), green.
 function CardIcon({ name, path }) {
   return (
@@ -21,7 +21,7 @@ function CardIcon({ name, path }) {
   );
 }
 const textClass = "text-base text-[#475569]";
-const buttonBase = "flex h-14 w-full items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
+const buttonBase = "flex h-14 w-full items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
 
 function countRecords(data) {
   return Object.values(data).reduce((sum, records) => sum + (Array.isArray(records) ? records.length : 0), 0);
@@ -145,8 +145,8 @@ export default function BackupRestore({ onBack }) {
       {pending && (() => {
         const confirmBody = (
           <>
-          <h2 id="backup-confirm-title" className="text-xl font-extrabold">{t("backup.confirmTitle")}</h2>
-          <p className="text-base font-bold">{pending.count === 1 ? t("backup.foundOne") : t("backup.foundMany", { count: pending.count })}</p>
+          <h2 id="backup-confirm-title" className="text-xl font-title">{t("backup.confirmTitle")}</h2>
+          <p className="text-base font-body">{pending.count === 1 ? t("backup.foundOne") : t("backup.foundMany", { count: pending.count })}</p>
           <p className="text-base text-slate-800">{t("backup.confirmBody")}</p>
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" onClick={() => void restore()} disabled={busy}>{t("backup.restore")}</PosSecondaryButton>
@@ -168,8 +168,8 @@ export default function BackupRestore({ onBack }) {
         );
       })()}
 
-      {message && <p role="status" className="rounded-xl border-2 border-emerald-900 bg-emerald-50 p-3 text-base font-bold text-emerald-950">{message}</p>}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-bold text-rose-950">{error}</p>}
+      {message && <p role="status" className="rounded-xl border-2 border-emerald-900 bg-emerald-50 p-3 text-base font-body text-emerald-950">{message}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-body text-rose-950">{error}</p>}
     </>
   );
   if (pane) return <SettingsPane id="backup" title={t("backup.title")}>{content}</SettingsPane>;
@@ -177,7 +177,7 @@ export default function BackupRestore({ onBack }) {
     <PosPage className="flex flex-col gap-[14px]">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-2xl font-extrabold">{t("backup.title")}</h1>
+        <h1 className="text-2xl font-title">{t("backup.title")}</h1>
       </div>
       {content}
     </PosPage>

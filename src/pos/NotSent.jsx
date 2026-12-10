@@ -82,8 +82,8 @@ function Card({ card, now, onTryAgain, onGotIt, busy }) {
   return (
     <li data-not-sent-card="" data-reason={card.kind} className="flex flex-col gap-2 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
-        <span className="text-[19px] font-bold text-[#0F172A]">{t(card.typeKey)}</span>
-        <span className="min-w-0 truncate text-[19px] font-bold text-[#0F172A]">
+        <span className="text-[19px] font-name text-[#0F172A]">{t(card.typeKey)}</span>
+        <span className="min-w-0 truncate text-[19px] font-name text-[#0F172A]">
           {card.amount !== null ? formatGhs(card.amount) : card.name}
         </span>
       </div>
@@ -134,7 +134,7 @@ export default function NotSent({ onBack, supportNumber = supportWhatsAppNumber(
           type="button"
           data-support-link=""
           onClick={() => void share({ text: supportText(cards, { shopName, ownerPhone, now }), phone: supportNumber, title: t("notSent.sendToSupport") })}
-          className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+          className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
         >
           {t("notSent.sendToSupport")}
         </button>
