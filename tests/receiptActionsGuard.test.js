@@ -108,6 +108,56 @@ const SCREENS = [
   }))
 ];
 
+// The owner's two live cases (10 Dec 2026): a plain cash sale with no customer (30) and a credit sale for
+// a customer with no phone saved (31). Today the ONLY condition for Send receipt and Copy receipt on
+// both screens is the build flag VITE_ENABLE_POS_RECEIPTS === "true" (src/config/features.js,
+// isReceiptTemplatesEnabled in src/pos/receiptTemplates.js; SaleRecorded.jsx `receiptsOn &&`,
+// CreditScreens.jsx `receiptsOn && receiptText &&`). No customer or phone is needed. The live build
+// runs with the flag off (README: false), so the live app shows neither button on either screen.
+const OWNER_CASES = [
+  {
+    name: "30 Sale recorded, plain cash sale, no customer", amount: "8.00",
+    async show(env) {
+      const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx", env);
+      const transaction = { id: "sale-2", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0, createdAt: Date.now(), items_json: "[]" };
+      const view = render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } });
+      flushEffects(view);
+      return view;
+    }
+  },
+  {
+    name: "31 Saved as credit, Ama with no phone saved", amount: "25.00",
+    async show(env) {
+      const { default: CreditScreens } = await loadJsx("src/pos/CreditScreens.jsx", env);
+      const creditResult = {
+        customerId: "c2", customerName: "Ama", phone: "", debtId: "d2",
+        amountPesewas: 2500, addedDebtPesewas: 2500, previousDebtPesewas: 0, totalDebtPesewas: 2500,
+        initialPaymentPesewas: 0, initialPaymentParts: [], debtAfter: { isInstallmentPlan: false },
+        saleTransaction: { createdAt: Date.now() }
+      };
+      return withLive(() => null, () => ({ type: CreditScreens, props: { route: "CreditSaved", params: { customer: { id: "c2", name: "Ama", phone: "" }, creditResult }, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } }));
+    }
+  }
+];
+
+async function expectReceiptButtons(screen, env) {
+  const calls = setNavigator();
+  const view = await screen.show(env);
+  const copy = findButton(view.tree, "Copy receipt");
+  assert.ok(findButton(view.tree, "Send receipt"), `${screen.name}: Send receipt is there`);
+  assert.ok(copy, `${screen.name}: Copy receipt is there`);
+  await copy.props.onClick();
+  const copied = calls.copy.at(-1);
+  assert.ok(typeof copied === "string" && copied.includes("GH₵") && copied.includes(screen.amount), `${screen.name}: the copied text keeps ${screen.amount} and GH₵`);
+}
+
+for (const screen of OWNER_CASES) {
+  test(`${screen.name}, receipts flag on: Send receipt and Copy receipt show, no customer or phone needed`, () => expectReceiptButtons(screen, ON));
+  // Expected: the buttons show on a sale confirmation. With the flag off (the live build) they do not
+  // today, so this is a todo until the owner decides; it reports the gap without failing the suite.
+  test(`${screen.name}, receipts flag off (live build): Send receipt and Copy receipt show`, { todo: "live build hides every receipt button (VITE_ENABLE_POS_RECEIPTS off); owner to decide" }, () => expectReceiptButtons(screen, {}));
+}
+
 for (const screen of SCREENS) {
   test(`${screen.name}: Send receipt and Copy receipt are there, and the text keeps the amount and GH₵`, async () => {
     const calls = setNavigator();
