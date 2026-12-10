@@ -385,10 +385,10 @@ export function refresh() {
   return refreshing;
 }
 
-export async function logout() {
+export async function logout({ unlinkDevice = false } = {}) {
   const stored = await appDb.meta.get(AUTH_KEY);
   try {
-    if (stored?.refreshToken) await request("/auth/logout", { body: { refreshToken: stored.refreshToken, ...(await deviceBody()) } });
+    if (stored?.refreshToken) await request("/auth/logout", { body: { refreshToken: stored.refreshToken, ...(await deviceBody()), unlinkDevice } });
   } finally {
     await endSession();
     // Wiring 22: the app says "Signed out." Only here: a session that ends by itself says nothing.

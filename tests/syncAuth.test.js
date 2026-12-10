@@ -275,10 +275,10 @@ test("auth: a bearer 401 (unauthorized, or no body) refreshes once and tries aga
 
 test("auth: forbidden and owner_only (403, with or without a body) are forbidden and keep the sign-in", async () => {
   await signIn();
-  for (const name of ["errors/forbidden", "errors/owner_only"]) {
-    const { status, response } = fixture(name);
-    routes["GET /v1/devices"] = () => reply(status, response);
-    const error = await listDevices().catch((caught) => caught);
+  for (const [name, call] of [["errors/forbidden", listDevices], ["errors/owner_only", syncTransport.send]]) {
+    const { method, path, request } = fixture(name);
+    routes[`${method} ${path}`] = answer(name);
+    const error = await call(request).catch((caught) => caught);
     assert.equal(error.status, 403, name);
     assert.equal(authErrorKind(error), "forbidden", name);
     assert.equal(getAuthState().state, "signedIn", name);
@@ -322,7 +322,7 @@ test("auth: logout sends the contract body (204, no reply) and ends the sign-in,
   routes["POST /v1/auth/logout"] = answer("logout");
   await logout();
   assertMatchesFixture(calls[0], "logout", "/auth/logout");
-  assert.deepEqual(calls[0].body, { refreshToken: fixture("login").response.refreshToken, deviceId });
+  assert.deepEqual(calls[0].body, { refreshToken: fixture("login").response.refreshToken, deviceId, unlinkDevice: false });
   assert.equal(getAuthState().state, "signedOut");
 
   await signIn();
@@ -333,6 +333,14 @@ test("auth: logout sends the contract body (204, no reply) and ends the sign-in,
   assert.ok(error instanceof TypeError);
   assert.equal(authErrorKind(error), "offline");
   assert.equal(getAuthState().state, "signedOut");
+});
+
+test("auth: explicit logout unlink sends the logout-unlink contract", async () => {
+  await signIn();
+  routes["POST /v1/auth/logout"] = answer("logout-unlink");
+  await logout({ unlinkDevice: true });
+  assertMatchesFixture(calls[0], "logout-unlink", "/auth/logout");
+  assert.equal(calls[0].body.unlinkDevice, fixture("logout-unlink").request.unlinkDevice);
 });
 
 // A1: the kept session is read inside the write's transaction, so a refresh reply that arrives after a
