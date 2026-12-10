@@ -7,6 +7,7 @@ import { COUNTRIES, DEFAULT_COUNTRY, shopCountryFields } from "../lib/countries.
 import { formatMoneyAmount } from "../lib/formatGhs.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { posText as t } from "./i18n.js";
+import { PLACEHOLDER_EXCEPTIONS } from "./fieldRules.js";
 
 export const FIELD_TYPES = Object.freeze([
   "personName", "supplierName", "shopName", "itemName", "money", "phone", "phonePrefixed",
@@ -24,8 +25,14 @@ function countryOf(country) {
 }
 
 // type: one of FIELD_TYPES. options: country (default the open shop's), thing (search), hint
-// (freeText). An unknown type, thing or hint is a programming error.
-export function fieldPlaceholder(type, { country, thing, hint } = {}) {
+// (freeText), exception (a name in PLACEHOLDER_EXCEPTIONS, src/pos/fieldRules.js, for that type). An
+// unknown type, thing, hint or exception is a programming error.
+export function fieldPlaceholder(type, { country, thing, hint, exception } = {}) {
+  if (exception !== undefined) {
+    const rule = PLACEHOLDER_EXCEPTIONS[exception];
+    if (!rule || rule.type !== type) throw new TypeError(`No placeholder exception ${String(exception)} for a ${String(type)} field.`);
+    return t(rule.textKey);
+  }
   const entry = countryOf(country);
   switch (type) {
     case "personName": return t("placeholder.personName");

@@ -222,6 +222,9 @@ export function SettingsProfitTools({
   }
 
   const nameChanged = draft.trim() !== "" && draft.trim() !== savedName.trim();
+  // Rule on 47 (field_placeholders exception): while no name was saved, the field's grey placeholder is
+  // the default "My shop", never an example that contradicts the header.
+  const shopNamePlaceholder = savedName.trim() ? undefined : "settingsShopName";
   const planUntil = formatDate(subscriptionExpiry);
   const planDetail = hasActiveSubscription
     ? (planUntil ? t("settings.planActiveUntil", { date: planUntil }) : t("settings.planActiveTag"))
@@ -259,7 +262,7 @@ export function SettingsProfitTools({
         <form onSubmit={saveShopName} className="flex flex-col gap-1">
           <label htmlFor="settings-shop-name" className="block text-[17px] font-extrabold">{t("settings.shopName")}</label>
           <div className="flex items-center gap-3">
-            <TextInput fieldType="shopName" id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
             <button
               type="submit"
               disabled={!nameChanged}
@@ -306,7 +309,7 @@ export function SettingsProfitTools({
         <form onSubmit={saveShopName} className="flex items-end gap-2 px-4 py-3">
           <label className="block min-w-0 flex-1">
             <span className="mb-1 block text-base font-extrabold">{t("settings.shopName")}</span>
-            <TextInput fieldType="shopName" maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           </label>
           {/* Grey while there is nothing to save, green (#03543F) with white bold text once the name changes. */}
           <button

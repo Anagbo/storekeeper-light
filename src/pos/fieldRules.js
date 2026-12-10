@@ -11,6 +11,14 @@ export const SHARED_FIELD_FILES = Object.freeze([
   "src/pos/PinField.jsx"
 ]);
 
+// Placeholder exceptions (rules_global.field_placeholders, decided 1 Dec 2026): a field of `type` that
+// shows `textKey` (an i18n key) instead of its type's "For example: …" text, only where a screen asks
+// for it by name (fieldPlaceholder(type, { exception })). settingsShopName: the Shop name field in
+// Settings 47 while no name was saved shows the default "My shop" (the rule on 47 wins).
+export const PLACEHOLDER_EXCEPTIONS = Object.freeze({
+  settingsShopName: Object.freeze({ type: "shopName", textKey: "app.defaultShopName", rule: "Settings 47: while no name was saved, the default shop name" })
+});
+
 // Not placeholders (the rule's list), each written as the element's FIRST attribute:
 // <input data-field-exempt="checkbox" ...>.
 export const FIELD_EXEMPTIONS = Object.freeze({

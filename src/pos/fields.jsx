@@ -8,22 +8,24 @@ import { fieldPlaceholder } from "./fieldPlaceholder.js";
 // (className), ids, labels and handlers stay the screen's: these only add the type and placeholder.
 // The example text is grey (#64748B, styles.css data-example-placeholder).
 
-function typeProps(fieldType, { thing, hint, country } = {}) {
+function typeProps(fieldType, { thing, hint, country, exception } = {}) {
   return {
     "data-field-type": fieldType,
     "data-field-thing": thing,
     "data-field-hint": hint,
+    "data-placeholder-exception": exception,
     "data-example-placeholder": "",
-    placeholder: fieldPlaceholder(fieldType, { thing, hint, country })
+    placeholder: fieldPlaceholder(fieldType, { thing, hint, country, exception })
   };
 }
 
 export const TEXT_FIELD_TYPES = Object.freeze(["personName", "supplierName", "shopName", "itemName", "freeText"]);
 
 // A one-line text field: a name (person, supplier, shop, item) or a free text field with its hint.
-export function TextInput({ fieldType, hint, ...props }) {
+// placeholderException: a name in PLACEHOLDER_EXCEPTIONS (fieldRules.js) where a screen's rule wins.
+export function TextInput({ fieldType, hint, placeholderException, ...props }) {
   if (!TEXT_FIELD_TYPES.includes(fieldType)) throw new TypeError(`TextInput takes ${TEXT_FIELD_TYPES.join(", ")}: ${String(fieldType)}.`);
-  return <input autoComplete="off" {...props} {...typeProps(fieldType, { hint })} />;
+  return <input autoComplete="off" {...props} {...typeProps(fieldType, { hint, exception: placeholderException })} />;
 }
 
 // A phone number. prefixed: the field shows the country prefix ("GH +233") before it, so the example
