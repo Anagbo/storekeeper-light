@@ -78,7 +78,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
             />
             <span className="block text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
-          {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{formErrors.message || error}</p>}
+          {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" disabled={busy} onClick={onClose}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>

@@ -81,7 +81,7 @@ function MyItems({ onBack, onNavigate }) {
       {empty ? starterButton : result === undefined ? (
         <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
-        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{result.error}</p>
+        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>
       ) : filteredItems.length ? (
         <div className="flex flex-col gap-2">
           {filteredItems.map((item) => (
@@ -210,7 +210,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
         <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
       </label>
-      {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
     </>
   );
 
@@ -288,7 +288,7 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-rose-200 text-rose-950"><Trash2 size={32} aria-hidden="true" /></div>
         <h2 id="delete-item-title" className="text-2xl font-title">{t("items.deleteConfirm", { name: itemName })}</h2>
         <p className="text-base text-slate-800">{t("items.deleteExplanation")}</p>
-        {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+        {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
         <PosPrimaryButton type="button" disabled={busy} onClick={onBack} className="min-h-20 text-xl">{t("items.keep", { name: shortSaveName(itemName) })}</PosPrimaryButton>
         <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-14 rounded-2xl border-[3px] border-rose-900 bg-white px-4 text-lg font-button text-rose-900 disabled:opacity-50">
           {busy ? t("items.deleting") : t("items.confirmDelete")}
@@ -457,7 +457,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
         </div>
       )}
       <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} onClick={() => void addSelected()} className="mt-auto">
         {saving ? t("items.saving") : t("setup.continueCount", { count: selectedCount })}
       </PosPrimaryButton>
@@ -590,7 +590,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
         </div>
       )}
       <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} onClick={() => void addSelected()} className={dialog ? "shrink-0" : "mt-auto"}>
         {saving ? t("items.saving") : t(selectedCount === 1 ? "items.addOne" : "items.addCount", { count: selectedCount })}
       </PosPrimaryButton>
@@ -690,7 +690,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
           {result === undefined ? (
             <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("items.loading")}</p>
           ) : result.error ? (
-            <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-body text-rose-950">{result.error}</p>
+            <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{result.error}</p>
           ) : products.length === 0 ? (
             <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>
           ) : filteredItems.length ? (
@@ -771,12 +771,12 @@ function EditItem({ itemId, onBack, onNavigate, pane = false, onSaved, onDelete,
   const item = useLiveQuery(() => isRecordId(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
   if (pane) {
     if (item === undefined) return <p role="status" className="text-[17px]">{t("items.loading")}</p>;
-    if (!item || isDeleted(item)) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-body text-rose-950">{t("items.notFound")}</p>;
+    if (!item || isDeleted(item)) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t("items.notFound")}</p>;
     return <ItemEditor key={item.id} pane item={item} savedNotice={savedNotice} onSave={(input) => updateProduct(item.id, input)} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={() => onDelete?.(item)} />;
   }
   if (item === undefined) return <PosPage><p role="status">{t("items.loading")}</p></PosPage>;
   if (!item || isDeleted(item)) {
-    return <PosPage className="flex flex-col gap-3"><ScreenHeader title={t("items.title")} onBack={onBack} /><p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{t("items.notFound")}</p></PosPage>;
+    return <PosPage className="flex flex-col gap-3"><ScreenHeader title={t("items.title")} onBack={onBack} /><p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{t("items.notFound")}</p></PosPage>;
   }
   return <ItemEditor key={item.id} item={item} onBack={onBack} onNavigate={onNavigate} onSave={(input) => updateProduct(item.id, input)} />;
 }

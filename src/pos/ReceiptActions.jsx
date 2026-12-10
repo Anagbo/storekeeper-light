@@ -103,7 +103,7 @@ export function ReceiptOfflineLine({ online, className = "", wide = false }) {
 // Shown when Send or Copy could not open; it is about either button, so it sits under Copy receipt.
 export function ReceiptFailedLine({ failed, wide = false }) {
   if (!failed) return null;
-  return <p role="alert" className={`text-center ${wide ? "text-[17px]" : "text-sm"} font-body text-slate-700`}>{failed}</p>;
+  return <p role="alert" className={`text-center ${wide ? "text-[17px]" : "text-sm"} font-name text-slate-700`}>{failed}</p>;
 }
 
 // Wide D11 (wiring "30, 31, 28 results", 23 Nov 2026): Send receipt and Copy receipt side by side, the

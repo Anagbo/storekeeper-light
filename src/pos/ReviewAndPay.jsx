@@ -67,7 +67,7 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
         <SplitIcons withOwe size={18} /> {t("review.split")}
       </AddButton>
 
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <div className="flex-1" />
       <PosPrimaryButton type="button" disabled={busy} onClick={() => void saveSale()} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
         {busy ? t("sell.saving") : <><Check size={28} aria-hidden="true" />{t("sell.done")}</>}

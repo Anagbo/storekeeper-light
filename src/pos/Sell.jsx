@@ -167,7 +167,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
 
   const notices = (
     <>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-name text-rose-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
     </>
   );
@@ -285,7 +285,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
               <span className="w-full min-w-0 whitespace-nowrap text-center">Split</span>
             </AddButton>
           </div>
-          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-body text-rose-950">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-name text-rose-950">{error}</p>}
           <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
           <PosPrimaryButton type="button" onClick={() => void saveSale()} disabled={!canSave || busy} className="h-[60px] min-h-0 rounded-[20px] border-0 text-[26px] lg:h-20 lg:text-3xl">
             <Check size={32} aria-hidden="true" /> {busy ? t("sell.saving") : t("sell.done")}

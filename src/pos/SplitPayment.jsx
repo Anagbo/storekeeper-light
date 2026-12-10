@@ -214,14 +214,14 @@ export default function SplitPayment({
             boxClassName="h-14 rounded-xl border-2 border-slate-500 px-3"
             textClassName="text-2xl font-input"
           />
-          {draftErrors.message && <p role="alert" className="font-body text-rose-900">{draftErrors.message}</p>}
+          {draftErrors.message && <p role="alert" className="font-name text-rose-900">{draftErrors.message}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" onClick={() => { setDraft(null); draftErrors.clear(); }}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="button" onClick={() => confirmDraft()}>{t("split.save")}</PosPrimaryButton>
           </div>
         </section>
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {notice}
       <div className="flex-1" />
       <PosPrimaryButton type="button" aria-disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid ? "true" : undefined} disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid} onClick={() => onDone(parts)} className="h-[68px] min-h-0 rounded-[20px] text-2xl">

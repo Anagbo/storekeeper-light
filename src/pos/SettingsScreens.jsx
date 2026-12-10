@@ -275,7 +275,7 @@ export function SettingsProfitTools({
           </div>
         </form>
         {saved && <p role="status" className="text-[17px] font-button text-emerald-900">{t("settings.saved")}</p>}
-        {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-body text-rose-950">{shopNameErrors.message || error}</p>}
+        {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{shopNameErrors.message || error}</p>}
         <div className="border-t-2 border-[#E2E8F0] pt-2">
           <AccountRows wide onNavigate={onNavigate} />
         </div>
@@ -349,7 +349,7 @@ export function SettingsProfitTools({
         <LinkRow id="settings-backup" icon={Database} title={t("settings.backup")} detail={t("settings.backupDetail")} onClick={onOpenBackup} />
       </SettingsGroup>
 
-      {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{shopNameErrors.message || error}</p>}
+      {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
     </PosPage>
   );

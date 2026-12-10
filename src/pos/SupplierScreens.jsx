@@ -139,7 +139,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       </fieldset>
       {/* Wiring 44: Paid with under Paid all now?, for Yes (Save). No asks it on 45 or at Pay on 46. */}
       <PaidWithChoice value={paidWith} onChange={(method) => { setPaidWith(method); onUpdateParams?.({ expensePaidWith: method }); }} />
-      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-body text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0}>
         {saving ? t("expense.saving") : t("expense.save")}
       </PosPrimaryButton>
@@ -279,7 +279,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
           <PaidWithChoice value={paidWith} onChange={(method) => { setPaidWith(method); onUpdateParams?.({ stockPaidWith: method }); }} />
         </section>
       )}
-      {!validPaidAmount && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-body text-rose-950">{t("expense.paidAmountTooHigh")}</p>}
+      {!validPaidAmount && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{t("expense.paidAmountTooHigh")}</p>}
       {owedPesewas > 0 && (
         <>
           <section data-card="supplier" className={`flex flex-col gap-2.5 ${card}`}>
@@ -320,7 +320,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
           </section>
         </>
       )}
-      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-body text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0 || !validPaidAmount}>
         {saving ? t("expense.saving") : t("expense.save")}
       </PosPrimaryButton>
@@ -420,7 +420,7 @@ export function YouOweSuppliers({ onBack, onPay }) {
             <p className="font-amount">{t("supplier.balance", { amount: formatGhs(selectedSupplier.balancePesewas) })}</p>
             <AmountInput label={t("supplier.paymentAmount")} value={amount} onChange={setAmount} />
             <PaidWithChoice value={paidWith} onChange={setPaidWith} />
-            {error && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+            {error && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
             {/* 46 Pay sheet: Record payment (green) and Cancel (outlined) below it, both full width and 52px. */}
             <button type="button" onClick={() => void submitPayment(selectedSupplier)} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
               {saving ? t("expense.saving") : t("supplier.recordPayment")}

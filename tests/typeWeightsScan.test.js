@@ -36,6 +36,19 @@ test("no bare weight class and no numeric inline font weight in src", () => {
   assert.deepEqual(found, [], "use a role token (font-title, font-button, font-name, font-amount, font-amount-big, font-body, font-input) or TYPE_WEIGHTS");
 });
 
+// Error lines take the name weight (decided 10 Dec 2026), notice body text stays body. An error line is a
+// role="alert" element (or a phone or sign-in error) drawn in the error colours (rose or #B91C1C).
+test("error lines use the name weight, not body", () => {
+  const found = [];
+  for (const file of sourceFiles(src)) {
+    readFileSync(file, "utf8").split(/\r?\n/).forEach((line, index) => {
+      const errorElement = /(role="alert"|data-auth-error|data-phone-error)[^>]*(text-rose-9\d\d|text-\[#B91C1C\])/.test(line);
+      if (errorElement && /\bfont-body\b/.test(line)) found.push(`${relative(root, file)}:${index + 1}`);
+    });
+  }
+  assert.deepEqual(found, [], "error lines take font-name");
+});
+
 test("the @theme weight tokens equal TYPE_WEIGHTS, and none is above 700", () => {
   const css = readFileSync(join(src, "styles.css"), "utf8");
   const tokens = Object.fromEntries([...css.matchAll(/--font-weight-([a-z-]+):\s*(\d+)/g)].map(([, name, value]) => [name, Number(value)]));

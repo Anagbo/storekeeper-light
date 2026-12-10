@@ -104,7 +104,7 @@ function WideTransactions({ data, filter, setFilter, visibleRows, date, layout, 
         <section role="status" aria-label={t("transactions.loading")} className="h-40 animate-pulse rounded-[18px] bg-slate-200" />
       ) : data.status === "error" ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="text-[17px] font-body text-rose-950">{t("transactions.loadFailed")}</p>
+          <p className="text-[17px] font-name text-rose-950">{t("transactions.loadFailed")}</p>
           <button type="button" onClick={onRetry} className="min-h-12 rounded-xl border-2 border-rose-900 bg-white px-4 font-button text-rose-900">{t("transactions.retry")}</button>
         </section>
       ) : (
@@ -182,7 +182,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
         </section>
       ) : data.status === "error" ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="font-body text-rose-950">{t("transactions.loadFailed")}</p>
+          <p className="font-name text-rose-950">{t("transactions.loadFailed")}</p>
           <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="min-h-11 rounded-xl border-2 border-rose-900 bg-white px-4 font-button text-rose-900">
             {t("transactions.retry")}
           </button>

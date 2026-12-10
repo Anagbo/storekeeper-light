@@ -165,7 +165,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           className="h-14 w-full rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg"
         />
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={continueFlow} />
       {(hasPlanRecord || hasDueDate) && (
         <section className={`min-w-0 ${SOFT_TILE} p-4`}>
@@ -207,7 +207,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
               </KeyValueRows>
             </>
           ) : hasPlanRecord && (
-            <p className="mt-2 text-lg font-body text-rose-950">{t("manualDebt.invalidTerms")}</p>
+            <p className="mt-2 text-lg font-name text-rose-950">{t("manualDebt.invalidTerms")}</p>
           )}
           {/* Change at the bottom of the card, full width, 52px, the "other" look; disabled until an amount is
               typed; goes to 18 with the amount and note. */}

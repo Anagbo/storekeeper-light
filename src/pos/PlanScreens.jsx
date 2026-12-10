@@ -164,7 +164,7 @@ function useSavePlanPayment(onNavigate) {
       setError("Could not save the payment. Please try again.");
     }
   }
-  const errorMessage = error ? <p role="alert" className="text-base font-body text-rose-900">{error}</p> : null;
+  const errorMessage = error ? <p role="alert" className="text-base font-name text-rose-900">{error}</p> : null;
   return { saving, save, errorMessage };
 }
 

@@ -134,7 +134,7 @@ export function ItemSearch({ query, onChange }) {
 // come after + New item (the wide Other amount tile).
 export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem, gridClassName, newItemClassName, emptyClassName, tileClassName = "", children }) {
   if (result === undefined) return <p role="status">{t("items.loading")}</p>;
-  if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{result.error}</p>;
+  if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>;
   return (
     <div className={gridClassName ?? "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
       {products.map((product) => {

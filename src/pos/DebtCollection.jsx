@@ -143,7 +143,7 @@ function PaymentMethodPicker({ value, onChange, onSplit, splitDisabled = false, 
 }
 
 function CollectionError({ children }) {
-  return children ? <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{children}</p> : null;
+  return children ? <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{children}</p> : null;
 }
 
 function SheetAmount({ amountPesewas }) {
@@ -306,7 +306,7 @@ function CollectionSheetError({ loading, onClose }) {
   const wideDialog = useWideDialogs();
   const body = (
     <>
-        {loading ? <CollectionLoading /> : <p role="alert" className="font-body">{t("collect.notFound")}</p>}
+        {loading ? <CollectionLoading /> : <p role="alert" className="font-name">{t("collect.notFound")}</p>}
         <PosSecondaryButton type="button" onClick={onClose} className="mt-4">{t("collect.close")}</PosSecondaryButton>
     </>
   );
@@ -1174,7 +1174,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               )}
               {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-amber-50 p-3 text-sm font-body text-amber-950">{correctionTargetGuidance}</p>}
               <p className="text-base text-slate-800">No cash moves. Use Collect for money received.</p>
-              {(correctionErrors.message || correctionError) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-body text-rose-950">{correctionErrors.message || correctionError}</p>}
+              {(correctionErrors.message || correctionError) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{correctionErrors.message || correctionError}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <PosPrimaryButton type="submit" disabled={!correctionCanSave || !correctionHasSingleDebtTarget}>{correctionSaving ? "Saving…" : "Save correction"}</PosPrimaryButton>
                 <PosSecondaryButton type="button" onClick={() => setCorrectionOpen(false)} disabled={correctionSaving}>Cancel</PosSecondaryButton>

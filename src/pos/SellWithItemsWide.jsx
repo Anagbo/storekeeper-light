@@ -123,7 +123,7 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
               <span className="w-full min-w-0 text-center">{t("review.split")}</span>
             </AddButton>
           </div>
-          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-body text-rose-950">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{error}</p>}
           <div className="flex flex-col gap-2 pt-2">
             <PosPrimaryButton type="button" onClick={() => void pay.saveSale()} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
               {busy ? t("sell.saving") : <><Check size={30} aria-hidden="true" /> {t("sell.done")}</>}

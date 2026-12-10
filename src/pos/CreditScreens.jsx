@@ -191,7 +191,7 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
           {!filteredCustomers.length && <p className="rounded-xl bg-slate-100 p-3">{hasSearchText(query) ? t("credit.noMatches") : t("credit.noDebtors")}</p>}
         </div>
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
       <AddButton onClick={() => onNavigate("NewPerson", { ...params })}>{t("credit.newPerson")}</AddButton>
       <div className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-2">
@@ -310,7 +310,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
           <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
           <span className="text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
-        {formErrors.message && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{formErrors.message}</p>}
+        {formErrors.message && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message}</p>}
         <PosPrimaryButton type="submit" className="mt-auto">{t("credit.next")}</PosPrimaryButton>
       </form>
     </PosPage>
@@ -434,7 +434,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
         {t("credit.aLittleAtATime")}
         <span className="text-sm font-body text-slate-700">{t("credit.installmentSubtitle")}</span>
       </button>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void save(true)} />
       {/* Wiring "Save button and Back on 18" (final): Save is the only pinned element, full width, at
           least 56px: line 1 "Save" (800, 18px), line 2 "{Name} owes GH₵x" (600, 16px, one line); the
@@ -828,7 +828,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   );
   const notices = (
     <>
-      {boxError && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{boxError}</p>}
+      {boxError && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{boxError}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void savePlan(true)} />
     </>
   );
@@ -943,14 +943,14 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               : t("credit.paymentTodayMaximum", { amount: formatGhs(maxCreditPesewas) })}
           </span>
           {todayAmountError && (
-            <span role="alert" className="mt-1 block text-sm font-body text-rose-900">{todayAmountError}</span>
+            <span role="alert" className="mt-1 block text-sm font-name text-rose-900">{todayAmountError}</span>
           )}
         </label>
       )}
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("credit.nextPaymentDate")}</span>
         <DateField min={dayAfter(today)} value={nextDueDate} aria-invalid={!dateValid} onChange={(event) => { setNextDueDate(event.target.value); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input" />
-        {!dateValid && <span role="alert" className="mt-1 block text-sm font-body text-rose-900">{t("credit.invalidDueDate")}</span>}
+        {!dateValid && <span role="alert" className="mt-1 block text-sm font-name text-rose-900">{t("credit.invalidDueDate")}</span>}
       </label>
       {/* Wide D10: with the parts recorded, the panel is the only content here and it sits in the
           summary column, so the empty group is left out of the form. */}

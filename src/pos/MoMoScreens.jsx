@@ -177,7 +177,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
     {/* Wide task column: the footer is the bottom of the panel, not pinned to the window. */}
     <div className={taskColumn ? "mt-auto pt-2.5" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-2 border-slate-300 bg-white px-4 pt-2.5 lg:left-60"}>
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-1.5">
-        {saveError && <p role="alert" className="w-full text-base font-body text-rose-900">{saveError}</p>}
+        {saveError && <p role="alert" className="w-full text-base font-name text-rose-900">{saveError}</p>}
         {/* Only "Still saving…" here: after a failure the text above says to tap Money received again. */}
         {saveAttempt.checking && <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void confirmReceived()} />}
         <PosPrimaryButton type="button" disabled={saving || !settings.number} onClick={() => void confirmReceived()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Check size={26} aria-hidden="true" />Money received</PosPrimaryButton>
@@ -303,7 +303,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       </>}
     </PosCard>
     {confirming && !wideDialog && <PosCard className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
-    {(numberErrors.message || error) && <p role="alert" className="text-base font-body text-rose-900">{numberErrors.message || error}</p>}
+    {(numberErrors.message || error) && <p role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
     <PosCard>
       <div data-row="phone-request" className="flex min-h-12 items-center justify-between gap-3">
         <div className="min-w-0">
