@@ -324,7 +324,9 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
         <section data-owed-list="" aria-label="Total owed to you" className="flex min-w-0 flex-col gap-4">
           <SearchField value={query} onChange={setQuery} wide />
-          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Debt filters">
+          {/* Each chip sizes to its words and the three fill the row, so "Due soon" keeps the same 8px
+              padding as the others at 768px with Inter (equal thirds were too narrow for it). */}
+          <div className="flex gap-2" role="tablist" aria-label="Debt filters">
             {FILTERS.map(([value, label]) => (
               <button
                 key={value}
@@ -332,7 +334,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
                 role="tab"
                 aria-selected={value === filter}
                 onClick={() => setFilter(value)}
-                className={`min-h-14 min-w-0 whitespace-nowrap rounded-2xl border-2 px-2 text-base font-button ${value === filter ? "border-slate-900 bg-slate-900 text-white" : "border-slate-500 bg-white text-slate-900 hover:bg-slate-50"}`}
+                className={`min-h-14 flex-auto whitespace-nowrap rounded-2xl border-2 px-2 text-base font-button ${value === filter ? "border-slate-900 bg-slate-900 text-white" : "border-slate-500 bg-white text-slate-900 hover:bg-slate-50"}`}
               >
                 {label}
               </button>
