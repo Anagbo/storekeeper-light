@@ -9,5 +9,5 @@
   overflow-x: clip;
   background: var(--pos-background, #fff);
   color: var(--pos-ink, #0f172a);
-  font-family: var(--pos-font, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-family: var(--pos-font, "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
 }

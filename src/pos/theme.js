@@ -21,6 +21,6 @@ export const POS_THEME = Object.freeze({
     "--pos-muted": colors.muted,
     "--pos-green": colors.green,
     "--pos-border": colors.border,
-    "--pos-font": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    "--pos-font": "'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
   })
 });

@@ -2,7 +2,7 @@
 // viewport (Emulation.setDeviceMetricsOverride works below 500px). Same launch as
 // tests/reasonOn18Layout.test.js: the profile's DevToolsActivePort gives the port, one retry when the
 // browser fails to start, the child is awaited before its temp folder is removed, and a folder left
-// behind is a warning, never a failure. The font is the machine's (Segoe UI on Windows), not a phone font.
+// behind is a warning, never a failure. The font is the app's bundled Inter (appCss inlines it).
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -166,6 +166,7 @@ export async function withEdgeApp({ seeds, env = {} }, run) {
         await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
         await send("Page.navigate", { url: `${base}?case=${encodeURIComponent(caseName)}` });
         await waitFor(() => evaluate("window.__seeded === true && !!document.querySelector('main')"), "the seeded app", SEED_WAIT_MS);
+        await evaluate("document.fonts.ready.then(() => true)");
       },
       click: (source) => waitFor(() => evaluate(`(() => {
         const re = new RegExp(${JSON.stringify(source)});
