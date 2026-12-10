@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Owed (32 with 29/43, D3) in real Edge: phone 340, 360, 393 (unchanged phone layout) and wide 768x1024,
 // 1024x768, 1280x800, 1440x900 (list with detail). A 40-character late name with GH₵12,345.00 and a
@@ -44,7 +45,7 @@ test("Owed at phone and wide sizes: fits, amounts whole, labels on one line, foc
       const m = await app.evaluate(MEASURE);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth} > ${m.innerWidth})`);
       assert.equal(m.wide, width >= 768, `${at}: wide layout only from 768`);
-      assert.ok(m.amounts.some((a) => a.text === "GH₵12,345.00"), `${at}: the long amount is shown`);
+      assert.ok(m.amounts.some((a) => a.text === `${screenMoney(1234500)}`), `${at}: the long amount is shown`);
       if (m.wide && m.paneInfo) { const p = m.paneInfo; assert.equal(p.size, "40px", `${at}: pane balance 40px`); assert.ok(Number(p.weight) >= 700 && /tabular-nums/.test(p.tabular), `${at}: bold tabular`); if (!/Send reminder/.test(m.detailText)) assert.equal(p.gapToActions, 16, `${at}: 16px to the action row`); }
       for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped && a.l >= 0 && a.r <= m.innerWidth, `${at}: amount ${a.text} whole on one line (${a.lines} lines, clipped ${a.clipped})`);
       for (const c of m.controls) {

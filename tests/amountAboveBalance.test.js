@@ -9,6 +9,7 @@ import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 globalThis.HTMLElement ??= class {};
 
@@ -103,8 +104,8 @@ test("26 (from 25 Pay part): GH₵15.00 above a GH₵10.00 balance disables Cash
   const app = await open();
   await to26(app);
   await app.keys(["1", "5"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵15.00");
-  await assertAllBlocked(app, "26 at GH₵15.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(1500)}`);
+  await assertAllBlocked(app, `26 at ${screenMoney(1500)}`);
 });
 
 test("26: correcting the amount to GH₵1.00 enables all four again; MoMo then opens 61", async () => {
@@ -112,7 +113,7 @@ test("26: correcting the amount to GH₵1.00 enables all four again; MoMo then o
   await to26(app);
   await app.keys(["1", "5"]);
   await app.tap("Delete last digit");
-  assert.equal(app.amountShown("Amount to collect"), "GH₵1.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(100)}`);
   assert.ok(!app.text().includes(ERROR), "the error goes");
   for (const [name, label] of CONTROLS) assert.notEqual(hostButton(app, label).props.disabled, true, `${name} is enabled again`);
   await app.tap(/^MoMo$/);

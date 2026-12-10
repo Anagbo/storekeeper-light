@@ -85,7 +85,7 @@ test("money fields: symbol next to the number, right-aligned (340, 1280)", { ski
       await app.steps(["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^5$"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-debt-amount]")`), `${at}: Add debt amount`);
       const debt = await app.evaluate(MEASURE_DEBT);
-      assert.match(debt.text, /^GH₵15\.00$/, `${at}: ${debt.text}`);
+      assert.match(debt.text, /^(?<!GH)₵15\.00$/, `${at}: ${debt.text}`);
       assert.ok(debt.numberLeft - debt.symbolRight <= 12 && debt.numberLeft >= debt.symbolRight - 1, `${at} Add debt: symbol next to the number`);
       assert.ok(Math.abs(debt.boxRight - debt.numberRight) <= 2, `${at} Add debt: right-aligned`);
     }

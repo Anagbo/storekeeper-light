@@ -5,7 +5,7 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // rules_global.chrome_rules (28 Nov 2026), real Edge: the line under the shared header and the line above
 // the bottom bar are 1px #E2E8F0 (no 3px dark bar) and nothing moves: header 75px and bottom bar 99px tall
 // on the phone, as before, with the bar's content 7px below its top edge. The hide-amounts eye on Home (22) and My money (33) is at least 48 x 48 and
-// never touches the Money left today amount, shown long (GH₵ 1,000,045.00) or hidden (GH₵ ••••), at 340,
+// never touches the Money left today amount, shown long (₵1,000,045.00) or hidden (₵ ••••), at 340,
 // 360 and 390px. Wide screens (768, 1280) have no header or bottom bar (the sidebar replaces them).
 
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
@@ -65,7 +65,7 @@ test("chrome rules: 1px #E2E8F0 lines, same heights, 48px eye clear of the amoun
     for (const width of [340, 360, 390, 768, 1280]) {
       for (const seed of ["long", "hidden"]) {
         await app.open(seed, width, width < 700 ? 760 : 900);
-        await waitFor(() => app.evaluate(`!!document.querySelector("[data-hide-amounts]:not(:disabled)") && /GH/.test(document.querySelector('[data-block="money-left"]')?.textContent ?? "")`), "Home");
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-hide-amounts]:not(:disabled)") && /₵/.test(document.querySelector('[data-block="money-left"]')?.textContent ?? "")`), "Home");
         const m = await app.evaluate(CHROME);
         report.push({ width, seed, m });
         const where = `Home ${seed} at ${width}px`;
@@ -83,7 +83,7 @@ test("chrome rules: 1px #E2E8F0 lines, same heights, 48px eye clear of the amoun
         }
         assert.ok(m.eye.width >= 48 && m.eye.height >= 48, `${where}: eye ${m.eye.width} x ${m.eye.height}`);
         assert.equal(m.eye.border, "2px rgb(148, 163, 184)", `${where}: eye border 2px #94A3B8`);
-        assert.match(m.amountText, seed === "hidden" ? /GH₵ ••••/ : /1,000,045\.00/, where);
+        assert.match(m.amountText, seed === "hidden" ? /(?<!GH)₵ ••••/ : /1,000,045\.00/, where);
         assert.equal(m.amount.lines, 1, `${where}: amount on one line`);
         assert.ok(!intersects(m.eye, m.amount), `${where}: eye clear of the amount`);
         assert.equal(m.amountClipped, false, `${where}: the amount is never cut off`);

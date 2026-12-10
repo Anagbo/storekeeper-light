@@ -123,11 +123,11 @@ test("every money pad: pressing 8 shows GH₵8.00 and 2 . 5 shows GH₵2.50", as
       let view = screens[name]();
       assert.equal([...walk(view.tree)].filter((node) => node.type === "input" && node.props?.inputMode === "decimal").length, 0, `${name}: no typed amount field beside the pad`);
       press(view, "8");
-      assert.match(textOf(view.tree), /GH₵8\.00/, name);
+      assert.match(textOf(view.tree), /(?<!GH)₵8\.00/, name);
       view = screens[name]();
       press(view, "2", ".", "5");
-      assert.match(textOf(view.tree), /GH₵2\.50/, name);
-      if (name.startsWith("26")) assert.match(textOf(view.tree), /GH₵97\.50/, "26: the balance after this payment");
+      assert.match(textOf(view.tree), /(?<!GH)₵2\.50/, name);
+      if (name.startsWith("26")) assert.match(textOf(view.tree), /(?<!GH)₵97\.50/, "26: the balance after this payment");
     }
   } finally {
     setLiveQuery(null);

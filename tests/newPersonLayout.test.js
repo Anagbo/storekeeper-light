@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 34 New person in a real browser at 340, 360 and 393px (wiring 34 "No amount field on 34", 15 Nov
 // 2026), both flows: no horizontal scroll, only Name, Phone number and Ghana Card number, buttons at
@@ -21,9 +22,9 @@ async function page34(params) {
 test("34 at 340, 360 and 393px in both flows", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {
   const pages = [
     { name: "add debt", html: await page34({ manualDebt: true, flow: "add_debt" }), amount: null },
-    { name: "sale", html: await page34({ amountPesewas: 800 }), amount: "GH₵8.00" },
-    { name: "sale part paid", html: await page34({ amountPesewas: 1334567, initialPaymentPesewas: 100000 }), amount: "GH₵12,345.67" },
-    { name: "sale large", html: await page34({ amountPesewas: 12345678 }), amount: "GH₵123,456.78" }
+    { name: "sale", html: await page34({ amountPesewas: 800 }), amount: `${screenMoney(800)}` },
+    { name: "sale part paid", html: await page34({ amountPesewas: 1334567, initialPaymentPesewas: 100000 }), amount: `${screenMoney(1234567)}` },
+    { name: "sale large", html: await page34({ amountPesewas: 12345678 }), amount: `${screenMoney(12345678)}` }
   ];
   const results = measureInFrames({
     pages,
@@ -88,8 +89,8 @@ test("34 at 340, 360 and 393px in both flows", { skip: browser ? false : "no Chr
     assert.equal(amount.clipped, false, `${where}: the amount is not cut off (${amount.fontSize}px)`);
     assert.equal(label.clipped, false, `${where}: the label is not cut off`);
     assert.ok(amount.fontSize <= 28, `${where}: the amount is at most 28px (${amount.fontSize})`);
-    if (expectedAmount === "GH₵8.00") assert.ok(amount.fontSize >= 26, `${where}: a short amount is about 28px (${amount.fontSize})`);
-    if (result.width >= 360 && expectedAmount === "GH₵8.00") assert.equal(amount.fontSize, 28, `${where}: full size`);
+    if (expectedAmount === `${screenMoney(800)}`) assert.ok(amount.fontSize >= 26, `${where}: a short amount is about 28px (${amount.fontSize})`);
+    if (result.width >= 360 && expectedAmount === `${screenMoney(800)}`) assert.equal(amount.fontSize, 28, `${where}: full size`);
     assert.ok(amount.fontSize >= 12, `${where}: the amount stays readable (${amount.fontSize})`);
   }
 });

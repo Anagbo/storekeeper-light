@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, withEdgeApp } from "./helpers/edgeApp.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Home polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar): the hero card lines up
 // with the Sell and Money spent column, chips are #F1F5F9, the amount is centred on the Collect button,
@@ -18,7 +19,7 @@ const MEASURE = `(() => {
   const box = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, c: (r.top + r.bottom) / 2 }; };
   const hero = q("[data-block=money-left]"), col = q("[data-home-actions]");
   const chips = [...hero.querySelectorAll(":scope > div:last-child > div")];
-  const amount = [...hero.querySelectorAll("p")].find((p) => /^GH₵/.test(p.textContent.trim()) && parseFloat(getComputedStyle(p).fontSize) > 50);
+  const amount = [...hero.querySelectorAll("p")].find((p) => /^${SCREEN_SYMBOL}/.test(p.textContent.trim()) && parseFloat(getComputedStyle(p).fontSize) > 50);
   const cs = getComputedStyle(hero);
   const owedAmount = q("[data-party-amount]");
   const collect = [...document.querySelectorAll("[data-owed-card] button")].find((b) => /^Collect/.test(b.getAttribute("aria-label") || ""));

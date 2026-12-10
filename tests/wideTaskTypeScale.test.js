@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // design_principles (4): in the wide task column text-base is 17px, text-sm/xs/[15px] are 15px and
 // unsized text inherits 17px. Real Edge at 768x1024 and 1280x800 on Money spent, Who owes you?,
@@ -20,7 +21,7 @@ const MEASURE = `(() => {
     if (!n.textContent.trim() || el.closest("[aria-hidden=true]") || !el.getClientRects().length) continue;
     const cs = getComputedStyle(el), size = parseFloat(cs.fontSize);
     if (size === 16 || size < 15) bad.push(size + "px " + n.textContent.trim().slice(0, 30));
-    if (/GH₵/.test(n.textContent) && el.scrollWidth > el.clientWidth + 0.5 && cs.overflow !== "visible") clipped.push(n.textContent.trim());
+    if (/${SCREEN_SYMBOL}/.test(n.textContent) && el.scrollWidth > el.clientWidth + 0.5 && cs.overflow !== "visible") clipped.push(n.textContent.trim());
   }
   const wrapped = [...panel.querySelectorAll("button")].filter((b) => b.getClientRects().length && lines(b) > 1).map((b) => b.getAttribute("aria-label") || b.textContent.trim());
   return { scroll: document.documentElement.scrollWidth <= innerWidth, bad, clipped, wrapped, text: panel.textContent };
@@ -60,14 +61,14 @@ test("wide task column type scale: no 16px or sub-15px text, nothing wraps or cl
       await app.steps(["^Split payment$"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-task-column]")`), `${at}: 16`);
       const m16 = await check(at, "Split 16");
-      assert.match(m16.text, /GH₵1,000,045\.00/);
+      assert.match(m16.text, /(?<!GH)₵1,000,045\.00/);
       await app.open("base", w, h);
       await app.steps(["^Sell$"]);
       await amount("12345");
       await app.steps(["^Cash$", "^Done$", "^Yes, save"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-result-amount]")`), `${at}: 30`);
       const m30 = await check(at, "30 result");
-      assert.match(m30.text, /GH₵12,345\.00/);
+      assert.match(m30.text, /(?<!GH)₵12,345\.00/);
     }
   });
 });

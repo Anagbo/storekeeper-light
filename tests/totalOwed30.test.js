@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render } from "./helpers/renderJsx.js";
 import { saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 30 (decided 21 Nov 2026), chunk H item 4h (b): when the customer had an earlier balance, a
 // key-value row "Total owed" (label left, bold amount right, the card's dashed divider above it) sits under
@@ -70,7 +71,7 @@ test("30 Total owed row at 340, 360 and 393px: one-line label, bold amount right
     assert.ok(total, `${where}: the Total owed row`);
     assert.equal(total.label, "Now owes");
     assert.equal(total.labelLines, 1, `${where}: the label is one line`);
-    assert.equal(total.amount, "GH₵99,999.99");
+    assert.equal(total.amount, `${screenMoney(9999999)}`);
     assert.equal(total.amountLines, 1, `${where}: the amount is one line`);
     assert.ok(Number(total.amountWeight) >= 700, `${where}: the amount is bold`);
     assert.equal(total.amountOverflow, false, `${where}: the amount is not clipped`);

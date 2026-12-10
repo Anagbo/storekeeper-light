@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS, checkControls } from "./helpers/lookChecks.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring ManualDebtSaved rules (17 Nov 2026), real Edge at 340, 360 and 393px. The card under the
 // headline is only label-value rows in the What happened row style: "Before", "Added to debt", and "For"
@@ -36,9 +37,9 @@ test("debt saved: Before, Added to debt, For rows; WhatsApp and See details stac
         const m = await app.evaluate(MEASURE);
         assert.doesNotMatch(m.text, /What for:/, `${label}: no "What for:" line`);
         assert.deepEqual(m.rows.map((row) => row.label), ["Before", "Added to debt", "Now owes"], `${label}: the rows`);
-        assert.equal(m.rows[0].value, "GH₵27.00", `${label}: Before`);
-        assert.equal(m.rows[1].value, "GH₵10.00", `${label}: Added to debt`);
-        assert.equal(m.rows[2].value, "GH₵37.00", `${label}: Now owes`);
+        assert.equal(m.rows[0].value, `${screenMoney(2700)}`, `${label}: Before`);
+        assert.equal(m.rows[1].value, `${screenMoney(1000)}`, `${label}: Added to debt`);
+        assert.equal(m.rows[2].value, `${screenMoney(3700)}`, `${label}: Now owes`);
         if (reason) assert.match(m.text, new RegExp(`For: ${reason}`), `${label}: the reason is the line under the headline`);
         assert.equal((m.text.match(/Amoto owes/g) ?? []).length, 1, `${label}: the name appears once`);
         for (const row of m.rows) {

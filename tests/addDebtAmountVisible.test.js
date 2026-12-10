@@ -32,7 +32,7 @@ test("Add debt 340x640: with the note focused and the keyboard open, the amount 
     assert.ok(open.amountTop >= open.headerBottom - 0.5, `the amount is below the header (${open.amountTop} vs ${open.headerBottom})`);
     assert.ok(open.amountBottom <= open.height, `the amount is inside the viewport (${open.amountBottom} > ${open.height})`);
     assert.ok(open.noteBottom <= open.height && open.noteTop >= open.headerBottom - 0.5, "the note is in view too");
-    assert.match(await app.evaluate(`document.querySelector("[data-debt-amount]").textContent`), /GH₵15\.00/);
+    assert.match(await app.evaluate(`document.querySelector("[data-debt-amount]").textContent`), /(?<!GH)₵15\.00/);
     await app.send("Emulation.setDeviceMetricsOverride", { width: 340, height: 640, deviceScaleFactor: 2, mobile: true });
     await app.evaluate("document.activeElement.blur()");
     await waitFor(() => app.evaluate(`!!document.querySelector("[aria-label='Amount keypad']")`), "the keypad back after the note loses focus");

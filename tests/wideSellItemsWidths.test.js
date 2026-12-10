@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wide D9 (20 and 55 on one screen) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900, with a
 // GH₵1,000,000.00 line and a long name in the sale (total GH₵1,000,045.00): no sideways scroll, the total and every line amount
@@ -79,14 +80,14 @@ test("wide Sell with items (D9) at 768, 1024, 1280 and 1440: fits, amounts whole
       const m = await app.evaluate(MEASURE);
       assert.ok(m.d9, `${at}: D9`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth})`);
-      assert.equal(m.total.text, "GH₵1,000,045.00", `${at}: the total`);
+      assert.equal(m.total.text, `${screenMoney(100004500)}`, `${at}: the total`);
       assert.ok(m.total.lines === 1 && !m.total.clipped, `${at}: total whole on one line (${m.total.size})`);
       for (const n of m.names) assert.ok(n.lines <= n.words && !n.wide && n.share >= 0.4, `${at}: name "${n.text}" wraps between words only (${n.lines} lines, ${n.words} words, ${Math.round(n.share * 100)}% of the row)`);
       for (const r of m.rows) assert.ok(r.binBelowAmount && r.binRight, `${at}: two rows per line, the bin at the right of row 2`);
       assert.ok(m.totalFits && m.totalPx >= 28, `${at}: Total label and amount fit (${m.totalPx}px)`);
       if (width >= 1280) assert.ok(m.pane >= 440 - 0.5, `${at}: right pane at least 440px (${m.pane})`);
       for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped, `${at}: line amount ${a.text} whole`);
-      assert.ok(m.amounts.some((a) => a.text === "GH₵1,000,000.00"), `${at}: GH₵1,000,000.00 shown`);
+      assert.ok(m.amounts.some((a) => a.text === `${screenMoney(100000000)}`), `${at}: ${screenMoney(100000000)} shown`);
       for (const c of m.controls) {
         assert.ok(!c.overflow && c.r <= m.innerWidth + 0.5, `${at}: "${c.label}" not clipped`);
         if (!/^(Generator|Cooking|Bread)/.test(c.label)) assert.ok(c.lines <= (c.label === "Split payment" ? 2 : 1), `${at}: "${c.label}" on one line (${c.lines})`);

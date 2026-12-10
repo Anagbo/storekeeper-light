@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames } from "./helpers/browserLayout.js";
 import { correctionRow, creditRow, paidRow, proofPages } from "./helpers/proofPages.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring "What happened cards" (final, 16 Nov 2026; replaces the "Balance corrected row" layout), real
 // browser at 340, 360 and 393px on 29, 43 and 73: Balance corrected is a dashed card, the title alone on
@@ -55,8 +56,8 @@ test("Balance corrected on 29, 43 and 73 at 340, 360 and 393px: dashed card, tit
     assert.deepEqual(rows.map((row) => row.name), ["was", "new-balance", "time", "reason"]);
     assert.ok(rows[0].top >= title.bottom - 0.5, `${where}: the rows come under the title`);
     for (let index = 1; index < rows.length; index += 1) assert.ok(rows[index].top > rows[index - 1].top, `${where}: ${rows[index].label} under ${rows[index - 1].label}`);
-    assert.equal(rows[0].value, previous === 10500 ? "GH₵105.00" : "GH₵1,500,000.00");
-    assert.equal(rows[1].value, next === 0 ? "GH₵0.00" : "GH₵1,234,567.89");
+    assert.equal(rows[0].value, previous === 10500 ? `${screenMoney(10500)}` : `${screenMoney(150000000)}`);
+    assert.equal(rows[1].value, next === 0 ? `${screenMoney(0)}` : `${screenMoney(123456789)}`);
     assert.equal(rows[1].weight, "700", `${where}: the new balance is bold`);
     assert.match(rows[2].value, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/, `${where}: an older day shows dd/mm/yyyy HH:mm`);
     assert.equal(rows[3].value, "Wrong amount typed", `${where}: the reason entered on 54, no "Reason:" prefix`);

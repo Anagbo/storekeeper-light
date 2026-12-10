@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Cost price (wiring 40/41 COST PRICE, 39 COST NOT SET, 24 Nov 2026) in real Edge: the phone at 340 and
 // the wide Items pane at 1024 and 1280. The field and its helper show with no overflow, Save stays inside
@@ -75,7 +76,7 @@ test("cost price in Edge: Edit item field, saving, clearing, Cost not set and th
       await app.steps(visit.list);
       await waitFor(() => app.evaluate(rowText("Bread")), `${at}: the Bread row`);
       assert.match(await app.evaluate(rowText("Bread")), /Cost not set/, `${at}: a new item shows Cost not set`);
-      assert.doesNotMatch(await app.evaluate(rowText("Bread")), /GH₵\s?0\.00\s*$/, `${at}: no cost amount on the list`);
+      assert.doesNotMatch(await app.evaluate(rowText("Bread")), /(?<!GH)₵\s?0\.00\s*$/, `${at}: no cost amount on the list`);
 
       await app.click("^Bread");
       await waitFor(() => app.evaluate(`!!${COST_INPUT}`), `${at}: the cost field`);
@@ -162,7 +163,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       assert.ok(m.items, `${at}: the item-level card`);
       assert.match(m.text, /^Profit today/, `${at}: the title follows the period`);
       // Bread (5.00 - 3.00) x 2; Sugar has no cost and is not counted.
-      assert.match(m.text, /GH₵\s?4\.00/, `${at}: profit of the costed line only`);
+      assert.match(m.text, /(?<!GH)₵\s?4\.00/, `${at}: profit of the costed line only`);
       assert.match(m.text, /Profit counts 1 of 2 items sold/, `${at}: N of M`);
       assert.match(m.text, /A good guess, not exact/, `${at}: helper`);
       assert.ok(m.button && m.button.h >= 48, `${at}: Add costs to the rest is 48px or taller`);
@@ -174,7 +175,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       await app.click("^This week$");
       await waitFor(() => app.evaluate(`document.querySelector("[data-card=profit]")?.innerText.startsWith("Profit this week")`), `${at}: Profit this week`);
       await app.click("^Hide amounts$");
-      await waitFor(() => app.evaluate(`/GH₵ ••••/.test(document.querySelector("[data-card=profit]").innerText)`), `${at}: hidden profit`);
+      await waitFor(() => app.evaluate(`/${SCREEN_SYMBOL} ••••/.test(document.querySelector("[data-card=profit]").innerText)`), `${at}: hidden profit`);
       await app.click("^Show amounts$");
 
       await app.click("^Add costs to the rest$");

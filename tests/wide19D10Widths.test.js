@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wide D10 (19 A little at a time) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900: Kofi Mensah
 // owes GH₵987,700.00, a GH₵12,345.00 sale on credit makes Owed GH₵1,000,045.00; GH₵12,345.00 paid today
@@ -67,17 +68,17 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       // on its own params echo (12 then 3 showed GH₵13.00; once a cleared pad gave GH₵2,345.00 and Owed
       // GH₵990,045.00), so this also guards that fix.
       const shown = `document.querySelector("main output")?.textContent`;
-      await waitFor(async () => (await app.evaluate(shown)) === "GH₵0.00", `${at}: Sell showing GH₵0.00`);
+      await waitFor(async () => (await app.evaluate(shown)) === `${screenMoney(0)}`, `${at}: Sell showing ${screenMoney(0)}`);
       await sleep(200);
       for (let i = 1; i <= 5; i += 1) {
-        const want = `GH₵${Number("12345".slice(0, i)).toLocaleString("en-US")}.00`;
+        const want = `${SCREEN_SYMBOL}${Number("12345".slice(0, i)).toLocaleString("en-US")}.00`;
         await key("12345"[i - 1]);
         let last;
         await waitFor(async () => (last = await app.evaluate(shown)) === want, `${at}: Sell showing ${want}`, 5000).catch((e) => { throw new Error(`${e.message} (showing ${last})`); });
       }
       await app.steps(["^Owe$", "Kofi Mensah", "^Next", "A little at a time"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-d10]")`), `${at}: 19 D10`);
-      await waitFor(() => app.evaluate(`document.querySelector("[data-d10-summary] [data-owed-tile] p:last-child")?.textContent === "GH₵1,000,045.00"`), `${at}: D10 showing Owed GH₵1,000,045.00`);
+      await waitFor(() => app.evaluate(`document.querySelector("[data-d10-summary] [data-owed-tile] p:last-child")?.textContent === "${screenMoney(100004500)}"`), `${at}: D10 showing Owed ${screenMoney(100004500)}`);
       await field("How much each time?", "2");
       // The longest Next cycle label: "Next cycle (Every 2 weeks)".
       await app.steps(["^Every 2 weeks$", "^Today$"]);
@@ -98,9 +99,9 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       assert.equal(m.payingBg, "rgb(241, 245, 249)", `${at}: soft tile`);
       assert.equal(m.payingBorder, "0px", `${at}: no border`);
       assert.equal(new Set(m.amountEdges).size, 1, `${at}: amounts share one right edge (${m.amountEdges})`);
-      assert.match(m.text, /Total today\s*GH₵12,345\.00/);
-      assert.match(m.text, /Still owed · Kofi Mensah\s*GH₵987,700\.00/);
-      assert.equal(m.owed.text, "GH₵1,000,045.00");
+      assert.match(m.text, /Total today\s*(?<!GH)₵12,345\.00/);
+      assert.match(m.text, /Still owed · Kofi Mensah\s*(?<!GH)₵987,700\.00/);
+      assert.equal(m.owed.text, `${screenMoney(100004500)}`);
       assert.ok(!m.owed.clipped && m.owed.px >= 28 && m.owed.px <= 40, `${at}: Owed ${m.owed.px}px, not clipped`);
       assert.ok(m.save && m.lastInSummary && m.save.lines === 1 && Math.abs(m.save.w - m.summary.w) < 1 && m.save.h >= 56, `${at}: Save plan at the bottom of the summary (${m.save?.w}px wide, ${m.save?.h}px tall)`);
       if (width === 1280) assert.ok(m.save.t >= 0 && m.save.b <= height + 0.5, `${at}: Save plan visible without scrolling (${m.save.t}-${m.save.b})`);
@@ -109,7 +110,7 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
         assert.ok(!c.overflow && c.r <= m.panel.r + 0.5, `${at}: "${c.label}" not clipped`);
         assert.ok(c.h >= 48, `${at}: "${c.label}" 48px or taller (${c.h})`);
       }
-      assert.deepEqual(m.texts.filter((t) => t.clipped && /GH₵/.test(t.text)), [], `${at}: no clipped amount`);
+      assert.deepEqual(m.texts.filter((t) => t.clipped && /(?<!GH)₵/.test(t.text)), [], `${at}: no clipped amount`);
       assert.deepEqual(m.texts.filter((t) => t.size < 15 || t.size === 16), [], `${at}: no text under 15px or at 16px`);
       for (const label of LABELS_17) {
         const found = m.texts.find((t) => t.text === label);
