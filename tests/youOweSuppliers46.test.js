@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { localDateString } from "../src/utils/installments.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
+import { weightRole } from "./helpers/weights.js";
 
 // 46 "You owe suppliers": layout from the wiring rules for screen 46. Behaviour is unchanged.
 
@@ -24,17 +26,17 @@ const cls = (node) => String(node.props.className ?? "");
 const cardOf = (tree, name) => all(tree, (n) => n.type === "section" && n.props["data-supplier"] === name)[0];
 const tagOf = (tree, name) => all(cardOf(tree, name), (n) => /rounded-lg border-2/.test(cls(n)))[0];
 
-test("46 summary: count is plural and singular, total is bold, neutral soft tile (never amber)", async () => {
+test("46 summary: count is plural and singular, total is amount-big, neutral soft tile (never amber)", async () => {
   const two = (await mount([supplier({ name: "Kofi Wholesale", balancePesewas: 20000 }), supplier({ name: "Madam Ama", balancePesewas: 8000 })])).tree;
   const text = textOf(two);
   assert.ok(text.includes("Total you owe"));
   assert.ok(text.includes("2 suppliers"));
-  assert.ok(text.includes("GH₵280.00"));
+  assert.ok(text.includes(`${screenMoney(28000)}`));
   const card = all(two, (n) => n.type === "section" && n.props["data-summary"] === "suppliers")[0];
   assert.ok(card, "summary card");
   assert.match(cls(card), /bg-\[#F1F5F9\]/);
   assert.ok(!/amber/.test(cls(card)), "never amber");
-  assert.ok(all(card, (n) => /font-extrabold|font-bold/.test(cls(n)) && textOf(n) === "GH₵280.00").length > 0);
+  assert.ok(all(card, (n) => weightRole(cls(n)) === "amountBig" && textOf(n) === `${screenMoney(28000)}`).length > 0, "the total in the amount-big weight");
   const one = (await mount([supplier({ name: "Kofi Wholesale" })])).tree;
   assert.ok(textOf(one).includes("1 supplier"));
   assert.ok(!textOf(one).includes("1 suppliers"));
@@ -127,7 +129,7 @@ test("46 long name and GH₵12,345.00 do not clip at 360px (class contract)", as
   assert.match(cls(nameNode), /line-clamp-2/);
   assert.match(cls(nameNode), /break-words/);
   assert.match(cls(nameNode), /text-\[19px\]/);
-  const amount = all(card, (n) => textOf(n) === "GH₵12,345.00" && /text-\[24px\]/.test(cls(n)))[0];
+  const amount = all(card, (n) => textOf(n) === `${screenMoney(1234500)}` && /text-\[24px\]/.test(cls(n)))[0];
   assert.ok(amount, "amount at 24px");
   // 4k (21 Nov 2026): the top row is a grid; the amount has the auto (content-sized) column, so it never shrinks.
   assert.match(cls(amount), /col-start-2/);

@@ -37,7 +37,7 @@ export default function LeaveDraftDialog({ amountPesewas, question, onStay, onLe
 
   const body = (
     <>
-        <p id="leave-draft-question" className="text-xl font-extrabold text-slate-950 [overflow-wrap:anywhere]">
+        <p id="leave-draft-question" className="text-xl font-title text-slate-950 [overflow-wrap:anywhere]">
           {question ?? t("leaveDraft.receivedMomo", { amount: formatGhs(amountPesewas) })}
         </p>
         {/* open_text_sweep (17 Nov 2026): the shared main and leave buttons (Leave goes without doing it), kept 60px. */}

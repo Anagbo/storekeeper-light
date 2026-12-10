@@ -9,6 +9,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 54 Correct balance (decided 16 Nov 2026): zero is a valid new balance. The only limits are no
 // negative amount and no increase. Typing 0 (or 0.00) is accepted, shows "This lowers the debt by
@@ -62,8 +63,8 @@ async function openSheet({ several = false } = {}) {
   await app.settle();
   if (several) {
     // The GH₵50.00 entry: its own Correct this entry button.
-    const row = nodes(app.view.tree).find((node) => node.type === "li" && /GH₵50\.00/.test(textOf(node)) && [...walk(node)].some((kid) => kid.type === "button" && textOf(kid) === "Correct this entry"));
-    assert.ok(row, "the GH₵50.00 entry with Correct this entry");
+    const row = nodes(app.view.tree).find((node) => node.type === "li" && /(?<!GH)₵50\.00/.test(textOf(node)) && [...walk(node)].some((kid) => kid.type === "button" && textOf(kid) === "Correct this entry"));
+    assert.ok(row, `the ${screenMoney(5000)} entry with Correct this entry`);
     await [...walk(row)].find((kid) => kid.type === "button" && textOf(kid) === "Correct this entry").props.onClick();
     await app.settle();
   } else {
@@ -82,7 +83,7 @@ async function openSheet({ several = false } = {}) {
 
 for (const several of [false, true]) {
   const where = several ? "one entry among several (Correct this entry)" : "a single debt";
-  const all = several ? "GH₵50.00" : "GH₵200.00";
+  const all = several ? `${screenMoney(5000)}` : `${screenMoney(20000)}`;
 
   test(`54 on ${where}: 0 and 0.00 are accepted and lower the debt by all of it`, async () => {
     const sheet = await openSheet({ several });
@@ -142,7 +143,7 @@ for (const several of [false, true]) {
     assert.equal(sheet.line(), "New balance must be lower.", "typed equal, with decimals");
 
     await sheet.type("20");
-    assert.equal(sheet.line(), `This lowers the debt by ${several ? "GH₵30.00" : "GH₵180.00"}`);
+    assert.equal(sheet.line(), `This lowers the debt by ${several ? `${screenMoney(3000)}` : `${screenMoney(18000)}`}`);
     assert.equal(sheet.save().props.disabled, false);
 
     await sheet.type("999");

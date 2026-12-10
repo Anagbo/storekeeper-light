@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // Wiring 47 (polish): Save is grey until the name changes then green; the Shop name field starts with
 // the saved name (or shows My shop as a grey placeholder); the Payments and plan and Your records rows
@@ -63,7 +64,7 @@ test("47 Save: green (#03543F) with white bold text and tappable as soon as the 
   assert.match(save.props.className, /bg-\[#03543F\]/);
   assert.match(save.props.className, /text-white/);
   assert.doesNotMatch(save.props.className, /bg-slate-200|text-slate-500/);
-  assert.match(save.props.className, /font-extrabold/, "bold (800) from the class, now that no global rule overrides it");
+  assert.equal(weightRole(save), "button", "the button weight (600) from the class, no global rule overrides it");
   assert.equal(save.props.style, undefined);
 });
 
@@ -87,12 +88,13 @@ test("47 Shop name: starts with the saved name", async () => {
   assert.equal(shopInput(view.tree).props.value, "Ama Stores");
 });
 
-// UI polish 3 (field_placeholders): the grey example is the shop name rule's, no longer My shop.
-test("47 Shop name: with no saved name it shows the grey shop name example, and typing enables Save", async () => {
+// The rule on 47 wins over field_placeholders (exception, decided 1 Dec 2026; applied 10 Dec 2026): with no
+// saved name the grey placeholder is the default My shop, not the shop name example.
+test("47 Shop name: with no saved name it shows My shop as the grey placeholder, and typing enables Save", async () => {
   const { view, saved } = await mountSettings({ shopName: "My shop", savedShopName: "" });
   const input = shopInput(view.tree);
   assert.equal(input.props.value, "", "empty, not My shop typed in");
-  assert.equal(input.props.placeholder, "For example: Ama’s Provisions");
+  assert.equal(input.props.placeholder, "My shop");
   assert.equal(input.props["data-field-type"], "shopName");
   assert.notEqual(input.props["data-example-placeholder"], undefined, "grey (#64748B)");
   assert.equal(saveButton(view.tree).props.disabled, true, "nothing to save yet");
@@ -153,20 +155,21 @@ test("47 rows: the shop and preference rows have no icons", async () => {
 
 // ---- Done ----------------------------------------------------------------------------------------------
 
-test("47 Done: bold (800); Back is the shared PosBackButton", async () => {
+test("47 Done: the button weight from the shared primary button; Back is the shared PosBackButton", async () => {
   const { view } = await mountSettings();
   const done = nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Done").at(-1);
-  assert.match(done.props.className, /font-extrabold/, "bold (800) from the shared primary button class");
+  assert.equal(weightRole(done), "button", "type weights: the button role (600) from the shared primary button class");
   assert.equal(done.props.style, undefined);
   const back = nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Back")[0];
   assert.equal(back.props.style, undefined, "Back is the shared PosBackButton");
+  assert.equal(weightRole(back), "button", "Back: the button role");
   const components = read("src/pos/PosComponents.jsx");
-  // rules_global.button_system.secondary_component: the exact "other" look.
-  assert.match(components, /OTHER_SHAPE = "[^"]*min-h-\[52px\][^"]*border-2 bg-white[^"]*text-\[18px\] font-extrabold/);
+  // rules_global.button_system.secondary_component: the exact "other" look (its weight is the button role, checked on the render).
+  assert.match(components, /OTHER_SHAPE = "[^"]*min-h-\[52px\][^"]*border-2 bg-white[^"]*text-\[18px\]/);
   assert.match(components, /OTHER_BUTTON_CLASS = `\$\{OTHER_SHAPE\} border-\[#0F172A\] text-\[#0F172A\]`/);
   // rules_global.button_system.danger: the same shape, red border and text.
   assert.match(components, /danger: `\$\{OTHER_SHAPE\} border-rose-900 text-rose-900`/);
   assert.match(components, /export function PosSecondaryButton[\s\S]*?OTHER_BUTTON_CLASS/);
   assert.match(components, /export function PosBackButton/);
-  assert.match(components, /export function PosPrimaryButton[\s\S]*?text-lg font-extrabold text-white/);
+  assert.match(components, /export function PosPrimaryButton[\s\S]*?text-lg font-\S+ text-white/);
 });

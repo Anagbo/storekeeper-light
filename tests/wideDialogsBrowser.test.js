@@ -66,7 +66,7 @@ test("wide dialogs in Edge (768, 1280): 46 Pay sheet and 25 Collect", { skip: br
       assert.ok(m.scroll, `${at} ${name}: no sideways scroll`);
       assert.deepEqual(m.bad, [], `${at} ${name}: text 15px or more, never 16px`);
       assert.deepEqual(m.small, [], `${at} ${name}: targets 48px or more`);
-      assert.match(m.text, /GH₵12,345\.00/, `${at} ${name}: the amount`);
+      assert.match(m.text, /(?<!GH)₵12,345\.00/, `${at} ${name}: the amount`);
       // Tab and Shift+Tab stay inside.
       for (let i = 0; i < 9; i += 1) {
         await key("Tab");

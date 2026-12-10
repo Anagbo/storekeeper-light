@@ -301,7 +301,7 @@ test("15: back with the large-amount dialog open closes it (Change amount) and s
   assert.ok(![...walk(view.tree)].some((node) => node.props?.role === "alertdialog"), "dialog closed");
   assert.equal(saves.length, 0, "a back press never confirms");
   assert.equal(sim.state.current, "Sell");
-  assert.match(textOf(view.tree), /GH₵5,000\.00/, "the amount stays");
+  assert.match(textOf(view.tree), /(?<!GH)₵5,000\.00/, "the amount stays");
 });
 
 test("15: while the sale is saving, back is held; it is released after", async () => {

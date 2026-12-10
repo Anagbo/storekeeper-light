@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { localDateString } from "../src/utils/installments.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 29, 43 and 54, plan card ("Key-value rows", decided 16 Nov 2026; replaces the two lines of 12 Nov):
 // rows "Payment" (GH₵x weekly | bi-weekly | monthly), then the progress bar, then (Plan card rows, 21 Nov 2026)
@@ -51,10 +52,10 @@ test("plan card on 29: Payment, the bar, Paid, Still needed, Payments left and N
   assert.ok(card, "plan card");
   // GH₵80.00 owed on GH₵20.00 weekly, nothing paid toward the payment now due: 4 payments left.
   assert.deepEqual(rowsIn(card), [
-    ["payment", "PaymentGH₵20.00 weekly"],
+    ["payment", `Payment${screenMoney(2000)} weekly`],
     "bar",
-    ["paid", "PaidGH₵0.00"],
-    ["still-needed", "Still neededGH₵20.00"],
+    ["paid", `Paid${screenMoney(0)}`],
+    ["still-needed", `Still needed${screenMoney(2000)}`],
     ["payments-left", "Payments left4"],
     ["next-payment", "Next payment18/11/2099"]
   ]);
@@ -74,10 +75,10 @@ test("GH₵10.00 paid on a GH₵20.00 weekly plan with GH₵50.00 owed: Paid 10.
     const card = planCard((await detail({ amountPesewas: 5000, installmentPaymentCarryPesewas: 1000, nextDueDate }, 1000)).tree);
     const rows = rowsIn(card);
     assert.deepEqual(rows.slice(0, 5), [
-      ["payment", "PaymentGH₵20.00 weekly"],
+      ["payment", `Payment${screenMoney(2000)} weekly`],
       "bar",
-      ["paid", "PaidGH₵10.00"],
-      ["still-needed", "Still neededGH₵10.00"],
+      ["paid", `Paid${screenMoney(1000)}`],
+      ["still-needed", `Still needed${screenMoney(1000)}`],
       ["payments-left", "Payments left3"]
     ], where);
     assert.equal(rows[5][0], last, `${where}: ${last} last`);
@@ -91,7 +92,7 @@ test("plan card on 43 (late): Was due instead of Next payment; bi-weekly and mon
   assert.deepEqual(rowsIn(late).at(-1), ["was-due", `Was due${dateOffset(-2).split("-").reverse().join("/")}`]);
   for (const [frequency, word] of [["bi-weekly", "every 2 weeks"], ["monthly", "monthly"]]) {
     const card = planCard((await detail({ nextDueDate: "2099-11-18", frequency })).tree);
-    assert.deepEqual(rowsIn(card)[0], ["payment", `PaymentGH₵20.00 ${word}`]);
+    assert.deepEqual(rowsIn(card)[0], ["payment", `Payment${screenMoney(2000)} ${word}`]);
   }
 });
 

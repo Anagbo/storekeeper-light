@@ -148,9 +148,9 @@ test("a partial correction leaves the debt unpaid, and every view shows the new 
   const app = await open();
   const card = owedCard(app);
   assert.ok(card, "Home: the Owed card shows");
-  assert.match(shown(card), /GH₵4\.00/);
+  assert.match(shown(card), /(?<!GH)₵4\.00/);
   assert.match(shown(card), /Juju/);
   const list = await owedListText(app);
   assert.match(list, /Juju/);
-  assert.match(list, /GH₵4\.00/);
+  assert.match(list, /(?<!GH)₵4\.00/);
 });

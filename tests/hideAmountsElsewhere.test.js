@@ -53,7 +53,7 @@ function hiddenOutsideHome(node) {
   const own = node.props?.["data-hidden-amount"] !== undefined ? 1 : 0;
   return own + hiddenOutsideHome("rendered" in node ? node.rendered : node.props?.children);
 }
-const showsMoney = (text) => /GH₵-?\d/.test(text);
+const showsMoney = (text) => /(?<!GH)₵-?\d/.test(text);
 
 function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -126,7 +126,7 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43, 24 and 79 still show ev
   await app.settle();
   assert.equal(app.route, "NotSent");
   assert.equal(hiddenCount(app.view.tree), 0, "79: nothing hidden");
-  assert.match(app.text(), /GH₵56\.00/, "79: the refused record’s amount is shown");
+  assert.match(app.text(), /(?<!GH)₵56\.00/, "79: the refused record’s amount is shown");
 });
 
 test("hide_amounts: the sale receipt (VITE_ENABLE_POS_RECEIPTS on) keeps its amounts while hidden", async () => {
@@ -134,6 +134,6 @@ test("hide_amounts: the sale receipt (VITE_ENABLE_POS_RECEIPTS on) keeps its amo
   const sale = { id: "sale-1", amountPesewas: 800, payment_method: "cash", cashReceivedPesewas: 800, momoReceivedPesewas: 0, createdAt: Date.now(), items_json: "[]" };
   const tree = render({ type: SaleRecorded, props: { transaction: sale, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree;
   assert.equal(hiddenCount(tree), 0);
-  assert.match(textOf(tree), /GH₵8\.00/);
+  assert.match(textOf(tree), /(?<!GH)₵8\.00/);
   assert.match(textOf(tree), /receipt/i, "the receipt control is there");
 });

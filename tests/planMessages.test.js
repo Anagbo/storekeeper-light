@@ -9,6 +9,7 @@ import { posText } from "../src/pos/i18n.js";
 import { addDueCycles, localDateString } from "../src/utils/installments.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { debt } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Cleanup: 19 names what is wrong when a valid-looking plan cannot be saved, 34 warns about an
 // existing debtor, and today is not accepted as the installment next payment date.
@@ -119,7 +120,7 @@ test("a payment that is more than the customer's debt allows says The payment to
       : { manualDebt: true, amountPesewas: 5000, customer: customerOf(first, 3000), debtId: first.debt.id, note: "", takenOn: TODAY };
     const result = await save19({ ...base, ...nextCycle(20, { startToday: true, todayPaymentAmount: "80", paymentMethod: "cash" }) });
     assert.equal(result.wasOff, false);
-    assert.deepEqual([result.saved, result.alerts], [false, ["The payment today cannot exceed GH₵60.00."]], flow);
+    assert.deepEqual([result.saved, result.alerts], [false, [`The payment today cannot exceed ${screenMoney(6000)}.`]], flow);
     assert.equal(await db.payments.count(), 0, "nothing was written");
   }
 });
@@ -167,12 +168,12 @@ test("34: the name of someone who already owes asks the duplicate question; paid
   const view = await newPersonView({ amountPesewas: 5000 });
   assert.doesNotMatch(textOf(view.tree), /already exists/);
   await typeName(view, "  ama ");
-  assert.match(textOf(view.tree), /Ama already exists \(owes GH₵30\.00\)\. Use this person\?/);
+  assert.match(textOf(view.tree), /Ama already exists \(owes (?<!GH)₵30\.00\)\. Use this person\?/);
   assert.deepEqual(alerts(view.tree), []);
   await typeName(view, "Esi");
   assert.doesNotMatch(textOf(view.tree), /already exists/);
   await typeName(view, "Kofi");
-  assert.match(textOf(view.tree), /Kofi already exists \(owes GH₵0\.00\)/);
+  assert.match(textOf(view.tree), /Kofi already exists \(owes (?<!GH)₵0\.00\)/);
   await typeName(view, "");
   assert.doesNotMatch(textOf(view.tree), /already exists/);
 });
@@ -260,8 +261,8 @@ test("18: Today is still a valid fixed due date", async (t) => {
 test("the new messages read exactly as approved; the existing ones are unchanged", () => {
   assert.equal(posText("credit.eachTimeTooHigh"), TOO_HIGH);
   assert.equal(posText("credit.debtChanged"), DEBT_CHANGED);
-  assert.equal(posText("duplicate.exists", { name: "Ama", amount: "GH₵30.00" }), "Ama already exists (owes GH₵30.00). Use this person?");
-  assert.equal(posText("credit.paymentTodayTooHigh", { amount: "GH₵60.00" }), "The payment today cannot exceed GH₵60.00.");
+  assert.equal(posText("duplicate.exists", { name: "Ama", amount: `${screenMoney(3000)}` }), `Ama already exists (owes ${screenMoney(3000)}). Use this person?`);
+  assert.equal(posText("credit.paymentTodayTooHigh", { amount: `${screenMoney(6000)}` }), `The payment today cannot exceed ${screenMoney(6000)}.`);
   assert.equal(posText("credit.invalidDueDate"), DATE_MESSAGE);
   assert.equal(posText("credit.invalidInstallment"), "Enter a valid installment amount, frequency and payment date.");
 });

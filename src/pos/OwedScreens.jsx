@@ -135,7 +135,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     </div>
   ) : hasMore && (
     <div className="mt-3 flex w-full flex-col gap-2">
-      {loadError && <p role="alert" className="text-sm font-semibold text-rose-900">{loadError}</p>}
+      {loadError && <p role="alert" className="text-sm font-name text-rose-900">{loadError}</p>}
       <PosSecondaryButton type="button" onClick={loadMore} disabled={loadingMore} className="w-full">
         {loadingMore ? "Loading…" : loadError ? "Try again" : "Show more"}
       </PosSecondaryButton>
@@ -243,7 +243,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         </section>
       ) : hasFailed ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="font-bold text-rose-950">Outstanding balances could not be loaded. Try again.</p>
+          <p className="font-name text-rose-950">Outstanding balances could not be loaded. Try again.</p>
           <PosSecondaryButton type="button" onClick={() => {
             setLoadError("");
             setReloadKey((key) => key + 1);
@@ -254,9 +254,9 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
       ) : visibleCustomers.length === 0 ? (
         <section className="rounded-2xl border-2 border-slate-300 p-6 text-center">
           <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
-          {searching ? <p className="mt-3 font-bold">{posText("owed.noSearchMatches")}</p> : (
+          {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
             <>
-              <p className="mt-3 font-bold">No one owes you right now.</p>
+              <p className="mt-3 font-body">No one owes you right now.</p>
               <p className="mt-1 text-sm text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
             </>
           )}
@@ -265,8 +265,8 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
       ) : (
         <section className="box-border flex min-w-0 w-full flex-col gap-3" aria-label={owedTileName(filter, searching, totalPesewas)}>
           <div data-owed-summary className="box-border min-w-0 w-full rounded-[20px] bg-[#F1F5F9] px-4 py-3">
-            <OwedTileLabel filter={filter} searching={searching} Heading="h2" className="text-sm font-bold text-slate-600" />
-            <p data-owed-total className={`break-words text-[30px] font-bold leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>
+            <OwedTileLabel filter={filter} searching={searching} Heading="h2" className="text-sm font-name text-slate-600" />
+            <p data-owed-total className={`break-words text-[30px] font-amount-big leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>
               {formatGhs(totalPesewas)}
             </p>
           </div>
@@ -316,7 +316,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
       <div data-owed-top="" className="flex min-w-0 items-center justify-between gap-4">
         <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="text-[30px] font-bold leading-tight text-slate-900">Owed</h1>
+          <h1 className="text-[30px] font-title leading-tight text-slate-900">Owed</h1>
           {!isLoading && !hasFailed && <p data-owed-count="" className="text-[17px] text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p>}
         </div>
         <div className="w-auto shrink-0">{addDebtButton}</div>
@@ -324,7 +324,9 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
         <section data-owed-list="" aria-label="Total owed to you" className="flex min-w-0 flex-col gap-4">
           <SearchField value={query} onChange={setQuery} wide />
-          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Debt filters">
+          {/* Each chip sizes to its words and the three fill the row, so "Due soon" keeps the same 8px
+              padding as the others at 768px with Inter (equal thirds were too narrow for it). */}
+          <div className="flex gap-2" role="tablist" aria-label="Debt filters">
             {FILTERS.map(([value, label]) => (
               <button
                 key={value}
@@ -332,7 +334,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
                 role="tab"
                 aria-selected={value === filter}
                 onClick={() => setFilter(value)}
-                className={`min-h-14 min-w-0 whitespace-nowrap rounded-2xl border-2 px-2 text-base font-extrabold ${value === filter ? "border-slate-900 bg-slate-900 text-white" : "border-slate-500 bg-white text-slate-900 hover:bg-slate-50"}`}
+                className={`min-h-14 flex-auto whitespace-nowrap rounded-2xl border-2 px-2 text-base font-button ${value === filter ? "border-slate-900 bg-slate-900 text-white" : "border-slate-500 bg-white text-slate-900 hover:bg-slate-50"}`}
               >
                 {label}
               </button>
@@ -348,15 +350,15 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
             </section>
           ) : hasFailed ? (
             <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-              <p className="font-bold text-rose-950">Outstanding balances could not be loaded. Try again.</p>
+              <p className="font-name text-rose-950">Outstanding balances could not be loaded. Try again.</p>
               <PosSecondaryButton type="button" onClick={onRetry}>Retry</PosSecondaryButton>
             </section>
           ) : customers.length === 0 ? (
             <section data-owed-empty="" className="rounded-2xl border-2 border-slate-300 bg-white p-6 text-center">
               <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
-              {searching ? <p className="mt-3 font-bold">{posText("owed.noSearchMatches")}</p> : (
+              {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
                 <>
-                  <p className="mt-3 font-bold">No one owes you right now.</p>
+                  <p className="mt-3 font-body">No one owes you right now.</p>
                   <p className="mt-1 text-sm text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
                 </>
               )}
@@ -365,8 +367,8 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
           ) : (
             <>
               <div data-owed-summary="" className="box-border min-w-0 w-full rounded-[20px] bg-[#F1F5F9] px-4 py-3">
-                <OwedTileLabel filter={filter} searching={searching} Heading="h1" className="text-[17px] font-bold text-slate-600" />
-                <p data-owed-total="" className={`whitespace-nowrap text-[30px] font-bold leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>{formatGhs(totalPesewas)}</p>
+                <OwedTileLabel filter={filter} searching={searching} Heading="h1" className="text-[17px] font-name text-slate-600" />
+                <p data-owed-total="" className={`whitespace-nowrap text-[30px] font-amount-big leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>{formatGhs(totalPesewas)}</p>
               </div>
               <div className="flex flex-col gap-3" role="list">
                 {customers.map((customer) => {
@@ -386,8 +388,8 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
                         onClick={() => onSelect(customer)}
                         className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-3xl border-2 p-4 text-left ${current ? "border-emerald-900 bg-green-50 shadow-[inset_0_0_0_2px_#064E3B]" : "border-slate-200 bg-white hover:border-slate-400"}`}
                       >
-                        <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-extrabold leading-tight">{shown}</span>
-                        <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-extrabold leading-tight`}>{formatGhs(customer.balancePesewas)}</span>
+                        <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-name leading-tight">{shown}</span>
+                        <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-amount leading-tight`}>{formatGhs(customer.balancePesewas)}</span>
                         {dueDate && <span data-party-tag="" className="col-span-full row-start-2 mt-1.5 whitespace-nowrap"><DueTag dueDate={dueDate} /></span>}
                       </button>
                     </article>

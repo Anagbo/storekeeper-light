@@ -30,8 +30,8 @@ function payByDate(event, debt) {
 function SignDetail({ label, value }) {
   return (
     <div data-sign-detail="" className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3">
-      <dt className="whitespace-nowrap font-normal text-slate-700">{label}</dt>
-      <dd className="min-w-0 text-right font-bold [overflow-wrap:anywhere]">{value}</dd>
+      <dt className="whitespace-nowrap font-body text-slate-700">{label}</dt>
+      <dd className="min-w-0 text-right font-name [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
@@ -77,7 +77,7 @@ export default function CustomerSignature({ params = {}, onFinish, shopName }) {
     <PosPage className="flex flex-col gap-3 text-lg">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={skip} disabled={saving} />
-        <h1 className="min-w-0 text-[26px] font-extrabold leading-tight">{t("signature.title")}</h1>
+        <h1 className="min-w-0 text-[26px] font-title leading-tight">{t("signature.title")}</h1>
       </div>
       {data === undefined ? (
         <p role="status" className="text-lg">{t("app.loadingScreen")}</p>
@@ -85,8 +85,8 @@ export default function CustomerSignature({ params = {}, onFinish, shopName }) {
         // rules_global.soft_tiles (23 Nov 2026): read-only, so the soft tile (no pink): grey label,
         // neutral dark amount, #E2E8F0 line above the rows.
         <section data-sign-card="" className={`min-w-0 ${SOFT_TILE} px-4 py-3`}>
-          <p className="break-words text-[19px] font-bold text-slate-600">{t("signature.owes", { name: displayName(event.customer_name ?? event.customerName ?? ""), shop: shopName })}</p>
-          <p data-sign-amount="" className="text-[40px] font-bold leading-tight tabular-nums text-[#0F172A]">{formatGhs(getCreditEventAmountPesewas(event))}</p>
+          <p className="break-words text-[19px] font-name text-slate-600">{t("signature.owes", { name: displayName(event.customer_name ?? event.customerName ?? ""), shop: shopName })}</p>
+          <p data-sign-amount="" className="text-[40px] font-amount-big leading-tight tabular-nums text-[#0F172A]">{formatGhs(getCreditEventAmountPesewas(event))}</p>
           {/* Wiring 72 rules.1 (16 Nov 2026): three label-value rows under a thin line. The label is grey,
               regular weight, on the left; the value is bold and right-aligned, and wraps inside its own
               column (even one long word), so it never pushes the label. */}
@@ -97,13 +97,13 @@ export default function CustomerSignature({ params = {}, onFinish, shopName }) {
           </dl>
         </section>
       ) : (
-        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-lg font-semibold text-rose-950">{t("signature.notFound")}</p>
+        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-lg font-name text-rose-950">{t("signature.notFound")}</p>
       )}
       <SignatureBox strokes={strokes} onChange={setStrokes} disabled={saving || !event} />
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-lg font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-lg font-name text-rose-950">{error}</p>}
       {/* Wiring 72 rules.8 (owner's choice, 16 Nov 2026): Done, then Clear, both full width, 60px.
           Done: disabled until there is ink. */}
-      <button type="button" onClick={() => void done()} disabled={!hasInk || saving || !event} className="h-[60px] w-full rounded-2xl border-[3px] border-emerald-900 bg-emerald-900 px-2 text-xl font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-45">
+      <button type="button" onClick={() => void done()} disabled={!hasInk || saving || !event} className="h-[60px] w-full rounded-2xl border-[3px] border-emerald-900 bg-emerald-900 px-2 text-xl font-button text-white disabled:cursor-not-allowed disabled:opacity-45">
         {saving ? t("signature.saving") : t("signature.done")}
       </button>
       <PosSecondaryButton type="button" onClick={() => { setStrokes([]); setError(""); }} disabled={saving} data-clear-72="" className="h-[60px] w-full">

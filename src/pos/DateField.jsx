@@ -10,7 +10,7 @@ export default function DateField({ value, className = "", ...props }) {
     <span className="relative block">
       <input type="date" value={value} {...props} {...fieldTypeProps("date")} data-empty-date={empty ? "" : undefined} className={`peer ${className}${empty ? " text-transparent focus:text-inherit" : ""}`} />
       {empty && (
-        <span aria-hidden="true" data-date-placeholder="" className="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3.5 text-lg font-normal text-slate-500 peer-focus:hidden">
+        <span aria-hidden="true" data-date-placeholder="" className="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3.5 text-lg font-body text-slate-500 peer-focus:hidden">
           {fieldPlaceholder("date")}
         </span>
       )}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 19 A little at a time, First payment, in real Edge at 340 and 390px (replaces two source regexes in
 // pos.routes.test.js). A payment taken today before 19 (GH₵30.00 cash on the Sell split): Today is disabled
@@ -40,7 +41,7 @@ test("19 First payment: paid today on the Sell split, Today is disabled with Alr
       assert.deepEqual([paid.today.disabled, paid.today.ariaDisabled, paid.today.pressed], [true, "true", "false"], `${width}: Today is disabled`);
       assert.deepEqual([paid.today.border, paid.today.color], ["rgb(203, 213, 225)", "rgb(148, 163, 184)"], `${width}: Today has the disabled chip look`);
       assert.equal(paid.next.pressed, "true", `${width}: Next cycle is the first payment`);
-      assert.equal(paid.why, "Already paid GH₵30.00 today", `${width}: the reason line`);
+      assert.equal(paid.why, `Already paid ${screenMoney(3000)} today`, `${width}: the reason line`);
       assert.equal(paid.describedBy, "first-payment-today-why", `${width}: Today is described by the reason line`);
 
       await app.open("base", width, 900);

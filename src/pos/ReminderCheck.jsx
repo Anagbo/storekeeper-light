@@ -114,7 +114,7 @@ export function useReminderCheck({ record = recordReminderSent, now = () => Date
   return { onReminder, sheet, pending };
 }
 
-const STRONG = "flex min-h-[60px] w-full items-center justify-center rounded-[18px] border-[3px] border-emerald-900 bg-emerald-900 px-4 text-xl font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+const STRONG = "flex min-h-[60px] w-full items-center justify-center rounded-[18px] border-[3px] border-emerald-900 bg-emerald-900 px-4 text-xl font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
 
 // "Send another reminder?": a bottom sheet on a phone, a centred dialog on wide screens.
 export function ReminderAgainSheet({ text, onSendAgain, onNotNow }) {
@@ -143,7 +143,7 @@ export function ReminderAgainSheet({ text, onSendAgain, onNotNow }) {
         onKeyDown={handleKeyDown}
         className="safe-bottom flex w-full min-w-0 max-w-md flex-col gap-3 rounded-t-[28px] border-t-[3px] border-slate-950 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:border-[3px]"
       >
-        <h2 id="reminder-again-title" className="text-[22px] font-extrabold leading-tight text-slate-950">{t("reminderAgain.title")}</h2>
+        <h2 id="reminder-again-title" className="text-[22px] font-title leading-tight text-slate-950">{t("reminderAgain.title")}</h2>
         <p id="reminder-again-text" className="text-lg text-slate-900 [overflow-wrap:anywhere]">{text}</p>
         <button type="button" onClick={onSendAgain} className={STRONG}>{t("reminderAgain.sendAgain")}</button>
         {/* rules_global.button_system.leave: Not now is the grey leave look, as tall as Send again. */}

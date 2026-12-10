@@ -4,6 +4,7 @@
 // mode "frame": one animation frame between keys.
 // Keyboard keys: "0" to "9" and "Backspace". Pad taps: the key labels, "Delete" for the grey key.
 import { sleep, waitFor } from "./edgeApp.js";
+import { screenMoney } from "./money.js";
 
 const NEXT_FRAME = "new Promise((resolve) => requestAnimationFrame(() => resolve(true)))";
 
@@ -64,11 +65,13 @@ export async function settledText(app, expression, want) {
   return app.evaluate(expression);
 }
 
+// What the pad shows comes from the app's formatter in its screen form (₵), never typed here.
+const EMPTY = screenMoney(0);
 export const FAST_CASES = [
-  { name: "7 digits, back to back", keys: [..."1234567"], mode: "burst", want: "GH₵1,234,567.00" },
-  { name: "7 digits, one frame apart", keys: [..."1234567"], mode: "frame", want: "GH₵1,234,567.00" },
-  { name: "1234, Backspace, 5, 6, back to back", keys: ["1", "2", "3", "4", "Backspace", "5", "6"], mode: "burst", want: "GH₵12,356.00" },
-  { name: "1234, Backspace, 5, 6, one frame apart", keys: ["1", "2", "3", "4", "Backspace", "5", "6"], mode: "frame", want: "GH₵12,356.00" }
+  { name: "7 digits, back to back", keys: [..."1234567"], mode: "burst", want: screenMoney(123456700) },
+  { name: "7 digits, one frame apart", keys: [..."1234567"], mode: "frame", want: screenMoney(123456700) },
+  { name: "1234, Backspace, 5, 6, back to back", keys: ["1", "2", "3", "4", "Backspace", "5", "6"], mode: "burst", want: screenMoney(1235600) },
+  { name: "1234, Backspace, 5, 6, one frame apart", keys: ["1", "2", "3", "4", "Backspace", "5", "6"], mode: "frame", want: screenMoney(1235600) }
 ];
 
 // Runs every case `times` times on one open screen: `type(keys, mode)` types, `clear()` empties the pad;
@@ -78,8 +81,8 @@ export async function runFastCases({ app, at, shown, type, clear, times = 5 }) {
   for (const fastCase of FAST_CASES) {
     for (let run = 1; run <= times; run += 1) {
       await clear();
-      const empty = await settledText(app, shown, "GH₵0.00");
-      if (empty !== "GH₵0.00") { failures.push(`${at} ${fastCase.name} run ${run}: pad not cleared (showing ${empty})`); continue; }
+      const empty = await settledText(app, shown, EMPTY);
+      if (empty !== EMPTY) { failures.push(`${at} ${fastCase.name} run ${run}: pad not cleared (showing ${empty})`); continue; }
       await type(fastCase.keys, fastCase.mode);
       const got = await settledText(app, shown, fastCase.want);
       if (got !== fastCase.want) failures.push(`${at} ${fastCase.name} run ${run}: showing ${got}, typed ${fastCase.want}`);

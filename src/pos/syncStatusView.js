@@ -35,6 +35,12 @@ export function syncChipLabel({ kind, count }) {
   return "";
 }
 
+// The words drawn on the chip: below 400px (layout.narrow) the waiting chip reads "Waiting (N)"; every
+// other chip keeps its label. The accessible name is always syncChipLabel (the full wording).
+export function syncChipShownLabel(sync, narrow = false) {
+  return narrow && sync.kind === "waiting" ? t("status.waitingShort", { count: sync.count }) : syncChipLabel(sync);
+}
+
 // The route a chip opens ("" for the waiting chip: it explains in place).
 export function syncChipRoute(kind) {
   if (kind === "notSent") return "NotSent";

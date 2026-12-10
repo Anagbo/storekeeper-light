@@ -20,7 +20,7 @@ import { posText as t } from "./i18n.js";
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
 // item tiles with Find item, and the sale lines. Same markup, labels and handlers on every width.
 
-const STEP_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
+const STEP_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 const BIN_CLASS = "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 
 function useSellableProducts() {
@@ -124,7 +124,7 @@ export function ItemSearch({ query, onChange }) {
     <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
       <Search size={24} aria-hidden="true" />
       <span className="sr-only">{t("sellItems.find")}</span>
-      <SearchInput thing="item" value={query} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+      <SearchInput thing="item" value={query} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
     </label>
   );
 }
@@ -134,7 +134,7 @@ export function ItemSearch({ query, onChange }) {
 // come after + New item (the wide Other amount tile).
 export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem, gridClassName, newItemClassName, emptyClassName, tileClassName = "", children }) {
   if (result === undefined) return <p role="status">{t("items.loading")}</p>;
-  if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{result.error}</p>;
+  if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>;
   return (
     <div className={gridClassName ?? "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
       {products.map((product) => {
@@ -159,16 +159,16 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
             {/* Row 1: the letter and the name (the name wraps to two lines rather than squeeze the
                 price). Row 2: the price on one line across the whole tile (a four-digit price fits at 340px). */}
             <span className="flex min-w-0 items-center gap-2.5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-900 text-lg font-extrabold text-white">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-900 text-lg font-button text-white">
                 {product.name.charAt(0).toUpperCase()}
               </span>
-              <strong data-tile-name="" className="line-clamp-2 min-w-0 flex-1 break-words text-base font-extrabold leading-tight text-slate-900">{product.name}</strong>
+              <strong data-tile-name="" className="line-clamp-2 min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900">{product.name}</strong>
             </span>
-            <span data-tile-price="" className="block whitespace-nowrap text-sm font-bold tabular-nums text-emerald-900">{priceText}</span>
+            <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>
             {/* The badge sits on the top-right corner, over the edge, so it never covers the name
                 or the price (the tile's top padding keeps the name below it). */}
             {inSale > 0 && (
-              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-bold leading-none tabular-nums text-white ring-2 ring-white">×{inSale}</span>
+              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">×{inSale}</span>
             )}
           </button>
         );
@@ -189,7 +189,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           {normalizedQuery ? t("sellItems.noMatches") : (
             <>
               {t("sellItems.noItemsYetStart")}{" "}
-              <strong className="font-extrabold text-emerald-900">+ {t("sellItems.newItem")}</strong>{" "}
+              <strong className="font-button text-emerald-900">+ {t("sellItems.newItem")}</strong>{" "}
               {t("sellItems.noItemsYetEnd")}
             </>
           )}
@@ -208,10 +208,10 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
       {cart.map((line) => line.productId === null ? (
         <div key="other-amount" className="flex min-h-12 items-center gap-2 border-b border-slate-200 pb-2 last:border-b-0 last:pb-0">
           <span className="min-w-0 flex-1">
-            <strong className="block truncate text-base font-extrabold text-slate-900 sm:text-[19px]">{line.name}</strong>
+            <strong className="block truncate text-base font-name text-slate-900 sm:text-[19px]">{line.name}</strong>
             <span className="block text-sm text-slate-700">{line.subtitle}</span>
           </span>
-          <b className="ml-auto shrink-0 whitespace-nowrap text-right text-base font-extrabold tabular-nums text-slate-900 sm:text-[19px]">
+          <b className="ml-auto shrink-0 whitespace-nowrap text-right text-base font-amount tabular-nums text-slate-900 sm:text-[19px]">
             {formatGhs(line.total_amount)}
           </b>
           <button
@@ -226,8 +226,8 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
       ) : (
         <div key={line.productId} className="flex flex-col gap-2 border-b border-slate-200 pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-center">
           <div className="flex items-start justify-between gap-2 sm:contents">
-            <strong className="min-w-0 flex-1 break-words text-base font-extrabold leading-tight text-slate-900 sm:order-1 sm:text-[19px]">{line.name}</strong>
-            <b className="shrink-0 whitespace-nowrap text-right text-base font-extrabold tabular-nums text-slate-900 sm:order-5 sm:ml-auto sm:min-w-20 sm:text-[19px]">
+            <strong className="min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900 sm:order-1 sm:text-[19px]">{line.name}</strong>
+            <b className="shrink-0 whitespace-nowrap text-right text-base font-amount tabular-nums text-slate-900 sm:order-5 sm:ml-auto sm:min-w-20 sm:text-[19px]">
               {formatGhs(line.total_amount)}
             </b>
           </div>
@@ -246,7 +246,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-lg font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:text-[22px]"
+                className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-lg font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:text-[22px]"
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>
@@ -277,8 +277,8 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
 // Wide D9 "This sale": two rows per line at every wide width. Row 1: the item name (wraps between words
 // only, at least 40% of the row) and the amount at the right (nowrap). Row 2: Less, quantity, More at the
 // left and the bin at the right. The same controls, labels and accessible names as phone 20.
-const LINE_NAME = "min-w-[40%] flex-1 [overflow-wrap:break-word] text-[19px] font-extrabold leading-tight text-slate-900";
-const LINE_AMOUNT = "shrink-0 whitespace-nowrap text-right text-[19px] font-extrabold tabular-nums text-slate-900";
+const LINE_NAME = "min-w-[40%] flex-1 [overflow-wrap:break-word] text-[19px] font-name leading-tight text-slate-900";
+const LINE_AMOUNT = "shrink-0 whitespace-nowrap text-right text-[19px] font-amount tabular-nums text-slate-900";
 const LINE_CLASS = "flex flex-col gap-2 border-b border-slate-200 pb-2 last:border-b-0 last:pb-0";
 
 export function StackedSaleLines({ cart, onUpdateCart, onQuantity, className = "space-y-2" }) {
@@ -288,7 +288,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, className = "
         <div key="other-amount" data-sale-line="" className={LINE_CLASS}>
           <div className="flex items-start justify-between gap-2">
             <span data-line-name="" className="min-w-[40%] flex-1">
-              <strong className="block [overflow-wrap:break-word] text-[19px] font-extrabold text-slate-900">{line.name}</strong>
+              <strong className="block [overflow-wrap:break-word] text-[19px] font-name text-slate-900">{line.name}</strong>
               <span className="block text-[17px] text-slate-700">{line.subtitle}</span>
             </span>
             <b className={LINE_AMOUNT}>{formatGhs(line.total_amount)}</b>
@@ -325,7 +325,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, className = "
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-[22px] font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
+                className="flex h-11 min-w-11 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-[22px] font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>

@@ -85,7 +85,7 @@ test("D9 at 768, 1024, 1280, 1440: the controls of phone 20 and 55 with the same
     assert.deepEqual([...new Set(names(main(wide)))].sort(), expected, `${width}: same controls and names`);
     const text = wide.text();
     for (const words of ["Sell with items", "Find item", "This sale", "Total", "How is it paid?", "Tap an item to add it to the sale."]) assert.ok(text.includes(words), `${width}: ${words}`);
-    assert.match(text, /TotalGH₵2\.00/);
+    assert.match(text, /Total(?<!GH)₵2\.00/);
     assert.doesNotMatch(text, /Next ·/);
   }
 });
@@ -132,7 +132,7 @@ test("D9 Other amount tile: opens 15 as Back on phone 20 does; Add items brings 
   await app.tap(/Add items/);
   assert.equal(app.route, "SellWithItems");
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Other amount", 1], ["Cabbage", 2]]);
-  assert.match(app.text(), /TotalGH₵9\.00/);
+  assert.match(app.text(), /Total(?<!GH)₵9\.00/);
 });
 
 test("D9 Split payment > Cash 1.00 > Back: D9 keeps the parts; Owe opens 17 with the cart", async () => {
@@ -180,6 +180,6 @@ test("Narrowed back to the phone on D9: phone 20 shows the same cart", async () 
   await app.tap("More Cabbage");
   await app.resize(393);
   assert.equal(isD9(app), false);
-  assert.match(app.text(), /Next · GH₵4\.00/);
+  assert.match(app.text(), /Next · (?<!GH)₵4\.00/);
 });
 

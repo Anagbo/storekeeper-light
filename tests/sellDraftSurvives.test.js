@@ -72,12 +72,12 @@ for (const [name, go] of Object.entries(trips)) {
   test(`15 draft: an amount typed before ${name} is still there after Back`, async () => {
     const app = await session();
     app.type("125");
-    assert.match(app.shown(), /GH₵125\.00/);
+    assert.match(app.shown(), /(?<!GH)₵125\.00/);
     go(app);
     assert.notEqual(app.state.current, "Sell");
     while (app.state.current !== "Sell") app.state = backRoute(app.state);
     app.mount();
-    assert.match(app.shown(), /GH₵125\.00/, "the amount is back, not 0.00");
+    assert.match(app.shown(), /(?<!GH)₵125\.00/, "the amount is back, not 0.00");
   });
 }
 
@@ -99,12 +99,12 @@ test("15 draft: a half-typed amount (12.5) and the Cash choice come back exactly
 
 test("15 draft: added items (and the locked total) come back after Owe and Back", async () => {
   const app = await session({ amountPesewas: 1000, saleItems: ITEMS });
-  assert.match(app.shown(), /GH₵10\.00/);
+  assert.match(app.shown(), /(?<!GH)₵10\.00/);
   trips["Owe (17), then 18"](app);
   while (app.state.current !== "Sell") app.state = backRoute(app.state);
   assert.deepEqual(app.state.params.saleItems.map((item) => item.name), ["Rice"]);
   app.mount();
-  assert.match(app.shown(), /GH₵10\.00/);
+  assert.match(app.shown(), /(?<!GH)₵10\.00/);
   assert.equal(findButton(app.view.tree, "1").props.disabled, true, "pad stays locked while items are added");
 });
 
@@ -115,7 +115,7 @@ test("15 draft: typing again after coming back carries on from the restored amou
   app.state = backRoute(app.state);
   app.mount();
   app.type("5");
-  assert.match(app.shown(), /GH₵125\.00/);
+  assert.match(app.shown(), /(?<!GH)₵125\.00/);
 });
 
 test("15 draft: a draft is not cleared by Back; it is cleared by header Home, a different tab, or a saved sale", async () => {

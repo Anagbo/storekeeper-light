@@ -21,27 +21,27 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
     <PosPage className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-2xl font-extrabold">{t("review.title")}</h1>
+        <h1 className="text-2xl font-title">{t("review.title")}</h1>
       </div>
 
       <PosCard className="space-y-2">
         {saleItems.map((item) => (
           <div key={item.productId === null ? "other-amount" : item.productId} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-extrabold">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
+              <span className="block truncate font-name">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
               {item.subtitle && <span className="block text-sm text-slate-700">{item.subtitle}</span>}
             </span>
             {/* Wiring 55 "Amounts on Review and pay" (16 Nov 2026): every line amount keeps GH₵. */}
-            <strong className="shrink-0 whitespace-nowrap">{formatGhs(item.total_amount)}</strong>
+            <strong className="shrink-0 whitespace-nowrap font-amount">{formatGhs(item.total_amount)}</strong>
           </div>
         ))}
         <div className="flex justify-between gap-3 border-t-2 border-dashed border-slate-400 pt-2 text-xl">
-          <strong>{t("review.total")}</strong>
-          <strong>{formatGhs(totalPesewas)}</strong>
+          <strong className="font-name">{t("review.total")}</strong>
+          <strong className="font-amount">{formatGhs(totalPesewas)}</strong>
         </div>
       </PosCard>
 
-      <h2 className="text-xl font-extrabold">{t("review.howPaid")}</h2>
+      <h2 className="text-xl font-name">{t("review.howPaid")}</h2>
       <div className="grid grid-cols-3 gap-2">
         {paymentChoices.map(({ value, label, icon: Icon }) => (
           <PaymentTile
@@ -67,7 +67,7 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
         <SplitIcons withOwe size={18} /> {t("review.split")}
       </AddButton>
 
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <div className="flex-1" />
       <PosPrimaryButton type="button" disabled={busy} onClick={() => void saveSale()} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
         {busy ? t("sell.saving") : <><Check size={28} aria-hidden="true" />{t("sell.done")}</>}

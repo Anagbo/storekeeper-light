@@ -58,8 +58,8 @@ test("wide Home table: five columns inside its card, amounts whole, correction a
       const fix = m.rows.find((r) => r.kind === "adjustment");
       const stock = m.rows.find((r) => r.kind === "credit");
       if (width >= 1280) assert.ok(m.rows.find((r) => r.kind === "credit").what.length > 0);
-      assert.ok(fix && /Lowered by GH₵12,345\.00/.test(fix.what) && fix.cells.every((c) => c === "—"), `${at}: correction line and dashes`);
-      assert.ok(stock && /You owe .* GH₵12,345\.00/.test(stock.what) && stock.cells.every((c) => c === "—"), `${at}: stock on credit line and dashes`);
+      assert.ok(fix && /Lowered by (?<!GH)₵12,345\.00/.test(fix.what) && fix.cells.every((c) => c === "—"), `${at}: correction line and dashes`);
+      assert.ok(stock && /You owe .* (?<!GH)₵12,345\.00/.test(stock.what) && stock.cells.every((c) => c === "—"), `${at}: stock on credit line and dashes`);
     }
   });
 });

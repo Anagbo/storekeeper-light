@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Today's transactions wide (24, D4) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900:
 // GH₵12,345.00 in every amount and a 40-character name. No sideways scroll, no clipped or wrapped
@@ -47,7 +48,7 @@ test("Today’s transactions wide: table inside its card, amounts whole, filters
       if (width < 1024) assert.equal(m.pagePad, "20px", `${at}: rail page padding 20px`);
       assert.equal(m.rows, 5, `${at}: four rows`);
       assert.equal(m.focusableRows, 0, `${at}: rows are not focusable`);
-      assert.ok(m.amounts.some((a) => a.text === "GH₵12,345.00"), `${at}: the long amount is shown`);
+      assert.ok(m.amounts.some((a) => a.text === `${screenMoney(1234500)}`), `${at}: the long amount is shown`);
       assert.deepEqual(m.brokenWords, [], `${at}: no word broken inside a name`);
       assert.ok(m.personLines.every((l) => l <= 2), `${at}: person cell at most two lines (${m.personLines})`);
       console.log(at, "row heights", m.rowBoxes.join(","), "chip overflow", JSON.stringify(m.chipsOver), "broken", JSON.stringify(m.broken));

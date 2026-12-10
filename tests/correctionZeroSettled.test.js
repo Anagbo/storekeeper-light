@@ -13,6 +13,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // A Balance corrected card (final 16 Nov 2026 layout): the "Was" row (GH₵old) and the "New balance" row.
 const correctionParts = (node) => {
@@ -137,11 +138,11 @@ test("54 single debt with a plan and a reminder, corrected to 0: settled exactly
   await app.settle();
   const text = app.text();
   assert.doesNotMatch(text, /Open debt entries/);
-  assert.match(text, /GH₵0\.00/);
+  assert.match(text, /(?<!GH)₵0\.00/);
   const row = nodes(app.view.tree).find((node) => node.props["data-correction-row"] !== undefined);
   assert.ok(row, "a correction row in the history");
   assert.match(textOf(row), /Balance corrected/);
-  assert.deepEqual(correctionParts(row), { was: "GH₵200.00", now: "GH₵0.00" });
+  assert.deepEqual(correctionParts(row), { was: `${screenMoney(20000)}`, now: `${screenMoney(0)}` });
   assert.match(textOf(row), /Debt forgiven/);
   const amaShape = detailShape(app, "Ama");
 
@@ -168,7 +169,7 @@ test("54 single debt with a plan and a reminder, corrected to 0: settled exactly
   const card = nodes(app.view.tree).find((node) => /correct/i.test(String(node.props["data-record-row"] ?? "")));
   assert.ok(card, "73: a correction card");
   assert.match(textOf(card), /Balance corrected/);
-  assert.deepEqual(correctionParts(card), { was: "GH₵200.00", now: "GH₵0.00" });
+  assert.deepEqual(correctionParts(card), { was: `${screenMoney(20000)}`, now: `${screenMoney(0)}` });
   assert.match(textOf(card), /Debt forgiven/);
 });
 
@@ -186,7 +187,7 @@ test("54 one entry among several corrected to 0: that entry is settled, the rest
   const app = await openPosApp();
   after(() => app.restoreConsole());
   await openDetail(app, debtId, "Ama");
-  await correctToZeroOnSheet(app, { entryAmount: "GH₵50.00" });
+  await correctToZeroOnSheet(app, { entryAmount: `${screenMoney(5000)}` });
 
   assert.equal((await db.debts.get("second-entry")).status, "paid", "that entry is settled");
   assert.equal((await db.debts.get(debtId)).status, "unpaid", "the other entry is untouched");
@@ -196,8 +197,8 @@ test("54 one entry among several corrected to 0: that entry is settled, the rest
 
   await app.settle();
   const row = nodes(app.view.tree).find((node) => node.props["data-correction-row"] !== undefined);
-  assert.deepEqual(correctionParts(row), { was: "GH₵50.00", now: "GH₵0.00" }, "Was is that entry's balance");
+  assert.deepEqual(correctionParts(row), { was: `${screenMoney(5000)}`, now: `${screenMoney(0)}` }, "Was is that entry's balance");
   assert.match(textOf(row), /Debt forgiven/);
   assert.doesNotMatch(app.text(), /Open debt entries/, "one open entry left: no entries list");
-  assert.match(app.text(), /GH₵150\.00/);
+  assert.match(app.text(), /(?<!GH)₵150\.00/);
 });

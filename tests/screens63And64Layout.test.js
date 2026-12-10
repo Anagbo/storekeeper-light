@@ -114,7 +114,7 @@ test("63: Phone request on: the row has Set up on the right and it opens 60", as
   try {
     const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx", FLAG_ON);
     const view = render({ type: PaymentSettings, props: { onBack() {}, onNavigate: (route) => { opened = route; } } });
-    assert.match(textOf(view.tree), /Confirmed by itself\. Fee GH₵0\.25 per payment\./);
+    assert.match(textOf(view.tree), /Confirmed by itself\. Fee (?<!GH)₵0\.25 per payment\./);
     assert.doesNotMatch(textOf(view.tree), /Coming soon/);
     const setUp = nodes(view).find((node) => node.type === "button" && textOf(node).trim() === "Set up");
     assert.ok(setUp, "Set up button");
@@ -186,7 +186,7 @@ test("64: one plan card shows Shop plan, the status tag, a large price with a mo
   const text = textOf(view.tree);
   assert.match(text, /Shop plan/);
   assert.match(text, /Active/);
-  assert.match(text, /GH₵\d+\.\d{2}/);
+  assert.match(text, /(?<!GH)₵\d+\.\d{2}/);
   assert.match(text, /a month/);
   // Wiring 64 "Key-value rows" (16 Nov 2026): rows Active until and Days left replace "Active until … · 12 days left".
   const rows = nodes(view).filter((node) => node.props?.["data-event-detail"] !== undefined).map((node) => [node.props["data-event-detail"], textOf(node)]);
@@ -249,14 +249,14 @@ test("64: each Payments row shows the method, the date, the amount and a status 
   const first = textOf(rows[0]);
   assert.match(first, /Mobile money/);
   assert.ok(first.includes(dmy(created)), "date");
-  assert.match(first, /GH₵30\.00/);
+  assert.match(first, /(?<!GH)₵30\.00/);
   assert.match(first, /Confirmed/);
   assert.match(textOf(rows[1]), /Cash/);
   assert.match(textOf(rows[1]), /Waiting to confirm/);
   const tags = nodes(view).filter((node) => typeof node.type === "function" && node.type.name === "PosStatusTag");
   assert.ok(tags.some((tag) => textOf(tag) === "Confirmed" && tag.props.tone === "green"));
   assert.ok(tags.some((tag) => textOf(tag) === "Waiting to confirm" && tag.props.tone === "amber"));
-  assert.doesNotMatch(first, / · GH₵30\.00 · /, "the amount and the status are not one long line");
+  assert.doesNotMatch(first, / · (?<!GH)₵30\.00 · /, "the amount and the status are not one long line");
 });
 
 test("64: with no payments the card says No payments yet.", async () => {

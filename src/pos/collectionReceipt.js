@@ -1,14 +1,14 @@
 import { displayName } from "../lib/displayName.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
-import { formatGhs } from "../lib/formatGhs.js";
+import { formatGhs, SHARED_MONEY } from "../lib/formatGhs.js";
 import { receiptDueLines } from "./receiptDueLine.js";
 
-// Receipt amounts are checked, then shown through the one formatter ("GH₵268.20").
+// Receipt amounts are checked, then written through the one formatter in the shared form ("GH₵268.20").
 function formatReceiptAmount(amountPesewas) {
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas < 0) {
     throw new TypeError("Receipt amounts must be non-negative integer pesewas.");
   }
-  return formatGhs(amountPesewas);
+  return formatGhs(amountPesewas, SHARED_MONEY);
 }
 
 export function buildCollectionReceiptMessage(result, shopName) {

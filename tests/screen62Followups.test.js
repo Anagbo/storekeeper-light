@@ -8,6 +8,7 @@ import { recordCashSale } from "../src/db/sales.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 globalThis.HTMLElement ??= class {};
 
@@ -132,9 +133,9 @@ test("62 from a sale split (16): MoMo part of a GH₵8.00 sale", async () => {
   await cashAndMomo(app, "3.00", "5.00");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(shown(app), /send ?GH₵5\.00/);
-  assert.ok(shown(app).includes("MoMo part of a GH₵8.00 sale"), shown(app));
-  assert.doesNotMatch(shown(app), /MoMo part of a GH₵[\d.,]+ payment/);
+  assert.match(shown(app), /send ?(?<!GH)₵5\.00/);
+  assert.ok(shown(app).includes(`MoMo part of a ${screenMoney(800)} sale`), shown(app));
+  assert.doesNotMatch(shown(app), /MoMo part of a (?<!GH)₵[\d.,]+ payment/);
 });
 
 test("62 from 27 opened from 26 (collection): MoMo part of a GH₵4.00 payment", async () => {
@@ -146,8 +147,8 @@ test("62 from 27 opened from 26 (collection): MoMo part of a GH₵4.00 payment",
   await cashAndMomo(app, "1.00", "3.00");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(shown(app), /send ?GH₵3\.00/);
-  assert.ok(shown(app).includes("MoMo part of a GH₵4.00 payment"), shown(app));
+  assert.match(shown(app), /send ?(?<!GH)₵3\.00/);
+  assert.ok(shown(app).includes(`MoMo part of a ${screenMoney(400)} payment`), shown(app));
   assert.doesNotMatch(shown(app), /sale/);
 });
 
@@ -156,8 +157,8 @@ test("62 from 27 opened from 25 (collection): MoMo part of a GH₵10.00 payment"
   await split27From25(app);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(shown(app), /send ?GH₵6\.00/);
-  assert.ok(shown(app).includes("MoMo part of a GH₵10.00 payment"), shown(app));
+  assert.match(shown(app), /send ?(?<!GH)₵6\.00/);
+  assert.ok(shown(app).includes(`MoMo part of a ${screenMoney(1000)} payment`), shown(app));
 });
 
 test("62 from 27 opened from 19 (plan payment): MoMo part of a GH₵3.00 payment (the payment today)", async () => {
@@ -178,9 +179,9 @@ test("62 from 27 opened from 19 (plan payment): MoMo part of a GH₵3.00 payment
   assert.equal(app.route, "ALittleAtATime");
   await app.tap(/^Save plan$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(shown(app), /send ?GH₵2\.00/);
-  assert.ok(shown(app).includes("MoMo part of a GH₵3.00 payment"), shown(app));
-  assert.doesNotMatch(shown(app), /GH₵8\.00/, "not the sale total");
+  assert.match(shown(app), /send ?(?<!GH)₵2\.00/);
+  assert.ok(shown(app).includes(`MoMo part of a ${screenMoney(300)} payment`), shown(app));
+  assert.doesNotMatch(shown(app), /(?<!GH)₵8\.00/, "not the sale total");
 });
 
 test("62 with the whole amount in MoMo (25 Pay all > 27 MoMo only): no split line", async () => {
@@ -236,7 +237,7 @@ test("27 from 25: a changed amount (Due now / Pay all) clears the parts and 27 s
   await app.tap(/Split payment$/);
   assert.equal(app.route, "SplitPayment");
   assert.deepEqual(partsOf(app), []);
-  assert.match(shown(app), /GH₵4\.00/);
+  assert.match(shown(app), /(?<!GH)₵4\.00/);
   await app.tap("Back");
   // Back to Pay all: the cleared parts do not come back.
   await app.tap("Pay all");
@@ -268,7 +269,7 @@ test("27 from 25 in the app: a locked MoMo part kept after Back keeps its lock; 
   // Back from 27 with the locked part asks (the existing rule for 27).
   await app.tap("Back");
   assert.equal(dialogs(app.view.tree).length, 1);
-  assert.match(app.text(), /GH₵6\.00 MoMo was already received and will not be recorded\. Leave anyway\?/);
+  assert.match(app.text(), /(?<!GH)₵6\.00 MoMo was already received and will not be recorded\. Leave anyway\?/);
   await app.tap("Stay");
   assert.equal(app.route, "SplitPayment");
   // The kept parts on 25 (as Back would leave them): the lock stays and leaving 25 asks.

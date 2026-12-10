@@ -41,7 +41,7 @@ test("29 and 43: each open debt entry shows its own reason or No reason written"
     const section = /Open debt entries<\/h2>([\s\S]*?)<\/section>/.exec(html);
     assert.ok(section, `${late ? "43" : "29"}: the Open debt entries list`);
     const lines = [...section[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((match) => strip(match[1]).replace(/&amp;/g, "&"));
-    const reasons = lines.map((line) => line.replace(/^GH₵[\d,.]+/, "").split(" · 12/11/2026")[0]);
+    const reasons = lines.map((line) => line.replace(/^(?<!GH)₵[\d,.]+/, "").split(" · 12/11/2026")[0]);
     assert.deepEqual(reasons, ["No reason written", "School fees", "Rice · beans", "No reason written"], `${late ? "43" : "29"}: one reason per entry`);
     assert.doesNotMatch(strip(section[1]), /\bSale\b|Credit entry/);
   }

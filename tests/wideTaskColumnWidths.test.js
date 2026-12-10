@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wide task column (wide_layout.page_types.task_column), D5 and D11 in real Edge at 768x1024, 1024x768,
 // 1280x800 and 1440x900, receipts on: a GH₵12,345.00 cash sale ends on 30 inside the 640px panel
@@ -24,7 +26,7 @@ const MEASURE = `(() => {
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
     panel: panel && box(panel), area: area && box(area), bg: area && getComputedStyle(area).backgroundColor,
-    controls, small: texts.filter((t) => t.size < 17), clipped: texts.filter((t) => t.clipped && /GH₵/.test(t.text)),
+    controls, small: texts.filter((t) => t.size < 17), clipped: texts.filter((t) => t.clipped && /${SCREEN_SYMBOL}/.test(t.text)),
     text: panel ? panel.textContent : "",
     hero: hero && { text: hero.textContent, size: getComputedStyle(hero).fontSize, weight: getComputedStyle(hero).fontWeight, clipped: hero.scrollWidth > hero.clientWidth + 0.5 }
   };
@@ -64,8 +66,8 @@ test("wide task column at 768, 1024, 1280 and 1440: 30 with GH₵12,345.00 (D11)
       const m30 = await app.evaluate(MEASURE);
       checkPanel(m30, at);
       assert.deepEqual(m30.small, [], `${at}: 30 text 17px or larger`);
-      assert.equal(m30.hero.text, "GH₵12,345.00");
-      assert.ok(m30.hero.size === "56px" && m30.hero.weight === "700" && !m30.hero.clipped, `${at}: hero ${m30.hero.size} ${m30.hero.weight}`);
+      assert.equal(m30.hero.text, `${screenMoney(1234500)}`);
+      assert.ok(m30.hero.size === "56px" && Number(m30.hero.weight) === roleWeight("amountBig") && !m30.hero.clipped, `${at}: hero ${m30.hero.size} ${m30.hero.weight}`);
       const send = m30.controls.find((c) => /Send receipt/.test(c.label));
       const copy = m30.controls.find((c) => /Copy receipt/.test(c.label));
       assert.ok(send && copy && Math.abs(send.t - copy.t) < 1 && send.r <= copy.l, `${at}: Send and Copy side by side`);
@@ -84,7 +86,7 @@ test("wide task column at 768, 1024, 1280 and 1440: 30 with GH₵12,345.00 (D11)
       await sleep(300);
       const m16 = await app.evaluate(MEASURE);
       checkPanel(m16, at);
-      assert.match(m16.text, /GH₵1,000,045\.00/, `${at}: 16 shows the total`);
+      assert.match(m16.text, /(?<!GH)₵1,000,045\.00/, `${at}: 16 shows the total`);
       console.log(`${at}: panel ${Math.round(m16.panel.w)}px; 16 text under 17px: ${m16.small.map((t) => `${t.size}px "${t.text}"`).join("; ") || "none"}`);
     }
   });

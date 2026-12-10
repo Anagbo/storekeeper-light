@@ -70,7 +70,7 @@ export default function MenuDrawer({ current, shopName, onClose, onChoose, now =
             <HomeIcon size={28} strokeWidth={2.2} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[19px] font-extrabold">{shopName}</span>
+            <span className="block truncate text-[19px] font-button">{shopName}</span>
             <span className="block text-[15px] text-slate-800">{formatWeekdayDate(now)}</span>
           </span>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
@@ -91,8 +91,8 @@ export default function MenuDrawer({ current, shopName, onClose, onChoose, now =
                 >
                   <Icon size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[19px] font-extrabold leading-tight">{t(label)}</span>
-                    {detail && <span className="mt-px block text-[15px] font-medium text-slate-800">{t(detail)}</span>}
+                    <span className="block text-[19px] font-button leading-tight">{t(label)}</span>
+                    {detail && <span className="mt-px block text-[15px] font-body text-slate-800">{t(detail)}</span>}
                   </span>
                 </button>
               </div>

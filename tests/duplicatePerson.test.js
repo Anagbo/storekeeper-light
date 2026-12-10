@@ -59,7 +59,7 @@ test("New person: an existing name that owes 0 asks the question; Next waits; Us
   const q = question(view.tree);
   assert.ok(q, "the question is shown");
   assert.equal(q.props["data-duplicate-person"], "name");
-  assert.match(textOf(q), /^Kofi Mensah already exists \(owes GH₵0\.00\)\. Use this person\?/);
+  assert.match(textOf(q), /^Kofi Mensah already exists \(owes (?<!GH)₵0\.00\)\. Use this person\?/);
   assert.equal(findButton(view.tree, "Use this person").props["data-look"], "main", "Use this person is the primary");
   assert.equal(findButton(view.tree, "Save as a new person").props["data-look"], "other");
   submit(view);
@@ -131,7 +131,7 @@ test("New supplier on Stock on credit: a known supplier owed 0 matches by name o
   fields()[0].props.onChange({ target: { value: "kofi wholesale " } });
   view.rerender();
   assert.equal(question(view.tree)?.props["data-duplicate-person"], "name");
-  assert.match(textOf(question(view.tree)), /Kofi Wholesale already exists \(you owe GH₵0\.00\)\. Use this person\?/);
+  assert.match(textOf(question(view.tree)), /Kofi Wholesale already exists \(you owe (?<!GH)₵0\.00\)\. Use this person\?/);
   await [...walk(view.tree)].find((node) => node.type === "button" && textOf(node).trim() === "Save").props.onClick();
   assert.equal(saved.length, 0, "Save waits for the answer");
   fields()[0].props.onChange({ target: { value: "Ama Stores" } });

@@ -5,6 +5,8 @@ import { db } from "../src/db/db.js";
 import { localDateString } from "../src/utils/installments.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { debt } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
+import { weightRole } from "./helpers/weights.js";
 
 // rules_global.person_row (chunk C, item 1f, 21 Nov 2026): Home 22 "Collect first" is the reference; the
 // Owed list 32 draws the same PersonRow. The top row (name, tag, amount and the space between) opens the
@@ -74,7 +76,7 @@ test("22 and 32: the top row is one button named Open {Name}’s details, with a
     assert.doesNotMatch(cls(open[0]).replace(/active:\S+|focus-visible:\S+/g, ""), /\bbg-|underline/, `${screen}: no fill or underline at rest`);
     // Name, tag and amount are all inside the one open button.
     const text = textOf(open[0]);
-    for (const want of ["Sera", "Late 1 day", "GH₵20.00"]) assert.ok(text.includes(want), `${screen}: ${want} opens the detail`);
+    for (const want of ["Sera", "Late 1 day", `${screenMoney(2000)}`]) assert.ok(text.includes(want), `${screen}: ${want} opens the detail`);
     // Collect, WhatsApp and Call never sit inside it.
     for (const label of [screen === "22" ? "Collect payment from Sera" : "Collect from Sera", "WhatsApp Sera", "Call Sera"]) {
       const control = byLabel(tree, label);
@@ -86,14 +88,16 @@ test("22 and 32: the top row is one button named Open {Name}’s details, with a
 
 test("22: Home's buttons are unchanged (Collect, icon-only WhatsApp and Call, or + Add contact)", async () => {
   // The class strings and order as built before chunk C (PartyCard, 11-17 Nov 2026).
-  const COLLECT = "flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+  const COLLECT = "flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-emerald-950 bg-emerald-900 px-4 text-lg text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
   const SQUARE = "grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
   const withPhone = await renderHome({ debtId: "d1", customerName: "sera", amountPesewas: 2000, dueDate: realDay(-1), phone: "0244123456" });
   const row = all(withPhone.tree, (n) => n.props["data-urgent-debtor"] !== undefined && n.type === "div")[0];
   const controls = all(row, (n) => (n.type === "button" || n.type === "a") && n.props["data-person-open"] === undefined);
   assert.deepEqual(controls.map((n) => n.props["aria-label"]), ["Collect payment from Sera", "WhatsApp Sera", "Call Sera"]);
   assert.equal(textOf(controls[0]), "Collect");
-  sameClasses(cls(controls[0]), COLLECT);
+  // Type weights: the weight is the button role, checked apart from the shape classes.
+  sameClasses(cls(controls[0]).split(/\s+/).filter((name) => weightRole(name) === null).join(" "), COLLECT);
+  assert.equal(weightRole(controls[0]), "button", "Collect: the button weight role");
   sameClasses(cls(controls[1]), `${SQUARE} border-emerald-900 text-emerald-900`);
   assert.equal(textOf(controls[1]), "", "WhatsApp is icon only");
   assert.equal(controls[2].type, "a");

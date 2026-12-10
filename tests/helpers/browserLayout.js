@@ -77,7 +77,13 @@ export async function appCss() {
   const base = join(root, "src");
   const compiler = await compile(readFileSync(join(base, "styles.css"), "utf8"), { base, onDependency() {} });
   const scanner = new Scanner({ sources: [...compiler.sources, { base, pattern: "**/*", negated: false }] });
-  return compiler.build(scanner.scan()) + readFileSync(join(base, "pos/theme.css"), "utf8");
+  return inlineFonts(compiler.build(scanner.scan())) + readFileSync(join(base, "pos/theme.css"), "utf8");
+}
+
+// The app's bundled Inter files (src/styles.css) as data URLs: the test pages have no server for them
+// (srcdoc frames, withEdgeApp), and without them Edge would fall back to the machine's font.
+function inlineFonts(css) {
+  return css.replace(/url\("?\.\.\/(node_modules\/[^")]+\.woff2)"?\)/g, (_, path) => `url("data:font/woff2;base64,${readFileSync(join(root, path)).toString("base64")}")`);
 }
 
 // `pages` [{ name, html }] in frames of each width; `measure` is the source of a function
@@ -90,8 +96,9 @@ export function measureInFrames({ pages, css, widths, height = 900, measure }) {
     let pending = document.querySelectorAll("iframe").length;
     const results = [];
     for (const frame of document.querySelectorAll("iframe")) {
-      const done = () => {
+      const done = async () => {
         const doc = frame.contentDocument;
+        await doc.fonts.ready;
         for (const el of doc.querySelectorAll("*")) for (const a of el.getAnimations ? el.getAnimations() : []) a.finish();
         results.push({ page: frame.dataset.page, width: Number(frame.dataset.width), innerWidth: frame.contentWindow.innerWidth, ...measure(frame, frame.contentWindow, doc) });
         if (--pending === 0) { const out = document.createElement("pre"); out.id = "out"; out.textContent = JSON.stringify(results); document.body.appendChild(out); }

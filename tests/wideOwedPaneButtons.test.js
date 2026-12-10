@@ -43,7 +43,7 @@ test("wide Owed pane: grouped rows, nothing wraps or clips at 768 and 1024", { s
       assert.deepEqual(m.overflow, [], `${at}: nothing clipped`);
       assert.deepEqual(m.wrapped, [], `${at}: no label wraps`);
       assert.equal(m.greySize, "17px", `${at}: grey label 17px`);
-      assert.match(m.receipt, /Receipt for GH₵12,345\.00 payment/);
+      assert.match(m.receipt, /Receipt for (?<!GH)₵12,345\.00 payment/);
       assert.equal(m.row1.length, 3, `${at}: Collect, Reminder, Call`);
       assert.ok(m.row1.every((b) => b.t === m.row1[0].t && b.flexDir === "row"), `${at}: row 1 one line, icon beside label`);
       assert.equal(m.row2.length, 3, `${at}: three row-2 buttons`);

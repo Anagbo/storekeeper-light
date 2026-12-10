@@ -73,7 +73,7 @@ function assertNoCard(app, where) {
   assert.equal(app.route, "Home");
   assert.equal(owedCard(app), undefined, `${where}: no Owed to you card`);
   const text = shown(app.view.tree);
-  assert.doesNotMatch(text, /Owed to you|Collect first|GH₵0\.00 ?See all|Nobody owes you right now/, `${where}: nothing about owing on Home`);
+  assert.doesNotMatch(text, /Owed to you|Collect first|(?<!GH)₵0\.00 ?See all|Nobody owes you right now/, `${where}: nothing about owing on Home`);
   assert.equal([...walk(app.view.tree)].some((node) => node.props?.["aria-label"]?.startsWith?.("Collect payment from")), false, `${where}: no Collect button`);
   // Money spent goes straight to the Today's transactions link.
   const buttons = [...walk(app.view.tree)].filter((node) => node.type === "button").map((node) => shown(node).trim());
@@ -86,7 +86,7 @@ async function assertEmptyOwedList(app, where) {
   await goToOwedList(app);
   const text = shown(app.view.tree);
   assert.match(text, /No one owes you right now\./, `${where}: the existing empty wording on 32`);
-  assert.doesNotMatch(text, /GH₵0\.00/, `${where}: no zero row on 32`);
+  assert.doesNotMatch(text, /(?<!GH)₵0\.00/, `${where}: no zero row on 32`);
 }
 
 test("balance corrected to zero: no Owed card on Home, and 32 shows its empty wording", async () => {
@@ -123,10 +123,10 @@ for (const how of ["paid in full", "corrected to zero"]) {
     const card = owedCard(app);
     assert.ok(card, "the card shows: Kofi still owes");
     const text = shown(card);
-    assert.match(text, /GH₵12\.00/, "the total is Kofi's balance");
+    assert.match(text, /(?<!GH)₵12\.00/, "the total is Kofi's balance");
     assert.match(text, /1 person/, "one person");
     assert.match(text, /Kofi/, "Collect first is Kofi");
-    assert.doesNotMatch(text, /Ama|GH₵25\.00|GH₵37\.00|2 people/);
+    assert.doesNotMatch(text, /Ama|(?<!GH)₵25\.00|(?<!GH)₵37\.00|2 people/);
     await goToOwedList(app);
     const list = shown(app.view.tree);
     assert.match(list, /Kofi/);
@@ -206,9 +206,9 @@ test("Home with and without the Owed card at 340, 360 and 393px", { skip: browse
       assert.ok(result.gapSpentToLink >= 0 && result.gapSpentToLink <= 20, `${where}: the Today's transactions link follows Money spent (${result.gapSpentToLink}px)`);
     } else {
       assert.equal(result.hasCard, true, `${where}: the card shows`);
-      assert.match(result.cardText, /GH₵12\.00/);
+      assert.match(result.cardText, /(?<!GH)₵12\.00/);
       assert.match(result.cardText, /1 person/);
-      assert.doesNotMatch(result.cardText, /Juju|GH₵0\.00/);
+      assert.doesNotMatch(result.cardText, /Juju|(?<!GH)₵0\.00/);
       assert.ok(result.cardLeft >= 0 && result.cardRight <= result.width, `${where}: the card fits the screen`);
       assert.deepEqual(result.overflowing, [], `${where}: nothing sticks out of the card`);
       assert.ok(result.linkTop > result.spentBottom + 40, `${where}: the card sits between Money spent and the link`);

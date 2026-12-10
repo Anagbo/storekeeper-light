@@ -12,6 +12,7 @@ import { posText } from "../src/pos/i18n.js";
 import { getMoneyPeriodRange } from "../src/pos/money.js";
 import { createPosTransactionRows, describeTransactionRow } from "../src/pos/transactionFeed.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 24 Today's transactions (redesign 11 Nov 2026, wiring rules for 24). Money in is money actually
 // received today; every row's amount agrees with it.
@@ -76,7 +77,7 @@ test("24: the sum of the green + amounts equals the Money in card (real writers,
   // The same on screen: the + amounts as shown add up to the card.
   const view = await mount(rows, totals);
   const card = all(view.tree, (n) => n.props["data-summary"] === "money-in")[0];
-  assert.ok(textOf(card).includes("GH₵29.50"));
+  assert.ok(textOf(card).includes(`${screenMoney(2950)}`));
   const shownPlus = rowViews(view.tree).filter((row) => row.amount.startsWith("+")).reduce((sum, row) => sum + pesewas(row.amount), 0);
   assert.equal(shownPlus, 2950);
 });
@@ -85,10 +86,10 @@ test("24: Sale of GH₵8.00 with Cash GH₵4.00 and GH₵4.00 owed by Juju", asy
   await recordCreditSale({ amountPesewas: 800, name: "juju", initialPaymentPesewas: 400, initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 400 }], paymentMethod: "cash", note: "Sale" });
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
-  assert.equal(row.title, "Sale of GH₵8.00");
-  assert.equal(row.amount, "+GH₵4.00");
+  assert.equal(row.title, `Sale of ${screenMoney(800)}`);
+  assert.equal(row.amount, `+${screenMoney(400)}`);
   assert.match(cls(row.amountNode), /text-\[#03543F\]/);
-  assert.deepEqual(row.chips, [{ kind: "payment", text: "Cash GH₵4.00" }, { kind: "person", text: "Juju owes GH₵4.00" }]);
+  assert.deepEqual(row.chips, [{ kind: "payment", text: `Cash ${screenMoney(400)}` }, { kind: "person", text: `Juju owes ${screenMoney(400)}` }]);
   const personChip = all(row.node, (n) => n.props["data-chip"] === "person" && n.type === "span")[0];
   assert.match(cls(personChip), /bg-\[#F1F5F9\]/, "soft tile person chip");
   assert.ok(all(personChip, (n) => typeof n.type === "function").length > 0, "with a person icon");
@@ -99,9 +100,9 @@ test("24: a credit-only sale shows \"Sold on credit\", GH₵8.00 in dark red wit
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
   assert.equal(row.title, "Sold on credit");
-  assert.equal(row.amount, "GH₵8.00");
+  assert.equal(row.amount, `${screenMoney(800)}`);
   assert.match(cls(row.amountNode), /text-\[#0F172A\]/);
-  assert.deepEqual(row.chips, [{ kind: "person", text: "Juju owes GH₵8.00" }]); // amount in the chip since 15 Nov 2026
+  assert.deepEqual(row.chips, [{ kind: "person", text: `Juju owes ${screenMoney(800)}` }]); // amount in the chip since 15 Nov 2026
 });
 
 test("24: a fully paid MoMo sale shows +GH₵8.00 and a MoMo chip", async () => {
@@ -109,16 +110,16 @@ test("24: a fully paid MoMo sale shows +GH₵8.00 and a MoMo chip", async () => 
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
   assert.equal(row.title, "Sale");
-  assert.equal(row.amount, "+GH₵8.00");
-  assert.deepEqual(row.chips, [{ kind: "payment", text: "MoMo GH₵8.00" }]);
+  assert.equal(row.amount, `+${screenMoney(800)}`);
+  assert.deepEqual(row.chips, [{ kind: "payment", text: `MoMo ${screenMoney(800)}` }]);
 });
 
 test("24: a Cash + MoMo sale shows both payment chips, not the whole sale as Cash", async () => {
   await recordCashSale({ amountPesewas: 1300, cashReceivedPesewas: 500, momoReceivedPesewas: 800, parts: [{ paymentMethod: "cash", amountPesewas: 500 }, { paymentMethod: "momo", amountPesewas: 800 }], saleItems: [] });
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
-  assert.equal(row.amount, "+GH₵13.00");
-  assert.deepEqual(row.chips.map((chip) => chip.text), ["Cash GH₵5.00", "MoMo GH₵8.00"]);
+  assert.equal(row.amount, `+${screenMoney(1300)}`);
+  assert.deepEqual(row.chips.map((chip) => chip.text), [`Cash ${screenMoney(500)}`, `MoMo ${screenMoney(800)}`]);
 });
 
 test("24: spent shows −amount in amber-brown with an amber category chip", async () => {
@@ -126,7 +127,7 @@ test("24: spent shows −amount in amber-brown with an amber category chip", asy
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
   assert.equal(row.title, "Spent");
-  assert.equal(row.amount, "−GH₵10.00");
+  assert.equal(row.amount, `−${screenMoney(1000)}`);
   assert.match(cls(row.amountNode), /text-\[#0F172A\]/);
   assert.deepEqual(row.chips, [{ kind: "category", text: "Transport" }]);
 });
@@ -166,14 +167,14 @@ test("24 at 360px: GH₵12,345.00 is never clipped (card, tiles, row amount)", a
   const tree = (await mount(rows, { ...totals, expenses: 1234500, creditGiven: 1234500 })).tree;
   for (const name of ["money-in", "spent", "given-on-credit"]) {
     const box = all(tree, (n) => n.props["data-summary"] === name)[0];
-    const amount = all(box, (n) => n.type === "p" && textOf(n) === "GH₵12,345.00")[0];
+    const amount = all(box, (n) => n.type === "p" && textOf(n) === `${screenMoney(1234500)}`)[0];
     assert.ok(amount, `${name} amount`);
     assert.match(cls(amount), /whitespace-nowrap/);
     assert.doesNotMatch(cls(amount), /amount-fit|truncate|text-\[10px\]/);
   }
   assert.match(cls(all(all(tree, (n) => n.props["data-summary"] === "money-in")[0], (n) => n.type === "p")[1]), /text-\[34px\]/);
   const [row] = rowViews(tree);
-  assert.equal(row.amount, "+GH₵12,345.00");
+  assert.equal(row.amount, `+${screenMoney(1234500)}`);
   assert.match(cls(row.amountNode), /shrink-0/);
   assert.match(cls(row.amountNode), /whitespace-nowrap/);
   // Width at 360px: 16px page gutters; half tile = (360 - 32 - 8) / 2 = 160px, minus 8px padding each
@@ -216,9 +217,9 @@ test("24: stock GH₵80.00 with nothing paid is \"Stock on credit\", dark red wi
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
   assert.equal(row.title, "Stock on credit");
-  assert.equal(row.amount, "GH₵80.00");
+  assert.equal(row.amount, `${screenMoney(8000)}`);
   assert.match(cls(row.amountNode), /text-\[#0F172A\]/);
-  assert.deepEqual(row.chips, [{ kind: "person", text: "You owe Kofi Wholesale GH₵80.00" }]); // amount in the chip since 15 Nov 2026
+  assert.deepEqual(row.chips, [{ kind: "person", text: `You owe Kofi Wholesale ${screenMoney(8000)}` }]); // amount in the chip since 15 Nov 2026
   const chip = all(row.node, (n) => n.props["data-chip"] === "person" && n.type === "span")[0];
   assert.match(cls(chip), /bg-\[#F1F5F9\]/, "soft tile chip");
   assert.equal(totals.expenses, 0, "no money went out");
@@ -233,10 +234,10 @@ test("24: Sold on credit and Stock on credit look the same: dark red, no sign, p
   const views = rowViews(view.tree);
   const sold = views.find((row) => row.title === "Sold on credit");
   const stock = views.find((row) => row.title === "Stock on credit");
-  assert.deepEqual(sold.chips, [{ kind: "person", text: "Juju owes GH₵8.00" }]);
-  assert.deepEqual(stock.chips, [{ kind: "person", text: "You owe Kofi Wholesale GH₵80.00" }]);
+  assert.deepEqual(sold.chips, [{ kind: "person", text: `Juju owes ${screenMoney(800)}` }]);
+  assert.deepEqual(stock.chips, [{ kind: "person", text: `You owe Kofi Wholesale ${screenMoney(8000)}` }]);
   for (const row of [sold, stock]) {
-    assert.match(row.amount, /^GH₵/, `${row.title}: no + or − (no money moved)`);
+    assert.match(row.amount, /^(?<!GH)₵/, `${row.title}: no + or − (no money moved)`);
     assert.equal(cls(row.amountNode), cls(sold.amountNode), `${row.title}: the same amount style`);
     const chip = all(row.node, (n) => n.props["data-chip"] === "person" && n.type === "span")[0];
     assert.equal(cls(chip), cls(all(sold.node, (n) => n.props["data-chip"] === "person" && n.type === "span")[0]), `${row.title}: the same chip`);
@@ -254,9 +255,9 @@ test("24: stock GH₵80.00 with GH₵30.00 paid is \"Stock\", −GH₵30.00 in a
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
   assert.equal(row.title, "Stock");
-  assert.equal(row.amount, "−GH₵30.00");
+  assert.equal(row.amount, `−${screenMoney(3000)}`);
   assert.match(cls(row.amountNode), /text-\[#0F172A\]/);
-  assert.deepEqual(row.chips, [{ kind: "person", text: "You owe Kofi Wholesale GH₵50.00" }]);
+  assert.deepEqual(row.chips, [{ kind: "person", text: `You owe Kofi Wholesale ${screenMoney(5000)}` }]);
   assert.equal(totals.expenses, 3000);
 });
 
@@ -265,7 +266,7 @@ test("24: stock GH₵80.00 fully paid is a normal Spent row", async () => {
   const { rows, totals } = await today();
   const [row] = rowViews((await mount(rows, totals)).tree);
   assert.equal(row.title, "Spent");
-  assert.equal(row.amount, "−GH₵80.00");
+  assert.equal(row.amount, `−${screenMoney(8000)}`);
   assert.match(cls(row.amountNode), /text-\[#0F172A\]/);
   assert.deepEqual(row.chips, [{ kind: "category", text: "Stock" }]);
 });
@@ -281,5 +282,5 @@ test("24: the Spent tile equals the sum of the money paid out (stock on credit c
   const view = await mount(rows, totals);
   const minus = rowViews(view.tree).filter((row) => row.amount.startsWith("−")).reduce((sum, row) => sum + pesewas(row.amount), 0);
   assert.equal(minus, totals.expenses);
-  assert.ok(textOf(all(view.tree, (n) => n.props["data-summary"] === "spent")[0]).includes("GH₵115.00"));
+  assert.ok(textOf(all(view.tree, (n) => n.props["data-summary"] === "spent")[0]).includes(`${screenMoney(11500)}`));
 });

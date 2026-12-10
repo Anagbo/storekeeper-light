@@ -30,6 +30,21 @@ export function toInternationalPhone(value, country = currentShopCountry()) {
   return normalizeWhatsAppPhone(value, country);
 }
 
+// A number for reading on screen, in the country's local form grouped like its example
+// ("+233244123456" → "024 412 3456"; Nigeria "0803 123 4567"). The groups come from the country's
+// phone.example (src/lib/countries.js), never typed here. A number that fails the rule is shown as
+// it was saved.
+export function formatPhoneForDisplay(value, country = currentShopCountry()) {
+  const international = toInternationalPhone(value, country);
+  if (!international) return typeof value === "string" ? value.trim() : "";
+  const rule = COUNTRIES[country] ?? COUNTRIES[DEFAULT_COUNTRY];
+  const local = `0${international.slice(1 + rule.callingCode.length)}`;
+  const groups = rule.phone.example.split(" ").map((part) => part.length);
+  if (groups.reduce((sum, length) => sum + length, 0) !== local.length) return local;
+  let start = 0;
+  return groups.map((length) => local.slice(start, (start += length))).join(" ");
+}
+
 // A saved number that passes the rule (not empty, not a bad old number).
 export function hasUsablePhone(value, country = currentShopCountry()) {
   return typeof value === "string" && Boolean(value.trim()) && isValidPhone(value, country);

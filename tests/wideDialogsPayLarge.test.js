@@ -74,7 +74,7 @@ test("46 Pay sheet on wide (768, 1280) is a WideDialog with the phone content; E
     assert.equal(dialog.props.role, "dialog");
     assert.equal(textOf(dialog), textOf(phoneSheet), `${width}: same content`);
     assert.deepEqual(names(dialog), names(phoneSheet), `${width}: same names and order`);
-    assert.match(textOf(dialog), /GH₵12,345\.00/);
+    assert.match(textOf(dialog), /(?<!GH)₵12,345\.00/);
     pressKey("Escape");
     await app.settle();
     assert.equal(modal(app, "supplier-payment-title"), null, `${width}: Escape is Cancel`);
@@ -107,7 +107,7 @@ test("large-amount confirm on wide is a WideDialog alertdialog with the phone co
     assert.equal(dialog.props["aria-describedby"], "large-amount-body");
     assert.equal(textOf(dialog), textOf(phoneDialog), `${width}: same content`);
     assert.deepEqual(names(dialog), names(phoneDialog), `${width}: Change amount first, then Yes, save`);
-    assert.match(textOf(dialog), /GH₵12,345\.00/);
+    assert.match(textOf(dialog), /(?<!GH)₵12,345\.00/);
   }
 });
 

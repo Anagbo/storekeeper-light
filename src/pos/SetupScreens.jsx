@@ -58,7 +58,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
 
   return (
     <main className="mx-auto flex flex-[1_0_auto] w-full max-w-[28rem] flex-col gap-3 px-5 py-4">
-      <h1 className="text-[26px] font-extrabold">{t("setup.sellTitle")}</h1>
+      <h1 className="text-[26px] font-title">{t("setup.sellTitle")}</h1>
       <button
         type="button"
         aria-pressed={sellMode === "numbers"}
@@ -68,7 +68,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
       >
         <Calculator size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
         <span>
-          <strong className="block text-[22px]">{t("setup.amountMode")}</strong>
+          <strong className="block text-[22px] font-button">{t("setup.amountMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.amountModeHint")}</span>
         </span>
       </button>
@@ -81,19 +81,19 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
       >
         <List size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
         <span>
-          <strong className="block text-[22px]">{t("setup.itemsMode")}</strong>
+          <strong className="block text-[22px] font-button">{t("setup.itemsMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.itemsModeHint")}</span>
         </span>
       </button>
       <p className="text-[17px] text-slate-800">{t("setup.laterHint")}</p>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {loading && <p role="status">{t("app.loadingScreen")}</p>}
       <PosPrimaryButton type="button" disabled={saving || loading || !sellMode || Boolean(error)} onClick={() => void continueSetup()} className="mt-auto h-[68px] rounded-[20px] text-2xl">
         {saving ? t("sell.saving") : t("setup.continue")}
       </PosPrimaryButton>
       {/* Wiring 21 (30 Nov 2026): a quiet text link under Continue, 48px target. 21 shows only on first
           run with the local shop untouched; after a sign-in that shop is replaced by the server shop. */}
-      <button type="button" data-setup-sign-in="" disabled={saving} onClick={() => onNavigate("SignIn")} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[17px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+      <button type="button" data-setup-sign-in="" disabled={saving} onClick={() => onNavigate("SignIn")} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[17px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
         {t("setup.alreadyUseSignIn")}
       </button>
     </main>
@@ -107,7 +107,7 @@ function CategoryTile({ category, checked, disabled, onToggle }) {
       aria-pressed={checked}
       disabled={disabled}
       onClick={() => onToggle(category.id)}
-      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-[3px] px-3 text-left text-base font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${checked ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
+      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-[3px] px-3 text-left text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${checked ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
     >
       <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500"}`}>
         {checked && <Check size={19} aria-hidden="true" />}
@@ -157,18 +157,18 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
     <PosPage className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("setup.itemsTitle")}</h1>
+        <h1 className="text-2xl font-title">{t("setup.itemsTitle")}</h1>
       </div>
       <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("setup.findBusiness")}</span>
-        <SearchInput thing="business" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+        <SearchInput thing="business" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
       </label>
       <p className="text-base text-slate-700">{t("setup.itemsHint")}</p>
       {searchText ? (
         found.length
           ? <div className="grid grid-cols-2 gap-2">{found.map(tile)}</div>
-          : <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-semibold">{t("setup.noCategoryMatch")}</p>
+          : <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("setup.noCategoryMatch")}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2">{getPopularCategories().map(tile)}</div>
@@ -176,7 +176,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
           {tile(STARTER_CATEGORIES.at(-1))}
         </>
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <div className="mt-auto grid grid-cols-2 gap-2">
         {/* rules_global.button_system.leave: Skip for now is the grey leave look, in its place beside Continue. */}
         <LeaveButton disabled={saving} onClick={() => void skipSetup()}>{t("setup.skip")}</LeaveButton>
@@ -193,18 +193,18 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
     <PosPage className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("setup.moreCategories")}</h1>
+        <h1 className="text-2xl font-title">{t("setup.moreCategories")}</h1>
       </div>
       <p className="text-base text-slate-700">{t("setup.tapAll")}</p>
       {getMoreCategoryGroups().map(({ group, categories }) => (
         <section key={group} aria-label={group} className="flex flex-col gap-2">
-          <h2 className="text-sm font-extrabold uppercase text-slate-700">{group}</h2>
+          <h2 className="text-sm font-name uppercase text-slate-700">{group}</h2>
           <div className="flex flex-wrap gap-2">
             {categories.map(({ id, name }) => {
               const checked = selected.includes(id);
               return (
                 <button key={id} type="button" aria-pressed={checked} onClick={() => onSelectedChange(toggleId(selected, id))}
-                  className={`min-h-12 rounded-full border-2 px-4 text-base font-bold ${checked ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>
+                  className={`min-h-12 rounded-full border-2 px-4 text-base font-button ${checked ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>
                   {checked && <TickBadge className="mr-1.5 inline-grid align-middle" />}{name}
                 </button>
               );
@@ -265,14 +265,14 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
     <Page className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("setup.priceTitle", { name: product?.name ?? "" })}</h1>
+        <h1 className="text-2xl font-title">{t("setup.priceTitle", { name: product?.name ?? "" })}</h1>
       </div>
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
-        <p className="text-[17px] font-bold text-slate-800">{t("setup.priceFor")}</p>
-        <output aria-live="polite" className="block text-5xl font-extrabold">{formatGhs(pricePesewas)}</output>
+        <p className="text-[17px] font-name text-slate-800">{t("setup.priceFor")}</p>
+        <output aria-live="polite" className="block text-5xl font-amount-big">{formatGhs(pricePesewas)}</output>
       </PosCard>
       <AmountKeypad disabled={saving} onKey={(key) => { setPriceText((current) => pressAmountKey(current, key, MONEY_KEYPAD)); setError(""); }} />
-      {(priceErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{priceErrors.message || error}</p>}
+      {(priceErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{priceErrors.message || error}</p>}
       <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className="mt-auto">{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
     </Page>
   );
@@ -332,15 +332,15 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
     <Page className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("setup.quantityTitle", { name: product?.name ?? "" })}</h1>
+        <h1 className="text-2xl font-title">{t("setup.quantityTitle", { name: product?.name ?? "" })}</h1>
       </div>
-      {product && <p className="text-lg font-bold">{t("sellItems.each", { amount: formatGhs(unitPricePesewas) })}</p>}
+      {product && <p className="text-lg font-amount">{t("sellItems.each", { amount: formatGhs(unitPricePesewas) })}</p>}
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
-        <p className="text-[17px] font-bold text-slate-800">{t("setup.quantityFor", { name: product?.name ?? "" })}</p>
-        <output aria-live="polite" className="block text-5xl font-extrabold">{quantity}</output>
+        <p className="text-[17px] font-name text-slate-800">{t("setup.quantityFor", { name: product?.name ?? "" })}</p>
+        <output aria-live="polite" className="block text-5xl font-amount-big">{quantity}</output>
       </PosCard>
       <AmountKeypad decimalDisabled onKey={(key) => { pressCount(key); setError(""); }} />
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className="mt-auto">{t("setup.addQuantity", { quantity })}</PosPrimaryButton>
     </Page>
   );

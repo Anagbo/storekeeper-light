@@ -32,7 +32,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
   const boxBorder = invalid ? "border-[#B91C1C]" : "border-[#0F172A]";
   return (
     <div data-pin-field="" className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-[17px] font-semibold text-[#334155]">{label}</label>
+      <label htmlFor={inputId} className="text-[17px] font-name text-[#334155]">{label}</label>
       <div className="flex min-w-0 items-stretch gap-2">
         <div className="relative flex h-14 min-w-0 flex-1 gap-1.5">
           {Array.from({ length: PIN_LENGTH }, (_, index) => {
@@ -45,7 +45,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
                 aria-hidden="true"
                 data-pin-box=""
                 data-pin-active={active ? "" : undefined}
-                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 bg-white text-[22px] font-bold text-[#0F172A] ${filled || invalid ? boxBorder : "border-[#CBD5E1]"}${active ? " ring-2 ring-[#0F172A] ring-offset-2" : ""}`}
+                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 bg-white text-[22px] font-input text-[#0F172A] ${filled || invalid ? boxBorder : "border-[#CBD5E1]"}${active ? " ring-2 ring-[#0F172A] ring-offset-2" : ""}`}
               >
                 {filled ? (shown ? digit : <span className="block h-3.5 w-3.5 rounded-full bg-[#0F172A]" />) : null}
               </span>
@@ -81,7 +81,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
           aria-pressed={shown}
           aria-controls={inputId}
           onClick={() => setShown((open) => !open)}
-          className="flex min-h-12 w-16 shrink-0 items-center justify-center rounded-[12px] border-2 border-[#0F172A] bg-white text-[17px] font-bold text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+          className="flex min-h-12 w-16 shrink-0 items-center justify-center rounded-[12px] border-2 border-[#0F172A] bg-white text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
         >
           {t("auth.show")}
         </button>

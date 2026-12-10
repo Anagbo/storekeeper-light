@@ -102,11 +102,11 @@ export default function SplitPayment({
     <PosPage className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-2xl font-extrabold">{t("split.title")}</h1>
+        <h1 className="text-2xl font-title">{t("split.title")}</h1>
       </div>
-      <div className="flex items-center justify-between gap-3 text-lg font-bold">
+      <div className="flex items-center justify-between gap-3 text-lg font-name">
         <span>{totalLabel}</span>
-        <strong className="text-3xl">{formatGhs(totalPesewas)}</strong>
+        <strong className="text-3xl font-amount-big">{formatGhs(totalPesewas)}</strong>
       </div>
       {editableParts > 0 && <p data-edit-hint="" className="-mt-1.5 text-[15px] text-slate-600">{t("split.tapToChange")}</p>}
       {parts.map((part) => {
@@ -118,8 +118,8 @@ export default function SplitPayment({
         // 16 and 27: the amount is a chip (grey, 2px border, bold 21px, 48px tall). An editable row's
         // chip has a green pencil and opens the editor; Owe shows the chip with no pencil. A locked
         // MoMo row (money received) shows a plain amount, a green "received ✓" line, and no buttons.
-        const chipClass = "flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-slate-400 bg-slate-100 px-2 text-[21px] font-extrabold text-[#0F172A]";
-        const nameClass = `grow shrink-0 whitespace-nowrap text-left text-lg font-extrabold${busy ? " opacity-50" : ""}`;
+        const chipClass = "flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-slate-400 bg-slate-100 px-2 text-[21px] font-amount text-[#0F172A]";
+        const nameClass = `grow shrink-0 whitespace-nowrap text-left text-lg font-name${busy ? " opacity-50" : ""}`;
         return (
           // Wiring "Row layout on 16 and 27" (12 Nov 2026), the same at every width: line 1 = icon,
           // short name, chip and x; line 2 = the status across the full card width (at most 2 lines).
@@ -133,7 +133,7 @@ export default function SplitPayment({
               <div data-row-name="" className={nameClass}>{name}</div>
               <div className="ml-auto flex shrink-0 items-center gap-1.5">
                 {locked ? (
-                  <strong data-row-amount="" className="shrink-0 whitespace-nowrap text-[21px] font-extrabold text-[#0F172A]">{formatGhs(part.amountPesewas)}</strong>
+                  <strong data-row-amount="" className="shrink-0 whitespace-nowrap text-[21px] font-amount text-[#0F172A]">{formatGhs(part.amountPesewas)}</strong>
                 ) : editable ? (
                   <button type="button" disabled={busy} aria-label={t("split.editAmount", { method: name })} onClick={() => startEdit(part)} className={`${chipClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50`}>
                     {formatGhs(part.amountPesewas)}
@@ -169,14 +169,14 @@ export default function SplitPayment({
       {/* Shown only while something is left (23 Nov 2026); Done is the signal that nothing is. */}
       {leftPesewas > 0 && (
         <div role="status" aria-live="polite" aria-atomic="true" className="flex items-center justify-between gap-3 rounded-[18px] border-[3px] border-amber-700 bg-amber-100 px-4 py-3">
-          <span className="text-xl font-extrabold">{t("split.leftToPay")}</span>
-          <strong className="text-3xl">{formatGhs(leftPesewas)}</strong>
+          <span className="text-xl font-name">{t("split.leftToPay")}</span>
+          <strong className="text-3xl font-amount-big">{formatGhs(leftPesewas)}</strong>
         </div>
       )}
       {stillOwed && <StillOwedRow amountPesewas={stillOwed.amountPesewas} customerName={stillOwed.customerName} />}
       {leftPesewas > 0 && !draft && (
         <>
-          <p className="text-xl font-extrabold">{t("split.addTheRest")}</p>
+          <p className="text-xl font-name">{t("split.addTheRest")}</p>
           <div className={`grid gap-2 ${allowOwe ? "grid-cols-3" : "grid-cols-2"}`}>
             {["cash", ...(hasLockedMomoRow ? [] : ["momo"]), ...(allowOwe ? ["owe"] : [])].map((method) => {
               const Icon = METHOD_ICONS[method];
@@ -193,7 +193,7 @@ export default function SplitPayment({
                     } else if (method === "momo" && onMoMo) startMomoAdd();
                     else commitParts(addRemainingToPart(parts, method, totalPesewas));
                   }}
-                  className="flex h-[76px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-[3px] border-slate-500 bg-white px-2 text-[17px] font-extrabold text-slate-950 disabled:opacity-50"
+                  className="flex h-[76px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-[3px] border-slate-500 bg-white px-2 text-[17px] font-button text-slate-950 disabled:opacity-50"
                 >
                   <Icon size={28} aria-hidden="true" />{t(`sell.${method}`)}
                 </button>
@@ -204,7 +204,7 @@ export default function SplitPayment({
       )}
       {draft && (
         <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border-[3px] border-emerald-900 p-3">
-          <label className="block text-lg font-extrabold" htmlFor="split-draft-amount">{t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}</label>
+          <label className="block text-lg font-name" htmlFor="split-draft-amount">{t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}</label>
           <MoneyField
             label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}
             id="split-draft-amount"
@@ -212,16 +212,16 @@ export default function SplitPayment({
             value={draft.value}
             onValue={(value) => setDraft({ ...draft, value })}
             boxClassName="h-14 rounded-xl border-2 border-slate-500 px-3"
-            textClassName="text-2xl font-extrabold"
+            textClassName="text-2xl font-input"
           />
-          {draftErrors.message && <p role="alert" className="font-semibold text-rose-900">{draftErrors.message}</p>}
+          {draftErrors.message && <p role="alert" className="font-name text-rose-900">{draftErrors.message}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" onClick={() => { setDraft(null); draftErrors.clear(); }}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="button" onClick={() => confirmDraft()}>{t("split.save")}</PosPrimaryButton>
           </div>
         </section>
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {notice}
       <div className="flex-1" />
       <PosPrimaryButton type="button" aria-disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid ? "true" : undefined} disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid} onClick={() => onDone(parts)} className="h-[68px] min-h-0 rounded-[20px] text-2xl">

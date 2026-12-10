@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 globalThis.HTMLElement ??= class {};
 
@@ -90,7 +91,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.deepEqual(sorted(partsOf(app)), EXPECTED);
     await back(app);
     assert.equal(app.route, "CollectPayPart");
-    assert.equal(app.amountShown("Amount to collect"), "GH₵4.00");
+    assert.equal(app.amountShown("Amount to collect"), `${screenMoney(400)}`);
     await app.tap(/Split payment$/);
     assert.equal(app.route, "SplitPayment");
     assert.deepEqual(sorted(partsOf(app)), EXPECTED);
@@ -106,16 +107,16 @@ test("27 from 26: a changed amount clears the parts and 27 starts with the new a
   await app.tap("Back");
   await app.tap("Delete last digit");
   await app.keys(["6"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵6.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(600)}`);
   await app.tap(/Split payment$/);
   assert.equal(app.route, "SplitPayment");
   assert.deepEqual(partsOf(app), []);
-  assert.match(app.text().replace(/\s+/g, " "), /GH₵6\.00/);
+  assert.match(app.text().replace(/\s+/g, " "), /(?<!GH)₵6\.00/);
   await app.tap("Back");
   // Back to 4 again: the cleared parts do not come back.
   await app.tap("Delete last digit");
   await app.keys(["4"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵4.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(400)}`);
   await app.tap(/Split payment$/);
   assert.deepEqual(partsOf(app), []);
 });
@@ -158,7 +159,7 @@ test("27 from 26 in the app: Back from 27 with a locked MoMo part asks the leave
   assert.equal(partsOf(app).find((part) => part.paymentMethod === "momo").verification, "merchant_confirmed");
   await app.tap("Back");
   assert.equal(dialogs(app.view.tree).length, 1, "the leave question");
-  assert.match(app.text(), /GH₵3\.00 MoMo was already received and will not be recorded\. Leave anyway\?/);
+  assert.match(app.text(), /(?<!GH)₵3\.00 MoMo was already received and will not be recorded\. Leave anyway\?/);
 });
 
 test("27 from 26: after Done a new collection starts with an empty 27", async () => {

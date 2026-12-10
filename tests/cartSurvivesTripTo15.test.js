@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // rules_global.draft_survives_trip_away lists 20 (items in the cart); 15 says any items added are
 // kept. Bug (16 Nov 2026): 15 > Add items > 20 (Cabbage, Carrots) > Back > Add items opened an empty
@@ -56,7 +57,7 @@ function shown20(app) {
   const lines = (app.params.saleItems ?? []).map((item) => [item.name, item.quantityMilli / 1000]);
   return { tiles, lines };
 }
-const nextLabel = (app) => app.text().match(/Next · GH₵[\d.,]+/)?.[0];
+const nextLabel = (app) => app.text().match(/Next · (?<!GH)₵[\d.,]+/)?.[0];
 
 async function to15(app, typed = "") {
   await app.tap(/^Sell$/);
@@ -83,7 +84,7 @@ for (const [name, back] of BACKS) {
     await to15(app);
     await cartOfTwo(app);
     const before = shown20(app);
-    assert.equal(nextLabel(app), "Next · GH₵5.00");
+    assert.equal(nextLabel(app), `Next · ${screenMoney(500)}`);
     await back(app);
     assert.equal(app.route, "Sell");
     // 15 is unchanged: no saleItems of its own, amount 0.00, no items listed.
@@ -94,21 +95,21 @@ for (const [name, back] of BACKS) {
     assert.deepEqual(shown20(app), before);
     assert.deepEqual(shown20(app).tiles, ["Cabbage", "Carrots"]);
     assert.deepEqual(shown20(app).lines, [["Cabbage", 1], ["Carrots", 1]]);
-    assert.equal(nextLabel(app), "Next · GH₵5.00");
+    assert.equal(nextLabel(app), `Next · ${screenMoney(500)}`);
   });
 
   test(`B/D: Other amount 2 typed on 15 first, 20 > ${name} > Add items: the same cart and Next total`, async () => {
     const app = await open();
     await to15(app, "2");
     await cartOfTwo(app);
-    assert.equal(nextLabel(app), "Next · GH₵7.00");
+    assert.equal(nextLabel(app), `Next · ${screenMoney(700)}`);
     await back(app);
     assert.equal(app.route, "Sell");
-    assert.match(app.text(), /GH₵2\.00/);
+    assert.match(app.text(), /(?<!GH)₵2\.00/);
     await app.tap(/Add items/);
     assert.deepEqual(shown20(app).lines, [["Other amount", 1], ["Cabbage", 1], ["Carrots", 1]]);
     assert.deepEqual(shown20(app).tiles, ["Cabbage", "Carrots"]);
-    assert.equal(nextLabel(app), "Next · GH₵7.00");
+    assert.equal(nextLabel(app), `Next · ${screenMoney(700)}`);
   });
 
   test(`The Other amount line follows 15's current amount after ${name} (changed, cleared, unchanged)`, async () => {
@@ -118,18 +119,18 @@ for (const [name, back] of BACKS) {
     await back(app);
     // Changed: 2 > 24.
     await app.tap("4");
-    assert.match(app.text(), /GH₵24\.00/);
+    assert.match(app.text(), /(?<!GH)₵24\.00/);
     await app.tap(/Add items/);
     assert.deepEqual(shown20(app).lines, [["Other amount", 1], ["Cabbage", 1], ["Carrots", 1]]);
-    assert.equal(nextLabel(app), "Next · GH₵29.00");
+    assert.equal(nextLabel(app), `Next · ${screenMoney(2900)}`);
     await back(app);
     // Cleared: the items stay, no Other amount line.
     await app.tap("Delete last digit");
     await app.tap("Delete last digit");
-    assert.match(app.text(), /GH₵0\.00/);
+    assert.match(app.text(), /(?<!GH)₵0\.00/);
     await app.tap(/Add items/);
     assert.deepEqual(shown20(app).lines, [["Cabbage", 1], ["Carrots", 1]]);
-    assert.equal(nextLabel(app), "Next · GH₵5.00");
+    assert.equal(nextLabel(app), `Next · ${screenMoney(500)}`);
     // Unchanged (0.00 again): the same.
     await back(app);
     await app.tap(/Add items/);
@@ -145,7 +146,7 @@ for (const [name, back] of BACKS) {
     const check = () => {
       const now = shown20(app);
       assert.deepEqual({ tiles: now.tiles, lines: now.lines }, expected);
-      assert.equal(nextLabel(app), "Next · GH₵7.00");
+      assert.equal(nextLabel(app), `Next · ${screenMoney(700)}`);
     };
     check();
     await app.tap("Quantity Cabbage");
@@ -181,7 +182,7 @@ test("A saved sale (55 Done) clears the kept cart: New sale > Add items opens an
   await app.tap(/Add items/);
   assert.deepEqual(shown20(app).tiles, []);
   assert.deepEqual(shown20(app).lines, []);
-  assert.equal(nextLabel(app), "Next · GH₵0.00");
+  assert.equal(nextLabel(app), `Next · ${screenMoney(0)}`);
 });
 
 test("A cash sale saved on 15 (Done) with a kept cart behind it: the next sale's 20 opens empty", async () => {

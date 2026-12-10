@@ -6,6 +6,7 @@ import { db } from "../src/db/db.js";
 import { summarizeOwedPeople } from "../src/pos/money.js";
 import { localDateString } from "../src/utils/installments.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Item 8 (11 Nov 2026): one shared PartyCard with a DueTag on 22 and 46; 32 keeps its own row
 // layout and uses the same DueTag (owner decision). Wiring rule for 22: the Owed card redesign.
@@ -122,7 +123,7 @@ test("22 Owed card: white card, 2px grey border, no coloured left edge; the top 
   assert.ok(textOf(top).includes("Owed to you"));
   assert.ok(textOf(top).includes("See all"));
   const total = all(top, (n) => n.props["data-owed-total"] !== undefined)[0];
-  assert.equal(textOf(total), "GH₵2,822.81");
+  assert.equal(textOf(total), `${screenMoney(282281)}`);
   assert.match(cls(total), /text-\[30px\]/);
   assert.match(cls(total), /text-\[#0F172A\]/);
   assert.doesNotMatch(cls(total), /rose|red|pink/);
@@ -151,7 +152,7 @@ test("22 Collect first: capitalised name opens 43, Collect opens 25, tag colour 
   assert.equal(textOf(collect), "Collect");
   collect.props.onClick();
   assert.equal(navigated.at(-1)[0], "CollectPayment");
-  const nameButton = all(debtor, (n) => n.type === "button" && textOf(n).includes("Sera") && textOf(n).includes("GH₵20.00"))[0];
+  const nameButton = all(debtor, (n) => n.type === "button" && textOf(n).includes("Sera") && textOf(n).includes(`${screenMoney(2000)}`))[0];
   nameButton.props.onClick();
   assert.equal(navigated.at(-1)[0], "DebtorDetail");
   assert.match(cls(all(debtor, (n) => n.type === "span" && textOf(n) === "Late 1 day" && /rounded-lg/.test(cls(n)))[0]), /bg-rose-100/);

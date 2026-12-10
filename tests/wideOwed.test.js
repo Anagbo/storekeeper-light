@@ -9,6 +9,7 @@ import { recordReminderSent } from "../src/db/reminders.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // wide_layout.screens "32, 29, 43 Owed" (D3, page type list_with_detail) and same_as_phone (b) no Back,
 // (c) the per-row Collect, WhatsApp and Call move to the selected person's detail. The selection is in
@@ -100,7 +101,7 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.ok(all(list).some((node) => node?.type === "input" && node.props["aria-label"] === "Search by name or phone"), "search");
     assert.deepEqual(all(list).filter((node) => node?.props?.role === "tab").map((tab) => textOf(tab)), ["All", "Late", "Due soon"]);
     const summary = byData(list, "data-owed-summary")[0];
-    assert.equal(textOf(summary).trim(), "Total owed to youGH₵41.00", "the plain summary card");
+    assert.equal(textOf(summary).trim(), `Total owed to you${screenMoney(4100)}`, "the plain summary card");
     assert.match(summary.props.className, /bg-\[#F1F5F9\]/);
     assert.doesNotMatch(summary.props.className, /rose|pink|border-l-/, "no pink block, no coloured edge");
     // A row is name, tag and amount only: one button, no Collect, WhatsApp, Call or Add contact.
@@ -225,7 +226,7 @@ test("a kept draft survives selecting another person and a sidebar tap", async (
   assert.equal(rowButton(app, "Kofi").props["aria-current"], "true", "the selection is kept after Back");
   await app.phoneBack();
   assert.equal(app.route, "Sell");
-  assert.match(app.text(), /GH₵125\.00/, "the Sell draft is still there");
+  assert.match(app.text(), /(?<!GH)₵125\.00/, "the Sell draft is still there");
 });
 
 test("a 40-character name and GH₵12,345.00: the amount never wraps in the row or the summary", async () => {
@@ -233,7 +234,7 @@ test("a 40-character name and GH₵12,345.00: the amount never wraps in the row 
   assert.equal(LONG_NAME.length, 40);
   const app = await openOwed(768);
   const amount = byData(listColumn(app), "data-party-amount")[0];
-  assert.equal(textOf(amount), "GH₵12,345.00");
+  assert.equal(textOf(amount), `${screenMoney(1234500)}`);
   assert.match(amount.props.className, /whitespace-nowrap/);
   assert.match(byData(listColumn(app), "data-owed-total")[0].props.className, /whitespace-nowrap/);
   assert.match(byData(listColumn(app), "data-party-name")[0].props.className, /line-clamp-2/);

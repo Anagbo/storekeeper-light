@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wide Home (22) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900: a 40-character late name with
 // GH₵12,345.00 and a valid number. No sideways scroll, no clipped or wrapped amount, no wrapped button
@@ -14,7 +16,7 @@ const MEASURE = `(() => {
   document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
   const box = (el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom }; };
   const lines = (el) => { const tops = new Set(); const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) if (b.width > 0) tops.add(Math.round(b.top / 4)); } return tops.size; };
-  const amounts = [...document.querySelectorAll("main [data-party-amount], main [data-owed-total], main [data-block] p")].filter((el) => el.getClientRects().length && /GH₵/.test(el.textContent)).map((el) => ({ text: el.textContent, lines: lines(el), clipped: el.scrollWidth > el.clientWidth + 0.5, size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight, ...box(el) }));
+  const amounts = [...document.querySelectorAll("main [data-party-amount], main [data-owed-total], main [data-block] p")].filter((el) => el.getClientRects().length && /${SCREEN_SYMBOL}/.test(el.textContent)).map((el) => ({ text: el.textContent, lines: lines(el), clipped: el.scrollWidth > el.clientWidth + 0.5, size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight, ...box(el) }));
   const controls = [...document.querySelectorAll("main button, main a[href]")].filter((el) => el.getClientRects().length && !el.hasAttribute("data-person-open") && !el.closest("[data-owed-card] > button") && !el.closest("[data-home-transactions]"))
     .map((el) => ({ label: el.getAttribute("aria-label") || el.textContent.replace(/\\s+/g, " ").trim(), lines: lines(el), overflow: el.scrollWidth > el.clientWidth + 0.5, ...box(el) }));
   const people = [...document.querySelectorAll("[data-urgent-debtor]")].map(box);
@@ -40,8 +42,8 @@ test("wide Home: fits at 768 to 1440, amounts whole, labels on one line, buttons
       if (width >= 1440) assert.ok(twoCol, `${at}: Owed and Today’s transactions side by side`);
       assert.ok(m.actions.l < m.card.r || Math.abs(m.card.b - m.stackB) <= 1, `${at}: top-row bottoms aligned`);
       assert.ok(m.actions.l < m.card.r || (Math.abs(m.actions.l - m.card.r - 16) <= 1 && Math.abs(m.actions.r - m.actions.l - 240) <= 1), `${at}: 16px gap, 240px Sell column (${m.actions.l - m.card.r}, ${m.actions.r - m.actions.l})`);
-      assert.ok(m.amounts.some((a) => a.text === "GH₵12,345.00"), `${at}: the long amount is shown`);
-      for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped && a.l >= 0 && a.r <= m.innerWidth && a.weight === "700", `${at}: amount ${a.text} whole, one line, bold (${a.lines}, ${a.clipped}, ${a.weight})`);
+      assert.ok(m.amounts.some((a) => a.text === `${screenMoney(1234500)}`), `${at}: the long amount is shown`);
+      for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped && a.l >= 0 && a.r <= m.innerWidth && [roleWeight("amount"), roleWeight("amountBig")].includes(Number(a.weight)), `${at}: amount ${a.text} whole, one line, an amount weight (${a.lines}, ${a.clipped}, ${a.weight})`);
       for (const c of m.controls) {
         assert.ok(!c.overflow && c.r <= m.innerWidth + 0.5, `${at}: "${c.label}" not clipped`);
         assert.ok(c.lines <= 1, `${at}: "${c.label}" label on one line (${c.lines})`);

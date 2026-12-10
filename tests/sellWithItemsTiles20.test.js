@@ -8,6 +8,8 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor, saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
+import { weightRole } from "./helpers/weights.js";
 
 // Wiring 20 "Empty and search states" and "Item tiles" (decided 16 Nov 2026).
 // No items and nothing typed: "You have no items yet. Tap + New item to add your first one."
@@ -62,7 +64,7 @@ test("20 empty: \"+ New item\" in the message is a <strong> (bold, dark green); 
   const strong = [...walk(message)].find((node) => node.props && node.type === "strong");
   assert.ok(strong, "the message contains a <strong>");
   assert.equal(textOf(strong).replace(/\s+/g, " ").trim(), "+ New item");
-  assert.match(strong.props.className, /font-extrabold/);
+  assert.equal(weightRole(strong), "button", "+ New item: the button weight, like the tile label");
   assert.match(strong.props.className, /text-emerald-900/, "same dark green as the + New item tile label");
   assert.doesNotMatch(message.props.className, /font-(semibold|bold|extrabold)/, "the rest of the sentence is regular weight");
   setLiveQuery(null);
@@ -84,13 +86,13 @@ test("20 search: \"No items match that search.\" only when something is typed an
 test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×n badge that follows each tap", async () => {
   const { view, updates } = await show({ products: [BREAD, RICE], saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: 200 })] });
   const rice = tile(view.tree, "Rice");
-  assert.match(textOf(rice), /GH₵5\.00/, "price with the cedi sign");
-  assert.equal(rice.props["aria-label"], "Rice, GH₵5.00");
+  assert.match(textOf(rice), /(?<!GH)₵5\.00/, "price with the cedi sign");
+  assert.equal(rice.props["aria-label"], `Rice, ${screenMoney(500)}`);
   assert.equal(nodes(rice).some((node) => node.props["data-count-badge"] !== undefined), false, "not in the sale: no badge");
   assert.doesNotMatch(String(rice.props.className), /border-\[3px\]/);
 
   let bread = tile(view.tree, "Bread");
-  assert.equal(bread.props["aria-label"], "Bread, GH₵2.00, 1 in the sale");
+  assert.equal(bread.props["aria-label"], `Bread, ${screenMoney(200)}, 1 in the sale`);
   assert.equal(bread.props["aria-pressed"], undefined, "the state is in the name, not a toggle");
   assert.match(String(bread.props.className), /border-\[3px\]/);
   assert.match(String(bread.props.className), /border-emerald-900/);
@@ -103,7 +105,7 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
   assert.deepEqual(updates.at(-1).saleItems.map((item) => [item.name, item.quantityMilli / 1000]), [["Bread", 2]], "a tap adds one");
   bread = tile(view.tree, "Bread");
   assert.equal(textOf(badge()), "×2", "the badge follows");
-  assert.equal(bread.props["aria-label"], "Bread, GH₵2.00, 2 in the sale");
+  assert.equal(bread.props["aria-label"], `Bread, ${screenMoney(200)}, 2 in the sale`);
   setLiveQuery(null);
 });
 
@@ -140,13 +142,13 @@ test("20 new item: a newly created item appears as a tile and selects like any o
   await app.settle();
   const milo = tile(app.view.tree, "Milo");
   assert.ok(milo, "the new item is a tile");
-  assert.equal(milo.props["aria-label"], "Milo, GH₵3.00");
-  await app.tap("Milo, GH₵3.00");
+  assert.equal(milo.props["aria-label"], `Milo, ${screenMoney(300)}`);
+  await app.tap(`Milo, ${screenMoney(300)}`);
   assert.equal(app.route, "HowManyItem");
   await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
   const selected = tile(app.view.tree, "Milo");
-  assert.equal(selected.props["aria-label"], "Milo, GH₵3.00, 1 in the sale");
+  assert.equal(selected.props["aria-label"], `Milo, ${screenMoney(300)}, 1 in the sale`);
   assert.equal(textOf(nodes(selected).find((node) => node.props["data-count-badge"] !== undefined)), "×1");
 });
 

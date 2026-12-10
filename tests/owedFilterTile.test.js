@@ -5,6 +5,7 @@ import { db } from "../src/db/db.js";
 import { loadUnpaidDebtPage } from "../src/pos/owed.js";
 import { debt, person } from "./helpers/builders.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Phone review item 6 (25 Nov 2026), Owed list 32: with Late or Due soon on, the tile above the list
 // shows only those people's total, so it reads "Late · GH₵X" or "Due soon · GH₵X", never "Total owed to
@@ -37,19 +38,19 @@ async function owedList() {
 
 test("All: Total owed to you with everyone's total", async () => {
   const view = await owedList();
-  assert.match(tile(view.tree), /^Total owed to you ?GH₵160\.00$/);
+  assert.match(tile(view.tree), /^Total owed to you ?(?<!GH)₵160\.00$/);
 });
 
 test("Late and Due soon: the tile names the filter with its total; All brings Total owed to you back", async () => {
   const view = await owedList();
   filterButton(view.tree, "Late").props.onClick();
   view.rerender();
-  assert.equal(tile(view.tree), "Late · GH₵80.00");
+  assert.equal(tile(view.tree), `Late · ${screenMoney(8000)}`);
   assert.doesNotMatch(tile(view.tree), /Total owed to you/);
   filterButton(view.tree, "Due soon").props.onClick();
   view.rerender();
-  assert.equal(tile(view.tree), "Due soon · GH₵30.00");
+  assert.equal(tile(view.tree), `Due soon · ${screenMoney(3000)}`);
   filterButton(view.tree, "All").props.onClick();
   view.rerender();
-  assert.match(tile(view.tree), /^Total owed to you ?GH₵160\.00$/);
+  assert.match(tile(view.tree), /^Total owed to you ?(?<!GH)₵160\.00$/);
 });

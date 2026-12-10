@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { addDueCycles, localDateString, prepareInstallmentPlan } from "../src/utils/installments.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Owner bug (11 Nov 2026): GH₵8.00 on credit to Juju, who already owes, with a plan on 19
 // (GH₵60.00 each time, Every week, Next cycle) ended on "This screen could not load." with
@@ -107,7 +108,7 @@ test("15 > Owe > 17 > 18 > 19, plan with Next cycle: ends on 31, the sale counte
   assert.equal(app.route, "CreditSaved");
   assertNoScreenError(app);
   assert.match(shown(app), /Saved as credit/);
-  assert.match(shown(app), /owes GH₵204\.20/);
+  assert.match(shown(app), /owes (?<!GH)₵204\.20/);
   const data = await ledger("Juju");
   assert.equal(data.balancePesewas, 20420);
   assert.equal(data.customerTotalPesewas, 20420);
@@ -128,7 +129,7 @@ test("15 > Owe > 17 > 18 Save (In 1 week, no plan): ends on 31, the sale counted
   await sell(app, "8");
   await app.tap("Owe");
   await chooseCustomer(app, "Juju");
-  await app.tap(/^Save · Juju owes GH₵204\.20$/);
+  await app.tap(/^Save · Juju owes (?<!GH)₵204\.20$/);
   assert.equal(app.route, "CreditSaved");
   assertNoScreenError(app);
   const data = await ledger("Juju");
@@ -149,7 +150,7 @@ test("15 > Owe > 19 with a payment today (Today, GH₵60.00 cash): ends on 31, s
   const data = await ledger("Juju");
   assert.equal(data.balancePesewas, 20420 - 6000);
   assert.equal(data.sales.filter((row) => row.amountPesewas === 800).length, 1);
-  assert.equal(data.payments.reduce((sum, row) => sum + row.amountPesewas, 0), 6000, "today's GH₵60.00 recorded once");
+  assert.equal(data.payments.reduce((sum, row) => sum + row.amountPesewas, 0), 6000, `today's ${screenMoney(6000)} recorded once`);
   assert.equal(data.unpaid[0].nextDueDate, NEXT_WEEK);
 });
 
@@ -181,8 +182,8 @@ test("split, all owed, plan with Next cycle: Save plan returns to 16, Done ends 
   assert.deepEqual(app.state.history, [], "31 starts a fresh stack");
   assertNoScreenError(app);
   assert.match(shown(app), /Saved as credit/);
-  assert.match(shown(app), /owes GH₵204\.20/);
-  assert.doesNotMatch(shown(app), /CashGH₵8\.00/, "the owed amount is not shown as cash");
+  assert.match(shown(app), /owes (?<!GH)₵204\.20/);
+  assert.doesNotMatch(shown(app), /Cash(?<!GH)₵8\.00/, "the owed amount is not shown as cash");
   const saved = app.params.creditResult.saleTransaction;
   assert.equal(saved.payment_method, null, "nothing paid: no payment method on the sale");
   assert.equal(saved.paymentType, "credit");
@@ -233,10 +234,10 @@ test("split, GH₵3.00 cash + GH₵5.00 owed with a plan: 30 shows Cash GH₵3.0
   await app.tap(/^Done$/);
   assert.equal(app.route, "SaleRecorded");
   assertNoScreenError(app);
-  assert.match(shown(app), /CashGH₵3\.00/);
-  assert.match(shown(app), /Juju owesfrom this saleGH₵5\.00/);
-  assert.match(shown(app), /Now owesGH₵(?!5\.00)\d/, "earlier balance: a Total owed key-value row");
-  assert.doesNotMatch(shown(app), /CashGH₵8\.00/);
+  assert.match(shown(app), /Cash(?<!GH)₵3\.00/);
+  assert.match(shown(app), /Juju owesfrom this sale(?<!GH)₵5\.00/);
+  assert.match(shown(app), /Now owes(?<!GH)₵(?!5\.00)\d/, "earlier balance: a Total owed key-value row");
+  assert.doesNotMatch(shown(app), /Cash(?<!GH)₵8\.00/);
   const data = await ledger("Juju");
   assert.equal(data.balancePesewas, 19620 + 500);
   assert.equal(data.sales.filter((row) => row.amountPesewas === 800).length, 1);
@@ -268,9 +269,9 @@ test("split, MoMo GH₵3.00 + GH₵5.00 owed: ends on 30 with MoMo and the GH₵
   await app.tap("Money received");
   assert.equal(app.route, "SaleRecorded", "money received today: 30");
   assertNoScreenError(app);
-  assert.match(shown(app), /MoMo[^G]{0,30}GH₵3\.00/, "the MoMo part with its amount");
-  assert.doesNotMatch(shown(app), /CashGH₵/, "no cash part");
-  assert.match(shown(app), /Juju owesfrom this saleGH₵5\.00/);
+  assert.match(shown(app), /MoMo[^G]{0,30}(?<!GH)₵3\.00/, "the MoMo part with its amount");
+  assert.doesNotMatch(shown(app), /Cash(?<!GH)₵/, "no cash part");
+  assert.match(shown(app), /Juju owesfrom this sale(?<!GH)₵5\.00/);
   const data = await ledger("Juju");
   assert.equal(data.sales.filter((row) => row.amountPesewas === 800).length, 1, "saved once");
   assert.equal(data.balancePesewas, 19620 + 500);
@@ -280,7 +281,7 @@ test("split, MoMo GH₵3.00 + GH₵5.00 owed: ends on 30 with MoMo and the GH₵
 // ---- 4b: 19 shows the balance after this sale ----
 
 for (const flow of ["plain", "split"]) {
-  test(`4b (${flow}): old GH₵204.20 + GH₵8.00 on credit: 19 shows Owed and Maximum GH₵212.20, saved GH₵212.20 once`, async () => {
+  test(`4b (${flow}): old ${screenMoney(20420)} + ${screenMoney(800)} on credit: 19 shows Owed and Maximum ${screenMoney(21220)}, saved ${screenMoney(21220)} once`, async () => {
     await seedDebt("Juju", 20420);
     const app = await open();
     await sell(app, "8");
@@ -292,8 +293,8 @@ for (const flow of ["plain", "split"]) {
     }
     await chooseCustomer(app, "Juju");
     await app.tap(/A little at a time/);
-    assert.match(shown(app), /OwedGH₵212\.20/);
-    assert.match(shown(app), /Maximum: GH₵212\.20/);
+    assert.match(shown(app), /Owed(?<!GH)₵212\.20/);
+    assert.match(shown(app), /Maximum: (?<!GH)₵212\.20/);
     // The plan check uses the same figure: GH₵212.20 each time is accepted, more is capped to it.
     await app.type("How much each time?", "300");
     assert.equal(app.input("How much each time?").props.value, "212.20");
@@ -322,7 +323,7 @@ test("amos through the app: GH₵5.00 sale, Today GH₵20.00 cash: ends on 31, b
   await app.tap("Owe");
   await chooseCustomer(app, "amos");
   await app.tap(/A little at a time/);
-  assert.match(shown(app), /OwedGH₵854\.00/);
+  assert.match(shown(app), /Owed(?<!GH)₵854\.00/);
   await app.type("How much each time?", "20");
   await app.tap("Today");
   await app.type("Amount paid today", "20");

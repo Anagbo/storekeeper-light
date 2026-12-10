@@ -5,6 +5,7 @@ import { POS_LINKS, POS_ROUTES, backRoute, createRouteState, pushRoute, replaceR
 import { posText } from "../src/pos/i18n.js";
 import { builtRoutes } from "./helpers/builtRoutes.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 test("every declared route is reachable from Home or first-run setup", () => {
   const knownRoutes = new Set(Object.values(POS_ROUTES));
@@ -125,7 +126,7 @@ test("credit sale route links and screen copy are available", () => {
   assert.equal(posText("credit.method.both"), "Both");
   assert.equal(posText("credit.method.owe"), "Owe");
   // The amount is passed already formatted (formatGhs); the string no longer hard-codes the symbol.
-  assert.equal(posText("credit.splitCashTooHigh", { amount: "GH₵50.00" }), "Cash must be less than GH₵50.00.");
+  assert.equal(posText("credit.splitCashTooHigh", { amount: `${screenMoney(5000)}` }), `Cash must be less than ${screenMoney(5000)}.`);
 });
 
 test("credit saved (31) has no reminder or contact editor and reads the saved number for the receipt", () => {
@@ -172,7 +173,7 @@ test("credit saved (31) shows the payment taken today as the Paid today row, and
       const view = render({ type: CreditScreens, props: { route: "CreditSaved", params: { creditResult, customer: { id: "c1", name: "Ama" } }, onHome() {}, onNavigate() {}, shopName: "Shop" } });
       return [...walk(view.tree)].filter((node) => node.props?.["data-event-detail"] !== undefined).map((node) => [node.props["data-event-detail"], textOf(node)]);
     };
-    assert.deepEqual(rows(3000), [["before", "BeforeGH₵0.00"], ["added", "This saleGH₵80.00"], ["paid-today", "Paid today · Cash− GH₵30.00"], ["now-owes", "Now owesGH₵50.00"]]);
+    assert.deepEqual(rows(3000), [["before", `Before${screenMoney(0)}`], ["added", `This sale${screenMoney(8000)}`], ["paid-today", `Paid today · Cash− ${screenMoney(3000)}`], ["now-owes", `Now owes${screenMoney(5000)}`]]);
     assert.deepEqual(rows(0).map(([name]) => name), ["before", "added", "now-owes"], "nothing paid: no Paid today row");
   } finally {
     setLiveQuery(null);
@@ -201,7 +202,7 @@ test("screen 19 Today and Next cycle controls only toggle local payment state", 
     assert.equal(c.today.props["aria-disabled"], true);
     assert.equal(c.today.props["aria-pressed"], false);
     assert.equal(c.next.props["aria-pressed"], true, "paid today: Next cycle is the first payment");
-    assert.match(textOf(paid.tree), /Already paid GH₵30\.00 today/);
+    assert.match(textOf(paid.tree), /Already paid (?<!GH)₵30\.00 today/);
     tap(paid, c.today);
     c = chips(paid);
     assert.equal(c.today.props["aria-pressed"], false, "a tap on the disabled Today changes nothing");

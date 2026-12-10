@@ -6,6 +6,7 @@ import { getItemProfit } from "../src/lib/itemProfit.js";
 import { buildSaleReceiptMessage } from "../src/pos/saleReceipt.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Data model 1E: quantities are integer thousandths (quantityMilli) with a unit; one line-total rule
 // (round half up of price x quantityMilli / 1000, integer math), used by sale lines and by profit.
@@ -13,7 +14,7 @@ import { productIdFor, saleLine } from "./helpers/builders.js";
 test("the line-total rule rounds half up in whole pesewas", () => {
   assert.equal(lineTotalPesewas(333, 1500), 500, "333 x 1.5 = 499.5 rounds up to 500");
   assert.equal(lineTotalPesewas(1, 1000), 1);
-  assert.equal(lineTotalPesewas(1000, 2500), 2500, "GH₵10.00 a kg, 2.5 kg");
+  assert.equal(lineTotalPesewas(1000, 2500), 2500, `${screenMoney(1000)} a kg, 2.5 kg`);
   assert.equal(lineTotalPesewas(333, 1499), 499, "499.167 rounds down");
   assert.equal(lineTotalPesewas(1, 500), 1, "0.5 rounds up");
   assert.equal(lineTotalPesewas(1, 499), 0);
@@ -103,6 +104,6 @@ test("a whole-number sale looks unchanged: the stepper shows 2, the receipt and 
   assert.match(buildSaleReceiptMessage(transaction, "Shop"), /Bread × 2: GH₵10\.00/);
   const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx");
   const text = textOf(render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
-  assert.match(text, /Bread × 2GH₵10\.00/);
+  assert.match(text, /Bread × 2(?<!GH)₵10\.00/);
   assert.doesNotMatch(text, /2000/);
 });

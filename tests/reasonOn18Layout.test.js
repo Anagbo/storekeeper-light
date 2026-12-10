@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { roleWeight } from "./helpers/weights.js";
 import { build } from "esbuild";
 import { appCss, browser } from "./helpers/browserLayout.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 18 "Reason on 18" (16 Nov 2026), real browser: the real PosApp (header and all) in headless
 // Edge or Chrome at phone viewports. The "What for?" field, the recent chips, the four 56px options,
@@ -28,7 +30,7 @@ import PosApp from "./src/pos/PosApp.jsx";
 const SCENARIOS = {
   short: { name: "Amoto", reasons: ["Rice", "Water", "Bread"] },
   long: { name: "Kwabena Asamoah-Boateng", reasons: ["School fees", "Rice and palm oil", "Gas refill"] },
-  // Owes GH₵45.00; a GH₵12,300 sale makes "Kwabena A… owes GH₵12,345.00" on Save.
+  // Owes ₵45.00; a ₵12,300 sale makes "Kwabena A… owes ₵12,345.00" on Save.
   big: { name: "Kwabena Asamoah-Boateng", owes: 4500, reasons: ["School fees", "Rice and palm oil", "Gas refill"] }
 };
 (async () => {
@@ -134,7 +136,7 @@ const MEASURE = `(() => {
   const rect = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
   const buttons = [...document.querySelectorAll("main button")];
   const byText = (re) => buttons.find((b) => re.test(b.textContent.trim()));
-  // Save on 18 shows two lines ("Save" / "{Name} owes GH₵x"); its accessible name is the whole label.
+  // Save on 18 shows two lines ("Save" / "{Name} owes ₵x"); its accessible name is the whole label.
   const save = buttons.find((b) => /^Save · /.test(b.getAttribute("aria-label") ?? "")) ?? byText(/^Save · /);
   const style = (el) => el && { size: parseFloat(getComputedStyle(el).fontSize), weight: Number(getComputedStyle(el).fontWeight), whiteSpace: getComputedStyle(el).whiteSpace };
   const line1 = save.querySelector('[data-save-line="1"]');
@@ -353,14 +355,14 @@ test("18: Save is two lines (Save / Kwabena A… owes GH₵12,345.00) at 340, 36
     const measured = {};
     for (const width of [340, 360, 393]) measured[width] = await open18(session, `${base}?case=big`, width, 667, ["1", "2", "3", "0", "0"]);
     const report = Object.fromEntries(Object.entries(measured).map(([width, m]) => [width, { lines: m.saveLines, height: m.save.height, button: m.save.right - m.save.left, text: m.saveLine2Text && Math.round((m.saveLine2Text.right - m.saveLine2Text.left) * 10) / 10, room: Math.round((m.saveInner.right - m.saveInner.left) * 10) / 10 }]));
-    console.log(`Save on 18, Kwabena A… owes GH₵12,345.00 (Segoe UI): ${JSON.stringify(report)}`);
+    console.log(`Save on 18, Kwabena A… owes ${screenMoney(1234500)} (Segoe UI): ${JSON.stringify(report)}`);
     for (const [width, m] of Object.entries(measured)) {
       const label = `big ${width}x667`;
       assertVisible(m, label);
-      assert.equal(m.saveLabel, "Save · Kwabena A… owes GH₵12,345.00", `${label}: the accessible name`);
+      assert.equal(m.saveLabel, `Save · Kwabena A… owes ${screenMoney(1234500)}`, `${label}: the accessible name`);
       assert.equal(m.saveLines, 2, `${label}: Save is exactly two lines (${m.saveLines})`);
-      assert.deepEqual([m.saveLine1.text, m.saveLine1.size, m.saveLine1.weight], ["Save", 18, 800], `${label}: line 1 is "Save", 18px, 800`);
-      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], ["Kwabena A… owes GH₵12,345.00", 16, 600, "nowrap"], `${label}: line 2, 16px, 600, one line`);
+      assert.deepEqual([m.saveLine1.text, m.saveLine1.size, m.saveLine1.weight], ["Save", 18, roleWeight("button")], `${label}: line 1 is "Save", 18px, the button weight`);
+      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], [`Kwabena A… owes ${screenMoney(1234500)}`, 16, roleWeight("button"), "nowrap"], `${label}: line 2, 16px, the button weight, one line`);
       assert.ok(m.saveLine1.rect.bottom <= m.saveLine2.rect.top + 0.5, `${label}: "Save" above the detail`);
       assert.ok(m.saveLine2Text.left >= m.saveInner.left - 0.5 && m.saveLine2Text.right <= m.saveInner.right + 0.5, `${label}: line 2's text fits inside the button (${m.saveLine2Text.left}-${m.saveLine2Text.right} in ${m.saveInner.left}-${m.saveInner.right})`);
       assert.equal(m.saveOverflow, false, `${label}: nothing spills out of Save`);

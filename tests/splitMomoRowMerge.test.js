@@ -83,7 +83,7 @@ test("after a MoMo pick returns, no pick values stay in the params and the row i
   tapMomoTile(mount());
   assert.equal(app.state.params.pendingMomoAmountPesewas, 800);
   const text62 = await confirmDirectOn62(app);
-  assert.match(text62, /send ?GH₵8\.00/);
+  assert.match(text62, /send ?(?<!GH)₵8\.00/);
   assert.equal(app.state.current, POS_ROUTES.SplitPayment);
   for (const key of PICK_KEYS) assert.equal(key in app.state.params, false, `${key} is gone from the params`);
   assert.equal(app.state.params.splitParts.length, 1);
@@ -103,8 +103,8 @@ test("a MoMo row is not re-created from the pick values when the screen is mount
   for (let index = 0; index < 3; index += 1) {
     const again = mount();
     const text = textOf(again.tree);
-    assert.match(text, /MoMoGH₵4.00Status ?Received ✓/, `mount ${index + 1}`);
-    assert.match(text, /CashGH₵4\.00/);
+    assert.match(text, /MoMo(?<!GH)₵4.00Status ?Received ✓/, `mount ${index + 1}`);
+    assert.match(text, /Cash(?<!GH)₵4\.00/);
     assert.doesNotMatch(text, /Left to pay/);
   }
 });
@@ -118,7 +118,7 @@ test("a received MoMo row hides the MoMo tile (one row per mode, and that row is
   const view = mount();
   assert.equal(tile(view.tree, "MoMo"), undefined);
   assert.ok(tile(view.tree, "Cash"));
-  assert.match(textOf(view.tree), /Left to payGH₵40\.00/);
+  assert.match(textOf(view.tree), /Left to pay(?<!GH)₵40\.00/);
 });
 
 test("a pick whose method differs from the existing MoMo row is ignored, the row is untouched", async () => {
@@ -167,8 +167,8 @@ test("the draft is restored after Menu > Settings > Back (route params only)", a
   app.back();
   assert.equal(app.state.current, POS_ROUTES.SplitPayment);
   const text = textOf(mount().tree);
-  assert.match(text, /MoMoGH₵4.00Status ?Received ✓/);
-  assert.match(text, /CashGH₵4\.00/);
+  assert.match(text, /MoMo(?<!GH)₵4.00Status ?Received ✓/);
+  assert.match(text, /Cash(?<!GH)₵4\.00/);
   assert.doesNotMatch(text, /Left to pay/);
 });
 
@@ -181,12 +181,12 @@ test("a draft with only a Cash row is restored too, and removing a row is rememb
   app.navigate(POS_ROUTES.SettingsProfitTools);
   app.back();
   view = mount();
-  assert.match(textOf(view.tree), /CashGH₵60\.00/);
+  assert.match(textOf(view.tree), /Cash(?<!GH)₵60\.00/);
   [...walk(view.tree)].find((node) => node.type === "button" && String(node.props?.["aria-label"] ?? "").startsWith("Remove")).props.onClick();
   view.rerender();
   app.navigate(POS_ROUTES.SettingsProfitTools);
   app.back();
-  assert.match(textOf(mount().tree), /Left to payGH₵60\.00/);
+  assert.match(textOf(mount().tree), /Left to pay(?<!GH)₵60\.00/);
 });
 
 test("27 and 27 from 19 also write their parts to the params as they change", async () => {

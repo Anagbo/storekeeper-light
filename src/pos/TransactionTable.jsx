@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { UserRound } from "lucide-react";
 import { displayName } from "../lib/displayName.js";
+import { CURRENCY_SCREEN_SYMBOLS, CURRENCY_SYMBOLS } from "../lib/countries.js";
 import { formatGhs } from "../lib/money.js";
 import { formatTime } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
@@ -24,7 +25,7 @@ const chipStyle = (chip) => CHIP_STYLES[chip.kind] ?? CHIP_STYLES.payment;
 
 export function Chip({ chip, nowrap = false, wordWrap = false }) {
   return (
-    <span data-chip={chip.kind} data-owes={chip.kind === "person" ? String(Boolean(chip.owes)) : undefined} className={`inline-flex max-w-full items-center gap-1 rounded-[10px] px-2 text-base font-bold ${nowrap ? "whitespace-nowrap" : wordWrap ? "min-w-0 whitespace-normal [overflow-wrap:break-word]" : "[overflow-wrap:anywhere]"} ${chipStyle(chip)}`}>
+    <span data-chip={chip.kind} data-owes={chip.kind === "person" ? String(Boolean(chip.owes)) : undefined} className={`inline-flex max-w-full items-center gap-1 rounded-[10px] px-2 text-base font-button ${nowrap ? "whitespace-nowrap" : wordWrap ? "min-w-0 whitespace-normal [overflow-wrap:break-word]" : "[overflow-wrap:anywhere]"} ${chipStyle(chip)}`}>
       {chip.kind === "person" && <UserRound size={16} aria-hidden="true" className="shrink-0" />}
       {chip.label}
     </span>
@@ -33,8 +34,11 @@ export function Chip({ chip, nowrap = false, wordWrap = false }) {
 
 
 // The What text wraps between words (never cut with an ellipsis); an amount inside it ("Sale of
-// GH₵12,348.00") is one unbreakable piece, so money is never split or cut (audit FAIL 2, 21 Nov 2026).
-const AMOUNT_IN_TEXT = /(GH₵[\d,]+\.\d{2})/;
+// ₵12,348.00") is one unbreakable piece, so money is never split or cut (audit FAIL 2, 21 Nov 2026).
+// The symbols come from countries.js (screen and shared forms, longest first), never typed here.
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const MONEY_SYMBOLS = [...new Set([...Object.values(CURRENCY_SYMBOLS), ...Object.values(CURRENCY_SCREEN_SYMBOLS)])].sort((a, b) => b.length - a.length);
+const AMOUNT_IN_TEXT = new RegExp(`((?:${MONEY_SYMBOLS.map(escapeRegExp).join("|")})[\\d,]+\\.\\d{2})`);
 export function WhatText({ text, masked = null }) {
   return String(text).split(AMOUNT_IN_TEXT).map((part, index) => (
     index % 2 === 1 ? <span key={index} data-what-amount="" className="whitespace-nowrap">{masked ?? part}</span> : part
@@ -43,7 +47,7 @@ export function WhatText({ text, masked = null }) {
 
 
 // An empty cell shows a dash (as on 24 wide, D4).
-export const DASH = <span className="font-normal text-slate-500">—</span>;
+export const DASH = <span className="font-body text-slate-500">—</span>;
 
 // 24's amount colours and signs (TodaysTransactions AMOUNT_TONES): money in green with +, spent
 // amber-brown with −, credit dark red with no sign, a correction plain dark with no sign.
@@ -57,7 +61,7 @@ const CELL_TONES = {
 export function AmountCell({ name, pesewas, tone, amount, rail = false }) {
   const look = CELL_TONES[tone] ?? CELL_TONES.neutral;
   return (
-    <td data-cell={name} data-tone={pesewas > 0 ? tone : undefined} className={`whitespace-nowrap p-2 text-right font-extrabold ${rail ? "w-px min-w-[72px]" : ""} ${look.className}`}>
+    <td data-cell={name} data-tone={pesewas > 0 ? tone : undefined} className={`whitespace-nowrap p-2 text-right font-amount ${rail ? "w-px min-w-[72px]" : ""} ${look.className}`}>
       {pesewas > 0 ? <>{look.sign}{amount(pesewas)}</> : DASH}
     </td>
   );
@@ -118,11 +122,11 @@ export function TransactionTable({ rows, totals = null, amount = formatGhs, comp
   const personColumn = layout.mode === "sidebar";
   // Rail layout: the money columns size to their content (w-px + nowrap), Time is about 56px and What takes the rest.
   const rail = layout.mode === "rail";
-  const head = "p-2 font-bold";
+  const head = "p-2 font-name";
   const moneyHead = `${head} whitespace-nowrap text-right ${rail ? "w-px min-w-[72px]" : ""}`;
   return (
     <div className={compact ? "min-w-0" : "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-0 py-3"}>
-      <table data-wide-table="" data-columns={personColumn ? 6 : 5} className={`w-full ${rail ? "table-auto" : "table-fixed"} border-collapse text-[17px] tabular-nums [&_td:not(:first-child)]:font-bold`}>
+      <table data-wide-table="" data-columns={personColumn ? 6 : 5} className={`w-full ${rail ? "table-auto" : "table-fixed"} border-collapse text-[17px] tabular-nums`}>
         {!rail && <colgroup>
           <col style={{ width: 72 }} />
           <col />
@@ -146,18 +150,18 @@ export function TransactionTable({ rows, totals = null, amount = formatGhs, comp
             const view = describeWideRow(row);
             return (
               <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} className="border-b border-slate-200 align-top">
-                <td className="whitespace-nowrap p-2 font-normal text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time></td>
-                <td data-cell="what" className="min-w-0 p-2 leading-snug [overflow-wrap:break-word]">
+                <td className="whitespace-nowrap p-2 font-body text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time></td>
+                <td data-cell="what" className="min-w-0 p-2 font-name leading-snug [overflow-wrap:break-word]">
                   <WhatText text={view.title} masked={maskedAmount} />
-                  {!personColumn && view.person && <span data-cell="person" className="block font-normal text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
-                  {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block font-normal text-slate-600">{compactLine(row, amount)}</span>}
+                  {!personColumn && view.person && <span data-cell="person" className="block font-name text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
+                  {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block font-body text-slate-600">{compactLine(row, amount)}</span>}
                   {!compact && view.details.length > 0 && (
                     <span data-cell="chips" className="mt-1 flex flex-wrap gap-1.5">
                       {view.details.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} nowrap={!rail} wordWrap={rail} />)}
                     </span>
                   )}
                 </td>
-                {personColumn && <td data-cell="person" className="min-w-0 p-2 font-normal leading-snug text-slate-600">{view.person ? <span className="line-clamp-2 break-normal">{view.person}</span> : DASH}</td>}
+                {personColumn && <td data-cell="person" className="min-w-0 p-2 font-name leading-snug text-slate-600">{view.person ? <span className="line-clamp-2 break-normal">{view.person}</span> : DASH}</td>}
                 <AmountCell name="money-in" rail={rail} tone="in" pesewas={view.moneyInPesewas} amount={amount} />
                 <AmountCell name="spent" rail={rail} tone={view.spentTone} pesewas={view.spentPesewas} amount={amount} />
                 <AmountCell name="owed" rail={rail} tone={view.owedTone} pesewas={view.owedPesewas} amount={amount} />
@@ -167,11 +171,11 @@ export function TransactionTable({ rows, totals = null, amount = formatGhs, comp
         </tbody>
         {totals && (
         <tfoot>
-          <tr data-wide-total="" className="border-t-2 border-slate-400 font-bold text-[#0F172A]">
+          <tr data-wide-total="" className="border-t-2 border-slate-400 font-name text-[#0F172A]">
             <th scope="row" colSpan={personColumn ? 3 : 2} className="p-2 text-left">{t("transactions.totalToday")}</th>
-            <td data-cell="total-money-in" className="whitespace-nowrap p-2 text-right">{formatGhs(totals.moneyIn)}</td>
-            <td data-cell="total-spent" className="whitespace-nowrap p-2 text-right">{formatGhs(totals.spent)}</td>
-            <td data-cell="total-owed" className="whitespace-nowrap p-2 text-right">{formatGhs(totals.onCredit)}</td>
+            <td data-cell="total-money-in" className="whitespace-nowrap p-2 text-right font-amount">{formatGhs(totals.moneyIn)}</td>
+            <td data-cell="total-spent" className="whitespace-nowrap p-2 text-right font-amount">{formatGhs(totals.spent)}</td>
+            <td data-cell="total-owed" className="whitespace-nowrap p-2 text-right font-amount">{formatGhs(totals.onCredit)}</td>
           </tr>
         </tfoot>
         )}

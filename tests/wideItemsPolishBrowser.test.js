@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Items polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar), and the phone at 390:
 // title Items (phone My items); Save and Delete item inside the pane, 12px apart or Save full width above
@@ -16,7 +17,7 @@ const PANE = `(() => {
   const save = pane.querySelector("button[type=submit]");
   const del = pane.querySelector("[data-delete-item]");
   const inputs = [...pane.querySelectorAll("input")];
-  const prefix = [...pane.querySelectorAll("span")].filter((s) => s.textContent.trim() === "GH₵").pop();
+  const prefix = [...pane.querySelectorAll("span")].filter((s) => s.textContent.trim() === "${SCREEN_SYMBOL}").pop();
   const size = (e) => parseFloat(getComputedStyle(e).fontSize);
   return { pane: box(pane), save: box(save), del: box(del), scroll: document.documentElement.scrollWidth <= innerWidth, inputs: inputs.map(size), prefix: size(prefix) };
 })()`;

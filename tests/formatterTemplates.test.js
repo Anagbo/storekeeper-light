@@ -7,6 +7,7 @@ import { buildWhatsAppReminderText } from "../src/utils/whatsapp.js";
 import { buildCollectionReceiptMessage } from "../src/pos/collectionReceipt.js";
 import { buildPaymentReceipt, buildSaleReceipt } from "../src/pos/receiptTemplates.js";
 import { posText } from "../src/pos/i18n.js";
+import { screenMoney, SCREEN_SYMBOL, SHARED_SYMBOL } from "./helpers/money.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -70,7 +71,8 @@ test("F4: the receipt templates show amounts through the formatter and still rej
 test("F4: the formatter lives in one dependency-free file that money.js re-exports, so the server can use it", async () => {
   const pure = await import("../src/lib/formatGhs.js");
   const money = await import("../src/lib/money.js");
-  assert.equal(pure.formatGhs(26820), "GH₵268.20");
+  assert.equal(pure.formatGhs(26820), `${SCREEN_SYMBOL}268.20`);
+  assert.equal(pure.formatGhs(26820, pure.SHARED_MONEY), `${SHARED_SYMBOL}268.20`);
   assert.equal(money.formatGhs, pure.formatGhs);
   assert.equal(money.formatGhsAmount, pure.formatGhsAmount);
   // 1G-2: formatGhs formats with the open shop, so it imports the country config and the shop state;
@@ -82,25 +84,25 @@ test("F4: the formatter lives in one dependency-free file that money.js re-expor
   assert.doesNotMatch(read("src/lib/money.js"), /new Intl\.NumberFormat/, "the formatter is defined once");
 });
 
-test("Q5: no amount is hard-coded with GH₵ in a component, template or message", () => {
+test("Q5: no amount is hard-coded with GH₵ or ₵ in a component, template or message", () => {
   const allowed = new Set(["src/lib/formatGhs.js", "src/lib/money.js"]);
   const isComment = (line) => /^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line);
   const violations = [];
   for (const file of [...walk(`${root}src/`), ...walk(`${root}api/`)]) {
     if (allowed.has(file.path)) continue;
     file.contents.split(/\r?\n/).forEach((line, index) => {
-      // GH₵ directly followed by a digit, "{" or "$" builds or hard-codes an amount.
-      // "(GH₵)" and a lone "GH₵" beside an input are currency labels and stay.
-      if (!isComment(line) && /GH₵\s?(?:\d|\{|\$)/.test(line)) violations.push(`${file.path}:${index + 1}: ${line.trim().slice(0, 110)}`);
+      // The symbol (full GH₵ or short ₵) directly followed by a digit, "{" or "$" builds or hard-codes an amount.
+      // "(GH₵)" and a lone symbol beside an input are currency labels and stay.
+      if (!isComment(line) && /₵\s?(?:\d|\{|\$)/.test(line)) violations.push(`${file.path}:${index + 1}: ${line.trim().slice(0, 110)}`);
     });
   }
   assert.deepEqual(violations, []);
 });
 
 test("Q5: messages that name a zero amount take it from the formatter", () => {
-  assert.equal(posText("sellItems.invalidPrice", { zero: "GH₵0.00" }), "Enter a valid price greater than GH₵0.00.");
-  assert.equal(posText("credit.splitCashRequired", { zero: "GH₵0.00" }), "Enter a cash amount greater than GH₵0.00.");
-  assert.equal(posText("credit.splitCashTooHigh", { amount: "GH₵5.00" }), "Cash must be less than GH₵5.00.");
+  assert.equal(posText("sellItems.invalidPrice", { zero: `${screenMoney(0)}` }), `Enter a valid price greater than ${screenMoney(0)}.`);
+  assert.equal(posText("credit.splitCashRequired", { zero: `${screenMoney(0)}` }), `Enter a cash amount greater than ${screenMoney(0)}.`);
+  assert.equal(posText("credit.splitCashTooHigh", { amount: `${screenMoney(500)}` }), `Cash must be less than ${screenMoney(500)}.`);
   assert.match(read("src/pos/SetupScreens.jsx"), /t\("sellItems\.invalidPrice", \{ zero: formatGhs\(0\) \}\)/);
   assert.match(read("src/db/products.js"), /\$\{formatGhs\(0\)\}/);
   assert.match(read("src/utils/addDebt.js"), /\$\{formatGhs\(0\)\}/);

@@ -6,6 +6,7 @@ import { posText as t } from "./i18n.js";
 import { ItemSearch, ItemTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import { isDoneEnter } from "./sellKeyboard.js";
+import { TYPE_WEIGHTS } from "./theme.js";
 
 // Wide D9 (wide_layout.screens["20 and 55 Sell with items"], same_as_phone (d)): 20 and 55 on one screen.
 // Left: Find item, the item tiles, + New item and the Other amount tile. Right: "This sale" with the
@@ -35,7 +36,7 @@ function totalFontSize(text) {
   return Math.max(28, Math.min(40, Math.floor(360 / (text.length * 0.62))));
 }
 
-const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-extrabold leading-tight disabled:cursor-not-allowed disabled:opacity-50";
+const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight disabled:cursor-not-allowed disabled:opacity-50";
 
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
 export default function SellWithItemsWide({ params = {}, layout, onBack, onOtherAmount, onNavigate, onUpdateParams, onSaveSale, background = false }) {
@@ -62,7 +63,7 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
     <PosPage wide rail={layout?.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-[30px] font-extrabold leading-tight text-[#0F172A]">{t("sellItems.title")}</h1>
+        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sellItems.title")}</h1>
       </div>
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={{ gridTemplateColumns: layout?.mode === "rail" ? "minmax(0, 1fr) clamp(380px, 45%, 450px)" : "minmax(0, 1fr) clamp(440px, 40%, 520px)" }}>
         <div className="flex min-w-0 flex-col gap-3">
@@ -88,17 +89,17 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
         </div>
 
         <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border-2 border-slate-300 bg-white p-4">
-          <h2 id="this-sale" className="text-[17px] font-bold text-slate-600">{t("sellItems.thisSale")}</h2>
+          <h2 id="this-sale" className="text-[17px] font-name text-slate-600">{t("sellItems.thisSale")}</h2>
           {cart.length > 0
             ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} />
             : <p className="text-[17px] text-slate-600">{t("sellItems.emptySale")}</p>}
           {/* Total: label and amount side by side while they fit; a long amount wraps the label above it, and
               the amount shrinks (never below 28px) so it is never clipped. */}
           <div data-sale-total="" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t-2 border-slate-200 pt-3">
-            <strong className="text-[21px] font-bold text-[#0F172A]">{t("review.total")}</strong>
-            <output aria-live="polite" className="ml-auto whitespace-nowrap text-right text-[#0F172A]" style={{ fontSize: totalFontSize(formatGhs(total)), fontWeight: 700, lineHeight: 1.15 }}>{formatGhs(total)}</output>
+            <strong className="text-[21px] font-name text-[#0F172A]">{t("review.total")}</strong>
+            <output aria-live="polite" className="ml-auto whitespace-nowrap text-right text-[#0F172A]" style={{ fontSize: totalFontSize(formatGhs(total)), fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(total)}</output>
           </div>
-          <p id="items-how-paid" className="text-[17px] font-bold text-slate-600">{t("review.howPaid")}</p>
+          <p id="items-how-paid" className="text-[17px] font-name text-slate-600">{t("review.howPaid")}</p>
           <div role="group" aria-labelledby="items-how-paid" className="grid grid-cols-2 gap-3">
             {paymentChoices.map(({ value, label, icon: Icon }) => {
               const selected = paymentMethod === value;
@@ -122,7 +123,7 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
               <span className="w-full min-w-0 text-center">{t("review.split")}</span>
             </AddButton>
           </div>
-          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{error}</p>}
           <div className="flex flex-col gap-2 pt-2">
             <PosPrimaryButton type="button" onClick={() => void pay.saveSale()} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
               {busy ? t("sell.saving") : <><Check size={30} aria-hidden="true" /> {t("sell.done")}</>}

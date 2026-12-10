@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 30, "Buttons on 30" (decided 17 Nov 2026): all stacked, full width, one above the other, never two
 // side by side. Top to bottom: Send receipt (other look with the WhatsApp icon, not green outline), the
@@ -89,11 +90,11 @@ test("30: the owe row is the last row of the sale card: label, small grey line, 
   assert.match(cls(part("data-owe-label")), /whitespace-nowrap/, "one line");
   assert.equal(textOf(part("data-owe-sub")), "from this sale");
   assert.match(cls(part("data-owe-sub")), /text-sm text-slate-700/, "14px grey");
-  assert.equal(textOf(part("data-owe-amount")), "GH₵5.00");
+  assert.equal(textOf(part("data-owe-amount")), `${screenMoney(500)}`);
   assert.equal(part("data-owe-amount").type, "strong");
   assert.match(cls(part("data-owe-amount")), /text-\[#0F172A\]/);
   assert.match(cls(row), /items-center/, "the amount is centred against the two lines");
-  assert.doesNotMatch(textOf(view.tree), /owes GH₵|still owes/, "the old sentence is gone");
+  assert.doesNotMatch(textOf(view.tree), /owes (?<!GH)₵|still owes/, "the old sentence is gone");
   // A long name is cut at 10 characters with an ellipsis.
   const long = await show({}, sale({ customer_name: "Nana Akosua Frimpomaa", customerName: "Nana Akosua Frimpomaa" }));
   assert.equal(textOf(nodes(long.tree).find((node) => node.props["data-owe-label"] !== undefined)), "Nana Akosu… owes");

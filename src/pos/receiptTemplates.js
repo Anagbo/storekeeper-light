@@ -3,17 +3,18 @@ import { FEATURE_FLAGS } from "../config/features.js";
 import { buildCollectionReceiptMessage } from "./collectionReceipt.js";
 import { buildSaleReceiptMessage, getSaleReceiptDetails } from "./saleReceipt.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
-import { formatGhs } from "../lib/formatGhs.js";
+import { formatGhs, SHARED_MONEY } from "../lib/formatGhs.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { receiptDueLines } from "./receiptDueLine.js";
 
 // Receipts are built only from these fields. Customer phone and Ghana Card numbers are never read.
+// A receipt leaves the app (WhatsApp, Copy receipt): amounts in the full form, GH₵.
 
 function amount(pesewas) {
   if (!Number.isSafeInteger(pesewas) || pesewas < 0) {
     throw new TypeError("Receipt amounts must be non-negative integer pesewas.");
   }
-  return formatGhs(pesewas);
+  return formatGhs(pesewas, SHARED_MONEY);
 }
 
 function formatDateTime(timestamp) {

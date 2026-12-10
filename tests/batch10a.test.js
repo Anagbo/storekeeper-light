@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import * as momoConfig from "../src/pos/momoConfig.js";
 import * as splitTender from "../src/pos/splitTender.js";
 import { POS_LINKS, returnToMomoOrigin } from "../src/pos/routes.js";
+import { screenMoney } from "./helpers/money.js";
 
 after(async () => {
   db.close();
@@ -41,7 +42,7 @@ test("K3: rows on 16 show the MoMo status and the Owe person and terms", () => {
   assert.deepEqual(splitPartRows({ paymentMethod: "owe" }, {}), []);
   assert.deepEqual(
     pairs(splitPartRows({ paymentMethod: "owe" }, { customer: { name: "Amoto" }, installmentPlan: { isInstallmentPlan: true, installmentAmount: 250, frequency: "weekly" }, firstPaymentDate: "2026-11-20" })),
-    [["Person", "Amoto"], ["Payment", "GH₵2.50 weekly"], ["First payment", "20/11/2026"]]
+    [["Person", "Amoto"], ["Payment", `${screenMoney(250)} weekly`], ["First payment", "20/11/2026"]]
   );
   assert.deepEqual(pairs(splitPartRows({ paymentMethod: "owe" }, { customer: { name: "Kofi" }, dueDate: "2099-03-07", payBackLabel: "In 1 week" })), [["Person", "Kofi"], ["Due", "07/03/2099"]]);
   // 19's Paying today panel keeps its one-line MoMo status.

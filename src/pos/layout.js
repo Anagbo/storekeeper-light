@@ -7,7 +7,9 @@ import { createContext, useContext, useEffect, useState } from "react";
 //   1280px and up  "sidebar" — a 300px sidebar with icon and label
 // My money (33) keeps its phone layout below 1024px (wide_layout.screens["33"]), so the layout also
 // says whether My money is wide. Every screen gets this object from PosApp; none reads the width.
-export const LAYOUT_BREAKPOINTS = Object.freeze({ rail: 768, wideMyMoney: 1024, sidebar: 1280 });
+// narrow (below 400px, a phone): the header's grey and amber waiting chips use their short wording
+// ("On this device", "Waiting (N)") so the shop name stays readable (decided 10 Dec 2026).
+export const LAYOUT_BREAKPOINTS = Object.freeze({ narrowPhone: 400, rail: 768, wideMyMoney: 1024, sidebar: 1280 });
 // Content never stretches past this; on wider screens it stays centred with the background around it.
 export const WIDE_CONTENT_MAX_PX = 1200;
 // Wide Home puts Owed and Today’s transactions side by side only when the content (the page column
@@ -23,10 +25,11 @@ export function getLayoutMode(width) {
 
 export function getLayout(width) {
   const mode = getLayoutMode(width);
-  return Object.freeze({ mode, wide: mode !== "phone", wideMyMoney: mode !== "phone" && width >= LAYOUT_BREAKPOINTS.wideMyMoney });
+  return Object.freeze({ mode, wide: mode !== "phone", wideMyMoney: mode !== "phone" && width >= LAYOUT_BREAKPOINTS.wideMyMoney, narrow: width < LAYOUT_BREAKPOINTS.narrowPhone });
 }
 
-export const PHONE_LAYOUT = getLayout(0);
+// The phone when the width is not known (no window, no provider): the full chip wording.
+export const PHONE_LAYOUT = Object.freeze({ ...getLayout(0), narrow: false });
 
 // The only place the app reads the window width. No window (tests, server) is the phone.
 export function readLayout(win = globalThis.window) {
@@ -38,7 +41,7 @@ export function readLayout(win = globalThis.window) {
 export const LAYOUT_QUERIES = Object.freeze(Object.values(LAYOUT_BREAKPOINTS).map((px) => `(min-width: ${px}px)`));
 
 function sameLayout(a, b) {
-  return a.mode === b.mode && a.wideMyMoney === b.wideMyMoney;
+  return a.mode === b.mode && a.wideMyMoney === b.wideMyMoney && a.narrow === b.narrow;
 }
 
 // The layout PosApp read (useLayout below), for parts drawn inside a screen that are not given it as a

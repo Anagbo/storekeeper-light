@@ -88,14 +88,14 @@ test("15 keys on the screen: after a click on a pad key, typing goes on and Ente
   assert.ok(app.press("2", padKey()));
   assert.ok(app.press(",", padKey()));
   assert.ok(app.press("5", padKey()));
-  assert.match(app.shown(), /GH₵12\.50/);
+  assert.match(app.shown(), /(?<!GH)₵12\.50/);
   assert.ok(app.press("Delete", padKey()));
-  assert.match(app.shown(), /GH₵12\.00/, "Delete works like Backspace");
+  assert.match(app.shown(), /(?<!GH)₵12\.00/, "Delete works like Backspace");
   assert.ok(app.press("Enter", padKey()), "Enter is not passed to the focused key");
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(app.saves.length, 1, "Enter is Done");
   assert.equal(app.saves[0].amountPesewas, 1200);
-  assert.match(app.shown(), /GH₵12\.00/, "the key was not pressed again (not 12.00 then 1)");
+  assert.match(app.shown(), /(?<!GH)₵12\.00/, "the key was not pressed again (not 12.00 then 1)");
 });
 
 test("15 keys on the screen: Enter with Done disabled saves nothing; a focused payment tile keeps Enter", async () => {

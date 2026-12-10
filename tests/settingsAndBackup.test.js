@@ -27,6 +27,14 @@ beforeEach(async () => {
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
+// An active plan ends 30 days from today (local noon, so the day is the same in every time zone the
+// tests run in); a fixed date would expire and turn the plan Late.
+const PLAN_END = new Date();
+PLAN_END.setHours(12, 0, 0, 0);
+PLAN_END.setDate(PLAN_END.getDate() + 30);
+const PLAN_END_ISO = PLAN_END.toISOString();
+const PLAN_END_SHOWN = `${String(PLAN_END.getDate()).padStart(2, "0")}\\/${String(PLAN_END.getMonth() + 1).padStart(2, "0")}\\/${PLAN_END.getFullYear()}`;
+
 // ---- helpers ---------------------------------------------------------------------------------
 
 function settingsProps(overrides = {}) {
@@ -127,9 +135,9 @@ test("47: the MoMo payments row says Not set up, then Set up once a number is sa
 });
 
 test("47: My plan is one row with the status in words (dd/mm/yyyy) and a green Active tag", async () => {
-  const active = await mountSettings({ subscriptionEnabled: true, hasActiveSubscription: true, subscriptionExpiry: "2026-12-05T00:00:00.000Z" });
+  const active = await mountSettings({ subscriptionEnabled: true, hasActiveSubscription: true, subscriptionExpiry: PLAN_END_ISO });
   const planRow = row(active.view.tree, "My plan");
-  assert.match(textOf(planRow), /Active until 05\/12\/2026/);
+  assert.match(textOf(planRow), new RegExp(`Active until ${PLAN_END_SHOWN}`));
   const tag = nodes(planRow, (node) => /bg-(emerald|green)-/.test(node.props.className ?? "") && textOf(node).trim() === "Active");
   assert.equal(tag.length, 1, "a green Active tag");
   planRow.props.onClick();
@@ -375,8 +383,8 @@ test("71: a file that cannot be read shows the safe message", async () => {
 test("64: My plan has no View subscription or Subscribe button and no pop-up; Pay now is the way to pay", async () => {
   const { MyPlan } = await loadJsx("src/pos/PlanScreens.jsx");
   const base = { expiry: "", onBack() {}, onNavigate() {} };
-  const on = render({ type: MyPlan, props: { ...base, subscriptionExpiry: "2026-12-05T00:00:00.000Z", subscriptionEnabled: true, hasActiveSubscription: true } });
-  assert.match(textOf(on.tree), /Active until05\/12\/2026/, "the Active until row (Key-value rows, 16 Nov 2026)");
+  const on = render({ type: MyPlan, props: { ...base, subscriptionExpiry: PLAN_END_ISO, subscriptionEnabled: true, hasActiveSubscription: true } });
+  assert.match(textOf(on.tree), new RegExp(`Active until${PLAN_END_SHOWN}`),"the Active until row (Key-value rows, 16 Nov 2026)");
   assert.doesNotMatch(textOf(on.tree), /View subscription|Subscribe|Paystack/);
   assert.ok(findButton(on.tree, "Pay now"));
   const trial = render({ type: MyPlan, props: { ...base, trialActive: true, trialExpiry: new Date(Date.now() + 5 * 86400000).toISOString() } });

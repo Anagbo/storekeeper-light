@@ -64,8 +64,8 @@ function embeddedActionColumns(isLate, hasCall) {
   return hasCall ? "grid-cols-[minmax(0,1.3fr)_minmax(0,1.15fr)_minmax(0,1fr)]" : "grid-cols-[minmax(0,2fr)_minmax(0,1fr)]";
 }
 
-const ACTION_BUTTON_WIDE = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-base font-extrabold leading-tight whitespace-nowrap";
-const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-base font-extrabold leading-tight whitespace-nowrap sm:h-[72px] sm:text-[17px]";
+const ACTION_BUTTON_WIDE = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-base font-button leading-tight whitespace-nowrap";
+const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-base font-button leading-tight whitespace-nowrap sm:h-[72px] sm:text-[17px]";
 
 function WhatsAppIcon({ size = 28 }) {
   return (
@@ -113,7 +113,7 @@ function useCollectionDebt(debtId, customerName) {
 function PaymentMethodPicker({ value, onChange, onSplit, splitDisabled = false, disabled = false, zeroAmount = false }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-lg font-extrabold">{t("collect.howPaying")}</legend>
+      <legend className="mb-2 text-lg font-name">{t("collect.howPaying")}</legend>
       <div className="grid grid-cols-3 gap-2">
         {PAYMENT_METHODS.map(({ value: method, label, icon: Icon }) => {
           const off = disabled || (zeroAmount && method === "momo");
@@ -143,13 +143,13 @@ function PaymentMethodPicker({ value, onChange, onSplit, splitDisabled = false, 
 }
 
 function CollectionError({ children }) {
-  return children ? <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{children}</p> : null;
+  return children ? <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{children}</p> : null;
 }
 
 function SheetAmount({ amountPesewas }) {
   return (
     <div className="amount-fit-container amount-fit-row flex min-h-16 items-center justify-end gap-2 rounded-2xl border-[3px] border-slate-500 px-4">
-      <span data-sheet-amount="" className="amount-fit text-right font-extrabold">{formatGhs(amountPesewas)}</span>
+      <span data-sheet-amount="" className="amount-fit text-right font-amount-big">{formatGhs(amountPesewas)}</span>
     </div>
   );
 }
@@ -210,8 +210,8 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
     <>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 id="collect-title" className="text-2xl font-extrabold">{t("collect.from", { name: displayName(debt.customerName) })}</h1>
-            <p className="mt-1 text-base font-semibold">{t("collect.owes")} <strong className="text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
+            <h1 id="collect-title" className="text-2xl font-title">{t("collect.from", { name: displayName(debt.customerName) })}</h1>
+            <p className="mt-1 text-base font-body">{t("collect.owes")} <strong className="font-amount text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
             <div className="mt-1"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
               {getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate)}
             </PosStatusTag></div>
@@ -230,13 +230,13 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
               {t(label)}
             </ChoiceChip>
           ))}
-          <button type="button" disabled={busy} onClick={() => onNavigate("CollectPayPart", { debtId: debt.id })} className="min-h-12 rounded-xl border-2 border-slate-500 bg-white px-2 text-sm font-extrabold text-slate-950 disabled:opacity-50 sm:text-base">
+          <button type="button" disabled={busy} onClick={() => onNavigate("CollectPayPart", { debtId: debt.id })} className="min-h-12 rounded-xl border-2 border-slate-500 bg-white px-2 text-sm font-button text-slate-950 disabled:opacity-50 sm:text-base">
             {t("collect.payPart")}
           </button>
         </div>
 
         <div className="mt-3"><SheetAmount amountPesewas={amountPesewas} /></div>
-        {dueNowLine && <p className="mt-2 text-sm font-semibold text-slate-700">{dueNowLine}</p>}
+        {dueNowLine && <p className="mt-2 text-sm font-body text-slate-700">{dueNowLine}</p>}
         {aboveBalance && <div className="mt-2"><CollectionError>{t("collect.amountTooHigh")}</CollectionError></div>}
         <div className="mt-4">
           <PaymentMethodPicker
@@ -299,14 +299,14 @@ export function CollectPayment({ params, onClose, onNavigate, onUpdateParams, on
 
 // Loading debt details (25 and the other debt screens): a soft grey tile only (rules_global.soft_tiles), never a pink or mint fill.
 function CollectionLoading() {
-  return <p role="status" data-loading-tile="" className={`${SOFT_TILE} px-4 py-4 text-[17px] font-bold text-slate-600`}>{t("collect.loading")}</p>;
+  return <p role="status" data-loading-tile="" className={`${SOFT_TILE} px-4 py-4 text-[17px] font-body text-slate-600`}>{t("collect.loading")}</p>;
 }
 
 function CollectionSheetError({ loading, onClose }) {
   const wideDialog = useWideDialogs();
   const body = (
     <>
-        {loading ? <CollectionLoading /> : <p role="alert" className="font-bold">{t("collect.notFound")}</p>}
+        {loading ? <CollectionLoading /> : <p role="alert" className="font-name">{t("collect.notFound")}</p>}
         <PosSecondaryButton type="button" onClick={onClose} className="mt-4">{t("collect.close")}</PosSecondaryButton>
     </>
   );
@@ -453,13 +453,13 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
         <>
           <div className="flex items-center gap-2">
             <PosBackButton onClick={onBack} />
-            <h1 className="text-2xl font-extrabold">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>
+            <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>
           </div>
           <section className="amount-fit-container rounded-[20px] border-2 border-slate-500 bg-white px-4 py-2 text-right">
-            <p className="text-[17px] font-bold text-slate-800">{t("collect.namePays", { name: displayName(debt.customerName) })}</p>
+            <p className="text-[17px] font-name text-slate-800">{t("collect.namePays", { name: displayName(debt.customerName) })}</p>
             {/* Decided 15 Nov 2026: the amount is shown like every other pad (GH₵8.00), typed only on the keypad. */}
-            <output aria-live="polite" aria-label={t("collect.amountToCollect")} className="amount-fit block font-extrabold">{formatGhs(amountPesewas ?? 0)}</output>
-            <p className="text-lg font-bold text-[#0F172A]">{t("collect.leftToPay", { amount: formatGhs(Math.max(0, debt.amountPesewas - (amountPesewas ?? 0))) })}</p>
+            <output aria-live="polite" aria-label={t("collect.amountToCollect")} className="amount-fit block font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
+            <p className="text-lg font-amount text-[#0F172A]">{t("collect.leftToPay", { amount: formatGhs(Math.max(0, debt.amountPesewas - (amountPesewas ?? 0))) })}</p>
           </section>
           {aboveBalance && <CollectionError>{t("collect.amountTooHigh")}</CollectionError>}
           <AmountKeypad label={t("collect.enterAmount")} onKey={(digit) => {
@@ -588,19 +588,19 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         <div data-check-circle="" className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-emerald-900 text-white">
           <Check size={56} strokeWidth={2.2} aria-hidden="true" />
         </div>
-        <h1 className="text-xl font-bold">{undone ? t("collect.paymentUndone") : t("collect.paymentReceived")}</h1>
+        <h1 className="text-xl font-title">{undone ? t("collect.paymentUndone") : t("collect.paymentReceived")}</h1>
         {/* Wide: the one hero number, 56px bold 700 (still shrinking to fit, never clipped). */}
-        <p data-result-amount="" className={`amount-fit mx-auto ${wide ? "font-bold" : "font-extrabold"}`} style={wide ? { fontSize: "min(56px, 12cqi)" } : undefined}>{formatGhs(result.amountPesewas)}</p>
+        <p data-result-amount="" className="amount-fit mx-auto font-amount-big" style={wide ? { fontSize: "min(56px, 12cqi)" } : undefined}>{formatGhs(result.amountPesewas)}</p>
         <p className="text-lg text-slate-800">{t("collect.fromLower", { name: displayName(result.customerName) })}</p>
       </section>
 
       <section className="flex flex-col gap-2 rounded-[18px] border-2 border-slate-500 bg-white px-4 py-3 text-lg">
-        {totalCash > 0 && <div className="flex justify-between"><span>{t("collect.cash")}</span><strong>{formatGhs(totalCash)}</strong></div>}
-        {totalMomo > 0 && <div className="flex justify-between"><span>{result.momoVerification ? getMomoDisplayLabel(result) : t("collect.momo")}</span><strong>{formatGhs(totalMomo)}</strong></div>}
+        {totalCash > 0 && <div className="flex justify-between"><span>{t("collect.cash")}</span><strong className="font-amount">{formatGhs(totalCash)}</strong></div>}
+        {totalMomo > 0 && <div className="flex justify-between"><span>{result.momoVerification ? getMomoDisplayLabel(result) : t("collect.momo")}</span><strong className="font-amount">{formatGhs(totalMomo)}</strong></div>}
         <div className="border-t-2 border-dashed border-slate-400 pt-2">
           <div className="flex justify-between gap-2">
             <span>{t("collect.customerStillOwes", { name: displayName(result.customerName) })}</span>
-            <strong className="text-[#0F172A]">{formatGhs(result.remainingPesewas)}</strong>
+            <strong className="font-amount text-[#0F172A]">{formatGhs(result.remainingPesewas)}</strong>
           </div>
         </div>
       </section>
@@ -638,7 +638,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       {/* payment_received_layout: one helper line explains the wait (15px, #475569), then one dashed
           "+ Add phone number" button 12px under it (the helper never touches the dashed button). */}
       {remainingSeconds > 0 && !undone && (
-        <p data-helper="" role="status" className="mb-1 text-center text-[15px] font-normal text-[#475569]">{t(receiptsOn ? "collect.undoThenReceipt" : "collect.undoWindow", { seconds: Math.floor(COLLECTION_UNDO_WINDOW_MS / 1000) })}</p>
+        <p data-helper="" role="status" className="mb-1 text-center text-[15px] font-body text-[#475569]">{t(receiptsOn ? "collect.undoThenReceipt" : "collect.undoWindow", { seconds: Math.floor(COLLECTION_UNDO_WINDOW_MS / 1000) })}</p>
       )}
       {receiptsOn && !receiptPhone && !undone && (
         <AddButton data-add-phone="" onClick={() => setContactEditorOpen(true)} className="mt-1">
@@ -762,7 +762,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const balanceActions = useReceiptActions(balanceReceiptText ?? "", phone ?? "");
   const receiptLabel = latestPayment ? t("collect.receiptForPayment", { amount: formatGhs(latestPayment.amountPesewas) }) : "";
   const balanceReceiptButton = balanceReceiptText && (
-    <button type="button" onClick={() => void balanceActions.send()} className={`flex min-h-14 w-full min-w-0 items-center justify-center rounded-2xl border-2 border-emerald-900 bg-white font-extrabold text-emerald-900 ${embedded ? "gap-1.5 px-1 text-[15px]" : "gap-2 px-2 text-base sm:text-[17px]"}`}>
+    <button type="button" onClick={() => void balanceActions.send()} className={`flex min-h-14 w-full min-w-0 items-center justify-center rounded-2xl border-2 border-emerald-900 bg-white font-button text-emerald-900 ${embedded ? "gap-1.5 px-1 text-[15px]" : "gap-2 px-2 text-base sm:text-[17px]"}`}>
       <ReceiptText size={26} aria-hidden="true" /> <span className={embedded ? "whitespace-nowrap" : "min-w-0 truncate"}>{receiptLabel}</span>
     </button>
   );
@@ -774,7 +774,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   // WhatsApp reminder button (43: the wide button; 29: under the action row). Hidden when none.
   const lastReminderLine = lastReminder && (
     <p data-row="last-reminder" className={`${isLate ? "mt-1" : "-mt-1"} text-center text-[15px] text-slate-600`}>
-      {t("kv.lastReminder")} · <strong data-last-reminder="" className="font-bold">{lastReminder}</strong>
+      {t("kv.lastReminder")} · <strong data-last-reminder="" className="font-name">{lastReminder}</strong>
     </p>
   );
   // 29 and 43: a fixed due date with no plan gets "Due dd/mm/yyyy · In N days" under the balance.
@@ -901,30 +901,30 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               unchanged from before Back was added. D3: no Back (nothing was left). */}
           {!embedded && <PosBackButton onClick={onBack} className="self-start" />}
           {!embedded && <section data-row="debtor-header" className="flex items-center gap-3 rounded-[20px] border-2 border-slate-500 bg-white px-3 py-3">
-            <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-emerald-900 text-2xl font-extrabold text-white">{displayName(data.name).slice(0, 1).toUpperCase()}</span>
+            <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-emerald-900 text-2xl font-button text-white">{displayName(data.name).slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
-              <strong className="line-clamp-2 break-words text-[22px] leading-tight">{displayName(data.name)}</strong>
+              <strong className="line-clamp-2 break-words text-[22px] font-name leading-tight">{displayName(data.name)}</strong>
               {data.ghanaCardNumber && <span className="text-base text-slate-800">{t("collect.customerId", { number: maskGhanaCard(data.ghanaCardNumber) })}</span>}
             </span>
             {!embedded && (
-              <button type="button" onClick={() => setContactEditorOpen(true)} className="shrink-0 rounded-xl border-2 border-emerald-900 px-2 py-2 text-sm font-extrabold text-emerald-900">
+              <button type="button" onClick={() => setContactEditorOpen(true)} className="shrink-0 rounded-xl border-2 border-emerald-900 px-2 py-2 text-sm font-button text-emerald-900">
                 <UserRoundPen size={20} className="mx-auto" aria-hidden="true" />{t("collect.editContact")}
               </button>
             )}
           </section>}
           <section data-balance-card="" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-4 py-3`}>
-            <p className="text-[17px] font-bold text-slate-600 [overflow-wrap:anywhere]">{t("collect.balanceOwed", { name: displayName(data.name) })}</p>
-            <p className="amount-fit font-bold tabular-nums text-[#0F172A]" style={{ fontSize: "40px" }}>{data.balancePesewas > 0 ? formatGhs(data.balancePesewas) : t("collect.nothingOwed")}</p>
+            <p className="text-[17px] font-name text-slate-600 [overflow-wrap:anywhere]">{t("collect.balanceOwed", { name: displayName(data.name) })}</p>
+            <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: "40px" }}>{data.balancePesewas > 0 ? formatGhs(data.balancePesewas) : t("collect.nothingOwed")}</p>
             {dueLine
-              ? <p className="mt-1 font-bold text-slate-900">{dueLine}</p>
-              : dueLabel?.startsWith("Late ") && <p className="mt-1 font-bold text-slate-900">{dueLabel}</p>}
+              ? <p className="mt-1 font-name text-slate-900">{dueLine}</p>
+              : dueLabel?.startsWith("Late ") && <p className="mt-1 font-name text-slate-900">{dueLabel}</p>}
           </section>
           {/* 43: the wide WhatsApp reminder on top (with or without a saved number). */}
           {isLate && reminderText && (
             <div className="flex flex-col gap-1">
               {reminderControl({
                 label: t("collect.remindOnWhatsApp"),
-                className: `flex h-16 w-full items-center justify-center rounded-[18px] border-[3px] border-emerald-900 bg-white font-extrabold text-emerald-900 ${embedded ? "gap-2 px-1.5 text-base whitespace-nowrap" : "gap-2.5 px-3 text-lg"}`,
+                className: `flex h-16 w-full items-center justify-center rounded-[18px] border-[3px] border-emerald-900 bg-white font-button text-emerald-900 ${embedded ? "gap-2 px-1.5 text-base whitespace-nowrap" : "gap-2.5 px-3 text-lg"}`,
                 children: <><WhatsAppIcon /> {t("collect.remindOnWhatsApp")}</>
               })}
               {lastReminderLine}
@@ -998,12 +998,12 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {data.debt?.isInstallmentPlan && (
             <section className={`flex flex-col gap-1.5 ${SOFT_TILE} px-3.5 py-2.5`}>
               <div className="flex items-center justify-between gap-2">
-                <strong className="text-lg">{t("collect.installmentTitle")}</strong>
+                <strong className="text-lg font-name">{t("collect.installmentTitle")}</strong>
                 {/* The shared due tag colours: grey more than 3 days, amber 3 days or less or today, red late. */}
                 <DueTag dueDate={dueDate} />
               </div>
               <KeyValueRows name="plan-payment" className={SOFT_TILE_DIVIDERS}>
-                <EventDetail label={t("kv.payment")} name="payment">{installmentPayment}</EventDetail>
+                <EventDetail amount label={t("kv.payment")} name="payment">{installmentPayment}</EventDetail>
               </KeyValueRows>
               <div
                 role="progressbar"
@@ -1019,8 +1019,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                   period (like the 53 card), Payments left (the one shared function), then "Next payment" (29) or
                   "Was due" when late (43, 54). Never a count of installments paid (it replaces "Paid so far 1 of 3"). */}
               <KeyValueRows name="plan" className={SOFT_TILE_DIVIDERS}>
-                <EventDetail label={t("kv.paid")} name="paid">{formatGhs(planPeriod?.paidPesewas ?? 0)}</EventDetail>
-                <EventDetail label={t("kv.stillNeeded")} name="still-needed">{formatGhs(planPeriod?.stillNeededPesewas ?? 0)}</EventDetail>
+                <EventDetail amount label={t("kv.paid")} name="paid">{formatGhs(planPeriod?.paidPesewas ?? 0)}</EventDetail>
+                <EventDetail amount label={t("kv.stillNeeded")} name="still-needed">{formatGhs(planPeriod?.stillNeededPesewas ?? 0)}</EventDetail>
                 <EventDetail label={t("kv.paymentsLeft")} name="payments-left">{planPeriod?.paymentsLeft ?? 0}</EventDetail>
                 <EventDetail label={t(isLate ? "kv.wasDue" : "kv.nextPayment")} name={isLate ? "was-due" : "next-payment"}>{nextDueDate}</EventDetail>
               </KeyValueRows>
@@ -1029,7 +1029,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {/* Wiring 29/43 "No open debt entries" (15 Nov 2026): no heading and no line without an open entry. */}
           {data.unpaidDebtCount > 0 && (data.unpaidDebtCount > 1 || !singleDebtMatchesTotal) && (
             <section className="mt-2">
-              <h2 className="mb-2 text-[22px] font-extrabold leading-tight">Open debt entries</h2>
+              <h2 className="mb-2 text-[22px] font-name leading-tight">Open debt entries</h2>
               <ul className="overflow-hidden rounded-[18px] border-2 border-slate-500 bg-white">
                 {data.unpaidDebts.map((debt) => {
                   const amountPesewas = debt.amountPesewas ?? 0;
@@ -1038,7 +1038,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                   return (
                     <li key={debt.id} className="flex flex-wrap items-center gap-3 border-b-2 border-slate-300 px-3.5 py-3 last:border-b-0">
                       <span className="min-w-0 flex-1">
-                        <strong className="block text-lg">{formatGhs(amountPesewas)}</strong>
+                        <strong className="block text-lg font-amount">{formatGhs(amountPesewas)}</strong>
                         <span className="block text-sm text-slate-800">
                           {detail} · {formatHistoryRowTimestamp(debt.createdAt)}
                         </span>
@@ -1072,7 +1072,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               >
                 Add to debt
               </AddButton>
-              <h2 className="mt-1 text-[22px] font-extrabold leading-tight">{t("collect.onTimeHistory")}</h2>
+              <h2 className="mt-1 text-[22px] font-name leading-tight">{t("collect.onTimeHistory")}</h2>
             </div>
             {data.history.length ? (
               // Wiring "What happened cards" (final, 16 Nov 2026): the same cards as 73 (EventRows). An unsigned
@@ -1125,9 +1125,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               {/* Sheet header (decided 20 Nov 2026): the title is the person's name; "Now owed" is a key-value
                   row under it, never the name and the amount joined on one line. */}
               <div className="min-w-0 flex-1">
-                <h2 id="pos-correction-title" className="text-2xl font-extrabold [overflow-wrap:anywhere]">{displayName(data.name)}</h2>
+                <h2 id="pos-correction-title" className="text-2xl font-title [overflow-wrap:anywhere]">{displayName(data.name)}</h2>
                 <KeyValueRows name="correction-header" className="mt-1">
-                  <EventDetail label={t("kv.nowOwed")} name="now-owed">{formatGhs(correctionCurrentBalancePesewas)}</EventDetail>
+                  <EventDetail amount label={t("kv.nowOwed")} name="now-owed">{formatGhs(correctionCurrentBalancePesewas)}</EventDetail>
                 </KeyValueRows>
               </div>
               <button type="button" onClick={() => setCorrectionOpen(false)} aria-label="Close balance correction" className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900">
@@ -1135,15 +1135,15 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               </button>
             </div>
             <form onSubmit={saveCorrection} className="space-y-3">
-              <label className="block text-[19px] font-extrabold" htmlFor="pos-correction-amount">New balance
+              <label className="block text-[19px] font-name" htmlFor="pos-correction-amount">New balance
                 {/* rules_global.money_fields: the shop symbol right next to the number, both right-aligned.
                     Focused on open, so the shared field selects the pre-filled balance (the first digit replaces it). */}
-                <MoneyField label="New balance" id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} boxClassName="mt-1 h-14 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20" textClassName="text-[28px] font-extrabold" />
+                <MoneyField label="New balance" id="pos-correction-amount" autoFocus value={correctionAmount} onValue={(value) => { setCorrectionAmount(value); setCorrectionChanged(true); setCorrectionError(""); }} boxClassName="mt-1 h-14 rounded-[14px] border-[3px] border-emerald-900 px-3 focus-within:ring-2 focus-within:ring-emerald-900/20" textClassName="text-[28px] font-input" />
               </label>
               {/* Wiring 54 (16 Nov 2026): no line when the sheet first opens (until the value changes) and
                   none for an empty field; Save correction is only disabled. */}
               {correctionChanged && correctionAmount.trim() !== "" && (
-                <p className={`text-lg font-extrabold ${correctionNewBalancePesewas < correctionCurrentBalancePesewas ? "text-emerald-900" : "text-slate-700"}`}>
+                <p className={`text-lg font-amount ${correctionNewBalancePesewas < correctionCurrentBalancePesewas ? "text-emerald-900" : "text-slate-700"}`}>
                   {Number.isSafeInteger(correctionNewBalancePesewas) && correctionNewBalancePesewas < correctionCurrentBalancePesewas
                     ? `This lowers the debt by ${formatGhs(correctionCurrentBalancePesewas - correctionNewBalancePesewas)}`
                     : correctionNewBalancePesewas > correctionCurrentBalancePesewas
@@ -1152,7 +1152,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 </p>
               )}
               <fieldset>
-                <legend className="text-[19px] font-extrabold">Reason</legend>
+                <legend className="text-[19px] font-name">Reason</legend>
                 <div className="mt-1 flex flex-wrap gap-2">
                   {[
                     ["wrong_amount", "Wrong amount entered"],
@@ -1168,13 +1168,13 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 </div>
               </fieldset>
               {correctionReason === "other" && (
-                <label className={`block ${wideDialog ? "text-[17px]" : "text-sm"} font-bold`} htmlFor="pos-correction-note">Correction note
+                <label className={`block ${wideDialog ? "text-[17px]" : "text-sm"} font-name`} htmlFor="pos-correction-note">Correction note
                   <NoteInput multiline id="pos-correction-note" rows="3" value={correctionNote} onChange={(event) => setCorrectionNote(event.target.value)} className="mt-1 w-full rounded-xl border-2 border-slate-300 px-3 py-2 outline-none focus:border-emerald-800" />
                 </label>
               )}
-              {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-950">{correctionTargetGuidance}</p>}
+              {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-amber-50 p-3 text-sm font-body text-amber-950">{correctionTargetGuidance}</p>}
               <p className="text-base text-slate-800">No cash moves. Use Collect for money received.</p>
-              {(correctionErrors.message || correctionError) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-semibold text-rose-950">{correctionErrors.message || correctionError}</p>}
+              {(correctionErrors.message || correctionError) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{correctionErrors.message || correctionError}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <PosPrimaryButton type="submit" disabled={!correctionCanSave || !correctionHasSingleDebtTarget}>{correctionSaving ? "Saving…" : "Save correction"}</PosPrimaryButton>
                 <PosSecondaryButton type="button" onClick={() => setCorrectionOpen(false)} disabled={correctionSaving}>Cancel</PosSecondaryButton>

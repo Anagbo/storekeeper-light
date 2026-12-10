@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
 import { product, productIdFor, saleLine } from "./helpers/builders.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring 20 "Item tiles" in a real browser at 340, 360 and 393px (fix of 16 Nov 2026: the price ran
 // under the ×n badge). The badge sits on the tile's top-right corner, over the edge; the name and the
@@ -72,7 +73,7 @@ test("20 selected tiles: the price and the ×n badge never meet, at 340, 360 and
       assert.ok(tile.badge.right > tile.tile.right && tile.badge.top < tile.tile.top, `${at}: the badge sits over the top-right corner`);
       assert.ok(tile.badge.width >= 24 && tile.badge.height >= 24, `${at}: the badge is at least 24px`);
       assert.equal(tile.badge.fontSize, 14, `${at}: badge text 14px`);
-      assert.ok(Number(tile.badge.fontWeight) >= 700, `${at}: badge text bold`);
+      assert.equal(Number(tile.badge.fontWeight), roleWeight("button"), `${at}: badge text in the button weight (600)`);
       assert.ok(tile.badge.right <= result.viewport, `${at}: the badge inside the screen`);
     }
     assert.ok(result.tiles.filter((tile) => tile.badge).length === 2, `${where}: Bread and the rice are selected`);

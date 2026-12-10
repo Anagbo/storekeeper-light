@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 19 "Still owed row, all flows" (12 Nov 2026, phone test): the pink "Still owed · {Name}"
 // row shows whenever the Paying today panel is shown and something remains owed after today's
@@ -44,7 +45,7 @@ function panel(app) {
   if (!box) return null;
   const total = nodes(box).find((node) => node.props["data-total-today"] !== undefined);
   const owed = nodes(box).find((node) => node.props["data-still-owed"] !== undefined);
-  const amountOf = (node) => cedis(textOf(node).match(/GH₵[\d,.]+/g).at(-1));
+  const amountOf = (node) => cedis(textOf(node).match(/(?<!GH)₵[\d,.]+/g).at(-1));
   return {
     total: total ? amountOf(total) : null,
     owedText: owed ? textOf(owed).replace(/\s+/g, " ").trim() : null,
@@ -55,7 +56,7 @@ function panel(app) {
 
 // The Owed figure at the top of 19.
 function owedAtTop(app) {
-  return cedis(shown(app).match(/A little at a timeOwed\s*(GH₵[\d,.]+)/)[1]);
+  return cedis(shown(app).match(/A little at a timeOwed\s*((?<!GH)₵[\d,.]+)/)[1]);
 }
 
 // Sell GH₵8.00 on credit to a new customer typed "KOFI MENSAH", then 19 with an amount each time.
@@ -102,14 +103,14 @@ test("phone repro: GH₵8.00 to KOFI MENSAH, 2.00 today split Cash 1.00 + MoMo 1
   const box = panel(app);
   assert.ok(box, "Paying today panel shown");
   assert.equal(box.total, 200);
-  assert.equal(box.owedText, "Still owed · Kofi MensahGH₵6.00");
+  assert.equal(box.owedText, `Still owed · Kofi Mensah${screenMoney(600)}`);
   assert.equal(box.owedPesewas, owedAtTop(app) - box.total);
   assert.match(box.owedClass, /bg-white/, "neutral Still owed row inside the soft tile (24 Nov 2026)");
 
   await app.tap(/^Save plan$/);
   if (app.route === "MoMoDirect") await app.tap("Money received");
   assert.equal(app.route, "CreditSaved");
-  const owes31 = cedis(shown(app).match(/owes (GH₵[\d,.]+)/)[1]);
+  const owes31 = cedis(shown(app).match(/owes ((?<!GH)₵[\d,.]+)/)[1]);
   assert.equal(owes31, 600, "31 owes");
   const unpaid = (await db.debts.toArray()).filter((debt) => debt.status !== "paid");
   const balance = unpaid.reduce((sum, debt) => sum + (debt.amountPesewas), 0);
@@ -171,5 +172,5 @@ test("split from 16 with an existing debt: the pink row is the balance after the
   assert.equal(owedAtTop(app), 1400);
   const box = panel(app);
   assert.equal(box.total, 400);
-  assert.equal(box.owedText, "Still owed · JujuGH₵14.00");
+  assert.equal(box.owedText, `Still owed · Juju${screenMoney(1400)}`);
 });

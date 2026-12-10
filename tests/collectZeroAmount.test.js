@@ -10,6 +10,7 @@ import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 globalThis.HTMLElement ??= class {};
 
@@ -95,22 +96,22 @@ test("isZeroAmount: 0, null and NaN are zero; 1 pesewa is not", () => {
 test("25 Pay part: at GH₵0.00 MoMo and Split payment are disabled and a tap does nothing", async () => {
   const app = await open();
   await to26(app);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵0.00");
-  await assertBlocked(app, "GH₵0.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(0)}`);
+  await assertBlocked(app, `${screenMoney(0)}`);
 });
 
 test("25 Pay part: back to 0.00 from a typed value, and after Backspace, they are disabled again", async () => {
   const app = await open();
   await to26(app);
   await app.keys([".", "0", "5"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵0.05");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(5)}`);
   await app.keys(["Delete last digit", "Delete last digit", "Delete last digit"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵0.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(0)}`);
   await assertBlocked(app, "after Backspace");
   await app.keys(["5"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵5.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(500)}`);
   await app.keys(["Delete last digit"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵0.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(0)}`);
   await assertBlocked(app, "after typing 5.00 and deleting it all");
 });
 
@@ -118,7 +119,7 @@ test("25 Pay part: at GH₵0.01 MoMo and Split payment are enabled and work", as
   let app = await open();
   await to26(app);
   await app.keys([".", "0", "1"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵0.01");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(1)}`);
   assert.notEqual(hostButton(app, MOMO).props.disabled, true);
   assert.notEqual(hostButton(app, SPLIT).props.disabled, true);
   await app.tap(MOMO);
@@ -135,7 +136,7 @@ test("25 Pay part: above the balance MoMo and Split payment stay disabled", asyn
   const app = await open();
   await to26(app);
   await app.keys(["1", "5"]);
-  assert.equal(app.amountShown("Amount to collect"), "GH₵15.00");
+  assert.equal(app.amountShown("Amount to collect"), `${screenMoney(1500)}`);
   for (const label of [MOMO, SPLIT]) assert.equal(hostButton(app, label).props.disabled, true);
 });
 
@@ -186,7 +187,7 @@ test("25 Pay part in the real app at 340, 360 and 393px at GH₵0.00", { skip: b
       await app.steps(["^5$"]);
       await sleep(250);
       const typed = await app.evaluate(STATE);
-      for (const name of ["momo", "split"]) assert.equal(typed[name].disabled, false, `${where}: ${name} enabled at GH₵5.00`);
+      for (const name of ["momo", "split"]) assert.equal(typed[name].disabled, false, `${where}: ${name} enabled at ${screenMoney(500)}`);
     }
   });
 });

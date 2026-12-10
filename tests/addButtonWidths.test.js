@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS, checkControls } from "./helpers/lookChecks.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // rules_global.button_system.add (17 Nov 2026), real Edge at 340, 360 and 393px: every action that adds
 // something is the shared AddButton: dashed 2px dark-green border, 14px corners, bold dark-green text,
@@ -84,7 +85,7 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
             assert.ok(sibling && sibling.radius === c.radius, `${what}: the same corners as "${expected.sameRadiusAs}" (${sibling?.radius})`);
           }
           if (!expected.disabled) assert.match(c.color, GREEN, `${what}: dark-green text`);
-          assert.ok(Number(c.fontWeight) >= 700, `${what}: bold`);
+          assert.equal(Number(c.fontWeight), roleWeight("button"), `${what}: the button weight (600)`);
           assert.equal(c.background, "rgba(0, 0, 0, 0)", `${what}: no fill`);
           assert.ok(!c.underline, `${what}: not underlined`);
           assert.equal(c.lines, expected.lines ?? 1, `${what}: ${expected.lines ?? 1} line(s): the words on one line`);

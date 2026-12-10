@@ -140,7 +140,9 @@ test("(c) the main screens: every text field declares its type and shows that ty
           const placeholder = field.props.placeholder;
           if (field.props["data-pin-box"] === undefined) {
             assert.ok(typeof placeholder === "string" && placeholder.trim(), `${where}: a placeholder`);
-            assert.equal(placeholder, fieldPlaceholder(type, { thing: field.props["data-field-thing"], hint: field.props["data-field-hint"] }), `${where}: the ${type} placeholder`);
+            // A field may declare a listed exception (PLACEHOLDER_EXCEPTIONS, fieldRules.js; Settings 47's Shop
+            // name while no name was saved); fieldPlaceholder refuses one that is not listed for its type.
+            assert.equal(placeholder, fieldPlaceholder(type, { thing: field.props["data-field-thing"], hint: field.props["data-field-hint"], exception: field.props["data-placeholder-exception"] }), `${where}: the ${type} placeholder`);
           }
           seen.set(route, [...(seen.get(route) ?? []), type]);
         }

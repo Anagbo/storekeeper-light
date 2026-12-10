@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // One flag for every POS receipt button: VITE_ENABLE_POS_RECEIPTS (FEATURE_FLAGS.SHOW_POS_RECEIPTS).
 // Off hides every receipt control (30, 31, 28, 29/43); on shows every one of them.
@@ -191,14 +192,14 @@ for (const [screen, dueDate] of [["29", dayOffset(7)], ["43", dayOffset(-3)]]) {
     assertFlag(tree, true, screen);
     const send = findButton(tree, "Receipt");
     assert.equal(send.type, "button", "no raw link");
-    assert.equal(textOf(send).trim(), "Receipt for GH₵30.00 payment", "the label says which payment");
+    assert.equal(textOf(send).trim(), `Receipt for ${screenMoney(3000)} payment`, "the label says which payment");
     assert.ok(findButton(tree, "Copy receipt"));
   });
   test(`${screen} flag on without a phone: Receipt and Copy receipt still show; no wa.me or tel: link (WhatsApp uses the share sheet, Call is disabled)`, async () => {
     const tree = await showDetail(ON, dueDate, "");
     const send = findButton(tree, "Receipt");
     assert.equal(send.type, "button");
-    assert.equal(textOf(send).trim(), "Receipt for GH₵30.00 payment", "the label says which payment");
+    assert.equal(textOf(send).trim(), `Receipt for ${screenMoney(3000)} payment`, "the label says which payment");
     assert.ok(findButton(tree, "Copy receipt"));
     assert.equal(findButton(tree, "Add contact"), null, "Add contact is not in the action row (Edit contact in the header)");
     assert.equal(findButton(tree, "Call").props.disabled, true, "Call is greyed and disabled");

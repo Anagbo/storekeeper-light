@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // A browser measures real widths; node cannot. These tests guard the structure that keeps the
 // 22/25 urgent debtor tile readable at 360px: name (two lines) beside the amount, the due tag
@@ -29,10 +30,10 @@ test("22/25 tile: the name takes up to two lines and the amount never shrinks or
   assert.ok(name, "name is shown in full text");
   assert.ok(has(name, "line-clamp-2"), "name limited to two lines");
   assert.ok(!has(name, "truncate"), "no single-line truncation");
-  const amount = nodes.find((node) => node.type === "span" && textOf(node) === "GH₵12,345.00");
+  const amount = nodes.find((node) => node.type === "span" && textOf(node) === `${screenMoney(1234500)}`);
   assert.ok(amount, "amount shown");
   // 4k (21 Nov 2026): the top row is a grid; the amount has the auto (content-sized) column, so it never shrinks.
-  const row = nodes.find((node) => has(node, "grid") && has(node, "grid-cols-[minmax(0,1fr)_auto]") && textOf(node).includes("GH₵12,345.00"));
+  const row = nodes.find((node) => has(node, "grid") && has(node, "grid-cols-[minmax(0,1fr)_auto]") && textOf(node).includes(`${screenMoney(1234500)}`));
   assert.ok(row, "the top row is the name/amount grid");
   assert.ok(has(amount, "col-start-2") && has(amount, "whitespace-nowrap"), "amount in the auto column, never wraps or shrinks");
   assert.ok(!has(amount, "amount-fit"), "amount is not scaled down by the fit container");
@@ -48,7 +49,7 @@ test("22/25 tile: the due tag sits under the name, in its own full-width row, on
   const tag = nodes.find((node) => node.type === "div" && node.props["data-party-tag"] !== undefined);
   assert.ok(tag && textOf(tag).includes("Late"), "the due tag");
   assert.ok(has(tag, "col-span-full") && has(tag, "row-start-2") && has(tag, "whitespace-nowrap"), "the tag row is under the name, full width, one line");
-  assert.ok(!textOf(tag).includes("GH₵12,345.00") && !textOf(tag).includes(LONG_NAME), "the tag row holds only the tag");
+  assert.ok(!textOf(tag).includes(`${screenMoney(1234500)}`) && !textOf(tag).includes(LONG_NAME), "the tag row holds only the tag");
 });
 
 // Redesign 11 Nov 2026 (wiring 22): Collect takes the remaining width; WhatsApp and Call are 52px squares.

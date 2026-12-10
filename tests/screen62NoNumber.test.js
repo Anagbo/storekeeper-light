@@ -8,6 +8,7 @@ import { getPreference, setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 globalThis.HTMLElement ??= class {};
 
@@ -79,7 +80,7 @@ const FLOWS = {
       await app.tap("MoMo");
       await app.tap(/^Customer sends to my number/);
     },
-    amount: "GH₵13.00",
+    amount: `${screenMoney(1300)}`,
     after: "SaleRecorded"
   },
   "a MoMo collection (25)": {
@@ -89,7 +90,7 @@ const FLOWS = {
       await app.tap(/^MoMo$/);
       if (app.route === "MoMoChoice") await app.tap(/^Customer sends to my number/);
     },
-    amount: "GH₵10.00",
+    amount: `${screenMoney(1000)}`,
     after: "PaymentReceived"
   },
   "a split MoMo part (16 Done)": {
@@ -100,8 +101,8 @@ const FLOWS = {
       await cashAndMomo(app, "3.00", "5.00");
       await app.tap(/^Done$/);
     },
-    amount: "GH₵5.00",
-    partLine: "MoMo part of a GH₵8.00 sale",
+    amount: `${screenMoney(500)}`,
+    partLine: `MoMo part of a ${screenMoney(800)} sale`,
     after: "SaleRecorded"
   },
   "Save plan (19)": {
@@ -121,8 +122,8 @@ const FLOWS = {
       assert.equal(app.route, "ALittleAtATime");
       await app.tap(/^Save plan$/);
     },
-    amount: "GH₵2.00",
-    partLine: "MoMo part of a GH₵3.00 payment"
+    amount: `${screenMoney(200)}`,
+    partLine: `MoMo part of a ${screenMoney(300)} payment`
   }
 };
 

@@ -6,6 +6,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wide D10 (wide_layout.screens["19 A little at a time"]): a wider task layout (1040px) with the form on
 // the left and the summary on the right (Owed, exactly one Paying today panel, Save plan at the bottom).
@@ -93,9 +94,9 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     assert.match(classOf(paying), /bg-\[#F1F5F9\]/, `${width}: soft tile fill`);
     assert.doesNotMatch(classOf(paying), /emerald|border-2/, `${width}: no mint fill, no green border`);
     assert.match(classOf(one(paying, "data-total-today")), /border-\[#E2E8F0\]/);
-    assert.match(textOf(one(paying, "data-total-today")), /Total today\s*GH₵2\.00/);
+    assert.match(textOf(one(paying, "data-total-today")), /Total today\s*(?<!GH)₵2\.00/);
     const owed = one(paying, "data-still-owed");
-    assert.equal(textOf(owed).replace(/\s+/g, " ").trim(), "Still owed · Kofi MensahGH₵6.00");
+    assert.equal(textOf(owed).replace(/\s+/g, " ").trim(), `Still owed · Kofi Mensah${screenMoney(600)}`);
     assert.match(classOf(owed), /\bbg-white\b/);
     assert.match(classOf(owed), /text-\[#0F172A\]/);
     assert.doesNotMatch(classOf(owed), /rose|extrabold/, `${width}: neutral Still owed row`);
@@ -104,7 +105,7 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     assert.ok(owedTile, `${width}: Owed at the top of the summary`);
     assert.equal(nodes(summary).indexOf(owedTile) < nodes(summary).indexOf(paying), true);
     assert.match(classOf(owedTile), /bg-\[#F1F5F9\]/);
-    assert.match(textOf(owedTile), /OwedGH₵8\.00/);
+    assert.match(textOf(owedTile), /Owed(?<!GH)₵8\.00/);
 
     const summaryControls = controlNames(summary);
     assert.deepEqual(summaryControls, ["Save plan"], `${width}: Save plan is the one action in the summary`);
@@ -164,8 +165,8 @@ test("D10 with parts recorded on 27: one panel, in the summary; Next cycle and f
     assert.equal(app.route, "ALittleAtATime");
     const panels = byAttr(app.view.tree, "data-paying-today");
     assert.equal(panels.length, 1, `${width}: exactly one panel`);
-    assert.match(textOf(panels[0]), /Total today\s*GH₵3\.00/);
-    assert.match(textOf(one(panels[0], "data-still-owed")), /GH₵5\.00/);
+    assert.match(textOf(panels[0]), /Total today\s*(?<!GH)₵3\.00/);
+    assert.match(textOf(one(panels[0], "data-still-owed")), /(?<!GH)₵5\.00/);
     if (width >= 768) assert.equal(byAttr(one(app.view.tree, "data-d10-summary"), "data-paying-today").length, 1);
 
     await app.tap(/^Next cycle/);

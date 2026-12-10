@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames } from "./helpers/browserLayout.js";
 import { PROOF_T, correctionRow, creditRow, proofPages } from "./helpers/proofPages.js";
+import { screenMoney } from "./helpers/money.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring "What happened cards" (final, 16 Nov 2026) on 29, 43 and 73, real browser at 340, 360 and 393px:
 // every card has a title row (title left, amount right, the amount never drops under the title), then
@@ -81,9 +83,9 @@ test("What happened cards on 29, 43 and 73 at 340, 360 and 393px: title row, the
     assert.equal(corrected.amount, null, `${where}: Balance corrected has the title alone`);
     assert.equal(corrected.title.lines, 1, `${where}: "Balance corrected" never wraps`);
     // Decision (4) after the build (16 Nov 2026): no "+" before the Paid amount on any of the three.
-    assert.equal(paid.amount.text, "GH₵13,579.00", `${where}: the Paid amount has no "+"`);
+    assert.equal(paid.amount.text, `${screenMoney(1357900)}`, `${where}: the Paid amount has no "+"`);
     // Paid with is one line per method since 297db30 (no comma list), Cash first.
-    assert.deepEqual(paid.rows[1].paidLines.map((line) => line.text), ["Cash GH₵1,234.00", "MoMo GH₵12,345.00"], `${where}: Paid with, Cash first, one line each`);
+    assert.deepEqual(paid.rows[1].paidLines.map((line) => line.text), [`Cash ${screenMoney(123400)}`, `MoMo ${screenMoney(1234500)}`], `${where}: Paid with, Cash first, one line each`);
     for (const line of paid.rows[1].paidLines) {
       assert.equal(line.lines, 1, `${where}: "${line.text}" is one line`);
       assert.ok(line.right <= paid.cardRight + 0.5 && line.left >= paid.rows[1].labelBox.right - 0.5, `${where}: "${line.text}" stays in the right column`);
@@ -126,8 +128,9 @@ test("What happened cards on 29, 43 and 73 at 340, 360 and 393px: title row, the
         const at = `${what} / ${row.label}`;
         assert.equal(row.labelLines, 1, `${at}: the label never wraps`);
         assert.ok(Math.abs(row.labelBox.left - card.cardLeft) < 0.5, `${at}: the label is on the left`);
-        assert.equal(row.labelWeight, "400", `${at}: the label is regular weight`);
-        assert.equal(row.valueWeight, "700", `${at}: the value is bold`);
+        assert.equal(Number(row.labelWeight), roleWeight("body"), `${at}: the label is the body weight`);
+        const valueRole = /₵/.test(row.value) ? "amount" : "name";
+        assert.equal(Number(row.valueWeight), roleWeight(valueRole), `${at}: the value is the ${valueRole} weight`);
         assert.notEqual(row.labelColor, row.valueColor, `${at}: the label is grey`);
         assert.equal(row.valueAlign, "right", `${at}: the value is right-aligned`);
         assert.equal(row.size, "18px", `${at}: the same size as the card on 72`);

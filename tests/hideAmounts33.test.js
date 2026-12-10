@@ -10,6 +10,7 @@ import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { hostShape, moneyPieces } from "./helpers/hiddenAmountScan.js";
 import { sale, supplier } from "./helpers/builders.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wiring 33 "Hide amounts" and rules_global.hide_amounts: the eye button (48px) beside the title
 // "My money" hides every shop figure on the screen behind "GH₵ ••••". Sentences keep their words; the
@@ -103,12 +104,12 @@ test("33: hidden replaces every figure on the screen (a scan finds no money text
   assert.equal(eyeButton(view.tree).props["aria-label"], "Show amounts");
   assert.deepEqual(moneyPieces(view.tree), [], "no amount left anywhere on 33");
   for (const node of hiddenNodes(view.tree)) {
-    assert.equal(textOf(node), "GH₵ ••••");
+    assert.equal(textOf(node), `${SCREEN_SYMBOL} ••••`);
     assert.equal(node.props["aria-label"], "Amount hidden");
   }
   const text = textOf(view.tree);
   assert.doesNotMatch(text, /more than|less than|Same as/);
-  assert.match(text, /Sales GH₵ •••• − stock GH₵ •••• − other costs GH₵ ••••/);
+  assert.match(text, /Sales (?<!GH)₵ •••• − stock (?<!GH)₵ •••• − other costs (?<!GH)₵ ••••/);
   for (const label of ["Money left today", "Money in", "Cash", "MoMo", "Where your money should be", "Estimated profit", "Owed to you"]) {
     assert.ok(text.includes(label), `${label} keeps its words`);
   }
@@ -146,7 +147,7 @@ test("33: the week average line keeps its words and hides its amount", async () 
   findButton(view.tree, "This week").props.onClick();
   view.rerender();
   setLiveQuery(null);
-  assert.match(textOf(view.tree), /Average of last 4 weeks: GH₵ ••••/);
+  assert.match(textOf(view.tree), /Average of last 4 weeks: (?<!GH)₵ ••••/);
   assert.deepEqual(moneyPieces(view.tree), []);
 });
 
@@ -169,7 +170,7 @@ test("33: the hidden form does not leak the length of any figure", async () => {
     shapes.push(JSON.stringify(hostShape(view.tree)));
   }
   setLiveQuery(null);
-  assert.equal(shapes[0], shapes[1], "GH₵0.05 and GH₵123,456,789.00 hide to the very same page");
+  assert.equal(shapes[0], shapes[1], `${screenMoney(5)} and ${screenMoney(12345678900)} hide to the very same page`);
 });
 
 test("33 and 22 share one setting: hiding on My money hides Home, and it survives a fresh screen", async () => {

@@ -14,7 +14,7 @@ export default function SearchField({ value, onChange, wide = false }) {
         aria-label={t("credit.searchLabel")}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
+        className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none"
       />
     </label>
   );

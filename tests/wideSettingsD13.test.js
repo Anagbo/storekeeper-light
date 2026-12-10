@@ -140,14 +140,14 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
     const card = nodes(pane(app)).find((node) => node.props["data-plan-card"] !== undefined);
     assert.match(card.props.className, /bg-\[#F1F5F9\]/, `${width}: the plan card is a soft tile`);
     assert.doesNotMatch(card.props.className, /border/);
-    assert.match(textOf(card), /^Shop planLateGH₵15\.00a month/);
+    assert.match(textOf(card), /^Shop planLate(?<!GH)₵15\.00a month/);
     const green = nodes(pane(app)).filter((node) => node.type === "button" && node.props["data-look"] === "main");
     assert.deepEqual(green.map((node) => textOf(node)), ["Pay now"], `${width}: Pay now is the only green button`);
     assert.match(textOf(pane(app)), /PaymentsNo payments yet\.$/);
     await app.tap("Pay now");
     assert.equal(app.route, "SettingsProfitTools", `${width}: 65 opens over the pane, not as a screen`);
     assert.ok(dialog(app));
-    assert.match(textOf(dialog(app)), /^ClosePay for my planGH₵15\.00 for 1 monthHow do you want to pay\?Cash/);
+    assert.match(textOf(dialog(app)), /^ClosePay for my plan(?<!GH)₵15\.00 for 1 monthHow do you want to pay\?Cash/);
     assert.ok(pane(app), `${width}: the pane stays behind the dialog`);
     pressKey("Escape");
     await app.settle();

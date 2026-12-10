@@ -13,6 +13,7 @@ import { getLayout, getLayoutMode, LAYOUT_BREAKPOINTS, readLayout, WIDE_CONTENT_
 import { formatWeekdayDate } from "../src/lib/formatDate.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // rules_global.wide_layout breakpoints, shell and layout_mode_function (decided 21 Nov 2026):
 //   below 768px phone (header, Menu button, bottom bar, Menu drawer: unchanged), 768 to 1279px an 84px
@@ -60,17 +61,22 @@ test("getLayoutMode: below 768 phone, 768 to 1279 rail, 1280 and up sidebar; the
   for (const [width, mode] of Object.entries(expected)) assert.equal(getLayoutMode(Number(width)), mode, `${width}px`);
   assert.equal(getLayoutMode(undefined), "phone", "no width is the phone");
   assert.equal(getLayoutMode.length, 1, "one input: the width (no touch, no orientation)");
-  assert.deepEqual(LAYOUT_BREAKPOINTS, { rail: 768, wideMyMoney: 1024, sidebar: 1280 });
+  // narrowPhone (10 Dec 2026): below 400px the header chips use their short wording; not a layout mode.
+  assert.deepEqual(LAYOUT_BREAKPOINTS, { narrowPhone: 400, rail: 768, wideMyMoney: 1024, sidebar: 1280 });
 });
 
-test("getLayout: My money is wide from 1024px only (wide_layout.screens 33)", () => {
-  assert.deepEqual({ ...getLayout(767) }, { mode: "phone", wide: false, wideMyMoney: false });
-  assert.deepEqual({ ...getLayout(768) }, { mode: "rail", wide: true, wideMyMoney: false });
-  assert.deepEqual({ ...getLayout(1023) }, { mode: "rail", wide: true, wideMyMoney: false });
-  assert.deepEqual({ ...getLayout(1024) }, { mode: "rail", wide: true, wideMyMoney: true });
-  assert.deepEqual({ ...getLayout(1280) }, { mode: "sidebar", wide: true, wideMyMoney: true });
+test("getLayout: My money is wide from 1024px only (wide_layout.screens 33); narrow below 400px", () => {
+  assert.deepEqual({ ...getLayout(399) }, { mode: "phone", wide: false, wideMyMoney: false, narrow: true });
+  assert.deepEqual({ ...getLayout(400) }, { mode: "phone", wide: false, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(767) }, { mode: "phone", wide: false, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(768) }, { mode: "rail", wide: true, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(1023) }, { mode: "rail", wide: true, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(1024) }, { mode: "rail", wide: true, wideMyMoney: true, narrow: false });
+  assert.deepEqual({ ...getLayout(1280) }, { mode: "sidebar", wide: true, wideMyMoney: true, narrow: false });
   assert.equal(readLayout({ innerWidth: 1300 }).mode, "sidebar");
+  assert.equal(readLayout({ innerWidth: 360 }).narrow, true);
   assert.equal(readLayout(undefined).mode, "phone");
+  assert.equal(readLayout(undefined).narrow, false, "an unknown width keeps the full chip wording");
 });
 
 // Source files that may decide or read the layout width: layout.js only.
@@ -214,12 +220,12 @@ test("wide: a sidebar tap keeps the Sell draft; Back returns to it", async () =>
   const app = await open(1280);
   await app.side("Sell");
   await app.keys(["1", "2", "5"]);
-  assert.match(app.text(), /GH₵125\.00/);
+  assert.match(app.text(), /(?<!GH)₵125\.00/);
   await app.side("TodaysTransactions");
   assert.equal(app.route, "TodaysTransactions");
   await app.phoneBack();
   assert.equal(app.route, "Sell");
-  assert.match(app.text(), /GH₵125\.00/, "the typed amount is still there");
+  assert.match(app.text(), /(?<!GH)₵125\.00/, "the typed amount is still there");
 });
 
 test("Owed: Back goes Home on the phone; from the sidebar it returns to the page Owed was opened on", () => {
@@ -238,7 +244,7 @@ test("wide: Owed from the sidebar, then the phone (browser) back, returns to Sel
   await app.side("PeopleWhoOweYou");
   await app.phoneBack();
   assert.equal(app.route, "Sell");
-  assert.match(app.text(), /GH₵125\.00/, "the typed amount is still there");
+  assert.match(app.text(), /(?<!GH)₵125\.00/, "the typed amount is still there");
 });
 
 test("wide: Home from the sidebar leaves the draft (the header Home rule)", async () => {
@@ -289,7 +295,8 @@ test("sidebar (1280+): 300px, shop name with the weekday date, labels 18px bold 
   const labels = rows(view).map((row) => textOf(row).trim());
   assert.deepEqual(labels, ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Settings"]);
   for (const row of rows(view)) {
-    for (const cls of ["min-h-[54px]", "text-[18px]", "font-extrabold", "whitespace-nowrap"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${textOf(row)}: ${cls}`);
+    for (const cls of ["min-h-[54px]", "text-[18px]", "whitespace-nowrap"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${textOf(row)}: ${cls}`);
+    assert.equal(weightRole(row), "button", `${textOf(row)}: the button weight role (600)`);
   }
   const text = textOf(view.tree);
   assert.ok(text.indexOf("Settings") < text.indexOf("Online"), "Settings, then the connection status");

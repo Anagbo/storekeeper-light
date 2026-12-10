@@ -14,16 +14,16 @@ async function show(transaction) {
 
 test("30 the Sale line reads GH₵5.00, not 5.00", async () => {
   const text = await show({ ...base, items_json: "[]" });
-  assert.match(text, /SaleGH₵5\.00/);
+  assert.match(text, /Sale(?<!GH)₵5\.00/);
   assert.doesNotMatch(text, /Sale5\.00/);
 });
 
 test("30 item rows read GH₵ too", async () => {
   const text = await show({ ...base, amountPesewas: 750, cashReceivedPesewas: 750, items_json: JSON.stringify([saleLine({ name: "Rice", quantity: 3, totalPesewas: 750 })]) });
-  assert.match(text, /Rice × 3GH₵7\.50/);
+  assert.match(text, /Rice × 3(?<!GH)₵7\.50/);
 });
 
 test("30 no amount on the screen is a bare number", async () => {
   const text = await show({ ...base, items_json: "[]" });
-  assert.doesNotMatch(text.replace(/GH₵\d[\d,]*\.\d\d/g, ""), /\d+\.\d\d/);
+  assert.doesNotMatch(text.replace(/(?<!GH)₵\d[\d,]*\.\d\d/g, ""), /\d+\.\d\d/);
 });

@@ -59,9 +59,9 @@ export function ConnectShop({ onBack, onNavigate }) {
       <IntroTile before={t("auth.connectIntroBefore")} strong={t("auth.connectIntroStrong")} after={t("auth.connectIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <div className="flex flex-col gap-1.5">
-          <span id="connect-shop-label" className="text-[17px] font-semibold text-[#334155]">{t("auth.shop")}</span>
+          <span id="connect-shop-label" className="text-[17px] font-name text-[#334155]">{t("auth.shop")}</span>
           <div role="group" aria-labelledby="connect-shop-label" data-connect-shop="" className={`${SOFT_TILE} flex min-h-14 min-w-0 items-center justify-between gap-3 px-4 py-2`}>
-            <span className="min-w-0 truncate text-[19px] font-bold text-[#0F172A]">{shopName}</span>
+            <span className="min-w-0 truncate text-[19px] font-name text-[#0F172A]">{shopName}</span>
             <span className="shrink-0 text-[17px] text-[#475569]">{country.name}</span>
           </div>
         </div>
@@ -105,9 +105,9 @@ export function RecoveryCode({ onDone, clipboard = globalThis.navigator?.clipboa
   return (
     <AuthPage title={t("auth.recoveryTitle")}>
       <IntroTile strong={t("auth.recoveryIntroStrong")} after={t("auth.recoveryIntroAfter")} />
-      <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-bold tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
+      <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-amount-big tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
       <CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} />
-      <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-bold text-[#0F172A]">
+      <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-name text-[#0F172A]">
         <input data-field-exempt="checkbox" type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
         <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800 ${written ? "border-[#03543F] bg-[#03543F] text-white" : "border-[#0F172A] bg-white"}`}>
           {written && <Check size={24} strokeWidth={3} />}

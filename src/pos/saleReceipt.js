@@ -1,6 +1,9 @@
-import { formatGhs } from "../lib/money.js";
+import { formatGhs, SHARED_MONEY } from "../lib/money.js";
 import { formatQuantity, isQuantityMilli } from "../lib/quantity.js";
 import { isUnit } from "../lib/units.js";
+
+// The receipt text leaves the app (WhatsApp, Copy receipt): amounts in the full form, GH₵.
+const shared = (pesewas) => formatGhs(pesewas, SHARED_MONEY);
 
 function readSaleItems(transaction, totalPesewas) {
   let items;
@@ -78,17 +81,17 @@ export function buildSaleReceiptMessage(transaction, shopName) {
   const details = getSaleReceiptDetails(transaction);
   const lines = [
     `Sale recorded by ${shopName.trim() || "StoreKeeper Light"}`,
-    `Total: ${formatGhs(details.amountPesewas)}`,
+    `Total: ${shared(details.amountPesewas)}`,
     ...details.items.map(({ name, quantityMilli, unit, amountPesewas }) =>
-      `${name} × ${formatQuantity(quantityMilli, unit)}: ${formatGhs(amountPesewas)}`
+      `${name} × ${formatQuantity(quantityMilli, unit)}: ${shared(amountPesewas)}`
     ),
     ...(details.paymentMethod === "owe"
       ? []
       : details.paymentMethod === "split"
-      ? [`Payment: Cash ${formatGhs(details.cashReceivedPesewas)} · MoMo ${formatGhs(details.momoReceivedPesewas)}`]
+      ? [`Payment: Cash ${shared(details.cashReceivedPesewas)} · MoMo ${shared(details.momoReceivedPesewas)}`]
       : [`Payment: ${details.paymentMethod === "momo" ? "MoMo" : "Cash"}`]),
     // The part on credit, worded as the receipt template words it.
-    ...(transaction.creditExtendedPesewas > 0 ? [`Owed: ${formatGhs(transaction.creditExtendedPesewas)}`] : []),
+    ...(transaction.creditExtendedPesewas > 0 ? [`Owed: ${shared(transaction.creditExtendedPesewas)}`] : []),
     "Thank you!"
   ];
   return lines.join("\n");

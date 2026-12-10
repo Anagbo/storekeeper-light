@@ -1,0 +1,120 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { beforeEach, test } from "node:test";
+import { formatPhoneForDisplay } from "../src/lib/phoneNumber.js";
+import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
+
+// Settings 47, signed in (decided 10 Dec 2026): the owner's name is the main text ("Signed in as Ama
+// Mensah"), the phone number sits under it in the helper style (15px, #475569), in the shop country's
+// local form through the shared formatter (formatPhoneForDisplay). The name typed for register-shop is
+// kept with the account; a name in a sign-in reply is kept too (the contract's replies have none
+// today), and without any name the number is the main text.
+
+const URL = "http://localhost:8080";
+const fixture = (name) => JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
+let app;
+let routes;
+
+beforeEach(async () => {
+  globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+  app = await loadJsx("tests/helpers/signInEntry.js");
+  app.stopShopSync();
+  await app.closeShop();
+  for (const name of await Dexie.getDatabaseNames()) await Dexie.delete(name);
+  app.resetAuthMemory();
+  routes = {};
+  app.setAuthFetch(async (url, init) => {
+    const path = url.slice(URL.length).split("?")[0];
+    const route = routes[`${init.method} ${path}`];
+    const [status, reply] = route ? route() : [503, undefined];
+    return { ok: status >= 200 && status < 300, status, text: async () => (reply === undefined ? "" : JSON.stringify(reply)) };
+  });
+  await app.setApiUrl(URL);
+  await app.startShops();
+});
+
+async function settle(view, rounds = 10) {
+  for (let index = 0; index < rounds; index += 1) {
+    view.rerender();
+    flushEffects(view, { tracked: true });
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  view.rerender();
+}
+
+async function connectOwner(name) {
+  const shopId = app.currentShopId();
+  routes["POST /v1/auth/register-shop"] = () => [201, { ...fixture("register-shop").response, accessExpiresAt: Date.now() + 900_000, shopIds: [shopId] }];
+  const connect = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
+  const inputs = () => [...walk(connect.tree)].filter((node) => node.type === "input");
+  const type = (input, value) => { input.props.onChange({ target: { value } }); connect.rerender(); };
+  type(inputs().find((node) => node.props.autoCapitalize === "words"), name);
+  type(inputs().find((node) => node.props.type === "tel"), "0244123456");
+  type(inputs().filter((node) => node.props.inputMode === "numeric")[0], "482913");
+  type(inputs().filter((node) => node.props.inputMode === "numeric")[1], "482913");
+  await [...walk(connect.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await settle(connect, 4);
+  app.dropRecoveryCode();
+  app.stopShopSync();
+  return shopId;
+}
+
+// A sign-in on a phone that never registered: the shop is connected, then /auth/login answers.
+async function signInFresh(reply) {
+  const shopId = app.currentShopId();
+  await app.rememberConnectedShops([shopId]);
+  routes["POST /v1/auth/login"] = () => [200, { ...fixture("login").response, accessExpiresAt: Date.now() + 900_000, shopIds: [shopId], ...reply }];
+  await app.login({ phone: "0244123456", pin: "482913", country: "GH", deviceName: "Test phone" });
+  app.stopShopSync();
+}
+
+async function signedInBlock() {
+  const view = render({ type: app.SettingsProfitTools, props: { shopName: "My shop", savedShopName: "", onShopNameChange() {}, onBack() {}, onNavigate() {} } });
+  await settle(view);
+  const main = [...walk(view.tree)].find((node) => node.props?.id === "settings-signed-in");
+  const phone = [...walk(view.tree)].find((node) => node.props?.["data-settings-phone"] !== undefined);
+  return { main: main && textOf(main), phone: phone ?? null };
+}
+
+test("formatPhoneForDisplay: the local form grouped like the country's example", () => {
+  assert.equal(formatPhoneForDisplay("+233244123456", "GH"), "024 412 3456");
+  assert.equal(formatPhoneForDisplay("0244123456", "GH"), "024 412 3456");
+  assert.equal(formatPhoneForDisplay("+2348031234567", "NG"), "0803 123 4567");
+  assert.equal(formatPhoneForDisplay(" 12 ", "GH"), "12", "a number that fails the rule is shown as saved");
+  assert.equal(formatPhoneForDisplay(undefined, "GH"), "");
+});
+
+test("47 after Connect my shop: the owner's name is the main text, the number small and grey under it", async () => {
+  await connectOwner("Ama Mensah");
+  const { main, phone } = await signedInBlock();
+  assert.equal(main, "Signed in as Ama Mensah");
+  assert.ok(phone, "the phone line is there");
+  assert.equal(textOf(phone), "024 412 3456");
+  const classes = new Set(String(phone.props.className).split(/\s+/));
+  for (const name of ["text-[15px]", "text-[#475569]"]) assert.ok(classes.has(name), `helper style: ${name}`);
+  assert.equal(weightRole(phone), "body", "helper style: the body weight");
+});
+
+test("47 after a sign-in whose reply carries a name: that name is kept and shown", async () => {
+  await signInFresh({ name: "Kofi Boateng" });
+  assert.equal(app.getAuthState().name, "Kofi Boateng");
+  const { main, phone } = await signedInBlock();
+  assert.equal(main, "Signed in as Kofi Boateng");
+  assert.equal(textOf(phone), "024 412 3456");
+});
+
+test("47 after a sign-in with no name anywhere (the contract's login reply): the formatted number is the main text, no second line", async () => {
+  await signInFresh({});
+  const { main, phone } = await signedInBlock();
+  assert.equal(main, "Signed in as 024 412 3456");
+  assert.equal(phone, null);
+});
+
+test("the kept name survives a sign-in again with the same phone", async () => {
+  await connectOwner("Ama Mensah");
+  await signInFresh({});
+  assert.equal(app.getAuthState().name, "Ama Mensah");
+});

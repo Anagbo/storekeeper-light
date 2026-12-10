@@ -36,7 +36,7 @@ const CATEGORY_LABELS = Object.freeze({
 export function PaidWithChoice({ value, onChange }) {
   return (
     <fieldset data-paid-with="">
-      <legend className="mb-1 text-lg font-extrabold">{t("expense.paidWith")}</legend>
+      <legend className="mb-1 text-lg font-name">{t("expense.paidWith")}</legend>
       <div className="grid grid-cols-2 gap-2">
         {[["cash", Banknote, "credit.method.cash"], ["momo", Smartphone, "credit.method.momo"]].map(([method, Icon, label]) => (
           <ChoiceChip
@@ -56,8 +56,8 @@ export function PaidWithChoice({ value, onChange }) {
 function AmountInput({ label, value, onChange }) {
   return (
     <label data-field-box="" className="block rounded-[18px] border-2 border-slate-600 bg-white px-3 py-2">
-      <span className="block text-base font-bold">{label}</span>
-      <MoneyField label={label} value={value} onValue={onChange} textClassName="text-3xl font-extrabold" />
+      <span className="block text-base font-name">{label}</span>
+      <MoneyField label={label} value={value} onValue={onChange} textClassName="text-3xl font-input" />
     </label>
   );
 }
@@ -105,7 +105,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
     <PosPage className="flex max-w-2xl flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("expense.title")}</h1>
+        <h1 className="text-2xl font-title">{t("expense.title")}</h1>
       </div>
       <AmountInput label={t("expense.amount")} value={amount} onChange={(value) => {
         // Wiring rules_global.amount_entry: the typed field follows the shared rules (AmountTextInput).
@@ -113,7 +113,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
         onUpdateParams?.({ expenseAmount: value });
       }} />
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-lg font-extrabold">{t("expense.whatFor")}</legend>
+        <legend className="mb-1 text-lg font-name">{t("expense.whatFor")}</legend>
         <div className="grid grid-cols-2 gap-2">
           {SUPPLIER_CATEGORIES.map((option) => (
             <ChoiceChip key={option} selected={category === option} onClick={() => { setCategory(option); onUpdateParams?.({ expenseCategory: option }); }} className="justify-start px-3 text-left">
@@ -123,11 +123,11 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
         </div>
       </fieldset>
       <label className="block space-y-1">
-        <span className="text-base font-bold">{t("expense.note")}</span>
+        <span className="text-base font-name">{t("expense.note")}</span>
         <NoteInput value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ expenseNote: event.target.value }); }} className="min-h-12 w-full rounded-xl border-2 border-slate-500 px-3" />
       </label>
       <fieldset>
-        <legend className="mb-1 text-lg font-extrabold">{t("expense.paidAllNow")}</legend>
+        <legend className="mb-1 text-lg font-name">{t("expense.paidAllNow")}</legend>
         <div className="grid grid-cols-2 gap-2">
           <ChoiceChip selected className="min-h-[60px] text-xl">
             {t("expense.yes")}
@@ -139,11 +139,11 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       </fieldset>
       {/* Wiring 44: Paid with under Paid all now?, for Yes (Save). No asks it on 45 or at Pay on 46. */}
       <PaidWithChoice value={paidWith} onChange={(method) => { setPaidWith(method); onUpdateParams?.({ expensePaidWith: method }); }} />
-      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-semibold text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0}>
         {saving ? t("expense.saving") : t("expense.save")}
       </PosPrimaryButton>
-      {(!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) && <p data-save-hint="" className="-mt-1 text-center text-[15px] font-normal text-[#475569]">{t("expense.enterAmountHint")}</p>}
+      {(!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) && <p data-save-hint="" className="-mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
     </PosPage>
   );
 }
@@ -257,21 +257,21 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
 
   // form_fields: flat fields on the page, no bordered card around each question; the totals are the soft tile.
   const card = "";
-  const field = "h-[52px] w-full min-w-0 rounded-[14px] border-2 border-slate-500 bg-white px-3.5 text-lg font-semibold text-[#0F172A]";
+  const field = "h-[52px] w-full min-w-0 rounded-[14px] border-2 border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
   return (
     <PosPage className="flex max-w-2xl flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("expense.stockTitle")}</h1>
+        <h1 className="text-2xl font-title">{t("expense.stockTitle")}</h1>
       </div>
       <section data-card="totals" className={`flex flex-col gap-2 ${SOFT_TILE} p-4`}>
-        <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stockTotal")}</span><strong className="whitespace-nowrap text-xl">{formatGhs(amountPesewas ?? 0)}</strong></div>
-        <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stillOwed")}</span><strong data-still-owed="" className={`whitespace-nowrap text-xl ${owedPesewas > 0 ? "text-[#0F172A]" : "text-emerald-900"}`}>{formatGhs(owedPesewas)}</strong></div>
+        <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stockTotal")}</span><strong className="whitespace-nowrap text-xl font-amount">{formatGhs(amountPesewas ?? 0)}</strong></div>
+        <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stillOwed")}</span><strong data-still-owed="" className={`whitespace-nowrap text-xl font-amount ${owedPesewas > 0 ? "text-[#0F172A]" : "text-emerald-900"}`}>{formatGhs(owedPesewas)}</strong></div>
       </section>
       <section data-card="paid-now" className={card}>
         <label className="block">
-          <span className="mb-1.5 block text-base font-extrabold">{t("expense.paidNow")}</span>
-          <MoneyField label={t("expense.paidNow")} value={paidAmount} onValue={(value) => { setPaidAmount(value); onUpdateParams?.({ stockPaidNow: value }); }} boxClassName="h-14 rounded-[14px] border-2 border-slate-500 bg-white px-3.5" textClassName="text-2xl font-extrabold" />
+          <span className="mb-1.5 block text-base font-name">{t("expense.paidNow")}</span>
+          <MoneyField label={t("expense.paidNow")} value={paidAmount} onValue={(value) => { setPaidAmount(value); onUpdateParams?.({ stockPaidNow: value }); }} boxClassName="h-14 rounded-[14px] border-2 border-slate-500 bg-white px-3.5" textClassName="text-2xl font-input" />
         </label>
       </section>
       {validPaidAmount && paidPesewas > 0 && (
@@ -279,11 +279,11 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
           <PaidWithChoice value={paidWith} onChange={(method) => { setPaidWith(method); onUpdateParams?.({ stockPaidWith: method }); }} />
         </section>
       )}
-      {!validPaidAmount && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-semibold text-rose-950">{t("expense.paidAmountTooHigh")}</p>}
+      {!validPaidAmount && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{t("expense.paidAmountTooHigh")}</p>}
       {owedPesewas > 0 && (
         <>
           <section data-card="supplier" className={`flex flex-col gap-2.5 ${card}`}>
-            <h2 id="who-do-you-owe" className="text-base font-extrabold">{t("expense.whoDoYouOwe")}</h2>
+            <h2 id="who-do-you-owe" className="text-base font-name">{t("expense.whoDoYouOwe")}</h2>
             <div role="radiogroup" aria-labelledby="who-do-you-owe" className="flex flex-col gap-2">
               {visible.map((supplier) => {
                 const checked = !isNew && supplierId === supplier.id;
@@ -292,7 +292,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
                     <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${checked ? "border-emerald-900" : "border-slate-500"}`}>
                       {checked && <span data-dot="" className="h-3 w-3 rounded-full bg-emerald-900" />}
                     </span>
-                    <b className="min-w-0 flex-1 text-lg [overflow-wrap:anywhere]">{displayName(supplier.name)}</b>
+                    <b className="min-w-0 flex-1 text-lg font-name [overflow-wrap:anywhere]">{displayName(supplier.name)}</b>
                   </SupplierRadio>
                 );
               })}
@@ -308,19 +308,19 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
             </div>
             {isNew && (
               <div data-new-supplier-fields="" className="flex flex-col gap-2.5 pt-1">
-                <label className="block"><span className="mb-1.5 block text-[15px] font-bold text-slate-600">{t("expense.supplierName")}</span><TextInput fieldType="supplierName" ref={nameInput} autoCapitalize="words" value={supplierName} onChange={(event) => { setSupplierName(event.target.value); onUpdateParams?.({ stockSupplierName: event.target.value }); }} className={field} /></label>
+                <label className="block"><span className="mb-1.5 block text-[15px] font-name text-slate-600">{t("expense.supplierName")}</span><TextInput fieldType="supplierName" ref={nameInput} autoCapitalize="words" value={supplierName} onChange={(event) => { setSupplierName(event.target.value); onUpdateParams?.({ stockSupplierName: event.target.value }); }} className={field} /></label>
                 {duplicate?.by === "name" && question}
-                <label className="block"><span className="mb-1.5 block text-[15px] font-bold text-slate-600">{t("expense.supplierPhone")}</span><PhoneInput value={supplierPhone} onChange={(event) => { setSupplierPhone(event.target.value); onUpdateParams?.({ stockSupplierPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-supplier-phone-message")} className={phoneCheck.showError ? field.replace("border-slate-500", "border-rose-900") : field} /><PhoneFieldMessage id="new-supplier-phone-message" check={phoneCheck} /></label>
+                <label className="block"><span className="mb-1.5 block text-[15px] font-name text-slate-600">{t("expense.supplierPhone")}</span><PhoneInput value={supplierPhone} onChange={(event) => { setSupplierPhone(event.target.value); onUpdateParams?.({ stockSupplierPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-supplier-phone-message")} className={phoneCheck.showError ? field.replace("border-slate-500", "border-rose-900") : field} /><PhoneFieldMessage id="new-supplier-phone-message" check={phoneCheck} /></label>
                 {duplicate?.by === "phone" && question}
               </div>
             )}
           </section>
           <section data-card="pay-by" className={card}>
-            <label className="block"><span className="mb-1.5 block text-base font-extrabold">{t("expense.payBy")}</span><DateField min={localDateString()} value={payBy} onChange={(event) => { setPayBy(event.target.value); onUpdateParams?.({ stockPayBy: event.target.value }); }} className={field} /></label>
+            <label className="block"><span className="mb-1.5 block text-base font-name">{t("expense.payBy")}</span><DateField min={localDateString()} value={payBy} onChange={(event) => { setPayBy(event.target.value); onUpdateParams?.({ stockPayBy: event.target.value }); }} className={field} /></label>
           </section>
         </>
       )}
-      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-semibold text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0 || !validPaidAmount}>
         {saving ? t("expense.saving") : t("expense.save")}
       </PosPrimaryButton>
@@ -368,19 +368,19 @@ export function YouOweSuppliers({ onBack, onPay }) {
     <PosPage className="flex max-w-3xl flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("supplier.title")}</h1>
+        <h1 className="text-2xl font-title">{t("supplier.title")}</h1>
       </div>
       {!suppliers ? <p role="status">{t("supplier.loading")}</p> : suppliers.length === 0 ? (
-        <PosCard><p className="font-semibold">{t("supplier.empty")}</p></PosCard>
+        <PosCard><p className="font-body">{t("supplier.empty")}</p></PosCard>
       ) : (
         <>
           {/* D14 / 46: never amber. Wide: on the grey page with no card (as the Total owed on 32); phone: the soft grey tile. */}
           <section data-summary="suppliers" className={layout.wide ? "flex items-center justify-between gap-4 px-1" : `${SOFT_TILE} p-4 text-[#0F172A]`}>
             <div className={layout.wide ? "min-w-0" : "flex flex-1 items-baseline justify-between gap-2"}>
-              <strong className={`${layout.wide ? "block text-[17px]" : "text-lg"} text-[#334155]`}>{t("supplier.totalOwed")}</strong>
-              <span className={`${layout.wide ? "block text-[15px]" : ""} font-bold text-[#334155]`}>{suppliers.length === 1 ? t("supplier.countOne") : t("supplier.countMany", { count: suppliers.length })}</span>
+              <strong className={`${layout.wide ? "block text-[17px]" : "text-lg"} font-name text-[#334155]`}>{t("supplier.totalOwed")}</strong>
+              <span className={`${layout.wide ? "block text-[15px]" : ""} font-body text-[#334155]`}>{suppliers.length === 1 ? t("supplier.countOne") : t("supplier.countMany", { count: suppliers.length })}</span>
             </div>
-            <p data-supplier-total="" className={`${layout.wide ? "text-[40px]" : "mt-1 text-[28px]"} whitespace-nowrap font-bold leading-tight text-[#0F172A]`}>{formatGhs(suppliers.reduce((sum, supplier) => sum + supplier.balancePesewas, 0))}</p>
+            <p data-supplier-total="" className={`${layout.wide ? "text-[40px]" : "mt-1 text-[28px]"} whitespace-nowrap font-amount-big leading-tight text-[#0F172A]`}>{formatGhs(suppliers.reduce((sum, supplier) => sum + supplier.balancePesewas, 0))}</p>
           </section>
           {/* supplier_pay_slot: on the phone the empty 52px Call slot is reserved only when at least one
               supplier in the list has a phone; otherwise Pay is full width. Wide keeps its rule. */}
@@ -416,16 +416,16 @@ export function YouOweSuppliers({ onBack, onPay }) {
       {selectedSupplier && (() => {
         const payBody = (
           <>
-            <h2 id="supplier-payment-title" data-sheet-title="supplier-pay" className="min-w-0 text-xl font-extrabold [overflow-wrap:anywhere]">{t("supplier.payTitle", { name: displayName(selectedSupplier.name) })}</h2>
-            <p className="font-semibold">{t("supplier.balance", { amount: formatGhs(selectedSupplier.balancePesewas) })}</p>
+            <h2 id="supplier-payment-title" data-sheet-title="supplier-pay" className="min-w-0 text-xl font-title [overflow-wrap:anywhere]">{t("supplier.payTitle", { name: displayName(selectedSupplier.name) })}</h2>
+            <p className="font-amount">{t("supplier.balance", { amount: formatGhs(selectedSupplier.balancePesewas) })}</p>
             <AmountInput label={t("supplier.paymentAmount")} value={amount} onChange={setAmount} />
             <PaidWithChoice value={paidWith} onChange={setPaidWith} />
-            {error && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+            {error && <p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
             {/* 46 Pay sheet: Record payment (green) and Cancel (outlined) below it, both full width and 52px. */}
-            <button type="button" onClick={() => void submitPayment(selectedSupplier)} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={() => void submitPayment(selectedSupplier)} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
               {saving ? t("expense.saving") : t("supplier.recordPayment")}
             </button>
-            <button type="button" onClick={() => setSelectedSupplier(null)} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-slate-600 bg-white px-4 text-lg font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t("expense.cancel")}</button>
+            <button type="button" onClick={() => setSelectedSupplier(null)} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-slate-600 bg-white px-4 text-lg font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t("expense.cancel")}</button>
           </>
         );
         // wide_layout.page_types.dialog: on wide the shared WideDialog; Escape and a scrim click are

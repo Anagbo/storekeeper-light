@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // My money (33, D7) in real Edge at 340 (phone), 768 and 1280 (wide): no sideways scroll, no label touching
 // its amount (credit row gap 12px or more), no comparison text, the hero label follows the period, the link
@@ -74,9 +75,9 @@ test("My money D7: fits, no comparison, hero follows the period, links, hidden a
 
       // Hide amounts: every figure, the new total included, becomes the fixed GH₵ •••• .
       await app.click("^Hide amounts$");
-      await waitFor(() => app.evaluate(`!/GH₵\\s?[0-9]/.test(document.querySelector("main").innerText)`), `${at}: amounts hidden`);
+      await waitFor(() => app.evaluate(`!/${SCREEN_SYMBOL}\\s?[0-9]/.test(document.querySelector("main").innerText)`), `${at}: amounts hidden`);
       const hidden = await app.evaluate(`document.querySelector("[data-card=should-have-left]").innerText`);
-      assert.match(hidden, /GH₵ ••••/, `${at}: the Where your money should be total is hidden`);
+      assert.match(hidden, /(?<!GH)₵ ••••/, `${at}: the Where your money should be total is hidden`);
       await app.click("^Show amounts$");
 
       // The link buttons (the whole card on the phone) open 32 and 46.
@@ -97,7 +98,7 @@ test("My money: the Where your money should be total equals the hero amount (Thi
     await sleep(400);
     const m = await app.evaluate(TIE);
     assert.equal(m.total, m.hero, "This month: card total equals the hero amount");
-    assert.match(m.text.replace(/\s+/g, " "), /Method not recorded −GH₵105\.00/);
+    assert.match(m.text.replace(/\s+/g, " "), /Method not recorded −(?<!GH)₵105\.00/);
   });
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await openMyMoney(app, 1280, 800);

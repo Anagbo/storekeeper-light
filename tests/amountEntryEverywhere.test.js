@@ -96,7 +96,7 @@ test("27: the split total from 26's typed amount, and 27 from 19, refuse 1e2 and
   }
   const good = render({ type: CollectSplitPayment, props: { params: { debtId: "d1", amount: "100" }, onRecordCollection() {}, onBack() {}, onNavigate() {}, onUpdateParams() {} } });
   assert.ok(buttons(good.tree, "Cash").length > 0, "27 with a plain amount shows the editor");
-  assert.match(textOf(good.tree), /GH₵100\.00/);
+  assert.match(textOf(good.tree), /(?<!GH)₵100\.00/);
   setLiveQuery(null);
 });
 

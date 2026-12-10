@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring MOMO16 (decided 11 Nov 2026): the same order, lock and leave question on 19's own MoMo
 // choice and on 27 opened from 19. Direct on 61 returns unconfirmed; 62
@@ -109,7 +110,7 @@ test("19 MoMo: Direct returns to 19 not confirmed and saves nothing; Save plan o
   assert.deepEqual(await counts(), before);
   await app.tap(/^Save plan$/);
   assert.equal(app.route, "MoMoDirect", "Save plan opens 62");
-  assert.match(shown(app), /send ?GH₵3\.00/);
+  assert.match(shown(app), /send ?(?<!GH)₵3\.00/);
   await app.tap("Back");
   assert.equal(app.route, "ALittleAtATime");
   assert.deepEqual(await counts(), before, "Back on 62 saves nothing");
@@ -141,12 +142,12 @@ test("19 MoMo: a failed save after Money received stays on 19 with nothing saved
   const nextCycle = nodes(app.view.tree).find((node) => node.type === "button" && /^Next cycle/.test(textOf(node).trim()));
   assert.equal(nextCycle.props.disabled, true);
   assert.match(shown(app), /Received/);
-  assert.match(shown(app), /GH₵3\.00/);
+  assert.match(shown(app), /(?<!GH)₵3\.00/);
 
   for (const leave of [(a) => a.tap("Back"), (a) => a.phoneBack(), headerHome]) {
     await leave(app);
     assert.equal(dialogs(app.view.tree).length, 1);
-    assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION("GH₵3.00")));
+    assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION(`${screenMoney(300)}`)));
     await app.tap("Stay");
     assert.equal(app.route, "ALittleAtATime");
   }
@@ -176,7 +177,7 @@ test("19 MoMo: Leave with received MoMo goes to an empty 15 with nothing behind;
   await app.tap("Leave");
   assert.equal(app.route, "Sell");
   assert.equal(app.state.history.length, 0);
-  assert.match(shown(app), /GH₵0\.00/);
+  assert.match(shown(app), /(?<!GH)₵0\.00/);
 });
 
 // ---- 27 opened from 19 --------------------------------------------------------------------
@@ -211,7 +212,7 @@ test("27 from 19: Direct returns to 27 not confirmed; Done returns to 19 with no
   assert.match(shown(app), /not confirmed yet/);
   await app.tap(/^Save plan$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(shown(app), /send ?GH₵2\.00/);
+  assert.match(shown(app), /send ?(?<!GH)₵2\.00/);
   await app.tap("Back");
   assert.equal(app.route, "ALittleAtATime");
   assert.deepEqual(await counts(), before, "Back on 62 saves nothing");
@@ -236,7 +237,7 @@ test("27 from 19: a failed save stays on 19 with the MoMo part locked (Received)
   const nextCycle = nodes(app.view.tree).find((node) => node.type === "button" && /^Next cycle/.test(textOf(node).trim()));
   assert.equal(nextCycle.props.disabled, true);
   await headerHome(app);
-  assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION("GH₵2.00")));
+  assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION(`${screenMoney(200)}`)));
   await app.tap("Stay");
   await app.tap(/^Save plan$/);
   assert.equal(app.route, "CreditSaved");

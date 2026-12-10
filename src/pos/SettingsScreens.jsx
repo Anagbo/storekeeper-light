@@ -3,6 +3,7 @@ import { Cloud, CreditCard, Database, Home, LogIn, Smartphone } from "lucide-rea
 import { getPreference, setPreference } from "../db/preferences.js";
 import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { formatDate } from "../lib/formatDate.js";
+import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
@@ -20,7 +21,7 @@ import { SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
 function SettingsGroup({ id, title, children }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="mb-1.5 px-1 text-xs font-extrabold uppercase tracking-wider text-slate-700">{title}</h2>
+      <h2 id={id} className="mb-1.5 px-1 text-xs font-name uppercase tracking-wider text-slate-700">{title}</h2>
       <div className="divide-y divide-slate-200 overflow-hidden rounded-[18px] border-2 border-slate-300 bg-white">{children}</div>
     </section>
   );
@@ -32,7 +33,7 @@ function SwitchRow({ id, label, helper, checked, onChange, wide = false }) {
   return (
     <label htmlFor={id} className={`flex min-h-16 cursor-pointer items-center justify-between gap-3 ${wide ? "py-2" : "px-4 py-3"}`}>
       <span className="min-w-0">
-        <span id={`${id}-label`} className={`block font-extrabold ${wide ? "text-[19px]" : "text-lg"}`}>{label}</span>
+        <span id={`${id}-label`} className={`block font-name ${wide ? "text-[19px]" : "text-lg"}`}>{label}</span>
         <span id={`${id}-help`} className={`block text-slate-700 ${wide ? "text-[17px]" : "text-sm"}`}>{helper}</span>
       </span>
       <span className="relative inline-flex h-8 w-14 shrink-0 items-center">
@@ -45,12 +46,14 @@ function SwitchRow({ id, label, helper, checked, onChange, wide = false }) {
 }
 
 // A row that opens another screen: a small green icon, the title, an optional line under it, and a chevron.
-function LinkRow({ id, icon: Icon, title, detail, tag, onClick }) {
+// `action` (Connect my shop, Sign in): the title is an action, so it takes the button weight; other rows
+// name what they open and keep the name weight.
+function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }) {
   return (
     <button type="button" onClick={onClick} aria-labelledby={`${id}-title`} aria-describedby={detail ? `${id}-detail` : undefined} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800">
       {Icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-[#03543F]"><Icon size={22} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
-        <span id={`${id}-title`} className="block text-lg font-extrabold">{title}</span>
+        <span id={`${id}-title`} className={`block text-lg ${action ? "font-button" : "font-name"}`}>{title}</span>
         {detail && <span id={`${id}-detail`} className="block text-sm text-slate-700">{detail}</span>}
       </span>
       {tag}
@@ -73,7 +76,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick }) {
     >
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-[#03543F]" />
       <span className="min-w-0 flex-1">
-        <span id={`settings-row-${id}-title`} className="block truncate text-[18px] font-bold text-[#0F172A]">{title}</span>
+        <span id={`settings-row-${id}-title`} className="block truncate text-[18px] font-name text-[#0F172A]">{title}</span>
         <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block truncate text-[15px] text-slate-700">{detail}</span>
       </span>
       {tag}
@@ -105,7 +108,13 @@ function AccountRows({ onNavigate, wide = false }) {
   if (connected && auth.state === "signedIn") {
     return (
       <div data-settings-account="" className={`flex flex-col gap-3 ${pad}`}>
-        <p id="settings-signed-in" className={`min-w-0 break-words font-extrabold text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signedInAs", { name: auth.name || auth.phone })}</p>
+        {/* The owner's name is the main text; the phone number sits under it in the helper style (15px,
+            #475569), in the shop country's local form (formatPhoneForDisplay). Without a kept name (a
+            sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
+        <div className="min-w-0">
+          <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })}</p>
+          {auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
+        </div>
         <div className="flex flex-wrap gap-2">
           <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="min-w-0 max-w-60 flex-1">{t("settings.signOut")}</PosSecondaryButton>
           {auth.role === "owner" && !asking && (
@@ -118,8 +127,8 @@ function AccountRows({ onNavigate, wide = false }) {
   }
   return (
     <div data-settings-account="" className={wide ? "" : "divide-y divide-slate-200"}>
-      {!connected && <LinkRow id="settings-connect" icon={Cloud} title={t("auth.connect")} onClick={() => onNavigate("ConnectShop")} />}
-      <LinkRow id="settings-sign-in" icon={LogIn} title={t("auth.signIn")} onClick={() => onNavigate("SignIn")} />
+      {!connected && <LinkRow action id="settings-connect" icon={Cloud} title={t("auth.connect")} onClick={() => onNavigate("ConnectShop")} />}
+      <LinkRow action id="settings-sign-in" icon={LogIn} title={t("auth.signIn")} onClick={() => onNavigate("SignIn")} />
     </div>
   );
 }
@@ -215,6 +224,9 @@ export function SettingsProfitTools({
   }
 
   const nameChanged = draft.trim() !== "" && draft.trim() !== savedName.trim();
+  // Rule on 47 (field_placeholders exception): while no name was saved, the field's grey placeholder is
+  // the default "My shop", never an example that contradicts the header.
+  const shopNamePlaceholder = savedName.trim() ? undefined : "settingsShopName";
   const planUntil = formatDate(subscriptionExpiry);
   const planDetail = hasActiveSubscription
     ? (planUntil ? t("settings.planActiveUntil", { date: planUntil }) : t("settings.planActiveTag"))
@@ -238,7 +250,7 @@ export function SettingsProfitTools({
     const rows = {
       shop: { icon: Home, title: t("settings.groupShop"), detail: t("settings.shopDetail") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
-      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-[15px] font-extrabold text-emerald-950">{t("settings.planActiveTag")}</span> },
+      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-[15px] font-button text-emerald-950">{t("settings.planActiveTag")}</span> },
       backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") }
     };
     const pane = section === "momo" ? (
@@ -250,32 +262,32 @@ export function SettingsProfitTools({
     ) : (
       <SettingsPane id="shop" title={t("settings.groupShop")}>
         <form onSubmit={saveShopName} className="flex flex-col gap-1">
-          <label htmlFor="settings-shop-name" className="block text-[17px] font-extrabold">{t("settings.shopName")}</label>
+          <label htmlFor="settings-shop-name" className="block text-[17px] font-name">{t("settings.shopName")}</label>
           <div className="flex items-center gap-3">
-            <TextInput fieldType="shopName" id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
             <button
               type="submit"
               disabled={!nameChanged}
-              className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
+              className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
             >
               {t("settings.save")}
             </button>
           </div>
         </form>
-        {saved && <p role="status" className="text-[17px] font-bold text-emerald-900">{t("settings.saved")}</p>}
-        {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{shopNameErrors.message || error}</p>}
+        {saved && <p role="status" className="text-[17px] font-button text-emerald-900">{t("settings.saved")}</p>}
+        {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{shopNameErrors.message || error}</p>}
         <div className="border-t-2 border-[#E2E8F0] pt-2">
           <AccountRows wide onNavigate={onNavigate} />
         </div>
         <div className="border-t-2 border-[#E2E8F0] pt-4">
-          <h3 id="settings-preferences" className="text-[15px] font-extrabold uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
+          <h3 id="settings-preferences" className="text-[15px] font-name uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
           <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
         </div>
       </SettingsPane>
     );
     return (
       <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5">
-        <h1 className="text-[30px] font-bold leading-tight text-[#0F172A]">{t("settings.title")}</h1>
+        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("settings.title")}</h1>
         <div data-settings-columns="" className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "280px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
@@ -292,27 +304,27 @@ export function SettingsProfitTools({
     <PosPage className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-extrabold">{t("settings.title")}</h1>
+        <h1 className="text-2xl font-title">{t("settings.title")}</h1>
       </div>
 
       <SettingsGroup id="settings-shop" title={t("settings.groupShop")}>
         <form onSubmit={saveShopName} className="flex items-end gap-2 px-4 py-3">
           <label className="block min-w-0 flex-1">
-            <span className="mb-1 block text-base font-extrabold">{t("settings.shopName")}</span>
-            <TextInput fieldType="shopName" maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <span className="mb-1 block text-base font-name">{t("settings.shopName")}</span>
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           </label>
           {/* Grey while there is nothing to save, green (#03543F) with white bold text once the name changes. */}
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-12 shrink-0 items-center justify-center rounded-2xl border-2 px-4 text-base font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
+            className={`flex min-h-12 shrink-0 items-center justify-center rounded-2xl border-2 px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
           >
             {t("settings.save")}
           </button>
         </form>
         <AccountRows onNavigate={onNavigate} />
       </SettingsGroup>
-      {saved && <p role="status" className="px-1 text-base font-bold text-emerald-900">{t("settings.saved")}</p>}
+      {saved && <p role="status" className="px-1 text-base font-button text-emerald-900">{t("settings.saved")}</p>}
 
       <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
         <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
@@ -327,7 +339,7 @@ export function SettingsProfitTools({
             icon={CreditCard}
             title={t("settings.myPlan")}
             detail={planDetail}
-            tag={hasActiveSubscription ? <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-sm font-extrabold text-emerald-950">{t("settings.planActiveTag")}</span> : null}
+            tag={hasActiveSubscription ? <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-sm font-button text-emerald-950">{t("settings.planActiveTag")}</span> : null}
             onClick={onOpenPlan}
           />
         )}
@@ -337,7 +349,7 @@ export function SettingsProfitTools({
         <LinkRow id="settings-backup" icon={Database} title={t("settings.backup")} detail={t("settings.backupDetail")} onClick={onOpenBackup} />
       </SettingsGroup>
 
-      {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{shopNameErrors.message || error}</p>}
+      {(shopNameErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
     </PosPage>
   );

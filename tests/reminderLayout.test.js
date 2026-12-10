@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // A7: the Last reminder line on 29 and 43 and the Send another reminder? sheet in a real browser at
 // 340, 360 and 393px: no wrapping or clipping, nothing overlaps, no button hidden off screen.
@@ -101,7 +102,7 @@ test("29 and 43 at 340, 360 and 393px: the Last reminder row fits on one line be
     }
     assert.equal(result.fontSize, 15, `${where}: 15px`);
     assert.equal(result.align, "center", `${where}: centred`);
-    assert.ok(Number(result.valueWeight) >= 700, `${where}: the value is bold`);
+    assert.equal(Number(result.valueWeight), roleWeight("name"), `${where}: the value is the name weight`);
     if (result.page.startsWith("43")) assert.ok(result.buttonBottom !== null && Math.abs(result.top - result.buttonBottom - 8) <= 1.5, `${where}: 8px under the WhatsApp reminder button`);
     assert.equal(result.overflowX, false, `${where}: the line is not clipped`);
     assert.ok(result.height <= result.lineHeight * 1.5, `${where}: one line (${result.height}px for a ${result.lineHeight}px line): "${result.text}"`);

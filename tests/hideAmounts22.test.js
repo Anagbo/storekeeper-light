@@ -9,6 +9,7 @@ import { formatGhs } from "../src/lib/money.js";
 import { hostShape, moneyPieces } from "./helpers/hiddenAmountScan.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { sale } from "./helpers/builders.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wiring 22 "Hide amounts" and rules_global.hide_amounts: an eye button (48px) on the title row of the
 // green Money left today block hides every shop figure on Home (Money left today, Money in, Money
@@ -102,11 +103,11 @@ test("22: hidden replaces every shop figure with GH₵ •••• (a scan find
   const hidden = hiddenNodes(view.tree);
   assert.equal(hidden.length, 5, "Money left today, Money in, Money spent, Owed to you, the Collect first person");
   for (const node of hidden) {
-    assert.equal(textOf(node), "GH₵ ••••");
+    assert.equal(textOf(node), `${SCREEN_SYMBOL} ••••`);
     assert.equal(node.props["aria-label"], "Amount hidden");
   }
   // The scan itself catches what it should.
-  assert.deepEqual(moneyPieces({ type: "p", props: { children: ["Total ", formatGhs(5)] } }), ["GH₵0.05"]);
+  assert.deepEqual(moneyPieces({ type: "p", props: { children: ["Total ", formatGhs(5)] } }), [`${screenMoney(5)}`]);
 });
 
 test("22: while hidden the Collect first person's amount is masked (privacy at the counter); name and buttons stay; shown again it is back", async () => {
@@ -156,5 +157,5 @@ test("22: the hidden form does not leak the length of the figure", async () => {
     shapes.push(JSON.stringify(hostShape(block)));
   }
   setLiveQuery(null);
-  assert.equal(shapes[0], shapes[1], "GH₵0.05 and GH₵123,456,789.00 hide to the very same markup");
+  assert.equal(shapes[0], shapes[1], `${screenMoney(5)} and ${screenMoney(12345678900)} hide to the very same markup`);
 });

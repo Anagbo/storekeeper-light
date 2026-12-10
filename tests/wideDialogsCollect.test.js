@@ -79,7 +79,7 @@ test("25 Collect on wide (768, 1280) is a WideDialog with the phone sheet's cont
     assert.match(dialog.props.className, /w-\[520px\]/);
     assert.equal(textOf(dialog), textOf(phoneSheet), `${width}: same content and wording`);
     assert.deepEqual(names(dialog), names(phoneSheet), `${width}: same controls, order and names`);
-    assert.match(textOf(dialog), /GH₵12,345\.00/);
+    assert.match(textOf(dialog), /(?<!GH)₵12,345\.00/);
   }
 });
 

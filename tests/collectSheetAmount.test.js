@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 globalThis.HTMLElement ??= class {};
 
@@ -41,8 +42,8 @@ test("25: the Collect sheet amount contains the currency symbol exactly once", a
     const row = [...walk(app.view.tree)].find((node) => String(node.props?.className ?? "").includes("amount-fit-row"));
     assert.ok(row, "the sheet amount row");
     const text = textOf(row);
-    assert.equal(text.trim(), "GH₵10.00");
-    assert.equal(text.match(/GH₵/g)?.length, 1, `the symbol once: ${text}`);
+    assert.equal(text.trim(), `${screenMoney(1000)}`);
+    assert.equal(text.match(/(?<!GH)₵/g)?.length, 1, `the symbol once: ${text}`);
   } finally {
     app.restoreConsole();
   }

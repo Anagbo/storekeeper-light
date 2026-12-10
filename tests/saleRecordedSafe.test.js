@@ -49,6 +49,6 @@ for (const [name, transaction] of Object.entries(BROKEN)) {
 test("30 with a good sale shows the receipt and warns about nothing", async () => {
   const { text, warnings } = await show(GOOD);
   assert.match(text, /Sale recorded/);
-  assert.match(text, /CashGH₵8\.00/);
+  assert.match(text, /Cash(?<!GH)₵8\.00/);
   assert.equal(warnings.length, 0);
 });

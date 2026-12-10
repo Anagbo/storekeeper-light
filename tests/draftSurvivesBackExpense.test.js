@@ -93,7 +93,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.equal(labelled(app, "Supplier name").props.value, "Kofi wholesale");
     assert.equal(labelled(app, "Phone (optional)").props.value, "0244556677");
     assert.equal(labelled(app, "Pay by (optional)").props.value, "2099-01-31");
-    assert.match(app.text(), /GH₵50\.00/, "the stock total");
+    assert.match(app.text(), /(?<!GH)₵50\.00/, "the stock total");
   });
 }
 

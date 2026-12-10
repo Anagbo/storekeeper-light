@@ -103,19 +103,19 @@ export function PartyCard({
   // amount spans one row only (an empty spanned row made the row taller).
   // `wide` (22 Home wide, design_principles): one compact line, name with its tag below on the left,
   // the amount, then fixed-width buttons together at the right. The phone markup is not touched.
-  const nameCell = `col-start-1 row-start-1 line-clamp-2 min-w-0 break-words ${cardWide ? "text-[21px]" : "text-[19px]"} leading-tight ${wide || cardWide ? "font-bold" : "font-extrabold"}`;
+  const nameCell = `col-start-1 row-start-1 line-clamp-2 min-w-0 break-words ${cardWide ? "text-[21px]" : "text-[19px]"} leading-tight font-name`;
   const nameColumn = (
     <>
       {framed ? <h2 className={nameCell}>{shown}</h2> : <span data-party-name="" className={nameCell}>{shown}</span>}
       {dueDate && (
         <div data-party-tag="" className={`${wide ? "col-start-1" : "col-span-full"} row-start-2 mt-1.5 whitespace-nowrap ${dateText ? (cardWide ? "flex flex-wrap items-center gap-x-3 gap-y-1" : "flex flex-col items-start gap-1") : ""}`}>
           <DueTag dueDate={dueDate} today={today} wording={wording} large={wide || cardWide} />
-          {dateText && <span data-party-date="" className="text-[15px] font-semibold text-slate-600">{dateText}</span>}
+          {dateText && <span data-party-date="" className="text-[15px] font-body text-slate-600">{dateText}</span>}
         </div>
       )}
     </>
   );
-  const amount = <span data-party-amount="" className={`col-start-2 ${dueDate ? "row-span-2" : ""} row-start-1 whitespace-nowrap ${wide || cardWide ? "self-center font-bold" : "font-extrabold"} leading-tight ${AMOUNT_SIZES[amountSize] ?? AMOUNT_SIZES[24]}`}>{maskedAmount ?? formatGhs(amountPesewas)}</span>;
+  const amount = <span data-party-amount="" className={`col-start-2 ${dueDate ? "row-span-2" : ""} row-start-1 whitespace-nowrap ${wide || cardWide ? "self-center" : ""} ${amountSize >= 28 ? "font-amount-big" : "font-amount"} leading-tight ${AMOUNT_SIZES[amountSize] ?? AMOUNT_SIZES[24]}`}>{maskedAmount ?? formatGhs(amountPesewas)}</span>;
   const top = onNameClick ? (
     // rules_global.person_row: the whole top row (name, tag, amount and the space between) opens the
     // detail; a light grey tint while pressed, nothing at rest.
@@ -130,7 +130,7 @@ export function PartyCard({
     <Frame {...rest} className={`flex min-w-0 ${wide ? "flex-row items-center gap-4" : "flex-col gap-3"} ${framed ? (cardWide ? "rounded-[20px] border-2 border-slate-300 bg-white p-4" : "rounded-2xl border-2 border-slate-600 bg-white p-4") : ""}`}>
       {wide ? <div className="min-w-0 flex-1">{top}</div> : top}
       <div className={`flex min-w-0 ${wide ? "shrink-0 gap-3" : "gap-2"} ${cardWide ? "mt-auto justify-end" : ""}`}>
-        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-[14px] border-2 px-4 text-lg ${wide || cardWide ? "font-bold" : "font-extrabold"} ${action.outlined ? "border-[#03543F] bg-white text-[#03543F]" : "border-emerald-950 bg-emerald-900 text-white"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-[14px] border-2 px-4 text-lg font-button ${action.outlined ? "border-[#03543F] bg-white text-[#03543F]" : "border-emerald-950 bg-emerald-900 text-white"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
           {ActionIcon && <ActionIcon size={22} aria-hidden="true" />}{action.label}
         </button>
         {/* rules_global.whatsapp_links: a button that calls the shared opener (src/lib/openWhatsApp.js). */}

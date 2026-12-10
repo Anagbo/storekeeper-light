@@ -9,7 +9,7 @@ import { productIdsOfLines, recomputeOnHand, withStockAtSale } from "./stock.js"
 import { createId } from "../lib/ids.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
-import { formatGhs } from "../lib/money.js";
+import { formatGhs, SHARED_MONEY } from "../lib/money.js";
 import { needsSignature, signatureThresholdOf } from "../config/features.js";
 import { getShopRecord } from "./shops.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
@@ -703,7 +703,8 @@ export async function recordDebtCollection({ debtId, parts, attemptId, now = Dat
         customer_name: customerName,
         customer_phone: phone,
         items_json: "[]",
-        note: `Debt payment from ${customerName}${remainingPesewas ? ` · ${formatGhs(remainingPesewas)} remaining` : ""}`,
+        // A stored note keeps the full form (GH₵), as notes saved before the short screen symbol.
+        note: `Debt payment from ${customerName}${remainingPesewas ? ` · ${formatGhs(remainingPesewas, SHARED_MONEY)} remaining` : ""}`,
         createdAt: now,
         updatedAt: now
       });

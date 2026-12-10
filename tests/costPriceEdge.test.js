@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Cost price (wiring 40/41 COST PRICE, 39 COST NOT SET, 24 Nov 2026) in real Edge: the phone at 340 and
 // the wide Items pane at 1024 and 1280. The field and its helper show with no overflow, Save stays inside
@@ -43,6 +44,12 @@ const MEASURE_FORM = `(() => {
     label: field?.textContent || "",
     helper: helper ? { text: helper.textContent, size: getComputedStyle(helper).fontSize, color: getComputedStyle(helper).color } : null,
     field: field ? box(field) : null,
+    title: (() => {
+      const title = field?.querySelector("[data-cost-title]");
+      if (!title) return null;
+      // Lines from the height (the 18px label and the 15px "(optional)" have different tops on one line).
+      return { ...box(title), lines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)) };
+    })(),
     pane: pane ? box(pane) : null,
     save: save ? box(save) : null,
     overflows
@@ -75,7 +82,7 @@ test("cost price in Edge: Edit item field, saving, clearing, Cost not set and th
       await app.steps(visit.list);
       await waitFor(() => app.evaluate(rowText("Bread")), `${at}: the Bread row`);
       assert.match(await app.evaluate(rowText("Bread")), /Cost not set/, `${at}: a new item shows Cost not set`);
-      assert.doesNotMatch(await app.evaluate(rowText("Bread")), /GH₵\s?0\.00\s*$/, `${at}: no cost amount on the list`);
+      assert.doesNotMatch(await app.evaluate(rowText("Bread")), /(?<!GH)₵\s?0\.00\s*$/, `${at}: no cost amount on the list`);
 
       await app.click("^Bread");
       await waitFor(() => app.evaluate(`!!${COST_INPUT}`), `${at}: the cost field`);
@@ -92,6 +99,9 @@ test("cost price in Edge: Edit item field, saving, clearing, Cost not set and th
         assert.ok(m.save.l >= m.pane.l && m.save.r <= m.pane.r + 0.5 && m.save.b <= m.pane.b + 0.5, `${at}: Save stays inside the pane`);
         assert.ok(m.field.w <= (m.pane.w / 2) + 1, `${at}: the cost field takes half the pane (${m.field.w} of ${m.pane.w})`);
         assert.ok(m.save.t >= m.field.b, `${at}: Save is on its own row below the field`);
+        // "(optional)" stays on the label line when the pane has room (Inter, 10 Dec 2026).
+        assert.equal(m.title.lines, 1, `${at}: "What you paid for one (optional)" is one line`);
+        assert.ok(m.title.r <= m.pane.r + 0.5, `${at}: the label line stays inside the pane`);
       }
 
       // Only the cost changed: leaving asks first; Stay keeps the typed cost.
@@ -162,7 +172,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       assert.ok(m.items, `${at}: the item-level card`);
       assert.match(m.text, /^Profit today/, `${at}: the title follows the period`);
       // Bread (5.00 - 3.00) x 2; Sugar has no cost and is not counted.
-      assert.match(m.text, /GH₵\s?4\.00/, `${at}: profit of the costed line only`);
+      assert.match(m.text, /(?<!GH)₵\s?4\.00/, `${at}: profit of the costed line only`);
       assert.match(m.text, /Profit counts 1 of 2 items sold/, `${at}: N of M`);
       assert.match(m.text, /A good guess, not exact/, `${at}: helper`);
       assert.ok(m.button && m.button.h >= 48, `${at}: Add costs to the rest is 48px or taller`);
@@ -174,7 +184,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       await app.click("^This week$");
       await waitFor(() => app.evaluate(`document.querySelector("[data-card=profit]")?.innerText.startsWith("Profit this week")`), `${at}: Profit this week`);
       await app.click("^Hide amounts$");
-      await waitFor(() => app.evaluate(`/GH₵ ••••/.test(document.querySelector("[data-card=profit]").innerText)`), `${at}: hidden profit`);
+      await waitFor(() => app.evaluate(`/${SCREEN_SYMBOL} ••••/.test(document.querySelector("[data-card=profit]").innerText)`), `${at}: hidden profit`);
       await app.click("^Show amounts$");
 
       await app.click("^Add costs to the rest$");

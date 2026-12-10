@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 after(async () => {
   db.close();
@@ -61,7 +62,7 @@ test("71 look: both buttons are 56px, bold 800 18px, with the right colours and 
   assert.ok(download && choose, "accessible names Download backup and Choose backup file");
   for (const item of [download, choose]) {
     assert.match(cls(item), /\bh-14\b/);
-    assert.match(cls(item), /font-extrabold/);
+    assert.equal(weightRole(cls(item)), "button", "the button weight");
     assert.match(cls(item), /text-\[18px\]/);
     assert.doesNotMatch(cls(item), /min-h-/);
   }
@@ -85,7 +86,7 @@ test("71 look: card border, corners, padding, heading and text sizes, gap betwee
     assert.match(cls(card), /\bp-4\b/);
     const heading = all(card, (n) => n.type === "h2")[0];
     assert.match(cls(heading), /text-\[19px\]/);
-    assert.match(cls(heading), /\bfont-bold\b/);
+    assert.equal(weightRole(cls(heading)), "name", "the card heading: the name weight");
     assert.match(cls(all(card, (n) => n.type === "p")[0]), /text-base[^"]*text-\[#475569\]|text-\[#475569\][^"]*text-base/);
   }
   const wrapper = all(tree, (n) => /gap-\[14px\]/.test(cls(n)));

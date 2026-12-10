@@ -27,8 +27,8 @@ function Card({ kind, dashed = false, rowProps, children }) {
 function TitleRow({ title, amount, amountClass }) {
   return (
     <div data-event-title-row="" className="flex min-w-0 items-baseline justify-between gap-2">
-      <strong data-event-title="" className="min-w-0 break-words text-[20px] leading-tight">{title}</strong>
-      <strong data-event-amount="" className={`shrink-0 whitespace-nowrap text-[22px] leading-tight ${amountClass}`}>{amount}</strong>
+      <strong data-event-title="" className="min-w-0 break-words text-[20px] font-name leading-tight">{title}</strong>
+      <strong data-event-amount="" className={`shrink-0 whitespace-nowrap text-[22px] font-amount leading-tight ${amountClass}`}>{amount}</strong>
     </div>
   );
 }
@@ -43,12 +43,13 @@ const ROW_TONES = {
 };
 
 // `valueClass` colours the value (the 16/27 "Received ✓" is green); dark by default.
-export function EventDetail({ label, name, valueProps, valueClass = "", tone = "light", children }) {
+// Type weights: the label is body, the value name; a money value (`amount`) is the amount role.
+export function EventDetail({ label, name, valueProps, valueClass = "", tone = "light", amount = false, children }) {
   const colours = ROW_TONES[tone] ?? ROW_TONES.light;
   return (
     <div data-event-detail={name} className={`grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 border-t ${colours.row} py-1.5 last:pb-0`}>
-      <dt className={`whitespace-nowrap font-normal ${colours.label}`}>{label}</dt>
-      <dd {...valueProps} className={["min-w-0 text-right font-bold [overflow-wrap:anywhere]", valueClass].filter(Boolean).join(" ")}>{children}</dd>
+      <dt className={`whitespace-nowrap font-body ${colours.label}`}>{label}</dt>
+      <dd {...valueProps} className={["min-w-0 text-right [overflow-wrap:anywhere]", amount ? "font-amount" : "font-name", valueClass].filter(Boolean).join(" ")}>{children}</dd>
     </div>
   );
 }
@@ -76,7 +77,7 @@ export default function EventRows({ event, creditTitle, signatureAction = null }
         <Details>
           <EventDetail label={t("event.time")} name="time" valueProps={{ "data-when": "" }}>{rowTime(event)}</EventDetail>
           {/* rules_global.customer_proof.paid_order: Cash first, then MoMo (paidParts). */}
-          <EventDetail label={t("event.paidWith")} name="paid-with">{paidPartLines(event).map((line) => <span key={line} data-paid-line="" className="block whitespace-nowrap">{line}</span>)}</EventDetail>
+          <EventDetail amount label={t("event.paidWith")} name="paid-with">{paidPartLines(event).map((line) => <span key={line} data-paid-line="" className="block whitespace-nowrap">{line}</span>)}</EventDetail>
         </Details>
       </Card>
     );
@@ -85,10 +86,10 @@ export default function EventRows({ event, creditTitle, signatureAction = null }
     const reason = correctionReason(event);
     return (
       <Card kind="corrected" dashed rowProps={{ "data-correction-row": "" }}>
-        <strong data-correction-title="" className="block whitespace-nowrap text-[20px] leading-tight">{t("record.corrected")}</strong>
+        <strong data-correction-title="" className="block whitespace-nowrap text-[20px] font-name leading-tight">{t("record.corrected")}</strong>
         <Details>
-          <EventDetail label={t("event.was")} name="was" valueProps={{ "data-correction-was": "" }}>{formatGhs(event.previousBalancePesewas ?? 0)}</EventDetail>
-          <EventDetail label={t("event.newBalance")} name="new-balance" valueProps={{ "data-correction-new": "" }}>{formatGhs(event.newBalancePesewas ?? 0)}</EventDetail>
+          <EventDetail amount label={t("event.was")} name="was" valueProps={{ "data-correction-was": "" }}>{formatGhs(event.previousBalancePesewas ?? 0)}</EventDetail>
+          <EventDetail amount label={t("event.newBalance")} name="new-balance" valueProps={{ "data-correction-new": "" }}>{formatGhs(event.newBalancePesewas ?? 0)}</EventDetail>
           <EventDetail label={t("event.time")} name="time" valueProps={{ "data-when": "" }}>{rowTime(event)}</EventDetail>
           <EventDetail label={t("event.reason")} name="reason" valueProps={{ "data-correction-reason": "" }}>{reason || t("creditRow.noReason")}</EventDetail>
         </Details>

@@ -4,6 +4,7 @@ import { formatDate } from "../src/lib/formatDate.js";
 import { posText } from "../src/pos/i18n.js";
 import { localDateString } from "../src/utils/installments.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // 29 (Debtor detail, on-time state) and 43 (late state) are the one DebtorDetail screen. Under the
 // balance, one line about when it is due. Fixed due date and no plan: "Due dd/mm/yyyy · {status}"
@@ -30,7 +31,7 @@ async function detail(debtOverrides) {
   setLiveQuery(null);
   return view;
 }
-const balanceSection = (tree) => [...walk(tree)].find((node) => node.type === "section" && textOf(node).startsWith("Ama owes") && textOf(node).includes("GH₵30.00"));
+const balanceSection = (tree) => [...walk(tree)].find((node) => node.type === "section" && textOf(node).startsWith("Ama owes") && textOf(node).includes(`${screenMoney(3000)}`));
 const dueLines = (tree) => [...walk(tree)].filter((node) => node.type === "p" && /^Due /.test(textOf(node))).map(textOf);
 const hasReminder = (tree) => /Send reminder on WhatsApp/.test(textOf(tree));
 
@@ -41,7 +42,7 @@ test("29 on time: 'Due dd/mm/yyyy · In N days' under the balance", async () => 
     const view = await detail({ dueDate: dateOffset(days) });
     const expected = `Due ${formatDate(dateOffset(days))} · ${status}`;
     assert.deepEqual(dueLines(view.tree), [expected], status);
-    assert.match(textOf(balanceSection(view.tree)), new RegExp(`GH₵30\\.00${expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), "inside the balance block, right under the amount");
+    assert.match(textOf(balanceSection(view.tree)), new RegExp(`${SCREEN_SYMBOL}30\\.00${expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), "inside the balance block, right under the amount");
     assert.equal(hasReminder(view.tree), false, "29 has no late reminder button");
   }
 });
@@ -82,7 +83,7 @@ test("an installment plan keeps its own line and gets no fixed-date line (on tim
   assert.deepEqual(dueLines(onTime.tree), []);
   // The plan card rows (Key-value rows, 16 Nov 2026): "Payment" GH₵10.00 weekly, "Next payment" dd/mm/yyyy,
   // "Was due" when late.
-  assert.match(textOf(onTime.tree), /PaymentGH₵10\.00 weekly/);
+  assert.match(textOf(onTime.tree), /Payment(?<!GH)₵10\.00 weekly/);
   assert.match(textOf(onTime.tree), new RegExp(`Next payment${formatDate(dateOffset(5)).replaceAll("/", "\\/")}`));
   assert.match(textOf(onTime.tree), /In 5 days/);
 

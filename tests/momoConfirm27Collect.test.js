@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring MOMO16 (decided 11 Nov 2026): the same order, lock and leave question on the collect split 27. Direct on 61 returns unconfirmed; 62
 // opens only at Received (27) or Save plan (19); money confirmed on 62 is locked if the save then
@@ -117,7 +118,7 @@ test("27 collect: Direct returns to 27 not confirmed and saves nothing; Done ope
   assert.deepEqual(await counts(), before, "nothing saved");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(shown(app), /send ?GH₵4\.00/);
+  assert.match(shown(app), /send ?(?<!GH)₵4\.00/);
   await app.tap("Back");
   assert.equal(app.route, "SplitPayment");
   assert.equal(momoOf(app.params.splitParts).verification, undefined);
@@ -144,14 +145,14 @@ test("27 collect: a save that fails after Money received stays on 27 with the Mo
   assert.deepEqual([part.verification, part.confirmedPesewas], ["merchant_confirmed", 400]);
   assert.ok(!labels(app.view.tree).includes("Edit MoMo amount"), "no pencil");
   assert.ok(!labels(app.view.tree).includes("Remove MoMo"), "no x");
-  assert.match(shown(app), /MoMoGH₵4.00Status ?Received ✓/);
+  assert.match(shown(app), /MoMo(?<!GH)₵4.00Status ?Received ✓/);
   assert.equal((await collectionsSaved()).count, 0);
 
   // The leave question: on-screen Back, phone back, header Home. Stay keeps 27.
   for (const leave of [(a) => a.tap("Back"), (a) => a.phoneBack(), headerHome]) {
     await leave(app);
     assert.equal(dialogs(app.view.tree).length, 1);
-    assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION("GH₵4.00")));
+    assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION(`${screenMoney(400)}`)));
     await app.tap("Stay");
     assert.equal(app.route, "SplitPayment");
     assert.equal(momoOf(app.params.splitParts).verification, "merchant_confirmed");

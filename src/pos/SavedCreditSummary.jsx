@@ -23,19 +23,19 @@ export default function SavedCreditSummary({ name, owesPesewas, subline, beforeP
     <>
       <div className="pt-2 text-center">
         <div className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-emerald-900 text-white"><Check size={44} aria-hidden="true" /></div>
-        <h1 className="text-xl font-bold">{t("credit.saved")}</h1>
-        <p data-saved-owes="" className="mt-1 min-w-0 text-2xl font-extrabold leading-tight text-[#0F172A] [overflow-wrap:anywhere] sm:text-4xl">{t("credit.customerOwes", { name, amount: formatGhs(owesPesewas) })}</p>
+        <h1 className="text-xl font-title">{t("credit.saved")}</h1>
+        <p data-saved-owes="" className="mt-1 min-w-0 text-2xl font-amount leading-tight text-[#0F172A] [overflow-wrap:anywhere] sm:text-4xl">{t("credit.customerOwes", { name, amount: formatGhs(owesPesewas) })}</p>
         {subline && <p data-saved-subline="" className="mt-1 text-[17px] text-slate-700">{subline}</p>}
       </div>
       {/* The soft card (rules_global.soft_tiles: a read-only block is the soft tile, #F1F5F9, no border,
           #E2E8F0 row dividers). */}
       <KeyValueRows name="saved-credit" data-debt-saved-rows="" className={`${SOFT_TILE} ${SOFT_TILE_DIVIDERS} px-4 py-2 text-left [&>div:first-child]:border-t-0 [&>div:first-child]:pt-0`}>
-        <EventDetail label={t("credit.before")} name="before">{formatGhs(beforePesewas)}</EventDetail>
-        <EventDetail label={addedLabel} name="added">{formatGhs(addedPesewas)}</EventDetail>
-        {paidPesewas > 0 && <EventDetail label={paidTodayLabel(parts, fallbackMethod)} name="paid-today">{`− ${formatGhs(paidPesewas)}`}</EventDetail>}
-        <EventDetail label={t("credit.nowOwes")} name="now-owes">{formatGhs(owesPesewas)}</EventDetail>
+        <EventDetail amount label={t("credit.before")} name="before">{formatGhs(beforePesewas)}</EventDetail>
+        <EventDetail amount label={addedLabel} name="added">{formatGhs(addedPesewas)}</EventDetail>
+        {paidPesewas > 0 && <EventDetail amount label={paidTodayLabel(parts, fallbackMethod)} name="paid-today">{`− ${formatGhs(paidPesewas)}`}</EventDetail>}
+        <EventDetail amount label={t("credit.nowOwes")} name="now-owes">{formatGhs(owesPesewas)}</EventDetail>
       </KeyValueRows>
-      {planLine && <p data-saved-plan="" className="text-center text-[17px] font-bold text-[#0F172A]">{planLine}</p>}
+      {planLine && <p data-saved-plan="" className="text-center text-[17px] font-amount text-[#0F172A]">{planLine}</p>}
     </>
   );
 }

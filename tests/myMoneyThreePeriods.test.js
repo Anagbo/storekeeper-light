@@ -9,6 +9,7 @@ import { getLayout } from "../src/pos/layout.js";
 import { debt, sale, supplier } from "./helpers/builders.js";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // Wiring 33 (15 Nov 2026): Today / This week / This month (default Today); Money in by method (sales
 // parts plus collections; credit and corrections never), the Debts paid and On credit rows (On credit =
@@ -240,7 +241,7 @@ test("33: Money in card: Cash and MoMo rows, then Debts paid (dark green) and On
   for (const extra of [paid, credit]) {
     assert.doesNotMatch(extra.props.className, /\bbg-|\bborder\b|border-/, "no fill and no border");
     const [label, amount] = extra.props.children;
-    assert.match(label.props.className, /font-bold/, "a plain bold label");
+    assert.equal(weightRole(label), "name", "a plain label in the name weight");
     assert.equal(amount.type, cash.props.children[1].type);
     assert.equal(amount.props.className, cash.props.children[1].props.className, "the amount in the same column and size as Cash");
   }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // The one Back button (wiring rules_global.back_button, decided 16 Nov 2026): an arrow-left SVG
 // icon then the word "Back", bold 800, 18px, 52px tall, 2px #0F172A border. No "\u2039" character.
@@ -13,9 +14,10 @@ test("PosBackButton: arrow-left icon plus the word Back, looks like the prototyp
   assert.equal(textOf(button).trim(), "Back", "the word stays, no \u2039");
   assert.equal(button.props["aria-label"], "Back", "the name stays Back");
   assert.equal(button.props.type, "button");
-  for (const cls of ["h-[52px]", "text-[18px]", "font-extrabold", "border-2", "border-[#0F172A]", "text-[#0F172A]", "bg-white", "rounded-[14px]", "gap-1.5"]) {
+  for (const cls of ["h-[52px]", "text-[18px]", "border-2", "border-[#0F172A]", "text-[#0F172A]", "bg-white", "rounded-[14px]", "gap-1.5"]) {
     assert.ok(button.props.className.split(/\s+/).includes(cls), `class ${cls}`);
   }
+  assert.equal(weightRole(button), "button", "type weights: the button role (600)");
   const svg = [...walk(button)].find((node) => node.type === "svg");
   assert.ok(svg, "an SVG icon");
   assert.equal(svg.props.viewBox, "0 0 24 24");
