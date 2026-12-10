@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { AlertTriangle, Banknote, BarChart3, Plus, Check, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, UserRound, UsersRound, WifiOff } from "lucide-react";
-import { CHIP_KINDS, syncChipLabel } from "./syncStatusView.js";
+import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
+import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { useOnline } from "./useOnline.js";
@@ -23,8 +24,12 @@ function DeviceDot() {
 // The amber notice chip (rules_global.sync_status): 40px tall inside a 48px tap target. It shrinks
 // (its words cut with an ellipsis) only after the shop name has shrunk to its smallest. The rail shows
 // it as a 48px amber square named with the chip's words.
-export function SyncChip({ sync, onClick, rail = false }) {
+// narrow (layout.narrow, below 400px): the waiting chip draws "Waiting (N)"; its accessible name stays
+// the full label. The pill's side padding is 8px instead of 10px, so "Sign in to sync" leaves the shop
+// name "My shop" whole at 340px.
+export function SyncChip({ sync, onClick, rail = false, narrow = false }) {
   const label = syncChipLabel(sync);
+  const shown = syncChipShownLabel(sync, narrow);
   if (rail) {
     return (
       <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
@@ -33,9 +38,9 @@ export function SyncChip({ sync, onClick, rail = false }) {
     );
   }
   return (
-    <button type="button" data-sync-chip={sync.kind} onClick={onClick} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-      <span className="flex h-10 min-w-0 items-center rounded-[12px] border-2 border-[#F59E0B] bg-[#FEF3C7] px-2.5 text-[15px] font-bold text-[#92400E]">
-        <span className="min-w-0 truncate whitespace-nowrap">{label}</span>
+    <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-[#F59E0B] bg-[#FEF3C7] ${narrow ? "px-2" : "px-2.5"} text-[15px] font-bold text-[#92400E]`}>
+        <span className="min-w-0 truncate whitespace-nowrap">{shown}</span>
       </span>
     </button>
   );
@@ -101,6 +106,8 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // and sync state; a chip that opens a screen calls onSyncChip(kind). Without it, as before.
 export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
   const online = useOnline();
+  // Below 400px (layout.js narrow) the grey and amber waiting chips use their short wording.
+  const { narrow } = useLayoutContext();
   const [explained, setExplained] = useState(false);
   useEffect(() => {
     if (!explained) return undefined;
@@ -124,13 +131,13 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
         )}
         <p data-header-shop="" className={`${sync ? "min-w-12" : "min-w-0"} flex-1 truncate text-lg font-extrabold text-slate-900`}>{shopName}</p>
         {sync && !statusLabel && CHIP_KINDS.has(sync.kind) ? (
-          <SyncChip sync={sync} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
+          <SyncChip sync={sync} narrow={narrow} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
         ) : sync?.kind === "syncing" && !statusLabel ? (
           <SyncingLine />
         ) : sync?.kind === "device" && online && !statusLabel ? (
           <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <DeviceDot />
-            {hideSaved ? null : <span className="text-slate-700">{t("status.savedOnDevice")}</span>}
+            {hideSaved ? null : <span className="text-slate-700">{t(narrow ? "status.savedOnDeviceShort" : "status.savedOnDevice")}</span>}
           </button>
         ) : statusLabel ? (
           <p className="flex shrink-0 items-center gap-1 text-sm font-bold text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>

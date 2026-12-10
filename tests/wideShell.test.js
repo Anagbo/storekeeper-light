@@ -60,17 +60,22 @@ test("getLayoutMode: below 768 phone, 768 to 1279 rail, 1280 and up sidebar; the
   for (const [width, mode] of Object.entries(expected)) assert.equal(getLayoutMode(Number(width)), mode, `${width}px`);
   assert.equal(getLayoutMode(undefined), "phone", "no width is the phone");
   assert.equal(getLayoutMode.length, 1, "one input: the width (no touch, no orientation)");
-  assert.deepEqual(LAYOUT_BREAKPOINTS, { rail: 768, wideMyMoney: 1024, sidebar: 1280 });
+  // narrowPhone (10 Dec 2026): below 400px the header chips use their short wording; not a layout mode.
+  assert.deepEqual(LAYOUT_BREAKPOINTS, { narrowPhone: 400, rail: 768, wideMyMoney: 1024, sidebar: 1280 });
 });
 
-test("getLayout: My money is wide from 1024px only (wide_layout.screens 33)", () => {
-  assert.deepEqual({ ...getLayout(767) }, { mode: "phone", wide: false, wideMyMoney: false });
-  assert.deepEqual({ ...getLayout(768) }, { mode: "rail", wide: true, wideMyMoney: false });
-  assert.deepEqual({ ...getLayout(1023) }, { mode: "rail", wide: true, wideMyMoney: false });
-  assert.deepEqual({ ...getLayout(1024) }, { mode: "rail", wide: true, wideMyMoney: true });
-  assert.deepEqual({ ...getLayout(1280) }, { mode: "sidebar", wide: true, wideMyMoney: true });
+test("getLayout: My money is wide from 1024px only (wide_layout.screens 33); narrow below 400px", () => {
+  assert.deepEqual({ ...getLayout(399) }, { mode: "phone", wide: false, wideMyMoney: false, narrow: true });
+  assert.deepEqual({ ...getLayout(400) }, { mode: "phone", wide: false, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(767) }, { mode: "phone", wide: false, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(768) }, { mode: "rail", wide: true, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(1023) }, { mode: "rail", wide: true, wideMyMoney: false, narrow: false });
+  assert.deepEqual({ ...getLayout(1024) }, { mode: "rail", wide: true, wideMyMoney: true, narrow: false });
+  assert.deepEqual({ ...getLayout(1280) }, { mode: "sidebar", wide: true, wideMyMoney: true, narrow: false });
   assert.equal(readLayout({ innerWidth: 1300 }).mode, "sidebar");
+  assert.equal(readLayout({ innerWidth: 360 }).narrow, true);
   assert.equal(readLayout(undefined).mode, "phone");
+  assert.equal(readLayout(undefined).narrow, false, "an unknown width keeps the full chip wording");
 });
 
 // Source files that may decide or read the layout width: layout.js only.

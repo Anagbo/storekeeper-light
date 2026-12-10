@@ -10,6 +10,9 @@ const ENGLISH = Object.freeze({
   "status.offlineWord": "Offline",
   "status.onlineWord": "Online",
   "status.savedOnDevice": "Saved on this device",
+  // Below 400px (layout.narrow) the header chips use these; the accessible name keeps the full wording.
+  "status.savedOnDeviceShort": "On this device",
+  "status.waitingShort": "Waiting ({count})",
   "status.nameOnline": "Online. Saved on this phone.",
   "status.nameOffline": "Offline. Saved on this phone.",
   "status.messageOnline": "You are online. Everything is saved on this phone.",
