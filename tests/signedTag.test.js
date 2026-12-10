@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames } from "./helpers/browserLayout.js";
 import { creditRow, proofPages } from "./helpers/proofPages.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Polish 16 Nov 2026: the signed tag is the same pill on 29, 43 and 73. "Signed ✓" green border and light
 // green fill, "Not signed" grey border and light grey fill, both with words (never colour alone), 16px bold.
@@ -38,7 +39,7 @@ test("Signed ✓ and Not signed look the same on 29, 43 and 73 at 340, 360 and 3
     for (const tag of result.tags) {
       assert.equal(tag.text, tag.kind === "yes" ? "Signed ✓" : "Not signed", `${where}: the tag has words`);
       assert.equal(tag.size, "16px", `${where}: ${tag.text} is 16px`);
-      assert.equal(tag.weight, "700", `${where}: ${tag.text} is bold`);
+      assert.equal(Number(tag.weight), roleWeight("button"), `${where}: ${tag.text} is the badge (button) weight`);
       assert.equal(tag.borderWidth, "2px", `${where}: ${tag.text} has a border (a pill, not plain text)`);
       assert.notEqual(tag.fill, "rgba(0, 0, 0, 0)", `${where}: ${tag.text} has a fill`);
       reference[tag.kind] ??= tag;

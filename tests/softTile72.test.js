@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // Wiring 72 + rules_global.soft_tiles (23 Nov 2026): the balance block is the soft tile (fill #F1F5F9,
 // no border, no pink), grey "{Name} owes {Shop}" label, amount neutral #0F172A at weight 700, #E2E8F0
@@ -25,7 +26,7 @@ test("72: the balance block is the soft tile with a neutral amount", async () =>
   assert.doesNotMatch(card, /FFE4E9|\bborder\b|rose/);
   const amount = find(tree, "data-sign-amount").props.className;
   assert.match(amount, /text-\[#0F172A\]/);
-  assert.match(amount, /\bfont-bold\b/);
+  assert.equal(weightRole(amount), "amountBig", "the 40px amount: amount-big weight (700)");
   assert.doesNotMatch(amount, /rose|extrabold/);
   assert.match(find(tree, "data-sign-details").props.className, /border-\[#E2E8F0\]/);
   assert.equal(find(tree, "data-task-column"), null, "phone: no panel");

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS, checkControls } from "./helpers/lookChecks.js";
 import { screenMoney } from "./helpers/money.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring ManualDebtSaved rules (17 Nov 2026), real Edge at 340, 360 and 393px. The card under the
 // headline is only label-value rows in the What happened row style: "Before", "Added to debt", and "For"
@@ -44,7 +45,8 @@ test("debt saved: Before, Added to debt, For rows; WhatsApp and See details stac
         assert.equal((m.text.match(/Amoto owes/g) ?? []).length, 1, `${label}: the name appears once`);
         for (const row of m.rows) {
           assert.equal(row.labelLines, 1, `${label} ${row.label}: the label never wraps`);
-          assert.equal(row.valueWeight, "700", `${label} ${row.label}: the value is bold`);
+          const valueRole = /₵/.test(row.value) ? "amount" : "name";
+      assert.equal(Number(row.valueWeight), roleWeight(valueRole), `${label} ${row.label}: the value is the ${valueRole} weight`);
           assert.notEqual(row.labelColor, row.valueColor, `${label} ${row.label}: the label is grey`);
           assert.equal(row.align, "right", `${label} ${row.label}: the value is right-aligned`);
           assert.ok(row.valueBox.left >= row.labelBox.right - 0.5, `${label} ${row.label}: the value stays right of the label`);

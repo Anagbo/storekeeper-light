@@ -105,12 +105,12 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
               {item.subtitle && <span className={`block ${wide ? "text-[17px]" : "text-sm"} text-slate-700`}>{item.subtitle}</span>}
             </span>
-            <strong className="shrink-0">{formatGhs(item.amountPesewas)}</strong>
+            <strong className="shrink-0 font-amount">{formatGhs(item.amountPesewas)}</strong>
           </div>
         )) : (
           <div className="flex justify-between gap-3 text-lg">
             <span>{t("saleRecorded.sale")}</span>
-            <strong>{formatGhs(details.amountPesewas)}</strong>
+            <strong className="font-amount">{formatGhs(details.amountPesewas)}</strong>
           </div>
         )}
         <div className="border-t-2 border-dashed border-slate-400 pt-2">
@@ -121,13 +121,13 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               {details.cashReceivedPesewas > 0 && (
                 <div className="flex justify-between gap-2">
                   <span>{t("saleRecorded.method.cash")}</span>
-                  <strong>{formatGhs(details.cashReceivedPesewas)}</strong>
+                  <strong className="font-amount">{formatGhs(details.cashReceivedPesewas)}</strong>
                 </div>
               )}
               {details.momoReceivedPesewas > 0 && (
                 <div className="flex justify-between gap-2">
                   <span>{momoLabel}</span>
-                  <strong>{formatGhs(details.momoReceivedPesewas)}</strong>
+                  <strong className="font-amount">{formatGhs(details.momoReceivedPesewas)}</strong>
                 </div>
               )}
               {owedPesewas > 0 && (
@@ -142,7 +142,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
                       </span>
                       <span data-owe-sub="" className={`block ${wide ? "text-[17px]" : "text-sm"} text-slate-700`}>{t("saleRecorded.fromThisSale")}</span>
                     </span>
-                    <strong data-owe-amount="" className="shrink-0 whitespace-nowrap text-[#0F172A]">{formatGhs(owedPesewas)}</strong>
+                    <strong data-owe-amount="" className="shrink-0 whitespace-nowrap font-amount text-[#0F172A]">{formatGhs(owedPesewas)}</strong>
                   </div>
                   {/* Total owed on 30 (21 Nov 2026): a key-value row like the other rows of the card, under its own
                       dashed divider, only when the customer had an earlier balance (otherwise it would equal the
@@ -150,7 +150,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
                   {earlierBalance && creditResult.totalDebtPesewas !== owedPesewas && (
                     <div data-total-owed="" className="mt-1 flex justify-between gap-2 border-t-2 border-dashed border-slate-400 pt-1">
                       <span>{t("saleRecorded.totalOwed")}</span>
-                      <strong data-total-owed-amount="" className="shrink-0 whitespace-nowrap">{formatGhs(creditResult.totalDebtPesewas)}</strong>
+                      <strong data-total-owed-amount="" className="shrink-0 whitespace-nowrap font-amount">{formatGhs(creditResult.totalDebtPesewas)}</strong>
                     </div>
                   )}
                 </div>
@@ -159,7 +159,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
             ) : (
               <div className="flex justify-between gap-2 text-lg">
                 <span>{details.paymentMethod === "momo" ? momoLabel : t(`saleRecorded.method.${details.paymentMethod}`)}</span>
-                <strong>{formatGhs(details.amountPesewas)}</strong>
+                <strong className="font-amount">{formatGhs(details.amountPesewas)}</strong>
               </div>
             )}
         </div>

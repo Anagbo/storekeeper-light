@@ -102,7 +102,7 @@ export default function SignatureBox({ strokes, onChange, disabled = false }) {
         style={{ touchAction: "none" }}
       />
       {empty && (
-        <span data-signature-placeholder="" className="pointer-events-none absolute inset-0 flex items-center justify-center px-3 text-center text-xl font-bold text-slate-500">
+        <span data-signature-placeholder="" className="pointer-events-none absolute inset-0 flex items-center justify-center px-3 text-center text-xl font-body text-slate-500">
           {t("signature.signHere")}
         </span>
       )}

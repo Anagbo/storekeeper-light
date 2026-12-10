@@ -130,22 +130,22 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
     <PosPage className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-extrabold">How much do they owe?</h1>
+        <h1 className="min-w-0 text-2xl font-title">How much do they owe?</h1>
       </div>
       <div className={`flex min-h-12 items-center gap-3 ${SOFT_TILE} px-3`}>
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-900 font-extrabold text-white">{displayName(params.customer?.name).slice(0, 1)}</span>
-        <strong className="truncate text-lg">{displayName(params.customer?.name)}</strong>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-900 font-button text-white">{displayName(params.customer?.name).slice(0, 1)}</span>
+        <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
       </div>
       <div data-debt-amount="" className="rounded-2xl border-2 border-slate-500 bg-white px-4 py-2 text-right">
-        <span className="block text-base font-bold text-slate-700">Amount owed</span>
-        <strong className="block text-4xl font-extrabold text-[#0F172A] sm:text-5xl">{formatGhs(amountPesewas)}</strong>
+        <span className="block text-base font-name text-slate-700">Amount owed</span>
+        <strong className="block text-4xl font-amount-big text-[#0F172A] sm:text-5xl">{formatGhs(amountPesewas)}</strong>
       </div>
       {!typingNote && <AmountKeypad label="Amount keypad" onKey={pressAmount} />}
       <label className="block">
         <span className="sr-only">What for (optional)</span>
         <TextInput fieldType="freeText" hint="whatFor" onFocus={noteFocus} onBlur={noteBlur} value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ note: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
       </label>
-      <button type="button" aria-expanded={pickingDate} onClick={() => setPickingDate((open) => !open)} className="flex h-14 w-full items-center justify-between rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg font-bold">
+      <button type="button" aria-expanded={pickingDate} onClick={() => setPickingDate((open) => !open)} className="flex h-14 w-full items-center justify-between rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg font-button">
         <span>{t("manualDebt.takenOn", { date: takenOn === today ? t("manualDebt.today") : formatDate(takenOn) })}</span>
         <CalendarDays size={24} aria-hidden="true" />
       </button>
@@ -165,21 +165,21 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           className="h-14 w-full rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg"
         />
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={continueFlow} />
       {(hasPlanRecord || hasDueDate) && (
         <section className={`min-w-0 ${SOFT_TILE} p-4`}>
-          <strong className="block text-lg">{t("manualDebt.existingTerms")}</strong>
+          <strong className="block text-lg font-name">{t("manualDebt.existingTerms")}</strong>
           {/* Contract 53 existing_terms_card.rows_final (17 Nov 2026): label-value rows like the card on 72, short
               labels (rules_global.kv_labels), the period only in the Payment value. Debt replaces the line
               "Plan for the debt of …". The bar sits between Due and Paid. */}
           <KeyValueRows name="existing-terms" className={`mt-1 ${SOFT_TILE_DIVIDERS}`}>
-            <EventDetail label={t("kv.debt")} name="debt">{formatGhs(existingBalancePesewas)}</EventDetail>
+            <EventDetail amount label={t("kv.debt")} name="debt">{formatGhs(existingBalancePesewas)}</EventDetail>
             {hasPlan && (
               <>
-                <EventDetail label={t("kv.payment")} name="payment">{t(`kv.paymentEvery.${frequencyKey}`, { amount: formatGhs(debt.installmentAmount) })}</EventDetail>
+                <EventDetail amount label={t("kv.payment")} name="payment">{t(`kv.paymentEvery.${frequencyKey}`, { amount: formatGhs(debt.installmentAmount) })}</EventDetail>
                 <EventDetail label={t("kv.due")} name="due">
-                  <span className="inline-flex min-h-8 items-center rounded-xl border-2 border-emerald-900 bg-white px-2 font-extrabold text-emerald-950">
+                  <span className="inline-flex min-h-8 items-center rounded-xl border-2 border-emerald-900 bg-white px-2 font-button text-emerald-950">
                     {getDebtDueLabel(debt.nextDueDate)}
                   </span>
                 </EventDetail>
@@ -200,14 +200,14 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
                 <div className="h-full bg-emerald-900" style={{ width: `${cycleProgress}%` }} />
               </div>
               <KeyValueRows name="existing-progress">
-                <EventDetail label={t("kv.paid")} name="paid">{formatGhs(existingInstallmentCarry)}</EventDetail>
-                <EventDetail label={t("kv.stillNeeded")} name="still-needed">{formatGhs(existingInstallmentStillNeeded)}</EventDetail>
+                <EventDetail amount label={t("kv.paid")} name="paid">{formatGhs(existingInstallmentCarry)}</EventDetail>
+                <EventDetail amount label={t("kv.stillNeeded")} name="still-needed">{formatGhs(existingInstallmentStillNeeded)}</EventDetail>
                 <EventDetail label={t("kv.paymentsLeft")} name="payments-left">{paymentsLeftNow}</EventDetail>
                 <EventDetail label={t("kv.nextPayment")} name="next-payment">{existingNextDate}</EventDetail>
               </KeyValueRows>
             </>
           ) : hasPlanRecord && (
-            <p className="mt-2 text-lg font-bold text-rose-950">{t("manualDebt.invalidTerms")}</p>
+            <p className="mt-2 text-lg font-body text-rose-950">{t("manualDebt.invalidTerms")}</p>
           )}
           {/* Change at the bottom of the card, full width, 52px, the "other" look; disabled until an amount is
               typed; goes to 18 with the amount and note. */}

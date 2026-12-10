@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { roleWeight } from "./helpers/weights.js";
 import { build } from "esbuild";
 import { appCss, browser } from "./helpers/browserLayout.js";
 import { screenMoney } from "./helpers/money.js";
@@ -360,8 +361,8 @@ test("18: Save is two lines (Save / Kwabena A… owes GH₵12,345.00) at 340, 36
       assertVisible(m, label);
       assert.equal(m.saveLabel, `Save · Kwabena A… owes ${screenMoney(1234500)}`, `${label}: the accessible name`);
       assert.equal(m.saveLines, 2, `${label}: Save is exactly two lines (${m.saveLines})`);
-      assert.deepEqual([m.saveLine1.text, m.saveLine1.size, m.saveLine1.weight], ["Save", 18, 800], `${label}: line 1 is "Save", 18px, 800`);
-      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], [`Kwabena A… owes ${screenMoney(1234500)}`, 16, 600, "nowrap"], `${label}: line 2, 16px, 600, one line`);
+      assert.deepEqual([m.saveLine1.text, m.saveLine1.size, m.saveLine1.weight], ["Save", 18, roleWeight("button")], `${label}: line 1 is "Save", 18px, the button weight`);
+      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], [`Kwabena A… owes ${screenMoney(1234500)}`, 16, roleWeight("button"), "nowrap"], `${label}: line 2, 16px, the button weight, one line`);
       assert.ok(m.saveLine1.rect.bottom <= m.saveLine2.rect.top + 0.5, `${label}: "Save" above the detail`);
       assert.ok(m.saveLine2Text.left >= m.saveInner.left - 0.5 && m.saveLine2Text.right <= m.saveInner.right + 0.5, `${label}: line 2's text fits inside the button (${m.saveLine2Text.left}-${m.saveLine2Text.right} in ${m.saveInner.left}-${m.saveInner.right})`);
       assert.equal(m.saveOverflow, false, `${label}: nothing spills out of Save`);

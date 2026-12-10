@@ -34,7 +34,7 @@ function BackTitle({ title, onBack }) {
 function ChoiceTile({ icon: Icon, title, detail, disabled = false, highlighted = false, onClick, children }) {
   return <button type="button" disabled={disabled} onClick={onClick} className={`flex min-h-[92px] items-center gap-3 rounded-[20px] border-[3px] p-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${highlighted ? "border-emerald-900 bg-green-200" : "border-slate-900 bg-white"}`}>
     <Icon size={30} className="shrink-0 text-emerald-900" aria-hidden="true" />
-    <span className="min-w-0 flex-1"><b className="block text-xl">{title}</b><span className="text-base text-slate-800">{detail}</span>{children}</span>
+    <span className="min-w-0 flex-1"><b className="block text-xl font-name">{title}</b><span className="text-base text-slate-800">{detail}</span>{children}</span>
   </button>;
 }
 
@@ -389,8 +389,8 @@ export function MoMoPayment({ params = {}, onBack, onNavigate, onUpdateParams })
       {/* Wiring 56 "Key-value rows" (16 Nov 2026): rows Fee and You receive under the amount, white on the green
           card, the line in white at about 35% opacity. A zero fee is never shown. */}
       <KeyValueRows name="momo-fee" className="mt-1">
-        {showFee && <EventDetail tone="onDark" label={t("kv.fee")} name="fee">{formatGhs(feePesewas)}</EventDetail>}
-        <EventDetail tone="onDark" label={t("kv.youReceive")} name="you-receive">{formatGhs(merchantReceivesPesewas)}</EventDetail>
+        {showFee && <EventDetail amount tone="onDark" label={t("kv.fee")} name="fee">{formatGhs(feePesewas)}</EventDetail>}
+        <EventDetail amount tone="onDark" label={t("kv.youReceive")} name="you-receive">{formatGhs(merchantReceivesPesewas)}</EventDetail>
       </KeyValueRows>
     </section>
     <fieldset>

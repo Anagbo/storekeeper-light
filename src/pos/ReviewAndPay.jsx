@@ -32,12 +32,12 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
               {item.subtitle && <span className="block text-sm text-slate-700">{item.subtitle}</span>}
             </span>
             {/* Wiring 55 "Amounts on Review and pay" (16 Nov 2026): every line amount keeps GH₵. */}
-            <strong className="shrink-0 whitespace-nowrap">{formatGhs(item.total_amount)}</strong>
+            <strong className="shrink-0 whitespace-nowrap font-amount">{formatGhs(item.total_amount)}</strong>
           </div>
         ))}
         <div className="flex justify-between gap-3 border-t-2 border-dashed border-slate-400 pt-2 text-xl">
-          <strong>{t("review.total")}</strong>
-          <strong>{formatGhs(totalPesewas)}</strong>
+          <strong className="font-name">{t("review.total")}</strong>
+          <strong className="font-amount">{formatGhs(totalPesewas)}</strong>
         </div>
       </PosCard>
 

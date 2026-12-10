@@ -170,7 +170,7 @@ export default function SplitPayment({
       {leftPesewas > 0 && (
         <div role="status" aria-live="polite" aria-atomic="true" className="flex items-center justify-between gap-3 rounded-[18px] border-[3px] border-amber-700 bg-amber-100 px-4 py-3">
           <span className="text-xl font-name">{t("split.leftToPay")}</span>
-          <strong className="text-3xl">{formatGhs(leftPesewas)}</strong>
+          <strong className="text-3xl font-amount-big">{formatGhs(leftPesewas)}</strong>
         </div>
       )}
       {stillOwed && <StillOwedRow amountPesewas={stillOwed.amountPesewas} customerName={stillOwed.customerName} />}

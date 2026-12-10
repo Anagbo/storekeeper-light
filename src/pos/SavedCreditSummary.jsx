@@ -30,10 +30,10 @@ export default function SavedCreditSummary({ name, owesPesewas, subline, beforeP
       {/* The soft card (rules_global.soft_tiles: a read-only block is the soft tile, #F1F5F9, no border,
           #E2E8F0 row dividers). */}
       <KeyValueRows name="saved-credit" data-debt-saved-rows="" className={`${SOFT_TILE} ${SOFT_TILE_DIVIDERS} px-4 py-2 text-left [&>div:first-child]:border-t-0 [&>div:first-child]:pt-0`}>
-        <EventDetail label={t("credit.before")} name="before">{formatGhs(beforePesewas)}</EventDetail>
-        <EventDetail label={addedLabel} name="added">{formatGhs(addedPesewas)}</EventDetail>
-        {paidPesewas > 0 && <EventDetail label={paidTodayLabel(parts, fallbackMethod)} name="paid-today">{`− ${formatGhs(paidPesewas)}`}</EventDetail>}
-        <EventDetail label={t("credit.nowOwes")} name="now-owes">{formatGhs(owesPesewas)}</EventDetail>
+        <EventDetail amount label={t("credit.before")} name="before">{formatGhs(beforePesewas)}</EventDetail>
+        <EventDetail amount label={addedLabel} name="added">{formatGhs(addedPesewas)}</EventDetail>
+        {paidPesewas > 0 && <EventDetail amount label={paidTodayLabel(parts, fallbackMethod)} name="paid-today">{`− ${formatGhs(paidPesewas)}`}</EventDetail>}
+        <EventDetail amount label={t("credit.nowOwes")} name="now-owes">{formatGhs(owesPesewas)}</EventDetail>
       </KeyValueRows>
       {planLine && <p data-saved-plan="" className="text-center text-[17px] font-amount text-[#0F172A]">{planLine}</p>}
     </>

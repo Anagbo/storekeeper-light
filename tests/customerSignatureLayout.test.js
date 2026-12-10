@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring 72 layout (16 Nov 2026), real browser at 340, 360 and 393px: Back (PosBackButton) and the title
 // "Please sign" on the top row; Done, then Clear, both full width and 60px; then Skip for now, a
@@ -84,7 +85,7 @@ test("72 at 340, 360 and 393px: Back and title on top, Done above Clear, both fu
     assert.ok(Math.abs(skipLink.left - content.left) < 1 && Math.abs(skipLink.right - content.right) < 1, `${where}: Skip for now is full width`);
     assert.deepEqual(
       { border: skipLink.border, borderWidth: skipLink.borderWidth, color: skipLink.color, fill: skipLink.fill, weight: skipLink.weight },
-      { border: "rgb(100, 116, 139)", borderWidth: "2px", color: "rgb(51, 65, 85)", fill: "rgb(255, 255, 255)", weight: "700" },
+      { border: "rgb(100, 116, 139)", borderWidth: "2px", color: "rgb(51, 65, 85)", fill: "rgb(255, 255, 255)", weight: String(roleWeight("button")) },
       `${where}: Skip for now is the grey-outline button`
     );
     assert.equal(result.amountLines, 1, `${where}: the amount is one line`);

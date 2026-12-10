@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { appCss, browser, measureInFrames } from "./helpers/browserLayout.js";
 import { PROOF_T, correctionRow, creditRow, proofPages } from "./helpers/proofPages.js";
 import { screenMoney } from "./helpers/money.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring "What happened cards" (final, 16 Nov 2026) on 29, 43 and 73, real browser at 340, 360 and 393px:
 // every card has a title row (title left, amount right, the amount never drops under the title), then
@@ -127,8 +128,9 @@ test("What happened cards on 29, 43 and 73 at 340, 360 and 393px: title row, the
         const at = `${what} / ${row.label}`;
         assert.equal(row.labelLines, 1, `${at}: the label never wraps`);
         assert.ok(Math.abs(row.labelBox.left - card.cardLeft) < 0.5, `${at}: the label is on the left`);
-        assert.equal(row.labelWeight, "400", `${at}: the label is regular weight`);
-        assert.equal(row.valueWeight, "700", `${at}: the value is bold`);
+        assert.equal(Number(row.labelWeight), roleWeight("body"), `${at}: the label is the body weight`);
+        const valueRole = /₵/.test(row.value) ? "amount" : "name";
+        assert.equal(Number(row.valueWeight), roleWeight(valueRole), `${at}: the value is the ${valueRole} weight`);
         assert.notEqual(row.labelColor, row.valueColor, `${at}: the label is grey`);
         assert.equal(row.valueAlign, "right", `${at}: the value is right-aligned`);
         assert.equal(row.size, "18px", `${at}: the same size as the card on 72`);

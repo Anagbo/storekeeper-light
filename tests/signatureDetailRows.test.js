@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring 72 rules.1 (16 Nov 2026), real browser at 340, 360 and 393px: under a thin line, three
 // label-value rows "For", "Taken", "Pay by". The label is on the left in grey regular weight, the value
@@ -64,9 +65,9 @@ test("72 card at 340, 360 and 393px: For, Taken and Pay by as label-value rows; 
     for (const row of result.rows) {
       assert.ok(Math.abs(row.labelLeft - result.content.left) < 1, `${where}: "${row.label}" starts at the card's left edge`);
       assert.equal(row.labelLines, 1, `${where}: "${row.label}" is one line`);
-      assert.equal(row.labelWeight, "400", `${where}: "${row.label}" is regular weight`);
+      assert.equal(Number(row.labelWeight), roleWeight("body"), `${where}: "${row.label}" is the body weight`);
       assert.notEqual(row.labelColor, row.valueColor, `${where}: "${row.label}" is grey, not the value colour`);
-      assert.equal(row.valueWeight, "700", `${where}: the "${row.label}" value is bold`);
+      assert.equal(Number(row.valueWeight), roleWeight("name"), `${where}: the "${row.label}" value is the name weight`);
       assert.equal(row.valueAlign, "right", `${where}: the "${row.label}" value is right-aligned`);
       assert.ok(Math.abs(row.valueRight - result.content.right) < 1, `${where}: the "${row.label}" value ends at the card's right edge`);
       assert.ok(row.valueLeft >= row.labelRight, `${where}: the "${row.label}" value stays in its own column`);
