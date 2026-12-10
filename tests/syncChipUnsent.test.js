@@ -7,13 +7,14 @@ import { recordCashSale } from "../src/db/sales.js";
 import { createSyncEngine } from "../src/sync/engine.js";
 import { resetServerAwake } from "../src/sync/push.js";
 import { readResendSnapshot, resendProgress, startResend } from "../src/sync/resend.js";
-import { deriveSyncStatus, followSyncCounts, readSyncCounts, WAITING_AFTER_MS } from "../src/sync/status.js";
+import { deriveSyncStatus, followSyncCounts, readSyncCounts } from "../src/sync/status.js";
+import { PUSH_MAX_WAIT_MS, UNSENT_AMBER_AFTER_MS } from "../src/sync/syncPolicy.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 import { loadJsx } from "./helpers/renderJsx.js";
 
 // rules_global.sync_status: the header chip is green "Saved ✓" only when nothing is unsent. With records
 // unsent it is grey "Saved on this device" (also after a send fails because the server cannot be
-// reached), amber "Waiting to sync (N)" after 5 minutes, and green again once the records are sent.
+// reached), amber "Waiting to sync (N)" after 20 minutes, and green again once the records are sent.
 
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
 globalThis.navigator ??= { onLine: true };
@@ -59,7 +60,7 @@ test("a restore refusal counts as remaining until confirmed on retry", async () 
   await save();
   await save();
   await database.outbox.clear();
-  await startResend(database, Date.now() - WAITING_AFTER_MS - 1000);
+  await startResend(database, Date.now() - UNSENT_AMBER_AFTER_MS - 1000);
   const server = createFakeServer({ shops: [SHOP] });
   let refuse = true;
   const engine = engineWith({ fetchPage: server.fetchPage, send: async ({ events }) => ({
@@ -83,7 +84,7 @@ test("a restore refusal counts as remaining until confirmed on retry", async () 
   engine.stop();
 });
 
-test("a save with the server unreachable: grey with pending N, still grey after a failed send, amber after 5 minutes, green once sent", async () => {
+test("a save with the server unreachable: grey with pending N through 20 minutes, then amber, then green once sent", async () => {
   const server = createFakeServer({ shops: [SHOP] });
   let down = true;
   const transport = { send: (body) => (down ? unreachable() : server.send(body)), fetchPage: (query) => (down ? unreachable() : server.fetchPage(query)) };
@@ -99,13 +100,17 @@ test("a save with the server unreachable: grey with pending N, still grey after 
   const afterFail = await chip(engine);
   assert.deepEqual([afterFail.kind, afterFail.pending], ["device", 2], "2. after the failed send: still grey, not green");
 
-  const later = await chip(engine, { now: afterFail.oldest + WAITING_AFTER_MS + 1 });
-  assert.deepEqual([later.kind, later.count], ["waiting", 2], "3. after 5 minutes: amber Waiting to sync (2)");
+  for (const age of [5 * 60_000 + 1, PUSH_MAX_WAIT_MS, UNSENT_AMBER_AFTER_MS]) {
+    const younger = await chip(engine, { now: afterFail.oldest + age });
+    assert.deepEqual([younger.kind, younger.pending], ["device", 2], `3. at ${age}ms: still grey, 2 unsent`);
+  }
+  const later = await chip(engine, { now: afterFail.oldest + UNSENT_AMBER_AFTER_MS + 1 });
+  assert.deepEqual([later.kind, later.count], ["waiting", 2], "4. after 20 minutes: amber Waiting to sync (2)");
 
   down = false;
   assert.deepEqual(await engine.run("retry"), { ok: true });
   const sent = await chip(engine);
-  assert.deepEqual([sent.kind, sent.pending], ["saved", 0], "4. after a successful send: green, nothing unsent");
+  assert.deepEqual([sent.kind, sent.pending], ["saved", 0], "5. after a successful send: green, nothing unsent");
   assert.equal(engine.getStatus().failures, 0);
 });
 

@@ -30,7 +30,7 @@ const SEEDS = {
   await db.outbox.clear();`,
   waiting: `${COMMON}${CONNECTED}${SIGNED_IN}
   await recordCashSale({ amountPesewas: 500, cashReceivedPesewas: 500 });
-  await db.outbox.toCollection().modify({ createdAt: Date.now() - 10 * 60000 });`,
+  await db.outbox.toCollection().modify({ createdAt: Date.now() - 25 * 60000 });`,
   notSent: `${COMMON}${CONNECTED}
   await db.syncRejected.add({ recordId: "r1", table: "transactions", reason: "future_time", at: Date.now() });
   await db.syncRejected.add({ recordId: "r2", table: "transactions", reason: "non_integer_money", at: Date.now() });`,

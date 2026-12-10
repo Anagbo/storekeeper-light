@@ -1,13 +1,12 @@
 // Client sync 2, step 4: the sync status as data (no screen or wording yet: mock first).
 // state: signedOut (no sign-in: sync paused, selling goes on), offline (the browser says so),
-// syncing (a run is in flight), waiting (the outbox has held a row for more than 5 minutes: the
+// syncing (a run is in flight), waiting (the outbox has held a row for more than 20 minutes: the
 // quiet "Waiting to sync (N)" of backend-and-sync-design.md 3.5), idle (nothing to say).
 import Dexie from "dexie";
 import { currentShopDatabase } from "../db/db.js";
 import { readSyncState } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
-
-export const WAITING_AFTER_MS = 5 * 60_000;
+import { UNSENT_AMBER_AFTER_MS } from "./syncPolicy.js";
 
 // What the status needs from the shop database: outbox size and its oldest row, rejected count, and
 // the last pull or push time.
@@ -82,7 +81,7 @@ export function deriveSyncStatus({ auth, online = true, engine = {}, counts = {}
   if (auth?.state !== "signedIn" || engine.waitingFor === "signIn") state = "signedOut";
   else if (!online) state = "offline";
   else if (engine.running) state = "syncing";
-  else if (pending > 0 && Number.isFinite(counts.oldestPendingAt) && now - counts.oldestPendingAt > WAITING_AFTER_MS) state = "waiting";
+  else if (pending > 0 && Number.isFinite(counts.oldestPendingAt) && now - counts.oldestPendingAt > UNSENT_AMBER_AFTER_MS) state = "waiting";
   const times = [engine.lastSyncedAt, counts.lastSyncedAt].filter(Number.isFinite);
   return {
     state,

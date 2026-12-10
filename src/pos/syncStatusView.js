@@ -11,7 +11,7 @@ import { useOnline } from "./useOnline.js";
 // - device: no account or never connected, or connected with records not sent yet: grey dot, "Saved on this device"
 // - saved: connected, signed in and nothing unsent (pending 0): green dot, "Saved ✓"
 // - syncing: a sync running for more than one second: "Syncing…" (neutral, small spinner)
-// - waiting: records unsent for more than 5 minutes: amber chip "Waiting to sync (N)"
+// - waiting: records unsent for more than 20 minutes: amber chip "Waiting to sync (N)"
 // - notSent: records the server refused: amber chip "Not sent (N)", opens 79
 // - signIn: connected but signed out (session ended, device removed): amber chip "Sign in to sync", opens 74
 // - offline: the browser is offline (rules_global.connection_status, as today)
@@ -27,7 +27,7 @@ export function headerSyncKind({ status = {}, connected = false, online = true, 
   if (!online) return { kind: "offline", count: 0 };
   if (connected && status.state === "syncing" && syncingLong) return { kind: "syncing", count: 0 };
   if (connected && status.state !== "signedOut" && (status.pending ?? 0) === 0) return { kind: "saved", count: 0 };
-  // Connected with records still unsent (and younger than 5 minutes): grey, as on a device alone.
+  // Connected with records still unsent within the 20-minute window: grey, as on a device alone.
   return { kind: "device", count: 0 };
 }
 

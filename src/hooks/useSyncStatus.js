@@ -7,7 +7,7 @@ import { useShopSync } from "./useShopSync.js";
 // Client sync 2, step 4: { state: 'signedOut' | 'idle' | 'syncing' | 'waiting' | 'offline', pending,
 // rejected, lastSyncedAt, needsRecoveryCode } for the open shop (src/sync/status.js). Data only.
 // The counts are counted up in the same step as a save and read again once it commits, after a run, a
-// connection change, and every 30 seconds (so "waiting" appears once the oldest row passes 5 minutes).
+// connection change, and every 30 seconds (so "waiting" appears once the oldest row passes 20 minutes).
 const RECHECK_MS = 30_000;
 const shopIdOf = () => getShopState().shopId;
 

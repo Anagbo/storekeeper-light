@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordCashSale } from "../src/db/sales.js";
-import { deriveSyncStatus, readSyncCounts, WAITING_AFTER_MS } from "../src/sync/status.js";
+import { deriveSyncStatus, readSyncCounts } from "../src/sync/status.js";
+import { UNSENT_AMBER_AFTER_MS } from "../src/sync/syncPolicy.js";
 
 // Client sync 2, step 4: the sync status data behind useSyncStatus().
 
@@ -19,17 +20,18 @@ beforeEach(async () => {
 after(() => db.close());
 
 test("status: signedOut beats offline beats syncing beats waiting", () => {
-  const counts = { pending: 3, oldestPendingAt: NOW - WAITING_AFTER_MS - 1 };
+  const counts = { pending: 3, oldestPendingAt: NOW - UNSENT_AMBER_AFTER_MS - 1 };
   assert.equal(deriveSyncStatus({ auth: { state: "signedOut" }, online: false, engine: { running: true }, counts, now: NOW }).state, "signedOut");
   assert.equal(deriveSyncStatus({ auth: signedIn, online: false, engine: { running: true }, counts, now: NOW }).state, "offline");
   assert.equal(deriveSyncStatus({ auth: signedIn, engine: { running: true }, counts, now: NOW }).state, "syncing");
   assert.equal(deriveSyncStatus({ auth: signedIn, counts, now: NOW }).state, "waiting");
 });
 
-test("status: waiting only once the outbox has held a row for more than 5 minutes", () => {
+test("status: waiting only once the outbox has held a row for more than 20 minutes", () => {
   const at = (age) => deriveSyncStatus({ auth: signedIn, counts: { pending: 1, oldestPendingAt: NOW - age }, now: NOW }).state;
-  assert.equal(at(WAITING_AFTER_MS), "idle");
-  assert.equal(at(WAITING_AFTER_MS + 1), "waiting");
+  assert.equal(UNSENT_AMBER_AFTER_MS, 20 * 60_000);
+  assert.equal(at(UNSENT_AMBER_AFTER_MS), "idle");
+  assert.equal(at(UNSENT_AMBER_AFTER_MS + 1), "waiting");
   assert.equal(deriveSyncStatus({ auth: signedIn, counts: { pending: 0, oldestPendingAt: null }, now: NOW }).state, "idle");
 });
 
