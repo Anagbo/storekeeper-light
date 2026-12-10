@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import { appDb, getDevice } from "../src/db/appDb.js";
+import { readRememberedOwner } from "../src/db/rememberedOwner.js";
+import { deleteShop } from "../src/db/shops.js";
 import {
   ApiError, DEFAULT_DEVICE_NAME, addShop, addStaff, authErrorKind, authorizedRequest, changePin, getAccessToken, getApiUrl,
   getAuthState, listDevices, loadAuth, login, logout, newRecoveryCode, recoverOwnerPin, refresh, registerShop, resetAuthMemory,
@@ -113,6 +115,34 @@ test("auth: a phone that is not a valid number for the country is refused here a
     assert.equal(authErrorKind(error), "invalidField");
   }
   assert.equal(calls.length, 0);
+});
+
+test("first connect keeps exactly the six reconnect fields through logout and restart", async () => {
+  const { request } = fixture("register-shop");
+  routes["POST /v1/auth/register-shop"] = answer("register-shop");
+  routes["POST /v1/auth/logout"] = answer("logout");
+  await registerShop({ ...request, phone: "024 412 3456" });
+  const expected = {
+    shopId: request.shopId, shopName: request.shopName, country: request.country,
+    ownerUserId: request.userId, ownerName: request.name, ownerPhone: request.phone
+  };
+  assert.deepEqual(await readRememberedOwner(request.shopId), expected);
+  await logout();
+  resetAuthMemory();
+  assert.deepEqual(await readRememberedOwner(request.shopId), expected);
+});
+
+test("an owner sign-in remembers a legacy shop, a salesperson cannot replace the owner, and deleting the shop forgets it", async () => {
+  const { shopId, shopName, country, userId } = fixture("register-shop").request;
+  await appDb.shops.put({ id: shopId, name: shopName, country });
+  assert.equal(await readRememberedOwner(shopId), null);
+  await signIn({ name: "Updated owner" });
+  const expected = { shopId, shopName, country, ownerUserId: userId, ownerName: "Updated owner", ownerPhone: "+233244123456" };
+  assert.deepEqual(await readRememberedOwner(shopId), expected);
+  await signIn({ role: "salesperson", userId: "seller", name: "Seller" });
+  assert.deepEqual(await readRememberedOwner(shopId), expected);
+  await deleteShop(shopId);
+  assert.equal(await readRememberedOwner(shopId), null);
 });
 
 test("auth: login, change-pin and recover-owner-pin send the contract bodies; a device name is always sent", async () => {

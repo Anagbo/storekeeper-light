@@ -8,6 +8,7 @@ import { DEFAULT_COUNTRY } from "../lib/countries.js";
 import { appDb, getDevice } from "../db/appDb.js";
 import { createShopDatabase } from "../db/db.js";
 import { getMeta } from "../db/meta.js";
+import { rememberOwner } from "../db/rememberedOwner.js";
 import { openShop } from "../db/shops.js";
 import { syncTransport } from "./auth.js";
 import { pullOnce } from "./pull.js";
@@ -28,7 +29,10 @@ export async function joinShop(shopId, { fetchPage = syncTransport.fetchPage, op
       if (pulled.error) throw pulled.error;
       const record = await database.shop.get(shopId);
       row = { id: shopId, name: record?.name ?? "", country: record?.country ?? DEFAULT_COUNTRY, createdAt: record?.createdAt ?? now() };
-      await appDb.shops.add(row);
+      await appDb.transaction("rw", appDb.shops, appDb.meta, async () => {
+        await appDb.shops.add(row);
+        await rememberOwner(row, await appDb.meta.get("auth"));
+      });
     } finally {
       database.close();
     }

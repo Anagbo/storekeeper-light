@@ -4,6 +4,7 @@ import { createId } from "../lib/ids.js";
 import { appDb, getDevice } from "./appDb.js";
 import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentShopDatabase, whenNoShopWrite } from "./db.js";
 import { getMeta } from "./meta.js";
+import { forgetOwner } from "./rememberedOwner.js";
 import { putThing, updateThing } from "./envelope.js";
 import { isOwnerSession } from "../sync/role.js";
 import { assertCan } from "./ownerOnly.js";
@@ -232,7 +233,10 @@ export async function deleteShop(shopId) {
   if (getShopState().shopId === shopId) throw new Error("The open shop cannot be removed.");
   // Wiring 92: a shop whose unsent records are held (src/sync/accessLost.js) is never removed.
   if ((await appDb.shops.get(shopId))?.held) throw new Error("A shop with held records cannot be removed.");
-  await appDb.shops.delete(shopId);
+  await appDb.transaction("rw", appDb.shops, appDb.meta, async () => {
+    await appDb.shops.delete(shopId);
+    await forgetOwner(shopId);
+  });
   await Dexie.delete(createShopDatabase(shopId).name);
 }
 
@@ -325,9 +329,12 @@ export async function finishShopReplacement(database) {
   const record = withShopCountryDefaults(await database.shop.get(database.shopId)) ?? newShopRecord(database.shopId, "", Date.now(), database.deviceId);
   const old = openedDatabase;
   const oldId = getShopState().shopId;
-  await appDb.transaction("rw", appDb.shops, appDb.settings, async () => {
+  await appDb.transaction("rw", appDb.shops, appDb.settings, appDb.meta, async () => {
     await appDb.shops.add({ id: database.shopId, name: record.name ?? "", country: record.country, createdAt: record.createdAt ?? Date.now() });
-    if (oldId && oldId !== database.shopId) await appDb.shops.delete(oldId);
+    if (oldId && oldId !== database.shopId) {
+      await appDb.shops.delete(oldId);
+      await forgetOwner(oldId);
+    }
     await appDb.settings.put({ key: CURRENT_SHOP_KEY, value: database.shopId });
   });
   openedDatabase = database;

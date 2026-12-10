@@ -8,6 +8,7 @@
 // numbers go to the server only in the international form (+233…), made from the local form with the
 // shop's country; a number that cannot be converted is refused here (invalid_phone) and never sent.
 import { appDb, getDevice } from "../db/appDb.js";
+import { rememberOwner } from "../db/rememberedOwner.js";
 import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js";
 import { openedBySomeoneElse } from "../db/shopOpener.js";
 import { currentShopCountry } from "../db/shopState.js";
@@ -205,7 +206,7 @@ async function saveSession(reply, extra = {}) {
   const { refreshedFrom, ...details } = extra;
   let next = null;
   let signedOutMeanwhile = false;
-  await appDb.transaction("rw", appDb.meta, async () => {
+  await appDb.transaction("rw", appDb.meta, appDb.shops, async () => {
     const stored = (await appDb.meta.get(AUTH_KEY)) ?? {};
     if (refreshedFrom !== undefined && stored.refreshToken !== refreshedFrom) {
       signedOutMeanwhile = !stored.refreshToken;
@@ -213,6 +214,13 @@ async function saveSession(reply, extra = {}) {
     }
     next = sessionRecord(reply, details, stored);
     await appDb.meta.put(next);
+    if (details.phone && next.role === "owner") {
+      const shops = details.registeredShop ? [details.registeredShop] : await appDb.shops.bulkGet(next.shopIds);
+      for (const shop of shops.filter(Boolean)) {
+        const name = shop.name || reply.shops?.find(entry => entry.id === shop.id)?.name || "";
+        await rememberOwner({ ...shop, name }, next);
+      }
+    }
     await rememberShopAccounts(next.shopIds, accountOf(next), { replace: details.phone !== undefined });
   });
   if (signedOutMeanwhile) throw new ApiError(401, "signed_out");
@@ -349,7 +357,7 @@ export async function registerShop({ name, userId, shopId, shopName, phone, pin,
   const reply = await request("/auth/register-shop", {
     body: { phone: international, pin, name, userId, shopId, shopName, country, deviceId, deviceName: deviceNameOf(deviceName) }
   });
-  await saveSession(reply, { phone: international, name: String(name ?? "").trim() });
+  await saveSession(reply, { phone: international, name: String(name ?? "").trim(), registeredShop: { id: shopId, name: shopName, country } });
   return reply;
 }
 
