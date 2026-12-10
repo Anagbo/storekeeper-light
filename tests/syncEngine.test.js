@@ -6,7 +6,9 @@ import { appDb } from "../src/db/appDb.js";
 import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { login, resetAuthMemory, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
-import { createSyncEngine, PERIODIC_SYNC_MS, SAVE_DEBOUNCE_MS, startShopSync, stopShopSync } from "../src/sync/engine.js";
+import { createSyncEngine, noteShopDeviceCount, startShopSync, stopShopSync } from "../src/sync/engine.js";
+import { startResend } from "../src/sync/resend.js";
+import { PUSH_MAX_WAIT_MS, PULL_VISIBLE_INTERVAL_MS } from "../src/sync/syncPolicy.js";
 import { BACKOFF_BASE_MS, readSyncState, resetServerAwake } from "../src/sync/push.js";
 import { deriveSyncStatus } from "../src/sync/status.js";
 import { createFakeServer, FakeServerError } from "./helpers/fakeServer.js";
@@ -19,10 +21,11 @@ let devices = [];
 
 function manualTimers() {
   let next = 0;
+  let time = Date.now();
   const pending = new Map();
   const add = (kind) => (fn, ms) => {
     next += 1;
-    pending.set(next, { kind, fn, ms });
+    pending.set(next, { kind, fn, ms, due: time + ms });
     return next;
   };
   return {
@@ -31,6 +34,20 @@ function manualTimers() {
     clearTimeout: (id) => pending.delete(id),
     clearInterval: (id) => pending.delete(id),
     pending: () => [...pending.values()],
+    now: () => time,
+    async advance(ms, engine) {
+      const end = time + ms;
+      while (pending.size) {
+        const [id, timer] = [...pending].sort((a, b) => a[1].due - b[1].due)[0];
+        if (timer.due > end) break;
+        time = timer.due;
+        if (timer.kind === "interval") timer.due += timer.ms;
+        else pending.delete(id);
+        timer.fn();
+        await engine.idle();
+      }
+      time = end;
+    },
     // Fires every timer of `kind` (a timeout once).
     fire(kind) {
       for (const [id, timer] of [...pending]) {
@@ -98,23 +115,25 @@ test("engine: one run at a time; a trigger during a run asks for one more run af
   const [a] = devices;
   const server = createFakeServer({ shops: [SHOP] });
   let sends = 0;
+  let started;
+  const sending = new Promise((resolve) => { started = resolve; });
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
   });
   const send = async (body) => {
     sends += 1;
+    started();
     await gate;
     return server.send(body);
   };
   await on(a, () => recordCashSale({ amountPesewas: 1200 }));
   const engine = engineFor(a, server, { transport: { send, fetchPage: server.fetchPage } });
-  const first = engine.run("start");
+  const first = engine.run("manual");
+  assert.equal(engine.getStatus().running, false, "prepare first");
+  await sending;
   const second = engine.run("online");
   assert.equal(first, second, "the same run");
-  assert.equal(engine.getStatus().running, false, "prepare first");
-  await settle();
-  await settle();
   release();
   await first;
   await settle();
@@ -137,21 +156,147 @@ test("engine: signed out or offline waits quietly and sends nothing", async () =
   assert.equal(await a.outbox.count(), 1);
 });
 
-test("engine: saves are debounced into one run 5 to 10 seconds later", async () => {
-  const [a] = devices;
-  const server = createFakeServer({ shops: [SHOP] });
+async function openPilot(t, options = {}) {
+  const [database] = devices;
   const timers = manualTimers();
-  const engine = engineFor(a, server, { timers });
-  assert.ok(SAVE_DEBOUNCE_MS >= 5_000 && SAVE_DEBOUNCE_MS <= 10_000);
-  await on(a, () => recordCashSale({ amountPesewas: 1200 }));
-  engine.saved();
-  engine.saved();
-  engine.saved();
-  assert.deepEqual(timers.pending().map(({ kind, ms }) => [kind, ms]), [["timeout", SAVE_DEBOUNCE_MS]]);
-  timers.fire("timeout");
-  await settle();
+  t.mock.method(Date, "now", timers.now);
+  const server = createFakeServer({ shops: [SHOP] });
+  const target = new EventTarget();
+  const page = new EventTarget();
+  page.visibilityState = "visible";
+  const pulls = [];
+  const transport = {
+    send: server.send,
+    fetchPage(query) {
+      pulls.push(query.since);
+      return server.fetchPage(query);
+    }
+  };
+  const engine = startShopSync(SHOP, { database, timers, target, page, transport, prepare: async () => {}, isSignedIn: () => true, ...options });
   await engine.idle();
+  return {
+    database, timers, server, engine, pulls, target, transport,
+    sell: () => on(database, () => recordCashSale({ amountPesewas: 1200 })),
+    advance: (ms) => timers.advance(ms, engine),
+    async visibility(state) {
+      page.visibilityState = state;
+      page.dispatchEvent(new Event("visibilitychange"));
+      await engine.idle();
+    }
+  };
+}
+
+test("ten sales over twenty minutes share two oldest-row deadlines", async (t) => {
+  const { sell, advance, server, pulls } = await openPilot(t);
+  noteShopDeviceCount(SHOP, 1);
+  const minute = 60_000;
+  assert.equal(PUSH_MAX_WAIT_MS, 15 * minute);
+  for (let i = 0; i < 8; i++) {
+    await sell();
+    await advance(i === 7 ? minute - 1 : 2 * minute);
+  }
+  assert.equal(server.metrics.pushes, 0);
+  await advance(1);
+  assert.deepEqual([server.metrics.pushes, server.eventCount()], [1, 8]);
+  await advance(minute);
+  await sell();
+  await advance(4 * minute);
+  await sell();
+  await advance(11 * minute - 1);
+  assert.equal(server.metrics.pushes, 1);
+  await advance(1);
+  assert.deepEqual([server.metrics.pushes, server.eventCount(), pulls.length], [2, 10, 3]);
+});
+
+test("reload honors the stored oldest timestamp", async (t) => {
+  const [database] = devices;
+  await on(database, () => recordCashSale({ amountPesewas: 1200 }));
+  const createdAt = Date.now() - 13 * 60_000;
+  await database.outbox.toCollection().modify({ createdAt });
+  const { advance, server } = await openPilot(t);
+  const remaining = createdAt + PUSH_MAX_WAIT_MS - Date.now();
+  assert.equal(server.metrics.pushes, 0);
+  await advance(remaining - 1);
+  assert.equal(server.metrics.pushes, 0);
+  await advance(1);
+  assert.equal(server.metrics.pushes, 1);
+});
+
+test("hiding flushes once and leaves no timers, including after a failed hide flush", async (t) => {
+  const { sell, advance, visibility, target, engine, timers, server, pulls, transport } = await openPilot(t);
+  await sell();
+  await visibility("hidden");
+  target.dispatchEvent(new Event("pagehide"));
+  await engine.idle();
+  assert.deepEqual([server.metrics.pushes, pulls.length], [1, 2]);
+  assert.equal(timers.pending().length, 0);
+  await advance(60 * 60_000);
+  assert.deepEqual([server.metrics.pushes, pulls.length], [1, 2]);
+  await visibility("visible");
+  await sell();
+  const send = transport.send;
+  let attempts = 0;
+  transport.send = async () => { attempts++; throw new TypeError("offline"); };
+  target.dispatchEvent(new Event("pagehide"));
+  await engine.idle();
+  assert.equal(timers.pending().length, 0);
+  await advance(60_000);
+  assert.equal(attempts, 1);
+  transport.send = send;
+  await visibility("visible");
+  assert.equal(server.metrics.pushes, 2, "resume the failed flush without waiting for the window");
+});
+
+test("retrying a failed post-push pull leaves newly queued sales in their own window", async (t) => {
+  const { engine, sell, transport, timers, server } = await openPilot(t);
+  await sell();
+  const fetchPage = transport.fetchPage;
+  transport.fetchPage = async () => { throw new TypeError("offline"); };
+  assert.ok((await engine.run("ownerView")).error);
+  await sell();
+  transport.fetchPage = fetchPage;
+  await timers.advance(BACKOFF_BASE_MS, engine);
+  assert.equal(engine.getStatus().failures, 0);
   assert.equal(server.eventCount(), 1);
+  await timers.advance(PUSH_MAX_WAIT_MS, engine);
+  assert.equal(server.eventCount(), 2);
+});
+
+test("one known device skips an hour of interval pulls; two or unknown pull only while visible", async (t) => {
+  const { advance, visibility, pulls, server, timers } = await openPilot(t);
+  assert.equal(PULL_VISIBLE_INTERVAL_MS, 10 * 60_000);
+  await advance(PULL_VISIBLE_INTERVAL_MS);
+  assert.equal(pulls.length, 2, "unknown count");
+  noteShopDeviceCount(SHOP, 0);
+  assert.equal(timers.pending().length, 0, "no active devices");
+  noteShopDeviceCount(SHOP, 1);
+  await advance(60 * 60_000);
+  assert.equal(pulls.length, 2);
+  noteShopDeviceCount(SHOP, 2);
+  await advance(2 * PULL_VISIBLE_INTERVAL_MS);
+  assert.equal(pulls.length, 4);
+  await visibility("hidden");
+  assert.equal(timers.pending().length, 0);
+  await advance(60 * 60_000);
+  assert.equal(pulls.length, 4);
+  await visibility("visible");
+  assert.equal(pulls.length, 5);
+  await advance(PULL_VISIBLE_INTERVAL_MS);
+  assert.deepEqual([pulls.length, server.metrics.pushes], [6, 0]);
+});
+
+test("resend bypasses the window after resetting the pull cursor", async (t) => {
+  const { database, sell, engine, pulls, server } = await openPilot(t);
+  await sell();
+  await engine.run("ownerView");
+  assert.equal(server.eventCount(), 1);
+  await engine.run("ownerView");
+  assert.equal(pulls.length, 2, "opening an owner view again with an empty outbox stays local");
+  await startResend(database);
+  await engine.idle();
+  assert.equal(server.metrics.restorePushes, 1);
+  assert.equal(pulls.at(-1), 0);
+  assert.equal(await database.outbox.count(), 0);
 });
 
 test("engine: a sleeping server is retried with backoff; the retry sends the rows", async () => {
@@ -203,7 +348,7 @@ test("engine: a 403 that stays stops this shop after one refresh, shows Sign in 
   assert.deepEqual(seen, { sends: 2, refreshes: 1 });
   assert.equal(chipState(engine), "signedOut");
   assert.equal(timers.pending().length, 0, "no retry");
-  assert.deepEqual(await engine.run("periodic"), { skipped: "refused" });
+  assert.deepEqual(await engine.run("interval"), { skipped: "refused" });
   assert.deepEqual(seen, { sends: 2, refreshes: 1 }, "nothing more is sent");
   assert.deepEqual([await a.transactions.count(), await a.outbox.count(), await a.syncRejected.count()], [1, 1, 0]);
   refusing = false;
@@ -245,7 +390,7 @@ test("engine: a 403 on pull is handled too; no connection during the refresh is 
   assert.equal(chipState(engine), "signedOut");
 });
 
-test("engine: startShopSync runs at start, on a save, coming online, every 5 minutes and on sign-in", async () => {
+test("engine: start pulls, reconnect and sign-in flush queued sales, empty reconnect stays quiet", async () => {
   const [a] = devices;
   const server = createFakeServer({ shops: [SHOP] });
   const timers = manualTimers();
@@ -259,27 +404,25 @@ test("engine: startShopSync runs at start, on a save, coming online, every 5 min
       return server.fetchPage(query);
     }
   };
-  const engine = startShopSync(SHOP, { target, timers, database: a, transport, isSignedIn: () => signedIn, isOnline: () => true, prepare: async () => {} });
+  let online = true;
+  const engine = startShopSync(SHOP, { target, timers, database: a, transport, isSignedIn: () => signedIn, isOnline: () => online, prepare: async () => {} });
   await settle();
   await engine.idle();
   assert.equal(runs, 1, "app start");
+  online = false;
+  target.dispatchEvent(new Event("offline"));
   await on(a, () => recordCashSale({ amountPesewas: 1200 }));
-  timers.fire("timeout");
-  await settle();
-  await engine.idle();
-  assert.equal(runs, 2, "a save");
-  assert.equal(server.eventCount(), 1);
+  online = true;
   target.dispatchEvent(new Event("online"));
   await settle();
   await engine.idle();
-  assert.equal(runs, 3, "coming online");
-  assert.ok(timers.pending().some(({ kind, ms }) => kind === "interval" && ms === PERIODIC_SYNC_MS));
-  timers.fire("interval");
-  await settle();
+  assert.deepEqual([runs, server.eventCount()], [2, 1], "reconnect flushes immediately and pulls");
+  target.dispatchEvent(new Event("online"));
   await engine.idle();
-  assert.equal(runs, 4, "every 5 minutes");
+  assert.equal(runs, 2, "no pending work on reconnect");
   // Sign-in: the auth state turns signedIn.
   signedIn = false;
+  await on(a, () => recordCashSale({ amountPesewas: 900 }));
   await appDb.meta.clear();
   resetAuthMemory();
   await setApiUrl("http://sync.test");
@@ -288,7 +431,7 @@ test("engine: startShopSync runs at start, on a save, coming online, every 5 min
   await login({ phone: "0241234567", pin: "123456" });
   await settle();
   await engine.idle();
-  assert.equal(runs, 5, "a sign-in runs push then pull");
+  assert.deepEqual([runs, server.eventCount()], [3, 2], "a sign-in runs push then pull");
   stopShopSync();
   timers.fire("interval");
   assert.equal(timers.pending().length, 0, "stopping clears every trigger");

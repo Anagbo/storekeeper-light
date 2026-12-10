@@ -65,7 +65,7 @@ test("a save with the server unreachable: grey with pending N, still grey after 
   const before = await chip(engine);
   assert.deepEqual([before.kind, before.pending], ["device", 2], "1. right after the saves: grey, 2 unsent");
 
-  const failed = await engine.run("save");
+  const failed = await engine.run("ownerView");
   assert.match(String(failed.error?.message), /Failed to fetch/, "the send could not reach the server");
   const afterFail = await chip(engine);
   assert.deepEqual([afterFail.kind, afterFail.pending], ["device", 2], "2. after the failed send: still grey, not green");
