@@ -15,7 +15,7 @@ import { EVENT_TABLES, THING_TABLES, tableOfEventType, tableOfThingKind } from "
 import { canonicalJson, eventFromWire, pulledThingFromWire, sameEventContent } from "./wire.js";
 
 export const PULL_LIMIT = 500;
-// A guard against a server that keeps saying hasMore: 200 pages of 500 is far more than one shop.
+// Bound work per trigger even when a server keeps advancing its cursor and saying hasMore.
 const MAX_PAGES = 200;
 
 const NAME_AIDS = new Set(["customers", "suppliers"]);
@@ -142,7 +142,11 @@ export async function applyPullPage(database, page, now = Date.now()) {
     await recomputeTouched(database, touched);
     const state = await readSyncState(database);
     // Only a pull reply moves the pull cursor, and never backwards.
-    await saveSyncState(database, { cursor: Math.max(state.cursor ?? 0, page.cursor), serverEpoch: page.serverEpoch ?? state.serverEpoch });
+    await saveSyncState(database, {
+      cursor: Math.max(state.cursor ?? 0, page.cursor),
+      serverEpoch: page.serverEpoch ?? state.serverEpoch,
+      pullPending: page.hasMore === true && page.cursor > (state.cursor ?? 0)
+    });
     return applied;
   });
 }
@@ -164,7 +168,7 @@ export async function pullOnce(shopId, { fetchPage, database = currentShopDataba
       const changed = epoch != null && page.serverEpoch != null && epoch !== page.serverEpoch;
       epoch = page.serverEpoch ?? epoch;
       if (changed || (Number.isSafeInteger(page.latestSeq) && page.latestSeq < result.cursor)) {
-        await saveSyncState(database, { cursor: 0, serverEpoch: epoch });
+        await saveSyncState(database, { cursor: 0, serverEpoch: epoch, pullPending: true });
         result.cursor = 0;
         continue;
       }

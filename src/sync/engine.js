@@ -13,7 +13,7 @@ import { accessLostReason, noteAccessLost, outboxHeld } from "./accessLost.js";
 import { getAuthState, loadAuth, refresh, subscribeAuth, syncTransport } from "./auth.js";
 import { gotNoAnswer } from "../pos/serverReach.js";
 import { pullOnce } from "./pull.js";
-import { backoffDelayMs, pushOnce } from "./push.js";
+import { backoffDelayMs, pushOnce, readSyncState } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
 import { refreshSellerList, sellerListOf } from "./sellerList.js";
 import { PULL_VISIBLE_INTERVAL_MS, PUSH_MAX_WAIT_MS } from "./syncPolicy.js";
@@ -120,7 +120,8 @@ export function createSyncEngine({
     await pushWaiting(reasons);
     if (stopped || !isOnline() || !isSignedIn() || await isParked()) return false;
     const requestedPull = ["afterPush", "start", "foreground", "manual", "retry", "accessRetry", "resend", "pullRetry"].some((reason) => reasons.has(reason));
-    const pull = requestedPull || (reasons.has("interval") && intervalPullAllowed());
+    const pull = requestedPull || (reasons.has("interval") && intervalPullAllowed()) ||
+      (isVisible() && (await readSyncState(database)).pullPending === true);
     if (pull) {
       // If the pull fails, retry the pull. Sales queued after a successful flush get their own window.
       reasons.clear();
