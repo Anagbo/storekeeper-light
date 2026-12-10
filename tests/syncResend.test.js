@@ -49,21 +49,50 @@ test("resend builds the restore-push contract batch", async () => {
   assert.deepEqual(batch, { ...expected, deviceId, shopId, batchId: batch.batchId, things });
 });
 
-test("pull accepts the latest-seq contract pages and ignores the new metadata", async () => {
+test("pull saves the contract epoch and restarts on a stale sequence or changed epoch", async () => {
   const { shopId } = await getMeta(db);
   const { stale, emptyShop, changedEpoch } = batchFixture("pull-latest-seq");
   for (const { since, savedServerEpoch, response } of [stale, emptyShop, changedEpoch]) {
     await saveSyncState(db, { cursor: since, serverEpoch: savedServerEpoch });
-    const result = await pullOnce(shopId, { database: db, fetchPage: async () => response });
-    assert.deepEqual(result, { pages: 1, received: 0, applied: 0, cursor: since });
+    const calls = [];
+    const result = await pullOnce(shopId, { database: db, fetchPage: async (q) => {
+      calls.push(q.since);
+      return calls.length === 1 ? response : emptyShop.response;
+    } });
+    assert.deepEqual(calls, since ? [since, 0] : [0]);
+    assert.deepEqual(result, { pages: 1, received: 0, applied: 0, cursor: 0 });
     const state = await readSyncState(db);
-    assert.equal(state.cursor, since);
-    assert.equal(state.serverEpoch, savedServerEpoch);
+    assert.equal(state.cursor, 0);
+    assert.equal(state.serverEpoch, response.serverEpoch);
     assert.equal(state.latestSeq, undefined);
   }
 });
 
 // One record (or more) in every synced table; a salesperson's sale made on this device among them.
+for (const [size, savedEpoch, expectedStart] of [[3, null, [5000, 0]], [5003, "old", [5000, 0]], [5003, null, [5000]], [5003, "same", [5000]]]) {
+  test(`pull from 5000 with ${size} reminders and saved epoch ${savedEpoch}`, async () => {
+    const { shopId } = await getMeta(db);
+    const server = createFakeServer({ shops: [shopId], now: () => AT });
+    for (let i = 0; i < size; i += 200) {
+      const events = Array.from({ length: Math.min(200, size - i) }, (_, n) => ({
+        id: String(i + n), type: "reminder", shopId, createdAt: AT, payload: {}
+      }));
+      assert.deepEqual(server.push({ shopId, events }).rejected, []);
+    }
+    const serverEpoch = server.pull({ shopId, limit: 1 }).serverEpoch;
+    await saveSyncState(db, { cursor: 5000, serverEpoch: savedEpoch === "same" ? serverEpoch : savedEpoch });
+    const calls = [];
+    const result = await pullOnce(shopId, { database: db, fetchPage: q => {
+      calls.push(q.since);
+      return server.pull(q);
+    } });
+    assert.deepEqual(calls.slice(0, 2), expectedStart);
+    assert.equal(result.cursor, size);
+    assert.equal(await db.reminders.count(), expectedStart.includes(0) ? size : size - 5000);
+    assert.equal((await readSyncState(db)).serverEpoch, serverEpoch);
+  });
+}
+
 async function fillEveryTable() {
   const customer = { name: "Ama", phone: "0241234567", createdAt: AT };
   await addThing(db.customers, customer);
@@ -194,8 +223,8 @@ test("pull cursor: a server whose seqs are lower than the old cursor; after the 
   assert.equal(other.cursor(meta.shopId), 1);
 
   await pullOnce(meta.shopId, { fetchPage: other.fetchPage, database: db });
-  assert.equal(await db.transactions.get(theirs.id), undefined, "the stale cursor hides it");
-  assert.equal((await readSyncState(db)).cursor, 5_000);
+  assert.equal((await db.transactions.get(theirs.id)).amountPesewas, 700);
+  assert.equal((await readSyncState(db)).cursor, 1);
 
   await startResend(db);
   assert.equal((await readSyncState(db)).cursor, 0);

@@ -105,6 +105,7 @@ function wins(incoming, held) {
 }
 
 export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
+  const serverEpoch = crypto.randomUUID();
   const registered = new Set(shops);
   const seqs = new Map();
   const events = new Map();
@@ -233,7 +234,7 @@ export function createFakeServer({ now = () => Date.now(), shops = [] } = {}) {
         .map((held) => ({ seq: held.seq, thing: held }))
     ].sort((left, right) => left.seq - right.seq);
     const page = rows.slice(0, limit);
-    const reply = { events: [], things: [], cursor: page.at(-1)?.seq ?? since, hasMore: rows.length > page.length };
+    const reply = { events: [], things: [], cursor: page.at(-1)?.seq ?? since, hasMore: rows.length > page.length, latestSeq: seqs.get(shopId) ?? 0, serverEpoch };
     for (const row of page) {
       if (row.event) {
         const { event, seq, receivedAt } = row.event;

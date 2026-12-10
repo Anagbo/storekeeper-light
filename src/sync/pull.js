@@ -142,7 +142,7 @@ export async function applyPullPage(database, page, now = Date.now()) {
     await recomputeTouched(database, touched);
     const state = await readSyncState(database);
     // Only a pull reply moves the pull cursor, and never backwards.
-    await saveSyncState(database, { cursor: Math.max(state.cursor ?? 0, page.cursor) });
+    await saveSyncState(database, { cursor: Math.max(state.cursor ?? 0, page.cursor), serverEpoch: page.serverEpoch ?? state.serverEpoch });
     return applied;
   });
 }
@@ -154,11 +154,20 @@ export async function pullOnce(shopId, { fetchPage, database = currentShopDataba
   if (typeof fetchPage !== "function") throw new TypeError("pullOnce needs a fetchPage function.");
   const meta = await getMeta(database);
   if (meta.shopId !== shopId) throw new TypeError("This shop is not the one open on this phone.");
-  const result = { pages: 0, received: 0, applied: 0, cursor: (await readSyncState(database)).cursor ?? 0 };
+  const state = await readSyncState(database);
+  let epoch = state.serverEpoch;
+  const result = { pages: 0, received: 0, applied: 0, cursor: state.cursor ?? 0 };
   await saveSyncState(database, { status: "pulling" });
   try {
-    for (let more = true; more && result.pages < MAX_PAGES;) {
+    for (let requests = 0, more = true; more && requests < MAX_PAGES; requests++) {
       const page = await callServer(fetchPage, { shopId, since: result.cursor, limit: PULL_LIMIT });
+      const changed = epoch != null && page.serverEpoch != null && epoch !== page.serverEpoch;
+      epoch = page.serverEpoch ?? epoch;
+      if (changed || (Number.isSafeInteger(page.latestSeq) && page.latestSeq < result.cursor)) {
+        await saveSyncState(database, { cursor: 0, serverEpoch: epoch });
+        result.cursor = 0;
+        continue;
+      }
       result.applied += await applyPullPage(database, page, now());
       result.pages += 1;
       result.received += page.events.length + page.things.length;
