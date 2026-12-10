@@ -38,7 +38,8 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { screenAllowed } from "./ownerRoutes.js";
-import { can, useCanCheck } from "../sync/role.js";
+import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
+import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import SignedInLine from "./SignedInLine.jsx";
 import { switchShop } from "../sync/shopSwitch.js";
@@ -689,6 +690,12 @@ export default function PosApp() {
   }
 
   const route = routeState.current;
+  useEffect(() => {
+    if (!blocked && isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices)) {
+      const shopId = currentShopId();
+      if (shopId) void startShopSync(shopId).run("ownerView");
+    }
+  }, [route, blocked]);
   // Shared phone (87, 88): who is selling. A touch, a key or a navigation is activity for the 5-minute
   // idle lock (src/sync/sellingAs.js).
   const sellerList = useSellerList();

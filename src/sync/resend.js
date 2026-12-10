@@ -5,6 +5,7 @@
 import { currentShopDatabase } from "../db/db.js";
 import { requeueAll } from "../db/envelope.js";
 import { readSyncState, saveSyncState } from "./push.js";
+import { signalLocalSave } from "./saveSignal.js";
 
 export async function resendRemaining(database = currentShopDatabase()) {
   return database.outbox.filter((row) => row.resend === true).count();
@@ -27,5 +28,6 @@ export async function startResend(database = currentShopDatabase(), now = Date.n
   const queued = await requeueAll(database, now);
   const total = (before.remaining > 0 ? before.total : 0) + queued;
   await saveSyncState(database, { resend: { total }, cursor: 0 });
+  if (total) signalLocalSave({ shopId: database.shopId, resend: true });
   return { queued, total };
 }

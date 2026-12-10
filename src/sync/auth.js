@@ -46,8 +46,8 @@ let refreshing = null;
 const listeners = new Set();
 let fetchImpl = (...args) => globalThis.fetch(...args);
 
-function emit() {
-  for (const listener of listeners) listener(state);
+function emit(source) {
+  for (const listener of listeners) listener(state, source);
 }
 
 export function getAuthState() {
@@ -88,7 +88,7 @@ export function loadAuth() {
         name: stored.name ?? "",
         ...planFromReply(stored)
       };
-      emit();
+      emit("storage");
     }
     return state;
   });

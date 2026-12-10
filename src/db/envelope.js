@@ -129,8 +129,7 @@ async function enqueue(table, recordId, kind, fields, now = Date.now()) {
   const row = { opId: createId(), table: table.name, recordId, kind, createdAt: now, tries: 0, lastError: "" };
   if (kind === "thing") row.fields = fields;
   await table.db.outbox.add(row);
-  // Client sync 2: the engine syncs a few seconds after a save (a run finds nothing if this aborts).
-  signalLocalSave();
+  signalLocalSave({ shopId: table.db.shopId, createdAt: now });
 }
 
 function sameValue(left, right) {
@@ -217,7 +216,6 @@ export async function requeueAll(database = defaultDb, now = Date.now()) {
       });
     }
   }
-  if (queued) signalLocalSave();
   return queued;
 }
 

@@ -1,9 +1,5 @@
-// Client sync 2, step 3: one sync engine per open shop (backend-and-sync-design.md sections 3.5 and
-// 13). A run pushes the outbox (batch after batch) and then pulls. Triggers: app start, 5 to 10
-// seconds after a save (debounced), the browser coming online, every 5 minutes while the app is open,
-// and a sign-in. One run at a time per shop (a trigger during a run asks for one more run after it).
-// Never blocks the UI: runs are background promises and every failure is caught. Offline or signed
-// out, it waits quietly; after a failure it tries again with backoff (5 s doubling to 15 minutes).
+// One engine per open shop. Saves share the deadline of the oldest queued write.
+// Runs are serialized, including triggers received while a request is in flight.
 // A 403 (a removed or moved salesperson, a blocked device): one refresh, which reads the shops list
 // again; when the shop is gone from it or the answer is still 403, this shop stops syncing and shows
 // Sign in to sync until a sign-in or a restart. Nothing on the phone is deleted.
@@ -20,8 +16,8 @@ import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
 import { refreshSellerList } from "./sellerList.js";
+import { PUSH_MAX_WAIT_MS } from "./syncPolicy.js";
 
-export const SAVE_DEBOUNCE_MS = 7_000;
 export const PERIODIC_SYNC_MS = 5 * 60_000;
 // Batches per run: 50 × 200 records is far more than a day of one shop.
 const MAX_PUSH_BATCHES = 50;
@@ -48,6 +44,7 @@ export function createSyncEngine({
   isSignedIn = () => signedInFor(shopId),
   isParked = () => isParkedShop(shopId),
   isOnline = browserOnline,
+  isVisible = () => true,
   prepare = loadAuth,
   refreshSession = refresh,
   isHeld = (auth) => outboxHeld(shopId, auth),
@@ -58,9 +55,10 @@ export function createSyncEngine({
 } = {}) {
   let status = { running: false, failures: 0, lastError: "", noAnswer: false, lastSyncedAt: null, waitingFor: "" };
   let current = null;
-  let again = "";
+  let pending = new Set();
   let refused = false;
   let saveTimer = null;
+  let deadline = Infinity;
   let retryTimer = null;
   let stopped = false;
   const listeners = new Set();
@@ -70,23 +68,34 @@ export function createSyncEngine({
     for (const listener of listeners) listener(status);
   };
 
-  function scheduleRetry() {
+  function scheduleRetry(reasons) {
     timers.clearTimeout(retryTimer);
+    if (!isVisible()) return;
     retryTimer = unref(timers.setTimeout(() => {
       retryTimer = null;
-      void run("retry");
+      if (isVisible()) void request(reasons);
     }, backoffDelayMs(status.failures, random())));
   }
 
-  async function syncOnce() {
+  async function syncOnce(reasons) {
     // Held records (wiring 92) stay in the outbox, untouched; only the pull is tried.
     const held = await isHeld(getAuthState());
-    for (let batch = 0; !held && batch < MAX_PUSH_BATCHES; batch += 1) {
+    clearWindow();
+    const oldest = held ? null : await database.outbox.orderBy("createdAt").first();
+    const flush = ["manual", "retry", "online", "signIn", "hidden", "ownerView", "resend"].some((reason) => reasons.has(reason));
+    const restoring = oldest && !flush && (reasons.has("start") || reasons.has("foreground")) &&
+      await database.outbox.filter((row) => row.resend === true).first();
+    const push = oldest && (flush || restoring || oldest.createdAt + PUSH_MAX_WAIT_MS <= now());
+    if (oldest && !push) saved(oldest.createdAt);
+    for (let batch = 0; push && batch < MAX_PUSH_BATCHES; batch += 1) {
       const auth = getAuthState();
       const actorId = auth.state === "signedIn" ? auth.userId : null;
       const pushed = await pushOnce(shopId, { send: transport.send, actorId, database, now });
       if (pushed.error) throw pushed.error;
+      if (pushed.sent) reasons.add("afterPush");
       if (!pushed.remaining || pushed.sent === 0) break;
+      // A server that omits an acknowledgement must not cause a tight resend loop.
+      if (batch + 1 === MAX_PUSH_BATCHES) scheduleRetry(new Set(["resend"]));
     }
     const pulled = await pullOnce(shopId, { fetchPage: transport.fetchPage, database, now });
     if (pulled.error) throw pulled.error;
@@ -105,20 +114,21 @@ export function createSyncEngine({
   }
 
   // One sync; on a 403 the session is refreshed once and the sync tried again if the shop is still ours.
-  async function syncWithRefresh() {
+  async function syncWithRefresh(reasons) {
     try {
-      await syncOnce();
+      await syncOnce(reasons);
     } catch (error) {
       if (error?.status !== 403) throw error;
       await refreshSession();
       if (!isSignedIn()) throw error;
-      await syncOnce();
+      await syncOnce(reasons);
     }
   }
 
-  async function runInner() {
+  async function runInner(reasons) {
     await prepare();
     if (stopped) return { skipped: "stopped" };
+    if (reasons.has("signIn")) refused = false;
     if (refused) return { skipped: "refused" };
     // Wiring 74: a parked shop never syncs, even when a session lists it.
     if (await isParked()) return { skipped: "parked" };
@@ -132,7 +142,7 @@ export function createSyncEngine({
     }
     emit({ running: true, waitingFor: "" });
     try {
-      await syncWithRefresh();
+      await syncWithRefresh(reasons);
       emit({ running: false, failures: 0, lastError: "", noAnswer: false, lastSyncedAt: now() });
       return { ok: true };
     } catch (error) {
@@ -147,46 +157,64 @@ export function createSyncEngine({
       const signedOut = refused || error?.status === 401 || error?.code === "signed_out";
       emit({ running: false, failures: status.failures + 1, lastError: String(error?.message ?? error), noAnswer: gotNoAnswer(error), waitingFor: signedOut ? "signIn" : "" });
       // A sleeping or unreachable server is retried with backoff; a sign-in ending waits for sign-in.
-      if (!signedOut && !stopped) scheduleRetry();
+      if (!signedOut && !stopped) scheduleRetry(reasons);
       return { error };
     }
   }
 
-  // One run (or the one already running, with one more after it). Never rejects.
-  function run(reason = "manual") {
+  // Keep all requested work and let manual callers wait for their own flush.
+  function request(reasons) {
     if (stopped) return Promise.resolve({ skipped: "stopped" });
-    if (current) {
-      // A sign-in asked for during a run is kept as one: it lifts a refusal.
-      if (again !== "signIn") again = reason;
-      return current;
-    }
-    if (reason === "signIn") refused = false;
-    current = runInner()
-      .catch((error) => ({ error }))
-      .finally(() => {
+    for (const reason of reasons) pending.add(reason);
+    current ??= Promise.resolve().then(async () => {
+      try {
+        let result;
+        do {
+          const next = pending;
+          pending = new Set();
+          result = await runInner(next);
+        } while (pending.size && !stopped);
+        return result;
+      } catch (error) {
+        return { error };
+      } finally {
         current = null;
-        if (again && !stopped) {
-          const next = again;
-          again = "";
-          void run(next);
-        }
-      });
+      }
+    });
     return current;
   }
 
-  // A save: one run a few seconds after the last save of a burst.
-  function saved() {
-    if (stopped) return;
+  function run(reason = "manual") {
+    return request([reason]);
+  }
+
+  function clearWindow() {
     timers.clearTimeout(saveTimer);
+    saveTimer = null;
+    deadline = Infinity;
+  }
+
+  function saved(createdAt = now()) {
+    const due = createdAt + PUSH_MAX_WAIT_MS;
+    if (stopped || refused || !isOnline() || !isVisible() || !isSignedIn() || due >= deadline) return;
+    clearWindow();
+    deadline = due;
     saveTimer = unref(timers.setTimeout(() => {
-      saveTimer = null;
-      void run("save");
-    }, SAVE_DEBOUNCE_MS));
+      clearWindow();
+      if (isVisible()) void run("window");
+    }, Math.max(0, due - now())));
+  }
+
+  function suspendTimers() {
+    clearWindow();
+    timers.clearTimeout(retryTimer);
+    retryTimer = null;
   }
 
   return {
     run,
     saved,
+    suspendTimers,
     getStatus: () => status,
     subscribe(listener) {
       listeners.add(listener);
@@ -194,8 +222,7 @@ export function createSyncEngine({
     },
     stop() {
       stopped = true;
-      timers.clearTimeout(saveTimer);
-      timers.clearTimeout(retryTimer);
+      suspendTimers();
       listeners.clear();
     },
     // In flight now (tests).
@@ -209,24 +236,44 @@ let active = null;
 
 // Starts the engine of `shopId` (the open shop) with every trigger, and stops the one before.
 // Returns the engine. `target` is the window (online event); `timers` holds setInterval.
-export function startShopSync(shopId, { target = globalThis, timers = globalThis, ...options } = {}) {
+export function startShopSync(shopId, { target = globalThis, page = target.document, timers = globalThis, ...options } = {}) {
   if (active?.shopId === shopId) return active.engine;
   stopShopSync();
-  const engine = createSyncEngine({ shopId, timers, ...options });
+  let visible = page?.visibilityState !== "hidden";
+  const engine = createSyncEngine({ shopId, timers, isVisible: () => visible, ...options });
+  const visibility = (next) => {
+    if (next === visible) return;
+    visible = next;
+    if (!visible) engine.suspendTimers();
+    void engine.run(visible ? "foreground" : "hidden");
+  };
+  const onVisibility = () => visibility(page.visibilityState !== "hidden");
+  const onPageHide = () => visibility(false);
+  const onPageShow = () => visibility(page?.visibilityState !== "hidden");
+  page?.addEventListener?.("visibilitychange", onVisibility);
+  target.addEventListener?.("pagehide", onPageHide);
+  target.addEventListener?.("pageshow", onPageShow);
   const online = () => void engine.run("online");
   target.addEventListener?.("online", online);
   const interval = unref(timers.setInterval(() => void engine.run("periodic"), PERIODIC_SYNC_MS));
-  const stopSave = onLocalSave(() => engine.saved());
+  const stopSave = onLocalSave((change) => {
+    if (change?.shopId && change.shopId !== shopId) return;
+    if (change?.resend) void engine.run("resend");
+    else engine.saved(change?.createdAt);
+  });
   let wasSignedIn = getAuthState().state === "signedIn";
-  const stopAuth = subscribeAuth((auth) => {
+  const stopAuth = subscribeAuth((auth, source) => {
     const signedIn = auth.state === "signedIn";
-    if (signedIn && !wasSignedIn) void engine.run("signIn");
+    if (signedIn && !wasSignedIn && source !== "storage") void engine.run("signIn");
     wasSignedIn = signedIn;
   });
   active = {
     shopId,
     engine,
     stop() {
+      page?.removeEventListener?.("visibilitychange", onVisibility);
+      target.removeEventListener?.("pagehide", onPageHide);
+      target.removeEventListener?.("pageshow", onPageShow);
       target.removeEventListener?.("online", online);
       timers.clearInterval(interval);
       stopSave();
