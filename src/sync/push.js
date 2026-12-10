@@ -80,11 +80,9 @@ export async function saveSyncState(database, changes) {
 // one set of changes. A record that alone is too big, or that is gone, is set aside with its reason.
 // A4-2: resend rows (requeueAll) never share a batch with normal rows. Normal rows go first; once
 // none is left, a batch of resend rows only is sent as a restore (restore: true).
-async function buildBatch(database, shopId, deviceId, actorId) {
-  const all = await database.outbox.orderBy("opId").toArray();
-  const normal = all.filter((row) => !row.resend);
-  const restore = normal.length === 0 && all.length > 0;
-  const rows = restore ? all : normal;
+export async function buildBatch(database, shopId, deviceId, actorId) {
+  const rows = await database.outbox.orderBy("pushPriority").limit(400).toArray();
+  const restore = rows[0]?.resend === true;
   const events = [];
   const things = [];
   const included = [];
@@ -92,12 +90,13 @@ async function buildBatch(database, shopId, deviceId, actorId) {
   const thingRows = new Map();
   let bytes = byteLength({ deviceId, batchId: createId(), shopId, events: [], things: [] });
   for (const row of rows) {
+    if ((row.resend === true) !== restore) break;
     let record = await database.table(row.table).get(row.recordId);
     if (!record) {
       unsendable.push({ row, reason: "missing_record" });
       continue;
     }
-    if (row.kind === "event") record = await claimUnsentEvent(database.table(row.table), record, actorId, row.opId);
+    if (row.kind === "event" && !restore) record = await claimUnsentEvent(database.table(row.table), record, actorId, row.opId);
     let fields = null;
     if (row.kind === "thing") {
       const earlier = thingRows.get(row.recordId);

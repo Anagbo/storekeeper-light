@@ -71,11 +71,11 @@ export const SHOP_SCHEMA = Object.freeze({
   // (src/db/envelope.js), removed when the server accepts it. syncState: one record ("sync"): the
   // pull cursor, last push and pull times, status and last error. syncRejected: what the server
   // refused, with its reason, so nothing is dropped silently.
-  outbox: "opId, recordId, table, createdAt",
+  outbox: "opId, recordId, table, createdAt, pushPriority",
   syncState: "key",
   syncRejected: "++id, recordId, table, at"
 });
-export const SHOP_SCHEMA_VERSION = 3;
+export const SHOP_SCHEMA_VERSION = 4;
 
 // Shop switcher (wiring 85): the read-write transactions running now on any shop database. A save
 // reaches its tables through `db`, which follows the open shop; the switch moves `db` only when none
@@ -131,7 +131,11 @@ export async function whenNoShopWrite(swap = () => {}) {
 // another phone.
 export function createShopDatabase(shopId, { name = shopDatabaseName(shopId), indexedDB, IDBKeyRange } = {}) {
   const database = indexedDB ? new Dexie(name, { indexedDB, IDBKeyRange }) : new Dexie(name);
-  database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA);
+  database.version(3).stores({ ...SHOP_SCHEMA, outbox: "opId, recordId, table, createdAt" });
+  database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA).upgrade(tx =>
+    tx.table("outbox").toCollection().modify(row => { row.pushPriority = row.resend ? 1 : 0; }));
+  // IndexedDB orders equal index keys by primary key (opId). Boolean values cannot be index keys.
+  database.outbox.hook("creating", (_key, row) => { row.pushPriority = row.resend ? 1 : 0; });
   database.shopId = shopId;
   return includeOutboxInWrites(database);
 }
