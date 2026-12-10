@@ -22,6 +22,9 @@ const ENGLISH = Object.freeze({
   // rules_global.sync_status (sign-in mock, 30 Nov 2026): the amber chips and their explanations.
   "status.notSent": "Not sent ({count})",
   "status.signInToSync": "Sign in to sync",
+  "status.resendRunning": "Sending your records, {done} of {total}",
+  "status.resendPaused": "Sending your records is paused, {done} of {total}. It continues when you are online.",
+  "status.resendDone": "All your records are back on the server.",
   "status.waiting": "Waiting to sync ({count})",
   "status.messageWaiting": "These records are saved on this phone. They are sent when the connection is back.",
   "status.messageSynced": "Everything is saved online.",

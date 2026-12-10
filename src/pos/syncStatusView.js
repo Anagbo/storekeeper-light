@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useResendProgress } from "../hooks/useResendProgress.js";
 import { useSyncStatus } from "../hooks/useSyncStatus.js";
 import { useShopConnection } from "../sync/connection.js";
 import { posText as t } from "./i18n.js";
@@ -17,7 +18,9 @@ import { useOnline } from "./useOnline.js";
 export const SYNCING_AFTER_MS = 1000;
 export const CHIP_KINDS = new Set(["notSent", "signIn", "waiting"]);
 
-export function headerSyncKind({ status = {}, connected = false, online = true, syncingLong = false }) {
+export function headerSyncKind({ status = {}, connected = false, online = true, syncingLong = false, resend = null }) {
+  if (resend?.phase === "running") return { kind: "syncing", count: 0 };
+  if (resend?.phase === "paused") return { kind: "waiting", count: resend.remaining };
   if (connected && (status.rejected ?? 0) > 0) return { kind: "notSent", count: status.rejected };
   if (connected && status.state === "signedOut") return { kind: "signIn", count: 0 };
   if (connected && status.state === "waiting") return { kind: "waiting", count: status.pending ?? 0 };
@@ -50,6 +53,7 @@ export function syncChipRoute(kind) {
 
 export function useHeaderSyncStatus() {
   const status = useSyncStatus();
+  const resend = useResendProgress(status);
   const { connected } = useShopConnection();
   const online = useOnline();
   const [syncingLong, setSyncingLong] = useState(false);
@@ -62,5 +66,5 @@ export function useHeaderSyncStatus() {
     const timer = setTimeout(() => setSyncingLong(true), SYNCING_AFTER_MS);
     return () => clearTimeout(timer);
   }, [syncing]);
-  return headerSyncKind({ status, connected: connected === true, online, syncingLong });
+  return { ...headerSyncKind({ status, connected: connected === true, online, syncingLong, resend }), resend };
 }

@@ -6,7 +6,7 @@ import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { createSyncEngine } from "../src/sync/engine.js";
 import { resetServerAwake } from "../src/sync/push.js";
-import { resendProgress, startResend } from "../src/sync/resend.js";
+import { readResendSnapshot, resendProgress, startResend } from "../src/sync/resend.js";
 import { deriveSyncStatus, followSyncCounts, readSyncCounts, WAITING_AFTER_MS } from "../src/sync/status.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 import { loadJsx } from "./helpers/renderJsx.js";
@@ -55,20 +55,31 @@ async function save() {
   }
 }
 
-test("resend progress reaches zero while Waiting to sync and Not sent keep their counts", async () => {
+test("a restore refusal counts as remaining until confirmed on retry", async () => {
   await save();
   await save();
   await database.outbox.clear();
   await startResend(database, Date.now() - WAITING_AFTER_MS - 1000);
   const server = createFakeServer({ shops: [SHOP] });
-  const engine = engineWith({ fetchPage: server.fetchPage, send: async body => ({
-    acceptedIds: [body.events[0].id], rejected: [{ id: body.events[1].id, reason: "conflict" }]
+  let refuse = true;
+  const engine = engineWith({ fetchPage: server.fetchPage, send: async ({ events }) => ({
+    acceptedIds: events.slice(refuse ? 1 : 0).map(({ id }) => id),
+    rejected: refuse ? [{ id: events[0].id, reason: "conflict" }] : []
   }) });
   assert.deepEqual(await resendProgress(database), { total: 2, remaining: 2 });
   assert.equal(syncChipLabel(await chip(engine)), "Waiting to sync (2)");
+  assert.match((await engine.run("resend")).error.message, /could not be restored/);
+  assert.deepEqual(await resendProgress(database), { total: 2, remaining: 1 });
+  assert.equal((await readResendSnapshot(database)).completedAt, null);
+  assert.equal(syncChipLabel(await chip(engine)), "Not sent (1)");
+  assert.equal(engine.getStatus().noAnswer, false);
+  await engine.run("resend");
+  assert.equal(await database.syncRejected.count(), 1, "retry keeps one card for the refused record");
+  refuse = false;
   assert.deepEqual(await engine.run("resend"), { ok: true });
   assert.deepEqual(await resendProgress(database), { total: 2, remaining: 0 });
-  assert.equal(syncChipLabel(await chip(engine)), "Not sent (1)");
+  assert.ok(Number.isFinite((await readResendSnapshot(database)).completedAt));
+  assert.equal(await database.syncRejected.count(), 0);
   engine.stop();
 });
 

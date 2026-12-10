@@ -137,24 +137,24 @@ export async function buildBatch(database, shopId, deviceId, actorId) {
 // conflict (from the pull, "conflict") is not a refusal and stays until Got it.
 async function clearRefusals(database, row) {
   await database.syncRejected.where("recordId").equals(row.recordId)
-    .filter((entry) => entry.table === row.table && entry.reason !== "conflict").delete();
+    .filter((entry) => entry.table === row.table && (entry.resend || entry.reason !== "conflict")).delete();
 }
 
 async function noteRefusal(database, row, reason, at) {
   await clearRefusals(database, row);
-  await database.syncRejected.add({ recordId: row.recordId, table: row.table, reason, at });
+  await database.syncRejected.add({ recordId: row.recordId, table: row.table, reason, at, ...(row.resend ? { resend: true } : {}) });
 }
 
 async function setAside(database, entries, now) {
   for (const { row, reason } of entries) {
     await noteRefusal(database, row, reason, now);
-    await database.outbox.delete(row.opId);
+    if (!row.resend) await database.outbox.delete(row.opId);
   }
 }
 
 // One push. Returns { sent, accepted, rejected, remaining, error? }. Accepted rows are removed;
-// rejected ones are recorded in syncRejected with the server's reason and removed (never dropped
-// silently, never retried forever); on a failure every row sent keeps its place with tries + 1 and
+// rejected ones are recorded in syncRejected with the server's reason. Ordinary refusals leave the
+// outbox; restore refusals wait for a retry. On a failure every row sent keeps its place with tries + 1 and
 // the error. Sending the same batch again is harmless: the server keeps events by id and merges things.
 // actorId is the signed-in user's id: unsent events under another id are given it (claimUnsentEvent).
 export async function pushOnce(shopId, { send, actorId = null, database = currentShopDatabase(), now = () => Date.now(), isParked = isParkedShop } = {}) {
@@ -164,11 +164,12 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
   // Wiring 74: a parked shop is never pushed, and its unsent events are never given an actor.
   if (await isParked(shopId)) return { sent: 0, accepted: 0, rejected: 0, remaining: await database.outbox.count(), skipped: "parked" };
   const { events, things, included, unsendable, restore } = await buildBatch(database, shopId, meta.deviceId, actorId);
+  const unsendableRestore = unsendable.some(({ row }) => row.resend);
   if (unsendable.length) {
     await database.transaction("rw", database.outbox, database.syncRejected, () => setAside(database, unsendable, now()));
   }
   if (!included.length) {
-    return { sent: 0, accepted: 0, rejected: unsendable.length, remaining: await database.outbox.count() };
+    return { sent: 0, accepted: 0, rejected: unsendable.length, remaining: await database.outbox.count(), ...(unsendableRestore ? { restoreRefused: true } : {}) };
   }
   const body = { deviceId: meta.deviceId, batchId: createId(), shopId, events, things };
   // A restore push (contract "Restore push", owner only): records keep their own actorId.
@@ -204,7 +205,7 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
           rejectedCount += 1;
           await noteRefusal(database, row, rejected.get(row.recordId), at);
         }
-        await database.outbox.delete(row.opId);
+        if (!row.resend) await database.outbox.delete(row.opId);
       } else if (accepted.has(row.recordId)) {
         await clearRefusals(database, row);
         await database.outbox.delete(row.opId);
@@ -213,7 +214,13 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
       }
     }
     // The push cursor is information only; `cursor` (the pull cursor) is never set from it.
-    await saveSyncState(database, { status: "idle", lastError: "", lastPushAt: at, lastPushCursor: reply.cursor ?? null });
+    const update = { status: "idle", lastError: "", lastPushAt: at, lastPushCursor: reply.cursor ?? null };
+    if (restore && accepted.size > 0 && !await database.outbox.where("pushPriority").equals(1).first()) {
+      const { resend } = await readSyncState(database);
+      if (resend?.total && !resend.completedAt) update.resend = { ...resend, completedAt: at };
+    }
+    await saveSyncState(database, update);
   });
-  return { sent: included.length, accepted: [...accepted].length, rejected: rejectedCount, remaining: await database.outbox.count() };
+  const restoreRefused = unsendableRestore || (restore && rejectedCount > unsendable.length);
+  return { sent: included.length, accepted: accepted.size, rejected: rejectedCount, remaining: await database.outbox.count(), ...(restoreRefused ? { restoreRefused: true } : {}) };
 }

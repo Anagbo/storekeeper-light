@@ -53,5 +53,9 @@ export function useSyncStatus() {
     };
   }, [shopId, engine.running, engine.lastSyncedAt, online]);
 
-  return deriveSyncStatus({ auth, online, engine, counts, now });
+  return {
+    ...deriveSyncStatus({ auth, online, engine, counts, now }),
+    shopId,
+    resendFailed: !engine.running && engine.failures > 0
+  };
 }

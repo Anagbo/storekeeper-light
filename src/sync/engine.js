@@ -21,6 +21,7 @@ import { PULL_VISIBLE_INTERVAL_MS, PUSH_MAX_WAIT_MS } from "./syncPolicy.js";
 // Batches per run: 50 × 200 records is far more than a day of one shop.
 const MAX_PUSH_BATCHES = 50;
 const REFUSAL_WAVE = 20;
+const RESEND_REFUSED = new Error("Some records could not be restored.");
 
 // A sync timer never keeps a process alive (Node tests that render the app); no effect in a browser.
 function unref(handle) {
@@ -102,13 +103,20 @@ export function createSyncEngine({
       const actorId = auth.state === "signedIn" ? auth.userId : null;
       const pushed = await pushOnce(shopId, { send: transport.send, actorId, database, now, isParked });
       if (pushed.error) throw pushed.error;
+      if (pushed.restoreRefused) throw RESEND_REFUSED;
       if (pushed.sent) reasons.add("afterPush");
       if (!pushed.remaining || pushed.skipped) break;
       consecutiveRefusals = pushed.accepted ? 0 : consecutiveRefusals + pushed.rejected;
-      if (consecutiveRefusals >= REFUSAL_WAVE && await database.outbox.where("pushPriority").equals(1).first()) break;
+      if (consecutiveRefusals >= REFUSAL_WAVE && await database.outbox.where("pushPriority").equals(1).first()) {
+        throw RESEND_REFUSED;
+      }
       // A server that omits an acknowledgement must not cause a tight resend loop.
-      if (pushed.accepted + pushed.rejected === 0 ||
-          (batch + 1 >= MAX_PUSH_BATCHES && !await database.outbox.where("pushPriority").equals(1).first())) {
+      if (pushed.accepted + pushed.rejected === 0) {
+        if (await database.outbox.where("pushPriority").equals(1).first()) throw RESEND_REFUSED;
+        scheduleRetry(["resend"]);
+        break;
+      }
+      if (batch + 1 >= MAX_PUSH_BATCHES && !await database.outbox.where("pushPriority").equals(1).first()) {
         scheduleRetry(["resend"]);
         break;
       }
@@ -189,7 +197,7 @@ export function createSyncEngine({
         }
       }
       const signedOut = refused || error?.status === 401 || error?.code === "signed_out";
-      emit({ running: false, failures: status.failures + 1, lastError: String(error?.message ?? error), noAnswer: gotNoAnswer(error), waitingFor: signedOut ? "signIn" : "" });
+      emit({ running: false, failures: status.failures + 1, lastError: String(error?.message ?? error), noAnswer: error !== RESEND_REFUSED && gotNoAnswer(error), waitingFor: signedOut ? "signIn" : "" });
       // A sleeping or unreachable server is retried with backoff; a sign-in ending waits for sign-in.
       if (!signedOut && !stopped) scheduleRetry(reasons);
       return { error };

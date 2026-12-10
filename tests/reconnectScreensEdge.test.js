@@ -52,6 +52,13 @@ async function wrongSignIn(app, width, height) {
 
 const edge = { skip: !browser, timeout: 180_000 };
 
+async function submitReconnect(app) {
+  await app.click("^Connect my shop again$");
+  await typeInto(app, "[data-pin-field] input", PIN);
+  await typeInto(app, "[data-pin-field] + [data-pin-field] input", PIN);
+  await app.click("^Connect my shop again$");
+}
+
 test("74 keeps Sign in visible at 340px on the first wrong answer", edge, async () => {
   await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
     await wrongSignIn(app, 340, 640);
@@ -108,11 +115,52 @@ test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the
     await waitFor(() => app.evaluate(`document.querySelector("h1")?.textContent === "Sign in"`), "Back returns to Sign in");
     await typeInto(app, "[data-pin-field] input", PIN);
     await app.click("^Sign in$");
-    await app.click("^Connect my shop again$");
-    await typeInto(app, "[data-pin-field] input", PIN);
-    await typeInto(app, "[data-pin-field] + [data-pin-field] input", PIN);
-    await app.click("^Connect my shop again$");
+    await submitReconnect(app);
     await waitFor(() => app.evaluate(`Boolean(document.querySelector("[data-home-sell]")) && window.__restoreStarted`), "Home and the restore push");
     assert.equal(await app.evaluate(`document.body.textContent.includes("Signed in as")`), false);
+  });
+});
+
+test("the resend strip fits above the page and leaves Sell tappable at 340, 768 and 1280px", edge, async () => {
+  await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
+    for (const [width, height] of [[340, 640], [768, 1024], [1280, 800]]) {
+      await wrongSignIn(app, width, height);
+      await submitReconnect(app);
+      await waitFor(() => app.evaluate(`(() => {
+        const line = document.querySelector('[data-resend-progress="running"]');
+        return line?.textContent.includes("Sending your records, 0 of ") &&
+          document.querySelector("[data-syncing]")?.textContent === "Syncing…";
+      })()`), "running resend and its neutral chip");
+      await app.evaluate(`Object.defineProperty(navigator, "onLine", { value: false, configurable: true }); window.dispatchEvent(new Event("offline"))`);
+      const layout = await waitFor(() => app.evaluate(`(() => {
+        const line = document.querySelector('[data-resend-progress="paused"]');
+        const chip = document.querySelector('[data-sync-chip="waiting"]');
+        if (!line?.textContent.includes("It continues when you are online.") || !chip) return null;
+        const page = document.querySelector("[data-page-area]");
+        const sell = document.querySelector("[data-home-sell]");
+        if (!sell) return null;
+        const strip = line.getBoundingClientRect();
+        const button = sell.getBoundingClientRect();
+        const text = line.querySelector("p");
+        const x = button.left + button.width / 2;
+        const y = button.top + button.height / 2;
+        return {
+          x, y,
+          chip: chip.getAttribute("aria-label"),
+          underHeader: strip.top >= (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0),
+          fullWidth: Math.abs(strip.width - page.clientWidth) <= 1,
+          fits: document.documentElement.scrollWidth <= innerWidth && text.scrollWidth <= text.clientWidth,
+          lines: Math.round(text.clientHeight / parseFloat(getComputedStyle(text).lineHeight)),
+          clear: strip.bottom <= button.top && document.elementFromPoint(x, y)?.closest("[data-home-sell]") === sell
+        };
+      })()`), "paused strip, waiting chip and Sell content");
+      assert.match(layout.chip, /^Waiting to sync \(\d+\)$/);
+      assert.ok(layout.underHeader && layout.fullWidth && layout.fits && layout.clear, `${width}px: ${JSON.stringify(layout)}`);
+      assert.ok(layout.lines <= 2, `${width}px strip wraps to ${layout.lines} lines`);
+      for (const type of ["mousePressed", "mouseReleased"]) {
+        await app.send("Input.dispatchMouseEvent", { type, x: layout.x, y: layout.y, button: "left", clickCount: 1 });
+      }
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-home-sell]") && Boolean(document.querySelector('[data-resend-progress="paused"]'))`), "Sell opens and still shows the strip");
+    }
   });
 });

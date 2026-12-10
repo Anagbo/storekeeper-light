@@ -10,7 +10,7 @@ import { NOT_BUILT_YET } from "./helpers/notBuiltYet.js";
 
 const i18nSource = readFileSync(new URL("../src/pos/i18n.js", import.meta.url), "utf8");
 const keys = [...i18nSource.matchAll(/^\s*"([a-zA-Z0-9.]+)":/gm)].map((match) => match[1]);
-const sample = { date: "{}", count: "{}", name: "{}" };
+const sample = { date: "{}", count: "{}", name: "{}", done: "{}", total: "{}" };
 const values = keys.map((key) => posText(key, sample));
 // The intro tiles are stored as before / strong / after (the bold part); the sentence is the three joined.
 for (const key of keys.filter((name) => /IntroStrong$|introStrong$/.test(name))) {
@@ -30,7 +30,7 @@ test("every quoted line in the wiring for 74 to 79 and 93, the Home notice and t
   const texts = [];
   for (const id of ["74", "75", "76", "77", "78", "79", "93"]) texts.push(...wiring.screens[id].rules);
   texts.push(wiring.screens["74"].controls.find((control) => control.to === "93").effect);
-  texts.push(...wiring.screens["22"].rules.filter((rule) => rule.includes("Connect my shop")), wiring.rules_global.sync_status);
+  texts.push(...wiring.screens["22"].rules.filter((rule) => rule.includes("Connect my shop")), wiring.rules_global.sync_status, wiring.rules_global.resend_progress_line);
   const quotes = quotesOf(texts);
   assert.ok(quotes.length >= 15, `found ${quotes.length} quoted lines`);
   const missing = quotes.filter((quote) => !values.includes(normalize(quote)) && !NOT_BUILT_YET.sentences.includes(quote));

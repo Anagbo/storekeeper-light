@@ -58,8 +58,8 @@ export function SyncChip({ sync, onClick, rail = false, narrow = false }) {
   );
 }
 
-function SyncingLine({ className = "" }) {
-  return <p role="status" data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-button text-slate-700 ${className}`}><Loader2 size={16} aria-hidden="true" className="animate-spin" />{t("app.syncing")}</p>;
+function SyncingLine({ className = "", resend = false, iconOnly = false }) {
+  return <p role={resend ? undefined : "status"} data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-button text-slate-700 ${className}`}><Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" /><span className={iconOnly ? "sr-only" : undefined}>{t("app.syncing")}</span></p>;
 }
 
 function OfflineIcon({ size = 16 }) {
@@ -145,7 +145,7 @@ export function PosHeader({ shopName, statusLabel, onHome, onMenu, menuOpen = fa
         {sync && !statusLabel && CHIP_KINDS.has(sync.kind) ? (
           <SyncChip sync={sync} narrow={narrow} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
         ) : sync?.kind === "syncing" && !statusLabel ? (
-          <SyncingLine />
+          <SyncingLine resend={sync.resend?.phase === "running"} />
         ) : unreachable && online && !statusLabel ? (
           <button type="button" data-server-unreachable="" onClick={() => setExplained((open) => !open)} aria-label={t("status.serverUnreachable")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <AmberDot />
@@ -304,7 +304,9 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
         {bottom.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
         {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-button text-emerald-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
-        {!statusLabel && sync?.kind === "syncing" && <SyncingLine className={rail ? "sr-only" : "px-1"} />}
+        {!statusLabel && sync?.kind === "syncing" && (
+          <SyncingLine className={rail && !sync.resend ? "sr-only" : "px-1"} resend={sync.resend?.phase === "running"} iconOnly={rail} />
+        )}
         <SideConnectionStatus rail={rail} sync={sync} />
         {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
         {!bare && <MenuAccount rail={rail} onSignOut={onSignOut} onSignIn={() => onNavigate("SignIn")} />}

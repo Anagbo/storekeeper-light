@@ -42,6 +42,7 @@ import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import SignedInLine from "./SignedInLine.jsx";
+import ResendProgressLine from "./ResendProgressLine.jsx";
 import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
@@ -691,6 +692,8 @@ export default function PosApp() {
 
   const route = routeState.current;
   const reconnecting = route === POS_ROUTES.ReconnectShop;
+  const hidePhoneHeader = route === POS_ROUTES.SignIn || reconnecting;
+  const showResend = !accessLost && !hidePhoneHeader && route !== POS_ROUTES.ChoosePin;
   useEffect(() => {
     if (!blocked && isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices)) {
       const shopId = currentShopId();
@@ -1097,7 +1100,7 @@ export default function PosApp() {
     <LeaveGuardContext.Provider value={leaveGuardContext}>
     <>
     <div className="pos-app flex max-w-full flex-col overflow-x-clip bg-white text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
-      {!layout.wide && route !== POS_ROUTES.SignIn && !reconnecting && (
+      {!layout.wide && !hidePhoneHeader && (
         <PosHeader
           shopName={shopName}
           sync={headerSync}
@@ -1127,6 +1130,7 @@ export default function PosApp() {
           />
         )}
         <div data-page-area="" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={layout.wide ? { scrollbarGutter: "stable", ...(DASHBOARD_ROUTES.has(route) || taskColumn ? { backgroundColor: DASHBOARD_BACKGROUND } : {}) } : undefined}>
+          <ResendProgressLine progress={headerSync.resend} visible={showResend} />
           {/* Wiring 22: the one place of the signed-in line. No height of its own and stuck to the top, so
               it lies over any screen, scrolled or not, and nothing moves. */}
           <div className="sticky top-0 z-20 h-0 w-full shrink-0">
