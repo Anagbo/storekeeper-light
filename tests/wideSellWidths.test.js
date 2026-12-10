@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { screenMoney } from "./helpers/money.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wide 15 (D2, D15) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900, with a sale saved
 // today: the amount GH₵12,345.00 typed on the keyboard is whole on one line, no sideways scroll, no
@@ -51,7 +52,7 @@ test("wide Sell at 768, 1024, 1280 and 1440: fits, GH₵12,345.00 whole, labels 
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth})`);
       assert.equal(m.amount.text, `${screenMoney(1234500)}`, `${at}: typed on the keyboard`);
       assert.ok(m.amount.lines === 1 && !m.amount.clipped, `${at}: amount whole on one line (${m.amount.size})`);
-      assert.ok(parseFloat(m.amount.size) <= 56 && parseFloat(m.amount.size) >= 28 && m.amount.weight === "700", `${at}: hero ${m.amount.size} ${m.amount.weight}`);
+      assert.ok(parseFloat(m.amount.size) <= 56 && parseFloat(m.amount.size) >= 28 && Number(m.amount.weight) === roleWeight("amountBig"), `${at}: hero ${m.amount.size} ${m.amount.weight}`);
       for (const c of m.controls) {
         assert.ok(!c.overflow && c.r <= m.innerWidth + 0.5, `${at}: "${c.label}" not clipped`);
         assert.ok(c.lines <= (c.label === "Split payment" ? 2 : 1), `${at}: "${c.label}" on one line (two for Split payment) (${c.lines})`);

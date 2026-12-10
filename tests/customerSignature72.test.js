@@ -277,7 +277,7 @@ test("72 is built for the customer's hand: text 18px or more, buttons 52px or mo
   // outline, full width, 52px), checked in PosComponents.
   assert.match(source, /<LeaveButton onClick=\{skip\}[^>]*>\s*\{t\("signature\.skip"\)\}/, "Skip for now: the shared LeaveButton");
   const components = readFileSync(new URL("../src/pos/PosComponents.jsx", import.meta.url), "utf8");
-  assert.match(components, /export function LeaveButton[\s\S]*?min-h-\[52px\] w-full[^"]*border-2 border-\[#64748B\] bg-white[^"]*font-bold leading-tight text-\[#334155\]/, "LeaveButton: grey outline, full width, 52px");
+  assert.match(components, /export function LeaveButton[\s\S]*?min-h-\[52px\] w-full[^"]*border-2 border-\[#64748B\] bg-white[^"]*leading-tight text-\[#334155\]/, "LeaveButton: grey outline, full width, 52px (its weight is the button role, checked in customerSignatureLayout)");
   assert.match(box, /h-\[190px\][^"]*border-dashed/, "dashed 190px box");
   assert.equal((box.match(/touchAction: "none"/g) ?? []).length, 2, "touch-action none on the box and the canvas");
 });

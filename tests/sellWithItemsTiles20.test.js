@@ -9,6 +9,7 @@ import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor, saleLine } from "./helpers/builders.js";
 import { screenMoney } from "./helpers/money.js";
+import { weightRole } from "./helpers/weights.js";
 
 // Wiring 20 "Empty and search states" and "Item tiles" (decided 16 Nov 2026).
 // No items and nothing typed: "You have no items yet. Tap + New item to add your first one."
@@ -63,7 +64,7 @@ test("20 empty: \"+ New item\" in the message is a <strong> (bold, dark green); 
   const strong = [...walk(message)].find((node) => node.props && node.type === "strong");
   assert.ok(strong, "the message contains a <strong>");
   assert.equal(textOf(strong).replace(/\s+/g, " ").trim(), "+ New item");
-  assert.match(strong.props.className, /font-extrabold/);
+  assert.equal(weightRole(strong), "button", "+ New item: the button weight, like the tile label");
   assert.match(strong.props.className, /text-emerald-900/, "same dark green as the + New item tile label");
   assert.doesNotMatch(message.props.className, /font-(semibold|bold|extrabold)/, "the rest of the sentence is regular weight");
   setLiveQuery(null);
