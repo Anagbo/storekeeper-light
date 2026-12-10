@@ -111,14 +111,14 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
     // rules_global.chrome_rules: a 1px #E2E8F0 line under the header; the 2px the old 3px bar took is
     // padding, so the header keeps its height and nothing moves.
     <header className="sticky top-0 z-30 flex-none border-b border-[#E2E8F0] bg-white px-4 pb-[2px] pt-[max(0.5rem,env(safe-area-inset-top))]">
-      <div className="mx-auto flex min-h-16 min-w-0 max-w-6xl items-center gap-2 py-2">
+      <div className="mx-auto flex min-h-16 min-w-0 max-w-6xl items-center gap-1 py-2">
         {hideMenu && (
           <button type="button" onClick={onHome} aria-label={t("nav.home")} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-900 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <HomeIcon size={28} aria-hidden="true" />
           </button>
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className="flex h-12 shrink-0 items-center gap-1.5 rounded-[14px] border-2 border-slate-900 bg-white px-3 text-base font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border-2 border-slate-900 bg-white px-2 text-base font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" /> {t("nav.menu")}
           </button>
         )}
@@ -128,14 +128,14 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
         ) : sync?.kind === "syncing" && !statusLabel ? (
           <SyncingLine />
         ) : sync?.kind === "device" && online && !statusLabel ? (
-          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <DeviceDot />
             {hideSaved ? null : <span className="text-slate-700">{t("status.savedOnDevice")}</span>}
           </button>
         ) : statusLabel ? (
           <p className="flex shrink-0 items-center gap-1 text-sm font-bold text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
         ) : (
-          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             {online ? <OnlineDot /> : <OfflineIcon />}
             {online
               ? (hideSaved ? null : <span className="text-emerald-900">{t("status.savedCheck")}</span>)

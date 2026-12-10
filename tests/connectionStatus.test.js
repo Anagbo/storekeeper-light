@@ -135,9 +135,11 @@ test("header fit: the shop name still shrinks and truncates; the status never wr
   assert.match(name.props.className, /flex-1/);
   // Measured in a real render with a 45-character shop name (Segoe UI): the name is 70, 90 and 123px at
   // 340, 360 and 393 (it was 68, 88 and 121 with "Saved"), because the row gap is 8px, not 12px.
+  // With Inter (Stage 3, 10 Dec 2026) the row gap is 4px so "Saved on this device" stays inside the
+  // header at 340px (it ran 5.8px past with 8px).
   const row = shapes(tree).find((node) => node.type === "div" && /min-h-16/.test(node.props.className ?? ""));
-  assert.match(row.props.className, / gap-2 /);
-  assert.doesNotMatch(row.props.className, /gap-3/);
+  assert.match(row.props.className, / gap-1 /);
+  assert.doesNotMatch(row.props.className, /gap-[23]/);
   const button = statusButton(tree);
   assert.match(button.props.className, /shrink-0/);
   assert.match(button.props.className, /whitespace-nowrap/);
