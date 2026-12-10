@@ -90,8 +90,8 @@ function LargeAmountDialog({ amountPesewas, momo = false, onChange, onConfirm })
 
   const body = (
     <>
-        <h2 id="large-amount-title" className="text-2xl font-extrabold">{t("largeAmount.title")}</h2>
-        <p id="large-amount-body" className="text-lg font-semibold text-slate-900">{t(momo ? "largeAmount.momoBody" : "largeAmount.body", { amount: formatGhs(amountPesewas) })}</p>
+        <h2 id="large-amount-title" className="text-2xl font-title">{t("largeAmount.title")}</h2>
+        <p id="large-amount-body" className="text-lg font-body text-slate-900">{t(momo ? "largeAmount.momoBody" : "largeAmount.body", { amount: formatGhs(amountPesewas) })}</p>
         {/* open_text_sweep (17 Nov 2026): the shared main and other buttons, kept 60px. */}
         <PosPrimaryButton ref={changeRef} type="button" autoFocus onClick={onChange} className="min-h-[60px]!">
           {t("largeAmount.change")}

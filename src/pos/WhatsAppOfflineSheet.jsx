@@ -67,9 +67,9 @@ export function WhatsAppOfflineChoices({ request, failed = false, onCopy, onOpen
         onKeyDown={handleKeyDown}
         className="safe-bottom flex w-full min-w-0 max-w-md flex-col gap-3 rounded-t-[28px] border-t-[3px] border-slate-950 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:border-[3px]"
       >
-        <h2 id="whatsapp-offline-title" className="text-[22px] font-extrabold leading-tight text-slate-950">{request?.title || "WhatsApp"}</h2>
+        <h2 id="whatsapp-offline-title" className="text-[22px] font-title leading-tight text-slate-950">{request?.title || "WhatsApp"}</h2>
         <PosPrimaryButton ref={copyRef} type="button" onClick={onCopy}>{receipt ? t("receipt.copy") : t("whatsappOffline.copyReminder")}</PosPrimaryButton>
-        {failed && <p role="alert" className="text-center text-sm font-semibold text-slate-700">{receipt ? t("receipt.copyFailed") : t("whatsappOffline.reminderCopyFailed")}</p>}
+        {failed && <p role="alert" className="text-center text-sm font-body text-slate-700">{receipt ? t("receipt.copyFailed") : t("whatsappOffline.reminderCopyFailed")}</p>}
         <PosSecondaryButton type="button" onClick={onOpen} className="w-full">{t("whatsappOffline.openAnyway")}</PosSecondaryButton>
         <LeaveButton onClick={onNotNow}>{t("reminderAgain.notNow")}</LeaveButton>
       </section>

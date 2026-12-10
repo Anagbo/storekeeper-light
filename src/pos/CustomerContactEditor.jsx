@@ -51,21 +51,21 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}>
       <section role="dialog" aria-modal="true" aria-labelledby="contact-editor-title" className="safe-bottom max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
-        <h2 id="contact-editor-title" className="text-xl font-extrabold">{t("contact.title", { name: displayName(customer.name) })}</h2>
+        <h2 id="contact-editor-title" className="text-xl font-title">{t("contact.title", { name: displayName(customer.name) })}</h2>
         <p className="mt-1 text-slate-700">{t("contact.explanation")}</p>
         <form onSubmit={(event) => void submit(event)} className="mt-4 flex flex-col gap-3">
-          <label className="block font-bold">
+          <label className="block font-name">
             {t("credit.phone")}
             <PhoneInput
               maxLength="30"
               value={phone}
               onChange={(event) => { setPhone(event.target.value); setError(""); }}
               {...phoneInputProps(phoneCheck, "contact-phone-hint", { hint: true })}
-              className={`mt-1 h-14 w-full rounded-2xl border-[3px] px-3 text-lg font-normal ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`}
+              className={`mt-1 h-14 w-full rounded-2xl border-[3px] px-3 text-lg font-input ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`}
             />
             <PhoneFieldMessage id="contact-phone-hint" check={phoneCheck} hint={t("contact.phoneHint")} />
           </label>
-          <label className="block font-bold">
+          <label className="block font-name">
             {t("credit.ghanaCard")}
             <TextInput
               fieldType="freeText"
@@ -74,11 +74,11 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
               maxLength="15"
               value={ghanaCardNumber}
               onChange={(event) => { setGhanaCardNumber(formatGhanaCard(event.target.value)); setError(""); }}
-              className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-normal"
+              className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input"
             />
-            <span className="block text-[15px] font-normal text-[#475569]">{t("credit.ghanaCardHint")}</span>
+            <span className="block text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
-          {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{formErrors.message || error}</p>}
+          {(formErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{formErrors.message || error}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" disabled={busy} onClick={onClose}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>

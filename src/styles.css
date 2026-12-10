@@ -47,6 +47,12 @@
   textarea::placeholder {
     font-weight: var(--font-weight-body);
   }
+  /* b and strong carry their role class; without one they keep their parent's weight, never the
+     browser's "bolder" (which can go past 700 inside a 600 parent). */
+  b,
+  strong {
+    font-weight: inherit;
+  }
 }
 
 :root {

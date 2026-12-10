@@ -126,7 +126,7 @@ export function TransactionTable({ rows, totals = null, amount = formatGhs, comp
   const moneyHead = `${head} whitespace-nowrap text-right ${rail ? "w-px min-w-[72px]" : ""}`;
   return (
     <div className={compact ? "min-w-0" : "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-0 py-3"}>
-      <table data-wide-table="" data-columns={personColumn ? 6 : 5} className={`w-full ${rail ? "table-auto" : "table-fixed"} border-collapse text-[17px] tabular-nums [&_td:not(:first-child)]:font-bold`}>
+      <table data-wide-table="" data-columns={personColumn ? 6 : 5} className={`w-full ${rail ? "table-auto" : "table-fixed"} border-collapse text-[17px] tabular-nums`}>
         {!rail && <colgroup>
           <col style={{ width: 72 }} />
           <col />
@@ -151,7 +151,7 @@ export function TransactionTable({ rows, totals = null, amount = formatGhs, comp
             return (
               <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} className="border-b border-slate-200 align-top">
                 <td className="whitespace-nowrap p-2 font-body text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time></td>
-                <td data-cell="what" className="min-w-0 p-2 leading-snug [overflow-wrap:break-word]">
+                <td data-cell="what" className="min-w-0 p-2 font-name leading-snug [overflow-wrap:break-word]">
                   <WhatText text={view.title} masked={maskedAmount} />
                   {!personColumn && view.person && <span data-cell="person" className="block font-name text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
                   {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block font-body text-slate-600">{compactLine(row, amount)}</span>}
