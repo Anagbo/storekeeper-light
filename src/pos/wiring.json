@@ -4119,6 +4119,14 @@
      "type": "navigate",
      "to": "BACK",
      "effect": "Only when opened from the amber chip Sign in to sync or from Settings. On a new phone with no shop there is no Back."
+    },
+    {
+     "label": "Connect my shop again",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "93",
+     "effect": "Outlined button, 48px, under Forgot your PIN? in its own block headed “Was your shop’s server reset?” with the line “Your records are safe on this phone. You can connect the shop again.” Shown only after a wrong-phone-or-PIN answer (the same answer the server gives for a user it no longer knows) and only when this phone remembers a shop that was connected before AND the phone number typed is the owner’s number remembered for that shop. Opens 93."
     }
    ],
    "inputs": [
@@ -4140,7 +4148,8 @@
     "After a successful sign-in on a phone whose local shop holds records: an owner sees 90 before the server shop opens; a salesperson sees no question and gets the note 91 on Home. A local shop with no records is deleted silently. Nothing with records is ever deleted or hidden without a choice.",
     "Coming from a refused Choose your own PIN (decided 7 Dec 2026): a red line (auth.pinSavedPhoneUsedByOther) “Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.” It disappears as soon as the person types. It can come back if they open Forgot your PIN and press Back without typing (accepted, same as the old wrong-PIN line). Sign in itself is unchanged: a plainly refused sign-in keeps its existing red line “This phone is already used by another person. Use your own phone.” (changed 7 Dec 2026: the words about the shop were removed, they were wrong for a person of another shop).",
     "Intro tile (decided 5 Dec 2026, built 7 Dec 2026): one message for owner and staff: bold “Sign in with your phone number and PIN.” then “If a shop owner added you, use the temporary PIN they gave you. You will choose your own PIN next.” The server decides the staff flow: a temporary PIN leads to Choose your own PIN (78).",
-    "No answer from the server (offline, refused, timeout): amber notice “Could not reach the server. Check your connection and try again.” The helper under the button stays unchanged."
+    "No answer from the server (offline, refused, timeout): amber notice “Could not reach the server. Check your connection and try again.” The helper under the button stays unchanged.",
+    "Reconnect after a server reset (decided 10 Dec 2026, owner; mock approved 10 Dec): the server answers a wiped user exactly like a wrong PIN, so the phone cannot tell them apart. On the FIRST wrong answer, when both guards hold (1: this phone remembers a shop that was connected before; 2: the number typed equals the owner’s phone number remembered for that shop), the button Connect my shop again (block above) shows under the red lines and the Forgot your PIN? link. The remembered shop id, shop name, owner name and owner phone number are not secrets and stay after a sign-out; PINs and codes are never remembered. If a guard fails there is no button, and for the wrong-phone-or-PIN answer the red text gets one more sentence after “If you were removed from this shop, ask your owner.”: “If your shop’s server was reset, ask your owner.” (the sentence is never shown together with the button). Sign in stays the only solid green button on the screen. A block with the button never pushes the Sign in button out of the first screen at 340px."
    ]
   },
   "75": {
@@ -4887,6 +4896,65 @@
     "Sign-in reason removed_from_shop appears only after a correct PIN (a wrong PIN still says the usual sign-in message). Wording: sentence case, no “please”.",
     "Added 6 Dec 2026 (approved): Try again, still refused: “The owner has not given you access again yet.” Try again while offline: “Connect to the internet to try again.” The unsent-sales note has proper singular and plural forms. Held rules: the hold belongs to the person who made the records, ends only when that same person signs in again with the shop back in their session, and a held shop never pushes whoever is signed in."
    ]
+  },
+  "93": {
+   "name": "Connect my shop again",
+   "component": "ReconnectShop",
+   "controls": [
+    {
+     "label": "Back",
+     "role": null,
+     "disabled_initially": false,
+     "type": "navigate",
+     "to": "BACK",
+     "effect": "Returns to Sign in (74). Nothing was sent."
+    },
+    {
+     "label": "Show",
+     "role": null,
+     "disabled_initially": false,
+     "type": "selection_or_edit",
+     "effect": "Shows or hides the PIN digits (each PIN field has its own)."
+    },
+    {
+     "label": "Connect my shop again",
+     "role": null,
+     "disabled_initially": true,
+     "type": "selection_or_edit",
+     "effect": "Registers the SAME shop id and the owner again on the server (shop id, shop name, country, owner id and phone come from this phone), signs the owner in, then starts the resend of every record on this phone (restore push) and a pull from the start. Disabled until the name is not empty and both PINs are six digits and equal; while disabled, the line “Choose a PIN and type it again.” explains why (a disabled button always shows a reason). While it runs the button shows a spinner and a second tap does nothing. On success the app opens Home (22): the progress line “Sending your records, {done} of {total}” is the confirmation (see rules_global resend_progress_line); no extra confirmation screen and no “Signed in as” line."
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Shop",
+     "component": "read-only tile (shop name and country from this phone)"
+    },
+    {
+     "label": "Your name",
+     "component": "text, prefilled with the owner’s remembered name, editable"
+    },
+    {
+     "label": "Your phone number",
+     "component": "read-only tile (the owner’s remembered number); the person cannot change it here"
+    },
+    {
+     "label": "Choose a PIN (6 digits)",
+     "component": "PinField"
+    },
+    {
+     "label": "Type the PIN again",
+     "component": "PinField"
+    }
+   ],
+   "bottom_bar": false,
+   "rules": [
+    "Added 10 Dec 2026 (mock approved). No bottom bar, no menu. Opens only from Sign in 74 (button Connect my shop again). Reachable by an owner whose phone remembers the shop; never by a salesperson. PINs are never stored in drafts, logs, i18n keys or test snapshots; the form is not kept as a draft. Selling never waits for this screen.",
+    "Intro tile (one tile, same look as the Sign in tile): bold “Your shop’s server was reset.” then “Your records are safe on this phone. Choose a PIN and we will send them back.”",
+    "Under the button: “Selling keeps working while your records are sent.” The line for the disabled state is “Choose a PIN and type it again.” (neutral, not red).",
+    "Errors (same wording as Connect my shop 75 where one exists): user_id_taken → “This shop already has a StoreKeeper account. Use Sign in.” with a Sign in link back to 74 (someone registered this shop first, or the old account still exists: the old PIN may work); a phone number that another person already uses → the same line 75 shows for that case; invalid_userId → “This shop could not be connected from this phone. Contact support.” with the support link when a support number is set; no answer from the server (offline, refused, timeout) → amber notice “Could not reach the server. Check your connection and try again.” Nothing is deleted or changed on this phone by any error.",
+    "Nothing on this phone is deleted, hidden or rewritten by reconnecting. Records keep their original actor and seller ids. The resend sends everything (the server merges by record id, so records it already has are not duplicated).",
+    "Layout: same rules as Connect my shop 75 (340px nothing overflows, 48px targets, the wide button 160 to 240px on rail and wide)."
+   ]
   }
  },
  "integration": {
@@ -5049,10 +5117,11 @@
   "saved_credit_layout": "Decided 25 Nov 2026: Saved as credit (sale on credit and Add debt) is one layout: tick circle, \"Saved as credit\", one large line \"{name} owes GH₵X\" (the name appears once), \"This sale GH₵X\" (or For: item) under it, a soft card with Before, This sale (or Added to debt), Paid today (only when something was paid, shown as − GH₵X; the label names the method when there is one, \"Paid today · Cash\" or \"Paid today · MoMo\", and plain \"Paid today\" when two methods are used so the label never wraps; no sub-row per method). There is no \"waiting\" line: by the time this screen shows, the owner has already tapped Money received on the Customer sends screen, so every MoMo part listed is confirmed (decided 25 Nov 2026 after the part 1 report). Now owes, and the line \"First payment today · next dd/mm/yyyy\" when a plan exists. Buttons: Send receipt on WhatsApp ALWAYS (with a phone it opens that person's chat; without a phone it opens WhatsApp's contact chooser with the receipt text, exactly like a cash or MoMo sale and like Payment received), then, only when the person has no phone, one dashed \"+ Add phone number\" button (one line at 340px), See {name}'s details, Done (solid green). Changed 25 Nov 2026: part 2 wrongly replaced the send button by \"+ Add phone for WhatsApp\"; the no-WhatsApp-without-phone rule is for reminders and person screens only, not for receipts.",
   "payment_received_layout": "Decided 25 Nov 2026: Payment received keeps the tick, the amount, the split card and Still owes. Undo and the receipt buttons show their countdown inside the button (\"Undo · 8s\", \"WhatsApp · 3s\", \"Copy receipt · 3s\"); one helper line explains the wait; \"+ Add phone number\" is one dashed button; See details and Done follow. No second countdown sentence.",
   "supplier_pay_slot": "Decided 25 Nov 2026: on the phone Suppliers list the empty 52px Call slot is reserved only when at least one supplier in the list has a phone; when none has, Pay is full width.",
-  "sync_status": "Sync status in the header (added 30 Nov 2026, mock approved; narrow wording 1 Dec 2026), next to the shop name, using the hook useSyncStatus(): no account or never connected → grey dot “Saved on this device”; synced (nothing unsent) → green dot “Saved ✓”; records unsent and younger than 5 minutes, including after a failed send → grey dot “Saved on this device”; a sync running for more than one second → “Syncing…” (neutral, small spinner); records unsent for more than 5 minutes → amber chip “Waiting to sync (N)”, tap opens the list of waiting records or a short explanation; records refused by the server → amber chip “Not sent (N)”, tap opens 79; signed out (session ended or the device was removed) → amber chip “Sign in to sync”, tap opens 74. Green means nothing is waiting to be sent: it never shows while records are unsent (fixed 1 Dec 2026). Below 400px (layout.js narrow) the grey chip reads “On this device” and the waiting chip “Waiting (N)”, and the amber chip’s side padding is 8px; every other chip keeps its words; at 400px and above the full wording; the accessible name always keeps the full wording. Amber is a notice, never red. The chip is at least 40px tall with a 48px tap target, stays on one line, and the shop name is shortened with an ellipsis before the chip ever is, but “My shop” must stay whole at 340px and 360px. Selling never waits for any of these states.",
+  "sync_status": "Sync status in the header (added 30 Nov 2026, mock approved; narrow wording 1 Dec 2026), next to the shop name, using the hook useSyncStatus(): no account or never connected → grey dot “Saved on this device”; synced (nothing unsent) → green dot “Saved ✓”; records unsent and younger than 20 minutes, including after a failed send → grey dot “Saved on this device”; a sync running for more than one second → “Syncing…” (neutral, small spinner); records unsent for more than 20 minutes → amber chip “Waiting to sync (N)”, tap opens the list of waiting records or a short explanation; records refused by the server → amber chip “Not sent (N)”, tap opens 79; signed out (session ended or the device was removed) → amber chip “Sign in to sync”, tap opens 74. Green means nothing is waiting to be sent: it never shows while records are unsent (fixed 1 Dec 2026). Below 400px (layout.js narrow) the grey chip reads “On this device” and the waiting chip “Waiting (N)”, and the amber chip’s side padding is 8px; every other chip keeps its words; at 400px and above the full wording; the accessible name always keeps the full wording. Amber is a notice, never red. The chip is at least 40px tall with a 48px tap target, stays on one line, and the shop name is shortened with an ellipsis before the chip ever is, but “My shop” must stay whole at 340px and 360px. Selling never waits for any of these states. Changed 10 Dec 2026: the app now sends in windows (a waiting record is sent when it is 15 minutes old, or at once when the page hides, the connection returns, or the owner opens My money or Staff and devices), so the amber chip waits 20 minutes (window plus 5) and a healthy shop never turns amber. While a resend runs and moves, the chip is the neutral “Syncing…”; when it is paused it is the amber “Waiting to sync (N)” (see resend_progress_line).",
   "connect_is_optional": "A new owner starts with a local shop and no account. Connect my shop (75) is optional: a row in Settings 47 and a quiet notice on Home 22. Sign in (74) is the first screen only on a new phone with no shop (a salesperson, or an owner restoring on a new phone).",
   "field_placeholders": "Placeholders (decided 1 Dec 2026, replaces the placeholder sentences in form_fields so there is one rule): every field a person types into shows a placeholder that matches its type, taken from one place (a function of field type and shop country, with i18n keys), never written per screen. Plain wording \"For example: …\" everywhere (the built item field's \"e.g. Bread\" becomes \"For example: Bread\"). Types: personName \"For example: Ama\" (also the owner's own name field); supplierName \"For example: Kofi\"; shopName \"For example: Ama’s Provisions\"; itemName \"For example: Bread\"; money the shop currency symbol and 0.00 (see money_fields); phone: when the field shows the country prefix (GH +233) the example is the national number without the leading 0 (Ghana \"24 123 4567\"), when it shows no prefix it is \"For example: 024 123 4567\"; both come from the shop country in src/lib/countries.js (Nigeria has its own example); recoveryCode \"XXXX-XXXX-XXXX\" (no \"For example\", it is the shape); search \"Find {thing}\" (item, supplier, starter item); a search that finds people by name or by phone number (17, 32 and any other) \\\"Find name or phone\\\"; note \"Add a note (optional)\"; date \"Choose a date\" (as form_fields already says); quantity \"1\"; freeText a short plain hint. Not placeholders: PIN boxes (masked boxes), checkboxes, switches, chips, the keypad display. A new screen uses a shared field component for its type; a raw input is not allowed. Placeholder text is grey like the existing ones, disappears when typing and never replaces a visible label. Exception (decided 1 Dec 2026): the Shop name field in Settings 47 shows the default “My shop” as its grey placeholder while no name was saved (the rule on 47 wins), so it never contradicts the header. Exception (decided 2 Dec 2026): the number boxes on Count stock (81) stay empty, with the item’s unit shown beside them, because a grey example number looks like a real count.",
-  "money_fields": "Money fields (decided 1 Dec 2026, mock currency-field-mock.png, proposed column): every field that takes an amount of money is one shared MoneyField. The currency symbol of the shop (shop currency from the shop record and src/lib/countries.js; ₵ for Ghana, ₦ for Nigeria) sits inside the field directly in front of the number, both right-aligned, the symbol lighter (slate) and the same size; with an empty value both show dimmed as a placeholder (symbol + 0.00 in the shop’s exponent). Labels never contain a currency (\"Price\", not \"Price (GH₵)\"). No currency symbol or code is written by hand in a label, placeholder, i18n string or component: it always comes from the shop currency through the money formatter, so a second country needs no UI change. The accessible name is the label plus the currency name (\"Price, Ghana cedis\"). Display amounts elsewhere keep using the formatter (formatGhs for now)."
+  "money_fields": "Money fields (decided 1 Dec 2026, mock currency-field-mock.png, proposed column): every field that takes an amount of money is one shared MoneyField. The currency symbol of the shop (shop currency from the shop record and src/lib/countries.js; ₵ for Ghana, ₦ for Nigeria) sits inside the field directly in front of the number, both right-aligned, the symbol lighter (slate) and the same size; with an empty value both show dimmed as a placeholder (symbol + 0.00 in the shop’s exponent). Labels never contain a currency (\"Price\", not \"Price (GH₵)\"). No currency symbol or code is written by hand in a label, placeholder, i18n string or component: it always comes from the shop currency through the money formatter, so a second country needs no UI change. The accessible name is the label plus the currency name (\"Price, Ghana cedis\"). Display amounts elsewhere keep using the formatter (formatGhs for now).",
+  "resend_progress_line": "Progress line while a resend runs (decided 10 Dec 2026, mock approved): an app-level strip directly under the app header on every screen that has the header (not on full-screen states such as Sign in, Choose your own PIN, Connect my shop again, You were removed / moved), full width, one or two lines, never over the content, never blocking a tap. Shown only on the owner’s phone, from the moment Connect my shop again (93) succeeds until every record is confirmed by the server; it is not shown for a normal sync. RUNNING: green-tint strip, cloud-upload icon, text “Sending your records, {done} of {total}” (numbers with thousands separators, {done} = total minus what is still waiting) and a thin progress bar. The header chip shows the neutral “Syncing…” while it moves (not amber, not red). PAUSED (offline, no answer, refused wave, signed out): amber strip, cloud-off icon, “Sending your records is paused, {done} of {total}. It continues when you are online.”; the header chip is the amber “Waiting to sync ({remaining})” with {remaining} the records still waiting. It resumes on its own, also after a reload. DONE: green-tick strip “All your records are back on the server.” for about 3 seconds, then it fades by itself; shown once, only when the last record is confirmed while the app is open (not after a restart, not if it finished while the app was closed). No tap target, no button. It is announced to screen readers only when it starts, pauses and finishes, never on every number change (role status, polite). The same strip on rail and wide: full width of the page area under the header. A new resend adds to the old total (never starts from 0 while some are still waiting). A salesperson’s phone never shows it."
  },
  "built_extras_kept": {
   "24": "row tags Collected Debt, Balance correction, Added to debt",
