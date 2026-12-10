@@ -82,10 +82,11 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
         <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!report} className={`border-[#0F172A] bg-white text-[#0F172A] ${w("ml-0", "ml-auto")}`} />
       </div>
 
-      {/* (0) Today / This week / This month: three equal buttons, 16px, one line each at 340px. */}
+      {/* (0) Today / This week / This month: three equal buttons, 16px, one line each at 340px. With Inter
+          the labels are tracking-tight so "This month" keeps 4px or more free on each side at 340px. */}
       <div data-periods="" className={`grid grid-cols-3 gap-1 sm:gap-2 ${w("w-[420px] shrink-0")}`} role="group" aria-label={t("money.choosePeriod")}>
         {MY_MONEY_PERIODS.map(([value, label]) => (
-          <ChoiceChip kind="view" key={value} selected={period === value} onClick={() => setPeriod(value)} className="h-11 whitespace-nowrap px-0 text-base sm:h-[52px]">{t(label)}</ChoiceChip>
+          <ChoiceChip kind="view" key={value} selected={period === value} onClick={() => setPeriod(value)} className="h-11 whitespace-nowrap px-0 text-base tracking-tight sm:h-[52px]">{t(label)}</ChoiceChip>
         ))}
       </div>
       </div>
