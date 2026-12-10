@@ -8,13 +8,15 @@ import { readSyncState, saveSyncState } from "./push.js";
 import { activeSyncEngine } from "./engine.js";
 
 export async function resendRemaining(database = currentShopDatabase()) {
-  return database.outbox.filter((row) => row.resend === true).count();
+  return database.outbox.where("pushPriority").equals(1).count();
 }
 
 // { total, remaining }: total 0 when no resend ever ran.
 export async function resendProgress(database = currentShopDatabase()) {
-  const total = (await readSyncState(database)).resend?.total ?? 0;
-  return { total, remaining: await resendRemaining(database) };
+  return database.transaction("r", database.syncState, database.outbox, async () => {
+    const total = (await readSyncState(database)).resend?.total ?? 0;
+    return { total, remaining: await resendRemaining(database) };
+  });
 }
 
 // Queues everything once more and keeps the total. A run while an earlier resend is still going adds

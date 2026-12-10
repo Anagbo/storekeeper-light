@@ -6,6 +6,7 @@ import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { createSyncEngine } from "../src/sync/engine.js";
 import { resetServerAwake } from "../src/sync/push.js";
+import { resendProgress, startResend } from "../src/sync/resend.js";
 import { deriveSyncStatus, followSyncCounts, readSyncCounts, WAITING_AFTER_MS } from "../src/sync/status.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 import { loadJsx } from "./helpers/renderJsx.js";
@@ -16,7 +17,7 @@ import { loadJsx } from "./helpers/renderJsx.js";
 
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
 globalThis.navigator ??= { onLine: true };
-const { headerSyncKind } = await loadJsx("src/pos/syncStatusView.js");
+const { headerSyncKind, syncChipLabel } = await loadJsx("src/pos/syncStatusView.js");
 
 const SHOP = "0193a8c0-0000-7000-8000-0000000000c7";
 const NAME = "chip-unsent-device";
@@ -53,6 +54,23 @@ async function save() {
     setCurrentShopDatabase(null);
   }
 }
+
+test("resend progress reaches zero while Waiting to sync and Not sent keep their counts", async () => {
+  await save();
+  await save();
+  await database.outbox.clear();
+  await startResend(database, Date.now() - WAITING_AFTER_MS - 1000);
+  const server = createFakeServer({ shops: [SHOP] });
+  const engine = engineWith({ fetchPage: server.fetchPage, send: async body => ({
+    acceptedIds: [body.events[0].id], rejected: [{ id: body.events[1].id, reason: "conflict" }]
+  }) });
+  assert.deepEqual(await resendProgress(database), { total: 2, remaining: 2 });
+  assert.equal(syncChipLabel(await chip(engine)), "Waiting to sync (2)");
+  assert.deepEqual(await engine.run("resend"), { ok: true });
+  assert.deepEqual(await resendProgress(database), { total: 2, remaining: 0 });
+  assert.equal(syncChipLabel(await chip(engine)), "Not sent (1)");
+  engine.stop();
+});
 
 test("a save with the server unreachable: grey with pending N, still grey after a failed send, amber after 5 minutes, green once sent", async () => {
   const server = createFakeServer({ shops: [SHOP] });
