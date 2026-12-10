@@ -3,6 +3,7 @@ import { Cloud, CreditCard, Database, Home, LogIn, Smartphone } from "lucide-rea
 import { getPreference, setPreference } from "../db/preferences.js";
 import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { formatDate } from "../lib/formatDate.js";
+import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
@@ -105,7 +106,13 @@ function AccountRows({ onNavigate, wide = false }) {
   if (connected && auth.state === "signedIn") {
     return (
       <div data-settings-account="" className={`flex flex-col gap-3 ${pad}`}>
-        <p id="settings-signed-in" className={`min-w-0 break-words font-extrabold text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signedInAs", { name: auth.name || auth.phone })}</p>
+        {/* The owner's name is the main text; the phone number sits under it in the helper style (15px,
+            #475569), in the shop country's local form (formatPhoneForDisplay). Without a kept name (a
+            sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
+        <div className="min-w-0">
+          <p id="settings-signed-in" className={`min-w-0 break-words font-extrabold text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })}</p>
+          {auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[15px] font-normal text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
+        </div>
         <div className="flex flex-wrap gap-2">
           <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="min-w-0 max-w-60 flex-1">{t("settings.signOut")}</PosSecondaryButton>
           {auth.role === "owner" && !asking && (

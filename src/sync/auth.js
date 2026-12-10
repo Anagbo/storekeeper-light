@@ -173,6 +173,12 @@ function isSession(reply) {
   );
 }
 
+// A user's name in a session reply, if the server sends one (optional; 1 to 100 characters).
+function replyName(reply) {
+  const name = typeof reply?.name === "string" ? reply.name.trim() : "";
+  return name && name.length <= 100 ? name : null;
+}
+
 // A session reply (register, login, refresh, recover, change-pin): keeps the tokens and the session
 // details. needsRecoveryCode comes with owner replies only (absent for a salesperson).
 async function saveSession(reply, extra = {}) {
@@ -189,8 +195,10 @@ async function saveSession(reply, extra = {}) {
     shopIds: reply.shopIds,
     needsRecoveryCode: reply.role === "owner" && reply.needsRecoveryCode === true,
     phone: extra.phone ?? stored.phone ?? "",
-    // The owner's name from register-shop (Settings: Signed in as {name}); kept while the phone is the same.
-    name: extra.name ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : "")
+    // The owner's name (Settings 47: Signed in as {name}): the one typed for register-shop, else a name
+    // the reply carries (the contract's sign-in replies have none today), else the kept one while the
+    // phone is the same.
+    name: extra.name ?? replyName(reply) ?? ((extra.phone ?? stored.phone) === stored.phone ? stored.name ?? "" : "")
   };
   await appDb.meta.put(next);
   state = { state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name };
