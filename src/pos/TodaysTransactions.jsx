@@ -24,7 +24,7 @@ function SummaryLabel({ kind, className = "" }) {
   const Icon = SUMMARY_ICONS[kind];
   const key = { "money-in": "transactions.moneyIn", spent: "transactions.spent", "given-on-credit": "transactions.givenOnCredit" }[kind];
   return (
-    <p className={`flex min-w-0 items-center gap-1.5 font-bold text-[#334155] ${className}`}>
+    <p className={`flex min-w-0 items-center gap-1.5 font-name text-[#334155] ${className}`}>
       <Icon data-summary-icon="" size={22} strokeWidth={2.2} className="shrink-0 text-[#334155] max-[359px]:hidden" aria-hidden="true" />
       <span className="min-w-0">{t(key)}</span>
     </p>
@@ -33,7 +33,7 @@ function SummaryLabel({ kind, className = "" }) {
 
 const FILTERS = ["all", "sold", "spent", "credit"];
 // The Spent and Given on credit amounts: 22px bold, smaller only when the tile is too narrow for it.
-const TILE_AMOUNT = "whitespace-nowrap text-[length:min(22px,14.3cqi)] font-extrabold leading-tight";
+const TILE_AMOUNT = "whitespace-nowrap text-[length:min(22px,14.3cqi)] font-amount leading-tight";
 
 // Amount colours (wiring 24): money in green with +, spent amber-brown with −, credit-only dark red
 // with no sign (nothing was received).
@@ -52,14 +52,14 @@ function TransactionRow({ row }) {
   return (
     <article role="listitem" aria-label={view.ariaLabel ? `${view.ariaLabel}. ${formatTime(row.timestamp)}` : undefined} data-row-tone={view.tone} className="flex min-w-0 flex-col gap-1.5 rounded-[18px] border-2 border-[#CBD5E1] bg-white px-3.5 py-2.5">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <b data-row-title="" className="min-w-0 text-lg font-extrabold leading-tight [overflow-wrap:anywhere]">{view.title}</b>
-        <b data-row-amount="" className={`shrink-0 whitespace-nowrap text-[22px] font-extrabold leading-tight ${tone.className}`}>{`${tone.sign}${formatGhs(view.amountPesewas)}`}</b>
+        <b data-row-title="" className="min-w-0 text-lg font-name leading-tight [overflow-wrap:anywhere]">{view.title}</b>
+        <b data-row-amount="" className={`shrink-0 whitespace-nowrap text-[22px] font-amount leading-tight ${tone.className}`}>{`${tone.sign}${formatGhs(view.amountPesewas)}`}</b>
       </div>
       <div className="flex min-w-0 items-end justify-between gap-2">
         <span className="flex min-w-0 flex-wrap gap-1.5">
           {view.chips.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} />)}
         </span>
-        <time className="shrink-0 whitespace-nowrap text-base font-bold text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>
+        <time className="shrink-0 whitespace-nowrap text-base font-body text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>
           {formatTime(row.timestamp)}
         </time>
       </div>
@@ -71,14 +71,14 @@ function TransactionRow({ row }) {
 
 const WIDE_CARD = `flex min-w-0 flex-col justify-center ${SOFT_TILE} px-4 py-4 text-[#0F172A]`;
 // 40px bold at most; smaller only when the card is too narrow for GH₵12,345.00 (never clipped).
-const WIDE_AMOUNT = "block whitespace-nowrap text-[length:max(28px,min(40px,12.5cqi))] font-bold leading-tight";
+const WIDE_AMOUNT = "block whitespace-nowrap text-[length:max(28px,min(40px,12.5cqi))] font-amount-big leading-tight";
 
 function WideSummary({ totals, rail }) {
   return (
     <section aria-label={t("transactions.summary")} className={`grid min-w-0 gap-4 ${rail ? "grid-cols-2" : "grid-cols-[1.5fr_1fr_1fr]"}`}>
       <div data-summary="money-in" className={`amount-fit-container ${WIDE_CARD} ${rail ? "col-span-2" : ""}`}>
         <SummaryLabel kind="money-in" className="text-[17px]" />
-        <p data-wide-amount="" className="block whitespace-nowrap text-[length:max(28px,min(56px,12.5cqi))] font-bold leading-none">{formatGhs(totals.cashInflow)}</p>
+        <p data-wide-amount="" className="block whitespace-nowrap text-[length:max(28px,min(56px,12.5cqi))] font-amount-big leading-none">{formatGhs(totals.cashInflow)}</p>
       </div>
       <div data-summary="spent" className={`amount-fit-container ${WIDE_CARD}`}>
         <SummaryLabel kind="spent" className="text-[17px]" />
@@ -97,15 +97,15 @@ function WideTransactions({ data, filter, setFilter, visibleRows, date, layout, 
   return (
     <PosPage wide rail={rail} className="flex flex-col gap-5 tabular-nums">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-[30px] font-bold leading-tight">{t("transactions.title")}</h1>
-        <p data-today-date="" className="text-[17px] font-semibold text-slate-800">{t("transactions.todayDate", { date })}</p>
+        <h1 className="text-[30px] font-title leading-tight">{t("transactions.title")}</h1>
+        <p data-today-date="" className="text-[17px] font-body text-slate-800">{t("transactions.todayDate", { date })}</p>
       </div>
       {data.status === "loading" ? (
         <section role="status" aria-label={t("transactions.loading")} className="h-40 animate-pulse rounded-[18px] bg-slate-200" />
       ) : data.status === "error" ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="text-[17px] font-bold text-rose-950">{t("transactions.loadFailed")}</p>
-          <button type="button" onClick={onRetry} className="min-h-12 rounded-xl border-2 border-rose-900 bg-white px-4 font-bold text-rose-900">{t("transactions.retry")}</button>
+          <p className="text-[17px] font-body text-rose-950">{t("transactions.loadFailed")}</p>
+          <button type="button" onClick={onRetry} className="min-h-12 rounded-xl border-2 border-rose-900 bg-white px-4 font-button text-rose-900">{t("transactions.retry")}</button>
         </section>
       ) : (
         <>
@@ -117,7 +117,7 @@ function WideTransactions({ data, filter, setFilter, visibleRows, date, layout, 
                 key={value}
                 selected={filter === value}
                 onClick={() => setFilter(value)}
-                className={`h-[52px] ${rail ? "w-full min-w-0" : "w-40"} whitespace-nowrap text-[17px] font-bold`}
+                className={`h-[52px] ${rail ? "w-full min-w-0" : "w-40"} whitespace-nowrap text-[17px] font-button`}
               >
                 {t(`transactions.filter.${value}`)}
               </ChoiceChip>
@@ -126,7 +126,7 @@ function WideTransactions({ data, filter, setFilter, visibleRows, date, layout, 
           {visibleRows.length ? (
             <TransactionTable rows={visibleRows} totals={sumWideRows(data.transactions)} layout={layout} />
           ) : (
-            <p data-empty="" className="py-2 text-[17px] font-semibold text-slate-700">{t("transactions.empty")}</p>
+            <p data-empty="" className="py-2 text-[17px] font-body text-slate-700">{t("transactions.empty")}</p>
           )}
         </>
       )}
@@ -162,8 +162,8 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
       <div className="flex items-center gap-2.5">
         <PosBackButton onClick={onBack} />
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold leading-tight">{t("transactions.title")}</h1>
-          <p data-today-date="" className="text-base font-semibold text-slate-800">{t("transactions.todayDate", { date: formatDate(range.start) })}</p>
+          <h1 className="text-2xl font-title leading-tight">{t("transactions.title")}</h1>
+          <p data-today-date="" className="text-base font-body text-slate-800">{t("transactions.todayDate", { date: formatDate(range.start) })}</p>
         </div>
       </div>
 
@@ -182,8 +182,8 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
         </section>
       ) : data.status === "error" ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="font-bold text-rose-950">{t("transactions.loadFailed")}</p>
-          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="min-h-11 rounded-xl border-2 border-rose-900 bg-white px-4 font-extrabold text-rose-900">
+          <p className="font-body text-rose-950">{t("transactions.loadFailed")}</p>
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="min-h-11 rounded-xl border-2 border-rose-900 bg-white px-4 font-button text-rose-900">
             {t("transactions.retry")}
           </button>
         </section>
@@ -192,7 +192,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
           <section aria-label={t("transactions.summary")} className="flex flex-col gap-2 lg:gap-4">
             <div data-summary="money-in" className={`min-w-0 ${SOFT_TILE} px-4 py-3 text-[#0F172A]`}>
               <SummaryLabel kind="money-in" className="text-base" />
-              <p className="whitespace-nowrap text-[34px] font-extrabold leading-tight">{formatGhs(data.totals.cashInflow)}</p>
+              <p className="whitespace-nowrap text-[34px] font-amount-big leading-tight">{formatGhs(data.totals.cashInflow)}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {/* Soft tiles (24 Nov 2026): no border, no coloured edge, dark numbers (Given on credit is not
@@ -228,7 +228,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
               {visibleRows.map((row) => <TransactionRow key={row.id} row={row} />)}
             </div>
           ) : (
-            <p data-empty="" className="py-2 text-center text-base font-semibold text-slate-700">{t("transactions.empty")}</p>
+            <p data-empty="" className="py-2 text-center text-base font-body text-slate-700">{t("transactions.empty")}</p>
           )}
         </>
       )}

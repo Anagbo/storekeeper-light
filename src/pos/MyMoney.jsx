@@ -23,19 +23,19 @@ const cardClass = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-
 // Wide (D7): one inner padding (24px) and 8px-grid gaps for every card; neutral dark amounts at 700.
 const WIDE_CARD = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white p-6";
 const softCard = (wide) => `min-w-0 ${SOFT_TILE} ${wide ? "p-6" : "px-3.5 py-3"}`;
-const WIDE_AMOUNT = "whitespace-nowrap text-[40px] font-bold leading-tight text-[#0F172A]";
-// Wide hero (D7): white card, 2px #CBD5E1 border, 20px radius, as on Home. Every wide card label is dark, 800, 17px or more.
+const WIDE_AMOUNT = "whitespace-nowrap text-[40px] font-amount-big leading-tight text-[#0F172A]";
+// Wide hero (D7): white card, 2px #CBD5E1 border, 20px radius, as on Home. Every wide card label is dark, name weight, 17px or more.
 const WIDE_HERO_CARD = "rounded-[20px] border-2 border-[#CBD5E1] bg-white text-[#0F172A]";
-const WIDE_LABEL = "text-[18px] font-extrabold leading-snug text-[#0F172A]";
+const WIDE_LABEL = "text-[18px] font-name leading-snug text-[#0F172A]";
 const WIDE_NOTE = "text-[17px] leading-snug";
 
 // One label and amount on a line; the amount never wraps or shrinks. `tone` colours the whole row and
-// makes the label bold (Debts paid, On credit): text only, no fill and no border.
+// makes the label the name weight (Debts paid, On credit; otherwise body): text only, no fill and no border.
 function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }) {
   return (
     <p {...rest} className={`flex min-w-0 items-baseline justify-between gap-3 text-base sm:text-lg ${tone}`}>
-      <span className={`min-w-0 ${tone ? "font-bold" : ""}`}>{label}</span>
-      <strong className="shrink-0 whitespace-nowrap">{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={amountPesewas} /></strong>
+      <span className={`min-w-0 ${tone ? "font-name" : "font-body"}`}>{label}</span>
+      <strong className="shrink-0 whitespace-nowrap font-amount">{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={amountPesewas} /></strong>
     </p>
   );
 }
@@ -43,8 +43,8 @@ function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }
 function CardTitle({ children, amountPesewas, hidden, wide = false }) {
   return (
     <div className={wide ? "flex min-w-0 flex-col" : "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3"}>
-      <p className={wide ? "flex items-center gap-1 whitespace-nowrap text-[17px] font-extrabold text-[#0F172A]" : "flex items-center gap-1 text-base font-extrabold sm:text-lg"}>{children}</p>
-      {amountPesewas !== undefined && <p className={wide ? "whitespace-nowrap text-2xl font-bold text-[#0F172A]" : "whitespace-nowrap text-xl font-extrabold"}><Amount hidden={hidden} pesewas={amountPesewas} /></p>}
+      <p className={wide ? "flex items-center gap-1 whitespace-nowrap text-[17px] font-name text-[#0F172A]" : "flex items-center gap-1 text-base font-name sm:text-lg"}>{children}</p>
+      {amountPesewas !== undefined && <p className={wide ? "whitespace-nowrap text-2xl font-amount text-[#0F172A]" : "whitespace-nowrap text-xl font-amount"}><Amount hidden={hidden} pesewas={amountPesewas} /></p>}
     </div>
   );
 }
@@ -78,7 +78,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
       <div data-wide-header="" className={w("col-span-2 flex flex-row items-center justify-between gap-5", "flex flex-col gap-2.5")}>
       <div data-title-row="" className="flex items-center gap-3">
         {!layout.wide && <PosBackButton onClick={onBack} aria-label={t("money.back")} />}
-        <h1 className={layout.wide ? "min-w-0 text-[30px] font-extrabold leading-tight" : "min-w-0 text-xl font-extrabold sm:text-2xl"}>{t("money.title")}</h1>
+        <h1 className={layout.wide ? "min-w-0 text-[30px] font-title leading-tight" : "min-w-0 text-xl font-title sm:text-2xl"}>{t("money.title")}</h1>
         <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!report} className={`border-[#0F172A] bg-white text-[#0F172A] ${w("ml-0", "ml-auto")}`} />
       </div>
 
@@ -92,13 +92,13 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
       </div>
 
       {!report ? (
-        <PosCard className={w("col-span-2")}><p className="text-base font-semibold">{t("money.loading")}</p></PosCard>
+        <PosCard className={w("col-span-2")}><p className="text-base font-body">{t("money.loading")}</p></PosCard>
       ) : (
         <>
           {/* (1) The soft hero (wide: beside the profit card, or the full row when it is hidden). */}
           <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${report.showProfit ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
-            <p className={wide ? WIDE_LABEL : `text-base font-bold sm:text-lg ${SOFT_HERO_LABEL}`}>{t("money.moneyLeft", { period: periodWords })}</p>
-            <p className={wide ? "whitespace-nowrap text-[56px] font-bold leading-tight" : "amount-fit font-extrabold leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
+            <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{t("money.moneyLeft", { period: periodWords })}</p>
+            <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
           </section>
 
@@ -149,12 +149,12 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
               cost never zero); until then the cash-based Estimated profit card stays as it was. */}
           {report.showProfit && report.itemProfit?.countedLines > 0 && (
             <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${SOFT_TILE} px-3.5 py-3`)}`}>
-              <p className={`text-lg font-extrabold ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitTitle", { period: periodWords })}</p>
-              <p className={wide ? WIDE_AMOUNT : "amount-fit font-extrabold leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
+              <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitTitle", { period: periodWords })}</p>
+              <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
               {report.itemProfit.countedLines < report.itemProfit.totalLines ? (
                 <>
                   <p data-profit-counts="" className={`${note("text-base leading-snug")} text-[#0F172A]`}>{t("money.profitCounts", { counted: report.itemProfit.countedLines, total: report.itemProfit.totalLines })}</p>
-                  <p className="text-[15px] font-normal leading-snug text-[#475569]">{t("money.profitGuess")}</p>
+                  <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
                   <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>
                 </>
               ) : (
@@ -164,8 +164,8 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
           )}
           {report.showProfit && !(report.itemProfit?.countedLines > 0) && (
             <section data-card="profit" className={`amount-fit-container flex flex-col ${w("order-2 justify-start gap-2", "gap-0.5")} ${card}`}>
-              <p className={`text-lg font-extrabold ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
-              <p className={wide ? WIDE_AMOUNT : "amount-fit font-extrabold leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={summary.profit} /></p>
+              <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
+              <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={summary.profit} /></p>
               <p className={`break-words ${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
               {report.averageProfitPesewas !== null && period === "week" && (
                 <p className={`${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{amountText("money.averageFourWeeks", { amount: report.averageProfitPesewas }, hidden)}</p>
@@ -183,14 +183,14 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
               <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border-2 border-slate-300 bg-white p-6 text-slate-950">
                 <span className={WIDE_LABEL}>{t(label)}</span>
                 <span className={`block ${WIDE_AMOUNT}`}><Amount hidden={hidden} pesewas={pesewas} /></span>
-                <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className="h-[52px] w-full rounded-[14px] border-2 border-slate-500 bg-white text-[17px] font-extrabold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t(link)}</button>
+                <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className="h-[52px] w-full rounded-[14px] border-2 border-slate-500 bg-white text-[17px] font-button text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t(link)}</button>
               </div>
             ) : (
               <button key={route} type="button" onClick={() => onNavigate(route)} className={`amount-fit-container min-w-0 rounded-[16px] border-2 border-slate-300 bg-white text-left text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 px-2.5 py-2 sm:px-3`}>
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-extrabold leading-snug sm:text-[17px]">{t(label)}</span>
-                  <span className="amount-fit block font-extrabold leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>
-                  <span className="block text-base font-extrabold text-emerald-900 sm:text-[17px]">{t(link)}</span>
+                  <span className="block text-[15px] font-name leading-snug sm:text-[17px]">{t(label)}</span>
+                  <span className="amount-fit block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>
+                  <span className="block text-base font-button text-emerald-900 sm:text-[17px]">{t(link)}</span>
                 </span>
               </button>
             ))}

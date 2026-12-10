@@ -3,10 +3,11 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wide My money (33, D7) in real Edge at 1024x768, 1280x800 and 1440x900 (below 1024 the phone layout stays,
 // so 768x1024 only has to fit): GH₵12,345.00 in the sales, the credit, the expense and the owed lines.
-// No sideways scroll, no clipped or wrapped amount; card titles 17px/800, card totals 24px/700, the hero 700.
+// No sideways scroll, no clipped or wrapped amount; card titles 17px in the name weight, card totals 24px in the amount weight, the hero amount-big (type weights).
 const SEEDS = { money: `await setPreference("posSetupCompleted", true);
   await recordCashSale({ amountPesewas: 1234500 });
   await recordCashSale({ amountPesewas: 1234500, cashReceivedPesewas: 0, momoReceivedPesewas: 1234500 });
@@ -37,12 +38,12 @@ test("wide My money: fits at 768 to 1440, amounts whole, same card headers, size
       assert.ok(m.amounts.length >= 8 && m.amounts.some((a) => a.text === `${screenMoney(1234500)}`), `${at}: amounts shown (${m.amounts.length})`);
       for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped && a.l >= 0 && a.r <= m.innerWidth, `${at}: amount ${a.text} whole on one line (${a.lines}, ${a.clipped})`);
       if (width < 1024) continue;
-      assert.equal(m.heroWeight, "700", `${at}: hero 700`);
+      assert.equal(Number(m.heroWeight), roleWeight("amountBig"), `${at}: hero amount-big (700)`);
       for (const c of m.cards) {
         assert.ok(c, `${at}: three cards`);
-        assert.deepEqual([c.titleSize, c.titleWeight, c.titleLines, c.totalSize, c.totalWeight, c.below, c.leftAligned], [17, "800", 1, 24, "700", true, true], `${at}: ${c.id} header (${c.text})`);
+        assert.deepEqual([c.titleSize, c.titleWeight, c.titleLines, c.totalSize, c.totalWeight, c.below, c.leftAligned], [17, String(roleWeight("name")), 1, 24, String(roleWeight("amount")), true, true], `${at}: ${c.id} header (${c.text})`);
       }
-      for (const s of m.see) assert.deepEqual([s.size, s.weight, s.deco], [17, "800", "none"], `${at}: See who / See list`);
+      for (const s of m.see) assert.deepEqual([s.size, s.weight, s.deco], [17, String(roleWeight("button")), "none"], `${at}: See who / See list`);
       assert.equal(m.see.length, 2, `${at}: both links`);
     }
   });
