@@ -12,6 +12,8 @@ export { dropLocalRecordsQuestion, localRecordsQuestion } from "../../src/sync/l
 export { closeShop, createShop, currentShopId, listShops, openShop, startShops } from "../../src/db/shops.js";
 export { recordCashSale } from "../../src/db/sales.js";
 export { appDb } from "../../src/db/appDb.js";
+export { rememberOwner } from "../../src/db/rememberedOwner.js";
+export { rememberShopAccounts } from "../../src/db/shopAccounts.js";
 export { getMeta, setShopIdentity } from "../../src/db/meta.js";
 export { SettingsProfitTools } from "../../src/pos/SettingsScreens.jsx";
 export { HowDoYouWantToSell } from "../../src/pos/SetupScreens.jsx";

@@ -59,6 +59,7 @@ export const POS_ROUTES = Object.freeze({
   ,CustomerSignature: "CustomerSignature"
   ,CustomerRecordView: "CustomerRecordView"
   ,SignIn: "SignIn"
+  ,ReconnectShop: "ReconnectShop"
   ,ForgotPin: "ForgotPin"
   ,ChoosePin: "ChoosePin"
   ,ConnectShop: "ConnectShop"
@@ -256,6 +257,7 @@ export const POS_LINKS = Object.freeze([
   // the screen that opened them (leaveAuthFlowState); Home when nothing is behind them.
   { from: "SignIn", action: "back", to: "Home", via: "history" },
   { from: "SignIn", action: "forgotPin", to: "ForgotPin" },
+  { from: "SignIn", action: "reconnectShop", to: "ReconnectShop" },
   { from: "SignIn", action: "pinChangeRequired", to: "ChoosePin" },
   { from: "SignIn", action: "signedIn", to: "Home", via: "flow" },
   { from: "ForgotPin", action: "back", to: "SignIn", via: "history" },

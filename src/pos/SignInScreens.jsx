@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
+import { canReconnect, reconnectOwner } from "../sync/reconnect.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, refusedField, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
@@ -36,6 +37,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   const [failure, setFailure] = useState(params.failure ?? null);
   const [again, setAgain] = useState(params.notice === "temporaryPin");
   const [busy, setBusy] = useState(false);
+  const edits = useRef(0);
   const phoneCheck = useAuthPhone(phone);
   const ready = phoneCheck.ready && isFullPin(pin);
   useEffect(() => {
@@ -47,6 +49,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   async function submit(event) {
     event.preventDefault();
     if (!ready || busy) return;
+    const submittedEdit = edits.current;
     setBusy(true);
     setFailure(null);
     try {
@@ -70,26 +73,48 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         await showAccessLost(error, setFailure);
         return;
       }
-      setFailure(authFailure(error));
+      const next = authFailure(error);
+      if (next.kind === "wrong") {
+        const owner = await reconnectOwner().catch(() => null);
+        if (edits.current !== submittedEdit) return;
+        setFailure({ ...next, reconnect: canReconnect({ typedPhone: phone, rememberedOwner: owner }) ? owner : null });
+      } else {
+        setFailure(next);
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  const change = (setter) => (value) => { setter(value); setFailure(null); setAgain(false); };
+  const change = (setter) => (value) => {
+    edits.current += 1;
+    setter(value);
+    setFailure(null);
+    setAgain(false);
+  };
   const wrong = failure?.kind === "wrong";
+  const owner = wrong ? failure.reconnect : null;
+  const disabledReason = busy ? "auth.signingIn" : !ready ? "auth.signInRequired" : null;
   return (
     <AuthPage title={t("auth.signInTitle")} onBack={onBack}>
       <IntroTile strong={t("auth.signInIntroStrong")} after={t("auth.signInIntroAfter")} />
-      <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
+      <form onSubmit={submit} className="flex flex-col gap-4 max-[359px]:gap-3" autoComplete="off">
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} errorId={refusedField(failure, "phone") ? "sign-in-error" : undefined} />
         <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={wrong} ariaInvalid={wrong || refusedField(failure, "pin")} describedBy={wrong || refusedField(failure, "pin") ? "sign-in-error" : undefined} />
         {again && <FieldHint>{t("auth.signInAgainTemporary")}</FieldHint>}
         {/* B1: someone removed from the shop gets the same wrong-PIN answer, so the line says what to do. */}
-        <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" wrongNote="auth.removedAskOwner" />
-        <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.signIn")}</PosPrimaryButton>
+        <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" wrongNote="auth.removedAskOwner" wrongExtraNote={owner ? undefined : "auth.resetAskOwner"} />
+        {disabledReason && <FieldHint id="sign-in-reason">{t(disabledReason)}</FieldHint>}
+        <PosPrimaryButton type="submit" className="md:w-60 md:self-start" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>
       </form>
       <TextLink onClick={() => onNavigate("ForgotPin", { phone })}>{t("auth.forgotPin")}</TextLink>
+      {owner && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-[17px] font-name">{t("auth.reconnectOfferTitle")}</h2>
+          <p className="text-[15px] text-slate-600">{t("auth.reconnectOfferBody")}</p>
+          <PosSecondaryButton type="button" className="md:w-60 md:self-start" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>
+        </section>
+      )}
       <AuthHelper>{t("auth.noInternetHelper")}</AuthHelper>
     </AuthPage>
   );

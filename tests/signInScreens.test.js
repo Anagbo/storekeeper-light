@@ -13,7 +13,8 @@ const URL = "http://localhost:8080";
 const PIN = "482913";
 const NEW_PIN = "905172";
 // B1 (5 Dec 2026): on 74 the wrong phone or PIN line has a second line for someone removed from the shop.
-const WRONG_74 = "Check the number and PIN, or try again in 15 minutes.If you were removed from this shop, ask your owner.";
+const WRONG_74_OWNER = "Check the number and PIN, or try again in 15 minutes.If you were removed from this shop, ask your owner.";
+const WRONG_74 = WRONG_74_OWNER + "If your shop’s server was reset, ask your owner.";
 const fixture = (name) => JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
 
 let app;
@@ -152,6 +153,36 @@ for (const [name, why] of [["wrong PIN", "wrong"], ["unknown number", "unknown"]
     assert.equal(errorLine(view), undefined);
   });
 }
+
+test("74 offers reconnect on the first wrong answer only for the remembered owner’s number", async () => {
+  const shop = { id: app.currentShopId(), name: "Market", country: "GH" };
+  const owner = { userId: "owner", role: "owner", phone: "+233244123456", shopIds: [shop.id], name: "Ama" };
+  await app.rememberOwner(shop, owner);
+  await app.rememberShopAccounts([shop.id], owner);
+  routes["POST /v1/auth/login"] = () => [401, { error: "invalid_credentials" }];
+  const { view, done } = signIn();
+  const reconnect = () => [...walk(view.tree)].find((node) => node.type === "button" && textOf(node) === "Connect my shop again");
+  await fillSignIn(view);
+  await submit(view);
+  assert.equal(textOf(errorLine(view)), WRONG_74_OWNER);
+  assert.equal(reconnect().props["data-look"], "other");
+  reconnect().props.onClick();
+  assert.equal(done.navigated[0][0], "ReconnectShop");
+  assert.equal(done.navigated[0][1].owner.ownerPhone, owner.phone);
+  assert.equal(JSON.stringify(done.navigated).includes(PIN), false);
+
+  await fillSignIn(view, "0208765432");
+  assert.equal(reconnect(), undefined);
+  await submit(view);
+  assert.equal(textOf(errorLine(view)), WRONG_74);
+  assert.equal(reconnect(), undefined);
+
+  await app.rememberShopAccounts([shop.id], { userId: "seller", role: "salesperson" }, { replace: true });
+  await fillSignIn(view);
+  await submit(view);
+  assert.equal(textOf(errorLine(view)), WRONG_74);
+  assert.equal(reconnect(), undefined);
+});
 
 // UI polish 3, item 7: too_many_attempts is a server answer now (red, below); a reply with no code is not.
 test("74: a failure with no answer (or no error code) is the amber notice, never red", async () => {

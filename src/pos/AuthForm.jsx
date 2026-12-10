@@ -83,7 +83,7 @@ export function TextLink({ children, ...props }) {
 // screen 79 support number, hidden when VITE_SUPPORT_WHATSAPP is empty). onSignIn: the Sign in link
 // under "already has an account" (75). fieldKeys: a screen's own sentence (i18n key) for a refused field.
 // wrongNote: a second line under the wrong phone or PIN sentence only (i18n key; Sign in 74, B1).
-export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
+export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wrongExtraNote, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
   if (!failure) return null;
   if (failure.kind === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
   const text = {
@@ -99,7 +99,11 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, on
   }[failure.kind]?.() ?? t(refused);
   return (
     <div data-auth-failure={failure.kind} className="flex flex-col gap-1">
-      <AuthErrorLine id={id}>{text}{failure.kind === "wrong" && wrongNote && <span data-auth-wrong-note="" className="block">{t(wrongNote)}</span>}</AuthErrorLine>
+      <AuthErrorLine id={id}>
+        {text}
+        {failure.kind === "wrong" && wrongNote && <span data-auth-wrong-note="" className="block">{t(wrongNote)}</span>}
+        {failure.kind === "wrong" && wrongExtraNote && <span className="block">{t(wrongExtraNote)}</span>}
+      </AuthErrorLine>
       {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
       {["refused", "phoneNotReady"].includes(failure.kind) && supportNumber && (
         <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
@@ -109,8 +113,8 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, on
 }
 
 // Why a form's button cannot be pressed yet: a grey helper line (never red) above the button.
-export function FieldHint({ children }) {
-  return <p role="status" data-field-reason="" className="text-[15px] font-body text-[#475569]">{children}</p>;
+export function FieldHint({ children, id }) {
+  return <p id={id} role="status" data-field-reason="" className="text-[15px] font-body text-[#475569]">{children}</p>;
 }
 
 // The 15px helper line under a button (#475569, normal weight, centred).

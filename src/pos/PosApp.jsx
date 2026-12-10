@@ -1090,7 +1090,7 @@ export default function PosApp() {
     <LeaveGuardContext.Provider value={leaveGuardContext}>
     <>
     <div className="pos-app flex max-w-full flex-col overflow-x-clip bg-white text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
-      {!layout.wide && (
+      {!layout.wide && route !== POS_ROUTES.SignIn && (
         <PosHeader
           shopName={shopName}
           sync={headerSync}
