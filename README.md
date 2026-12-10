@@ -42,7 +42,7 @@ Client variables (`VITE_*`) are baked in at build time. Production values:
 | `VITE_ENABLE_MOMO_PHONE_REQUEST` | `false` (OFF) | Shows the "request payment on customer's phone" option. Must stay off until the payout account is verified and an offline check exists. |
 | `VITE_MOMO_PHONE_REQUEST_FEE_PESEWAS` | `0` | Fee per phone request, whole pesewas, shown as configured. Who pays it is not decided. |
 | `VITE_LARGE_AMOUNT_CONFIRM_PESEWAS` | `100000` (default) | A sale above this many pesewas asks "Is the amount right?" before saving. Exactly this amount saves without asking; a missing or invalid value uses 100000. |
-| `VITE_ENABLE_POS_RECEIPTS` | `false` unless receipts are under review | Shows the POS receipt screens when `true`. |
+| `VITE_ENABLE_POS_RECEIPTS` | `true` (receipts on for the pilot, decided by the owner) | Shows Send receipt and Copy receipt on the POS screens when `true`; set `false` to switch receipts off. |
 | `VITE_STOREKEEPER_RECEIVING_NUMBER` | the MoMo number that receives plan payments | Number customers pay My plan to. Empty by default. |
 | `VITE_STOREKEEPER_RECEIVING_NAME` | `StoreKeeper` (default) | Name shown with the receiving number. |
 | `VITE_SUPPORT_WHATSAPP` | empty until support has a number | WhatsApp number for "Send this list to support" on Not sent (79). Accepts `0598368442`, `+233598368442` or `233598368442`; a leading 0 takes the shop country's calling code. Empty hides the button. |
