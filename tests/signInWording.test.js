@@ -26,9 +26,10 @@ function quotesOf(texts) {
   return [...found];
 }
 
-test("every quoted line in the wiring for 74 to 79, the Home notice and the sync status is in i18n word for word", () => {
+test("every quoted line in the wiring for 74 to 79 and 93, the Home notice and the sync status is in i18n word for word", () => {
   const texts = [];
-  for (const id of ["74", "75", "76", "77", "78", "79"]) texts.push(...wiring.screens[id].rules);
+  for (const id of ["74", "75", "76", "77", "78", "79", "93"]) texts.push(...wiring.screens[id].rules);
+  texts.push(wiring.screens["74"].controls.find((control) => control.to === "93").effect);
   texts.push(...wiring.screens["22"].rules.filter((rule) => rule.includes("Connect my shop")), wiring.rules_global.sync_status);
   const quotes = quotesOf(texts);
   assert.ok(quotes.length >= 15, `found ${quotes.length} quoted lines`);
@@ -36,9 +37,9 @@ test("every quoted line in the wiring for 74 to 79, the Home notice and the sync
   assert.deepEqual(missing, []);
 });
 
-test("every control and input label of 74 to 79 is an i18n string", () => {
+test("every control and input label of 74 to 79 and 93 is an i18n string", () => {
   const labels = [];
-  for (const id of ["74", "75", "76", "77", "78", "79"]) {
+  for (const id of ["74", "75", "76", "77", "78", "79", "93"]) {
     const screen = wiring.screens[id];
     labels.push(...screen.controls.map((control) => control.label), ...(screen.inputs ?? []).map((input) => input.label));
   }

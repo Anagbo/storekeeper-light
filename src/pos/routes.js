@@ -258,6 +258,8 @@ export const POS_LINKS = Object.freeze([
   { from: "SignIn", action: "back", to: "Home", via: "history" },
   { from: "SignIn", action: "forgotPin", to: "ForgotPin" },
   { from: "SignIn", action: "reconnectShop", to: "ReconnectShop" },
+  { from: "ReconnectShop", action: "back", to: "SignIn", via: "history" },
+  { from: "ReconnectShop", action: "reconnected", to: "Home" },
   { from: "SignIn", action: "pinChangeRequired", to: "ChoosePin" },
   { from: "SignIn", action: "signedIn", to: "Home", via: "flow" },
   { from: "ForgotPin", action: "back", to: "SignIn", via: "history" },
@@ -304,7 +306,7 @@ export const POS_LINKS = Object.freeze([
 
 // The sign-in screens (74 to 78). Leaving the flow (signed in, Done on 76) returns to the screen
 // below the first of them, or Home.
-export const AUTH_FLOW_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin, POS_ROUTES.ConnectShop, POS_ROUTES.RecoveryCode]);
+export const AUTH_FLOW_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin, POS_ROUTES.ConnectShop, POS_ROUTES.ReconnectShop, POS_ROUTES.RecoveryCode]);
 
 export function leaveAuthFlowState(state) {
   const all = [...state.history, { current: state.current, params: state.params }];

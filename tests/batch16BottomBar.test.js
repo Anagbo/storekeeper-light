@@ -62,8 +62,8 @@ test("the app draws the bar from that same rule, and keeps the header and the si
   // without one (hideMenu) keeps the tile as the header Home (onHome).
   assert.match(app, /<PosHeader[\s\S]*?onHome=\{\(\) => switchTab\(POS_ROUTES\.Home\)\}[\s\S]*?onMenu=\{openMenu\}/);
   // wide_layout (21 Nov 2026): the phone layout (below 768px, layout.js) draws the header and the bar;
-  // wide screens draw the rail or sidebar instead (without rows in first-run setup and sign-in).
-  assert.match(app, /\{!layout\.wide && \(\s*<PosHeader/);
+  // Wide screens draw the rail or sidebar instead. Full-screen auth routes can hide navigation.
+  assert.match(app, /\{!layout\.wide && [^\n]*\(\s*<PosHeader/);
   assert.match(app, /\{!layout\.wide && showsBottomBar\(route\) && <PosBottomNav/);
   assert.match(app, /layout\.wide &&[\s\S]{0,80}<PosSideNav/);
 });

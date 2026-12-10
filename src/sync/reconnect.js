@@ -50,7 +50,7 @@ export async function reconnectShop({ name, pin }) {
     });
     // The session is committed and the queue is durable. Interrupted transfers
     // resume through the engine, including when this shop is next opened.
-    if (database === currentShopDatabase()) await startShopSync(owner.shopId).run("signIn");
+    if (database === currentShopDatabase()) void startShopSync(owner.shopId).run("signIn");
     return reply;
   } catch (error) {
     // A response or a transport exception can echo the request. Only contract

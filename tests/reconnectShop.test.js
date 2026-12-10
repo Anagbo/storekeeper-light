@@ -99,6 +99,7 @@ test("after a wipe reconnect restores exactly the phone's records, including a q
   await addEvent(db.transactions, sellerSale);
   await startShopSync(shopId).idle(); // the sign-in listener is already installed
   await reconnect();
+  await startShopSync(shopId).idle();
 
   assert.deepEqual(firstPush, { cursor: 0, progress: { total: 4, remaining: 4 } });
   assert.deepEqual(accounts, [{ shopId, userId: ownerId, phone: fixture.request.phone }]);
@@ -137,6 +138,7 @@ test("offline, connection refused and timeout leave the phone intact and a secon
   }
   onRegister = null;
   await reconnect();
+  await startShopSync(shopId).idle();
   assert.equal(server.thing(shopId).id, shopId);
 });
 
@@ -152,6 +154,7 @@ test("the PIN appears only in the register request, including when a server echo
   }
   onRegister = null;
   await reconnect();
+  await startShopSync(shopId).idle();
   for (const { pathname, body, headers } of requests) {
     if (pathname === "/v1/auth/register-shop") {
       const { pin, ...rest } = body;
@@ -168,6 +171,7 @@ test("two simultaneous reconnect calls register only once", async () => {
   const [reply, duplicate] = await Promise.all([reconnect(), reconnect()]);
   assert.equal(reply.userId, ownerId);
   assert.equal(duplicate, undefined);
+  await startShopSync(shopId).idle();
   assert.equal(requests.filter(req => req.pathname === "/v1/auth/register-shop").length, 1);
 });
 

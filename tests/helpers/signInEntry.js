@@ -1,7 +1,7 @@
 // One bundle for loadJsx holding the sign-in screens and the modules they use, so a test sets the
 // auth transport and reads the shops of the same copies the rendered screens use.
 export { ChoosePin, ForgotPin, SignIn, formatRecoveryCode } from "../../src/pos/SignInScreens.jsx";
-export { ConnectShop, NewRecoveryCodeAsk, RecoveryCode } from "../../src/pos/ConnectScreens.jsx";
+export { ConnectShop, NewRecoveryCodeAsk, ReconnectShop, RecoveryCode } from "../../src/pos/ConnectScreens.jsx";
 export { resetBrowserBack } from "../../src/pos/browserBack.js";
 export { saveShopName } from "../../src/db/shops.js";
 export { dropPendingUnlinks, getAuthState, login, logout, recoverOwnerPin, refresh, registerShop, resetAuthMemory, setApiUrl, setAuthFetch, setUnlinkRetryDelays } from "../../src/sync/auth.js";

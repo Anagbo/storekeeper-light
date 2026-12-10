@@ -51,7 +51,7 @@ import AccessLost, { useAccessLost } from "./AccessLost.jsx";
 import LocalRecordsNote from "./LocalRecordsNote.jsx";
 import AddShop from "./AddShop.jsx";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
-import { ConnectShop, RecoveryCode } from "./ConnectScreens.jsx";
+import { ConnectShop, ReconnectShop, RecoveryCode } from "./ConnectScreens.jsx";
 import NotSent from "./NotSent.jsx";
 import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
@@ -690,6 +690,7 @@ export default function PosApp() {
   }
 
   const route = routeState.current;
+  const reconnecting = route === POS_ROUTES.ReconnectShop;
   useEffect(() => {
     if (!blocked && isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices)) {
       const shopId = currentShopId();
@@ -880,6 +881,12 @@ export default function PosApp() {
     <PlanPaymentResult params={routeState.params} onNavigate={navigate} />
   ) : route === POS_ROUTES.SignIn ? (
     <SignIn params={routeState.params} onBack={routeState.history.length ? navigateBack : undefined} onNavigate={navigate} onSignedIn={leaveAuthFlow} />
+  ) : route === POS_ROUTES.ReconnectShop ? (
+    <ReconnectShop
+      owner={routeState.params.owner}
+      onBack={() => { commit((current) => backToSignInState(current, { phone: routeState.params.owner.ownerPhone })); setNotice(""); }}
+      onReconnected={() => { commit(createRouteState(POS_ROUTES.Home)); setNotice(""); }}
+    />
   ) : route === POS_ROUTES.ForgotPin ? (
     <ForgotPin params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.ChoosePin ? (
@@ -1090,7 +1097,7 @@ export default function PosApp() {
     <LeaveGuardContext.Provider value={leaveGuardContext}>
     <>
     <div className="pos-app flex max-w-full flex-col overflow-x-clip bg-white text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
-      {!layout.wide && route !== POS_ROUTES.SignIn && (
+      {!layout.wide && route !== POS_ROUTES.SignIn && !reconnecting && (
         <PosHeader
           shopName={shopName}
           sync={headerSync}
@@ -1103,7 +1110,7 @@ export default function PosApp() {
         />
       )}
       <div className="flex min-h-0 flex-1">
-        {layout.wide && (
+        {layout.wide && !reconnecting && (
           <PosSideNav
             bare={isSetupFlow || SIGN_IN_ROUTES.has(route)}
             mode={layout.mode === "sidebar" && sidebarCollapsed ? "rail" : layout.mode}

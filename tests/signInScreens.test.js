@@ -514,6 +514,44 @@ async function everythingStored() {
   return JSON.stringify(dump);
 }
 
+test("93 keeps the form and all phone data on each failed reconnect", async () => {
+  const shop = { id: app.currentShopId(), name: "Market", country: "GH" };
+  const account = { userId: "owner", role: "owner", phone: "+233244123456", shopIds: [shop.id], name: "Ama" };
+  await app.rememberOwner(shop, account);
+  await app.rememberShopAccounts([shop.id], account);
+  const owner = { ownerName: account.name, ownerPhone: account.phone, shopName: shop.name, country: shop.country };
+  let back = 0;
+  const view = render({ type: app.ReconnectShop, props: { owner, onBack: () => { back += 1; }, onReconnected: () => assert.fail("stays on 93") } });
+  const submitControl = () => submitButton(view, "Connect my shop again");
+  assert.equal(submitControl().props.disabled, true);
+  assert.match(textOf(view.tree), /Choose a PIN and type it again\./);
+  assert.equal(inputs(view).find((node) => node.props.autoCapitalize === "words").props.value, "Ama");
+  type(view, pinInputs(view)[0], NEW_PIN);
+  type(view, pinInputs(view)[1], PIN);
+  assert.equal(submitControl().props.disabled, true);
+  type(view, pinInputs(view)[1], NEW_PIN);
+  assert.equal(submitControl().props.disabled, false);
+
+  const before = await everythingStored();
+  for (const [status, code, wording] of [
+    [409, "user_id_taken", "This shop already has a StoreKeeper account. Use Sign in."],
+    [409, "registration_failed", "This shop could not be connected from this phone. Contact support."],
+    [400, "invalid_userId", "This shop could not be connected from this phone. Contact support."],
+    [409, "phone_in_use", "This number already has a StoreKeeper account. Use Sign in."],
+    [503, null, "Could not reach the server. Check your connection and try again."]
+  ]) {
+    routes["POST /v1/auth/register-shop"] = (body) => [status, code ? { error: code, detail: body } : undefined];
+    await submit(view);
+    assert.equal(textOf(code ? errorLine(view) : notice(view)), wording);
+    const signInLink = [...walk(view.tree)].find((node) => node.props?.["data-sign-in-link"] !== undefined);
+    assert.equal(Boolean(signInLink), code === "user_id_taken");
+    signInLink?.props.onClick();
+    assert.equal(await everythingStored(), before);
+    assert.equal(pinInputs(view)[0].props.value === NEW_PIN, true);
+  }
+  assert.equal(back, 1);
+});
+
 test("after every flow (connect, sign in, PIN change, recovery, new code), no PIN or code is in any database", async () => {
   const shopId = app.currentShopId();
   server.registerShop(shopId);

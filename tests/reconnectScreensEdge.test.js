@@ -15,7 +15,21 @@ const OWNER_SEED = `
     userId: "u-1", role: "owner", name: "Ama Mensah", phone: "+233244123456", shopIds: [id]
   });
   await setApiUrl("http://stub.invalid");
-  window.fetch = async () => new Response(JSON.stringify({ error: "invalid_credentials" }), { status: 401 });
+  window.fetch = async (url, init) => {
+    const path = new URL(url).pathname;
+    if (path === "/v1/auth/register-shop") {
+      return Response.json({
+        accessToken: "test-access", accessExpiresAt: Date.now() + 900000,
+        refreshToken: "test-refresh", refreshExpiresAt: Date.now() + 86400000,
+        userId: "u-1", role: "owner", shopIds: [id], deviceId: "d", name: "Ama Mensah"
+      }, { status: 201 });
+    }
+    if (path === "/v1/sync/push") {
+      window.__restoreStarted = JSON.parse(init.body).restore === true;
+      return new Promise(() => {});
+    }
+    return Response.json({ error: "invalid_credentials" }, { status: 401 });
+  };
 `;
 
 async function typeInto(app, selector, text) {
@@ -57,5 +71,48 @@ test("74 keeps Sign in visible at 340px on the first wrong answer", edge, async 
     assert.equal(layout.solidButtons, 1);
     assert.ok(layout.reconnectHeight >= 48);
     assert.equal(layout.fits, true);
+  });
+});
+
+test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the restore is in flight", edge, async () => {
+  await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
+    for (const [width, height] of [[340, 640], [768, 1024], [1024, 768], [1280, 800]]) {
+      await wrongSignIn(app, width, height);
+      await app.click("^Connect my shop again$");
+      const layout = await waitFor(() => app.evaluate(`(() => {
+        const column = document.querySelector("[data-auth-column]");
+        if (!column?.textContent.includes("Choose a PIN and type it again.")) return null;
+        const controls = [...column.querySelectorAll("button,input")];
+        const main = column.querySelector('[data-look="main"]');
+        return {
+          ready: !main.disabled,
+          namePrefilled: column.querySelector('input[autocapitalize="words"]').value === "Ama Mensah",
+          readOnlyTiles: column.querySelectorAll("dd").length,
+          buttonWidth: main.getBoundingClientRect().width,
+          targets: controls.every((node) => node.getBoundingClientRect().height >= 48),
+          fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
+            controls.every((node) => {
+              const { left, right } = node.getBoundingClientRect();
+              return left >= 0 && right <= innerWidth;
+            })
+        };
+      })()`), "screen 93’s read-only tiles, PIN fields and disabled reason");
+      assert.equal(layout.targets, true, `${width}px targets`);
+      assert.equal(layout.fits, true, `${width}px viewport`);
+      assert.equal(layout.ready, false);
+      assert.equal(layout.namePrefilled, true);
+      assert.equal(layout.readOnlyTiles, 2);
+      if (width >= 768) assert.ok(layout.buttonWidth >= 160 && layout.buttonWidth <= 240);
+    }
+    await app.click("^Back$");
+    await waitFor(() => app.evaluate(`document.querySelector("h1")?.textContent === "Sign in"`), "Back returns to Sign in");
+    await typeInto(app, "[data-pin-field] input", PIN);
+    await app.click("^Sign in$");
+    await app.click("^Connect my shop again$");
+    await typeInto(app, "[data-pin-field] input", PIN);
+    await typeInto(app, "[data-pin-field] + [data-pin-field] input", PIN);
+    await app.click("^Connect my shop again$");
+    await waitFor(() => app.evaluate(`Boolean(document.querySelector("[data-home-sell]")) && window.__restoreStarted`), "Home and the restore push");
+    assert.equal(await app.evaluate(`document.body.textContent.includes("Signed in as")`), false);
   });
 });

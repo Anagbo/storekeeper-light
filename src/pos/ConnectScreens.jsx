@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, LoaderCircle } from "lucide-react";
 import { getMeta } from "../db/meta.js";
 import { currentShopCountry, getShopState } from "../db/shopState.js";
 import { currentShopName } from "../db/shops.js";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
 import { dropPendingUnlinks, newRecoveryCode, registerShop } from "../sync/auth.js";
+import { reconnectShop } from "../sync/reconnect.js";
 import { authFailure } from "./authFailure.js";
 import { startShopSync } from "../sync/engine.js";
 import { dropRecoveryCode, heldRecoveryCode, holdRecoveryCode } from "../sync/signInFlow.js";
@@ -76,6 +77,74 @@ export function ConnectShop({ onBack, onNavigate }) {
         <AuthFailureLine failure={failure} id="connect-error" refused="auth.refused.connect" onSignIn={() => onNavigate("SignIn", { phone })} />
         <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.connect")}</PosPrimaryButton>
       </form>
+    </AuthPage>
+  );
+}
+
+function ReconnectDetail({ label, value, detail }) {
+  return (
+    <dl className="flex flex-col gap-1.5">
+      <dt className="text-[17px] font-name text-[#334155]">{label}</dt>
+      <dd className={`${SOFT_TILE} flex min-h-14 min-w-0 items-center justify-between gap-3 px-4 py-2`}>
+        <span className="min-w-0 break-words text-[19px] font-name text-[#0F172A]">{value}</span>
+        {detail && <span className="shrink-0 text-[17px] text-[#475569]">{detail}</span>}
+      </dd>
+    </dl>
+  );
+}
+
+// 93. The remembered shop and phone are read-only. The new PIN is kept in this form only.
+export function ReconnectShop({ owner, onBack, onReconnected }) {
+  const [name, setName] = useState(owner.ownerName ?? "");
+  const [pin, setPin] = useState("");
+  const [again, setAgain] = useState("");
+  const [failure, setFailure] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const ready = Boolean(name.trim()) && isFullPin(pin) && pin === again;
+  const disabledReason = busy ? "auth.reconnecting" : !ready ? "auth.reconnectRequired" : null;
+  useBackHandler(busy, () => {});
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!ready || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await reconnectShop({ name: name.trim(), pin });
+      setPin("");
+      setAgain("");
+      onReconnected();
+    } catch (error) {
+      if (error.code === "registration_failed") setFailure({ kind: "phoneNotReady" });
+      else if (error.code === "phone_in_use") setFailure({ kind: "alreadyRegistered" });
+      else setFailure(authFailure(error));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  const change = (setter) => (value) => { setter(value); setFailure(null); };
+  const country = COUNTRIES[owner.country]?.name ?? owner.country;
+  return (
+    <AuthPage title={t("auth.reconnectTitle")} onBack={() => { if (!submitting.current) onBack(); }}>
+      <IntroTile strong={t("auth.reconnectIntroStrong")} after={t("auth.reconnectIntroAfter")} />
+      <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
+        <ReconnectDetail label={t("auth.shop")} value={owner.shopName || t("app.defaultShopName")} detail={country} />
+        <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} fieldType="personName" inputProps={{ autoCapitalize: "words", maxLength: 100 }} />
+        <ReconnectDetail label={t("auth.yourPhone")} value={owner.ownerPhone} />
+        <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
+        <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
+        <AuthFailureLine failure={failure} id="reconnect-error" refused="auth.phoneNotReady" onSignIn={failure?.kind === "shopHasAccount" ? onBack : undefined} />
+        {disabledReason && <FieldHint id="reconnect-reason">{t(disabledReason)}</FieldHint>}
+        <PosPrimaryButton type="submit" className="md:w-60 md:self-start" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "reconnect-reason" : undefined}>
+          {busy && <LoaderCircle aria-hidden="true" size={18} className="shrink-0 motion-safe:animate-spin" />}
+          {t("auth.reconnectTitle")}
+        </PosPrimaryButton>
+      </form>
+      <AuthHelper>{t("auth.reconnectSelling")}</AuthHelper>
     </AuthPage>
   );
 }
