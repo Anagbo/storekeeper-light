@@ -112,8 +112,7 @@ const SCREENS = [
 // a customer with no phone saved (31). Today the ONLY condition for Send receipt and Copy receipt on
 // both screens is the build flag VITE_ENABLE_POS_RECEIPTS === "true" (src/config/features.js,
 // isReceiptTemplatesEnabled in src/pos/receiptTemplates.js; SaleRecorded.jsx `receiptsOn &&`,
-// CreditScreens.jsx `receiptsOn && receiptText &&`). No customer or phone is needed. The live build
-// runs with the flag off (README: false), so the live app shows neither button on either screen.
+// CreditScreens.jsx `receiptsOn && receiptText &&`). No customer or phone is needed.
 const OWNER_CASES = [
   {
     name: "30 Sale recorded, plain cash sale, no customer", amount: "8.00",
@@ -151,11 +150,16 @@ async function expectReceiptButtons(screen, env) {
   assert.ok(typeof copied === "string" && copied.includes("GH₵") && copied.includes(screen.amount), `${screen.name}: the copied text keeps ${screen.amount} and GH₵`);
 }
 
+// Decided 10 Dec 2026: no app change; VITE_ENABLE_POS_RECEIPTS stays the one switch. On: both buttons
+// show; off: neither does (this documents the setting).
 for (const screen of OWNER_CASES) {
-  test(`${screen.name}, receipts flag on: Send receipt and Copy receipt show, no customer or phone needed`, () => expectReceiptButtons(screen, ON));
-  // Expected: the buttons show on a sale confirmation. With the flag off (the live build) they do not
-  // today, so this is a todo until the owner decides; it reports the gap without failing the suite.
-  test(`${screen.name}, receipts flag off (live build): Send receipt and Copy receipt show`, { todo: "live build hides every receipt button (VITE_ENABLE_POS_RECEIPTS off); owner to decide" }, () => expectReceiptButtons(screen, {}));
+  test(`${screen.name}, receipts setting on: Send receipt and Copy receipt show, no customer or phone needed`, () => expectReceiptButtons(screen, ON));
+  test(`${screen.name}, receipts setting off: Send receipt and Copy receipt are absent`, async () => {
+    setNavigator();
+    const view = await screen.show({});
+    assert.equal(findButton(view.tree, "Send receipt"), null, `${screen.name}: no Send receipt`);
+    assert.equal(findButton(view.tree, "Copy receipt"), null, `${screen.name}: no Copy receipt`);
+  });
 }
 
 for (const screen of SCREENS) {
