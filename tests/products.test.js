@@ -12,7 +12,7 @@ test("item prices are optional but must be positive valid GH₵ amounts when ent
     defaultPricePesewas: 350
   });
   assert.throws(() => normalizeProductInput({ name: "Water", price: "not money" }), /valid item price/);
-  assert.throws(() => normalizeProductInput({ name: "Water", price: "0" }), /greater than GH₵0.00/);
+  assert.throws(() => normalizeProductInput({ name: "Water", price: "0" }), /greater than (?<!GH)₵0.00/);
 });
 
 test("item names are required and limited to 80 characters", () => {

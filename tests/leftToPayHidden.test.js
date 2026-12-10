@@ -31,11 +31,11 @@ async function open16() {
 
 test("16: Left to pay is shown while something is left, hidden when the parts add up, back after a part is removed", async () => {
   const app = await open16();
-  assert.match(shown(app), /Left to payGH₵8\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵8\.00/);
   await app.tap(/^Cash$/);
   assert.doesNotMatch(shown(app), /Left to pay/);
   await app.tap("Remove Cash");
-  assert.match(shown(app), /Left to payGH₵8\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵8\.00/);
 });
 
 test("16: changing a part so something is left brings Left to pay back", async () => {
@@ -45,5 +45,5 @@ test("16: changing a part so something is left brings Left to pay back", async (
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "3.00");
   await app.tap(/^Save$/);
-  assert.match(shown(app), /Left to payGH₵5\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵5\.00/);
 });

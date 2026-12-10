@@ -29,7 +29,7 @@ test('saving "12.50" stores 1250 pesewas, and an edit to "4.05" stores 405', asy
 test("a blank price stores 0 (no price yet); a typed 0 is still refused as before", async () => {
   const water = await createProduct({ name: "Water", price: "" });
   assert.equal(water.defaultPricePesewas, 0);
-  await assert.rejects(createProduct({ name: "Milo", price: "0" }), /greater than GH₵0\.00/);
+  await assert.rejects(createProduct({ name: "Milo", price: "0" }), /greater than (?<!GH)₵0\.00/);
 });
 
 test("the 37 number pad's whole pesewas are stored as they are", async () => {

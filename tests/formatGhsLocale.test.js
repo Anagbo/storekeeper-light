@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { formatGhs, formatGhsAmount, formatGhsCompactAmount } from "../src/lib/formatGhs.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Phone test 14 Nov 2026: Chrome on Android showed "GHS 5.00" where the laptop showed "GH₵5.00".
 // Intl.NumberFormat gives GH₵ only where the device's ICU data has en-GH; otherwise it falls back to
@@ -14,17 +15,17 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const formatterUrl = pathToFileURL(join(root, "src/lib/formatGhs.js")).href;
 
 const EXPECTED = {
-  0: "GH₵0.00",
-  5: "GH₵0.05",
-  100: "GH₵1.00",
-  12345: "GH₵123.45",
-  100000: "GH₵1,000.00",
-  123456789: "GH₵1,234,567.89",
-  [-5]: "-GH₵0.05",
-  [-100]: "-GH₵1.00",
-  [-12345]: "-GH₵123.45",
-  [-100000]: "-GH₵1,000.00",
-  [-123456789]: "-GH₵1,234,567.89"
+  0: `${screenMoney(0)}`,
+  5: `${screenMoney(5)}`,
+  100: `${screenMoney(100)}`,
+  12345: `${screenMoney(12345)}`,
+  100000: `${screenMoney(100000)}`,
+  123456789: `${screenMoney(123456789)}`,
+  [-5]: `${screenMoney(-5)}`,
+  [-100]: `${screenMoney(-100)}`,
+  [-12345]: `${screenMoney(-12345)}`,
+  [-100000]: `${screenMoney(-100000)}`,
+  [-123456789]: `${screenMoney(-123456789)}`
 };
 const VALUES = Object.keys(EXPECTED).map(Number);
 const LOCALES = ["en-US", "en-GB", "it-IT", "en-GH", "fr-FR"];
@@ -65,17 +66,17 @@ test("formatGhs gives the same text under en-US, en-GB, it-IT, en-GH and fr-FR",
 
 test("formatGhs: GH₵, a comma every three digits, exactly two decimals, minus before GH₵", () => {
   for (const value of VALUES) assert.equal(formatGhs(value), EXPECTED[value]);
-  assert.equal(formatGhs(), "GH₵0.00");
-  assert.equal(formatGhs(null), "GH₵0.00");
-  assert.equal(formatGhs("abc"), "GH₵0.00");
-  assert.equal(formatGhs(-0), "GH₵0.00");
-  assert.equal(formatGhs("1250"), "GH₵12.50");
-  assert.equal(formatGhs(99999999), "GH₵999,999.99");
+  assert.equal(formatGhs(), `${screenMoney(0)}`);
+  assert.equal(formatGhs(null), `${screenMoney(0)}`);
+  assert.equal(formatGhs("abc"), `${screenMoney(0)}`);
+  assert.equal(formatGhs(-0), `${screenMoney(0)}`);
+  assert.equal(formatGhs("1250"), `${screenMoney(1250)}`);
+  assert.equal(formatGhs(99999999), `${screenMoney(99999999)}`);
   // A fraction of a pesewa rounds half away from zero, as the Intl formatter did.
-  assert.equal(formatGhs(0.5), "GH₵0.01");
-  assert.equal(formatGhs(100.5), "GH₵1.01");
-  assert.equal(formatGhs(-0.5), "-GH₵0.01");
-  assert.equal(formatGhs(0.4), "GH₵0.00");
+  assert.equal(formatGhs(0.5), `${screenMoney(1)}`);
+  assert.equal(formatGhs(100.5), `${screenMoney(101)}`);
+  assert.equal(formatGhs(-0.5), `${screenMoney(-1)}`);
+  assert.equal(formatGhs(0.4), `${screenMoney(0)}`);
 });
 
 test("the symbol-less helpers use the same digits", () => {

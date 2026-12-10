@@ -6,6 +6,7 @@ import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { getLayout } from "../src/pos/layout.js";
 import { db } from "../src/db/db.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wiring 24 wide (D4): the same rows as the phone in one table, every amount in its own column,
 // a "Total today" row equal to the three cards. Wide only.
@@ -47,43 +48,43 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.deepEqual(heads, width >= 1280 ? ["Time", "What", "Person", "Money in", "Spent", "On credit"] : ["Time", "What", "Money in", "Spent", "On credit"]);
 
     const part = byKind(view, "part-paid");
-    assert.equal(cell(part, "money-in"), "+GH₵8.00");
-    assert.equal(cell(part, "owed"), "GH₵5.00");
+    assert.equal(cell(part, "money-in"), `+${screenMoney(800)}`);
+    assert.equal(cell(part, "owed"), `${screenMoney(500)}`);
     assert.equal(cell(part, "spent"), "—");
-    if (width >= 1280) { assert.equal(cell(part, "person"), "Ama"); assert.match(cell(part, "what"), /^Sale of GH₵13.00Cash GH₵8.00$/); assert.equal(cell(byKind(view, "cash-sale"), "person"), "—"); assert.equal(cell(byKind(view, "stock-credit"), "person"), "—", "this fixture has no supplier name"); assert.equal(cell(byKind(view, "corrected"), "person"), "Kojo"); } else assert.match(cell(part, "what"), /^Sale of GH₵13.00Ama.*Cash GH₵8.00/);
+    if (width >= 1280) { assert.equal(cell(part, "person"), "Ama"); assert.match(cell(part, "what"), /^Sale of (?<!GH)₵13.00Cash (?<!GH)₵8.00$/); assert.equal(cell(byKind(view, "cash-sale"), "person"), "—"); assert.equal(cell(byKind(view, "stock-credit"), "person"), "—", "this fixture has no supplier name"); assert.equal(cell(byKind(view, "corrected"), "person"), "Kojo"); } else assert.match(cell(part, "what"), /^Sale of (?<!GH)₵13.00Ama.*Cash (?<!GH)₵8.00/);
 
-    assert.equal(cell(byKind(view, "cash-sale"), "money-in"), "+GH₵8.00");
-    assert.equal(cell(byKind(view, "credit-only"), "owed"), "GH₵6.00");
-    assert.equal(cell(byKind(view, "added"), "owed"), "GH₵10.00");
-    assert.equal(cell(byKind(view, "collected"), "money-in"), "+GH₵5.00");
+    assert.equal(cell(byKind(view, "cash-sale"), "money-in"), `+${screenMoney(800)}`);
+    assert.equal(cell(byKind(view, "credit-only"), "owed"), `${screenMoney(600)}`);
+    assert.equal(cell(byKind(view, "added"), "owed"), `${screenMoney(1000)}`);
+    assert.equal(cell(byKind(view, "collected"), "money-in"), `+${screenMoney(500)}`);
     const spent = byKind(view, "spent");
-    assert.equal(cell(spent, "spent"), "−GH₵3.00");
+    assert.equal(cell(spent, "spent"), `−${screenMoney(300)}`);
     assert.match(cell(spent, "what"), /Transport/);
     const stock = byKind(view, "stock-credit");
     assert.equal(cell(stock, "spent"), "—");
     assert.equal(cell(stock, "owed"), "—");
     assert.equal(cell(stock, "money-in"), "—");
     const stockChip = all(stock, (n) => n.props["data-chip"] === "person")[0];
-    assert.equal(textOf(stockChip), "You owe Supplier GH₵7.00");
+    assert.equal(textOf(stockChip), `You owe Supplier ${screenMoney(700)}`);
     assert.equal(stockChip.props["data-owes"], "true");
     const fix = byKind(view, "corrected");
     assert.equal(cell(fix, "owed"), "—");
     assert.equal(cell(fix, "spent"), "—");
     assert.equal(cell(fix, "money-in"), "—");
-    assert.match(cell(fix, "what"), /Lowered by GH₵6.00/);
+    assert.match(cell(fix, "what"), /Lowered by (?<!GH)₵6.00/);
 
     const total = all(view, (n) => n.props["data-wide-total"] !== undefined)[0];
-    assert.equal(cell(total, "total-money-in"), `GH₵${(totals.cashInflow / 100).toFixed(2)}`);
-    assert.equal(cell(total, "total-spent"), `GH₵${(totals.expenses / 100).toFixed(2)}`);
-    assert.equal(cell(total, "total-owed"), `GH₵${(totals.creditGiven / 100).toFixed(2)}`);
+    assert.equal(cell(total, "total-money-in"), `${SCREEN_SYMBOL}${(totals.cashInflow / 100).toFixed(2)}`);
+    assert.equal(cell(total, "total-spent"), `${SCREEN_SYMBOL}${(totals.expenses / 100).toFixed(2)}`);
+    assert.equal(cell(total, "total-owed"), `${SCREEN_SYMBOL}${(totals.creditGiven / 100).toFixed(2)}`);
     const shown = (name) => bodyRows(view).reduce((sum, tr) => sum + (/\d/.test(cell(tr, name)) ? Math.round(Number(cell(tr, name).replace(/[^\d.]/g, "")) * 100) : 0), 0);
     assert.equal(shown("money-in"), totals.cashInflow, "Money in total = the amounts shown");
     assert.equal(shown("spent"), totals.expenses, "Spent total = the amounts shown");
     assert.equal(shown("owed"), totals.creditGiven, "On credit total = the amounts shown");
     const cards = Object.fromEntries(all(view, (n) => n.props["data-summary"] !== undefined).map((n) => [n.props["data-summary"], textOf(n)]));
-    assert.match(cards["money-in"], /GH₵21\.00/);
-    assert.match(cards.spent, /GH₵3\.00/);
-    assert.match(cards["given-on-credit"], /GH₵21\.00/);
+    assert.match(cards["money-in"], /(?<!GH)₵21\.00/);
+    assert.match(cards.spent, /(?<!GH)₵3\.00/);
+    assert.match(cards["given-on-credit"], /(?<!GH)₵21\.00/);
   });
 }
 
@@ -115,11 +116,11 @@ test("Home compact table: the same table component and columns, a grey line only
   assert.equal(all(view, (n) => n.props["data-wide-total"] !== undefined).length, 0);
   const row = (id) => bodyRows(view).find((tr) => tr.props["data-row-id"] === id);
   for (const id of ["corrected", "stock-credit"]) for (const name of ["money-in", "spent", "owed"]) assert.equal(cell(row(id), name), "—", id + " " + name);
-  assert.equal(textOf(all(row("corrected"), (n) => n.props["data-cell"] === "what-line2")[0]), "Lowered by GH₵6.00");
-  assert.equal(textOf(all(row("stock-credit"), (n) => n.props["data-cell"] === "what-line2")[0]), "You owe Supplier GH₵7.00");
-  assert.equal(cell(row("part-paid"), "what"), "Sale of GH₵13.00", "title only, no person or chips");
-  assert.equal(cell(row("part-paid"), "money-in"), "+GH₵8.00");
-  assert.equal(cell(row("part-paid"), "owed"), "GH₵5.00");
+  assert.equal(textOf(all(row("corrected"), (n) => n.props["data-cell"] === "what-line2")[0]), `Lowered by ${screenMoney(600)}`);
+  assert.equal(textOf(all(row("stock-credit"), (n) => n.props["data-cell"] === "what-line2")[0]), `You owe Supplier ${screenMoney(700)}`);
+  assert.equal(cell(row("part-paid"), "what"), `Sale of ${screenMoney(1300)}`, "title only, no person or chips");
+  assert.equal(cell(row("part-paid"), "money-in"), `+${screenMoney(800)}`);
+  assert.equal(cell(row("part-paid"), "owed"), `${screenMoney(500)}`);
   assert.equal(all(view, (n) => n.props["data-chip"] !== undefined).length, 0);
   assert.equal(all(row("cash-sale"), (n) => n.props["data-cell"] === "what-line2").length, 0);
 });

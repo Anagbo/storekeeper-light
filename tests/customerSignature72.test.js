@@ -10,6 +10,7 @@ import { getSignature } from "../src/db/signatures.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 72 Customer signs, SAVECREDIT / SAVE19 / SIGNED (decided 16 Nov 2026). The credit is saved
 // first; 72 opens only when THAT credit event is at or above VITE_SIGNATURE_THRESHOLD_PESEWAS (default
@@ -102,7 +103,7 @@ test("threshold on: GH₵50.00 is saved BEFORE 72 opens; 72 starts a fresh stack
   const text = shown(app);
   assert.match(text, /Please sign/);
   assert.match(text, /Juju owes My shop/);
-  assert.match(text, /GH₵50\.00/);
+  assert.match(text, /(?<!GH)₵50\.00/);
   assert.match(text, /For ?No reason written/, "a keypad sale has no reason");
   assert.doesNotMatch(text, /For: /, "a label-value row, not \"For: …\"");
   assert.match(text, new RegExp(`Taken ?${formatDate(event.createdAt).replace(/\//g, "\\/")}`));
@@ -199,7 +200,7 @@ test("split with cash: the Owe part counts, not the sale: GH₵10.00 cash + GH�
   assert.equal(app.route, "SplitPayment");
   await app.tap(/^Done$/);
   assert.equal(app.route, "CustomerSignature");
-  assert.match(shown(app), /GH₵50\.00/, "the card shows the Owe part");
+  assert.match(shown(app), /(?<!GH)₵50\.00/, "the card shows the Owe part");
   await app.tap("Skip for now");
   assert.equal(app.route, "SaleRecorded", "money received today: 30");
 });
@@ -236,7 +237,7 @@ test("Add debt 53 > 18: 72 shows the amount added and the reason, then ManualDeb
   await app.tap(/^Save · Juju owes/);
   assert.equal(app.route, "CustomerSignature");
   const text = shown(app);
-  assert.match(text, /GH₵70\.00/, "the amount added, not the balance of GH₵80.00");
+  assert.match(text, /(?<!GH)₵70\.00/, `the amount added, not the balance of ${screenMoney(8000)}`);
   assert.match(text, /For ?Cement/);
   await drawStroke(app);
   await app.tap("Done");

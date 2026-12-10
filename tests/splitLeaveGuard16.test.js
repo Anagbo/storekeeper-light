@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 16 (11 Nov 2026): when a locked MoMo row exists (money received) and the owner leaves the
 // draft (Cancel sale on 59, header Home, another tab, the on-screen Back from 16, the phone back),
@@ -35,7 +36,7 @@ async function open() {
   return app;
 }
 
-const QUESTION = "GH₵4.00 MoMo was already received and will not be recorded. Leave anyway?";
+const QUESTION = `${screenMoney(400)} MoMo was already received and will not be recorded. Leave anyway?`;
 const shown = (app) => app.text().replace(/\s+/g, " ");
 const dialogs = (tree) => [...walk(tree)].filter((node) => node.props?.role === "alertdialog");
 const momoPart = (app) => app.params.splitParts?.find((part) => part.paymentMethod === "momo");
@@ -160,7 +161,7 @@ for (const [name, leave, landing] of LEAVES) {
     assert.equal(app.state.history.length, 0, "nothing hidden kept behind");
     assert.equal(app.params.splitParts, undefined);
     assert.equal(app.params.splitDraft, undefined);
-    if (landing === "Sell") assert.match(shown(app), /GH₵0\.00/, "15 starts empty");
+    if (landing === "Sell") assert.match(shown(app), /(?<!GH)₵0\.00/, "15 starts empty");
     assert.equal((await db.transactions.toArray()).length, 0, "nothing saved");
   });
 }
@@ -220,7 +221,7 @@ test("the question at 360px and 393px: fits the screen, wraps a long amount, 60p
   const { default: LeaveDraftDialog } = await loadJsx("src/pos/LeaveDraftDialog.jsx");
   const view = render({ type: LeaveDraftDialog, props: { amountPesewas: 1234500, onStay() {}, onLeave() {} } });
   const section = dialogs(view.tree)[0];
-  assert.equal(textOf(section).includes("GH₵12,345.00 MoMo was already received and will not be recorded. Leave anyway?"), true);
+  assert.equal(textOf(section).includes(`${screenMoney(1234500)} MoMo was already received and will not be recorded. Leave anyway?`), true);
   const classes = String(section.props.className);
   for (const name of ["w-full", "min-w-0", "max-w-md"]) assert.ok(classes.split(" ").includes(name), name);
   const question = [...walk(section)].find((node) => node.props?.id === "leave-draft-question");

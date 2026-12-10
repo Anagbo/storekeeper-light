@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { buildLatestPaymentReceipt, buildPaymentReceipt, getCollectionReceiptText } from "../src/pos/receiptTemplates.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney, sharedMoney } from "./helpers/money.js";
 
 // Wiring 28 and 29/43 "Collection receipt" (decided 15 Nov 2026). Everywhere a collection receipt is
 // built (28, 29/43, Copy receipt):
@@ -37,8 +38,8 @@ test("the receipt text: five lines, date and time with no comma, Cash", () => {
   assert.equal(buildPaymentReceipt({ shopName: "Ama's Shop", customerName: "kofi mensah", timestamp: AT, cashPesewas: 3000, remainingPesewas: 5000 }), [
     "Receipt from Ama's Shop",
     "15/11/2026 09:05",
-    "Received from Kofi Mensah: GH₵30.00 (Cash)",
-    "Balance owed now: GH₵50.00",
+    `Received from Kofi Mensah: ${sharedMoney(3000)} (Cash)`,
+    `Balance owed now: ${sharedMoney(5000)}`,
     "Thank you!"
   ].join("\n"));
 });
@@ -57,7 +58,7 @@ test("the receipt text: zero balance reads 'Nothing owed now'", () => {
 
 test("28's text (a recorded collection) is the same template", () => {
   const result = { customerName: "Ama", createdAt: AT, amountPesewas: 3000, remainingPesewas: 0, parts: [{ paymentMethod: "cash", amountPesewas: 3000 }], debtAfter: { isInstallmentPlan: true, installmentAmount: 1000, nextDueDate: "2026-11-22" } };
-  assert.equal(getCollectionReceiptText(result, "Shop", true), "Receipt from Shop\n15/11/2026 09:05\nReceived from Ama: GH₵30.00 (Cash)\nNothing owed now\nThank you!");
+  assert.equal(getCollectionReceiptText(result, "Shop", true), `Receipt from Shop\n15/11/2026 09:05\nReceived from Ama: ${sharedMoney(3000)} (Cash)\nNothing owed now\nThank you!`);
 });
 
 test("the latest payment: a grouped collection or a single payment row; none gives no receipt", () => {
@@ -86,7 +87,7 @@ test("28: Send receipt and Copy receipt carry the new text; zero balance says No
   const view = await show28(ON);
   await findButton(view.tree, "Send receipt").props.onClick();
   await findButton(view.tree, "Copy receipt").props.onClick();
-  const expected = "Receipt from Shop\n15/11/2026 09:05\nReceived from Ama: GH₵30.00 (Cash)\nBalance owed now: GH₵50.00\nThank you!";
+  const expected = `Receipt from Shop\n15/11/2026 09:05\nReceived from Ama: ${sharedMoney(3000)} (Cash)\nBalance owed now: ${sharedMoney(5000)}\nThank you!`;
   assert.equal(calls.share[0].text, expected);
   assert.equal(calls.copy[0], expected);
   const paidUp = setNavigator();
@@ -131,12 +132,12 @@ for (const late of [false, true]) {
     const calls = setNavigator();
     const view = await showDetail(ON, { late, history: [latest, older, credit] });
     const send = findButton(view.tree, "Receipt for");
-    assert.equal(textOf(send).trim(), "Receipt for GH₵30.00 payment");
+    assert.equal(textOf(send).trim(), `Receipt for ${screenMoney(3000)} payment`);
     await send.props.onClick();
     await findButton(view.tree, "Copy receipt").props.onClick();
     // Changed 21 Nov 2026 (item 4j): the one-time debt's due date follows the balance as "Due on".
     const due = dayOffset(late ? -3 : 7).split("-").reverse().join("/");
-    const expected = `Receipt from Shop\n15/11/2026 09:05\nReceived from Ama: GH₵30.00 (Cash)\nBalance owed now: GH₵80.00\nDue on ${due}\nThank you!`;
+    const expected = `Receipt from Shop\n15/11/2026 09:05\nReceived from Ama: ${sharedMoney(3000)} (Cash)\nBalance owed now: ${sharedMoney(8000)}\nDue on ${due}\nThank you!`;
     assert.equal(calls.share[0].text, expected);
     assert.equal(calls.copy[0], expected, "Copy receipt copies the same latest-payment text");
     assert.doesNotMatch(calls.copy[0], /GH₵50\.00|GH₵160\.00/, "not the older payment, not the credit");

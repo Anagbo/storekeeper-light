@@ -10,6 +10,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // 29 and 43 (rules_global.customer_proof, 16 Nov 2026): a reason line under every credit row ("No
 // reason written" when empty), "Signed ✓" / "Not signed" tags, and Get signature on unsigned entries at
@@ -75,9 +76,9 @@ test("every credit row: what for, Signed ✓ / Not signed (no Signature row on a
     { reason: "No reason written", tag: "Not signed", getSignature: "Get signature" }, // GH₵50.00 keypad sale ("Sale")
     { reason: "Rice", tag: "Signed ✓", getSignature: null }
   ]);
-  assert.match(rows[0].text, /GH₵70\.00/);
-  assert.match(rows[1].text, /GH₵49\.99/);
-  assert.match(rows[2].text, /GH₵50\.00/);
+  assert.match(rows[0].text, /(?<!GH)₵70\.00/);
+  assert.match(rows[1].text, /(?<!GH)₵49\.99/);
+  assert.match(rows[2].text, /(?<!GH)₵50\.00/);
   assert.doesNotMatch(app.text(), /Item description unavailable|Item: /);
 });
 
@@ -85,9 +86,9 @@ test("every amount in What happened shows GH₵", async () => {
   const app = await openKofi();
   const list = [...walk(app.view.tree)].find((node) => node.type === "ul" && [...walk(node)].some((child) => child.props?.["data-credit-row"] !== undefined));
   const text = textOf(list);
-  const amounts = text.match(/(?:GH₵)?[\d,]+\.\d{2}/g);
+  const amounts = text.match(/(?:(?<!GH)₵)?[\d,]+\.\d{2}/g);
   assert.ok(amounts.length >= 4);
-  for (const amount of amounts) assert.match(amount, /^GH₵/, `${amount} has GH₵`);
+  for (const amount of amounts) assert.match(amount, /^(?<!GH)₵/, `${amount} has ${SCREEN_SYMBOL}`);
 });
 
 test("Get signature opens 72 for that entry with its amount and reason; Skip and Back return to 29", async () => {
@@ -101,7 +102,7 @@ test("Get signature opens 72 for that entry with its amount and reason; Skip and
   assert.equal(app.params.next, undefined, "opened from 29: no onward destination");
   assert.ok(app.state.history.length > 0, "pushed on 29");
   const text = app.text().replace(/\s+/g, " ");
-  assert.match(text, /GH₵70\.00/, "that entry's amount, not the balance");
+  assert.match(text, /(?<!GH)₵70\.00/, "that entry's amount, not the balance");
   assert.match(text, /For ?No reason written/);
   await app.tap("Skip for now");
   assert.equal(app.route, "DebtorDetail");

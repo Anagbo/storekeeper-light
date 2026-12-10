@@ -120,7 +120,7 @@ test("17 person row amount: 17px neutral on wide, phone unchanged", async () => 
         continue;
       }
       assert.ok(amount, `${width}px: amount on the person row`);
-      assert.match(textOf(amount), /GH₵10\.00/);
+      assert.match(textOf(amount), /(?<!GH)₵10\.00/);
       const classes = amount.props.className;
       for (const want of ["text-[17px]", "font-bold", "text-[#0F172A]", "whitespace-nowrap"]) assert.ok(classes.split(/\s+/).includes(want), want);
       assert.doesNotMatch(classes, /rose|extrabold|amount-fit/);

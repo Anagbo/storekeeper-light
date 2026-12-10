@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getPlanPeriodFigures, localDateString } from "../src/utils/installments.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wiring 29/43/54 "Plan card rows" (21 Nov 2026), chunk H item 4h (d): the plan card, the 53 Existing payment
 // terms card and the 25 Collect sheet agree, from one shared function (getPlanPeriodFigures, payments left from
@@ -34,7 +35,7 @@ test("53 (Existing payment terms, nothing typed yet) shows the same Paid, Still 
   const customer = { id: "c1", name: "Ama", totalDebtPesewas: 5000, debt };
   const view = render({ type: ManualDebtAmount, props: { params: { manualDebt: true, customer }, onBack() {}, onNavigate() {}, onSaveManualDebt: async () => {} } });
   const shown = rows(view.tree, ["paid", "still-needed", "payments-left"]);
-  assert.deepEqual(shown, { paid: "PaidGH₵10.00", "still-needed": "Still neededGH₵10.00", "payments-left": "Payments left3" });
+  assert.deepEqual(shown, { paid: `Paid${screenMoney(1000)}`, "still-needed": `Still needed${screenMoney(1000)}`, "payments-left": "Payments left3" });
 });
 
 test("29 plan card and the 25 Collect sheet agree on payments left (3 now, 2 after Due now)", async () => {
@@ -42,7 +43,7 @@ test("29 plan card and the 25 Collect sheet agree on payments left (3 now, 2 aft
   const data = { name: "Ama", customerId: "c1", phone: "", ghanaCardNumber: "", balancePesewas: 5000, debt, unpaidDebts: [debt], unpaidDebtCount: 1, history: [], planPaidPesewas: 1000 };
   setLiveQuery(([debtId]) => (debtId === "d1" ? data : undefined));
   const card = rows(render({ type: DebtorDetail, props: { params: { debtId: "d1", customerName: "Ama" }, onBack() {}, onNavigate() {}, onCollect() {}, shopName: "My shop" } }).tree, ["paid", "still-needed", "payments-left"]);
-  assert.deepEqual(card, { paid: "PaidGH₵10.00", "still-needed": "Still neededGH₵10.00", "payments-left": "Payments left3" });
+  assert.deepEqual(card, { paid: `Paid${screenMoney(1000)}`, "still-needed": `Still needed${screenMoney(1000)}`, "payments-left": "Payments left3" });
   setLiveQuery(() => debt);
   const sheet = textOf(render({ type: CollectPayment, props: { params: { debtId: "d1" }, onClose() {}, onNavigate() {}, onRecordCollection() {} } }).tree);
   setLiveQuery(null);
@@ -63,16 +64,16 @@ async function sheetOf(debtRecord, mode) {
 
 test("25 Due now equals Still needed: GH₵20.00 weekly, GH₵10.00 paid, GH₵50.00 owed is GH₵10.00, 2 payments left after this", async () => {
   const { amount, text } = await sheetOf(debt);
-  assert.equal(amount, "GH₵10.00", "Due now");
-  assert.equal(amount.replace("GH₵", ""), (getPlanPeriodFigures(debt).stillNeededPesewas / 100).toFixed(2), "the plan card's Still needed");
+  assert.equal(amount, `${screenMoney(1000)}`, "Due now");
+  assert.equal(amount.replace(`${SCREEN_SYMBOL}`, ""), (getPlanPeriodFigures(debt).stillNeededPesewas / 100).toFixed(2), "the plan card's Still needed");
   assert.match(text, /2 payments left after this/);
   // Pay all is unchanged: the whole balance.
-  assert.equal((await sheetOf(debt, "all")).amount, "GH₵50.00", "Pay all");
+  assert.equal((await sheetOf(debt, "all")).amount, `${screenMoney(5000)}`, "Pay all");
 });
 
 test("25 Due now with nothing paid toward the payment is still the full payment", async () => {
   const { amount, text } = await sheetOf({ ...debt, installmentPaymentCarryPesewas: 0 });
-  assert.equal(amount, "GH₵20.00");
+  assert.equal(amount, `${screenMoney(2000)}`);
   assert.match(text, /2 payments left after this/);
 });
 
@@ -80,18 +81,18 @@ test("25 'left after this' comes from the balance after Due now, so a partly pai
   // GH₵50.00 owed, GH₵15.00 already paid toward this GH₵20.00 payment: Due now GH₵5.00 leaves GH₵45.00, which is
   // still 3 payments (rounded up), not 3 - 1.
   const { amount, text } = await sheetOf({ ...debt, installmentPaymentCarryPesewas: 1500 });
-  assert.equal(amount, "GH₵5.00");
+  assert.equal(amount, `${screenMoney(500)}`);
   assert.match(text, /3 payments left after this/);
   // The last payment, partly paid: GH₵8.00 owed, GH₵12.00 paid toward GH₵20.00: Due now is the GH₵8.00 balance.
   const last = await sheetOf({ ...debt, amountPesewas: 800, installmentPaymentCarryPesewas: 1200 });
-  assert.equal(last.amount, "GH₵8.00");
+  assert.equal(last.amount, `${screenMoney(800)}`);
   assert.match(last.text, /This is the last payment\./);
 });
 
 test("25 several payments overdue: Due now stays one payment (missed payments are not added together)", async () => {
   // Three weeks late, nothing paid toward the payment due then: Due now GH₵20.00, as before.
   const late = { ...debt, nextDueDate: inDays(-21), installmentPaymentCarryPesewas: 0 };
-  assert.equal((await sheetOf(late)).amount, "GH₵20.00");
+  assert.equal((await sheetOf(late)).amount, `${screenMoney(2000)}`);
   // Three weeks late with GH₵10.00 paid toward that oldest payment: what is left of it, GH₵10.00.
-  assert.equal((await sheetOf({ ...late, installmentPaymentCarryPesewas: 1000 })).amount, "GH₵10.00");
+  assert.equal((await sheetOf({ ...late, installmentPaymentCarryPesewas: 1000 })).amount, `${screenMoney(1000)}`);
 });

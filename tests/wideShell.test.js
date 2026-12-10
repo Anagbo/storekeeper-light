@@ -214,12 +214,12 @@ test("wide: a sidebar tap keeps the Sell draft; Back returns to it", async () =>
   const app = await open(1280);
   await app.side("Sell");
   await app.keys(["1", "2", "5"]);
-  assert.match(app.text(), /GH₵125\.00/);
+  assert.match(app.text(), /(?<!GH)₵125\.00/);
   await app.side("TodaysTransactions");
   assert.equal(app.route, "TodaysTransactions");
   await app.phoneBack();
   assert.equal(app.route, "Sell");
-  assert.match(app.text(), /GH₵125\.00/, "the typed amount is still there");
+  assert.match(app.text(), /(?<!GH)₵125\.00/, "the typed amount is still there");
 });
 
 test("Owed: Back goes Home on the phone; from the sidebar it returns to the page Owed was opened on", () => {
@@ -238,7 +238,7 @@ test("wide: Owed from the sidebar, then the phone (browser) back, returns to Sel
   await app.side("PeopleWhoOweYou");
   await app.phoneBack();
   assert.equal(app.route, "Sell");
-  assert.match(app.text(), /GH₵125\.00/, "the typed amount is still there");
+  assert.match(app.text(), /(?<!GH)₵125\.00/, "the typed amount is still there");
 });
 
 test("wide: Home from the sidebar leaves the draft (the header Home rule)", async () => {

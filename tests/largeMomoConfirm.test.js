@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { findButton, findComponent, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Brief 3.12 follow-up: a MoMo amount above the limit is confirmed BEFORE it goes to 61 (before
 // the customer is asked to pay), never at "Money received" on 62. Same dialog and limit; the
@@ -58,14 +59,14 @@ test("3.12 MoMo on 15: one pesewa above asks about the MoMo payment before 61; C
   assert.equal(openCount(view.tree), 1, "one dialog, not two");
   const dialog = findDialog(view.tree);
   assert.match(textOf(dialog), /Large amount/);
-  assert.match(textOf(dialog), /This MoMo payment is GH₵1,000\.01\. Is the amount right\?/);
+  assert.match(textOf(dialog), /This MoMo payment is (?<!GH)₵1,000\.01\. Is the amount right\?/);
   assert.equal(dialogButton(view.tree, "Change amount").props.autoFocus, true);
 
   dialogButton(view.tree, "Change amount").props.onClick();
   view.rerender();
   assert.equal(findDialog(view.tree), null);
   assert.equal(navigations.length, 0);
-  assert.match(textOf(view.tree), /GH₵1,000\.01/, "the amount is kept");
+  assert.match(textOf(view.tree), /(?<!GH)₵1,000\.01/, "the amount is kept");
 
   tile(view.tree, "MoMo").props.onClick();
   view.rerender();
@@ -82,7 +83,7 @@ test("3.12 MoMo on 15: Done (cash) still asks about the whole sale with the sale
   const view = render({ type: Sell, props: { params: { amountPesewas: LIMIT + 1 }, onNavigate() {}, recordSale: async () => ({}) } });
   findButton(view.tree, "Done").props.onClick();
   const dialog = findDialog(view.rerender().tree);
-  assert.match(textOf(dialog), /This sale is GH₵1,000\.01\. Is the amount right\?/);
+  assert.match(textOf(dialog), /This sale is (?<!GH)₵1,000\.01\. Is the amount right\?/);
   assert.doesNotMatch(textOf(dialog), /MoMo payment/);
 });
 
@@ -106,7 +107,7 @@ test("3.12 MoMo on 55: exactly the limit goes to 61; one pesewa above asks first
   assert.equal(above.navigations.length, 0);
   above.view.rerender();
   assert.equal(openCount(above.view.tree), 1);
-  assert.match(textOf(findDialog(above.view.tree)), /This MoMo payment is GH₵1,000\.01\. Is the amount right\?/);
+  assert.match(textOf(findDialog(above.view.tree)), /This MoMo payment is (?<!GH)₵1,000\.01\. Is the amount right\?/);
   dialogButton(above.view.tree, "Change amount").props.onClick();
   above.view.rerender();
   assert.equal(above.navigations.length, 0);
@@ -158,7 +159,7 @@ test("3.12 MoMo editor on 16: one pesewa above asks before 61; Change amount kee
   view.rerender();
   assert.equal(navigations.length, 0);
   assert.equal(openCount(view.tree), 1);
-  assert.match(textOf(findDialog(view.tree)), /This MoMo payment is GH₵1,000\.01\. Is the amount right\?/);
+  assert.match(textOf(findDialog(view.tree)), /This MoMo payment is (?<!GH)₵1,000\.01\. Is the amount right\?/);
 
   dialogButton(view.tree, "Change amount").props.onClick();
   view.rerender();
@@ -193,14 +194,14 @@ test("3.12 split: MoMo part above the limit asks once at the editor; Done asks o
   openMomoEditor(big.view);
   saveEditor(big.view);
   assert.equal(openCount(big.view.tree), 1);
-  assert.match(textOf(findDialog(big.view.tree)), /This MoMo payment is GH₵2,500\.00\./);
+  assert.match(textOf(findDialog(big.view.tree)), /This MoMo payment is (?<!GH)₵2,500\.00\./);
   dialogButton(big.view.tree, "Yes, save").props.onClick();
   assert.equal(big.navigations.length, 1);
   const parts = [{ paymentMethod: "momo", amountPesewas: 250000, verification: "merchant_confirmed" }];
   findComponent(big.view.rerender().tree, "SplitPayment").props.onDone(parts);
   big.view.rerender();
   assert.equal(openCount(big.view.tree), 1);
-  assert.match(textOf(findDialog(big.view.tree)), /This sale is GH₵2,500\.00\./);
+  assert.match(textOf(findDialog(big.view.tree)), /This sale is (?<!GH)₵2,500\.00\./);
   dialogButton(big.view.tree, "Yes, save").props.onClick();
   await tick();
   assert.equal(big.saves.length, 1);
@@ -219,7 +220,7 @@ test("3.12 split: MoMo part above the limit asks once at the editor; Done asks o
   ]);
   mixed.view.rerender();
   assert.equal(openCount(mixed.view.tree), 1);
-  assert.match(textOf(findDialog(mixed.view.tree)), /This sale is GH₵1,500\.00\./);
+  assert.match(textOf(findDialog(mixed.view.tree)), /This sale is (?<!GH)₵1,500\.00\./);
 
   // Total at the limit with a MoMo part at the limit: one MoMo ask-free trip and no Done ask.
   const small = await mountSale16(LIMIT);
@@ -252,7 +253,7 @@ test("3.12 MoMo editor on 27 (collect split): above the limit asks before 61; at
   openMomoEditor(above.view);
   saveEditor(above.view);
   assert.equal(above.navigations.length, 0);
-  assert.match(textOf(findDialog(above.view.tree)), /This MoMo payment is GH₵1,000\.01\. Is the amount right\?/);
+  assert.match(textOf(findDialog(above.view.tree)), /This MoMo payment is (?<!GH)₵1,000\.01\. Is the amount right\?/);
   dialogButton(above.view.tree, "Change amount").props.onClick();
   above.view.rerender();
   assert.equal(inputValue(above.view.tree), "1000.01");
@@ -273,7 +274,7 @@ test("3.12 MoMo editor on 27 from 19 (payment today split): above the limit asks
   openMomoEditor(view);
   saveEditor(view);
   assert.equal(navigations.length, 0);
-  assert.match(textOf(findDialog(view.tree)), /This MoMo payment is GH₵1,000\.01\./);
+  assert.match(textOf(findDialog(view.tree)), /This MoMo payment is (?<!GH)₵1,000\.01\./);
   dialogButton(view.tree, "Yes, save").props.onClick();
   assert.equal(navigations.length, 1);
   assert.equal(navigations[0][1].pendingMomoAmountPesewas, LIMIT + 1);
@@ -296,7 +297,7 @@ test("3.12 MoMo on 19: the payment-today MoMo choice asks before 61 when the amo
   tile(above.view.tree, "MoMo").props.onClick();
   assert.equal(above.navigations.length, 0);
   above.view.rerender();
-  assert.match(textOf(findDialog(above.view.tree)), /This MoMo payment is GH₵1,000\.01\./);
+  assert.match(textOf(findDialog(above.view.tree)), /This MoMo payment is (?<!GH)₵1,000\.01\./);
   dialogButton(above.view.tree, "Yes, save").props.onClick();
   assert.equal(above.navigations.length, 1);
   assert.equal(above.navigations[0][0], "MoMoChoice");
@@ -315,5 +316,5 @@ test("3.12 on 62 (Money received): no dialog and no large-amount code, the ask i
 
 test("3.12: the wording comes from the strings file", async () => {
   const { posText } = await import("../src/pos/i18n.js");
-  assert.equal(posText("largeAmount.momoBody", { amount: "GH₵1,000.01" }), "This MoMo payment is GH₵1,000.01. Is the amount right?");
+  assert.equal(posText("largeAmount.momoBody", { amount: `${screenMoney(100001)}` }), `This MoMo payment is ${screenMoney(100001)}. Is the amount right?`);
 });

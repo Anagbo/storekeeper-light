@@ -8,6 +8,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { typeAmountText } from "../src/pos/amountKeypad.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wiring rules_global.amount_entry, last sentences (decided 16 Nov 2026; found on the Split screen,
 // where 4.00 then 2 showed 4.002). Typed amount fields (split field on 16/27, 19 each time and paid
@@ -43,7 +44,7 @@ test("shared rule: typing replays the keys, a pasted third decimal rounds", () =
   assert.equal(typeAmountText("1.005", "200.00"), "1.01", "pasted over the selected amount: rounds, never 1.005");
   assert.equal(typeAmountText("1.2.3", "200.00"), "200.00", "a pasted text that is not an amount is refused");
   assert.equal(typeAmountText("-1", "200.00"), "200.00", "a sign is refused");
-  assert.equal(typeAmountText("GH₵ 12.50", ""), "12.50", "the sign and spaces are dropped");
+  assert.equal(typeAmountText(`${SCREEN_SYMBOL} 12.50`, ""), "12.50", "the sign and spaces are dropped");
   assert.equal(typeAmountText("1e2", "1"), "1", "exponent text is refused");
   // Zero (amount_entry, 16 Nov 2026): a lone 0 stays visible; 05 is 5; 0.5 and 0.00 are kept.
   assert.equal(typeAmountText("0", ""), "0", "a lone 0 typed into an empty field");
@@ -109,8 +110,8 @@ function assertSignOnLeft(name, tree, field) {
     node.props.children.flat(Infinity).some(holds));
   assert.ok(box, `${name}: the field's box`);
   const kids = box.props.children.flat(Infinity).filter(Boolean);
-  const signAt = kids.findIndex((kid) => textOf(kid).trim() === "GH₵");
-  assert.ok(signAt !== -1 && signAt < kids.findIndex(holds), `${name}: GH₵ on the left of the field`);
+  const signAt = kids.findIndex((kid) => textOf(kid).trim() === `${SCREEN_SYMBOL}`);
+  assert.ok(signAt !== -1 && signAt < kids.findIndex(holds), `${name}: ${SCREEN_SYMBOL} on the left of the field`);
 }
 
 test("16/27 split field: replace, no third decimal, one \".\" (4.00 then 2 is 2, never 4.002)", async () => {

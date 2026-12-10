@@ -64,7 +64,7 @@ async function to53(app) {
 
 function assert53(app) {
   assert.equal(app.route, "ManualDebtAmount");
-  assert.match(app.text(), /GH₵25\.00/);
+  assert.match(app.text(), /(?<!GH)₵25\.00/);
   assert.equal(byPlaceholder(app, "What for? (optional)").props.value, "Rice");
 }
 

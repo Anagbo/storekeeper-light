@@ -91,6 +91,6 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     await back(app);
     assert.equal(app.route, "ReviewAndPay");
     assert.deepEqual(cart(app), [["Bread", 2]]);
-    assert.match(app.text(), /GH₵10\.00/);
+    assert.match(app.text(), /(?<!GH)₵10\.00/);
   });
 }

@@ -9,6 +9,7 @@ import { calculateLedgerEventBalance, getCustomerLedgerRecords, getPlanPaidPesew
 import { checkLedgerConsistency } from "../src/utils/consistency.js";
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { replayAmos } from "./helpers/amosReplay.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Owner rule (wiring 25, 11 Nov 2026): plan counts come from money only.
 // left = balance ÷ installment rounded up, paid = money paid ÷ installment rounded down,
@@ -175,7 +176,7 @@ test("plan change after a part payment", async () => {
   const { debt: first, customer } = await recordManualDebt({ name: "Ama", amountPesewas: 3000, installmentPlan: plan(3000, 1000) });
   await collect(first.id, 500);
   await recordManualDebt({ name: "Ama", customerId: customer.id, debtId: first.id, amountPesewas: 1000, installmentPlan: plan(3500, 700) });
-  await assertMoney(first.id, "after changing to GH₵7.00 each", { paidPesewas: 500, owedPesewas: 4000 });
+  await assertMoney(first.id, `after changing to ${screenMoney(700)} each`, { paidPesewas: 500, owedPesewas: 4000 });
   await collect(first.id, 900);
   await assertMoney(first.id, "after collecting 900", { paidPesewas: 1400, owedPesewas: 4000 });
 });
@@ -266,8 +267,8 @@ const NO_COUNT = /(?<![.\d₵,])\d+ (of|paid)\b|Paid so far/;
 test("plan card: amos (GH₵1.00 toward this GH₵20.00 payment) shows Paid, Still needed, Payments left 42 and a bar of about 2.5%", async () => {
   const view = await detail(planDebt({ installmentPaymentCarryPesewas: 100 }), 2100);
   const rows = planRows(view.tree);
-  assert.equal(rows.paid, "PaidGH₵1.00");
-  assert.equal(rows["still-needed"], "Still neededGH₵19.00");
+  assert.equal(rows.paid, `Paid${screenMoney(100)}`);
+  assert.equal(rows["still-needed"], `Still needed${screenMoney(1900)}`);
   assert.equal(rows["payments-left"], "Payments left42");
   assert.doesNotMatch(textOf(view.tree), / · /, "no facts joined with a dot");
   assert.doesNotMatch(textOf(view.tree), NO_COUNT, "no count of payments paid");
@@ -278,13 +279,13 @@ test("plan card: amos (GH₵1.00 toward this GH₵20.00 payment) shows Paid, Sti
 
 test("plan card: nothing paid, exact multiples and one payment left, from money only", async () => {
   const none = planRows((await detail(planDebt({ amountPesewas: 3000, installmentAmount: 1000 }), 0)).tree);
-  assert.deepEqual([none.paid, none["still-needed"], none["payments-left"]], ["PaidGH₵0.00", "Still neededGH₵10.00", "Payments left3"]);
+  assert.deepEqual([none.paid, none["still-needed"], none["payments-left"]], [`Paid${screenMoney(0)}`, `Still needed${screenMoney(1000)}`, "Payments left3"]);
   // Two whole payments made earlier: the carry is 0 again, so this period starts at GH₵0.00 paid.
   const exact = planRows((await detail(planDebt({ amountPesewas: 3000, installmentAmount: 1000, installmentPaymentCarryPesewas: 0 }), 2000)).tree);
-  assert.deepEqual([exact.paid, exact["still-needed"], exact["payments-left"]], ["PaidGH₵0.00", "Still neededGH₵10.00", "Payments left3"]);
+  assert.deepEqual([exact.paid, exact["still-needed"], exact["payments-left"]], [`Paid${screenMoney(0)}`, `Still needed${screenMoney(1000)}`, "Payments left3"]);
   // GH₵5.00 left on GH₵10.00 payments: one payment left (rounded up), GH₵5.00 already paid toward it.
   const one = planRows((await detail(planDebt({ amountPesewas: 500, installmentAmount: 1000, installmentPaymentCarryPesewas: 500 }), 2500)).tree);
-  assert.deepEqual([one.paid, one["still-needed"], one["payments-left"]], ["PaidGH₵5.00", "Still neededGH₵5.00", "Payments left1"]);
+  assert.deepEqual([one.paid, one["still-needed"], one["payments-left"]], [`Paid${screenMoney(500)}`, `Still needed${screenMoney(500)}`, "Payments left1"]);
   // A stored counter that drifted is never read.
   const drifted = planRows((await detail(planDebt({ amountPesewas: 3000, installmentAmount: 1000, installmentsRemaining: 40, totalInstallments: 44 }), 0)).tree);
   assert.equal(drifted["payments-left"], "Payments left3");

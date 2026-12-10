@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Screens 28 (Payment received), 30 (Sale recorded) and 31 (Credit saved), real screens through the
 // real PosApp: each paid part is its own row, an owed part is a separate row that is not part of any
@@ -46,9 +47,9 @@ async function open() {
 }
 
 const nodes = (tree) => [...walk(tree)].filter((node) => node.props);
-const AMOUNT_LINE = /^[^\d]*GH₵\s*[\d,]+\.\d{2}$/;
+const AMOUNT_LINE = /^[^\d]*(?<!GH)₵\s*[\d,]+\.\d{2}$/;
 const squash = (node) => textOf(node).replace(/\s+/g, " ").trim();
-const cedis = (text) => Number(/GH₵\s*([\d,]+\.\d{2})/.exec(text)?.[1].replace(/,/g, "") ?? NaN);
+const cedis = (text) => Number(/(?<!GH)₵\s*([\d,]+\.\d{2})/.exec(text)?.[1].replace(/,/g, "") ?? NaN);
 
 // Every "label amount" line on the screen: a div holding a label and one amount, with no other such
 // line inside it. Returned in screen order.
@@ -59,7 +60,7 @@ function rowsOf(app) {
     const text = squash(node);
     if (!AMOUNT_LINE.test(text)) continue;
     if (nodes(node).some((child) => child !== node && child.type === "div" && AMOUNT_LINE.test(squash(child)))) continue;
-    found.push({ label: text.replace(/GH₵.*$/, "").trim(), amount: cedis(text) });
+    found.push({ label: text.replace(/(?<!GH)₵.*$/, "").trim(), amount: cedis(text) });
   }
   return found;
 }
@@ -106,7 +107,7 @@ test("31: one Paid today row holds the sum of Cash and MoMo, the GH₵5.00 owed 
   assert.equal(paid[0].amount, 1 + 2, "Paid today = Cash + MoMo");
   assert.equal(named(rows, /^(Cash|MoMo|Total received)/).length, 0, `no sub-row per method ${show(rows)}`);
   assert.deepEqual(rows.map((row) => row.label.replace(/[−\s]+$/, "")), ["Before", "This sale", "Paid today", "Now owes"], show(rows));
-  assert.ok(paid[0].amount !== 5 && paid[0].amount !== 8, "the owed GH₵5.00 is not in the paid row");
+  assert.ok(paid[0].amount !== 5 && paid[0].amount !== 8, `the owed ${screenMoney(500)} is not in the paid row`);
 });
 
 test("30: Cash and MoMo are separate rows and the GH₵3.00 owed is its own row after them", async () => {
@@ -132,7 +133,7 @@ test("30: Cash and MoMo are separate rows and the GH₵3.00 owed is its own row 
   const owedText = app.text().replace(/\s+/g, " ");
   assert.equal(cash.length, 1, show(rows));
   assert.equal(momo.length, 1, show(rows));
-  assert.match(owedText, /Juju owesfrom this saleGH₵3.00/, "the owed part is its own line");
+  assert.match(owedText, /Juju owesfrom this sale(?<!GH)₵3.00/, "the owed part is its own line");
   assert.equal(cash[0].amount, 3);
   assert.equal(momo[0].amount, 2);
   assert.ok(owedText.indexOf("Juju owes") > owedText.search(/MoMo/), "owed line comes after the paid rows");
@@ -163,6 +164,6 @@ test("28: Cash and MoMo are separate rows and what Juju still owes is its own ro
   assert.equal(owed.length, 1, show(rows));
   assert.equal(cash[0].amount, 4);
   assert.equal(momo[0].amount, 3);
-  assert.equal(owed[0].amount, 3, "GH₵10.00 owed - GH₵7.00 paid");
+  assert.equal(owed[0].amount, 3, `${screenMoney(1000)} owed - ${screenMoney(700)} paid`);
   assert.ok(rows.indexOf(owed[0]) > rows.indexOf(momo[0]), "owed row comes after the paid rows");
 });

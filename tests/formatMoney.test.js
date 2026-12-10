@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { getShopState, updateShopState } from "../src/db/shopState.js";
 import { shopCountryFields } from "../src/lib/countries.js";
 import { formatGhs, formatGhsAmount, formatGhsCompactAmount, formatMoney, formatMoneyAmount, formatMoneyCompactAmount } from "../src/lib/formatGhs.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Data model 1G-2 step 2: formatMoney(minorUnits, shop) formats in the shop's currency with integer
 // math; formatGhs keeps its name and signature and calls it with the open shop. For a GHS shop the
@@ -21,7 +22,7 @@ function before(pesewas = 0) {
   const two = String(fraction).padStart(2, "0");
   const sign = negative ? "-" : "";
   return {
-    ghs: `${sign}GH₵${whole}.${two}`,
+    ghs: `${sign}${SCREEN_SYMBOL}${whole}.${two}`,
     amount: `${sign}${whole}.${two}`,
     compact: `${sign}${whole}${fraction === 0 ? "" : `.${two.replace(/0$/, "")}`}`
   };
@@ -43,7 +44,7 @@ test("a GHS shop: formatGhs, formatGhsAmount and formatGhsCompactAmount give exa
     assert.equal(formatGhsCompactAmount(amount), expected.compact, `formatGhsCompactAmount(${String(amount)})`);
     assert.equal(formatMoney(amount, shopCountryFields("GH")), expected.ghs);
   }
-  assert.equal(formatGhs(), "GH₵0.00");
+  assert.equal(formatGhs(), `${screenMoney(0)}`);
 });
 
 test("an NGN shop: ₦, a comma every three digits, two decimals, minus before ₦", () => {
@@ -69,7 +70,7 @@ test("formatGhs follows the open shop's currency; exponent 0 has no decimals", (
   } finally {
     updateShopState({ country: saved.country, currency: saved.currency, currencyExponent: saved.currencyExponent });
   }
-  assert.equal(formatGhs(12345), "GH₵123.45");
+  assert.equal(formatGhs(12345), `${screenMoney(12345)}`);
   assert.equal(formatMoney(12345, { currency: "NGN", currencyExponent: 0 }), "₦12,345");
   assert.equal(formatMoneyCompactAmount(12345, { currency: "NGN", currencyExponent: 0 }), "12,345");
 });

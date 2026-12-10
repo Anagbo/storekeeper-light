@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { splitPartRows } from "../src/pos/splitTender.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 16 and 27, "Row layout on 16 and 27" (decided 12 Nov 2026), the same at every width:
 // line 1 = icon, short name (Cash, MoMo, Owe), the amount chip and the x; under it the status
@@ -53,7 +54,7 @@ test("16/27 rows: name, chip and x are in line 1; the status is a separate full-
     assert.ok(cls(row).includes("flex-col"), `${name}: the row stacks line 1 and the status`);
     // Line 1 holds the name, the chip (or plain amount) and the remove button.
     assert.ok(all(line, (node) => (node.type === "button" || node.type === "div") && textOf(node) === name).length >= 1, `${name}: short name in line 1`);
-    assert.ok(textOf(line).includes("GH₵50.00"), `${name}: amount in line 1`);
+    assert.ok(textOf(line).includes(`${screenMoney(5000)}`), `${name}: amount in line 1`);
     assert.equal(all(line, label(`Remove ${name}`)).length, 1, `${name}: x in line 1`);
     const status = statusOf(row);
     if (method === "cash") {
@@ -67,7 +68,7 @@ test("16/27 rows: name, chip and x are in line 1; the status is a separate full-
     assert.ok(cls(status).includes("text-base"), `${name}: the rows are 16px`);
   }
   assert.deepEqual(pairsOf(statusOf(rowOf(view.tree, "momo"))), [["Status", "Not confirmed yet"]]);
-  assert.deepEqual(pairsOf(statusOf(rowOf(view.tree, "owe"))), [["Person", "Juju"], ["Payment", "GH₵10.00 weekly"], ["First payment", "19/11/2026"]]);
+  assert.deepEqual(pairsOf(statusOf(rowOf(view.tree, "owe"))), [["Person", "Juju"], ["Payment", `${screenMoney(1000)} weekly`], ["First payment", "19/11/2026"]]);
 });
 
 test("16/27 rows: the short name never breaks inside the word (no \"MoM / o\")", async () => {
@@ -96,7 +97,7 @@ test("16/27 rows: the same markup at 340, 360 and 393px (no width-specific class
   const line1 = (name) => 22 + 6 + name + 6 + (GH50 + 4 + 16 + 16 + 4) + 6 + 44;
   for (const width of [340, 360, 393]) {
     for (const [method, name] of Object.entries(NAME)) {
-      assert.ok(line1(name) <= width - 32 - 4 - 16, `${method} GH₵50.00 on one line at ${width}px`);
+      assert.ok(line1(name) <= width - 32 - 4 - 16, `${method} ${screenMoney(5000)} on one line at ${width}px`);
     }
   }
 });
@@ -107,10 +108,10 @@ test("16/27 status rows for each state", () => {
   assert.deepEqual(pairs(splitPartRows({ paymentMethod: "momo", amountPesewas: 100, momoMethod: "direct", verification: "merchant_confirmed" })), [["Status", "Received ✓"]]);
   assert.deepEqual(pairs(splitPartRows({ paymentMethod: "momo", amountPesewas: 100, momoMethod: "paystack", verification: "verified" })), [["Status", "Received ✓"]]);
   // Owe with a plan: Person, Payment (the payment each time with its frequency word), First payment.
-  assert.deepEqual(pairs(splitPartRows({ paymentMethod: "owe", amountPesewas: 100 }, OWE_PARAMS)), [["Person", "Juju"], ["Payment", "GH₵10.00 weekly"], ["First payment", "19/11/2026"]]);
+  assert.deepEqual(pairs(splitPartRows({ paymentMethod: "owe", amountPesewas: 100 }, OWE_PARAMS)), [["Person", "Juju"], ["Payment", `${screenMoney(1000)} weekly`], ["First payment", "19/11/2026"]]);
   for (const [frequency, word] of [["bi-weekly", "every 2 weeks"], ["monthly", "monthly"]]) {
     const plan = { ...OWE_PARAMS.installmentPlan, frequency };
-    assert.equal(splitPartRows({ paymentMethod: "owe" }, { ...OWE_PARAMS, installmentPlan: plan })[1].value, `GH₵10.00 ${word}`);
+    assert.equal(splitPartRows({ paymentMethod: "owe" }, { ...OWE_PARAMS, installmentPlan: plan })[1].value, `${screenMoney(1000)} ${word}`);
   }
   // A plan that starts today names today as its first payment (19 passes the date it chose).
   assert.deepEqual(

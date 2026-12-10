@@ -55,7 +55,7 @@ test("55 > 16 > Cash 3.00 > Back > Split payment: 16 reopens with the same part;
   assert.deepEqual(rows(app), ["cash"]);
   assert.deepEqual(app.params.splitParts.map((part) => [part.paymentMethod, part.amountPesewas]), [["cash", 300]]);
   assert.equal(app.params.splitDraft, undefined, "16 does not carry a draft of itself");
-  assert.match(app.text().replace(/\s+/g, " "), /Left to payGH₵5\.00/);
+  assert.match(app.text().replace(/\s+/g, " "), /Left to pay(?<!GH)₵5\.00/);
 });
 
 test("getSplitPaymentParams: a changed total starts again; the source's own splitDraft never leaks into 16", () => {

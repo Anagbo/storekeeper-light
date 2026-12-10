@@ -61,7 +61,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     await cash4Momo2(app);
     await back(app);
     assert.equal(app.route, "Sell");
-    assert.match(shown(app), /GH₵8\.00/, "15 keeps its amount");
+    assert.match(shown(app), /(?<!GH)₵8\.00/, "15 keeps its amount");
     assert.ok(Array.isArray(app.params.splitDraft?.splitParts), "the parts are kept in 15's route params");
     for (const key of PENDING) {
       assert.equal(app.params[key], undefined, `${key} not on 15`);
@@ -71,7 +71,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.equal(app.route, "SplitPayment");
     assert.deepEqual(partsOf(app), [["cash", 400, null, null], ["momo", 200, "direct", null]]);
     assert.deepEqual(rows(app), ["cash", "momo"]);
-    assert.match(shown(app), /Left to payGH₵2\.00/);
+    assert.match(shown(app), /Left to pay(?<!GH)₵2\.00/);
     assert.equal((await db.transactions.toArray()).length, 0);
   });
 }
@@ -83,17 +83,17 @@ test("16: the amount on 15 changed: Split payment clears the parts and Left to p
   assert.equal(app.route, "Sell");
   await app.tap("Delete last digit");
   await app.keys(["9"]);
-  assert.match(shown(app), /GH₵9\.00/);
+  assert.match(shown(app), /(?<!GH)₵9\.00/);
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
   assert.deepEqual(rows(app), []);
   assert.deepEqual(app.params.splitParts ?? [], []);
-  assert.match(shown(app), /Left to payGH₵9\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵9\.00/);
   // And Back again keeps nothing stale: 15 then 16 with 9.00 stays empty.
   await app.tap("Back");
   await app.tap("Split payment");
   assert.deepEqual(rows(app), []);
-  assert.match(shown(app), /Left to payGH₵9\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵9\.00/);
 });
 
 test("16: an Owe part (Juju) is kept too, and Done after coming back saves once with it", async () => {

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { localDateString } from "../src/utils/installments.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 46 "You owe suppliers": layout from the wiring rules for screen 46. Behaviour is unchanged.
 
@@ -29,12 +30,12 @@ test("46 summary: count is plural and singular, total is bold, neutral soft tile
   const text = textOf(two);
   assert.ok(text.includes("Total you owe"));
   assert.ok(text.includes("2 suppliers"));
-  assert.ok(text.includes("GH₵280.00"));
+  assert.ok(text.includes(`${screenMoney(28000)}`));
   const card = all(two, (n) => n.type === "section" && n.props["data-summary"] === "suppliers")[0];
   assert.ok(card, "summary card");
   assert.match(cls(card), /bg-\[#F1F5F9\]/);
   assert.ok(!/amber/.test(cls(card)), "never amber");
-  assert.ok(all(card, (n) => /font-extrabold|font-bold/.test(cls(n)) && textOf(n) === "GH₵280.00").length > 0);
+  assert.ok(all(card, (n) => /font-extrabold|font-bold/.test(cls(n)) && textOf(n) === `${screenMoney(28000)}`).length > 0);
   const one = (await mount([supplier({ name: "Kofi Wholesale" })])).tree;
   assert.ok(textOf(one).includes("1 supplier"));
   assert.ok(!textOf(one).includes("1 suppliers"));
@@ -127,7 +128,7 @@ test("46 long name and GH₵12,345.00 do not clip at 360px (class contract)", as
   assert.match(cls(nameNode), /line-clamp-2/);
   assert.match(cls(nameNode), /break-words/);
   assert.match(cls(nameNode), /text-\[19px\]/);
-  const amount = all(card, (n) => textOf(n) === "GH₵12,345.00" && /text-\[24px\]/.test(cls(n)))[0];
+  const amount = all(card, (n) => textOf(n) === `${screenMoney(1234500)}` && /text-\[24px\]/.test(cls(n)))[0];
   assert.ok(amount, "amount at 24px");
   // 4k (21 Nov 2026): the top row is a grid; the amount has the auto (content-sized) column, so it never shrinks.
   assert.match(cls(amount), /col-start-2/);

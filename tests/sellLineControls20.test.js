@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, setLiveQuery, walk, textOf } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 20 "Line controls and amounts" (14 Nov 2026). Every amount is written in full through
 // formatGhs (GH₵10.00). PHONE: an item line has two rows: row 1 the name (wraps) and the amount on
@@ -77,9 +78,9 @@ test("20 every amount on the lines is written in full through formatGhs", async 
   const tree = await show();
   const amounts = [...walk(tree)].filter((node) => node.type === "b").map((node) => textOf(node));
   assert.equal(amounts.length, 3);
-  assert.equal(amounts[0], "GH₵3.00");
-  assert.equal(amounts[1], "GH₵5.00");
-  assert.equal(amounts[2], "GH₵120.00", "6000 x 2 = 12000 pesewas");
+  assert.equal(amounts[0], `${screenMoney(300)}`);
+  assert.equal(amounts[1], `${screenMoney(500)}`);
+  assert.equal(amounts[2], `${screenMoney(12000)}`, "6000 x 2 = 12000 pesewas");
 });
 
 test("20 Other amount stays one row with no stepper: title and From Sell, the amount, then the bin", async () => {
@@ -100,12 +101,12 @@ test("20 Other amount stays one row with no stepper: title and From Sell, the am
 // and padding 12px each side. Row 2 holds three 44px controls, 4px gaps, the 8px gap and the bin;
 // row 1 holds the amount (about 10px a character at 16px bold) and leaves the name room.
 for (const viewport of [340, 360, 393]) {
-  test(`20 nothing overflows at ${viewport}px with a long name and GH₵120.00`, async () => {
+  test(`20 nothing overflows at ${viewport}px with a long name and ${screenMoney(12000)}`, async () => {
     const tree = await show();
     const inner = viewport - 32 - 4 - 24;
     const row2 = 44 * 3 + 2 * 4 + 8 + 44;
     assert.ok(row2 <= inner, `row 2 needs ${row2}px, has ${inner}px`);
-    const amountWidth = "GH₵120.00".length * 10;
+    const amountWidth = `${screenMoney(12000)}`.length * 10;
     assert.ok(inner - amountWidth - 8 >= 100, "the name keeps room");
     assert.ok(inner - (amountWidth + 8 + 44 + 8) >= 100, "Other amount title keeps room");
     const line = lineOf(tree, LONG);

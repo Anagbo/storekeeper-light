@@ -9,6 +9,7 @@ import { getInitialPaymentParts, getMomoAmountPesewas } from "../src/pos/payment
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, textOf, walk } from "./helpers/renderJsx.js";
 import { SCREEN_ERROR, crashesOn } from "./helpers/screenSweep.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Regression (12 Nov 2026, blocks the merge): 19 with MoMo as the single method, then the cash +
 // MoMo split button, opened 27 on "This screen could not load." (RangeError: The MoMo amount cannot
@@ -46,7 +47,7 @@ const shown = (app) => app.text().replace(/\s+/g, " ");
 // The rows on 27 as shown (27 keeps its starting parts in its own state until they change).
 const rowsOn27 = (app) => nodes(app.view.tree)
   .filter((node) => node.props["data-split-row"] !== undefined)
-  .map((node) => `${node.props["data-split-row"] === "momo" ? "MoMo" : "Cash"} ${textOf(node).match(/GH₵[\d,.]+/)[0]}`);
+  .map((node) => `${node.props["data-split-row"] === "momo" ? "MoMo" : "Cash"} ${textOf(node).match(/(?<!GH)₵[\d,.]+/)[0]}`);
 const noCrash = (app, where) => assert.equal(crashesOn(app), null, `no error screen ${where}`);
 
 // Sell GH₵8.00 > Owe > new customer > 18 > A little at a time (19).
@@ -81,7 +82,7 @@ function singlePanel(app) {
     status: textOf(nodes(row).find((node) => node.props["data-row-status"] !== undefined) ?? { props: {} }).trim(),
     text: textOf(row).replace(/\s+/g, " ").trim()
   }));
-  const total = textOf(nodes(box).find((node) => node.props["data-total-today"] !== undefined)).match(/GH₵([\d,.]+)/)[1];
+  const total = textOf(nodes(box).find((node) => node.props["data-total-today"] !== undefined)).match(/(?<!GH)₵([\d,.]+)/)[1];
   return { rows, totalPesewas: Math.round(Number(total) * 100) };
 }
 
@@ -100,8 +101,8 @@ test("the exact phone scenario: 2.00 today, MoMo, then split: 27 opens with MoMo
   await app.tap(/Split payment$/);
   assert.equal(app.route, "SplitPayment");
   noCrash(app, "on 27");
-  assert.deepEqual(rowsOn27(app), ["MoMo GH₵2.00"]);
-  assert.match(shown(app), /MoMoGH₵2\.00Status ?Not confirmed yet/);
+  assert.deepEqual(rowsOn27(app), [`MoMo ${screenMoney(200)}`]);
+  assert.match(shown(app), /MoMo(?<!GH)₵2\.00Status ?Not confirmed yet/);
   assert.doesNotMatch(shown(app), /Left to pay/);
   assert.equal(app.button(/^Done$/).props.disabled, false);
 });
@@ -119,7 +120,7 @@ test("MoMo picked at the default from How much each time (4.00), then 2.00 typed
   assert.equal(app.route, "SplitPayment");
   noCrash(app, "on 27 (this is the crash)");
   assert.equal(app.params.splitTotalPesewas, 200);
-  assert.deepEqual(rowsOn27(app), ["MoMo GH₵2.00"]);
+  assert.deepEqual(rowsOn27(app), [`MoMo ${screenMoney(200)}`]);
   // The owner can still edit the parts: Back keeps nothing broken, the amount can change, 27 again.
   await app.tap("Back");
   assert.equal(app.route, "ALittleAtATime");
@@ -127,7 +128,7 @@ test("MoMo picked at the default from How much each time (4.00), then 2.00 typed
   await app.type("Amount paid today", "3.00");
   await app.tap(/Split payment$/);
   noCrash(app, "on 27 with 3.00");
-  assert.deepEqual(rowsOn27(app), ["MoMo GH₵3.00"]);
+  assert.deepEqual(rowsOn27(app), [`MoMo ${screenMoney(300)}`]);
 });
 
 test("MoMo picked, then Cash chosen, then split: the stale MoMo pick is not carried to 27", async () => {
@@ -141,7 +142,7 @@ test("MoMo picked, then Cash chosen, then split: the stale MoMo pick is not carr
   await app.tap(/Split payment$/);
   noCrash(app, "on 27");
   assert.deepEqual(rowsOn27(app), []);
-  assert.match(shown(app), /Left to payGH₵1\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵1\.00/);
 });
 
 test("Amount paid today left blank (the How much each time amount is used): Cash, MoMo and split all use GH₵2.00, nothing throws, Save plan saves what the panel showed", async () => {
@@ -153,7 +154,7 @@ test("Amount paid today left blank (the How much each time amount is used): Cash
   assert.equal(app.params.todayPaymentAmount, undefined, "nothing typed");
 
   await app.tap(/^Cash$/);
-  assert.deepEqual(singlePanel(app), { rows: [{ method: "cash", status: "", text: "CashGH₵2.00" }], totalPesewas: 200 });
+  assert.deepEqual(singlePanel(app), { rows: [{ method: "cash", status: "", text: `Cash${screenMoney(200)}` }], totalPesewas: 200 });
 
   await pickMomoDirect(app);
   noCrash(app, "after MoMo");
@@ -164,7 +165,7 @@ test("Amount paid today left blank (the How much each time amount is used): Cash
   await app.tap(/Split payment$/);
   noCrash(app, "on 27");
   assert.equal(app.params.splitTotalPesewas, panel.totalPesewas, "27's total is the panel's amount");
-  assert.deepEqual(rowsOn27(app), ["MoMo GH₵2.00"]);
+  assert.deepEqual(rowsOn27(app), [`MoMo ${screenMoney(200)}`]);
   await app.tap("Back");
   assert.equal(app.route, "ALittleAtATime");
   // Back to the single MoMo method and save.
@@ -172,7 +173,7 @@ test("Amount paid today left blank (the How much each time amount is used): Cash
   assert.equal(singlePanel(app).totalPesewas, 200);
   await app.tap(/^Save plan$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(shown(app), /send ?GH₵2\.00/);
+  assert.match(shown(app), /send ?(?<!GH)₵2\.00/);
   await app.tap(/^Money received$/);
   assert.equal(app.route, "CreditSaved");
   assert.deepEqual(await savedPayments(), [{ method: "momo", amountPesewas: panel.totalPesewas }], "saved = the panel amount");

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CURRENCY_ALLOW_FILES, CURRENCY_ALLOW_I18N_KEYS } from "./currencyFieldAllowList.js";
 import { loadJsx, render, walk } from "./helpers/renderJsx.js";
+import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // UI polish 3, item 10: rules_global.money_fields. (a) MoneyField draws the shop currency's symbol
 // (Ghana, Nigeria by switching the shop, no code change); (b) its placeholder is the shop's exponent;
@@ -55,7 +56,7 @@ test("(b) empty: the symbol and the shop's 0.00 are placeholder grey; the expone
 });
 
 // (c) The scan.
-const SIGN = /GH₵|₵|₦|\bGHS\b|\bNGN\b/;
+const SIGN = /(?<!GH)₵|₵|₦|\bGHS\b|\bNGN\b/;
 
 function sourceFiles(dir) {
   return readdirSync(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true }).flatMap((entry) => {
@@ -103,12 +104,12 @@ test("(d) the hidden amount takes the shop currency symbol from the money format
   const textOfNode = (node) => [node.props.children].flat().join("");
   try {
     entry.updateShopState(GH);
-    assert.equal(textOfNode(shown()), "GH₵ ••••");
+    assert.equal(textOfNode(shown()), `${SCREEN_SYMBOL} ••••`);
     assert.equal(shown().props["aria-label"], "Amount hidden");
     entry.updateShopState(NG);
     assert.equal(textOfNode(shown()), "₦ ••••");
     assert.equal(entry.hiddenAmountText(), "₦ ••••");
-    assert.doesNotMatch(textOfNode(shown()), /GH₵|₵/);
+    assert.doesNotMatch(textOfNode(shown()), /(?<!GH)₵|₵/);
   } finally {
     entry.updateShopState(GH);
   }

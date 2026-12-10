@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Audit item 4: "what is still owed" agrees on every screen. The figure is the customer's balance
 // after this sale and after today's payment. Kofi already owes GH₵10.00 (late), so a screen that shows
@@ -62,7 +63,7 @@ function amountAfter(app, pattern, where) {
 }
 function stillOwedLine(app) {
   const row = nodes(app.view.tree).find((node) => node.props["data-still-owed"] !== undefined);
-  return row ? { text: textOf(row).replace(/\s+/g, " ").trim(), pesewas: cedis(textOf(row).match(/GH₵[\d,.]+/g).at(-1)), className: row.props.className } : null;
+  return row ? { text: textOf(row).replace(/\s+/g, " ").trim(), pesewas: cedis(textOf(row).match(/(?<!GH)₵[\d,.]+/g).at(-1)), className: row.props.className } : null;
 }
 
 async function go(app, route, params = {}) {
@@ -77,15 +78,15 @@ async function balanceScreens(app) {
   await app.goHome();
   liveResults = new Map();
   await app.settle();
-  const home = flat(app).match(/Collect first ?Kofi.*?(GH₵[\d,]+\.\d{2})/);
+  const home = flat(app).match(/Collect first ?Kofi.*?((?<!GH)₵[\d,]+\.\d{2})/);
   await app.tap(/^Owed$/);
   // 32 draws Home's person row (chunk C): the due tag sits between the name and the amount in text order.
-  const list = flat(app).match(/Kofi.*?(GH₵[\d,]+\.\d{2})/);
+  const list = flat(app).match(/Kofi.*?((?<!GH)₵[\d,]+\.\d{2})/);
   await go(app, "DebtorDetail", { debtId: debt.id, customerName: debt.customerName });
   // 43 at zero reads "Nothing owed" (297db30), which counts as 0.
-  const detail = amountAfter(app, /Kofi owes ?(GH₵[\d,]+\.\d{2}|Nothing owed)/, "43");
+  const detail = amountAfter(app, /Kofi owes ?((?<!GH)₵[\d,]+\.\d{2}|Nothing owed)/, "43");
   await go(app, "TodaysTransactions");
-  const chip = flat(app).match(/Kofi owes (GH₵[\d,]+\.\d{2})/);
+  const chip = flat(app).match(/Kofi owes ((?<!GH)₵[\d,]+\.\d{2})/);
   return { home22: home ? cedis(home[1]) : null, list32: list ? cedis(list[1]) : null, detail43: detail, chip24: chip ? cedis(chip[1]) : null };
 }
 
@@ -110,7 +111,7 @@ async function addPart(app, method, amount, firstCash = false) {
 
 // (a) plain credit sale GH₵8.00, GH₵3.00 paid today on 19: balance 10 + 8 - 3 = 15.
 for (const how of ["cash", "momo", "split"]) {
-  test(`(a) credit sale, payment today by ${how}: 19, 31, Home 22, 32 and 43 all say GH₵15.00; 24 chip is the sale's part GH₵5.00`, async () => {
+  test(`(a) credit sale, payment today by ${how}: 19, 31, Home 22, 32 and 43 all say ${screenMoney(1500)}; 24 chip is the sale's part ${screenMoney(500)}`, async () => {
     const app = await open();
     await to19(app);
     let paid19 = null;
@@ -127,14 +128,14 @@ for (const how of ["cash", "momo", "split"]) {
       await app.tap(/^Done$/);
       paid19 = stillOwedLine(app);
       assert.equal(paid19?.pesewas, 1500, "19 pink row");
-      assert.equal(paid19.text, "Still owed · KofiGH₵15.00");
+      assert.equal(paid19.text, `Still owed · Kofi${screenMoney(1500)}`);
     }
     // Cash or MoMo alone: 19 shows the one-row Paying today panel (12 Nov 2026) with the pink row.
     if (how !== "split") assert.equal(stillOwedLine(app)?.pesewas, 1500, "19 pink row, single method");
     await app.tap(/^Save plan$/);
     if (app.route === "MoMoDirect") await app.tap("Money received");
     assert.equal(app.route, "CreditSaved");
-    const owes31 = amountAfter(app, /owes (GH₵[\d,]+\.\d{2})/, "31");
+    const owes31 = amountAfter(app, /owes ((?<!GH)₵[\d,]+\.\d{2})/, "31");
     assert.equal(owes31, 1500);
     const after = await balanceScreens(app);
     assert.deepEqual(after, { home22: 1500, list32: 1500, detail43: 1500, chip24: 500 });
@@ -149,18 +150,18 @@ test("(b) split from 16 with an Owe part: 18, Home 22, 32 and 43 say GH₵15.00;
   await app.keys(["8"]);
   await app.tap("Split payment");
   await addPart(app, "Cash", "3.00", true);
-  assert.equal(amountAfter(app, /Left to pay ?(GH₵[\d,]+\.\d{2})/, "16"), 500);
+  assert.equal(amountAfter(app, /Left to pay ?((?<!GH)₵[\d,]+\.\d{2})/, "16"), 500);
   await app.tap(/^Owe$/);
   await app.tap(/^KKofi/);
   await app.tap(/^Next/);
-  assert.equal(amountAfter(app, /Kofi owes (GH₵[\d,]+\.\d{2})/, "18 Save button"), 1500);
+  assert.equal(amountAfter(app, /Kofi owes ((?<!GH)₵[\d,]+\.\d{2})/, "18 Save button"), 1500);
   await app.tap(/^Save/);
   assert.equal(app.route, "SplitPayment");
-  assert.equal(amountAfter(app, /Owe ?(GH₵[\d,]+\.\d{2})/, "16 Owe row"), 500);
+  assert.equal(amountAfter(app, /Owe ?((?<!GH)₵[\d,]+\.\d{2})/, "16 Owe row"), 500);
   assert.equal(stillOwedLine(app), null, "16 has no Still owed line");
   await app.tap(/^Done$/);
   assert.equal(app.route, "SaleRecorded");
-  assert.equal(amountAfter(app, /Kofi owesfrom this sale(GH₵[\d,]+\.\d{2})/, "30"), 500);
+  assert.equal(amountAfter(app, /Kofi owesfrom this sale((?<!GH)₵[\d,]+\.\d{2})/, "30"), 500);
   const after = await balanceScreens(app);
   assert.deepEqual(after, { home22: 1500, list32: 1500, detail43: 1500, chip24: 500 });
 });
@@ -173,12 +174,12 @@ test("(c) collect part of a debt on 25/26/27: 26 Left to pay, 27 Still owed line
   assert.equal(stillOwedLine(app), null, "25 shows no payment total");
   await app.tap(/^Pay part$/);
   await app.keys(["4"]); // 26 is typed on the keypad only (15 Nov 2026)
-  assert.equal(amountAfter(app, /Still owed after this: (GH₵[\d,]+\.\d{2})/, "26"), 600);
+  assert.equal(amountAfter(app, /Still owed after this: ((?<!GH)₵[\d,]+\.\d{2})/, "26"), 600);
   await app.tap(/Split payment$/);
   assert.equal(app.route, "SplitPayment");
   const line27 = stillOwedLine(app);
   assert.ok(line27, "27 from 26: Still owed line");
-  assert.equal(line27.text, "Still owed · KofiGH₵6.00");
+  assert.equal(line27.text, `Still owed · Kofi${screenMoney(600)}`);
   // Phone sweep (24 Nov 2026): the soft fill and neutral dark text, no pink.
   assert.match(line27.className, /bg-\[#F1F5F9\]/);
   assert.match(line27.className, /text-\[#0F172A\]/);
@@ -190,7 +191,7 @@ test("(c) collect part of a debt on 25/26/27: 26 Left to pay, 27 Still owed line
   await app.tap(/^Done$/);
   if (app.route === "MoMoDirect") await app.tap("Money received");
   assert.equal(app.route, "PaymentReceived");
-  assert.equal(amountAfter(app, /Kofi still owes ?(GH₵[\d,]+\.\d{2})/, "28"), 600);
+  assert.equal(amountAfter(app, /Kofi still owes ?((?<!GH)₵[\d,]+\.\d{2})/, "28"), 600);
   const after = await balanceScreens(app);
   assert.deepEqual(after, { home22: 600, list32: 600, detail43: 600, chip24: null });
 });
@@ -208,7 +209,7 @@ test("(d) a debt paid in full: no Still owed line on 27, 28 says GH₵0.00 and 4
   await app.tap(/^Cash$/);
   await app.tap("Received");
   assert.equal(app.route, "PaymentReceived");
-  assert.equal(amountAfter(app, /Kofi still owes ?(GH₵[\d,]+\.\d{2})/, "28"), 0);
+  assert.equal(amountAfter(app, /Kofi still owes ?((?<!GH)₵[\d,]+\.\d{2})/, "28"), 0);
   const after = await balanceScreens(app);
   assert.deepEqual(after, { home22: null, list32: null, detail43: 0, chip24: null });
 });

@@ -99,11 +99,11 @@ test("GH₵60: Cash 20, then MoMo opens the editor at GH₵40; 20 goes to 61 and
   typeAndSave(view, "20.00");
   assert.equal(app.state.current, POS_ROUTES.MoMoChoice);
   assert.equal(app.state.params.pendingMomoAmountPesewas, 2000);
-  assert.match(await run61And62(app), /send ?GH₵20\.00/);
+  assert.match(await run61And62(app), /send ?(?<!GH)₵20\.00/);
   assert.equal(app.state.current, POS_ROUTES.SplitPayment);
   view = mount();
-  assert.match(textOf(view.tree), /MoMoGH₵20.00StatusReceived ✓/);
-  assert.match(textOf(view.tree), /Left to payGH₵20\.00/);
+  assert.match(textOf(view.tree), /MoMo(?<!GH)₵20.00StatusReceived ✓/);
+  assert.match(textOf(view.tree), /Left to pay(?<!GH)₵20\.00/);
   tileOf(view.tree, "Owe").props.onClick();
   assert.equal(app.state.current, POS_ROUTES.WhoOwesYou);
   assert.deepEqual(app.state.params.initialPaymentParts.map((part) => [part.paymentMethod, part.amountPesewas]), [["cash", 2000], ["momo", 2000], ["owe", 2000]]);
@@ -116,7 +116,7 @@ test("GH₵8.00: MoMo asks how much; 4.00 is what 62 asks for; Cash 4.00 complet
   openEditor(view, "MoMo");
   assert.equal(editorInput(view.tree).props.value, "8.00");
   typeAndSave(view, "4.00");
-  assert.match(await run61And62(app), /send ?GH₵4\.00/);
+  assert.match(await run61And62(app), /send ?(?<!GH)₵4\.00/);
   view = mount();
   tileOf(view.tree, "Cash").props.onClick();
   view.rerender();
@@ -191,7 +191,7 @@ test("a direct (you confirmed) MoMo row is locked too: no pencil, no x (wiring 1
   const view = (await mountFor(app))();
   assert.equal(rowOf(view.tree, "MoMo"), undefined, "not tappable");
   assert.equal(removeButton(view.tree, "MoMo"), undefined, "no x");
-  assert.match(textOf(view.tree), /MoMoGH₵20.00StatusReceived ✓/);
+  assert.match(textOf(view.tree), /MoMo(?<!GH)₵20.00StatusReceived ✓/);
 });
 
 // ---- 27 and 27 from 19 -----------------------------------------------------------------------------

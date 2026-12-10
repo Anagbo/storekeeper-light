@@ -64,7 +64,7 @@ test("Last sale box: shows amount · method and the time; hidden when there is n
   await new Promise((resolve) => setTimeout(resolve, 10));
   view.rerender();
   const text = textOf(view.tree);
-  assert.match(text, /^Last saleGH₵8\.00 · On credit/);
+  assert.match(text, /^Last sale(?<!GH)₵8\.00 · On credit/);
   assert.ok(text.endsWith(formatTime(at(18, 40))), "the time through formatTime");
   assert.doesNotMatch(JSON.stringify(view.tree, (k, v) => typeof v === "function" ? "fn" : v), /"onClick"|"button"/, "nothing to tap");
 

@@ -134,7 +134,7 @@ test("34: no Amount owed field; the sale's amount is kept through Next > 18 > Ba
   assert.equal(app.params.amountPesewas, 800);
   await app.tap("Back");
   assert.equal(amountOwedInput(app), undefined);
-  assert.match(shown(app), /Owes from this sale: GH₵8\.00/);
+  assert.match(shown(app), /Owes from this sale: (?<!GH)₵8\.00/);
 });
 
 test("34: the error box shows only after Next with a problem, and not on return", async () => {
@@ -219,7 +219,7 @@ test("27 from 19: a changed Amount paid today clears the parts and 27 starts wit
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
   assert.deepEqual(rows(app), []);
-  assert.match(shown(app), /Left to payGH₵4\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵4\.00/);
 });
 
 test("Save plan ends the task: a new credit sale starts with empty 34 and 19", async () => {

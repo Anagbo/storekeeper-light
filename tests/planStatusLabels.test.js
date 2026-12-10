@@ -8,7 +8,7 @@ import wiring from "../src/pos/wiring.json" with { type: "json" };
 import * as planPayments from "../src/pos/planPayments.js";
 import { formatDate } from "../src/lib/formatDate.js";
 import { formatGhs } from "../src/lib/formatGhs.js";
-
+import { screenMoney } from "./helpers/money.js";
 after(async () => {
   db.close();
   await db.delete();
@@ -35,7 +35,8 @@ test("status labels: confirmed is the word the prototype shows on My plan rows",
   const start = html.indexOf('id="s64"');
   const section = html.slice(start, html.indexOf("<section", start + 10)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   // A row on 64 is: method, date (dd/mm/yyyy), amount, status.
-  assert.match(section, /Mobile money 07\/10\/2026 GH₵15\.00 Confirmed/);
+  // The prototype may still draw the full symbol; the app shows the short one on screen.
+  assert.match(section, /Mobile money 07\/10\/2026 (?:GH)?₵15\.00 Confirmed/);
 });
 
 test("status labels: a My plan row reads method, dd/mm/yyyy date, amount, status, as the prototype shows", () => {
@@ -46,7 +47,7 @@ test("status labels: a My plan row reads method, dd/mm/yyyy date, amount, status
     formatGhs(1500),
     planPayments.planStatusLabel("confirmed")
   ].join(" ");
-  assert.equal(row, "Mobile money 07/10/2026 GH₵15.00 Confirmed");
+  assert.equal(row, `Mobile money 07/10/2026 ${screenMoney(1500)} Confirmed`);
   const screen = read("src/pos/PlanScreens.jsx");
   const rowSource = screen.slice(screen.indexOf('data-row="payment"'), screen.indexOf("</div>)}</div>}", screen.indexOf('data-row="payment"')));
   const order = ["planMethodLabel(payment.method)", "formatDate(payment.createdAt)", "formatGhs(payment.amountPesewas)", "planStatusLabel(payment.status)"].map((part) => rowSource.indexOf(part));

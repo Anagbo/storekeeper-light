@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows } from "../src/pos/transactionFeed.js";
 import { summarizeFinancialTransactions } from "../src/utils/financials.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 24 (14 Nov 2026): Credit shows every row that changes what people owe (credit-only
 // sales, part-paid sales, Added to debt, Payment collected, Balance correction). Sold and Spent
@@ -42,16 +43,16 @@ test("a Balance corrected row: lowered amount in plain dark text, person chip wi
   assert.equal(view.amountPesewas, 600);
   assert.equal(view.tone, "neutral");
   assert.deepEqual(view.chips, [
-    { kind: "person", label: "Kojo owes GH₵0.00 now" },
+    { kind: "person", label: `Kojo owes ${screenMoney(0)} now` },
     { kind: "reason", label: "Wrong amount entered" }
   ]);
-  assert.match(view.ariaLabel, /lowered by GH₵6\.00/);
+  assert.match(view.ariaLabel, /lowered by (?<!GH)₵6\.00/);
 });
 
 test("the reason chip shows the note the merchant typed when there is one", () => {
   const [row] = createPosTransactionRows([{ ...records[5], id: "note", reasonCode: "other", reasonNote: "Counted twice", previousBalancePesewas: 1500, newBalancePesewas: 1000, deltaPesewas: -500 }]);
   const view = describeTransactionRow(row);
-  assert.deepEqual(view.chips.map(({ label }) => label), ["Kojo owes GH₵10.00 now", "Counted twice"]);
+  assert.deepEqual(view.chips.map(({ label }) => label), [`Kojo owes ${screenMoney(1000)} now`, "Counted twice"]);
   assert.equal(view.amountPesewas, 500);
 });
 
@@ -86,10 +87,10 @@ test("rendered Credit list shows the correction row with no sign and no green or
   const correction = items.find((node) => textOf(node).startsWith("Balance corrected"));
   assert.ok(correction, "the correction row is under Credit");
   const amount = [...walk(correction)].find((node) => node.props && "data-row-amount" in node.props);
-  assert.equal(textOf(amount), "GH₵6.00");
+  assert.equal(textOf(amount), `${screenMoney(600)}`);
   assert.doesNotMatch(amount.props.className, /03543F|92400E|7F1D1D|emerald|rose|red|green/);
-  assert.match(correction.props["aria-label"], /Balance corrected, lowered by GH₵6\.00/);
-  assert.match(textOf(correction), /Kojo owes GH₵0\.00 now/);
+  assert.match(correction.props["aria-label"], /Balance corrected, lowered by (?<!GH)₵6\.00/);
+  assert.match(textOf(correction), /Kojo owes (?<!GH)₵0\.00 now/);
   assert.match(textOf(correction), /Wrong amount entered/);
 });
 

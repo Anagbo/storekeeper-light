@@ -130,7 +130,7 @@ test("30: \"Junior owes GH₵5.00 from this sale\"", async () => {
     items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 800 })]), createdAt: Date.now()
   };
   const text = textOf(render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } }).tree);
-  assert.match(text, /Junior owesfrom this saleGH₵5.00/);
+  assert.match(text, /Junior owesfrom this sale(?<!GH)₵5.00/);
   assert.doesNotMatch(text, /\bjunior\b/);
   assert.equal(transaction.customer_name, "junior");
 });
@@ -141,7 +141,7 @@ test("24: the transaction chip names the person with a capital", () => {
     customer_name: "juju", customerName: "juju", createdAt: Date.now()
   }], new Map());
   const text = JSON.stringify(rows.map(describeTransactionRow));
-  assert.match(text, /"label":"Juju owes GH₵8\.00"/); // the chip carries the amount (15 Nov 2026)
+  assert.match(text, /"label":"Juju owes (?<!GH)₵8\.00"/); // the chip carries the amount (15 Nov 2026)
   assert.doesNotMatch(text, /"label":"juju/);
 });
 

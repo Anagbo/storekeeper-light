@@ -13,6 +13,7 @@ import { getUrgentCustomerDebts } from "../src/pos/money.js";
 import { createPosTransactionRows, describeHomeTableRow } from "../src/pos/transactionFeed.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // wide_layout.page_types.dashboard, screens "22 Home" (D1; D6 on the rail) and "33 My money" (D7),
 // same_as_phone and approved_additions 3 (Collect first: up to two people, most late first, the phone's
@@ -139,7 +140,7 @@ test("Home table: What wraps (no ellipsis), an amount in it is one unbreakable p
   assert.ok(whats.length > 0);
   for (const cell of whats) assert.doesNotMatch(cell.props.className, /\b(truncate|text-ellipsis|max-w-0|whitespace-nowrap)\b/, "What wraps");
   const amounts = byData(card, "data-what-amount");
-  assert.deepEqual(amounts.map((span) => textOf(span)), ["GH₵13.00"], "the amount in Sale of GH₵13.00");
+  assert.deepEqual(amounts.map((span) => textOf(span)), [`${screenMoney(1300)}`], `the amount in Sale of ${screenMoney(1300)}`);
   for (const span of amounts) assert.match(span.props.className, /\bwhitespace-nowrap\b/);
   for (const cell of within(card, (node) => node.type === "td" || node.type === "th")) assert.ok(cell.props.className.split(/\s+/).includes("p-2"), `8px padding: ${textOf(cell)}`);
 });
@@ -183,13 +184,13 @@ test("Home D1: the small table has Time, What, Money in, Spent, On credit; a par
   const card = byData(homeNode(app), "data-home-transactions")[0];
   assert.deepEqual(within(card, (node) => node.type === "th").map((th) => textOf(th)), ["Time", "What", "Person", "Money in", "Spent", "On credit"]);
   const spentRow = byData(card, "data-home-row").find((row) => textOf(byData(row, "data-cell").find((cell) => cell.props["data-cell"] === "what")) === "Spent");
-  assert.equal(textOf(byData(spentRow, "data-cell").find((cell) => cell.props["data-cell"] === "spent")), "−GH₵10.00", "the spent row shows its amount, as on 24");
+  assert.equal(textOf(byData(spentRow, "data-cell").find((cell) => cell.props["data-cell"] === "spent")), `−${screenMoney(1000)}`, "the spent row shows its amount, as on 24");
   const rows = byData(card, "data-home-row");
   assert.ok(rows.length >= 3 && rows.length <= 5, `${rows.length} rows`);
-  const partPaid = rows.find((row) => /Sale of GH₵13\.00/.test(textOf(row)));
+  const partPaid = rows.find((row) => /Sale of (?<!GH)₵13\.00/.test(textOf(row)));
   assert.ok(partPaid, "the part-paid sale");
-  assert.equal(textOf(byData(partPaid, "data-cell").find((cell) => cell.props["data-cell"] === "money-in")), "+GH₵8.00");
-  assert.equal(textOf(byData(partPaid, "data-cell").find((cell) => cell.props["data-cell"] === "owed")), "GH₵5.00");
+  assert.equal(textOf(byData(partPaid, "data-cell").find((cell) => cell.props["data-cell"] === "money-in")), `+${screenMoney(800)}`);
+  assert.equal(textOf(byData(partPaid, "data-cell").find((cell) => cell.props["data-cell"] === "owed")), `${screenMoney(500)}`);
   for (const row of rows) assert.match(textOf(within(row, (node) => node.type === "time")[0]), /^\d{2}:\d{2}$/, "24-hour time");
   const seeAll = buttons(card)[0];
   assert.equal(seeAll.props["aria-label"], "Today’s transactions");
@@ -293,7 +294,7 @@ test("describeHomeTableRow reads the 24 rows: received under Money in, the unpai
     { id: "d", type: "sale", amountPesewas: 600, total_amount: 600, payment_method: "cash", cashReceivedPesewas: 600, momoReceivedPesewas: 0, createdAt: at - 3 }
   ]);
   const cells = Object.fromEntries(rows.map((row) => [row.id, describeHomeTableRow(row)]));
-  assert.deepEqual(cells.a, { title: "Sale of GH₵13.00", moneyInPesewas: 800, owedPesewas: 500, owedTone: "credit", spentPesewas: 0, spentTone: "spent" });
+  assert.deepEqual(cells.a, { title: `Sale of ${screenMoney(1300)}`, moneyInPesewas: 800, owedPesewas: 500, owedTone: "credit", spentPesewas: 0, spentTone: "spent" });
   assert.equal(cells.b.moneyInPesewas, 0);
   assert.equal(cells.b.owedPesewas, 1200);
   // Wiring 22 Home row 3 (21 Nov 2026): spent rows show their amount under Spent, as on 24 (− amber-brown).

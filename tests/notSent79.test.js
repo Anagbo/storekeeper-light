@@ -3,6 +3,7 @@ import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Sign-in item 6: Not sent (79) from syncRejected, and the support number for "Send this list to support".
 
@@ -109,7 +110,7 @@ test("79: Send this list to support opens WhatsApp to the support number with on
   link.props.onClick();
   assert.equal(shared.length, 1);
   assert.equal(shared[0].phone, "+233598368442");
-  assert.match(shared[0].text, /^My shop: the server did not accept these records\.\n- Sale, \d{2}\/\d{2}\/\d{4}, GH₵45\.00: The server could not read this amount/);
+  assert.match(shared[0].text, /^My shop: the server did not accept these records\.\n- Sale, \d{2}\/\d{2}\/\d{4}, (?<!GH)₵45\.00: The server could not read this amount/);
 });
 
 // UI polish 4, item 3b: the support message names the shop and the owner's phone (international), then
@@ -135,9 +136,9 @@ test("79: the support message: shop and owner phone first, then type, date, amou
   assert.equal(intro, "Ama’s Provisions, +233241234567: the server did not accept these records.");
   assert.equal(lines.length, 4);
   const date = "(\\d{2}\\/\\d{2}\\/\\d{4})";
-  assert.ok(lines.some((line) => new RegExp(`^- Sale, ${date}, GH₵45\\.00: The date on this phone looks wrong`).test(line)), lines.join("\n"));
+  assert.ok(lines.some((line) => new RegExp(`^- Sale, ${date}, ${SCREEN_SYMBOL}45\\.00: The date on this phone looks wrong`).test(line)), lines.join("\n"));
   assert.ok(lines.includes("- Person, 28/11/2026: The server did not accept this record. Send this list to support."), lines.join("\n"));
-  assert.ok(lines.includes("- Credit, 28/11/2026, GH₵120.00: The server could not read this amount. Open the record and check it."), lines.join("\n"));
+  assert.ok(lines.includes(`- Credit, 28/11/2026, ${screenMoney(12000)}: The server could not read this amount. Open the record and check it.`), lines.join("\n"));
   assert.ok(lines.includes("- Supplier, 28/11/2026: The server did not accept this record. Send this list to support."), lines.join("\n"));
   for (const secret of ["Kwame", "Mensah", "Abena", "Owusu", "Kofi", "0241112222", "241112222", "0553334444", "553334444", "0207778888", "207778888"]) {
     assert.ok(!shared[0].text.includes(secret), `no ${secret}`);

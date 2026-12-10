@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 27 and 19 (decided 12 Nov 2026): nothing is received until the confirm step, so the
 // split button on 27 is "Done" (not "Received"), and the draft panel on 19 (also after a failed
@@ -175,7 +176,7 @@ test("31 shows the payment taken today: Before, This sale, Paid today (the total
   assert.doesNotMatch(text, DRAFT_WORDS);
   const box = nodes(app.view.tree).find((node) => node.props["data-debt-saved-rows"] !== undefined);
   const rows = nodes(box).filter((node) => node.props["data-event-detail"] !== undefined).map((node) => [node.props["data-event-detail"], textOf(node)]);
-  assert.deepEqual(rows, [["before", "BeforeGH₵10.00"], ["added", "This saleGH₵8.00"], ["paid-today", "Paid today− GH₵3.00"], ["now-owes", "Now owesGH₵15.00"]]);
+  assert.deepEqual(rows, [["before", `Before${screenMoney(1000)}`], ["added", `This sale${screenMoney(800)}`], ["paid-today", `Paid today− ${screenMoney(300)}`], ["now-owes", `Now owes${screenMoney(1500)}`]]);
   // rules_global.soft_tiles (23 Nov 2026): the block is the soft tile (no mint fill, no green border),
   // with #E2E8F0 dividers between the rows.
   const classes = new Set(String(box.props.className).split(/\s+/));

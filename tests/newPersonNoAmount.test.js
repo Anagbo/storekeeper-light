@@ -6,6 +6,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 34 "No amount field on 34" (decided 15 Nov 2026, found on a real phone): 34 has only Name,
 // Phone number and Ghana Card number. Add debt (flow=add_debt): no amount line at all, Next opens 53.
@@ -108,11 +109,11 @@ test("34 sale on credit: one read-only line with the sale's amount, and Next ope
   await sale34(app);
   assertOnlyPersonInputs(app.view.tree);
   const line = owesLine(app.view.tree);
-  assert.equal(textOf(line).replace(/\s+/g, " ").trim(), "Owes from this sale: GH₵8.00");
+  assert.equal(textOf(line).replace(/\s+/g, " ").trim(), `Owes from this sale: ${screenMoney(800)}`);
   assert.match(line.props.className, /bg-\[#F1F5F9\]/, "soft tile background (24 Nov 2026)");
   assert.doesNotMatch(line.props.className, /rose|pink/);
   const amount = [...walk(line)].find((node) => node.type === "strong");
-  assert.equal(textOf(amount), "GH₵8.00");
+  assert.equal(textOf(amount), `${screenMoney(800)}`);
   assert.match(amount.props.className, /text-\[#0F172A\]/, "amount neutral dark");
   assert.doesNotMatch(shown(app), /Amount owed|You can change it/);
   await fill34(app);
@@ -127,7 +128,7 @@ test("34 sale on credit with part paid now: the line shows what is still owed", 
   const navigated = [];
   const view = render({ type: CreditScreens, props: { route: "NewPerson", params: { amountPesewas: 5000, initialPaymentPesewas: 2000 }, onBack() {}, onNavigate: (...args) => navigated.push(args) } });
   assertOnlyPersonInputs(view.tree);
-  assert.equal(textOf(owesLine(view.tree)).replace(/\s+/g, " ").trim(), "Owes from this sale: GH₵30.00");
+  assert.equal(textOf(owesLine(view.tree)).replace(/\s+/g, " ").trim(), `Owes from this sale: ${screenMoney(3000)}`);
   inputsOf(view.tree)[0].props.onChange({ target: { value: "Ama" } });
   view.rerender();
   [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
@@ -160,7 +161,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     await back(app);
     assert34Filled(app);
     assertOnlyPersonInputs(app.view.tree);
-    assert.equal(textOf(owesLine(app.view.tree)).replace(/\s+/g, " ").trim(), "Owes from this sale: GH₵8.00");
+    assert.equal(textOf(owesLine(app.view.tree)).replace(/\s+/g, " ").trim(), `Owes from this sale: ${screenMoney(800)}`);
     await submit34(app);
     assert.equal(app.route, "WhenWillTheyPay");
     assert.equal(app.params.amountPesewas, 800);

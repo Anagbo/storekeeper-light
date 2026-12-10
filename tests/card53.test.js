@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { localDateString } from "../src/utils/installments.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { findButton, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 53 "Existing payment terms" card. Contract 53 existing_terms_card.rows_final (17 Nov 2026): label-value rows
 // like the card on 72, short labels (rules_global.kv_labels): Debt, Payment (GH₵y weekly | every 2 weeks | monthly),
@@ -64,12 +65,12 @@ test("53 card: no '{paid} paid' line; the contract removes it", async () => {
 test("53 card: the rows in order (Debt, Payment, Due tag, bar, Paid, Still needed, Payments left, Next payment), then Change", async () => {
   const { card } = await renderCard(planDebt());
   assert.deepEqual(rows(card()), [
-    ["debt", "DebtGH₵150.00"],
-    ["payment", "PaymentGH₵10.00 weekly"],
+    ["debt", `Debt${screenMoney(15000)}`],
+    ["payment", `Payment${screenMoney(1000)} weekly`],
     ["due", "DueIn 3 days"],
     "bar",
-    ["paid", "PaidGH₵4.00"],
-    ["still-needed", "Still neededGH₵6.00"],
+    ["paid", `Paid${screenMoney(400)}`],
+    ["still-needed", `Still needed${screenMoney(600)}`],
     ["payments-left", "Payments left15"],
     ["next-payment", `Next payment${ddmmyyyy(inDays(3))}`]
   ]);
@@ -87,7 +88,7 @@ test("53 card: Payments left is computed live after adding the new amount, not r
   const { view, card } = await renderCard(planDebt({ installmentsRemaining: 99 }));
   assert.equal(row(card(), "payments-left"), "Payments left15", "before typing: ceil(150.00 ÷ 10.00)");
   type(view, ["2", "5"]); // the shared keypad fills whole cedis (15 Nov 2026)
-  assert.equal(row(card(), "payments-left"), "Payments left18", "after adding GH₵25.00: ceil(175.00 ÷ 10.00)");
+  assert.equal(row(card(), "payments-left"), "Payments left18", `after adding ${screenMoney(2500)}: ceil(175.00 ÷ 10.00)`);
   assert.doesNotMatch(textOf(card()), /99/);
 });
 
@@ -112,18 +113,18 @@ test("53 card: the button is Change, disabled until an amount is typed, and goes
 
 test("53 card: the Debt row names the debt the card describes; a due date without a plan shows Debt and Due", async () => {
   const { card } = await renderCard(planDebt());
-  assert.equal(row(card(), "debt"), "DebtGH₵150.00");
+  assert.equal(row(card(), "debt"), `Debt${screenMoney(15000)}`);
   const due = await renderCard({ id: "d2", amountPesewas: 4000, status: "unpaid", isInstallmentPlan: false, dueDate: inDays(5) });
-  assert.deepEqual(rows(due.card()), [["debt", "DebtGH₵40.00"], ["due", `Due${ddmmyyyy(inDays(5))}`]]);
+  assert.deepEqual(rows(due.card()), [["debt", `Debt${screenMoney(4000)}`], ["due", `Due${ddmmyyyy(inDays(5))}`]]);
 });
 
 // rules_global.kv_labels: the period words are not in the labels; the Payment value carries the frequency.
 for (const frequency of ["weekly", "bi-weekly", "monthly"]) {
   test(`53 card: ${frequency} follows the amount in the Payment row; Paid and Still needed keep short labels`, async () => {
     const { card } = await renderCard(planDebt({ frequency }));
-    assert.equal(row(card(), "payment"), `PaymentGH₵10.00 ${frequency === "bi-weekly" ? "every 2 weeks" : frequency}`);
-    assert.equal(row(card(), "paid"), "PaidGH₵4.00");
-    assert.equal(row(card(), "still-needed"), "Still neededGH₵6.00");
+    assert.equal(row(card(), "payment"), `Payment${screenMoney(1000)} ${frequency === "bi-weekly" ? "every 2 weeks" : frequency}`);
+    assert.equal(row(card(), "paid"), `Paid${screenMoney(400)}`);
+    assert.equal(row(card(), "still-needed"), `Still needed${screenMoney(600)}`);
   });
 }
 
@@ -149,6 +150,6 @@ test("53 card: all the card's words come from the translation file", () => {
 
 test("53 card: every amount on the card goes through formatGhs", () => {
   const card = source.slice(source.indexOf("(hasPlanRecord || hasDueDate) && ("), source.indexOf("<PosPrimaryButton", source.indexOf("(hasPlanRecord || hasDueDate) && (")));
-  assert.doesNotMatch(card, /toFixed|GH₵/);
+  assert.doesNotMatch(card, /toFixed|(?<!GH)₵/);
   assert.ok((card.match(/formatGhs\(/g) ?? []).length >= 4);
 });

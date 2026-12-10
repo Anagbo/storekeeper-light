@@ -9,6 +9,7 @@ import { getFinancialTransactions, summarizeFinancialTransactionsSafely } from "
 import { getMoneyPeriodRange } from "../src/pos/money.js";
 import { createPosTransactionRows, describeTransactionRow } from "../src/pos/transactionFeed.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 24, Summary tiles (rules_global.soft_tiles, 24 Nov 2026, replaces "Calmer colours" of 20 Nov):
 // Money in, Spent and Given on credit are soft tiles (#F1F5F9, no border, no coloured edge) with dark
@@ -57,13 +58,13 @@ test("24: Money in, Spent and Given on credit are soft tiles with a neutral icon
   }
   assert.doesNotMatch(cls(amountIn(tile(tree, "spent"))), /text-\[#92400E\]|amber|rose/, "the Spent number is dark");
   assert.doesNotMatch(cls(amountIn(tile(tree, "given-on-credit"))), /7F1D1D|rose/, "Given on credit above zero is not red");
-  assert.equal(textOf(amountIn(tile(tree, "given-on-credit"))), "GH₵8.00");
+  assert.equal(textOf(amountIn(tile(tree, "given-on-credit"))), `${screenMoney(800)}`);
 });
 
 test("24: Given on credit at zero is a dark number", async () => {
   await recordCashSale({ amountPesewas: 500, cashReceivedPesewas: 500, momoReceivedPesewas: 0, parts: [{ paymentMethod: "cash", amountPesewas: 500 }], saleItems: [] });
   const tree = await mountToday();
-  assert.equal(textOf(amountIn(tile(tree, "given-on-credit"))), "GH₵0.00");
+  assert.equal(textOf(amountIn(tile(tree, "given-on-credit"))), `${screenMoney(0)}`);
   assert.doesNotMatch(cls(amountIn(tile(tree, "given-on-credit"))), /7F1D1D|rose/);
 });
 
@@ -73,7 +74,7 @@ test("24: every person chip is the soft grey chip with the icon, owing or not", 
   await recordDebtCollection({ debtId: ama.id, parts: [{ paymentMethod: "cash", amountPesewas: 200 }] });
   const tree = await mountToday();
   const chips = all(tree, (node) => node.type === "span" && node.props["data-chip"] === "person");
-  const owes = chips.find((chip) => /owes GH₵/.test(textOf(chip)));
+  const owes = chips.find((chip) => /owes (?<!GH)₵/.test(textOf(chip)));
   const paid = chips.find((chip) => textOf(chip) === "Ama");
   assert.ok(owes && paid, chips.map(textOf).join(" | "));
   assert.equal(owes.props["data-owes"], "true");
@@ -95,7 +96,7 @@ test("24: which person chips say someone owes (the pink ones)", () => {
   assert.equal(chip({ kind: "credit", supplierName: "Kofi", owedPesewas: 500 }).owes, true, "Stock on credit: You owe Kofi");
   assert.equal(chip({ kind: "adjustment", customerName: "Kojo", adjustmentNewBalancePesewas: 300, adjustmentDeltaPesewas: -200 }).owes, true, "Balance corrected, still owes");
   assert.equal(chip({ kind: "payment", customerName: "Ama", amountPesewas: 200, cashPesewas: 200 }).owes, undefined, "Payment collected");
-  assert.equal(chip({ kind: "adjustment", customerName: "Kojo", adjustmentNewBalancePesewas: 0, adjustmentDeltaPesewas: -200 }).owes, undefined, "owes GH₵0.00 now");
+  assert.equal(chip({ kind: "adjustment", customerName: "Kojo", adjustmentNewBalancePesewas: 0, adjustmentDeltaPesewas: -200 }).owes, undefined, `owes ${screenMoney(0)} now`);
   assert.equal(chip({ kind: "debt_added", customerName: "Ama", amountPesewas: 200 }).owes, undefined, "Added to debt shows only the name");
 });
 

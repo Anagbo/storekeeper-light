@@ -12,6 +12,7 @@ import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring 73 "Show {Name} the record" (rules_global.customer_proof, 16 Nov 2026): look-only, opened from
 // 29 and 43. "You owe", then What happened newest first: Paid, Took on credit (what for, Signed ✓ or
@@ -77,16 +78,16 @@ const when = (time) => `${formatDate(time)} ${formatTime(time)}`;
 test("73 shows You owe, then every event newest first with its own card", async () => {
   const { view, text } = await renderRecord();
   assert.match(text, /You owe/);
-  assert.match(text, /GH₵80\.00/);
+  assert.match(text, /(?<!GH)₵80\.00/);
   assert.deepEqual(rows(view).map((row) => row.kind), ["corrected", "paid", "credit", "credit", "credit"]);
   const [corrected, paid, noReason, schoolFees, rice] = rows(view);
   assert.equal(corrected.dashed, true, "Balance corrected is a dashed card");
   assert.equal(corrected.text, `Balance correctedWas${formatGhs(9000)}New balance${formatGhs(8000)}Time${when(T0 + 5 * DAY)}ReasonWrong amount typed`);
   assert.equal(paid.text, `Paid${formatGhs(1000)}Time${when(T0 + 4 * DAY)}Paid withCash ${formatGhs(600)}MoMo ${formatGhs(400)}`);
-  assert.equal(noReason.text, `Took on credit${formatGhs(1000)}Time${when(T0 + 3 * DAY)}ReasonNo reason written`, "GH₵10.00, never signed: no Signature row (threshold_scope)");
-  assert.equal(schoolFees.text, `Took on credit${formatGhs(3000)}Time${when(T0 + 2 * DAY)}ReasonSchool fees`, "GH₵30.00, never signed: no Signature row");
+  assert.equal(noReason.text, `Took on credit${formatGhs(1000)}Time${when(T0 + 3 * DAY)}ReasonNo reason written`, `${screenMoney(1000)}, never signed: no Signature row (threshold_scope)`);
+  assert.equal(schoolFees.text, `Took on credit${formatGhs(3000)}Time${when(T0 + 2 * DAY)}ReasonSchool fees`, `${screenMoney(3000)}, never signed: no Signature row`);
   assert.equal(rice.text, `Took on credit${formatGhs(6000)}Time${when(T0 + DAY)}ReasonRiceSignatureSigned ✓`);
-  assert.match(text, /You owe ?GH₵80\.00 ?Nothing can be changed here\./, "the notice is right under You owe");
+  assert.match(text, /You owe ?(?<!GH)₵80\.00 ?Nothing can be changed here\./, "the notice is right under You owe");
   assert.doesNotMatch(text, /read only|hand the phone back/i);
 });
 
@@ -120,7 +121,7 @@ test("73 shows no shop-wide figures, no other customers, no phone numbers", asyn
 test("Hide amounts never hides 73: it is about one person", async () => {
   await saveHideAmounts(true);
   const { text } = await renderRecord();
-  assert.match(text, /GH₵80\.00/);
+  assert.match(text, /(?<!GH)₵80\.00/);
   assert.doesNotMatch(text, /••••/);
 });
 

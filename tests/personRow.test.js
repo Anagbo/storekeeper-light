@@ -5,6 +5,7 @@ import { db } from "../src/db/db.js";
 import { localDateString } from "../src/utils/installments.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { debt } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // rules_global.person_row (chunk C, item 1f, 21 Nov 2026): Home 22 "Collect first" is the reference; the
 // Owed list 32 draws the same PersonRow. The top row (name, tag, amount and the space between) opens the
@@ -74,7 +75,7 @@ test("22 and 32: the top row is one button named Open {Name}’s details, with a
     assert.doesNotMatch(cls(open[0]).replace(/active:\S+|focus-visible:\S+/g, ""), /\bbg-|underline/, `${screen}: no fill or underline at rest`);
     // Name, tag and amount are all inside the one open button.
     const text = textOf(open[0]);
-    for (const want of ["Sera", "Late 1 day", "GH₵20.00"]) assert.ok(text.includes(want), `${screen}: ${want} opens the detail`);
+    for (const want of ["Sera", "Late 1 day", `${screenMoney(2000)}`]) assert.ok(text.includes(want), `${screen}: ${want} opens the detail`);
     // Collect, WhatsApp and Call never sit inside it.
     for (const label of [screen === "22" ? "Collect payment from Sera" : "Collect from Sera", "WhatsApp Sera", "Call Sera"]) {
       const control = byLabel(tree, label);

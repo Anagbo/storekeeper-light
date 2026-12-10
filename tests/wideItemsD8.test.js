@@ -157,7 +157,7 @@ test("D8 Save: the saved row stays selected with the new price, and the pane sho
   assert.equal(sugar.defaultPricePesewas, 950);
   assert.equal(app.params.itemsSelected, sugar.id, "still selected");
   assert.equal(rowFor(app, "Sugar").props["aria-current"], "true");
-  assert.match(textOf(rowFor(app, "Sugar")), /GH₵9\.50/, "the row shows the new price");
+  assert.match(textOf(rowFor(app, "Sugar")), /(?<!GH)₵9\.50/, "the row shows the new price");
   assert.equal(savedLine(app), "Saved");
   assert.equal(nodes(app.view.tree).some((node) => /toast/i.test(String(node.props.className ?? ""))), false, "no toast");
   await app.tap(/^Bread/);

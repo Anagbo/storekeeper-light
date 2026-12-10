@@ -10,6 +10,7 @@ import { posText } from "../src/pos/i18n.js";
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor, saleLine } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Batch 15: number pads on 37 and 38 as the wiring file and prototype show them.
 after(async () => {
@@ -50,8 +51,8 @@ test("pad: the keys are exactly the ones in the wiring file for 37 and 38", () =
 
 test("pad: money fills whole cedis: typing 8 is GH₵8.00 and 4 . 5 is GH₵4.50", () => {
   const type = (...keys) => keys.reduce((text, next) => pressAmountKey(text, next), "");
-  assert.equal(formatGhs(amountTextToPesewas(type("8"))), "GH₵8.00");
-  assert.equal(formatGhs(amountTextToPesewas(type("4", ".", "5"))), "GH₵4.50");
+  assert.equal(formatGhs(amountTextToPesewas(type("8"))), `${screenMoney(800)}`);
+  assert.equal(formatGhs(amountTextToPesewas(type("4", ".", "5"))), `${screenMoney(450)}`);
   for (let index = 0; index < 20; index += 1) assert.ok(Number.isSafeInteger(amountTextToPesewas(type(..."9".repeat(index).split("")))));
   assert.equal(amountTextToPesewas(type(..."9".repeat(20).split(""), ".", "9", "9")), 999999999, "at most 999 999 999 pesewas (same as 53)");
 });
@@ -83,13 +84,13 @@ test("37: shows the pad from the wiring file, no text field, and the amount thro
   assert.equal([...walk(view.tree)].filter((node) => node.type === "input").length, 0, "no text field");
   for (const label of padLabels("37")) assert.ok(key(view.tree, label), `${label} key`);
   assert.match(textOf(view.tree), /Price for one/);
-  assert.match(textOf(view.tree), /GH₵0\.00/);
+  assert.match(textOf(view.tree), /(?<!GH)₵0\.00/);
   press(view, "8");
-  assert.match(textOf(view.tree), /GH₵8\.00/);
+  assert.match(textOf(view.tree), /(?<!GH)₵8\.00/);
   press(view, "00");
-  assert.match(textOf(view.tree), /GH₵800\.00/);
+  assert.match(textOf(view.tree), /(?<!GH)₵800\.00/);
   press(view, "Delete", "Delete", ".", "0", "5");
-  assert.match(textOf(view.tree), /GH₵8\.05/);
+  assert.match(textOf(view.tree), /(?<!GH)₵8\.05/);
 });
 
 test("37: Save price stores the typed pesewas and returns to 20 with the item in the sale", async () => {
@@ -120,7 +121,7 @@ test("37: Save price with nothing typed shows the price message and saves nothin
   for (let index = 0; index < 5; index += 1) await settle();
   view.rerender();
   assert.equal(calls.length, 0);
-  assert.match(textOf(view.tree), /Enter a valid price greater than GH₵0\.00/);
+  assert.match(textOf(view.tree), /Enter a valid price greater than (?<!GH)₵0\.00/);
 });
 
 test("37: Back goes back", async () => {
@@ -139,7 +140,7 @@ test("38: shows the pad from the wiring file in place of the plus and minus butt
   for (const label of padLabels("38")) assert.ok(key(view.tree, label), `${label} key`);
   assert.ok(!key(view.tree, "Remove one") && !key(view.tree, "Add one"), "no plus or minus");
   assert.match(textOf(view.tree), /Number of Bread/);
-  assert.match(textOf(view.tree), /GH₵2\.00 each/, "the extra {amount} each line is kept");
+  assert.match(textOf(view.tree), /(?<!GH)₵2\.00 each/, "the extra {amount} each line is kept");
   assert.ok(findButton(view.tree, "Add 12"), "the button reads Add 12");
 });
 

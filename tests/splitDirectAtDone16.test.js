@@ -86,7 +86,7 @@ test("16: Done opens 62; Money received saves the sale once and lands on 30, nev
   await pickDirect(app);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect", "Done opens 62 for the unconfirmed Direct part");
-  assert.match(shown(app), /send ?GH₵4\.00/);
+  assert.match(shown(app), /send ?(?<!GH)₵4\.00/);
   assert.equal((await db.transactions.toArray()).length, 0, "nothing saved before Money received");
   await app.tap(/^Money received$/);
   assert.equal(app.route, "SaleRecorded");
@@ -153,7 +153,7 @@ test("16: Back on 62 returns to 16 with the part still not confirmed and nothing
 test("16: an unconfirmed Direct row can be edited and removed before Done; the MoMo tile can raise it", async () => {
   const app = await open();
   await pickDirect(app, { cash: "4.00", momo: "2.00" });
-  assert.match(shown(app), /Left to payGH₵2\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵2\.00/);
   // The MoMo tile is still there and raises the row (only the extra goes through 61).
   await app.tap(/^MoMo$/);
   await app.type("split-draft-amount", "1.00");
@@ -173,7 +173,7 @@ test("16: an unconfirmed Direct row can be edited and removed before Done; the M
   // Remove.
   await app.tap("Remove MoMo");
   assert.equal(app.params.splitParts.some((part) => part.paymentMethod === "momo"), false);
-  assert.match(shown(app), /Left to payGH₵4\.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵4\.00/);
   assert.equal((await db.transactions.toArray()).length, 0);
 });
 
@@ -224,7 +224,7 @@ test("16: a large MoMo part asks once at the editor, not on 62; Done asks once a
   await app.type("split-draft-amount", "1200.00");
   await app.tap(/^Save$/);
   assert.equal(dialogs(app.view.tree).length, 1, "the editor asks about the MoMo amount");
-  assert.match(textOf(dialogs(app.view.tree)[0]), /This MoMo payment is GH₵1,200\.00/);
+  assert.match(textOf(dialogs(app.view.tree)[0]), /This MoMo payment is (?<!GH)₵1,200\.00/);
   await app.tap("Yes, save");
   assert.equal(app.route, "MoMoChoice");
   await app.tap(/^Customer sends to my number/);
@@ -232,7 +232,7 @@ test("16: a large MoMo part asks once at the editor, not on 62; Done asks once a
   assert.equal(dialogs(app.view.tree).length, 0);
   await app.tap(/^Done$/);
   assert.equal(dialogs(app.view.tree).length, 1, "Done asks about the sale total");
-  assert.match(textOf(dialogs(app.view.tree)[0]), /This sale is GH₵1,500\.00/);
+  assert.match(textOf(dialogs(app.view.tree)[0]), /This sale is (?<!GH)₵1,500\.00/);
   await app.tap("Yes, save");
   assert.equal(app.route, "MoMoDirect");
   assert.equal(dialogs(app.view.tree).length, 0, "no dialog on 62");

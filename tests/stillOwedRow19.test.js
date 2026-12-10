@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 19 "Owe in the draft panel" (12 Nov 2026): the payment rows above "Total today" are Cash and MoMo
 // only and add up to it; what is owed is a separate pink "Still owed · {Name}" row, not in the total.
@@ -66,11 +67,11 @@ function panel(app) {
   const rows = nodes(box).filter((node) => /rounded-xl bg-white/.test(node.props.className ?? "") && node.props["data-still-owed"] === undefined);
   const total = nodes(box).find((node) => node.props["data-total-today"] !== undefined);
   const owed = nodes(box).find((node) => node.props["data-still-owed"] !== undefined);
-  const amountOf = (node) => cedis(textOf(node).match(/GH₵[\d,.]+/g).at(-1));
+  const amountOf = (node) => cedis(textOf(node).match(/(?<!GH)₵[\d,.]+/g).at(-1));
   return {
-    labels: rows.map((row) => textOf(row).replace(/GH₵.*$/, "").trim()),
+    labels: rows.map((row) => textOf(row).replace(/(?<!GH)₵.*$/, "").trim()),
     rowAmounts: rows.map(amountOf),
-    totalLabel: total ? textOf(total).replace(/GH₵.*$/, "").trim() : null,
+    totalLabel: total ? textOf(total).replace(/(?<!GH)₵.*$/, "").trim() : null,
     total: total ? amountOf(total) : null,
     owedText: owed ? textOf(owed).replace(/\s+/g, " ").trim() : null,
     owedPesewas: owed ? amountOf(owed) : null,
@@ -88,7 +89,7 @@ test("Cash 4.00 + MoMo 3.00 + Owe 1.00: two payment rows, Total today 7.00, a pi
   assert.ok(!shown.labels.some((label) => /Owe/.test(label)), "no Owe row among the payment rows");
   assert.equal(shown.totalLabel, "Total today");
   assert.equal(shown.total, 700);
-  assert.equal(shown.owedText, "Still owed · JujuGH₵11.00");
+  assert.equal(shown.owedText, `Still owed · Juju${screenMoney(1100)}`);
   assert.equal(shown.owedPesewas, 1000 + 100);
   assert.match(shown.owedClass, /bg-white/, "neutral Still owed row inside the soft tile (24 Nov 2026)");
   assert.doesNotMatch(shown.owedClass, /rose|pink/);
@@ -150,5 +151,5 @@ test("plain credit flow, Cash 1.00 + MoMo 2.00 today: the pink row is Juju's bal
   const shown = panel(app);
   assert.equal(shown.total, 300);
   assert.equal(shown.rowAmounts.reduce((sum, amount) => sum + amount, 0), 300);
-  assert.equal(shown.owedText, "Still owed · JujuGH₵15.00");
+  assert.equal(shown.owedText, `Still owed · Juju${screenMoney(1500)}`);
 });

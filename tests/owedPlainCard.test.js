@@ -5,6 +5,7 @@ import { db } from "../src/db/db.js";
 import { loadAllUnpaidDebts, loadUnpaidDebtPage } from "../src/pos/owed.js";
 import { debt, person } from "./helpers/builders.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 32 (Layout, decided 22 Nov 2026): no pink block. A plain white summary card (2px #CBD5E1 border, 20px
 // radius, no coloured edge) with the grey label over the dark red total; person rows are white cards with a
@@ -42,7 +43,7 @@ test("32: no pink block; the summary card is plain white with the label and the 
   for (const want of ["bg-[#F1F5F9]", "rounded-[20px]"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
   assert.match(textOf(card), /Total owed to you/);
   const total = [...walk(card)].find((node) => node.props?.["data-owed-total"] !== undefined);
-  assert.equal(textOf(total), "GH₵55.00");
+  assert.equal(textOf(total), `${screenMoney(5500)}`);
   assert.match(cls(total), /text-\[#0F172A\]/);
   assert.match(cls(total), /text-\[30px\]/);
 });

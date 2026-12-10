@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 16 Split payment (11 Nov 2026): editable amounts are chips with a green pencil (wiring rule for 16).
 // Owner decision: Owe is set on 18/19 and is not typed here, so its chip has no pencil.
@@ -37,10 +38,10 @@ test("16 chips: Cash and MoMo have a pencil chip with its accessible name; Owe s
     const c = cls(node);
     for (const want of ["min-h-12", "border-2", "border-slate-400", "bg-slate-100", "text-[21px]", "font-extrabold", "whitespace-nowrap", "shrink-0"]) assert.ok(c.includes(want), `${method} chip ${want}`);
   }
-  assert.equal(textOf(chip(view.tree, "Cash")), "GH₵5.00");
+  assert.equal(textOf(chip(view.tree, "Cash")), `${screenMoney(500)}`);
   assert.equal(chip(view.tree, "Owe"), undefined, "no Edit Owe amount button");
   assert.equal(pencils(row(view.tree, "owe")).length, 0, "no pencil on Owe");
-  assert.ok(textOf(row(view.tree, "owe")).includes("GH₵7.00"));
+  assert.ok(textOf(row(view.tree, "owe")).includes(`${screenMoney(700)}`));
   assert.equal(pencils(view.tree).length, 2);
 });
 
@@ -48,7 +49,7 @@ test("16 chips: a verified (phone request) MoMo row shows no pencil and no remov
   const view = await mount([{ paymentMethod: "momo", amountPesewas: 800, momoMethod: "paystack", verification: "verified" }, { paymentMethod: "cash", amountPesewas: 700 }]);
   assert.equal(chip(view.tree, "MoMo"), undefined);
   assert.equal(pencils(row(view.tree, "momo")).length, 0);
-  assert.ok(textOf(row(view.tree, "momo")).includes("GH₵8.00"));
+  assert.ok(textOf(row(view.tree, "momo")).includes(`${screenMoney(800)}`));
   assert.equal(all(row(view.tree, "momo"), (n) => n.props["aria-label"] === "Remove MoMo").length, 0);
   assert.ok(chip(view.tree, "Cash"));
 });
@@ -85,7 +86,7 @@ test("16: one quiet line under Sale total, \"Tap an amount to change it.\"", asy
   assert.equal(hints.length, 1);
   assert.equal(textOf(hints[0]), "Tap an amount to change it.");
   const nodes = [...walk(view.tree)];
-  const total = nodes.find((n) => n.type === "strong" && textOf(n) === "GH₵15.00");
+  const total = nodes.find((n) => n.type === "strong" && textOf(n) === `${screenMoney(1500)}`);
   assert.ok(nodes.indexOf(hints[0]) > nodes.indexOf(total), "under the total");
   assert.ok(nodes.indexOf(hints[0]) < nodes.indexOf(row(view.tree, "cash")), "above the rows");
 });
@@ -97,7 +98,7 @@ test("16 at 360px: GH₵12,345.00 is never clipped and the remove button stays i
   assert.ok(cls(line).includes("flex-wrap"), "chip and remove wrap under the name only when they do not fit");
   assert.ok(cls(r).includes("min-w-0") && cls(line).includes("min-w-0"));
   const c = chip(view.tree, "Cash");
-  assert.equal(textOf(c), "GH₵12,345.00");
+  assert.equal(textOf(c), `${screenMoney(1234500)}`);
   assert.ok(cls(c).includes("whitespace-nowrap") && cls(c).includes("shrink-0"));
   assert.ok(!cls(c).some((x) => /^(truncate|overflow-hidden|text-ellipsis|amount-fit)$/.test(x)), "never clipped or shrunk");
   const group = all(r, (n) => n.type === "div" && cls(n).includes("ml-auto"))[0];

@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 15 Sell writes its pad to the route params and takes an amount from outside back from them. Every value
 // it wrote and has not yet seen come back is its own echo: with 12 and then 123 written, the late echo of 12
@@ -36,11 +37,11 @@ test("15 Sell: 12 then 123 written, the late echo of 12 keeps GH₵123.00", asyn
   assert.equal(twelve.amountPesewas, 1200);
   assert.equal(oneTwoThree.amountPesewas, 12300);
   app.echo(twelve);
-  assert.equal(app.shown(), "GH₵123.00", "the echo of 12 arrived after 123 was written");
+  assert.equal(app.shown(), `${screenMoney(12300)}`, "the echo of 12 arrived after 123 was written");
   app.echo(oneTwoThree);
-  assert.equal(app.shown(), "GH₵123.00");
+  assert.equal(app.shown(), `${screenMoney(12300)}`);
   app.echo({ amountPesewas: 50000 });
-  assert.equal(app.shown(), "GH₵500.00", "an amount from outside replaces the pad");
+  assert.equal(app.shown(), `${screenMoney(50000)}`, "an amount from outside replaces the pad");
 });
 
 test("15 Sell: 1, Delete, 1 with every echo late keeps GH₵1.00, then an outside amount still wins", async () => {
@@ -52,8 +53,8 @@ test("15 Sell: 1, Delete, 1 with every echo late keeps GH₵1.00, then an outsid
   assert.deepEqual([one, empty, again], [100, 0, 100]);
   for (const write of app.writes.slice(1)) {
     app.echo(write);
-    assert.equal(app.shown(), "GH₵1.00", `echo of ${write.amountPesewas}`);
+    assert.equal(app.shown(), `${screenMoney(100)}`, `echo of ${write.amountPesewas}`);
   }
   app.echo({ amountPesewas: 0 });
-  assert.equal(app.shown(), "GH₵0.00", "outside, once the echoes caught up");
+  assert.equal(app.shown(), `${screenMoney(0)}`, "outside, once the echoes caught up");
 });

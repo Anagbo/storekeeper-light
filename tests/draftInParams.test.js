@@ -102,12 +102,12 @@ test("53: the typed amount and note survive Menu > Settings > Back", async () =>
   }
   noteField(view.tree).props.onChange({ target: { value: "Rice and oil" } });
   view.rerender();
-  assert.match(textOf(view.tree), /GH₵12\.50/);
+  assert.match(textOf(view.tree), /(?<!GH)₵12\.50/);
   assert.equal(app.state.params.debtAmountText, "12.5");
   assert.equal(app.state.params.note, "Rice and oil");
   app.tripToSettings();
   view = mount();
-  assert.match(textOf(view.tree), /GH₵12\.50/);
+  assert.match(textOf(view.tree), /(?<!GH)₵12\.50/);
   assert.equal(noteField(view.tree).props.value, "Rice and oil");
 });
 
@@ -134,7 +134,7 @@ test("53: coming Back from 18 (the next screen) shows the amount and note again"
   app.navigate(POS_ROUTES.WhenWillTheyPay, { ...app.state.params, amountPesewas: 500, note: "Bread" });
   app.back();
   view = mount();
-  assert.match(textOf(view.tree), /GH₵5\.00/);
+  assert.match(textOf(view.tree), /(?<!GH)₵5\.00/);
   assert.equal(noteField(view.tree).props.value, "Bread");
 });
 

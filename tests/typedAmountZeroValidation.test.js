@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wiring rules_global.amount_entry, zero in a typed field (16 Nov 2026): a lone 0 now stays "0" in
 // every typed amount field. Each screen then applies its own validation to the value 0, exactly as it
@@ -56,7 +57,7 @@ for (const zero of ["0", "0.00"]) {
       view.rerender();
       const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props.inputMode === "decimal");
       assert.equal(await type(view, field, "5"), "5");
-      assert.equal(button(view.tree, "Record payment").props.disabled, false, "control: GH₵5 can be paid");
+      assert.equal(button(view.tree, "Record payment").props.disabled, false, `control: ${SCREEN_SYMBOL}5 can be paid`);
       assert.equal(await type(view, field, zero), zero);
       assert.equal(button(view.tree, "Record payment").props.disabled, true);
     } finally {
@@ -109,7 +110,7 @@ for (const zero of ["0", "0.00"]) {
     assert.equal(await type(view, field, zero), zero);
     await nodes(view.tree).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
     view.rerender();
-    assert.deepEqual(alerts(view.tree), ["Enter a valid item price greater than GH₵0.00."]);
+    assert.deepEqual(alerts(view.tree), [`Enter a valid item price greater than ${screenMoney(0)}.`]);
   });
 
   // Wiring 19 "Paid today with Start today" (decided 16 Nov 2026): the amount must be above 0. Paying
@@ -121,7 +122,7 @@ for (const zero of ["0", "0.00"]) {
     const field = () => nodes(view.tree).find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("Amount paid today"));
     const savePlan = () => nodes(view.tree).filter((node) => node.type === "button" && /Save plan/.test(textOf(node))).at(-1);
     assert.equal(await type(view, field, "2"), "2");
-    assert.equal(savePlan().props.disabled, false, "control: GH₵2 paid today can be saved");
+    assert.equal(savePlan().props.disabled, false, `control: ${SCREEN_SYMBOL}2 paid today can be saved`);
     assert.deepEqual(alerts(view.tree), []);
 
     assert.equal(await type(view, field, zero), zero, `${zero} stays in the field`);

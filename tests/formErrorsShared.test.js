@@ -9,6 +9,7 @@ import { firstProblem, shownMessage } from "../src/pos/formErrors.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wiring rules_global.form_errors (decided 16 Nov 2026) and 34 "Error on 34": on every form with an
 // error box a message appears only after the main button is tapped with a problem, names only what
@@ -129,9 +130,9 @@ test("New item: the name error goes once a name is typed; a price error stays un
   assert.deepEqual(alerts(view.tree), []);
   type(view, inputs(view.tree)[1], "0.00");
   submit(view);
-  assert.deepEqual(alerts(view.tree), ["Enter a valid item price greater than GH₵0.00."]);
+  assert.deepEqual(alerts(view.tree), [`Enter a valid item price greater than ${screenMoney(0)}.`]);
   type(view, inputs(view.tree)[0], "Bread rolls");
-  assert.deepEqual(alerts(view.tree), ["Enter a valid item price greater than GH₵0.00."], "still wrong: still named");
+  assert.deepEqual(alerts(view.tree), [`Enter a valid item price greater than ${screenMoney(0)}.`], "still wrong: still named");
   type(view, inputs(view.tree)[1], "2");
   assert.deepEqual(alerts(view.tree), []);
 });
@@ -196,9 +197,9 @@ test("37 How much is {item}?: \"Enter a valid price\" after Save price, gone onc
   const view = render({ type: HowMuchIsItem, props: { params: { product: product({ id: productIdFor(1), name: "Bread" }) }, onBack() {}, onReturnTo() {} } });
   assert.deepEqual(alerts(view.tree), []);
   tap(view, "Save price");
-  assert.deepEqual(alerts(view.tree), ["Enter a valid price greater than GH₵0.00."]);
+  assert.deepEqual(alerts(view.tree), [`Enter a valid price greater than ${screenMoney(0)}.`]);
   tap(view, ".");
-  assert.deepEqual(alerts(view.tree), ["Enter a valid price greater than GH₵0.00."], "still zero: still named");
+  assert.deepEqual(alerts(view.tree), [`Enter a valid price greater than ${screenMoney(0)}.`], "still zero: still named");
   tap(view, "5");
   assert.deepEqual(alerts(view.tree), []);
 });

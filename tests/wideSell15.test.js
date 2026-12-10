@@ -79,7 +79,7 @@ test("wide 15: typed keys give the same pesewas as the keypad, and Enter saves t
   for (const key of ["4", "5", ",", "5"]) typed.press(key);
   const padded = await session(393);
   for (const key of ["4", "5", ".", "5"]) padded.tap(key);
-  assert.match(textOf(typed.view.tree), /GH₵45\.50/);
+  assert.match(textOf(typed.view.tree), /(?<!GH)₵45\.50/);
   assert.equal(typed.params.amountPesewas, padded.params.amountPesewas);
   assert.equal(typed.params.amountPesewas, 4550);
   typed.press("Enter");
@@ -105,7 +105,7 @@ test("wide 15: the draft comes back from the route parameters (a sidebar trip an
   app.tap("1"); app.tap("2"); app.tap("5");
   const kept = app.params;
   const back = await session(1280, kept);
-  assert.match(textOf(back.view.tree), /GH₵125\.00/);
+  assert.match(textOf(back.view.tree), /(?<!GH)₵125\.00/);
 });
 
 test("wide 15: the Last sale box shows a sale read by the loader; the phone never shows it", async () => {
@@ -113,7 +113,7 @@ test("wide 15: the Last sale box shows a sale read by the loader; the phone neve
   const wide = await session(1280, {}, { loadLastSale: sale });
   await new Promise((resolve) => setTimeout(resolve, 10));
   wide.refresh();
-  assert.match(textOf(wide.view.tree), /Last saleGH₵8\.00 · Cash/);
+  assert.match(textOf(wide.view.tree), /Last sale(?<!GH)₵8\.00 · Cash/);
   const phone = await session(393, {}, { loadLastSale: sale });
   await new Promise((resolve) => setTimeout(resolve, 10));
   phone.refresh();

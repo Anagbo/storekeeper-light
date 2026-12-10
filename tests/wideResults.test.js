@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { enterMeansNewSale } from "../src/pos/resultKeys.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // Wide D11 (wiring "30, 31, 28 results", clarified 23 Nov 2026): each result screen keeps exactly its
 // phone buttons (New sale only on 30; 31: See {Name}'s details and Done; 28: Undo, See details and Done).
@@ -98,7 +99,7 @@ test("30 wide: New sale (main) above Done; the amount is the 56px bold hero", as
   const names = buttons(view.tree).map(nameOf);
   assert.ok(names.indexOf("New sale") < names.indexOf("Done"), names.join(", "));
   const amount = [...walk(view.tree)].find((node) => node.props?.["data-result-amount"] !== undefined);
-  assert.equal(textOf(amount), "GH₵12,345.00");
+  assert.equal(textOf(amount), `${screenMoney(1234500)}`);
   assert.match(amount.props.className, /text-\[56px\] font-bold/);
   assert.doesNotMatch(amount.props.className, /extrabold/);
 });

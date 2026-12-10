@@ -10,6 +10,7 @@ import { backRoute, popToRoute, pushRoute, replaceRoute, returnFromMomoPickState
 import { addDueCycles, localDateString } from "../src/utils/installments.js";
 import { flushEffects, findButton, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
+import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // 19 -> 27 (Split payment) -> back to 19. The payment taken on 27 is today's payment on 19: it is
 // not "already paid before 19", so Owed and Maximum stay the full balance, Today stays selected,
@@ -191,7 +192,7 @@ const GRID = [
 for (const row of GRID) {
   test(`${row.name}: back on 19 Owed is the full balance, Today is selected, Save plan works once, Money in and balance are right`, async () => {
     const { a, status } = await openNineteen({ existing: row.existing, each: row.each });
-    if (row.existing) assert.deepEqual(status, ["Ama already exists (owes GH₵248.20). Use this person?"]);
+    if (row.existing) assert.deepEqual(status, [`Ama already exists (owes ${screenMoney(24820)}). Use this person?`]);
     const fullBalance = row.existing + 8000;
     if (row.nextCycleFirst) chooseNextCycle(a);
     choose(a, "Today");
@@ -201,7 +202,7 @@ for (const row of GRID) {
 
     const back = screen19(a);
     assert.equal(back.owed, cedis(fullBalance), "Owed is the full balance, not the balance minus today's payment");
-    assert.deepEqual(back.maximum, [`Maximum: GH₵${cedis(fullBalance)}`]);
+    assert.deepEqual(back.maximum, [`Maximum: ${SCREEN_SYMBOL}${cedis(fullBalance)}`]);
     assert.equal(back.todayDisabled, false, "Today stays tappable");
     assert.equal(back.todayPressed, true);
     assert.equal(back.todaySelectedStyle, true, "Today looks selected");
@@ -298,14 +299,14 @@ test("27 from 19 through the MoMo tile (editor, 61, 62) then Cash and Done: back
   await waitFor(() => a.state.current === "MoMoChoice", "61 to open");
   assert.equal(a.state.current, "MoMoChoice", "Save goes to 61");
   assert.equal(a.state.params.pendingMomoAmountPesewas, 8000);
-  assert.match(textOf(a.tree), /Customer pays GH₵80\.00/);
+  assert.match(textOf(a.tree), /Customer pays (?<!GH)₵80\.00/);
 
   // 61 -> 62 (Customer sends to my number), then Money received.
   button(a.tree, (_props, text) => /Customer sends to my number/.test(text)).props.onClick();
   await waitFor(() => a.state.current === "MoMoDirect", "62 to open");
   a.rerender();
   assert.equal(a.state.current, "MoMoDirect");
-  assert.match(textOf(a.tree), /Ask the customer to send ?GH₵80\.00/);
+  assert.match(textOf(a.tree), /Ask the customer to send ?(?<!GH)₵80\.00/);
   await waitFor(() => { a.rerender(); return !findButton(a.tree, "Money received").props.disabled; }, "62 to load the receiving number");
   await findButton(a.tree, "Money received").props.onClick();
   await waitFor(() => a.state.current === "SplitPayment", "27 to open again");

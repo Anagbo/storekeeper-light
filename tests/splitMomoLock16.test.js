@@ -10,6 +10,7 @@ const { addRemainingToPart, isLockedMomoRow, setPartAmount } = splitTender;
 const removePart = (...args) => splitTender.removePart(...args);
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { screenMoney } from "./helpers/money.js";
 
 // 16 (wiring, decided 11 Nov 2026): a MoMo row whose money has been received is locked. The
 // phone request is verified, or the owner tapped "Money received" on 62 for a Direct MoMo. No
@@ -70,7 +71,7 @@ async function splitWithReceivedMomo(app) {
   assert.equal(app.route, "SplitPayment", "18 Save in flow=split returns to 16");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect", "Done opens 62");
-  assert.match(shown(app), /send ?GH₵2.00/);
+  assert.match(shown(app), /send ?(?<!GH)₵2.00/);
   // The screens load their own copy of db.js, so the write is failed in IndexedDB itself (shared).
   const store = globalThis.IDBObjectStore.prototype;
   const original = { add: store.add, put: store.put };
@@ -113,7 +114,7 @@ test("16: a Direct MoMo confirmed on 62 after Done is locked, and stays locked o
   // Where "received" is stored: on the part in the 16 route params (splitParts).
   const momo = app.params.splitParts.find((part) => part.paymentMethod === "momo");
   assert.deepEqual([momo.momoMethod, momo.verification, momo.confirmedPesewas, momo.amountPesewas], ["direct", "merchant_confirmed", 200, 200]);
-  assertLocked(app.view.tree, "GH₵2.00");
+  assertLocked(app.view.tree, `${screenMoney(200)}`);
   // Cash is never locked: its chip still opens the editor.
   assert.ok(labels(app.view.tree).includes("Edit Cash amount"));
   assert.ok(labels(app.view.tree).includes("Remove Cash"));
@@ -123,17 +124,17 @@ test("16: Cash editing still works with a locked MoMo, and the Left to pay chang
   const app = await open();
   await splitWithReceivedMomo(app);
   await app.tap("Remove Owe");
-  assert.match(shown(app), /Left to payGH₵2.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵2.00/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "1.00");
   await app.tap(/^Save$/);
-  assert.match(shown(app), /Left to payGH₵5.00/);
+  assert.match(shown(app), /Left to pay(?<!GH)₵5.00/);
   await app.tap(/^Cash$/);            // one tap: the whole Left to pay goes into Cash
   assert.doesNotMatch(shown(app), /Left to pay/);
   const parts = app.params.splitParts;
   assert.deepEqual(parts.map((part) => [part.paymentMethod, part.amountPesewas]), [["cash", 600], ["momo", 200]]);
   assert.equal(parts[1].confirmedPesewas, 200);
-  assertLocked(app.view.tree, "GH₵2.00");
+  assertLocked(app.view.tree, `${screenMoney(200)}`);
   assert.equal([...walk(app.view.tree)].filter((node) => node.type === "button" && textOf(node) === "MoMo").length, 0, "no MoMo tile while a locked MoMo row exists");
 });
 
@@ -148,7 +149,7 @@ async function mount16(splitParts, amountPesewas = 800) {
 
 test("16: a verified phone request MoMo row is locked", async () => {
   const { view } = await mount16([{ paymentMethod: "momo", amountPesewas: 300, momoMethod: "paystack", verification: "verified", reference: "ref-1", confirmedPesewas: 300 }, { paymentMethod: "cash", amountPesewas: 500 }]);
-  assertLocked(view.tree, "GH₵3.00");
+  assertLocked(view.tree, `${screenMoney(300)}`);
 });
 
 test("16: an unconfirmed Direct MoMo row stays editable and removable, with \"not confirmed yet\"", async () => {
@@ -201,7 +202,7 @@ test("16 at 360px: a locked GH₵12,345.00 MoMo row keeps the amount whole and o
   const { view } = await mount16([{ ...received, amountPesewas: 1234500, confirmedPesewas: 1234500 }], 1234500);
   const row = rowNode(view.tree, "momo");
   const amount = [...walk(row)].find((node) => node.props?.["data-row-amount"] !== undefined);
-  assert.equal(textOf(amount), "GH₵12,345.00");
+  assert.equal(textOf(amount), `${screenMoney(1234500)}`);
   assert.match(String(amount.props.className), /whitespace-nowrap/);
   assert.match(String(amount.props.className), /shrink-0/);
   assert.doesNotMatch(String(amount.props.className), /truncate|overflow-hidden/);
