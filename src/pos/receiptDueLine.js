@@ -1,5 +1,5 @@
 import { formatDate } from "../lib/formatDate.js";
-import { formatGhs } from "../lib/formatGhs.js";
+import { formatGhs, SHARED_MONEY } from "../lib/formatGhs.js";
 import { getPlanPeriodFigures, isValidDateString } from "../utils/installments.js";
 
 // Wiring 28/30/31 "Collection receipt: next payment and due date" (decided 21 Nov 2026). The one line
@@ -19,7 +19,7 @@ export function receiptDueLines(debt, balancePesewas) {
     const figures = getPlanPeriodFigures(debt);
     if (!figures || !isValidDateString(debt.nextDueDate)) return [];
     const next = Math.min(balancePesewas, figures.stillNeededPesewas);
-    return [`Next payment: ${formatGhs(next)} on ${formatDate(debt.nextDueDate)}`];
+    return [`Next payment: ${formatGhs(next, SHARED_MONEY)} on ${formatDate(debt.nextDueDate)}`];
   }
   if (isValidDateString(debt.dueDate)) return [`Due on ${formatDate(debt.dueDate)}`];
   return [];

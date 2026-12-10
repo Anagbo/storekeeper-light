@@ -1,6 +1,8 @@
-// The one money formatter. formatMoney(minorUnits, shop) writes an amount in the shop's currency;
-// formatGhs(pesewas) keeps its name and signature and formats with the open shop (a GHS shop gives
-// "GH₵268.20", exactly as before 1G-2). It imports only Dexie-free data (countries.js, shopState.js),
+// The one money formatter. formatMoney(minorUnits, shop, { display }) writes an amount in the shop's
+// currency; formatGhs(pesewas, { display }) keeps its name and formats with the open shop.
+// display "screen" (the default, every screen): the short symbol, "₵268.20".
+// display "shared" (text that leaves the app: WhatsApp messages, receipts, copied text, exports): the
+// full symbol, "GH₵268.20". It imports only Dexie-free data (countries.js, shopState.js),
 // so the server (api/) can use it without pulling in the client database.
 // src/lib/money.js re-exports these.
 //
@@ -8,8 +10,13 @@
 // gives "GH₵5.00" only where the browser's ICU data has the en-GH locale. Chrome on Android
 // ships trimmed locale data, falls back to "en" and shows "GHS 5.00" (found on a real phone,
 // 14 Nov 2026). So the symbol, the comma every three digits and the decimals are written out.
-import { CURRENCY_SYMBOLS, shopCountryFields } from "./countries.js";
+import { CURRENCY_SCREEN_SYMBOLS, CURRENCY_SYMBOLS, shopCountryFields } from "./countries.js";
 import { getShopState } from "../db/shopState.js";
+
+export const MONEY_DISPLAY_SCREEN = "screen";
+export const MONEY_DISPLAY_SHARED = "shared";
+// The option for text that leaves the app: formatGhs(pesewas, SHARED_MONEY).
+export const SHARED_MONEY = Object.freeze({ display: MONEY_DISPLAY_SHARED });
 
 const GHANA = shopCountryFields("GH");
 
@@ -24,8 +31,10 @@ function exponentOf(shop) {
   return Number.isSafeInteger(exponent) && exponent >= 0 && exponent <= 4 ? exponent : 2;
 }
 
-function symbolOf(shop) {
-  return CURRENCY_SYMBOLS[shop?.currency] ?? `${shop?.currency ?? "GHS"} `;
+function symbolOf(shop, display = MONEY_DISPLAY_SCREEN) {
+  if (display !== MONEY_DISPLAY_SCREEN && display !== MONEY_DISPLAY_SHARED) throw new TypeError(`Unknown money display: ${String(display)}.`);
+  const symbols = display === MONEY_DISPLAY_SHARED ? CURRENCY_SYMBOLS : CURRENCY_SCREEN_SYMBOLS;
+  return symbols[shop?.currency] ?? `${shop?.currency ?? "GHS"} `;
 }
 
 // Whole minor units, sign apart, integer math only. A non-number, NaN or infinity is 0 (as
@@ -48,16 +57,16 @@ function figure({ negative, whole, fraction }) {
   return `${negative ? "-" : ""}${whole}${fraction ? `.${fraction}` : ""}`;
 }
 
-// "GH₵1,234.50" or "₦1,234.50"; "-GH₵5.00" for a negative amount.
-export function formatMoney(minorUnits = 0, shop = currentMoneyShop()) {
+// "₵1,234.50" (screen) or "GH₵1,234.50" (shared), "₦1,234.50"; "-₵5.00" for a negative amount.
+export function formatMoney(minorUnits = 0, shop = currentMoneyShop(), { display = MONEY_DISPLAY_SCREEN } = {}) {
   const parts = splitMinorUnits(minorUnits, exponentOf(shop));
-  return `${parts.negative ? "-" : ""}${symbolOf(shop)}${figure({ ...parts, negative: false })}`;
+  return `${parts.negative ? "-" : ""}${symbolOf(shop, display)}${figure({ ...parts, negative: false })}`;
 }
 
-// The symbol alone ("GH₵", "₦"), for the money field that draws it beside the typed number
-// (rules_global.money_fields): the same symbol formatMoney writes, never typed by hand.
-export function formatMoneySymbol(shop = currentMoneyShop()) {
-  return symbolOf(shop);
+// The symbol alone ("₵", "₦"; "GH₵" when shared), for the money field that draws it beside the typed
+// number (rules_global.money_fields): the same symbol formatMoney writes, never typed by hand.
+export function formatMoneySymbol(shop = currentMoneyShop(), { display = MONEY_DISPLAY_SCREEN } = {}) {
+  return symbolOf(shop, display);
 }
 
 // The figure without the symbol, for text that writes the symbol itself: "1,234.50".
@@ -72,9 +81,9 @@ export function formatMoneyCompactAmount(minorUnits = 0, shop = currentMoneyShop
   return figure({ ...parts, fraction });
 }
 
-// The names every screen uses; they format with the open shop.
-export function formatGhs(pesewas = 0) {
-  return formatMoney(pesewas);
+// The names every screen uses; they format with the open shop. Pass SHARED_MONEY for text that leaves the app.
+export function formatGhs(pesewas = 0, { display = MONEY_DISPLAY_SCREEN } = {}) {
+  return formatMoney(pesewas, undefined, { display });
 }
 
 export function formatGhsAmount(pesewas = 0) {

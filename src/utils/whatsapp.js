@@ -1,6 +1,6 @@
 import { displayName } from "../lib/displayName.js";
 import { getCountry } from "../lib/countries.js";
-import { formatGhs } from "../lib/formatGhs.js";
+import { formatGhs, SHARED_MONEY } from "../lib/formatGhs.js";
 import { currentShopCountry } from "../db/shopState.js";
 
 // The phone rule of one country (1G-2, src/lib/countries.js): "+{calling code}…" in international form,
@@ -46,7 +46,7 @@ export function normalizeWhatsAppPhone(customerPhone, country = currentShopCount
   return `+${digits}`;
 }
 
-// The amount is whole pesewas, shown through the one formatter ("GH₵12.00"). A cedi or
+// The amount is whole pesewas, written through the one formatter in the shared form ("GH₵12.00"). A cedi or
 // fractional value is refused, so a caller that still passes cedis fails loudly instead of
 // sending a wrong amount.
 // The reminder text itself, also used without a phone (29/43: the share sheet, the owner picks the chat).
@@ -56,7 +56,7 @@ export function buildWhatsAppReminderText(customerName, debtAmountPesewas, shopN
   const name = typeof customerName === "string" ? displayName(customerName) : "";
   const shop = typeof shopName === "string" ? shopName.trim() : "";
   if (!name || !shop) return null;
-  return `Hello *${name}*, this is a gentle reminder from *${shop}* regarding your outstanding balance of *${formatGhs(debtAmountPesewas)}*. Kindly arrange payment at your earliest convenience. Thank you!`;
+  return `Hello *${name}*, this is a gentle reminder from *${shop}* regarding your outstanding balance of *${formatGhs(debtAmountPesewas, SHARED_MONEY)}*. Kindly arrange payment at your earliest convenience. Thank you!`;
 }
 // Opening WhatsApp with this text: src/lib/openWhatsApp.js (rules_global.whatsapp_links), the only
 // place that builds a WhatsApp link.

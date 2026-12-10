@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { UserRound } from "lucide-react";
 import { displayName } from "../lib/displayName.js";
+import { CURRENCY_SCREEN_SYMBOLS, CURRENCY_SYMBOLS } from "../lib/countries.js";
 import { formatGhs } from "../lib/money.js";
 import { formatTime } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
@@ -33,8 +34,11 @@ export function Chip({ chip, nowrap = false, wordWrap = false }) {
 
 
 // The What text wraps between words (never cut with an ellipsis); an amount inside it ("Sale of
-// GH₵12,348.00") is one unbreakable piece, so money is never split or cut (audit FAIL 2, 21 Nov 2026).
-const AMOUNT_IN_TEXT = /(GH₵[\d,]+\.\d{2})/;
+// ₵12,348.00") is one unbreakable piece, so money is never split or cut (audit FAIL 2, 21 Nov 2026).
+// The symbols come from countries.js (screen and shared forms, longest first), never typed here.
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const MONEY_SYMBOLS = [...new Set([...Object.values(CURRENCY_SYMBOLS), ...Object.values(CURRENCY_SCREEN_SYMBOLS)])].sort((a, b) => b.length - a.length);
+const AMOUNT_IN_TEXT = new RegExp(`((?:${MONEY_SYMBOLS.map(escapeRegExp).join("|")})[\\d,]+\\.\\d{2})`);
 export function WhatText({ text, masked = null }) {
   return String(text).split(AMOUNT_IN_TEXT).map((part, index) => (
     index % 2 === 1 ? <span key={index} data-what-amount="" className="whitespace-nowrap">{masked ?? part}</span> : part

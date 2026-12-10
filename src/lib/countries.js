@@ -9,6 +9,9 @@
 // phone.example: a local example for the "Enter a valid mobile number" line.
 // phone.nationalExample: the same number without the trunk 0, the placeholder of a field that shows
 // the country prefix ("GH +233").
+// currencySymbol: the full symbol for text that leaves the app (WhatsApp, receipts, copied text), "GH₵".
+// currencyScreenSymbol: the short symbol on screen, "₵" (no country letters on screen; screen readers
+// still hear currencyName in the field labels).
 export const COUNTRIES = Object.freeze({
   GH: Object.freeze({
     code: "GH",
@@ -16,6 +19,8 @@ export const COUNTRIES = Object.freeze({
     callingCode: "233",
     currency: "GHS",
     currencyName: "Ghana cedis",
+    currencySymbol: "GH₵",
+    currencyScreenSymbol: "₵",
     currencyExponent: 2,
     phone: Object.freeze({ nationalLengths: Object.freeze([9]), mobilePrefixes: Object.freeze(["2", "5"]), example: "024 123 4567", nationalExample: "24 123 4567" })
   }),
@@ -25,13 +30,18 @@ export const COUNTRIES = Object.freeze({
     callingCode: "234",
     currency: "NGN",
     currencyName: "Nigerian naira",
+    currencySymbol: "₦",
+    currencyScreenSymbol: "₦",
     currencyExponent: 2,
     phone: Object.freeze({ nationalLengths: Object.freeze([10]), mobilePrefixes: Object.freeze(["70", "80", "81", "90", "91"]), example: "0803 123 4567", nationalExample: "803 123 4567" })
   })
 });
 
-// The symbol written before an amount (never Intl, see src/lib/formatGhs.js).
-export const CURRENCY_SYMBOLS = Object.freeze({ GHS: "GH₵", NGN: "₦" });
+// The symbol written before an amount, by currency (never Intl, see src/lib/formatGhs.js): the full
+// form for shared text and the short form for the screen.
+const bySymbol = (field) => Object.freeze(Object.fromEntries(Object.values(COUNTRIES).map((country) => [country.currency, country[field]])));
+export const CURRENCY_SYMBOLS = bySymbol("currencySymbol");
+export const CURRENCY_SCREEN_SYMBOLS = bySymbol("currencyScreenSymbol");
 
 export const DEFAULT_COUNTRY = "GH";
 
