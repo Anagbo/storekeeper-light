@@ -18,11 +18,11 @@ export default class PosErrorBoundary extends Component {
 
   render() {
     if (this.state.error) {
-      const buttonClass = "min-h-12 rounded-xl border-2 border-rose-900 bg-white px-4 text-base font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-900";
+      const buttonClass = "min-h-12 rounded-xl border-2 border-rose-900 bg-white px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-900";
       return (
         <main className="mx-auto w-full max-w-3xl px-4 py-6" role="alert">
           <section className="rounded-2xl border-2 border-rose-900 bg-rose-100 p-4 text-rose-950">
-            <h1 className="text-xl font-extrabold">{t("money.screenError")}</h1>
+            <h1 className="text-xl font-title">{t("money.screenError")}</h1>
             <div className="mt-4 flex flex-wrap gap-2">
               {this.props.onBack && (
                 <button type="button" onClick={() => this.props.onBack()} className={buttonClass}>

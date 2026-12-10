@@ -21,7 +21,7 @@ export function AuthPage({ title, onBack, children }) {
       <div data-auth-column="" className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: AUTH_COLUMN_MAX_PX }}>
         <div className="flex min-h-[52px] items-center gap-3">
           {onBack && <PosBackButton onClick={onBack} />}
-          <h1 className="min-w-0 text-[24px] font-bold leading-tight text-[#0F172A]">{title}</h1>
+          <h1 className="min-w-0 text-[24px] font-title leading-tight text-[#0F172A]">{title}</h1>
         </div>
         {children}
       </div>
@@ -33,13 +33,13 @@ export function AuthPage({ title, onBack, children }) {
 export function IntroTile({ before = "", strong = "", after = "" }) {
   return (
     <p data-auth-intro="" className={`${SOFT_TILE} px-5 py-4 text-[17px] leading-snug text-[#0F172A]`}>
-      {before}{before && strong && " "}{strong && <strong className="font-bold">{strong}</strong>}{(before || strong) && after && " "}{after}
+      {before}{before && strong && " "}{strong && <strong className="font-name">{strong}</strong>}{(before || strong) && after && " "}{after}
     </p>
   );
 }
 
 export function FieldLabel({ htmlFor, children }) {
-  return <label htmlFor={htmlFor} className="text-[17px] font-semibold text-[#334155]">{children}</label>;
+  return <label htmlFor={htmlFor} className="text-[17px] font-name text-[#334155]">{children}</label>;
 }
 
 // A plain 56px text field with its label (the owner's name: fieldType personName).
@@ -48,7 +48,7 @@ export function AuthTextField({ label, value, onChange, fieldType, inputProps = 
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <TextInput fieldType={fieldType} id={id} value={value} onChange={(event) => onChange(event.target.value)} {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-semibold text-[#0F172A]" />
+      <TextInput fieldType={fieldType} id={id} value={value} onChange={(event) => onChange(event.target.value)} {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-input text-[#0F172A]" />
     </div>
   );
 }
@@ -56,7 +56,7 @@ export function AuthTextField({ label, value, onChange, fieldType, inputProps = 
 // The red sign-in error line: a refusal the server answered with (AuthFailureLine).
 export function AuthErrorLine({ id, children }) {
   return (
-    <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-semibold text-[#B91C1C]">
+    <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-body text-[#B91C1C]">
       <AlertCircle size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
       <span>{children}</span>
     </p>
@@ -66,12 +66,12 @@ export function AuthErrorLine({ id, children }) {
 // The request never got an answer (offline, refused, timeout): the soft amber notice the sync notices
 // use, the form is kept. Never red.
 export function AuthNotice({ children }) {
-  return <p role="status" data-auth-notice="" data-amber-notice="" className={`${AMBER_NOTICE} px-4 py-3 text-[17px] font-semibold ${AMBER_NOTICE_TEXT}`}>{children}</p>;
+  return <p role="status" data-auth-notice="" data-amber-notice="" className={`${AMBER_NOTICE} px-4 py-3 text-[17px] font-body ${AMBER_NOTICE_TEXT}`}>{children}</p>;
 }
 
 // A Forgot your PIN? style text link: 48px target, green, no fill.
 export function TextLink({ children, ...props }) {
-  return <button type="button" {...props} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-bold text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
+  return <button type="button" {...props} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
 }
 
 // UI polish 3, item 7: the one failure line of 74, 75, 77, 78 and the new recovery code PIN step
@@ -101,7 +101,7 @@ export function AuthFailureLine({ failure, id, refused, onSignIn, supportNumber 
 
 // The 15px helper line under a button (#475569, normal weight, centred).
 export function AuthHelper({ children }) {
-  return <p data-auth-helper="" className="text-center text-[15px] font-normal text-[#475569]">{children}</p>;
+  return <p data-auth-helper="" className="text-center text-[15px] font-body text-[#475569]">{children}</p>;
 }
 
 // The phone number for sign-in: the shared phone rule and message (PhoneField.jsx) with the shop's
@@ -120,7 +120,7 @@ export function AuthPhoneField({ label, value, onChange, check }) {
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-800 ${check.showError ? "border-rose-900" : "border-[#0F172A]"}`}>
-        <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-[#E2E8F0] pr-3 text-[19px] font-semibold text-[#0F172A]">{country.code} +{country.callingCode}</span>
+        <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-[#E2E8F0] pr-3 text-[19px] font-input text-[#0F172A]">{country.code} +{country.callingCode}</span>
         <PhoneInput
           prefixed
           country={country.code}
@@ -128,7 +128,7 @@ export function AuthPhoneField({ label, value, onChange, check }) {
           value={nationalPhoneDigits(value, country.code)}
           onChange={(event) => onChange(nationalPhoneDigits(event.target.value, country.code))}
           {...phoneInputProps(check, messageId)}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3 text-[19px] font-semibold text-[#0F172A] outline-none"
+          className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3 text-[19px] font-input text-[#0F172A] outline-none"
         />
       </div>
       <PhoneFieldMessage id={messageId} check={check} />

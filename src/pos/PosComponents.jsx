@@ -39,7 +39,7 @@ export function SyncChip({ sync, onClick, rail = false, narrow = false }) {
   }
   return (
     <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-[#F59E0B] bg-[#FEF3C7] ${narrow ? "px-2" : "px-2.5"} text-[15px] font-bold text-[#92400E]`}>
+      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-[#F59E0B] bg-[#FEF3C7] ${narrow ? "px-2" : "px-2.5"} text-[15px] font-button text-[#92400E]`}>
         <span className="min-w-0 truncate whitespace-nowrap">{shown}</span>
       </span>
     </button>
@@ -47,7 +47,7 @@ export function SyncChip({ sync, onClick, rail = false, narrow = false }) {
 }
 
 function SyncingLine({ className = "" }) {
-  return <p role="status" data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-bold text-slate-700 ${className}`}><Loader2 size={16} aria-hidden="true" className="animate-spin" />{t("app.syncing")}</p>;
+  return <p role="status" data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-button text-slate-700 ${className}`}><Loader2 size={16} aria-hidden="true" className="animate-spin" />{t("app.syncing")}</p>;
 }
 
 function OfflineIcon({ size = 16 }) {
@@ -125,24 +125,24 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
           </button>
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border-2 border-slate-900 bg-white px-2 text-base font-extrabold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border-2 border-slate-900 bg-white px-2 text-base font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" /> {t("nav.menu")}
           </button>
         )}
-        <p data-header-shop="" className={`${sync ? "min-w-12" : "min-w-0"} flex-1 truncate text-lg font-extrabold text-slate-900`}>{shopName}</p>
+        <p data-header-shop="" className={`${sync ? "min-w-12" : "min-w-0"} flex-1 truncate text-lg font-button text-slate-900`}>{shopName}</p>
         {sync && !statusLabel && CHIP_KINDS.has(sync.kind) ? (
           <SyncChip sync={sync} narrow={narrow} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
         ) : sync?.kind === "syncing" && !statusLabel ? (
           <SyncingLine />
         ) : sync?.kind === "device" && online && !statusLabel ? (
-          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <DeviceDot />
             {hideSaved ? null : <span className="text-slate-700">{t(narrow ? "status.savedOnDeviceShort" : "status.savedOnDevice")}</span>}
           </button>
         ) : statusLabel ? (
-          <p className="flex shrink-0 items-center gap-1 text-sm font-bold text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
+          <p className="flex shrink-0 items-center gap-1 text-sm font-button text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
         ) : (
-          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             {online ? <OnlineDot /> : <OfflineIcon />}
             {online
               ? (hideSaved ? null : <span className="text-emerald-900">{t("status.savedCheck")}</span>)
@@ -151,7 +151,7 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
         )}
       </div>
       {explained && !statusLabel && (
-        <p role="status" className="mx-auto max-w-6xl pb-2 text-sm font-semibold text-slate-800" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
+        <p role="status" className="mx-auto max-w-6xl pb-2 text-sm font-body text-slate-800" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
           {sync?.kind === "waiting" ? t("status.messageWaiting") : !online ? t("status.messageOffline") : sync?.kind === "saved" ? t("status.messageSynced") : t("status.messageOnline")}
         </p>
       )}
@@ -164,7 +164,7 @@ export function PosBottomNav({ current, onNavigate }) {
     // rules_global.chrome_rules: a 1px #E2E8F0 line above the bar, 6px padding (was 3px bar + 4px), same height.
     <nav aria-label={t("nav.main")} className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-2 pt-[6px]">
       <div className="mx-auto grid min-h-[76px] max-w-3xl grid-cols-3 items-center">
-        <button type="button" onClick={() => onNavigate("Home")} aria-current={current === "Home" ? "page" : undefined} className={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[15px] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${current === "Home" ? "text-emerald-900" : "text-slate-800"}`}>
+        <button type="button" onClick={() => onNavigate("Home")} aria-current={current === "Home" ? "page" : undefined} className={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[15px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${current === "Home" ? "text-emerald-900" : "text-slate-800"}`}>
           <HomeIcon size={22} aria-hidden="true" /> {t("nav.home")}
         </button>
         <button type="button" onClick={() => onNavigate("Sell")} aria-label={t("nav.sell")} aria-current={current === "Sell" ? "page" : undefined} className="mx-auto -mt-[30px] grid h-[68px] w-[68px] place-items-center rounded-full border-4 border-white bg-emerald-900 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
@@ -172,7 +172,7 @@ export function PosBottomNav({ current, onNavigate }) {
             <ShoppingCart size={30} aria-hidden="true" />
           </span>
         </button>
-        <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-current={current === "PeopleWhoOweYou" ? "page" : undefined} className={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[15px] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${current === "PeopleWhoOweYou" ? "text-emerald-900" : "text-slate-800"}`}>
+        <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-current={current === "PeopleWhoOweYou" ? "page" : undefined} className={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[15px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${current === "PeopleWhoOweYou" ? "text-emerald-900" : "text-slate-800"}`}>
           <UsersRound size={22} aria-hidden="true" /> {t("nav.owed")}
         </button>
       </div>
@@ -194,7 +194,7 @@ export const SIDEBAR_ROWS = Object.freeze([
 
 // Labels 18px bold on one line, rows 54px; the rail is icons only with 60px targets and the label as the
 // accessible name. The active row has a light green background AND a 2px green outline (never colour alone).
-const SIDE_ROW_BASE = "flex shrink-0 items-center rounded-[14px] border-2 text-[18px] font-extrabold leading-tight focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]";
+const SIDE_ROW_BASE = "flex shrink-0 items-center rounded-[14px] border-2 text-[18px] font-button leading-tight focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]";
 const SIDE_ROW_MODES = {
   sidebar: "min-h-[54px] w-full gap-3 whitespace-nowrap px-3.5 text-left",
   rail: "h-[60px] w-[60px] justify-center"
@@ -243,8 +243,8 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
           <Store size={26} strokeWidth={2.2} />
         </span>
         <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
-          <span data-side-shop="" className="block truncate text-[19px] font-extrabold text-slate-900">{shopName}</span>
-          {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-semibold text-slate-700">{dateText}</span>}
+          <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
+          {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
         </span>
         {!rail && toggle}
       </div>
@@ -254,7 +254,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
       </div>
       <div className={`mt-auto flex flex-col gap-1.5 pt-4 ${rail ? "items-center" : ""}`}>
         {bottom.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
-        {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-bold text-emerald-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
+        {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-button text-emerald-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
         {!statusLabel && sync?.kind === "syncing" && <SyncingLine className={rail ? "sr-only" : "px-1"} />}
         <SideConnectionStatus hideSaved={hideSaved} rail={rail} sync={sync} />
@@ -272,7 +272,7 @@ function SideChip({ sync, rail, onSyncChip }) {
   return (
     <div className={rail ? "flex justify-center" : "flex flex-col gap-1 px-1"}>
       <SyncChip sync={sync} rail={rail} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
-      {explained && !rail && <p role="status" className="text-[15px] font-semibold text-slate-800">{t("status.messageWaiting")}</p>}
+      {explained && !rail && <p role="status" className="text-[15px] font-body text-slate-800">{t("status.messageWaiting")}</p>}
     </div>
   );
 }
@@ -285,7 +285,7 @@ function SideConnectionStatus({ hideSaved, rail = false, sync = null }) {
     <div role="status" aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className={`mt-1 flex items-start gap-3 border-t-2 border-slate-200 pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
       <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{online ? <OnlineDot /> : <OfflineIcon size={rail ? 22 : 16} />}</span>
       <span className={rail ? "sr-only" : "flex flex-col text-[15px]"}>
-        <span className="font-bold" style={{ color: online ? "#14532D" : OFFLINE_BROWN }}>{online ? t("status.onlineWord") : t("status.offlineWord")}</span>
+        <span className="font-button" style={{ color: online ? "#14532D" : OFFLINE_BROWN }}>{online ? t("status.onlineWord") : t("status.offlineWord")}</span>
         {!hideSaved && <span className="text-slate-700">{savedWords}</span>}
       </span>
     </div>
@@ -293,13 +293,13 @@ function SideConnectionStatus({ hideSaved, rail = false, sync = null }) {
 }
 
 export function PosPrimaryButton({ children, className = "", ...props }) {
-  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
+  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
 }
 
 // The "other" look (rules_global.button_system.other and .secondary_component): 2px #0F172A border,
 // dark bold 18px text, white fill, 52px or taller. A long label wraps (at most two lines; padding, never
 // a shorter label, keeps it there).
-const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-2 bg-white px-4 py-1.5 text-center text-[18px] font-extrabold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
+const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-2 bg-white px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
 export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} border-[#0F172A] text-[#0F172A]`;
 // tone="danger" (rules_global.button_system.danger, 17 Nov 2026): the same shape with a red border and
 // red bold text, only for actions that remove or reverse something (Delete on 40, Undo on 28).
@@ -335,7 +335,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
       {...(radio ? { role: "radio", "aria-checked": checked } : {})}
       {...(pressed !== undefined ? { "aria-pressed": Boolean(pressed) } : {})}
       {...props}
-      className={`flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 border-emerald-900 ${border} ${layout} text-[18px] font-extrabold leading-tight text-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 border-emerald-900 ${border} ${layout} text-[18px] font-button leading-tight text-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {plus && <span aria-hidden="true" className="shrink-0">+</span>}
       {plus && " "}
@@ -367,7 +367,7 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border-2 px-1 text-[15px] font-bold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
+      className={`relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border-2 px-1 text-[15px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
     >
       {selected && !disabled && (
         <TickBadge data-tile-tick="" className="absolute right-1 top-1" />
@@ -382,12 +382,12 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
 // text, white fill, full width and 52px. Skip for now, Not now: lower priority than the main action but a
 // real button.
 export function LeaveButton({ children, className = "", ...props }) {
-  return <button type="button" data-look="leave" {...props} className={`flex min-h-[52px] w-full items-center justify-center rounded-[14px] border-2 border-[#64748B] bg-white px-4 py-1.5 text-center text-[18px] font-bold leading-tight text-[#334155] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
+  return <button type="button" data-look="leave" {...props} className={`flex min-h-[52px] w-full items-center justify-center rounded-[14px] border-2 border-[#64748B] bg-white px-4 py-1.5 text-center text-[18px] font-button leading-tight text-[#334155] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
 }
 
-// The one Back button (wiring rules_global.back_button): arrow-left icon (24px, 6px gap) then "Back", bold 800, 18px, 52px tall, 2px #0F172A border.
+// The one Back button (wiring rules_global.back_button): arrow-left icon (24px, 6px gap) then "Back", button weight (600), 18px, 52px tall, 2px #0F172A border.
 export function PosBackButton({ className = "", ...props }) {
-  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[18px] font-extrabold text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
+  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[18px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
 }
 
 // The one selected-state component (rules_global.selected_states). kind="view" switches a view: navy
@@ -410,7 +410,7 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-[14px] border-2 px-1.5 text-center font-extrabold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
+      className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-[14px] border-2 px-1.5 text-center font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
     >
       {kind === "choice" && selected && !disabled && (
         <TickBadge data-chip-tick="" />
@@ -441,10 +441,10 @@ export function SplitIcons({ withOwe = false, size = 20, className = "" }) {
   const isCompact = size <= 14;
   const isMedium = size <= 18;
   const plusSize = isCompact
-    ? "text-[9px] font-black leading-none text-slate-800"
+    ? "text-[9px] font-button leading-none text-slate-800"
     : isMedium
-      ? "text-xs font-black leading-none text-slate-800"
-      : "text-base font-extrabold leading-none text-slate-950";
+      ? "text-xs font-button leading-none text-slate-800"
+      : "text-base font-button leading-none text-slate-950";
   const gapSize = isCompact ? "gap-0.5" : isMedium ? "gap-1" : "gap-1.5";
 
   return (
@@ -469,5 +469,5 @@ export function PosStatusTag({ children, tone = "neutral", compact = false, larg
     amber: "border-amber-800 bg-amber-100 text-amber-950",
     red: "border-rose-900 bg-rose-100 text-rose-950"
   };
-  return <span className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 ${large ? "text-[15px]" : "text-sm"} font-extrabold ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
+  return <span className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 ${large ? "text-[15px]" : "text-sm"} font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
 }

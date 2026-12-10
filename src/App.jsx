@@ -24,7 +24,7 @@ function openShopAttempt(attempt) {
 export function StartProblem({ onTryAgain }) {
   return (
     <main role="alert" data-start-problem="" className="flex min-h-screen flex-col gap-4 bg-white p-6 text-[#0F172A]">
-      <h1 className="text-[22px] font-bold">{t("start.failedHeading")}</h1>
+      <h1 className="text-[22px] font-title">{t("start.failedHeading")}</h1>
       <p className="text-[17px]">{t("start.failedLine")}</p>
       <PosPrimaryButton type="button" onClick={onTryAgain}>{t("start.tryAgain")}</PosPrimaryButton>
     </main>
@@ -47,7 +47,7 @@ export default function App() {
     return <StartProblem onTryAgain={() => setStart((current) => ({ attempt: current.attempt + 1, failed: false }))} />;
   }
   return (
-    <Suspense fallback={<main role="status" className="p-6 text-base font-semibold">{t("home.loading")}</main>}>
+    <Suspense fallback={<main role="status" className="p-6 text-base font-body">{t("home.loading")}</main>}>
       <PosApp key={`shop-${generation}`} />
     </Suspense>
   );

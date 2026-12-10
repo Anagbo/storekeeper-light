@@ -57,8 +57,8 @@ export function phoneInputProps(check, messageId, { hint = false } = {}) {
 export function PhoneFieldMessage({ id, check, hint = "" }) {
   const wide = useLayoutContext().mode !== "phone";
   if (check.showError) {
-    return <span id={id} role="alert" data-phone-error="" className={`mt-1 block font-semibold text-rose-900 ${wide ? "text-[17px]" : "text-[15px]"}`}>{check.error}</span>;
+    return <span id={id} role="alert" data-phone-error="" className={`mt-1 block font-body text-rose-900 ${wide ? "text-[17px]" : "text-[15px]"}`}>{check.error}</span>;
   }
   if (!hint) return <span id={id} hidden />;
-  return <span id={id} className="mt-1 block text-[15px] font-normal text-[#475569]">{hint}</span>;
+  return <span id={id} className="mt-1 block text-[15px] font-body text-[#475569]">{hint}</span>;
 }

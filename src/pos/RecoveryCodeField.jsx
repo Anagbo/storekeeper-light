@@ -42,7 +42,7 @@ export default function RecoveryCodeField({ value, onChange, label = t("auth.rec
   const id = useId();
   return (
     <div data-recovery-code-field="" className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[17px] font-semibold text-[#334155]">{label}</label>
+      <label htmlFor={id} className="text-[17px] font-name text-[#334155]">{label}</label>
       <input
         id={id}
         type="text"
@@ -56,7 +56,7 @@ export default function RecoveryCodeField({ value, onChange, label = t("auth.rec
         data-lpignore="true"
         data-1p-ignore=""
         maxLength={RECOVERY_CODE_LENGTH + 2}
-        className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 font-mono text-[19px] font-semibold tracking-[0.08em] text-[#0F172A]"
+        className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 font-mono text-[19px] font-input tracking-[0.08em] text-[#0F172A]"
       />
     </div>
   );

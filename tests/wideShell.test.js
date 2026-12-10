@@ -13,6 +13,7 @@ import { getLayout, getLayoutMode, LAYOUT_BREAKPOINTS, readLayout, WIDE_CONTENT_
 import { formatWeekdayDate } from "../src/lib/formatDate.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // rules_global.wide_layout breakpoints, shell and layout_mode_function (decided 21 Nov 2026):
 //   below 768px phone (header, Menu button, bottom bar, Menu drawer: unchanged), 768 to 1279px an 84px
@@ -294,7 +295,8 @@ test("sidebar (1280+): 300px, shop name with the weekday date, labels 18px bold 
   const labels = rows(view).map((row) => textOf(row).trim());
   assert.deepEqual(labels, ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Settings"]);
   for (const row of rows(view)) {
-    for (const cls of ["min-h-[54px]", "text-[18px]", "font-extrabold", "whitespace-nowrap"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${textOf(row)}: ${cls}`);
+    for (const cls of ["min-h-[54px]", "text-[18px]", "whitespace-nowrap"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${textOf(row)}: ${cls}`);
+    assert.equal(weightRole(row), "button", `${textOf(row)}: the button weight role (600)`);
   }
   const text = textOf(view.tree);
   assert.ok(text.indexOf("Settings") < text.indexOf("Online"), "Settings, then the connection status");

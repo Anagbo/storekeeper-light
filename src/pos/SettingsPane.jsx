@@ -23,7 +23,7 @@ export function SettingsPane({ id, title, footer, children }) {
   return (
     <section data-settings-pane={id} aria-labelledby={`settings-pane-${id}`} className="flex max-h-full min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-slate-300 bg-white">
       <div data-settings-pane-body="" className={`flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto ${side} py-5 ${WIDE_PANE_TEXT}`}>
-        <h2 id={`settings-pane-${id}`} className="text-[24px] font-bold leading-tight text-[#0F172A]">{title}</h2>
+        <h2 id={`settings-pane-${id}`} className="text-[24px] font-title leading-tight text-[#0F172A]">{title}</h2>
         {children}
       </div>
       {footer && <div data-settings-pane-footer="" className={`flex shrink-0 flex-col items-end gap-2 border-t-2 border-slate-200 ${side} py-4 ${WIDE_PANE_TEXT}`}>{footer}</div>}

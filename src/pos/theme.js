@@ -9,6 +9,11 @@ const colors = Object.freeze({
   border: "#64748b"
 });
 
+// Type weights (approved 1 Dec 2026): the same numbers as the @theme tokens in src/styles.css, for the few
+// inline styles (keypad keys, the Sell totals). In class names use font-title, font-button, font-name,
+// font-amount, font-amount-big, font-body, font-input.
+export const TYPE_WEIGHTS = Object.freeze({ title: 700, button: 600, name: 500, amount: 600, amountBig: 700, body: 400, input: 500 });
+
 export const POS_THEME = Object.freeze({
   color: colors,
   type: { body: "1rem", heading: "1.5rem", display: "2.75rem" },
