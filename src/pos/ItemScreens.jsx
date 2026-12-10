@@ -33,7 +33,7 @@ function ScreenHeader({ title, onBack }) {
   return (
     <div className="flex items-center gap-3">
       <PosBackButton onClick={onBack} />
-      <h1 className="line-clamp-2 min-w-0 break-words text-2xl font-extrabold leading-tight">{title}</h1>
+      <h1 className="line-clamp-2 min-w-0 break-words text-2xl font-title leading-tight">{title}</h1>
     </div>
   );
 }
@@ -70,34 +70,34 @@ function MyItems({ onBack, onNavigate }) {
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("items.title")} onBack={onBack} />
-      {empty && <p data-empty-hint="" className="text-[17px] font-semibold">{t("items.empty")}</p>}
+      {empty && <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>}
       <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("items.find")}</span>
-        <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+        <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
       </label>
       {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green). */}
       <AddButton onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>
       {empty ? starterButton : result === undefined ? (
-        <p role="status" className="rounded-xl bg-slate-100 p-3 font-semibold">{t("items.loading")}</p>
+        <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
-        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{result.error}</p>
+        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{result.error}</p>
       ) : filteredItems.length ? (
         <div className="flex flex-col gap-2">
           {filteredItems.map((item) => (
             <button key={item.id} type="button" onClick={() => onNavigate("EditItem", { itemId: item.id })} className="flex min-h-[60px] items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left">
               <span className="flex min-w-0 flex-1 flex-col">
-                <strong className="truncate text-lg">{item.name}</strong>
-                {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
+                <strong className="truncate text-lg font-name">{item.name}</strong>
+                {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
               </span>
-              <span className={`shrink-0 font-extrabold ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
+              <span className={`shrink-0 font-amount ${item.defaultPricePesewas > 0 ? "text-emerald-900" : "text-[#0F172A]"}`}>
                 {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
               </span>
             </button>
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-semibold">{t("items.noMatches")}</p>
+        <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.noMatches")}</p>
       )}
       {!empty && starterButton}
     </PosPage>
@@ -197,20 +197,20 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   const fields = (
     <>
       <label className="block">
-        <span className="mb-1 block text-lg font-extrabold">{t("items.name")}</span>
+        <span className="mb-1 block text-lg font-name">{t("items.name")}</span>
         <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
       </label>
       <label className="block">
-        <span className="mb-1 block text-lg font-extrabold">{t("items.price")}</span>
-        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-bold" />
+        <span className="mb-1 block text-lg font-name">{t("items.price")}</span>
+        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
       {/* Wiring 40/41 COST PRICE: optional, under Price; on the wide pane half the pane width. */}
       <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
-        <span className="mb-1 block text-lg font-extrabold">{t("items.cost")} <span className="text-[15px] font-normal text-[#475569]">{t("items.optional")}</span></span>
-        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-bold" />
-        <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-normal leading-snug text-[#475569]">{t("items.costHelper")}</span>
+        <span className="mb-1 block text-lg font-name">{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
+        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} aria-describedby={`cost-helper${pane ? "-pane" : ""}`} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
+        <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
       </label>
-      {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
     </>
   );
 
@@ -222,7 +222,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-slate-300 bg-white">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
           {/* shrink-0: line-clamp hides overflow, so without it the flex column squeezes the title away. */}
-          <h2 id="item-pane-title" className="line-clamp-2 shrink-0 break-words text-[24px] font-bold leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
+          <h2 id="item-pane-title" className="line-clamp-2 shrink-0 break-words text-[24px] font-title leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
           {fields}
         </div>
         <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-slate-200 px-6 py-4">
@@ -237,7 +237,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
             </PosPrimaryButton>
           </div>
           {/* The quiet Saved line (no toast); its space is kept so the buttons never move. */}
-          <p role="status" data-items-saved="" className="min-h-[26px] text-right text-[17px] font-semibold text-slate-600">{showSaved && !dirty ? t("items.saved") : ""}</p>
+          <p role="status" data-items-saved="" className="min-h-[26px] text-right text-[17px] font-button text-slate-600">{showSaved && !dirty ? t("items.saved") : ""}</p>
         </div>
       </form>
     );
@@ -286,11 +286,11 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
   const body = (
     <>
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-rose-200 text-rose-950"><Trash2 size={32} aria-hidden="true" /></div>
-        <h2 id="delete-item-title" className="text-2xl font-extrabold">{t("items.deleteConfirm", { name: itemName })}</h2>
+        <h2 id="delete-item-title" className="text-2xl font-title">{t("items.deleteConfirm", { name: itemName })}</h2>
         <p className="text-base text-slate-800">{t("items.deleteExplanation")}</p>
-        {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+        {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
         <PosPrimaryButton type="button" disabled={busy} onClick={onBack} className="min-h-20 text-xl">{t("items.keep", { name: shortSaveName(itemName) })}</PosPrimaryButton>
-        <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-14 rounded-2xl border-[3px] border-rose-900 bg-white px-4 text-lg font-extrabold text-rose-900 disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-14 rounded-2xl border-[3px] border-rose-900 bg-white px-4 text-lg font-button text-rose-900 disabled:opacity-50">
           {busy ? t("items.deleting") : t("items.confirmDelete")}
         </button>
     </>
@@ -357,7 +357,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
   function renderItem({ name }) {
     const checked = selected.has(name.toLowerCase());
     return (
-      <button key={name} type="button" aria-pressed={checked} onClick={() => toggle(name)} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left text-lg font-extrabold">
+      <button key={name} type="button" aria-pressed={checked} onClick={() => toggle(name)} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left text-lg font-name">
         <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
           {checked && <Check size={21} aria-hidden="true" />}
         </span>{name}
@@ -405,7 +405,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
             <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
               <Search size={24} aria-hidden="true" />
               <span className="sr-only">{t("items.starterSearch")}</span>
-              <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+              <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
             </label>
           )}
           {grouped && isSetup ? groupedCore.map(({ category, items }) => {
@@ -413,7 +413,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
             return (
               <section key={category} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xl font-extrabold">{category}</h2>
+                  <h2 className="text-xl font-name">{category}</h2>
                   <span className="text-base text-slate-700">{t("items.groupCount", { count: items.length })}</span>
                 </div>
                 {(expanded ? items : items.slice(0, GROUP_PREVIEW_COUNT)).map(renderItem)}
@@ -450,14 +450,14 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
               )}
             </>
           )}
-          {!availableItems.length && <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-semibold">{t("items.starterEmpty")}</p>}
+          {!availableItems.length && <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.starterEmpty")}</p>}
           {availableItems.length > 0 && !visibleCore.length && !visibleMore.length && searchText && (
-            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-semibold">{t("items.starterNoMatch")}</p>
+            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.starterNoMatch")}</p>
           )}
         </div>
       )}
       <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
       <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} onClick={() => void addSelected()} className="mt-auto">
         {saving ? t("items.saving") : t("setup.continueCount", { count: selectedCount })}
       </PosPrimaryButton>
@@ -482,7 +482,7 @@ function useSetupCategories() {
   }, ["starterCategories"], undefined);
 }
 
-const chipClass = (pressed) => `min-h-11 rounded-full border-2 px-4 text-base font-bold ${pressed ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white text-slate-900"}`;
+const chipClass = (pressed) => `min-h-11 rounded-full border-2 px-4 text-base font-button ${pressed ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white text-slate-900"}`;
 
 // 36 opened from My items 39, the second mode of the starter list (decided 20 Nov 2026; setup 35/36/51/52
 // unchanged): "Add from starter list", nothing ticked, category chips (All, the setup categories or the
@@ -564,21 +564,21 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
           <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.starterSearch")}</span>
-            <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+            <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
           </label>
           {items.map((item) => {
             if (isAdded(item)) {
               return (
                 // Not a control: already in My items, so it cannot be ticked again.
-                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-300 bg-slate-50 px-3 text-lg font-extrabold text-slate-700">
+                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-300 bg-slate-50 px-3 text-lg font-name text-slate-700">
                   <span className="min-w-0 flex-1 break-words">{item.name}</span>
-                  <span className="shrink-0 rounded-full bg-slate-200 px-3 py-0.5 text-base font-bold text-slate-800">{t("items.added")}</span>
+                  <span className="shrink-0 rounded-full bg-slate-200 px-3 py-0.5 text-base font-button text-slate-800">{t("items.added")}</span>
                 </div>
               );
             }
             const checked = selected.has(item.name.toLowerCase());
             return (
-              <button key={item.name} type="button" aria-pressed={checked} onClick={() => toggle(item)} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left text-lg font-extrabold">
+              <button key={item.name} type="button" aria-pressed={checked} onClick={() => toggle(item)} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left text-lg font-name">
                 <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
                   {checked && <Check size={21} aria-hidden="true" />}
                 </span>
@@ -586,11 +586,11 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
               </button>
             );
           })}
-          {!items.length && searchText && <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-semibold">{t("items.starterNoMatch")}</p>}
+          {!items.length && searchText && <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.starterNoMatch")}</p>}
         </div>
       )}
       <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{error}</p>}
       <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} onClick={() => void addSelected()} className={dialog ? "shrink-0" : "mt-auto"}>
         {saving ? t("items.saving") : t(selectedCount === 1 ? "items.addOne" : "items.addCount", { count: selectedCount })}
       </PosPrimaryButton>
@@ -603,7 +603,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
         <div className="flex max-h-[calc(100dvh-84px)] min-h-0 min-w-0 flex-col gap-3">
           <div className="flex shrink-0 items-center gap-3">
             <PosSecondaryButton type="button" onClick={onBack} disabled={saving}><X size={22} aria-hidden="true" />{t("collect.close")}</PosSecondaryButton>
-            <h2 id="starter-browse-title" className="line-clamp-2 min-w-0 break-words text-2xl font-extrabold leading-tight">{t("items.starterBrowseTitle")}</h2>
+            <h2 id="starter-browse-title" className="line-clamp-2 min-w-0 break-words text-2xl font-title leading-tight">{t("items.starterBrowseTitle")}</h2>
           </div>
           {body}
         </div>
@@ -665,7 +665,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
       <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 items-center justify-between gap-4">
         <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="text-[30px] font-bold leading-tight text-[#0F172A]">{t("items.wideTitle")}</h1>
+          <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("items.wideTitle")}</h1>
           {count !== null && (
             <p data-items-count="" className="whitespace-nowrap text-[17px] text-slate-600">
               {rail ? <>{count}<span className="sr-only"> {t(count === 1 ? "items.countOne" : "items.countMany", { count }).replace(/^\d+ /, "")}</span></> : t(count === 1 ? "items.countOne" : "items.countMany", { count })}
@@ -685,14 +685,14 @@ function ItemsWide({ mode, params, onUpdateParams }) {
           <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.find")}</span>
-            <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none" />
+            <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
           </label>
           {result === undefined ? (
-            <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-semibold">{t("items.loading")}</p>
+            <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("items.loading")}</p>
           ) : result.error ? (
-            <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{result.error}</p>
+            <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-body text-rose-950">{result.error}</p>
           ) : products.length === 0 ? (
-            <p data-empty-hint="" className="text-[17px] font-semibold">{t("items.empty")}</p>
+            <p data-empty-hint="" className="text-[17px] font-body">{t("items.empty")}</p>
           ) : filteredItems.length ? (
             <div data-items-rows="" className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
               {filteredItems.map((item) => {
@@ -707,10 +707,10 @@ function ItemsWide({ mode, params, onUpdateParams }) {
                     className={`flex min-h-[60px] shrink-0 items-center gap-3 rounded-2xl px-3 text-left ${current ? "border-[3px] border-emerald-900 bg-green-50" : "border-2 border-slate-300 bg-white hover:bg-slate-50"}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <strong className="truncate text-[18px] font-bold text-[#0F172A]">{item.name}</strong>
-                      {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-normal leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
+                      <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>
+                      {hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
                     </span>
-                    <span className="shrink-0 text-[17px] font-bold text-[#0F172A]">
+                    <span className="shrink-0 text-[17px] font-amount text-[#0F172A]">
                       {item.defaultPricePesewas > 0 ? formatGhs(item.defaultPricePesewas) : t("items.setPrice")}
                     </span>
                   </button>
@@ -718,7 +718,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
               })}
             </div>
           ) : (
-            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 text-[17px] font-semibold">{t("items.noMatches")}</p>
+            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 text-[17px] font-body">{t("items.noMatches")}</p>
           )}
         </section>
         <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
@@ -728,7 +728,7 @@ function ItemsWide({ mode, params, onUpdateParams }) {
             <EditItem key={selected} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} />
           ) : (
             // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner.
-            <p data-items-choose="" className="px-2 py-6 text-[19px] font-semibold text-[#334155]">{t("items.choose")}</p>
+            <p data-items-choose="" className="px-2 py-6 text-[19px] font-body text-[#334155]">{t("items.choose")}</p>
           )}
         </div>
       </div>
@@ -771,12 +771,12 @@ function EditItem({ itemId, onBack, onNavigate, pane = false, onSaved, onDelete,
   const item = useLiveQuery(() => isRecordId(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
   if (pane) {
     if (item === undefined) return <p role="status" className="text-[17px]">{t("items.loading")}</p>;
-    if (!item || isDeleted(item)) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-semibold text-rose-950">{t("items.notFound")}</p>;
+    if (!item || isDeleted(item)) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-body text-rose-950">{t("items.notFound")}</p>;
     return <ItemEditor key={item.id} pane item={item} savedNotice={savedNotice} onSave={(input) => updateProduct(item.id, input)} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={() => onDelete?.(item)} />;
   }
   if (item === undefined) return <PosPage><p role="status">{t("items.loading")}</p></PosPage>;
   if (!item || isDeleted(item)) {
-    return <PosPage className="flex flex-col gap-3"><ScreenHeader title={t("items.title")} onBack={onBack} /><p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-semibold text-rose-950">{t("items.notFound")}</p></PosPage>;
+    return <PosPage className="flex flex-col gap-3"><ScreenHeader title={t("items.title")} onBack={onBack} /><p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-body text-rose-950">{t("items.notFound")}</p></PosPage>;
   }
   return <ItemEditor key={item.id} item={item} onBack={onBack} onNavigate={onNavigate} onSave={(input) => updateProduct(item.id, input)} />;
 }

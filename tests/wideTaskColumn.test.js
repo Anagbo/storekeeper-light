@@ -7,6 +7,7 @@ import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // wide_layout.page_types.task_column: on a wide layout every sale, collect, plan, MoMo, supplier,
 // spent-money, manual-debt, backup and plan-payment screen not given its own page type is one white
@@ -122,7 +123,8 @@ test("17 person row amount: 17px neutral on wide, phone unchanged", async () => 
       assert.ok(amount, `${width}px: amount on the person row`);
       assert.match(textOf(amount), /(?<!GH)₵10\.00/);
       const classes = amount.props.className;
-      for (const want of ["text-[17px]", "font-bold", "text-[#0F172A]", "whitespace-nowrap"]) assert.ok(classes.split(/\s+/).includes(want), want);
+      for (const want of ["text-[17px]", "text-[#0F172A]", "whitespace-nowrap"]) assert.ok(classes.split(/\s+/).includes(want), want);
+      assert.equal(weightRole(classes), "amount", "the person row amount: the amount weight");
       assert.doesNotMatch(classes, /rose|extrabold|amount-fit/);
     } finally {
       app.restoreConsole();
