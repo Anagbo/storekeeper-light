@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring D2/D15, wide_layout design_principles 4: on wide Sell the Items hint uses the same helper style as the
-// keyboard hint (same computed size and colour); the Items label stays 17px bold.
+// keyboard hint (same computed size and colour); the Items label stays 17px in the name weight.
 
 const SEEDS = { sell: `await setPreference("posSetupCompleted", true);` };
 const MEASURE = `(() => {
@@ -20,10 +21,10 @@ test("wide Sell: the Items hint has the helper style of the keyboard hint, at 76
       const m = await waitFor(async () => { const r = await app.evaluate(MEASURE); return r.hint && r.keyboard && r; }, "the Sell hints");
       if (process.env.SHOW_MEASURE) console.log(width, JSON.stringify(m));
       assert.equal(m.label.size, "17px", `${width}: label size`);
-      assert.equal(m.label.weight, "700", `${width}: label weight`);
+      assert.equal(Number(m.label.weight), roleWeight("name"), `${width}: label weight (name role)`);
       assert.equal(m.hint.size, "15px", `${width}: Items hint size`);
       assert.equal(m.keyboard.size, "15px", `${width}: keyboard hint size`);
-      assert.equal(m.hint.weight, "400", `${width}: Items hint weight`);
+      assert.equal(Number(m.hint.weight), roleWeight("body"), `${width}: Items hint weight (body role)`);
       assert.ok(m.hint.height <= 2 * 15 * 1.6, `${width}: Items hint at most two lines (${m.hint.height}px)`);
       assert.ok(m.hint.top >= m.label.bottom, `${width}: hint sits under the label row`);
       assert.equal(m.hint.color, "rgb(71, 85, 105)", `${width}: helper colour`);

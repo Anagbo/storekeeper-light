@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 import { screenMoney } from "./helpers/money.js";
 
 // 16 Split payment (11 Nov 2026): editable amounts are chips with a green pencil (wiring rule for 16).
@@ -36,7 +37,8 @@ test("16 chips: Cash and MoMo have a pencil chip with its accessible name; Owe s
     assert.equal(pencils(node).length, 1, `${method} pencil`);
     assert.match(pencils(node)[0].props.className, /text-emerald-900/);
     const c = cls(node);
-    for (const want of ["min-h-12", "border-2", "border-slate-400", "bg-slate-100", "text-[21px]", "font-extrabold", "whitespace-nowrap", "shrink-0"]) assert.ok(c.includes(want), `${method} chip ${want}`);
+    for (const want of ["min-h-12", "border-2", "border-slate-400", "bg-slate-100", "text-[21px]", "whitespace-nowrap", "shrink-0"]) assert.ok(c.includes(want), `${method} chip ${want}`);
+    assert.equal(weightRole(node), "amount", `${method} chip: the amount weight role (600)`);
   }
   assert.equal(textOf(chip(view.tree, "Cash")), `${screenMoney(500)}`);
   assert.equal(chip(view.tree, "Owe"), undefined, "no Edit Owe amount button");

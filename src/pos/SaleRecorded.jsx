@@ -39,7 +39,7 @@ function SaleSaved({ onDone }) {
         <div data-check-circle="" className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full bg-emerald-900 text-white">
           <Check size={56} aria-hidden="true" />
         </div>
-        <h1 className="text-2xl font-extrabold">{t("saleRecorded.savedFallback")}</h1>
+        <h1 className="text-2xl font-title">{t("saleRecorded.savedFallback")}</h1>
       </section>
       <PosPrimaryButton type="button" onClick={onDone} className="mt-auto h-[68px] text-2xl">
         {t("saleRecorded.done")}
@@ -92,9 +92,9 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         <div data-check-circle="" className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full bg-emerald-900 text-white">
           <Check size={56} aria-hidden="true" />
         </div>
-        <h1 className="text-xl font-bold">{t("saleRecorded.title")}</h1>
+        <h1 className="text-xl font-title">{t("saleRecorded.title")}</h1>
         {/* Wide: the one hero number (wide_layout.design_principles, 56px bold 700). */}
-        <p data-result-amount="" className={`amount-fit-container ${wide ? "text-[56px] font-bold leading-tight" : "text-4xl font-extrabold"}`}>{formatGhs(details.amountPesewas)}</p>
+        <p data-result-amount="" className={`amount-fit-container ${wide ? "text-[56px] font-amount-big leading-tight" : "text-4xl font-amount-big"}`}>{formatGhs(details.amountPesewas)}</p>
         <p className="text-lg text-slate-700">{dateLabel} · {time}</p>
       </section>
 

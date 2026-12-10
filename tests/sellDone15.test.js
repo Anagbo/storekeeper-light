@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
+import { roleWeight } from "./helpers/weights.js";
 
 // Wiring 15 "Done on 15" (17 Nov 2026, second decision), real Edge: Done is NOT pinned. It is the 60px
 // solid green button at the end of the content; the keypad keys are 52px (62px elsewhere) and the page
@@ -88,7 +89,7 @@ test("15: Done is not pinned; at the end of the scroll it ends above the bottom 
       assert.equal(top.add.radius, "14px", `${label}: 14px corners`);
       assert.equal(top.add.background, "rgba(0, 0, 0, 0)", `${label}: no fill`);
       assert.match(top.add.color, GREEN, `${label}: dark-green text`);
-      assert.ok(Number(top.add.weight) >= 700, `${label}: bold text`);
+      assert.equal(Number(top.add.weight), roleWeight("button"), `${label}: the button weight (600)`);
       assert.equal(top.add.underline, "none", `${label}: not underlined`);
       assert.equal(top.add.lines, 1, `${label}: + Add items on one line`);
       assert.ok(!top.add.overflow && top.add.left >= 0 && top.add.right <= width, `${label}: + Add items fits across`);

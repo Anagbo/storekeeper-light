@@ -70,7 +70,7 @@ export function SendReceiptButton({ onClick, disabled = false, label = t("saleRe
     );
   }
   return (
-    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-14 min-w-0 items-center justify-center gap-2 rounded-2xl border-2 border-emerald-900 bg-white px-2 text-center text-[17px] font-extrabold text-emerald-900 disabled:border-slate-400 disabled:bg-slate-100 disabled:text-slate-600 ${className}`}>
+    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-14 min-w-0 items-center justify-center gap-2 rounded-2xl border-2 border-emerald-900 bg-white px-2 text-center text-[17px] font-button text-emerald-900 disabled:border-slate-400 disabled:bg-slate-100 disabled:text-slate-600 ${className}`}>
       <WhatsAppIcon size={26} />
       <span>{label}</span>
     </button>
@@ -86,7 +86,7 @@ export function CopyReceiptButton({ onClick, copied, disabled = false, label = t
     );
   }
   return (
-    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 w-full items-center justify-center rounded-2xl border-2 border-slate-900 bg-white px-3 text-[17px] font-extrabold text-slate-900 disabled:border-slate-400 disabled:text-slate-600 ${className}`}>
+    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 w-full items-center justify-center rounded-2xl border-2 border-slate-900 bg-white px-3 text-[17px] font-button text-slate-900 disabled:border-slate-400 disabled:text-slate-600 ${className}`}>
       <span aria-live="polite">{copied ? t("receipt.copied") : label}</span>
     </button>
   );
@@ -97,13 +97,13 @@ export function CopyReceiptButton({ onClick, copied, disabled = false, label = t
 // wide: 17px (wide_layout.design_principles: all text 17px or larger) instead of the phone's 14px.
 export function ReceiptOfflineLine({ online, className = "", wide = false }) {
   if (online) return null;
-  return <p role="status" data-receipt-offline="" className={`text-center ${wide ? "text-[17px]" : "text-sm"} font-semibold text-slate-700 ${className}`}>{t("receipt.offline")}</p>;
+  return <p role="status" data-receipt-offline="" className={`text-center ${wide ? "text-[17px]" : "text-sm"} font-body text-slate-700 ${className}`}>{t("receipt.offline")}</p>;
 }
 
 // Shown when Send or Copy could not open; it is about either button, so it sits under Copy receipt.
 export function ReceiptFailedLine({ failed, wide = false }) {
   if (!failed) return null;
-  return <p role="alert" className={`text-center ${wide ? "text-[17px]" : "text-sm"} font-semibold text-slate-700`}>{failed}</p>;
+  return <p role="alert" className={`text-center ${wide ? "text-[17px]" : "text-sm"} font-body text-slate-700`}>{failed}</p>;
 }
 
 // Wide D11 (wiring "30, 31, 28 results", 23 Nov 2026): Send receipt and Copy receipt side by side, the

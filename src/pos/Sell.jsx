@@ -12,6 +12,7 @@ import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
 import { getSellKeyAction } from "./sellKeyboard.js";
 import { PHONE_LAYOUT } from "./layout.js";
+import { TYPE_WEIGHTS } from "./theme.js";
 import LastSaleBox from "./LastSaleBox.jsx";
 import { loadLastSaleToday } from "./lastSale.js";
 
@@ -166,7 +167,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
 
   const notices = (
     <>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-semibold text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-body text-rose-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
     </>
   );
@@ -176,31 +177,31 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     // height; right, the Items row, How is it paid? as a 2x2 grid of tiles, the quiet Last sale box,
     // then Done pinned at the bottom with one line saying why it is disabled. The same controls,
     // labels, handlers and saved record as the phone; only the layout changes.
-    const tileClass = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-extrabold leading-tight disabled:cursor-not-allowed disabled:opacity-50";
+    const tileClass = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight disabled:cursor-not-allowed disabled:opacity-50";
     const doneDisabled = !canSave || busy;
     return (
       <PosPage wide rail={layout.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
-        <h1 className="text-[30px] font-extrabold leading-tight text-[#0F172A]">{t("sell.title")}</h1>
+        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sell.title")}</h1>
         <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: "minmax(0, 1fr) clamp(300px, 45%, 410px)" }}>
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             <section className="amount-fit-container rounded-[20px] border-2 border-slate-300 bg-white px-6 py-4 text-right">
-              <p className="text-[17px] font-bold text-slate-600">{t("sell.customerPays")}</p>
-              <output aria-live="polite" className="block min-w-0 whitespace-nowrap text-[#0F172A]" style={{ fontSize: "clamp(28px, 11.5cqi, 56px)", fontWeight: 700, lineHeight: 1.15 }}>{formatGhs(amountPesewas ?? 0)}</output>
+              <p className="text-[17px] font-name text-slate-600">{t("sell.customerPays")}</p>
+              <output aria-live="polite" className="block min-w-0 whitespace-nowrap text-[#0F172A]" style={{ fontSize: "clamp(28px, 11.5cqi, 56px)", fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(amountPesewas ?? 0)}</output>
             </section>
             <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} fill maxKeyHeight={layout.mode === "rail" ? 80 : undefined} />
-            {!hasSaleItems && <p className="mt-auto text-center text-[15px] font-normal text-[#475569]">{t("sell.keyboardHint")}</p>}
+            {!hasSaleItems && <p className="mt-auto text-center text-[15px] font-body text-[#475569]">{t("sell.keyboardHint")}</p>}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <section className="flex flex-col gap-1 rounded-[20px] border-2 border-slate-300 bg-white px-4 py-3.5">
               <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 text-[17px] font-bold text-slate-600">{t("sell.items")}</p>
+                <p className="min-w-0 text-[17px] font-name text-slate-600">{t("sell.items")}</p>
                 <AddButton className="w-auto! shrink-0 whitespace-nowrap hover:bg-green-50" onClick={() => onNavigate("SellWithItems", { amountPesewas, saleItems })}>
                   {t("sell.addItems")}
                 </AddButton>
               </div>
-              <p className="text-[15px] font-normal text-[#475569]">{hasSaleItems ? t("sell.itemsAdded", { count: saleItems.length }) : t("sell.itemsNone")}</p>
+              <p className="text-[15px] font-body text-[#475569]">{hasSaleItems ? t("sell.itemsAdded", { count: saleItems.length }) : t("sell.itemsNone")}</p>
             </section>
-            <p id="sell-how-paid" className="text-[17px] font-bold text-slate-600">{t("review.howPaid")}</p>
+            <p id="sell-how-paid" className="text-[17px] font-name text-slate-600">{t("review.howPaid")}</p>
             <div role="group" aria-labelledby="sell-how-paid" className="grid grid-cols-2 gap-3">
               {paymentChoices.map(({ value, label, icon: Icon }) => {
                 const selected = paymentMethod === value;
@@ -246,8 +247,8 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-3">
           <PosCard className="amount-fit-container rounded-[20px] px-4 py-3 text-right lg:px-6 lg:py-5">
-            <p className="text-base font-bold text-slate-700 lg:text-lg">{t("sell.customerPays")}</p>
-            <output aria-live="polite" className="amount-fit font-extrabold">{formatGhs(amountPesewas ?? 0)}</output>
+            <p className="text-base font-name text-slate-700 lg:text-lg">{t("sell.customerPays")}</p>
+            <output aria-live="polite" className="amount-fit font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
           </PosCard>
           <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} keyHeight={KEY_HEIGHT_15} />
         </div>
@@ -278,13 +279,13 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
               aria-disabled={splitDisabled || undefined}
               disabled={splitDisabled}
               onClick={openSplit}
-              className={`h-16 min-h-0! min-w-0 flex-1 flex-col gap-1! overflow-hidden px-1! py-0! text-[15px]! font-bold! sm:h-20 lg:h-24 lg:rounded-[18px] lg:px-2! lg:text-[17px]! ${SPLIT_DISABLED_CLASS(splitDisabled)}`}
+              className={`h-16 min-h-0! min-w-0 flex-1 flex-col gap-1! overflow-hidden px-1! py-0! text-[15px]! font-button! sm:h-20 lg:h-24 lg:rounded-[18px] lg:px-2! lg:text-[17px]! ${SPLIT_DISABLED_CLASS(splitDisabled)}`}
             >
               <SplitTrio />
               <span className="w-full min-w-0 whitespace-nowrap text-center">Split</span>
             </AddButton>
           </div>
-          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-semibold text-rose-950">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-body text-rose-950">{error}</p>}
           <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
           <PosPrimaryButton type="button" onClick={() => void saveSale()} disabled={!canSave || busy} className="h-[60px] min-h-0 rounded-[20px] border-0 text-[26px] lg:h-20 lg:text-3xl">
             <Check size={32} aria-hidden="true" /> {busy ? t("sell.saving") : t("sell.done")}

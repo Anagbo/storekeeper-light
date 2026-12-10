@@ -1,6 +1,7 @@
 import { Delete } from "lucide-react";
 import { AMOUNT_KEYPAD_DIGIT_KEYS, AMOUNT_KEYPAD_LAST_ROW } from "./amountKeypad.js";
 import { posText as t } from "./i18n.js";
+import { TYPE_WEIGHTS } from "./theme.js";
 
 const keyShape = "min-w-0 rounded-2xl disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 const keyClass = `h-[var(--key-h,62px)] ${keyShape} lg:h-[76px]`;
@@ -21,7 +22,7 @@ const FILL_KEY_LOOKS = looks(fillKeyClass);
 export default function AmountKeypad({ onKey, disabled = false, decimalDisabled = false, label = t("pad.label"), keyHeight, fill = false, maxKeyHeight }) {
   const { digit: digitClass, delete: deleteClass } = fill ? FILL_KEY_LOOKS : KEY_LOOKS;
   const digitKey = (key, extraDisabled = false) => (
-    <button key={key} type="button" disabled={disabled || extraDisabled} onClick={() => onKey(key)} style={{ fontSize: fill ? 32 : 28, fontWeight: 800 }} className={digitClass}>{key}</button>
+    <button key={key} type="button" disabled={disabled || extraDisabled} onClick={() => onKey(key)} style={{ fontSize: fill ? 32 : 28, fontWeight: TYPE_WEIGHTS.button }} className={digitClass}>{key}</button>
   );
   return (
     <div role="group" aria-label={label} data-amount-keypad="" style={{ ...(keyHeight ? { "--key-h": keyHeight } : {}), ...(maxKeyHeight ? { "--key-max": `${maxKeyHeight}px` } : {}) }} className={fill && maxKeyHeight ? "flex flex-col gap-3" : fill ? "flex min-h-0 flex-1 flex-col gap-3" : "flex flex-col gap-2 lg:gap-3"}>
