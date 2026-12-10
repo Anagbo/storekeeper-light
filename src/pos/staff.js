@@ -4,6 +4,7 @@ import { getDevice } from "../db/appDb.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { ApiError, authErrorKind, getAuthState, listDevices, listStaff } from "../sync/auth.js";
 import { loadOwnerShops } from "../sync/ownerShops.js";
+import { noteShopDeviceCount } from "../sync/engine.js";
 import { knownLimit, planRefusalOf } from "../sync/planRefusal.js";
 import { isListedOwner } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
@@ -98,6 +99,9 @@ export async function loadStaffAndPhones(shopId, ownerUserId) {
       };
     })
     .sort((a, b) => (b.thisOne ? 1 : 0) - (a.thisOne ? 1 : 0) || (a.blocked ? 1 : 0) - (b.blocked ? 1 : 0) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
+  if (Array.isArray(staff) && Array.isArray(devices)) {
+    noteShopDeviceCount(shopId, phones.filter((phone) => !phone.blocked).length);
+  }
   return { people, phones };
 }
 

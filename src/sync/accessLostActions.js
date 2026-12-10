@@ -40,10 +40,10 @@ export async function tryAgainAccess({ refreshSession = refresh, sync = syncLost
   return "still";
 }
 
-// One sync run of the lost shop (the open one); a sign-in run lifts the engine's earlier refusal.
+// The manual access check lifts the earlier refusal and checks the server even with an empty outbox.
 function syncLostShop(shopId) {
   const engine = getShopState().shopId === shopId ? startShopSync(shopId) : activeSyncEngine();
-  return engine ? engine.run("signIn") : Promise.resolve({ skipped: "noEngine" });
+  return engine ? engine.run("accessRetry") : Promise.resolve({ skipped: "noEngine" });
 }
 
 // Sign out: the server is told when it can be; the screen goes; the shop's records stay held.

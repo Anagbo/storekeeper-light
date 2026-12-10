@@ -216,6 +216,7 @@ export async function requeueAll(database = defaultDb, now = Date.now()) {
       });
     }
   }
+  if (queued) signalLocalSave({ shopId: database.shopId, createdAt: now });
   return queued;
 }
 

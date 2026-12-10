@@ -15,10 +15,9 @@ import { gotNoAnswer } from "../pos/serverReach.js";
 import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
-import { refreshSellerList } from "./sellerList.js";
-import { PUSH_MAX_WAIT_MS } from "./syncPolicy.js";
+import { refreshSellerList, sellerListOf } from "./sellerList.js";
+import { PULL_VISIBLE_INTERVAL_MS, PUSH_MAX_WAIT_MS } from "./syncPolicy.js";
 
-export const PERIODIC_SYNC_MS = 5 * 60_000;
 // Batches per run: 50 × 200 records is far more than a day of one shop.
 const MAX_PUSH_BATCHES = 50;
 
@@ -45,6 +44,7 @@ export function createSyncEngine({
   isParked = () => isParkedShop(shopId),
   isOnline = browserOnline,
   isVisible = () => true,
+  intervalPullAllowed = isVisible,
   prepare = loadAuth,
   refreshSession = refresh,
   isHeld = (auth) => outboxHeld(shopId, auth),
@@ -60,6 +60,7 @@ export function createSyncEngine({
   let saveTimer = null;
   let deadline = Infinity;
   let retryTimer = null;
+  let retryReasons = new Set();
   let stopped = false;
   const listeners = new Set();
 
@@ -70,36 +71,58 @@ export function createSyncEngine({
 
   function scheduleRetry(reasons) {
     timers.clearTimeout(retryTimer);
+    if (stopped) return;
+    for (const reason of reasons) retryReasons.add(reason);
     if (!isVisible()) return;
     retryTimer = unref(timers.setTimeout(() => {
       retryTimer = null;
-      if (isVisible()) void request(reasons);
-    }, backoffDelayMs(status.failures, random())));
+      if (isVisible()) void request(retryReasons);
+    }, backoffDelayMs(Math.max(1, status.failures), random())));
   }
 
-  async function syncOnce(reasons) {
+  async function pushWaiting(reasons) {
     // Held records (wiring 92) stay in the outbox, untouched; only the pull is tried.
     const held = await isHeld(getAuthState());
     clearWindow();
-    const oldest = held ? null : await database.outbox.orderBy("createdAt").first();
-    const flush = ["manual", "retry", "online", "signIn", "hidden", "ownerView", "resend"].some((reason) => reasons.has(reason));
-    const restoring = oldest && !flush && (reasons.has("start") || reasons.has("foreground")) &&
+    if (held) return;
+    const oldest = await database.outbox.orderBy("createdAt").first();
+    if (!oldest) return;
+    const flush = ["manual", "retry", "online", "signIn", "accessRetry", "hidden", "ownerView", "resend"].some((reason) => reasons.has(reason));
+    const restoring = !flush && (reasons.has("start") || reasons.has("foreground")) &&
       await database.outbox.filter((row) => row.resend === true).first();
-    const push = oldest && (flush || restoring || oldest.createdAt + PUSH_MAX_WAIT_MS <= now());
-    if (oldest && !push) saved(oldest.createdAt);
-    for (let batch = 0; push && batch < MAX_PUSH_BATCHES; batch += 1) {
+    if (!flush && !restoring && oldest.createdAt + PUSH_MAX_WAIT_MS > now()) {
+      saved(oldest.createdAt);
+      return;
+    }
+    for (let batch = 0; batch < MAX_PUSH_BATCHES; batch += 1) {
       const auth = getAuthState();
       const actorId = auth.state === "signedIn" ? auth.userId : null;
       const pushed = await pushOnce(shopId, { send: transport.send, actorId, database, now });
       if (pushed.error) throw pushed.error;
       if (pushed.sent) reasons.add("afterPush");
-      if (!pushed.remaining || pushed.sent === 0) break;
+      if (!pushed.remaining) break;
       // A server that omits an acknowledgement must not cause a tight resend loop.
-      if (batch + 1 === MAX_PUSH_BATCHES) scheduleRetry(new Set(["resend"]));
+      if (pushed.accepted + pushed.rejected === 0 || batch + 1 === MAX_PUSH_BATCHES) {
+        scheduleRetry(["resend"]);
+        break;
+      }
     }
-    const pulled = await pullOnce(shopId, { fetchPage: transport.fetchPage, database, now });
-    if (pulled.error) throw pulled.error;
-    await readSellers();
+  }
+
+  async function syncOnce(reasons) {
+    await pushWaiting(reasons);
+    const requestedPull = ["afterPush", "start", "foreground", "manual", "retry", "accessRetry", "resend", "pullRetry"].some((reason) => reasons.has(reason));
+    const pull = requestedPull || (reasons.has("interval") && intervalPullAllowed());
+    if (pull) {
+      // If the pull fails, retry the pull. Sales queued after a successful flush get their own window.
+      reasons.clear();
+      reasons.add(requestedPull ? "pullRetry" : "interval");
+      const pulled = await pullOnce(shopId, { fetchPage: transport.fetchPage, database, now });
+      if (pulled.error) throw pulled.error;
+    }
+    const waitingPin = reasons.has("online") && Object.keys(sellerListOf(shopId).pending ?? {}).length > 0;
+    if (pull || reasons.has("sellerPin") || reasons.has("signIn") || waitingPin) await readSellers();
+    return pull;
   }
 
   // Shared phone: the seller list is read at every sync (a sign-in starts one). It never fails the
@@ -116,19 +139,19 @@ export function createSyncEngine({
   // One sync; on a 403 the session is refreshed once and the sync tried again if the shop is still ours.
   async function syncWithRefresh(reasons) {
     try {
-      await syncOnce(reasons);
+      return await syncOnce(reasons);
     } catch (error) {
       if (error?.status !== 403) throw error;
       await refreshSession();
       if (!isSignedIn()) throw error;
-      await syncOnce(reasons);
+      return syncOnce(reasons);
     }
   }
 
   async function runInner(reasons) {
     await prepare();
     if (stopped) return { skipped: "stopped" };
-    if (reasons.has("signIn")) refused = false;
+    if (reasons.has("signIn") || reasons.has("accessRetry")) refused = false;
     if (refused) return { skipped: "refused" };
     // Wiring 74: a parked shop never syncs, even when a session lists it.
     if (await isParked()) return { skipped: "parked" };
@@ -142,8 +165,10 @@ export function createSyncEngine({
     }
     emit({ running: true, waitingFor: "" });
     try {
-      await syncWithRefresh(reasons);
-      emit({ running: false, failures: 0, lastError: "", noAnswer: false, lastSyncedAt: now() });
+      const synced = await syncWithRefresh(reasons);
+      emit(synced
+        ? { running: false, failures: 0, lastError: "", noAnswer: false, lastSyncedAt: now() }
+        : { running: false });
       return { ok: true };
     } catch (error) {
       refused = error?.status === 403;
@@ -165,6 +190,12 @@ export function createSyncEngine({
   // Keep all requested work and let manual callers wait for their own flush.
   function request(reasons) {
     if (stopped) return Promise.resolve({ skipped: "stopped" });
+    timers.clearTimeout(retryTimer);
+    retryTimer = null;
+    if (isVisible()) {
+      for (const reason of retryReasons) pending.add(reason);
+      retryReasons = new Set();
+    }
     for (const reason of reasons) pending.add(reason);
     current ??= Promise.resolve().then(async () => {
       try {
@@ -240,10 +271,24 @@ export function startShopSync(shopId, { target = globalThis, page = target.docum
   if (active?.shopId === shopId) return active.engine;
   stopShopSync();
   let visible = page?.visibilityState !== "hidden";
-  const engine = createSyncEngine({ shopId, timers, isVisible: () => visible, ...options });
+  let deviceCount = null;
+  let interval = null;
+  const intervalPullAllowed = () => visible && (deviceCount === null || deviceCount >= 2);
+  const engine = createSyncEngine({ shopId, timers, isVisible: () => visible, intervalPullAllowed, ...options });
+  function updateInterval() {
+    if (!intervalPullAllowed()) {
+      timers.clearInterval(interval);
+      interval = null;
+    } else if (interval === null) {
+      interval = unref(timers.setInterval(() => {
+        if (intervalPullAllowed()) void engine.run("interval");
+      }, PULL_VISIBLE_INTERVAL_MS));
+    }
+  }
   const visibility = (next) => {
     if (next === visible) return;
     visible = next;
+    updateInterval();
     if (!visible) engine.suspendTimers();
     void engine.run(visible ? "foreground" : "hidden");
   };
@@ -255,11 +300,10 @@ export function startShopSync(shopId, { target = globalThis, page = target.docum
   target.addEventListener?.("pageshow", onPageShow);
   const online = () => void engine.run("online");
   target.addEventListener?.("online", online);
-  const interval = unref(timers.setInterval(() => void engine.run("periodic"), PERIODIC_SYNC_MS));
+  updateInterval();
   const stopSave = onLocalSave((change) => {
     if (change?.shopId && change.shopId !== shopId) return;
-    if (change?.resend) void engine.run("resend");
-    else engine.saved(change?.createdAt);
+    engine.saved(change?.createdAt);
   });
   let wasSignedIn = getAuthState().state === "signedIn";
   const stopAuth = subscribeAuth((auth, source) => {
@@ -270,6 +314,10 @@ export function startShopSync(shopId, { target = globalThis, page = target.docum
   active = {
     shopId,
     engine,
+    setDeviceCount(count) {
+      deviceCount = count;
+      updateInterval();
+    },
     stop() {
       page?.removeEventListener?.("visibilitychange", onVisibility);
       target.removeEventListener?.("pagehide", onPageHide);
@@ -290,6 +338,12 @@ export function stopShopSync() {
   active = null;
 }
 
-export function activeSyncEngine() {
+// A successful Staff and devices read supplies the open shop's count for this session.
+export function noteShopDeviceCount(shopId, count) {
+  if (active?.shopId === shopId) active.setDeviceCount(count);
+}
+
+export function activeSyncEngine(shopId) {
+  if (shopId !== undefined && active?.shopId !== shopId) return null;
   return active?.engine ?? null;
 }

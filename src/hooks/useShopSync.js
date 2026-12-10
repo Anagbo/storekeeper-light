@@ -3,7 +3,7 @@ import { getShopState, subscribeShop } from "../db/shopState.js";
 import { startShopSync } from "../sync/engine.js";
 
 // Client sync 2, step 3: starts the sync engine of the open shop (src/sync/engine.js: app start,
-// saves, coming online, every 5 minutes, sign-in) and follows its run state. The engine outlives a
+// batched saves, connection and visibility changes, sign-in) and follows its run state. The engine outlives a
 // remount; opening another shop stops it and starts that shop's one.
 const shopIdOf = () => getShopState().shopId;
 
