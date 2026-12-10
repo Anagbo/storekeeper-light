@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getMeta } from "../src/db/meta.js";
@@ -8,6 +9,7 @@ import { REQUEUE_CHUNK, addEvent, addThing, claimUnsentEvent, requeueAll, writeR
 import { pullOnce } from "../src/sync/pull.js";
 import { pushOnce, readSyncState, saveSyncState } from "../src/sync/push.js";
 import { resendProgress, startResend } from "../src/sync/resend.js";
+import { fromWire } from "../src/sync/wire.js";
 import { EVENT_TABLES, SYNCED_TABLE_NAMES, THING_TABLES } from "../src/sync/syncedTables.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 
@@ -23,6 +25,43 @@ after(() => db.close());
 const AT = 1_796_000_000_000;
 const SALESPERSON = "user-salesperson";
 const OWNER = "user-owner";
+
+const batchFixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/contract/batches/${name}.json`, import.meta.url), "utf8"));
+
+test("resend builds the restore-push contract batch", async () => {
+  const { description, ...expected } = batchFixture("restore-push");
+  const { deviceId, shopId } = await getMeta(db);
+  for (const wire of [...expected.events, ...expected.things]) {
+    const { table, record } = fromWire({ ...wire, shopId });
+    await db.table(table).put(record);
+    wire.shopId = shopId;
+  }
+  await requeueAll(db);
+  let batch;
+  await pushOnce(shopId, { database: db, send: async (body) => {
+    batch = body;
+    return { acceptedIds: [...body.events, ...body.things].map((row) => row.id), rejected: [] };
+  } });
+  assert.equal(typeof batch.batchId, typeof expected.batchId);
+  batch.events.sort((a, b) => a.id.localeCompare(b.id));
+  // Thing changes may omit actorId. The phone's field clocks keep only time and device.
+  const things = expected.things.map(({ actorId, ...change }) => change);
+  assert.deepEqual(batch, { ...expected, deviceId, shopId, batchId: batch.batchId, things });
+});
+
+test("pull accepts the latest-seq contract pages and ignores the new metadata", async () => {
+  const { shopId } = await getMeta(db);
+  const { stale, emptyShop, changedEpoch } = batchFixture("pull-latest-seq");
+  for (const { since, savedServerEpoch, response } of [stale, emptyShop, changedEpoch]) {
+    await saveSyncState(db, { cursor: since, serverEpoch: savedServerEpoch });
+    const result = await pullOnce(shopId, { database: db, fetchPage: async () => response });
+    assert.deepEqual(result, { pages: 1, received: 0, applied: 0, cursor: since });
+    const state = await readSyncState(db);
+    assert.equal(state.cursor, since);
+    assert.equal(state.serverEpoch, savedServerEpoch);
+    assert.equal(state.latestSeq, undefined);
+  }
+});
 
 // One record (or more) in every synced table; a salesperson's sale made on this device among them.
 async function fillEveryTable() {
