@@ -8,14 +8,12 @@ import { claimUnsentEvent } from "../db/envelope.js";
 import { getMeta } from "../db/meta.js";
 import { isParkedShop } from "../db/shops.js";
 import { toWire } from "./wire.js";
+import { BACKOFF_BASE_MS, BACKOFF_MAX_MS, FIRST_REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from "./syncPolicy.js";
+
+export { BACKOFF_BASE_MS, BACKOFF_MAX_MS, FIRST_REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS };
 
 export const PUSH_MAX_RECORDS = 200;
 export const PUSH_MAX_BYTES = 256 * 1024;
-// A free server sleeps; its first answer can take about a minute. Later requests are quick.
-export const FIRST_REQUEST_TIMEOUT_MS = 90_000;
-export const REQUEST_TIMEOUT_MS = 30_000;
-export const BACKOFF_BASE_MS = 5_000;
-export const BACKOFF_MAX_MS = 15 * 60_000;
 export const SYNC_STATE_KEY = "sync";
 
 // Wait before the next try after `tries` failures in a row: 5 s, 10 s, 20 s … up to 15 minutes.
