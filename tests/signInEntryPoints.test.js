@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { weightRole } from "./helpers/weights.js";
 
 // Sign-in item 4: the entry points. Settings 47 (Connect my shop / Signed in as {name} with Sign out
 // and New recovery code / Sign in), the Home 22 notice (after the first sale, at most once a week until
@@ -77,6 +78,14 @@ test("47: not connected, the Shop group has Connect my shop (75) and Sign in (74
   buttonNamed(view, "Sign in").props.onClick();
   assert.deepEqual(navigated, ["ConnectShop", "SignIn"]);
   assert.doesNotMatch(textOf(view.tree), /Signed in as/);
+  // Type weights: these two rows are actions (button weight); rows that name a screen keep the name weight.
+  const title = (id) => [...walk(view.tree)].find((node) => node.props?.id === `${id}-title`);
+  assert.equal(weightRole(title("settings-connect")), "button", "Connect my shop: the button weight");
+  assert.equal(weightRole(title("settings-sign-in")), "button", "Sign in: the button weight");
+  for (const id of ["settings-momo", "settings-backup"]) {
+    const row = title(id);
+    if (row) assert.equal(weightRole(row), "name", `${id}: the name weight`);
+  }
 });
 
 test("47: connected, Signed in as {name} with Sign out and New recovery code; Sign out keeps the shop and shows Sign in", async () => {

@@ -46,12 +46,14 @@ function SwitchRow({ id, label, helper, checked, onChange, wide = false }) {
 }
 
 // A row that opens another screen: a small green icon, the title, an optional line under it, and a chevron.
-function LinkRow({ id, icon: Icon, title, detail, tag, onClick }) {
+// `action` (Connect my shop, Sign in): the title is an action, so it takes the button weight; other rows
+// name what they open and keep the name weight.
+function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }) {
   return (
     <button type="button" onClick={onClick} aria-labelledby={`${id}-title`} aria-describedby={detail ? `${id}-detail` : undefined} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800">
       {Icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-[#03543F]"><Icon size={22} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
-        <span id={`${id}-title`} className="block text-lg font-name">{title}</span>
+        <span id={`${id}-title`} className={`block text-lg ${action ? "font-button" : "font-name"}`}>{title}</span>
         {detail && <span id={`${id}-detail`} className="block text-sm text-slate-700">{detail}</span>}
       </span>
       {tag}
@@ -125,8 +127,8 @@ function AccountRows({ onNavigate, wide = false }) {
   }
   return (
     <div data-settings-account="" className={wide ? "" : "divide-y divide-slate-200"}>
-      {!connected && <LinkRow id="settings-connect" icon={Cloud} title={t("auth.connect")} onClick={() => onNavigate("ConnectShop")} />}
-      <LinkRow id="settings-sign-in" icon={LogIn} title={t("auth.signIn")} onClick={() => onNavigate("SignIn")} />
+      {!connected && <LinkRow action id="settings-connect" icon={Cloud} title={t("auth.connect")} onClick={() => onNavigate("ConnectShop")} />}
+      <LinkRow action id="settings-sign-in" icon={LogIn} title={t("auth.signIn")} onClick={() => onNavigate("SignIn")} />
     </div>
   );
 }
