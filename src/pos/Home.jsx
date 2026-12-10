@@ -76,7 +76,7 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide }) {
         <p className={`min-w-0 text-lg font-bold ${SOFT_HERO_LABEL}`}>{t("home.cashLeftToday")}</p>
         <HideAmountsButton hidden={hidden} onToggle={onToggleHidden} className={SOFT_HERO_EYE} />
       </div>
-      <p className={wide ? "mt-0.5 block whitespace-nowrap text-[56px] font-bold leading-none tracking-tight" : "amount-fit mt-0.5 font-extrabold tracking-tight"} style={wide || hidden ? undefined : { fontSize: phoneHeroSize(data.totals.cashLeft) }}><Amount hidden={hidden} pesewas={data.totals.cashLeft} /></p>
+      <p className={wide ? "mt-0.5 block whitespace-nowrap text-[56px] font-bold leading-none tracking-tight" : "amount-fit mt-1.5 font-extrabold tracking-tight"} style={wide || hidden ? undefined : { fontSize: phoneHeroSize(data.totals.cashLeft) }}><Amount hidden={hidden} pesewas={data.totals.cashLeft} /></p>
       <div className={`flex ${wide ? "mt-auto gap-4 pt-3" : "mt-2.5 gap-2"}`}>
         <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-[#F1F5F9] px-4 py-2" : "bg-white px-3 py-2"}`}>
           <p className={`font-bold ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneyIn")}</p>
