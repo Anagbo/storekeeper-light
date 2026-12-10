@@ -11,8 +11,8 @@ test("src/pos/wiring.json is identical to the handoff contract when it is presen
     t.skip("docs/handoff/journey-wiring.json is not present");
     return;
   }
-  // Compare text with line endings normalised: git may check files out with CRLF on Windows.
-  const read = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+  // Compare text independently of checkout line endings and the final newline.
+  const read = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n").replace(/\n$/, "");
   assert.ok(
     read(codeWiringPath) === read(handoffWiringPath),
     "src/pos/wiring.json differs from docs/handoff/journey-wiring.json. The handoff file wins: copy it over src/pos/wiring.json."
