@@ -20,6 +20,7 @@ import { PULL_VISIBLE_INTERVAL_MS, PUSH_MAX_WAIT_MS } from "./syncPolicy.js";
 
 // Batches per run: 50 × 200 records is far more than a day of one shop.
 const MAX_PUSH_BATCHES = 50;
+const REFUSAL_WAVE = 20;
 
 // A sync timer never keeps a process alive (Node tests that render the app); no effect in a browser.
 function unref(handle) {
@@ -89,28 +90,35 @@ export function createSyncEngine({
     if (!oldest) return;
     const flush = ["manual", "retry", "online", "signIn", "accessRetry", "hidden", "ownerView", "resend"].some((reason) => reasons.has(reason));
     const restoring = !flush && (reasons.has("start") || reasons.has("foreground")) &&
-      await database.outbox.filter((row) => row.resend === true).first();
+      await database.outbox.where("pushPriority").equals(1).first();
     if (!flush && !restoring && oldest.createdAt + PUSH_MAX_WAIT_MS > now()) {
       saved(oldest.createdAt);
       return;
     }
-    for (let batch = 0; batch < MAX_PUSH_BATCHES; batch += 1) {
+    let consecutiveRefusals = 0;
+    for (let batch = 0; ; batch += 1) {
       const auth = getAuthState();
+      if (batch && (stopped || !isOnline() || !isSignedIn() || await isHeld(auth))) return;
       const actorId = auth.state === "signedIn" ? auth.userId : null;
-      const pushed = await pushOnce(shopId, { send: transport.send, actorId, database, now });
+      const pushed = await pushOnce(shopId, { send: transport.send, actorId, database, now, isParked });
       if (pushed.error) throw pushed.error;
       if (pushed.sent) reasons.add("afterPush");
-      if (!pushed.remaining) break;
+      if (!pushed.remaining || pushed.skipped) break;
+      consecutiveRefusals = pushed.accepted ? 0 : consecutiveRefusals + pushed.rejected;
+      if (consecutiveRefusals >= REFUSAL_WAVE && await database.outbox.where("pushPriority").equals(1).first()) break;
       // A server that omits an acknowledgement must not cause a tight resend loop.
-      if (pushed.accepted + pushed.rejected === 0 || batch + 1 === MAX_PUSH_BATCHES) {
+      if (pushed.accepted + pushed.rejected === 0 ||
+          (batch + 1 >= MAX_PUSH_BATCHES && !await database.outbox.where("pushPriority").equals(1).first())) {
         scheduleRetry(["resend"]);
         break;
       }
+      await new Promise(resolve => setTimeout(resolve, 0));
     }
   }
 
   async function syncOnce(reasons) {
     await pushWaiting(reasons);
+    if (stopped || !isOnline() || !isSignedIn() || await isParked()) return false;
     const requestedPull = ["afterPush", "start", "foreground", "manual", "retry", "accessRetry", "resend", "pullRetry"].some((reason) => reasons.has(reason));
     const pull = requestedPull || (reasons.has("interval") && intervalPullAllowed());
     if (pull) {
