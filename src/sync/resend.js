@@ -6,6 +6,7 @@ import { currentShopDatabase } from "../db/db.js";
 import { requeueAll } from "../db/envelope.js";
 import { readSyncState, saveSyncState } from "./push.js";
 import { activeSyncEngine } from "./engine.js";
+import { SYNCED_TABLE_NAMES } from "./syncedTables.js";
 
 export async function resendRemaining(database = currentShopDatabase()) {
   return database.outbox.where("pushPriority").equals(1).count();
@@ -25,7 +26,17 @@ export async function resendProgress(database = currentShopDatabase()) {
 // cursor forward (pull.js), so with the old high cursor the phone would never see what other phones
 // send. Pulling from 0 brings everything down again; what the phone already holds is kept once
 // (events by id, things merged by their clocks). Returns { queued, total }.
-export async function startResend(database = currentShopDatabase(), now = Date.now()) {
+export async function startResend(database = currentShopDatabase(), now = Date.now(), { freshRegistration = false } = {}) {
+  if (freshRegistration) {
+    // A replacement server needs full records even for unsent sales and
+    // partially queued edits. Replace the old queue and cursor atomically.
+    return database.transaction("rw", [...SYNCED_TABLE_NAMES, "outbox", "syncState"], async () => {
+      await database.outbox.clear();
+      const queued = await requeueAll(database, now);
+      await saveSyncState(database, { resend: { total: queued }, cursor: 0 });
+      return { queued, total: queued };
+    });
+  }
   const before = await resendProgress(database);
   const queued = await requeueAll(database, now);
   const total = (before.remaining > 0 ? before.total : 0) + queued;

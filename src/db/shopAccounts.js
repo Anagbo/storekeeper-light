@@ -62,7 +62,9 @@ export async function rememberShopAccounts(shopIds, account, { replace = false }
     await appDb.meta.put({ key: ACCOUNTS_KEY, shops });
     return shops;
   });
-  setAccounts({ ...accounts, ...next });
+  const publish = () => setAccounts({ ...accounts, ...next });
+  if (Dexie.currentTransaction) Dexie.currentTransaction.on("complete", publish);
+  else publish();
 }
 
 // Tests only: as before the app started.

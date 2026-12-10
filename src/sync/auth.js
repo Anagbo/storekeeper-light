@@ -7,6 +7,7 @@
 // Request and reply shapes are exactly the server's contract (tests/fixtures/contract/auth/). Phone
 // numbers go to the server only in the international form (+233…), made from the local form with the
 // shop's country; a number that cannot be converted is refused here (invalid_phone) and never sent.
+import Dexie from "dexie";
 import { appDb, getDevice } from "../db/appDb.js";
 import { rememberOwner } from "../db/rememberedOwner.js";
 import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js";
@@ -203,7 +204,7 @@ function replyName(reply) {
 // while the request was out) the reply is an older copy and is not kept.
 async function saveSession(reply, extra = {}) {
   if (!isSession(reply)) throw new ApiError(200, "no_tokens", reply);
-  const { refreshedFrom, ...details } = extra;
+  const { refreshedFrom, prepareResend, ...details } = extra;
   let next = null;
   let signedOutMeanwhile = false;
   await appDb.transaction("rw", appDb.meta, appDb.shops, async () => {
@@ -222,6 +223,9 @@ async function saveSession(reply, extra = {}) {
       }
     }
     await rememberShopAccounts(next.shopIds, accountOf(next), { replace: details.phone !== undefined });
+    // Queue the restore in the shop database before committing or announcing this
+    // session. A failed queue transaction aborts the pending device writes too.
+    if (prepareResend) await Dexie.waitFor(prepareResend, Infinity);
   });
   if (signedOutMeanwhile) throw new ApiError(401, "signed_out");
   if (!next) return reply;
@@ -351,13 +355,17 @@ async function deviceBody() {
 // this device. name is the owner's name; country the shop's (default: the open shop's). userId is the
 // shop's localOwnerActorId: the id already on its records becomes the owner's user id on the server
 // (400 invalid_userId, 409 user_id_taken). Returns the reply (201, with the recovery code, shown once).
-export async function registerShop({ name, userId, shopId, shopName, phone, pin, country = currentShopCountry(), deviceName }) {
+export async function registerShop({ name, userId, shopId, shopName, phone, pin, country = currentShopCountry(), deviceName }, { signal, prepareResend } = {}) {
   const international = authPhone(phone, country);
   const { deviceId } = await deviceBody();
   const reply = await request("/auth/register-shop", {
+    signal,
     body: { phone: international, pin, name, userId, shopId, shopName, country, deviceId, deviceName: deviceNameOf(deviceName) }
   });
-  await saveSession(reply, { phone: international, name: String(name ?? "").trim(), registeredShop: { id: shopId, name: shopName, country } });
+  if (prepareResend && (!isSession(reply) || reply.role !== "owner" || reply.userId !== userId || !reply.shopIds.includes(shopId))) {
+    throw new ApiError(201, "invalid_session");
+  }
+  await saveSession(reply, { phone: international, name: String(name ?? "").trim(), registeredShop: { id: shopId, name: shopName, country }, prepareResend });
   return reply;
 }
 
