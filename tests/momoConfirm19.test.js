@@ -4,6 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { setPreference } from "../src/db/preferences.js";
+import { createProduct } from "../src/db/products.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
@@ -82,6 +83,8 @@ const momoOf = (parts = []) => parts.find((part) => part.paymentMethod === "momo
 // Sell 8.00 > Owe > Juju > 18 > A little at a time (19): GH₵4.00 each time, Today, GH₵3.00 paid today.
 async function to19PayingToday(app) {
   await app.tap(/^Sell$/);
+  // sell_items_first: with an item in the shop Sell opens on Items; the keypad is one tap away.
+  if (app.route === "SellWithItems") await app.tap("Sell by amount");
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);
@@ -178,6 +181,25 @@ test("19 MoMo: Leave with received MoMo goes to an empty 15 with nothing behind;
   assert.equal(app.route, "Sell");
   assert.equal(app.state.history.length, 0);
   assert.match(shown(app), /(?<!GH)₵0\.00/);
+});
+
+test("19 MoMo with an item in the shop: Leave with received MoMo starts a fresh sale on Items (sell_items_first 2)", async () => {
+  const item = await createProduct({ name: "Rice", pricePesewas: 400 });
+  try {
+    const app = await open();
+    await to19PayingToday(app);
+    await app.tap("MoMo");
+    await app.tap(/^Customer sends to my number/);
+    await app.tap(/^Save plan$/);
+    await failingWrites(() => app.tap(/^Money received$/));
+    await app.tap("Back");
+    await app.tap("Leave");
+    assert.equal(app.route, "SellWithItems", "a confirmed leave is a fresh entry");
+    assert.equal(app.state.history.length, 0);
+    assert.equal(app.params.amountPesewas, undefined, "nothing of the left draft");
+  } finally {
+    await db.products.delete(item.id);
+  }
 });
 
 // ---- 27 opened from 19 --------------------------------------------------------------------

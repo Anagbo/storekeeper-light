@@ -5,7 +5,7 @@ import { db } from "../src/db/db.js";
 import { createProduct } from "../src/db/products.js";
 import { setPreference } from "../src/db/preferences.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
-import { setLiveQuery } from "./helpers/renderJsx.js";
+import { setLiveQuery, walk } from "./helpers/renderJsx.js";
 
 after(async () => { db.close(); await db.delete(); });
 
@@ -39,7 +39,8 @@ test("fresh sale follows the active catalogue, mode changes and returns preserve
       setLiveQuery(() => undefined);
       await app.tap("Sell");
       assert.equal(app.route, "Sell");
-      assert.doesNotMatch(app.text(), /How are you selling/);
+      // The switch's name is an aria-label, not page text: look for the radiogroup itself.
+      assert.equal([...walk(app.view.tree)].some((node) => node.props?.role === "radiogroup"), false, "no switch without an active item");
       await app.goHome();
       await db.products.clear();
       await app.tap("Sell");
