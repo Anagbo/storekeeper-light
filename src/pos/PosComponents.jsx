@@ -125,11 +125,11 @@ export function PosHeader({ shopName, statusLabel, hideSaved = false, onHome, on
           </button>
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border-2 border-slate-900 bg-white px-2 text-base font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 shrink-0 items-center gap-1 rounded-[14px] border-2 border-slate-900 bg-white ${narrow ? "px-2" : "px-3"} text-base font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" /> {t("nav.menu")}
           </button>
         )}
-        <p data-header-shop="" className={`${sync ? "min-w-12" : "min-w-0"} flex-1 truncate text-lg font-button text-slate-900`}>{shopName}</p>
+        <p data-header-shop="" className={`${sync ? "min-w-12" : "min-w-0"} ${!hideMenu && !narrow ? "ml-1.5" : ""} flex-1 truncate text-lg font-button text-slate-900`}>{shopName}</p>
         {sync && !statusLabel && CHIP_KINDS.has(sync.kind) ? (
           <SyncChip sync={sync} narrow={narrow} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
         ) : sync?.kind === "syncing" && !statusLabel ? (

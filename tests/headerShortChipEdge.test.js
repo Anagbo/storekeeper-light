@@ -75,7 +75,7 @@ const MEASURE = `(() => {
 
 test("header chips: short wording below 400px keeps the shop name whole at 340 and 360 (real Edge)", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 900_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
-    for (const width of [340, 360, 400]) {
+    for (const width of [340, 360, 400, 411]) {
       for (const [state, [narrowWords, fullWords, name]] of Object.entries(STATES)) {
         const at = `${state} at ${width}px`;
         await app.open(state, width, 760);
@@ -89,6 +89,9 @@ test("header chips: short wording below 400px keeps the shop name whole at 340 a
         assert.equal(m.cut, false, `${at}: the chip words are not cut`);
         assert.ok(m.status.r <= m.rowRight + 0.5, `${at}: the chip stays inside the header (${m.status.r} > ${m.rowRight})`);
         assert.ok(m.shop.r <= m.status.l + 0.5, `${at}: the shop name and the chip do not overlap`);
+        // From 400px the Menu button is 12px padded and 10px clear of the shop name; below it stays tight.
+        if (width >= 400) assert.ok(m.shop.l - m.menu.r >= 9.5, `${at}: gap Menu to shop name is about 10px (${m.shop.l - m.menu.r})`);
+        else assert.ok(m.shop.l - m.menu.r < 6, `${at}: gap stays tight below 400px`);
         if (width < 400) {
           assert.equal(m.shopText, "My shop", at);
           assert.ok(m.shopWhole, `${at}: "My shop" is shown whole (${m.shop.r - m.shop.l}px)`);
