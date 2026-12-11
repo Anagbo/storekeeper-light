@@ -12,6 +12,7 @@ import { formatGhs } from "../lib/money.js";
 import {
   backGoesHome,
   backRoute,
+  amountFromItems,
   createRouteState,
   getReceivedMomoInDraft,
   isCollectSplit,
@@ -71,10 +72,11 @@ import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
 import Sell from "./Sell.jsx";
 import { useSellableProducts } from "./SellItemsParts.jsx";
+import { hasSellableProduct } from "../db/products.js";
 import WhoIsSelling from "./WhoIsSelling.jsx";
 import SellerPin from "./SellerPin.jsx";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
-import { backToWhoIsSelling, chooseSeller, closeWhoIsSelling, noteActivity, openSellerPin } from "../sync/sellingAs.js";
+import { askSellerFirst, backToWhoIsSelling, chooseSeller, closeWhoIsSelling, noteActivity, openSellerPin } from "../sync/sellingAs.js";
 import { POS_THEME } from "./theme.js";
 import { LayoutContext, useLayout, useSidebarCollapsed, WIDE_CONTENT_MAX_PX } from "./layout.js";
 import { SpentMoney, StockOnCredit, YouOweSuppliers } from "./SupplierScreens.jsx";
@@ -373,7 +375,11 @@ export default function PosApp() {
   function backFromScreen(backState) {
     const leaveTo = getLeaveOnBackRoute(routeRef.current);
     if (leaveTo) {
-      leaveDraft(() => { commit(createRouteState(leaveTo)); setNotice(""); });
+      leaveDraft(() => {
+        if (leaveTo === POS_ROUTES.Sell) return openSell();
+        commit(createRouteState(leaveTo));
+        setNotice("");
+      });
       return;
     }
     // A screen with unsaved values of its own asks first; Back happens only after Leave.
@@ -386,7 +392,21 @@ export default function PosApp() {
     });
   }
 
+  async function openSell({ fromHome = false } = {}) {
+    const origin = routeRef.current;
+    const withItems = await hasSellableProduct();
+    const enter = () => {
+      if (routeRef.current !== origin) return;
+      const destination = withItems ? POS_ROUTES.SellWithItems : POS_ROUTES.Sell;
+      commit(fromHome ? navigateState(origin, destination) : createRouteState(destination));
+      setNotice("");
+    };
+    if (withItems && askSellerFirst(enter)) return;
+    enter();
+  }
+
   function navigate(route, params = {}) {
+    if (route === POS_ROUTES.Sell && routeRef.current.current === POS_ROUTES.Home) return openSell({ fromHome: true });
     if (!Object.values(POS_ROUTES).includes(route)) {
       throw new Error(`Unknown POS route: ${route}`);
     }
@@ -423,7 +443,11 @@ export default function PosApp() {
       throw new Error(`Unknown POS route: ${route}`);
     }
     // Wiring 15: the Sell tab pressed on 15 itself is not a different tab; the draft stays.
-    if (route === POS_ROUTES.Sell && routeRef.current.current === POS_ROUTES.Sell) return;
+    if (route === POS_ROUTES.Sell) {
+      if ([POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.ReviewAndPay].includes(routeRef.current.current)) return;
+      leaveDraft(() => openSell());
+      return;
+    }
     // Header Home and the tabs leave the draft (wiring 16: ask first when MoMo was received).
     leaveDraft(() => { commit(createRouteState(route)); setNotice(""); });
   }
@@ -750,7 +774,7 @@ export default function PosApp() {
         layout={layout}
         background={background}
         onBack={back}
-        onOtherAmount={back}
+        onOtherAmount={() => commit(amountFromItems)}
         onNavigate={navigate}
         onUpdateParams={on55 ? (patch) => commit((current) => updateCombinedSaleParams(current, patch)) : updateCurrentParams}
         onSaveSale={saveSplitSale}
@@ -927,6 +951,7 @@ export default function PosApp() {
     combinedSale(routeState.params)
   ) : route === POS_ROUTES.SellWithItems ? (
     <SellWithItems
+      onAmount={() => commit(amountFromItems)}
       params={routeState.params}
       onBack={navigateBack}
       onNavigate={navigate}

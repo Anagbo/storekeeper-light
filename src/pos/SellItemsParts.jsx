@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
-import { isDeleted } from "../db/envelope.js";
+import { isSellableProduct } from "../db/products.js";
 import { formatGhs } from "../lib/money.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
@@ -34,7 +34,7 @@ export function useSellableProducts() {
       return {
         products: products
           // Removed (deletedAt) or hidden from Sell (active false): not offered.
-          .filter((product) => !isDeleted(product) && product.active !== false)
+          .filter(isSellableProduct)
           .sort((left, right) => left.name.localeCompare(right.name)),
         error: ""
       };

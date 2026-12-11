@@ -1,0 +1,49 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { db } from "../src/db/db.js";
+import { createProduct } from "../src/db/products.js";
+import { setPreference } from "../src/db/preferences.js";
+import { openPosApp } from "./helpers/posAppHarness.js";
+import { setLiveQuery } from "./helpers/renderJsx.js";
+
+after(async () => { db.close(); await db.delete(); });
+
+test("fresh sale follows the active catalogue, mode changes and returns preserve the amount", async () => {
+  await setPreference("posSetupCompleted", true);
+  for (const width of [340, 768, 1280]) {
+    await db.products.clear();
+    const item = await createProduct({ name: "Rice", pricePesewas: 400 });
+    setLiveQuery((deps, query) => String(query).includes("db.products.toArray") ? { products: [item] } : undefined);
+    const app = await openPosApp({ width });
+    try {
+      await app.tap("Sell");
+      assert.equal(app.route, "SellWithItems");
+      await app.tap("Sell by amount");
+      await app.keys(["3"]);
+      await app.tap("Sell with items");
+      assert.match(app.text(), /Other amount/);
+      await app.tap("Sell by amount");
+      assert.equal(app.params.amountPesewas, 300);
+      await app.tap("Owe");
+      await app.phoneBack();
+      assert.equal(app.route, "Sell");
+      assert.equal(app.params.amountPesewas, 300);
+      await app.goHome();
+      if (width >= 768) await app.side("Sell");
+      else await app.tap("Sell");
+      assert.equal(app.route, "SellWithItems");
+      assert.equal(app.params.amountPesewas, undefined);
+      await app.goHome();
+      await db.products.update(item.id, { deletedAt: Date.now() });
+      setLiveQuery(() => undefined);
+      await app.tap("Sell");
+      assert.equal(app.route, "Sell");
+      assert.doesNotMatch(app.text(), /How are you selling/);
+      await app.goHome();
+      await db.products.clear();
+      await app.tap("Sell");
+      assert.equal(app.route, "Sell");
+    } finally { app.restoreConsole(); }
+  }
+});

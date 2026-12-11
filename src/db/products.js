@@ -13,6 +13,14 @@ import { findStarterItem, STARTER_CATEGORIES } from "./starterItems.js";
 
 export { getStarterItemsForCategories, STARTER_CATEGORIES, STARTER_ITEMS } from "./starterItems.js";
 
+export function isSellableProduct(product) {
+  return !isDeleted(product) && product.active !== false;
+}
+
+export async function hasSellableProduct() {
+  return Boolean(await db.products.filter(isSellableProduct).first());
+}
+
 // The price comes either as text (the item forms) or as whole pesewas (the 37 number pad,
 // which never builds a decimal). Either way it is checked as whole pesewas.
 // What the owner paid for one (wiring 40/41 COST PRICE): integer pesewas or null. Blank text is

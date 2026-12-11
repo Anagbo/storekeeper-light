@@ -679,6 +679,14 @@ export function backFromCombinedSale(state) {
   return backRoute(on20);
 }
 
+// The items screen may have opened directly from Home or a tab. Give the
+// keypad the same kept cart that Back would carry if 15 had opened 20.
+export function amountFromItems(state) {
+  if (state.current === POS_ROUTES.ReviewAndPay) state = combinedSaleOn20(state);
+  if (state.history.at(-1)?.current === POS_ROUTES.Sell) return backRoute(state);
+  return replaceRoute(state, POS_ROUTES.Sell, keepDraftOnBack(state));
+}
+
 // A cart change on D9 on the 55 route also goes to the 20 below it, so narrowing the window back to
 // the phone and pressing Back on 55 shows the same cart on 20.
 export function updateCombinedSaleParams(state, patch = {}) {
