@@ -5,12 +5,13 @@ import { PosPage, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx"
 import { useBackBlock } from "./browserBack.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import { PANE_BUTTON, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
-import { SOFT_TILE } from "./softTile.js";
 
 // Screen 71 (brief 3.13): Backup and restore as a normal screen with Back. Layout only: the backup
 // and restore logic is the existing one in utils/backup.js. Restore asks first; a file that cannot
 // be used shows one plain message and changes nothing, never the raw error.
-const cardClass = "flex flex-col gap-[10px] rounded-[18px] border-2 border-[#CBD5E1] bg-white p-4";
+// Flat sections on the white pane (Settings panes, decided 2 Dec 2026): no card, no fill; a thin divider between the two.
+const saveClass = "flex flex-col gap-[10px] pb-5";
+const restoreClass = "flex flex-col gap-[10px] border-t-2 border-[#E2E8F0] pt-5";
 const headingClass = "text-[19px] font-name text-[#0F172A]";
 // The two card icons are the prototype's own drawings (26px, 2.2 stroke), green.
 function CardIcon({ name, path }) {
@@ -29,10 +30,9 @@ function countRecords(data) {
 
 export default function BackupRestore({ onBack }) {
   const wideDialog = useWideDialogs();
-  // Wide Settings (D13d): drawn in the Settings pane, without Back. The two cards are soft tiles with the
+  // Wide Settings (D13d): drawn in the Settings pane, without Back. The two sections are flat (no tile) with the
   // phone's download and upload arrows; the buttons keep their looks at most 240px wide.
   const pane = useSettingsPane();
-  const tileClass = pane ? `${SOFT_TILE} flex flex-col gap-[10px] p-5` : cardClass;
   const paneButton = pane ? PANE_BUTTON : "";
   const fileInput = useRef(null);
   // A ref as well as the state, so a second tap in the same frame sees the first one.
@@ -114,7 +114,7 @@ export default function BackupRestore({ onBack }) {
     <>
       <p className={textClass}>{t("backup.intro")}</p>
 
-      <section aria-labelledby="backup-save-title" data-backup-tile="save" className={tileClass}>
+      <section aria-labelledby="backup-save-title" data-backup-tile="save" className={saveClass}>
         <div className="flex items-center gap-[10px]">
           <CardIcon name="download" path="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" />
           <h2 id="backup-save-title" className={headingClass}>{t("backup.saveTitle")}</h2>
@@ -125,7 +125,7 @@ export default function BackupRestore({ onBack }) {
         </button>
       </section>
 
-      <section aria-labelledby="backup-restore-title" data-backup-tile="restore" className={tileClass}>
+      <section aria-labelledby="backup-restore-title" data-backup-tile="restore" className={restoreClass}>
         <div className="flex items-center gap-[10px]">
           <CardIcon name="upload" path="M12 21V9m0 0l-4 4m4-4l4 4M4 4h16" />
           <h2 id="backup-restore-title" className={headingClass}>{t("backup.restoreTitle")}</h2>
