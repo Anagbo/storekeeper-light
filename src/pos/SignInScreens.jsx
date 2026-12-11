@@ -108,14 +108,16 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>
       </form>
       <TextLink onClick={() => onNavigate("ForgotPin", { phone })}>{t("auth.forgotPin")}</TextLink>
-      {owner && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-[17px] font-name">{t("auth.reconnectOfferTitle")}</h2>
-          <p className="text-[15px] text-slate-600">{t("auth.reconnectOfferBody")}</p>
-          <PosSecondaryButton type="button" className="md:w-60 md:self-start" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>
-        </section>
-      )}
-      <AuthHelper>{t("auth.noInternetHelper")}</AuthHelper>
+      <div className="flex flex-col gap-3">
+        <AuthHelper>{t("auth.noInternetHelper")}</AuthHelper>
+        {owner && (
+          <section aria-labelledby="reconnect-offer-title" className="flex flex-col gap-2 border-t border-[#E2E8F0] pt-2.5">
+            <h2 id="reconnect-offer-title" className="text-[17px] font-name">{t("auth.reconnectOfferTitle")}</h2>
+            <p className="text-[15px] text-slate-600">{t("auth.reconnectOfferBody")}</p>
+            <PosSecondaryButton type="button" className="md:w-60 md:self-start" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>
+          </section>
+        )}
+      </div>
     </AuthPage>
   );
 }
