@@ -83,8 +83,8 @@ test("71 look (phone): boxed sections, heading and text sizes, gap between secti
   for (const id of ["backup-save-title", "backup-restore-title"]) {
     const card = section(tree, id);
     assert.doesNotMatch(cls(card), /rounded-|bg-\[#F1F5F9\]|border-\[#CBD5E1\]|\bp-4\b/, "the section itself carries no card");
-    const box = all(card, (n) => /rounded-\[14px\]/.test(cls(n)) && /border-\[#E2E8F0\]/.test(cls(n)) && /p-\[14px\]/.test(cls(n)))[0];
-    assert.ok(box, "a 14px bordered box with 14px padding");
+    const box = all(card, (n) => /rounded-\[18px\]/.test(cls(n)) && /border-slate-300/.test(cls(n)) && /p-\[14px\]/.test(cls(n)))[0];
+    assert.ok(box, "a bordered box (the Settings list card look) with 14px padding");
     assert.equal(all(box, (n) => n.type === "h2").length, 0, "the title sits outside the box");
     const heading = all(card, (n) => n.type === "h2")[0];
     assert.match(cls(heading), /text-\[15px\]/);

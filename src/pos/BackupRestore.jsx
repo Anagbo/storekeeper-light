@@ -4,7 +4,7 @@ import { posText as t } from "./i18n.js";
 import { PosPage, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
-import { PANE_BUTTON, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
+import { PANE_BUTTON, SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
 
 // Screen 71 (brief 3.13): Backup and restore as a normal screen with Back. Layout only: the backup
@@ -37,7 +37,7 @@ export default function BackupRestore({ onBack }) {
   const paneButton = pane ? PANE_BUTTON : "";
   // Phone only (below 768px, layout.js): each section is a bordered box with its title above it (decided 11 Dec 2026).
   const boxed = useLayoutContext().mode === "phone" && !pane;
-  const boxClass = boxed ? "flex flex-col gap-[10px] rounded-[14px] border border-[#E2E8F0] bg-white p-[14px]" : null;
+  const boxClass = boxed ? `flex flex-col gap-[10px] ${SETTINGS_CARD} p-[14px]` : null;
   const fileInput = useRef(null);
   // A ref as well as the state, so a second tap in the same frame sees the first one.
   const busyRef = useRef(false);

@@ -13,6 +13,8 @@ export function useSettingsPane() {
 export const WIDE_PANE_TEXT = "[&_.text-xs]:text-[15px] [&_.text-sm]:text-[17px] [&_.text-base]:text-[17px]";
 
 // Buttons in the pane are not stretched to its width (design_principles: 160 to 240px).
+// The look of a Settings list card (main Settings screen): the phone boxes in 63 and 71 reuse it.
+export const SETTINGS_CARD = "rounded-[18px] border-2 border-slate-300 bg-white";
 export const PANE_BUTTON = "w-full max-w-[240px]";
 
 // The pane: the section title, the section's content (scrolls by itself), and an optional footer pinned at

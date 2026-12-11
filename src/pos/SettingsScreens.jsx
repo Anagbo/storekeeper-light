@@ -17,13 +17,13 @@ import { useFormErrors } from "./formErrors.js";
 import { PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan } from "./PlanScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
-import { SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
+import { SETTINGS_CARD, SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
 
 function SettingsGroup({ id, title, children }) {
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="mb-1.5 px-1 text-xs font-name uppercase tracking-wider text-slate-700">{title}</h2>
-      <div className="divide-y divide-slate-200 overflow-hidden rounded-[18px] border-2 border-slate-300 bg-white">{children}</div>
+      <div className={`divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
     </section>
   );
 }
