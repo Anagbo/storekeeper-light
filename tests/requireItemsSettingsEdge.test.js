@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// rules_global.sell_items_first 4 on 47 in real Edge: the owner's “Salespeople must add items” row
+// rules_global.sell_items_first 4 on 47 in real Edge: the owner's “Salespersons must add items” row
 // (switch, helper, and the disabled reason “Add items first.” with no item) at 340px and on the wide
 // Settings pane, on the pilot plan and on Free (where it is the only Preferences row). Nothing
 // overflows and the row is a 48px target.
@@ -34,7 +34,12 @@ const ROW = `(() => {
     help: help.innerText.trim(), helpLines: Math.round(box(help).height / lineHeight),
     helpClipped: help.scrollWidth > help.clientWidth,
     rowHeight: box(row).height, rowLeft: box(row).left, rowRight: box(row).right,
-    trackRight: box(track).right, profit: !!document.getElementById("settings-profit")
+    trackRight: box(track).right, profit: !!document.getElementById("settings-profit"),
+    // The thin line between Show estimated profit and this row: the Settings cards' row line.
+    // (Tailwind 4's divide-y is the bottom border of every row but the last.)
+    line: (() => { const profit = document.getElementById("settings-profit")?.closest("label"); return profit ? getComputedStyle(profit).borderBottomWidth + " " + getComputedStyle(profit).borderBottomColor : "none"; })(),
+    lastRowLine: getComputedStyle(row).borderBottomWidth,
+    cardLine: (() => { const first = document.querySelector(".divide-y.divide-slate-200 > :not(:last-child)"); return first ? getComputedStyle(first).borderBottomWidth + " " + getComputedStyle(first).borderBottomColor : null; })()
   };
 })()`;
 
@@ -44,7 +49,7 @@ const VISITS = [
   { width: 1280, height: 800, settings: ["^Settings$"] }
 ];
 
-test("47 Salespeople must add items in Edge at 340, 768 and 1280: pilot and Free owner, with and without items", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Free owner, with and without items", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const visit of VISITS) {
       for (const seed of Object.keys(SEEDS)) {
@@ -58,6 +63,12 @@ test("47 Salespeople must add items in Edge at 340, 768 and 1280: pilot and Free
         assert.equal(row.disabled, empty, `${at}: disabled only without items`);
         assert.equal(row.checked, false, `${at}: off by default`);
         assert.equal(row.profit, seed.startsWith("pilot"), `${at}: the profit switch only on pilot`);
+        // A divider only between the two switches (Free has one row, so no line above it).
+        if (row.profit) {
+          assert.match(row.line, /^1px /, `${at}: a thin line between the two switches (${row.line})`);
+          assert.equal(row.line, row.cardLine, `${at}: the same line as the other Settings cards`);
+        }
+        assert.equal(row.lastRowLine, "0px", `${at}: no line under the last row`);
         // Two lines at 340 and on the wide pane; the 768 rail pane is 288px, where it wraps to three.
         const maxLines = visit.width === 768 ? 3 : 2;
         assert.ok(row.helpLines <= maxLines, `${at}: helper fits in ${maxLines} lines (${row.helpLines}, row ${row.rowRight - row.rowLeft}px)`);

@@ -320,8 +320,11 @@ export function SettingsProfitTools({
         {(seesProfit || owner) && (
           <div className="border-t-2 border-[#E2E8F0] pt-4">
             <h3 id="settings-preferences" className="text-[15px] font-name uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
-            {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
-            {requireItemsRow}
+            {/* The thin row line of the phone's Settings cards between the two switches. */}
+            <div data-preferences-rows="" className="divide-y divide-slate-200">
+              {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
+              {requireItemsRow}
+            </div>
           </div>
         )}
       </SettingsPane>
