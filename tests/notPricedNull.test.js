@@ -55,7 +55,7 @@ for (const [label, price] of [["a new item with no price (null)", null], ["an ol
     await db.products.add(product({ name: "Sugar", defaultPricePesewas: price }));
     const app = await openPosApp();
     after(() => app.restoreConsole());
-    await app.tap(/^Sell$/);
+    await app.sellByAmount();
     await app.tap(/Add items/);
     assert.equal(app.route, "SellWithItems");
     const tile = [...walk(app.view.tree)].find((node) => node.type === "button" && /Sugar/.test(textOf(node)));

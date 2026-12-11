@@ -48,7 +48,7 @@ const routes = (app) => [...app.state.history.map((entry) => entry.current), app
 const count20 = (app) => routes(app).filter((route) => route === "SellWithItems").length;
 
 async function to20(app) {
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.tap(/Add items/);
   assert.equal(app.route, "SellWithItems");
   assert.equal(app.state.history.at(-1).current, "Sell", "15 opened 20");

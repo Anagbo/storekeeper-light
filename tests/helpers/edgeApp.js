@@ -211,13 +211,25 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
       type: async (text) => {
         for (const char of text) await send("Input.insertText", { text: char });
       },
-      measure: () => evaluate(MEASURE_BUTTONS)
+      measure: () => evaluate(MEASURE_BUTTONS),
+      // rules_global.sell_items_first: Sell opens on Items when the shop has an active item. A check written
+      // for the keypad (15) opens Sell and then the Amount segment, as a person would; with no item Sell
+      // opens the keypad already. Waits for the keypad's Add items (15 has it, the items screen does not).
+      async sellByAmount() {
+        const keypad = `[...document.querySelectorAll("button")].some((b) => /Add items/.test(b.textContent) && b.offsetParent)`;
+        const amount = `document.querySelector('[role="radio"][aria-label="Sell by amount"]')`;
+        await app.click("^Sell$");
+        await waitFor(() => evaluate(`!!${amount} || ${keypad}`), "Sell (the items screen or the keypad)");
+        await evaluate(`(() => { const radio = ${amount}; if (radio && radio.getAttribute("aria-checked") !== "true") radio.click(); return true; })()`);
+        await waitFor(() => evaluate(keypad), "the keypad (15)");
+      }
     };
     // Steps: a regex source clicks that control; "type:<text>" focuses the first visible text field on
-    // the page and types the text there.
+    // the page and types the text there; "sell:amount" opens Sell on the keypad (app.sellByAmount).
     app.steps = async (steps) => {
       for (const step of steps) {
-        if (step.startsWith("type:")) {
+        if (step === "sell:amount") await app.sellByAmount();
+        else if (step.startsWith("type:")) {
           await waitFor(() => evaluate(`(() => { const field = [...document.querySelectorAll("main input")].find((el) => el.offsetParent && !el.disabled && !el.readOnly); if (!field) return false; field.focus(); return true; })()`), "a text field");
           await app.type(step.slice(5));
         } else await app.click(step);

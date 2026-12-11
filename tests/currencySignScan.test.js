@@ -95,7 +95,7 @@ test("20, 55, 16 and 30: a sale with items shows every amount with ₵", async (
   await createProduct({ name: "Rice", pricePesewas: 600 });
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.tap(/Add items/);
   await app.tap(/^BBread/);
   await app.tap(/^Add 1/);
@@ -119,7 +119,7 @@ test("19, 27 and 31: a credit sale paid a little at a time shows every amount wi
   await recordCreditSale({ name: "juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);

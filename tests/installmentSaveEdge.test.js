@@ -14,8 +14,8 @@ const SEEDS = {
   saveModuleLoaders.debtLedger = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module: http://localhost/src/db/debtLedger.js"));`
 };
 const VISITS = [
-  { width: 360, height: 760, sell: ["^Sell$"] },
-  { width: 1280, height: 800, sell: ["^Sell$"] }
+  { width: 360, height: 760, sell: ["sell:amount"] },
+  { width: 1280, height: 800, sell: ["sell:amount"] }
 ];
 const ALERTS = `[...document.querySelectorAll("main [role=alert]")].map((el) => el.innerText.trim())`;
 const SCROLL = `({ inner: innerWidth, scroll: document.documentElement.scrollWidth })`;

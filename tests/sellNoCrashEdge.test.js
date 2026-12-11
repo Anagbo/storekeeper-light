@@ -21,13 +21,13 @@ test("Sell, keypad with an amount and Review and pay never crash (390, 1856px)",
     await app.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
     for (const [width, height] of [[390, 900], [1856, 1000]]) {
       await app.open("base", width, height);
-      await app.steps(["^Sell$"]);
+      await app.steps(["sell:amount"]);
       await app.shows("Add items");
       await check(app, `${width} empty keypad`);
       await app.steps(["^5$"]);
       await check(app, `${width} keypad with an amount`);
       await app.open("base", width, height);
-      await app.steps(["^Sell$", "Add items", "^Rice", "^Add 1", width >= 960 ? "^Cash" : "^Next"]);
+      await app.steps(["sell:amount", "Add items", "^Rice", "^Add 1", width >= 960 ? "^Cash" : "^Next"]);
       await check(app, `${width} Review and pay`);
     }
   });

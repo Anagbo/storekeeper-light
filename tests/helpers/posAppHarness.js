@@ -156,6 +156,14 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       await button.props.onClick?.({ preventDefault() {}, stopPropagation() {} });
       return app.settle();
     },
+    // rules_global.sell_items_first: Sell opens on Items when the shop has an active item. A test written
+    // for the keypad (15) opens Sell and then the Amount segment, as a person would; with no item in the
+    // shop Sell already opens the keypad and nothing more is tapped.
+    async sellByAmount() {
+      await app.tap(/^Sell$/);
+      if (app.route === "SellWithItems") await app.tap("Sell by amount");
+      if (app.route !== "Sell") throw new Error(`Sell by amount ended on ${app.route}, not the keypad`);
+    },
     input(name) {
       for (const node of walk(view.tree)) {
         // A money field (MoneyField) is named "{label}, {currency name}": its label finds it too.

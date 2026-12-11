@@ -49,7 +49,7 @@ async function open(width) {
 
 // 15 > + Add items > Cabbage (38 Add 1).
 async function cartOfOne(app) {
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.tap(/Add items/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^CCabbage/);
@@ -113,7 +113,7 @@ test("D9 Done saves exactly what phone 55 Done saves (Cash), through the same on
 test("D9 large_amount_confirm still asks before the save", async () => {
   await createProduct({ name: "Fridge", pricePesewas: 250_000 });
   const app = await open(1280);
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.tap(/Add items/);
   await app.tap(/^FFridge/);
   await app.tap(/^Add 1/);

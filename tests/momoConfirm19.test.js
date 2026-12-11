@@ -82,9 +82,7 @@ const momoOf = (parts = []) => parts.find((part) => part.paymentMethod === "momo
 
 // Sell 8.00 > Owe > Juju > 18 > A little at a time (19): GH₵4.00 each time, Today, GH₵3.00 paid today.
 async function to19PayingToday(app) {
-  await app.tap(/^Sell$/);
-  // sell_items_first: with an item in the shop Sell opens on Items; the keypad is one tap away.
-  if (app.route === "SellWithItems") await app.tap("Sell by amount");
+  await app.sellByAmount();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);

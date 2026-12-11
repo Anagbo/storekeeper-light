@@ -259,7 +259,7 @@ test("53 manual debt: never asks (the draft is kept in the route); device Back k
 
 test("credit flow: Back inside 15 > 17 > 34 keeps the draft and never asks", async () => {
   const app = await openPhone();
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/New person/);

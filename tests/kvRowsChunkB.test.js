@@ -214,7 +214,7 @@ async function visit30(env, offline, width, height) {
     await app.open("base", width, height);
     await app.send("Network.enable");
     await app.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await app.steps(["^Sell$", "^5$", "^Done"]);
+    await app.steps(["sell:amount", "^5$", "^Done"]);
     await app.shows("New sale$");
     await sleep(300);
     const m = await app.measure();
@@ -260,7 +260,7 @@ test("30 fits without scrolling at 360x740, receipts on and offline (80px check 
     await app.open("base", 360, 740);
     await app.send("Network.enable");
     await app.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await app.steps(["^Sell$", "^5$", "^Done"]);
+    await app.steps(["sell:amount", "^5$", "^Done"]);
     await app.shows("New sale$");
     await sleep(300);
     result = await app.measure();

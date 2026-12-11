@@ -125,7 +125,7 @@ test("20 new item: a newly created item appears as a tile and selects like any o
   });
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.tap(/Add items/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/New item/);
@@ -176,7 +176,8 @@ test("20 odd tile count (1, 3): + New item stays the last grid tile, one column 
     const button = newItemButton(view.tree);
     for (const cls of SAME_LOOK) assert.ok(classes(button).includes(cls), `class ${cls}`);
     assert.ok(!classes(button).some((cls) => /col-span/.test(cls)), "not stretched across the row");
-    const grid = nodes(view.tree).find((node) => node.type === "div" && /\bgrid-cols-2\b/.test(node.props.className ?? ""));
+    // The tile grid (the Items | Amount switch above it is a two-column grid too).
+    const grid = nodes(view.tree).find((node) => node.type === "div" && node.props.role !== "radiogroup" && /\bgrid-cols-2\b/.test(node.props.className ?? ""));
     const buttons = [...walk(grid)].filter((node) => node.type === "button");
     assert.equal(buttons.length, products.length + 1);
     assert.equal(buttons.at(-1), button, "+ New item comes after every item tile");

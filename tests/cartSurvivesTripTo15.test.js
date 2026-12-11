@@ -60,7 +60,7 @@ function shown20(app) {
 const nextLabel = (app) => app.text().match(/Next · (?<!GH)₵[\d.,]+/)?.[0];
 
 async function to15(app, typed = "") {
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   assert.equal(app.route, "Sell");
   if (typed) await app.keys([...typed]);
 }
@@ -178,8 +178,8 @@ test("A saved sale (55 Done) clears the kept cart: New sale > Add items opens an
   await app.tap(/Done/);
   assert.equal(app.route, "SaleRecorded");
   await app.tap(/New sale/);
-  assert.equal(app.route, "Sell");
-  await app.tap(/Add items/);
+  // sell_items_first 2: New sale is a fresh entry, so it opens the items screen itself.
+  assert.equal(app.route, "SellWithItems");
   assert.deepEqual(shown20(app).tiles, []);
   assert.deepEqual(shown20(app).lines, []);
   assert.equal(nextLabel(app), `Next · ${screenMoney(0)}`);
@@ -194,7 +194,8 @@ test("A cash sale saved on 15 (Done) with a kept cart behind it: the next sale's
   await app.tap(/Done/);
   assert.equal(app.route, "SaleRecorded");
   await app.tap(/New sale/);
-  await app.tap(/Add items/);
+  // sell_items_first 2: New sale is a fresh entry, so it opens the items screen itself.
+  assert.equal(app.route, "SellWithItems");
   assert.deepEqual(shown20(app).lines, []);
 });
 
@@ -217,7 +218,7 @@ test("Another bottom-bar tab (Owed) clears the kept cart", async () => {
   await app.tap("Back");
   await app.tap(/^Owed$/);
   assert.equal(app.route, "PeopleWhoOweYou");
-  await app.tap(/^Sell$/);
+  await app.sellByAmount();
   await app.tap(/Add items/);
   assert.deepEqual(shown20(app).lines, []);
 });

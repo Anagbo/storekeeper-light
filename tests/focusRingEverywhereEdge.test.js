@@ -44,8 +44,7 @@ test("the shared focus ring shows on at least five control types, at 390 and 128
       await waitFor(() => app.evaluate(`!!document.querySelector("main button")`), "a Home button");
       await sleep(300);
       await tabThrough(app, `${width} Home`, 14, seen);
-      await app.click("^Sell");
-      await waitFor(() => app.evaluate(`!!document.querySelector("[aria-label]")`), "Sell");
+      await app.sellByAmount();
       await sleep(300);
       await app.evaluate("document.body.focus(); window.scrollTo(0,0)");
       await tabThrough(app, `${width} Sell`, 22, seen);

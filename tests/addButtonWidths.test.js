@@ -17,9 +17,9 @@ const GREEN = /^(oklch\(0\.378 0\.077 168\.94\)|rgb\(6, 78, 59\))$/;
 // Each visit: the seed, the taps that reach the screen, and the add buttons it must show
 // (text as shown, height, and whether it spans the screen's content width).
 const VISITS = [
-  { name: "20 Sell with items", seed: "base", steps: ["^Sell$", "Add items"], add: [{ text: "+ New item", height: 72, atLeast: true }] },
+  { name: "20 Sell with items", seed: "base", steps: ["sell:amount", "Add items"], add: [{ text: "+ New item", height: 72, atLeast: true }] },
   { name: "32 People who owe you", seed: "base", steps: ["^Owed$"], add: [{ text: "+ Add debt", height: 52, full: true }] },
-  { name: "17 Who owes you", seed: "base", steps: ["^Sell$", "^5$", "^Owe$"], add: [{ text: "+ New person", height: 52, full: true }] },
+  { name: "17 Who owes you", seed: "base", steps: ["sell:amount", "^5$", "^Owe$"], add: [{ text: "+ New person", height: 52, full: true }] },
   { name: "17 Who owes you (Add debt)", seed: "base", steps: ["^Owed$", "Add debt$"], add: [{ text: "+ New person", height: 52, full: true }] },
   // 45: "+ New supplier" is the add radio variant (60px like the rows), "Show all 5 suppliers" is other.
   { name: "45 Stock on credit", seed: "suppliers", steps: ["^Money spent", "type:10", "^Stock$", "^No$"], add: [{ text: "+ New supplier", height: 60, sameWidthAs: "Kofi Wholesale" }], other: ["Show all 5 suppliers"] },
@@ -41,11 +41,11 @@ const VISITS = [
   // (The measured text also holds "Split payment" from the label that shows only from 640px; it has no box below that.)
   // SELL AMOUNT RULE (c1b1320): Split is the dark-green add look once there is an amount; at GH₵0.00 it is
   // disabled with the light dashed border (#CBD5E1) and grey label (#94A3B8), same size and corners.
-  { name: "15 Sell", seed: "base", steps: ["^Sell$", "^5$"], add: [{ text: "Split", height: 64, lines: 1, label: "Split" }] },
-  { name: "15 Sell at GH₵0.00", seed: "base", steps: ["^Sell$"], add: [{ text: "Split", height: 64, lines: 1, label: "Split", disabled: true }] },
-  { name: "55 Review and pay", seed: "base", steps: ["^Sell$", "Add items", "^Rice", "^Add 1", "^Next"], add: [{ text: "++ Split payment", height: 68, atLeast: true, full: true, lines: 2, label: "Split payment" }] },
+  { name: "15 Sell", seed: "base", steps: ["sell:amount", "^5$"], add: [{ text: "Split", height: 64, lines: 1, label: "Split" }] },
+  { name: "15 Sell at GH₵0.00", seed: "base", steps: ["sell:amount"], add: [{ text: "Split", height: 64, lines: 1, label: "Split", disabled: true }] },
+  { name: "55 Review and pay", seed: "base", steps: ["sell:amount", "Add items", "^Rice", "^Add 1", "^Next"], add: [{ text: "++ Split payment", height: 68, atLeast: true, full: true, lines: 2, label: "Split payment" }] },
   // 19 (owner's decision, 21 Nov 2026): 12px corners like the Cash and MoMo tiles beside it.
-  { name: "19 A little at a time", seed: "base", steps: ["^Sell$", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^A little at a time", "^Today$"], add: [{ text: "+Split payment", height: 48, atLeast: true, lines: 2, label: "Split payment", sameRadiusAs: "Cash" }] }
+  { name: "19 A little at a time", seed: "base", steps: ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^A little at a time", "^Today$"], add: [{ text: "+Split payment", height: 48, atLeast: true, lines: 2, label: "Split payment", sameRadiusAs: "Cash" }] }
 ];
 
 const WIDTHS = [340, 360, 393];

@@ -134,7 +134,7 @@ test("Saved as credit (Add debt): the name once, no waiting line, one add-phone 
 // 360x640 is measured and printed only (a very short screen may scroll).
 const FOLD_SIZES = [[360, 740, true], [390, 844, true], [360, 640, false]];
 const FOLD_FLOWS = [
-  ["Sell → Owe", ["^Sell$", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^Save · "], "base"],
+  ["Sell → Owe", ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^Save · "], "base"],
   ["Add debt", ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "], "base"],
   ["Add debt with a phone", ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "], "withPhone"]
 ];
@@ -219,7 +219,7 @@ test("Payment tiles on Sell and Review and pay: mint, tick, 15px label (340, 390
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("base", width, 900);
-      await app.steps(["^Sell$"]);
+      await app.steps(["sell:amount"]);
       await app.shows("Add items");
       await sleep(300);
       checkTiles(await app.evaluate(TILES), width, "Sell", 64);
@@ -231,7 +231,7 @@ test("Payment tiles on Sell and Review and pay: mint, tick, 15px label (340, 390
       assert.ok(split.height >= 64, `${width}: Split is 64px or taller`);
       assert.ok((await app.evaluate(PAGE)).scroll, `${width}: Sell has no sideways scroll`);
       await app.open("base", width, 900);
-      await app.steps(["^Sell$", "Add items", "^Rice", "^Add 1", "^Next"]);
+      await app.steps(["sell:amount", "Add items", "^Rice", "^Add 1", "^Next"]);
       await sleep(400);
       checkTiles(await app.evaluate(TILES), width, "Review and pay", 60);
       assert.ok((await app.evaluate(PAGE)).scroll, `${width}: Review has no sideways scroll`);
@@ -243,7 +243,7 @@ test("Saved as credit after a payment today: one Paid today row, method in the l
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("base", width, 900);
-      await app.steps(["^Sell$", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "A little at a time", "type:2", "^Today$"]);
+      await app.steps(["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "A little at a time", "type:2", "^Today$"]);
       await sleep(300);
       // MoneyField: the accessible name is "Amount paid today, Ghana cedis".
       await app.evaluate(`document.querySelector("input[aria-label^='Amount paid today']").focus()`);
