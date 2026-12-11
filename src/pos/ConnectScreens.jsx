@@ -144,7 +144,7 @@ export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
   }
 
   return (
-    <form onSubmit={submit} data-new-code-ask="" className="flex flex-col gap-3" autoComplete="off">
+    <form onSubmit={submit} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onCancel(); } }} data-new-code-ask=""className="flex flex-col gap-3" autoComplete="off">
       <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure?.kind === "wrong"} describedBy={failure?.kind === "wrong" ? "new-code-error" : undefined} autoFocus />
       <AuthFailureLine failure={failure} id="new-code-error" refused="auth.refused.newCode" />
       <div className="flex flex-wrap gap-2">
