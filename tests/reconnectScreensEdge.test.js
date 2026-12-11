@@ -3,7 +3,12 @@ import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 const OWNER_PHONE = "0244123456";
+const OTHER_PHONE = "0201234567";
 const PIN = "482913";
+const VIEWPORTS = [[340, 640], [768, 1024], [1024, 768], [1280, 800]];
+const OFFLINE_HELPER = "No internet? Selling still works. Sign in when you are online.";
+const OFFER_TITLE = "Was your shop’s server reset?";
+const OFFER_BODY = "Your records are safe on this phone. You can connect the shop again.";
 const OWNER_SEED = `
   const id = await openFreshShop();
   const { rememberOwner } = await import("./src/db/rememberedOwner.js");
@@ -42,13 +47,21 @@ async function typeInto(app, selector, text) {
   await app.type(text);
 }
 
-async function wrongSignIn(app, width, height) {
+async function openSignIn(app, width, height) {
   await app.open("owner", width, height);
   await app.click("^Sign in to sync$");
   await checkSignInWidth(app, "#sign-in-reason", width);
-  await typeInto(app, "[data-auth-column] input[type=tel]", OWNER_PHONE);
+}
+
+async function submitSignIn(app, phone) {
+  await typeInto(app, "[data-auth-column] input[type=tel]", phone);
   await typeInto(app, "[data-pin-field] input", PIN);
   await app.click("^Sign in$");
+}
+
+async function wrongSignIn(app, width, height) {
+  await openSignIn(app, width, height);
+  await submitSignIn(app, OWNER_PHONE);
   await checkSignInWidth(app, "#sign-in-error", width);
 }
 
@@ -71,31 +84,78 @@ async function submitReconnect(app) {
   await app.click("^Connect my shop again$");
 }
 
-test("74 keeps Sign in visible at 340px on the first wrong answer", edge, async () => {
+async function measureSignInFooter(app, expectedText = OFFLINE_HELPER) {
+  return waitFor(() => app.evaluate(`(() => {
+    const column = document.querySelector("[data-auth-column]");
+    const helper = column?.querySelector("[data-auth-helper]");
+    if (helper?.textContent !== ${JSON.stringify(OFFLINE_HELPER)} ||
+        !column.textContent.includes(${JSON.stringify(expectedText)})) return null;
+    const box = (el) => el.getBoundingClientRect().toJSON();
+    const signIn = column.querySelector('[data-look="main"]');
+    const forgot = [...column.querySelectorAll("button")].find((button) => button.textContent === "Forgot your PIN?");
+    const offer = column.querySelector('[aria-labelledby="reconnect-offer-title"]');
+    const title = offer?.querySelector("h2");
+    const reconnect = offer?.querySelector("button");
+    const dividerStyle = offer && getComputedStyle(offer);
+    const buttonStyle = reconnect && getComputedStyle(reconnect);
+    return {
+      signIn: box(signIn), forgot: box(forgot), helper: box(helper), innerHeight,
+      solidButtons: column.querySelectorAll('[data-look="main"]').length,
+      fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
+        (!offer || offer.scrollWidth <= offer.clientWidth),
+      offer: offer && {
+        title: title.textContent,
+        top: box(offer).top,
+        titleTop: box(title).top,
+        dividerWidth: parseFloat(dividerStyle.borderTopWidth),
+        dividerColor: dividerStyle.borderTopColor,
+        reconnect: box(reconnect),
+        outlined: buttonStyle.borderTopStyle === "solid" && parseFloat(buttonStyle.borderTopWidth) > 0,
+        centered: buttonStyle.justifyContent === "center" && buttonStyle.textAlign === "center"
+      }
+    };
+  })()`), expectedText);
+}
+
+test("74 puts the reconnect offer below the helper and aligns both buttons at 340, 768, 1024 and 1280px", edge, async () => {
   await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
-    await wrongSignIn(app, 340, 640);
-    const layout = await waitFor(() => app.evaluate(`(() => {
-      const column = document.querySelector("[data-auth-column]");
-      if (!column?.textContent.includes("Was your shop’s server reset?")) return null;
-      const main = column.querySelector('[data-look="main"]');
-      const reconnect = column.querySelector('[data-look="other"]');
-      return {
-        mainBottom: main.getBoundingClientRect().bottom, innerHeight,
-        solidButtons: column.querySelectorAll('[data-look="main"]').length,
-        reconnectHeight: reconnect.getBoundingClientRect().height,
-        fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth
-      };
-    })()`), "the owner’s wrong-PIN message and reconnect offer");
-    assert.ok(layout.mainBottom <= layout.innerHeight, `Sign in ends at ${layout.mainBottom}px in a ${layout.innerHeight}px viewport`);
-    assert.equal(layout.solidButtons, 1);
-    assert.ok(layout.reconnectHeight >= 48);
-    assert.equal(layout.fits, true);
+    for (const [width, height] of VIEWPORTS) {
+      await wrongSignIn(app, width, height);
+      const { signIn, forgot, helper, offer, solidButtons, fits, innerHeight } = await measureSignInFooter(app, OFFER_BODY);
+      assert.equal(offer?.title, OFFER_TITLE, `${width}px: reconnect heading`);
+      assert.ok(signIn.bottom <= forgot.top && forgot.bottom <= helper.top, `${width}px: Sign in, Forgot, helper`);
+      assert.ok(Math.abs(offer.top - helper.bottom - 12) <= 0.5, `${width}px: 12px above the divider`);
+      assert.equal(offer.dividerWidth, 1, `${width}px: 1px divider`);
+      assert.equal(offer.dividerColor, "rgb(226, 232, 240)", `${width}px: divider color`);
+      assert.ok(Math.abs(offer.titleTop - offer.top - offer.dividerWidth - 10) <= 0.5, `${width}px: 10px below the divider`);
+      assert.ok(Math.abs(offer.reconnect.width - signIn.width) <= 1, `${width}px: matching button widths`);
+      assert.ok(Math.abs(offer.reconnect.left - signIn.left) <= 1, `${width}px: matching left edges`);
+      assert.equal(offer.reconnect.height, 48, `${width}px: 48px reconnect button`);
+      assert.ok(offer.outlined && offer.centered, `${width}px: outlined button with a centered label`);
+      assert.equal(solidButtons, 1);
+      assert.equal(fits, true, `${width}px: no sideways overflow`);
+      if (width === 340) {
+        assert.ok(signIn.top >= 0 && signIn.bottom <= innerHeight, `Sign in fits in the first ${innerHeight}px screen`);
+      }
+    }
+  });
+});
+
+test("74 keeps the helper directly below Forgot your PIN? after a wrong answer for a non-owner number", edge, async () => {
+  await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
+    await openSignIn(app, 340, 640);
+    const before = await measureSignInFooter(app);
+    await submitSignIn(app, OTHER_PHONE);
+    const after = await measureSignInFooter(app, "If your shop’s server was reset, ask your owner.");
+    assert.equal(after.offer, null);
+    assert.ok(after.signIn.bottom <= after.forgot.top && after.forgot.bottom <= after.helper.top);
+    assert.equal(after.helper.top - after.forgot.bottom, before.helper.top - before.forgot.bottom);
   });
 });
 
 test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the restore is in flight", edge, async () => {
   await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
-    for (const [width, height] of [[340, 640], [768, 1024], [1024, 768], [1280, 800]]) {
+    for (const [width, height] of VIEWPORTS) {
       await wrongSignIn(app, width, height);
       await app.click("^Connect my shop again$");
       const layout = await waitFor(() => app.evaluate(`(() => {
