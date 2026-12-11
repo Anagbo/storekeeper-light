@@ -70,6 +70,7 @@ import PlannedScreen from "./PlannedScreen.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
 import Sell from "./Sell.jsx";
+import { useSellableProducts } from "./SellItemsParts.jsx";
 import WhoIsSelling from "./WhoIsSelling.jsx";
 import SellerPin from "./SellerPin.jsx";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
@@ -342,6 +343,7 @@ export default function PosApp() {
   const menuWasOpen = useRef(false);
   // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
   const layout = useLayout();
+  const sellableProducts = useSellableProducts();
   // Wiring 92: while access is lost the full-screen state covers the app, which stays as it was below
   // (inert) so that access coming back returns the person to where they were.
   const accessLost = useAccessLost();
@@ -914,6 +916,7 @@ export default function PosApp() {
     <AddShop onBack={navigateBack} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
+      showModeSwitch={sellableProducts?.products?.length > 0}
       params={routeState.params}
       onNavigate={navigate}
       onUpdateParams={updateCurrentParams}

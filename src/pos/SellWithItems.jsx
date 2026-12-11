@@ -1,4 +1,5 @@
 import { formatGhs } from "../lib/money.js";
+import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage, PosPrimaryButton, PosBackButton } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { ItemSearch, ItemTiles, SaleLines, useSellCart } from "./SellItemsParts.jsx";
@@ -10,6 +11,7 @@ export default function SellWithItems({ params = {}, onBack, onNavigate, onUpdat
   return (
     <PosPage className="flex flex-col gap-3">
       <h1 className="text-2xl font-title">{t("sellItems.title")}</h1>
+      {result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onBack} />}
       <ItemSearch query={sale.query} onChange={sale.setQuery} />
 
       <ItemTiles

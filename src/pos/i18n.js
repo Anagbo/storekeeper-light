@@ -1,4 +1,9 @@
 const ENGLISH = Object.freeze({
+  "sell.modeQuestion": "How are you selling?",
+  "sell.withItems": "Sell with items",
+  "sell.byAmount": "Sell by amount",
+  "sell.modeItems": "Items",
+  "sell.modeAmount": "Amount",
   "app.home": "Home",
   "app.defaultShopName": "My shop",
   "app.menu": "Menu",

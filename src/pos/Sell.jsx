@@ -37,7 +37,9 @@ const paymentChoices = [
 
 // Wiring 15: the draft (what is typed, Cash or MoMo, the added items) lives in the route parameters, like the
 // split screen, so it is still there when the owner comes back with Back. amountText is the pad as typed.
-export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSale = recordCashSale, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday }) {
+import SellModeSwitch from "./SellModeSwitch.jsx";
+
+export default function Sell({ params = {}, showModeSwitch = false, onNavigate, onUpdateParams, recordSale = recordCashSale, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday }) {
   const [amount, setAmount] = useState(typeof params.amountText === "string"
     ? params.amountText
     : Number.isSafeInteger(params.amountPesewas) && params.amountPesewas > 0
@@ -179,6 +181,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
       </button>
     </div>
   ) : null;
+  const modeSwitch = showModeSwitch && !hasSaleItems && <SellModeSwitch mode="amount" onChange={openItems} />;
 
   function openSplit() {
     if (!canSave || busy) return;
@@ -208,6 +211,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sell.title")}</h1>
         <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: "minmax(0, 1fr) clamp(300px, 45%, 410px)" }}>
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
+            {modeSwitch}
             {sellerChip}
             <section className="amount-fit-container rounded-[20px] border-2 border-slate-300 bg-white px-6 py-4 text-right">
               <p className="text-[17px] font-name text-slate-600">{t("sell.customerPays")}</p>
@@ -271,6 +275,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSa
     <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 pb-[calc(111px+max(0px,env(safe-area-inset-bottom)-1rem))]! lg:max-w-5xl lg:justify-center lg:pb-10!">
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-3">
+          {modeSwitch}
           {sellerChip}
           <PosCard className="amount-fit-container rounded-[20px] px-4 py-3 text-right lg:px-6 lg:py-5">
             <p className="text-base font-name text-slate-700 lg:text-lg">{t("sell.customerPays")}</p>
