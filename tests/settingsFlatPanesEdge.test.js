@@ -56,9 +56,10 @@ const MOMO = `(() => {
 
 test("Backup and restore: flat sections with a divider, no soft fill", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
-    for (const width of [340, 768, 1280]) {
+    // Flat is the wide look; the phone (below 768px) has boxes (settingsBoxedPhoneEdge.test.js).
+    for (const width of [768, 1280]) {
       await app.open("s", width, 900);
-      await toPane(app, width, width >= 768 ? "Backup and restore" : "Backup and restore");
+      await toPane(app, width, "Backup and restore");
       const m = await waitFor(() => app.evaluate(BACKUP), `${width}px: the backup sections`);
       assert.equal(m.fills, 0, `${width}px: no #F1F5F9 fill`);
       assert.equal(m.divider, 2, `${width}px: a divider above Restore`);
@@ -73,7 +74,8 @@ test("Backup and restore: flat sections with a divider, no soft fill", { skip, t
 
 test("MoMo payments: divider rows, whole-row options, filled radio", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
-    for (const width of [340, 390, 768, 1280]) {
+    // Flat is the wide look; the phone (below 768px) has boxes (settingsBoxedPhoneEdge.test.js).
+    for (const width of [768, 1280]) {
       await app.open("s", width, 900);
       await toPane(app, width, "MoMo payments");
       const m = await waitFor(() => app.evaluate(MOMO), `${width}px: the MoMo options`);

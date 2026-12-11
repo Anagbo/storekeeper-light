@@ -13,7 +13,8 @@ import { useFormErrors } from "./formErrors.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
-import { SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
+import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
+import { useLayoutContext } from "./layout.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 const NETWORKS = ["MTN", "Telecel", "AirtelTigo"];
@@ -203,6 +204,9 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   // Wide Settings (D13b): drawn in the Settings pane, without Back; the phone content in order.
   const pane = useSettingsPane();
   const wideDialog = useWideDialogs();
+  // Phone only (below 768px, layout.js): two bordered boxes, the second under its "When I tap MoMo" title (decided 11 Dec 2026).
+  const boxed = useLayoutContext().mode === "phone" && !pane;
+  const boxCls = `overflow-hidden ${SETTINGS_CARD}`;
   const [settings, setSettings] = useState({ number: "", network: MOMO_CONFIG.defaultNetwork, defaultMethod: "ask" });
   // Opened from 62 with no MoMo number (wiring 62 "Set up MoMo number"): the Customer sends to my
   // number switch is already on and the number field is focused. Back without Save changes nothing.
@@ -286,8 +290,11 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   const maskedLine = enabled && (normalizedNumber ?? settings.number) ? `Customers will send to ${maskPhoneNumber(normalizedNumber ?? settings.number)} · ${settings.network}` : "";
   const tapOptions = [["ask", "Ask me each time"], ["direct", "Always: customer sends to my number"], ...(PHONE_REQUEST_ENABLED ? [["phone", "Always: phone request"]] : [])];
   // Settings panes (decided 2 Dec 2026): flat rows separated by thin dividers, no bordered cards.
-  const content = <>
-    <div data-row="customer-sends" className="pb-4">
+  const feedback = <>
+    {confirming && !wideDialog && <PosCard className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
+    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
+  </>;
+  const customerSendsRow = <div data-row="customer-sends" className={boxed ? "px-[14px] py-[14px]" : "pb-4"}>
       <div className="flex min-h-12 items-center justify-between gap-3">
         <span className="min-w-0 text-lg font-name">Customer sends to my number</span>
         <button type="button" role="switch" aria-checked={enabled} aria-label="Customer sends to my number" onClick={() => { setEnabled(!enabled); keepDraft({ enabled: !enabled }); setConfirming(false); }} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${enabled ? "border-emerald-900 bg-emerald-900" : "border-slate-500 bg-slate-300"}`}>
@@ -296,16 +303,16 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       </div>
       {enabled && <>
         <label className="mt-2 block font-name">My MoMo number<PhoneInput aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} autoComplete="tel" className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
+        {/* Phone boxes: the number error sits right under the field it names. */}
+        {boxed && numberErrors.message && <p role="alert" className="mt-2 text-base font-name text-rose-900">{numberErrors.message}</p>}
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-name">Network</legend>
           <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl border-[3px] px-1 text-sm font-button ${settings.network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>
         </fieldset>
         {maskedLine && <p className="mt-2 text-base font-body text-emerald-900">{maskedLine}</p>}
       </>}
-    </div>
-    {confirming && !wideDialog && <PosCard className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
-    {(numberErrors.message || error) && <p role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
-    <div className="border-t-2 border-[#E2E8F0] py-4">
+    </div>;
+  const phoneRequestRow = <div className={boxed ? "border-t border-[#E2E8F0] px-[14px] py-[14px]" : "border-t-2 border-[#E2E8F0] py-4"}>
       <div data-row="phone-request" className="flex min-h-12 items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-name">Phone request</h2>
@@ -315,20 +322,31 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       </div>
       {/* rules_global.button_system.open_text_sweep: "Set up" is an other button on its own line under the card text. */}
       {PHONE_REQUEST_ENABLED && <PosSecondaryButton type="button" aria-label="Phone request: set up" onClick={() => onNavigate("MoMoSetup")} className="mt-2 w-full">Set up</PosSecondaryButton>}
-    </div>
-    <h2 className="border-t-2 border-[#E2E8F0] pt-4 text-lg font-name">When I tap MoMo</h2>
-    <div>
+    </div>;
+  const tapTitle = <h2 className={boxed ? "text-[15px] font-name text-[#0F172A]" : "border-t-2 border-[#E2E8F0] pt-4 text-lg font-name"}>When I tap MoMo</h2>;
+  const tapGroup = <div>
       <div role="radiogroup" aria-label="When I tap MoMo">
         {tapOptions.map(([value, label]) => {
           const chosen = settings.defaultMethod === value;
           const blocked = value === "phone" && !settings.phoneRequestAvailable;
-          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex min-h-20 w-full items-center gap-3 px-4 py-3 text-left text-lg font-button rounded-[14px] ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-green-100 text-slate-950" : "bg-white text-slate-950"}`}>
+          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex ${boxed ? "min-h-12 rounded-none" : "min-h-20 rounded-[14px]"} w-full items-center gap-3 px-4 py-3 text-left text-lg font-button ${boxed && value !== tapOptions[0][0] ? "border-t border-[#E2E8F0]" : ""} ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-green-100 text-slate-950" : "bg-white text-slate-950"}`}>
             <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${chosen ? "border-emerald-900 bg-emerald-900" : "border-slate-500 bg-white"}`}>{chosen && <span className="h-2 w-2 rounded-full bg-white" />}</span>
             <span className="min-w-0"><span className="block">{label}</span>{blocked && <span className="block text-sm font-body">Set up phone request first</span>}</span>
           </button>;
         })}
       </div>
-    </div>
+    </div>;
+  const content = boxed ? <>
+    <div data-box="momo-numbers" className={boxCls}>{customerSendsRow}{phoneRequestRow}</div>
+    {feedback}
+    <div className="flex flex-col gap-2">{tapTitle}<div data-box="momo-tap" className={boxCls}>{tapGroup}</div></div>
+    {saved && <p role="status">Saved.</p>}
+  </> : <>
+    {customerSendsRow}
+    {feedback}
+    {phoneRequestRow}
+    {tapTitle}
+    {tapGroup}
     {saved && <p role="status">Saved.</p>}
   </>;
   const saveButton = <PosPrimaryButton type="button" onClick={() => void save()} className={`h-[60px] min-h-0 rounded-[18px] ${pane ? "max-w-[240px]" : ""}`}><Check size={28} aria-hidden="true" />Save</PosPrimaryButton>;
