@@ -285,8 +285,9 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   </>;
   const maskedLine = enabled && (normalizedNumber ?? settings.number) ? `Customers will send to ${maskPhoneNumber(normalizedNumber ?? settings.number)} · ${settings.network}` : "";
   const tapOptions = [["ask", "Ask me each time"], ["direct", "Always: customer sends to my number"], ...(PHONE_REQUEST_ENABLED ? [["phone", "Always: phone request"]] : [])];
+  // Settings panes (decided 2 Dec 2026): flat rows separated by thin dividers, no bordered cards.
   const content = <>
-    <PosCard>
+    <div data-row="customer-sends" className="pb-4">
       <div className="flex min-h-12 items-center justify-between gap-3">
         <span className="min-w-0 text-lg font-name">Customer sends to my number</span>
         <button type="button" role="switch" aria-checked={enabled} aria-label="Customer sends to my number" onClick={() => { setEnabled(!enabled); keepDraft({ enabled: !enabled }); setConfirming(false); }} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${enabled ? "border-emerald-900 bg-emerald-900" : "border-slate-500 bg-slate-300"}`}>
@@ -301,10 +302,10 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         </fieldset>
         {maskedLine && <p className="mt-2 text-base font-body text-emerald-900">{maskedLine}</p>}
       </>}
-    </PosCard>
+    </div>
     {confirming && !wideDialog && <PosCard className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
     {(numberErrors.message || error) && <p role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
-    <PosCard>
+    <div className="border-t-2 border-[#E2E8F0] py-4">
       <div data-row="phone-request" className="flex min-h-12 items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-name">Phone request</h2>
@@ -314,20 +315,20 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       </div>
       {/* rules_global.button_system.open_text_sweep: "Set up" is an other button on its own line under the card text. */}
       {PHONE_REQUEST_ENABLED && <PosSecondaryButton type="button" aria-label="Phone request: set up" onClick={() => onNavigate("MoMoSetup")} className="mt-2 w-full">Set up</PosSecondaryButton>}
-    </PosCard>
-    <h2 className="text-lg font-name">When I tap MoMo</h2>
-    <PosCard className="!p-0">
-      <div role="radiogroup" aria-label="When I tap MoMo" className="divide-y divide-slate-200">
+    </div>
+    <h2 className="border-t-2 border-[#E2E8F0] pt-4 text-lg font-name">When I tap MoMo</h2>
+    <div>
+      <div role="radiogroup" aria-label="When I tap MoMo" className="divide-y divide-[#E2E8F0]">
         {tapOptions.map(([value, label]) => {
           const chosen = settings.defaultMethod === value;
           const blocked = value === "phone" && !settings.phoneRequestAvailable;
-          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex min-h-20 w-full items-center gap-3 px-4 py-3 text-left text-lg font-button first:rounded-t-2xl last:rounded-b-2xl ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-green-100 text-slate-950" : "bg-white text-slate-950"}`}>
+          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex min-h-20 w-full items-center gap-3 px-4 py-3 text-left text-lg font-button rounded-[14px] ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-green-100 text-slate-950" : "bg-white text-slate-950"}`}>
             <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${chosen ? "border-emerald-900 bg-emerald-900" : "border-slate-500 bg-white"}`}>{chosen && <span className="h-2 w-2 rounded-full bg-white" />}</span>
             <span className="min-w-0"><span className="block">{label}</span>{blocked && <span className="block text-sm font-body">Set up phone request first</span>}</span>
           </button>;
         })}
       </div>
-    </PosCard>
+    </div>
     {saved && <p role="status">Saved.</p>}
   </>;
   const saveButton = <PosPrimaryButton type="button" onClick={() => void save()} className={`h-[60px] min-h-0 rounded-[18px] ${pane ? "max-w-[240px]" : ""}`}><Check size={28} aria-hidden="true" />Save</PosPrimaryButton>;

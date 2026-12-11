@@ -172,14 +172,15 @@ const backupFile = () => new File([JSON.stringify({
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [] }
 })], "backup.json", { type: "application/json" });
 
-test("D13d Backup pane: two soft tiles with the phone's arrows, green Download backup, outlined Choose backup file, Restore asks in a WideDialog", async () => {
+test("D13d Backup pane: two flat sections with the phone's arrows, green Download backup, outlined Choose backup file, Restore asks in a WideDialog", async () => {
   for (const width of [768, 1280]) {
     const app = await open(width);
     await app.side("SettingsProfitTools");
     await row(app, "backup");
     const tiles = nodes(pane(app)).filter((node) => node.props["data-backup-tile"]);
     assert.deepEqual(tiles.map((node) => node.props["data-backup-tile"]), ["save", "restore"]);
-    for (const tile of tiles) assert.match(tile.props.className, /bg-\[#F1F5F9\]/, `${width}: soft tile`);
+    for (const tile of tiles) assert.doesNotMatch(tile.props.className, /bg-\[#F1F5F9\]/, `${width}: flat, no soft tile`);
+    assert.match(tiles[1].props.className, /border-t-2/, `${width}: divider between the sections`);
     assert.deepEqual(tiles.map((tile) => nodes(tile).find((node) => node.type === "svg")?.props["data-icon"]), ["download", "upload"], `${width}: the phone's arrows`);
     const [download, choose] = tiles.map((tile) => nodes(tile).find((node) => node.type === "button"));
     assert.equal(textOf(download), "Download backup");

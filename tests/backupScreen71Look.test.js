@@ -76,19 +76,18 @@ test("71 look: both buttons are 56px, bold 800 18px, with the right colours and 
   for (const item of [download, choose]) for (const svg of icons(item)) assert.equal(svg.props["aria-hidden"], "true");
 });
 
-test("71 look: card border, corners, padding, heading and text sizes, gap between cards", async () => {
+test("71 look: flat sections, divider, heading and text sizes, gap between sections", async () => {
   const { tree } = await mount();
   for (const id of ["backup-save-title", "backup-restore-title"]) {
     const card = section(tree, id);
-    assert.match(cls(card), /border-2/);
-    assert.match(cls(card), /border-\[#CBD5E1\]/);
-    assert.match(cls(card), /rounded-\[18px\]/);
-    assert.match(cls(card), /\bp-4\b/);
+    assert.doesNotMatch(cls(card), /rounded-|bg-\[#F1F5F9\]|border-\[#CBD5E1\]|\bp-4\b/, "flat: no card, no fill");
     const heading = all(card, (n) => n.type === "h2")[0];
     assert.match(cls(heading), /text-\[19px\]/);
     assert.equal(weightRole(cls(heading)), "name", "the card heading: the name weight");
     assert.match(cls(all(card, (n) => n.type === "p")[0]), /text-base[^"]*text-\[#475569\]|text-\[#475569\][^"]*text-base/);
   }
+  assert.match(cls(section(tree, "backup-restore-title")), /border-t-2/, "a thin divider between the two sections");
+  assert.match(cls(section(tree, "backup-restore-title")), /border-\[#E2E8F0\]/);
   const wrapper = all(tree, (n) => /gap-\[14px\]/.test(cls(n)));
-  assert.ok(wrapper.length >= 1, "14px gap around the two cards");
+  assert.ok(wrapper.length >= 1, "14px gap around the two sections");
 });
