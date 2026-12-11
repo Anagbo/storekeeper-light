@@ -5,7 +5,7 @@ import { ENV } from "./helpers/lookChecks.js";
 
 // M2a item 2 in real Edge at 340 (phone) and 1280 (wide): the Other dates row, the sheet with Pick dates
 // open, and the chip of a picked range. Nothing overflows, every control is 48px or taller, Show these
-// dates is at most 240px wide.
+// dates fills the sheet on the phone and is at most 240px in the wide dialog.
 const SEEDS = { money: `await setPreference("posSetupCompleted", true);
   await recordCashSale({ amountPesewas: 1234500 });` };
 
@@ -27,7 +27,9 @@ const MEASURE = `(() => {
   const show = document.querySelector("[data-show-dates]");
   const chip = document.querySelector("[data-range-chip]");
   return { innerWidth, scrollWidth: document.documentElement.scrollWidth, dialog: box(scope), dialogScroll: scope.scrollWidth, dialogClient: scope.clientWidth,
-    controls, show: show ? box(show) : null, chip: chip ? box(chip) : null, chipX: chip ? box(chip.querySelector("button")) : null,
+    controls, show: show ? box(show) : null, fieldsWidth: show?.parentElement.getBoundingClientRect().width,
+    dateFields: Boolean(scope.querySelector("[data-range-from]") && scope.querySelector("[data-range-to]")),
+    chip: chip ? box(chip) : null, chipX: chip ? box(chip.querySelector("button")) : null,
     hero: (document.querySelector("[data-block=money-left] p") || {}).textContent || "" };
 })()`;
 
@@ -49,7 +51,7 @@ function checkFits(m, at) {
   }
 }
 
-test("My money Other dates: row, sheet with Pick dates and the range chip fit at 340 and 1280, 48px targets, Show these dates at most 240px", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("My money Other dates: row, date fields and range chip fit, with full-width action on the phone", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 740], [1280, 800]]) {
       const at = `${width}px`;
@@ -64,11 +66,13 @@ test("My money Other dates: row, sheet with Pick dates and the range chip fit at
       await app.click("^Other dates$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-other-dates-sheet]")`), `${at}: the sheet`);
       await app.click("^Pick dates$");
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-show-dates]")`), `${at}: the fields`);
-      await sleep(200);
-      let m = await app.evaluate(MEASURE);
+      let m = await waitFor(async () => {
+        const layout = await app.evaluate(MEASURE);
+        return layout.show && layout.dateFields ? layout : null;
+      }, `${at}: From and To fields and the Show these dates action`);
       checkFits(m, `${at} sheet`);
-      assert.ok(m.show.width <= 240.5, `${at}: Show these dates is ${m.show.width}px wide`);
+      if (width < 768) assert.ok(Math.abs(m.show.width - m.fieldsWidth) <= 1, `${at}: Show these dates fills the sheet`);
+      else assert.ok(m.show.width <= 240.5, `${at}: Show these dates is ${m.show.width}px wide`);
 
       // A range longer than 366 days: the line under the fields; still nothing overflows.
       await app.evaluate(SET_DATES("2024-01-01", "2026-11-01"));

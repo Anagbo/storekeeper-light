@@ -205,10 +205,18 @@ test("82 in the browser with the server stopped: the unreachable tile and Try ag
       await waitFor(() => page.evaluate(`/Can’t reach StoreKeeper right now\\. Try again in a moment\\./.test(document.querySelector("main")?.innerText ?? "")`), `${width}: unreachable tile`);
       const text = await page.evaluate(`document.querySelector("main").innerText`);
       assert.doesNotMatch(text, /Connect to the internet/, `${width}: not the internet sentence`);
-      const button = await page.evaluate(`(() => { const b = document.querySelector("[data-server-try-again]"); const r = b?.getBoundingClientRect(); return r ? { height: r.height, width: r.width, text: b.textContent.trim() } : null; })()`);
+      const button = await page.evaluate(`(() => {
+        const button = document.querySelector("[data-server-try-again]");
+        const notice = document.querySelector('main [role="alert"]');
+        if (!button || !notice) return null;
+        const { height, width } = button.getBoundingClientRect();
+        return { height, width, container: notice.getBoundingClientRect().width, text: button.textContent.trim() };
+      })()`);
       assert.ok(button, `${width}: Try again`);
       assert.equal(button.text, "Try again");
-      assert.ok(button.height >= 48 && button.width <= 240, `${width}: 48px tall and not stretched (${button.height} x ${button.width})`);
+      assert.ok(button.height >= 48, `${width}: 48px target`);
+      if (width < 768) assert.ok(Math.abs(button.width - button.container) <= 1, `${width}: Try again fills the notice`);
+      else assert.ok(button.width <= 240.5, `${width}: wide Try again is ${button.width}px`);
       const measured = await page.measure();
       assert.ok(measured.scrollWidth <= measured.innerWidth, `${width}: no sideways scroll`);
     }

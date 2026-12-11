@@ -27,7 +27,7 @@ const SHEET = `document.querySelector("[data-profit-details-sheet] [role=dialog]
 
 const MEASURE = `(() => {
   const dialog = ${SHEET};
-  if (!dialog) return null;
+  if (!dialog?.querySelector("[data-not-counted-row]") || !dialog.querySelector("[data-close-profit-details]")) return null;
   const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
   const visible = (el) => el.getClientRects().length > 0;
   const long = [...dialog.querySelectorAll("[data-counted-row]")].find((row) => row.textContent.includes(${JSON.stringify(LONG.slice(0, 20))}));
@@ -36,6 +36,7 @@ const MEASURE = `(() => {
   return {
     innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth,
     dialog: box(dialog),
+    innerDialogWidth: dialog.clientWidth - parseFloat(getComputedStyle(dialog).paddingLeft) - parseFloat(getComputedStyle(dialog).paddingRight),
     text: dialog.innerText,
     overflows: [...dialog.querySelectorAll("*")].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible").length,
     outside: [...dialog.querySelectorAll("*")].filter(visible).map(box).filter((b) => b.l < box(dialog).l - 0.5 || b.r > box(dialog).r + 0.5).length,
@@ -56,9 +57,7 @@ async function openSheet(app, width, height) {
   await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-profit-counts]")`), `${width}px: the Profit counts line`);
   await app.click(OPEN);
-  await waitFor(() => app.evaluate(`!!${SHEET}`), `${width}px: the sheet`);
-  await sleep(300);
-  return app.evaluate(MEASURE);
+  return waitFor(() => app.evaluate(MEASURE), `${width}px: Profit details rows and Close action`);
 }
 
 test("Profit details in Edge: the Settings switch hides the card line and the sheet, and brings them back", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
@@ -121,7 +120,9 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       for (const h of m.rows) assert.ok(h >= 47.5, `${at}: every row is 48px or taller (${h})`);
       for (const b of m.buttons) assert.ok(b.h >= 47.5, `${at}: ${b.text} is 48px or taller`);
       const close = m.buttons.find((b) => b.text === "Close");
-      assert.ok(close && close.w <= 240.5, `${at}: Close is of normal width`);
+      assert.ok(close, `${at}: the Close action`);
+      if (width < 1024) assert.ok(Math.abs(close.w - m.innerDialogWidth) <= 1, `${at}: Close fills the sheet`);
+      else assert.ok(close.w <= 240.5, `${at}: Close is at most 240px in the dialog`);
       if (width === 340) assert.ok(m.long.nameLines >= 2, `${at}: the long name wraps`);
       assert.ok(m.long.amount.r <= m.long.row.r + 0.5 && m.long.amount.l >= m.long.row.l, `${at}: the long name does not push the amount out`);
       if (width >= 1024) {

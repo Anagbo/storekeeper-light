@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// Settings 47 in real Edge: Sign out and New recovery code stack full width below 400px and sit side by
+// Settings 47 in real Edge: Sign out and New recovery code stack full width on phones and sit side by
 // side above; on wide the inline PIN prompt grows the Shop card (heading never cut), focus goes to the
 // first PIN box, and Cancel or Escape return the focus to the opener.
 const SEEDS = { signedIn: `
@@ -28,9 +28,9 @@ const openSettings = async (app, width, height) => {
   await sleep(200);
 };
 
-test("Settings 47: Sign out and New recovery code stack at 340 and 390, side by side at 768", { skip, timeout: 600_000 }, async () => {
+test("Settings 47: Sign out and New recovery code stack at 340 and 393, side by side at 768", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
-    for (const [width, height] of [[340, 740], [390, 844], [768, 1024]]) {
+    for (const [width, height] of [[340, 740], [393, 852], [768, 1024]]) {
       await openSettings(app, width, height);
       const b = await app.evaluate(`(() => {
         const list = [...document.querySelectorAll("[data-settings-account] button")].filter((x) => /^(Sign out|New recovery code)$/.test(x.textContent.trim())).map((x) => { const r = x.getBoundingClientRect(); const lh = parseFloat(getComputedStyle(x).lineHeight) || 24; return { name: x.textContent.trim(), l: r.left, r: r.right, t: r.top, w: r.width, h: r.height, lines: Math.round((x.scrollHeight - 0) / lh) }; });
@@ -40,7 +40,7 @@ test("Settings 47: Sign out and New recovery code stack at 340 and 390, side by 
       const [a, c] = b.list;
       assert.ok(b.scrollWidth <= b.innerWidth, `${width}px: no sideways scroll`);
       for (const x of b.list) assert.ok(x.h >= 48 - 0.5 && (width >= 400 || x.h < 70), `${width}px: ${x.name} is ${x.h}px high (one line)`);
-      if (width < 400) {
+      if (width < 768) {
         assert.ok(c.t >= a.t + a.h - 0.5, `${width}px: stacked`);
         assert.ok(Math.abs(a.w - c.w) <= 0.5 && a.w > 240, `${width}px: both full width (${a.w}, ${c.w})`);
       } else assert.ok(Math.abs(a.t - c.t) <= 0.5, `${width}px: side by side`);
@@ -54,19 +54,23 @@ test("Settings 47 wide: the PIN prompt grows the Shop card, focuses the first bo
       await openSettings(app, width, height);
       for (const closer of ["cancel", "escape"]) {
         await app.click("^New recovery code$");
-        await waitFor(() => app.evaluate(`!!document.querySelector("[data-new-code-ask]")`), `${width}px: the PIN step`);
-        await sleep(300);
-        const m = await app.evaluate(`(() => {
+        const m = await waitFor(() => app.evaluate(`(() => {
+          const form = document.querySelector("[data-new-code-ask]");
+          if (!form?.querySelector("[data-pin-field] input") || !document.activeElement?.closest("[data-pin-field]")) return null;
           const h = document.querySelector("#settings-pane-shop").getBoundingClientRect();
           const col = document.querySelector("[data-settings-detail]").getBoundingClientRect();
           const body = document.querySelector("[data-settings-pane-body]");
           const card = document.querySelector("[data-settings-pane=shop]").getBoundingClientRect();
           const active = document.activeElement;
-          return { headTop: h.top, colTop: col.top, bodyScrolls: body.scrollHeight > body.clientHeight + 1, cardBottom: card.bottom, pinFocus: !!active.closest("[data-pin-field]"), innerWidth, scrollWidth: document.documentElement.scrollWidth };
-        })()`);
+          const actions = [...form.querySelectorAll('button[type="submit"], [data-look="leave"]')];
+          return { headTop: h.top, colTop: col.top, bodyScrolls: body.scrollHeight > body.clientHeight + 1, cardBottom: card.bottom, pinFocus: !!active.closest("[data-pin-field]"), innerWidth, scrollWidth: document.documentElement.scrollWidth,
+            formWidth: form.getBoundingClientRect().width, actions: actions.map((button) => button.getBoundingClientRect().toJSON()) };
+        })()`), `${width}px: recovery form, actions and focused PIN field`);
         assert.ok(m.headTop >= m.colTop - 0.5 && m.headTop >= 0, `${width}px: Shop heading fully visible (${m.headTop} vs ${m.colTop})`);
         assert.equal(m.bodyScrolls, false, `${width}px: the card does not scroll inside itself`);
         assert.ok(m.pinFocus, `${width}px: focus is in the first PIN box`);
+        assert.equal(m.actions.length, 2);
+        for (const action of m.actions) assert.ok(Math.abs(action.width - m.formWidth) <= 1 && action.height >= 48, `${width}px: full-width recovery action`);
         if (closer === "cancel") await app.click("^Cancel$");
         else await app.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
         await waitFor(() => app.evaluate(`!document.querySelector("[data-new-code-ask]") && document.activeElement?.textContent.trim() === "New recovery code"`), `${width}px: ${closer} returns focus to the opener`);

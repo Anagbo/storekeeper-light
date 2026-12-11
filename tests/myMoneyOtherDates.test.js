@@ -107,7 +107,7 @@ test("Average of last 4 weeks is hidden for a range, even a whole week", async (
   assert.doesNotMatch(textOf(view.tree), /Average of last 4 weeks/);
 });
 
-test("Pick dates: date fields with max today, To not before From, a line for a wrong pick, Show these dates at most 240px", async () => {
+test("Pick dates: date limits, a line for a wrong pick, and a full-width phone action", async () => {
   const { view, asked } = await mount();
   click(view, byData(view, "data-other-dates"));
   click(view, byData(view, "data-pick-dates"));
@@ -118,7 +118,7 @@ test("Pick dates: date fields with max today, To not before From, a line for a w
     assert.equal(field(name).props.max, today, "never after today");
   }
   const show = byData(view, "data-show-dates");
-  assert.match(show.props.className, /max-w-\[240px\]/);
+  assert.doesNotMatch(show.props.className, /max-w-/);
   assert.notEqual(show.props.disabled, true, "the button stays enabled");
 
   // Empty: pressing shows the line and does not apply.

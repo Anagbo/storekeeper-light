@@ -5,7 +5,7 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 const OWNER_PHONE = "0244123456";
 const OTHER_PHONE = "0201234567";
 const PIN = "482913";
-const VIEWPORTS = [[340, 640], [768, 1024], [1024, 768], [1280, 800]];
+const VIEWPORTS = [[340, 640], [393, 852], [768, 1024], [1024, 768], [1280, 800]];
 const OFFLINE_HELPER = "No internet? Selling still works. Sign in when you are online.";
 const OFFER_TITLE = "Was your shop’s server reset?";
 const OFFER_BODY = "Your records are safe on this phone. You can connect the shop again.";
@@ -35,6 +35,18 @@ const OWNER_SEED = `
     }
     return Response.json({ error: "invalid_credentials" }, { status: 401 });
   };
+`;
+const FRESH_SEED = `
+  await openFreshShop();
+  const { saveShopName } = await import("./src/db/shops.js");
+  await saveShopName("Market shop");
+`;
+const TEMP_PIN_SEED = `
+  ${OWNER_SEED}
+  const ownerFetch = window.fetch;
+  window.fetch = (url, init) => new URL(url).pathname === "/v1/auth/login"
+    ? Promise.resolve(Response.json({ error: "pin_change_required" }, { status: 403 }))
+    : ownerFetch(url, init);
 `;
 
 async function typeInto(app, selector, text) {
@@ -77,6 +89,37 @@ async function checkSignInWidth(app, message, viewportWidth) {
 
 const edge = { skip: !browser, timeout: 180_000 };
 
+async function checkFormLayout(app, { screen, title, action, content, width }) {
+  const layout = await waitFor(() => app.evaluate(`(() => {
+    const column = document.querySelector("[data-auth-column]");
+    if (column?.querySelector("h1")?.textContent !== ${JSON.stringify(title)} ||
+        !column.textContent.includes(${JSON.stringify(content)})) return null;
+    const button = column.querySelector('form button[type="submit"][data-look="main"]');
+    if (button?.textContent.trim() !== ${JSON.stringify(action)}) return null;
+    const controls = [...column.querySelectorAll("input, button")].filter((el) => el.getClientRects().length);
+    const box = column.getBoundingClientRect();
+    const style = getComputedStyle(column);
+    const innerLeft = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const innerRight = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    const actionBox = button.getBoundingClientRect();
+    return {
+      buttonHeight: actionBox.height,
+      widthDifference: actionBox.width - (innerRight - innerLeft),
+      leftDifference: actionBox.left - innerLeft,
+      fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
+        controls.every((el) => {
+          const { left, right } = el.getBoundingClientRect();
+          return left >= -0.5 && right <= innerWidth + 0.5;
+        })
+    };
+  })()`), `${screen} form and ${content}`);
+  const at = `${screen} at ${width}px`;
+  assert.ok(Math.abs(layout.widthDifference) <= 1, `${at}: button width differs by ${layout.widthDifference}px`);
+  assert.ok(Math.abs(layout.leftDifference) <= 1, `${at}: button starts ${layout.leftDifference}px from the column`);
+  assert.ok(layout.buttonHeight >= 48, `${at}: 48px button target`);
+  assert.equal(layout.fits, true, `${at}: no sideways overflow`);
+}
+
 async function submitReconnect(app) {
   await app.click("^Connect my shop again$");
   await typeInto(app, "[data-pin-field] input", PIN);
@@ -117,10 +160,11 @@ async function measureSignInFooter(app, expectedText = OFFLINE_HELPER) {
   })()`), expectedText);
 }
 
-test("74 puts the reconnect offer below the helper and aligns both buttons at 340, 768, 1024 and 1280px", edge, async () => {
+test("74 puts the reconnect offer below the helper and both buttons fill the form at all five widths", edge, async () => {
   await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
     for (const [width, height] of VIEWPORTS) {
       await wrongSignIn(app, width, height);
+      await checkFormLayout(app, { screen: 74, title: "Sign in", action: "Sign in", content: OFFER_BODY, width });
       const { signIn, forgot, helper, offer, solidButtons, fits, innerHeight } = await measureSignInFooter(app, OFFER_BODY);
       assert.equal(offer?.title, OFFER_TITLE, `${width}px: reconnect heading`);
       assert.ok(signIn.bottom <= forgot.top && forgot.bottom <= helper.top, `${width}px: Sign in, Forgot, helper`);
@@ -153,11 +197,35 @@ test("74 keeps the helper directly below Forgot your PIN? after a wrong answer f
   });
 });
 
+test("75, 77 and 78 main buttons fill their form columns at 340, 393, 768, 1024 and 1280px", edge, async () => {
+  await withEdgeApp({ seeds: { fresh: FRESH_SEED, temporaryPin: TEMP_PIN_SEED } }, async (app) => {
+    for (const [width, height] of VIEWPORTS) {
+      await app.open("fresh", width, height);
+      if (width < 768) await app.click("^Open menu$|^Menu$");
+      await app.click("^Settings$");
+      await app.click("^Connect my shop$");
+      await checkFormLayout(app, { screen: 75, title: "Connect my shop", action: "Connect my shop", content: "Your shop is only on this phone.", width });
+
+      await app.open("temporaryPin", width, height);
+      await app.click("^Sign in to sync$");
+      await app.click("^Forgot your PIN");
+      await checkFormLayout(app, { screen: 77, title: "Forgot your PIN", action: "Set new PIN", content: "Recovery code", width });
+      await app.click("^Back$");
+      await checkSignInWidth(app, "#sign-in-reason", width);
+      await submitSignIn(app, OWNER_PHONE);
+      await checkFormLayout(app, { screen: 78, title: "Choose your own PIN", action: "Save my PIN", content: "New PIN", width });
+      await app.click("^Back$");
+      await checkSignInWidth(app, "#sign-in-reason", width);
+    }
+  });
+});
+
 test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the restore is in flight", edge, async () => {
   await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
     for (const [width, height] of VIEWPORTS) {
       await wrongSignIn(app, width, height);
       await app.click("^Connect my shop again$");
+      await checkFormLayout(app, { screen: 93, title: "Connect my shop again", action: "Connect my shop again", content: "Choose a PIN and type it again.", width });
       const layout = await waitFor(() => app.evaluate(`(() => {
         const column = document.querySelector("[data-auth-column]");
         if (!column?.textContent.includes("Choose a PIN and type it again.")) return null;
@@ -167,7 +235,6 @@ test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the
           ready: !main.disabled,
           namePrefilled: column.querySelector('input[autocapitalize="words"]').value === "Ama Mensah",
           readOnlyTiles: column.querySelectorAll("dd").length,
-          buttonWidth: main.getBoundingClientRect().width,
           targets: controls.every((node) => node.getBoundingClientRect().height >= 48),
           fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
             controls.every((node) => {
@@ -181,7 +248,6 @@ test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the
       assert.equal(layout.ready, false);
       assert.equal(layout.namePrefilled, true);
       assert.equal(layout.readOnlyTiles, 2);
-      if (width >= 768) assert.ok(layout.buttonWidth >= 160 && layout.buttonWidth <= 240);
     }
     await app.click("^Back$");
     await waitFor(() => app.evaluate(`document.querySelector("h1")?.textContent === "Sign in"`), "Back returns to Sign in");

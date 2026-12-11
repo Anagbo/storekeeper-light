@@ -100,7 +100,7 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await app.click("^Sugar, ");
       await until(`document.querySelector('[data-stock-line="Sugar"]')`, "a delivery line");
       await check(`${width} 80`, 4);
-      // Save: wide 240px at most at the right edge of the search field; phone full width.
+      // Both stock forms have one column. Save lines up with its search field at every width.
       const saveButton = async (where) => {
         const box = await app.evaluate(`(() => {
           const save = [...document.querySelectorAll("main button")].find((b) => b.offsetParent && /^Save/.test(b.textContent)).getBoundingClientRect();
@@ -108,7 +108,7 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
           return { w: save.width, h: save.height, right: save.right - search.right, full: save.width - search.width };
         })()`);
         assert.ok(box.h >= 47.5 && Math.abs(box.right) <= 1, `${where}: Save at the right (${JSON.stringify(box)})`);
-        assert.ok(wide ? box.w >= 159.5 && box.w <= 240.5 : Math.abs(box.full) <= 1, `${where}: Save width (${JSON.stringify(box)})`);
+        assert.ok(Math.abs(box.full) <= 1, `${where}: Save fills the column (${JSON.stringify(box)})`);
       };
       await saveButton(`${width} 80`);
       if (wide) {
