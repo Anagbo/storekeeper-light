@@ -243,12 +243,12 @@ test("3.11: the two debt tiles are white pressed buttons with a border, no colou
   for (const node of [...walk(owed)].filter((child) => typeof child.props?.className === "string")) assert.doesNotMatch(node.props.className, /text-(rose|amber)-/, "neutral amount");
 });
 
-test("3.11: Money left and Where your money should be are soft tiles on the phone; the other cards are white with a thin border", async () => {
+test("3.11: only Money left is a soft tile on the phone (Where your money should be is white); the other cards are white with a thin border", async () => {
   const { view } = await mountMyMoney(reportFor());
   const cards = [...walk(view.tree)].filter((node) => node.type === "section" || (node.type === "button" && /rounded-\[1[68]px\]/.test(node.props.className ?? "")));
   assert.equal(cards.filter((node) => /bg-(emerald|green)-(8|9)00/.test(node.props.className)).length, 0, "no strong colour block");
   const soft = cards.filter((node) => /bg-\[#F1F5F9\]/.test(node.props.className));
-  assert.deepEqual(soft.map((node) => node.props["data-block"] ?? node.props["data-card"]), ["money-left", "should-have-left"]);
+  assert.deepEqual(soft.map((node) => node.props["data-block"] ?? node.props["data-card"]), ["money-left"]);
   for (const node of soft) assert.doesNotMatch(node.props.className, /(^|\s)border|text-white/);
   for (const card of cards.filter((node) => !soft.includes(node))) {
     assert.match(card.props.className, /bg-white/, `card is white: ${textOf(card).slice(0, 30)}`);
