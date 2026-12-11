@@ -13,7 +13,7 @@ import { useFormErrors } from "./formErrors.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
-import { SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
+import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -206,7 +206,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   const wideDialog = useWideDialogs();
   // Phone only (below 768px, layout.js): two bordered boxes, the second under its "When I tap MoMo" title (decided 11 Dec 2026).
   const boxed = useLayoutContext().mode === "phone" && !pane;
-  const boxCls = "overflow-hidden rounded-[14px] border border-[#E2E8F0] bg-white";
+  const boxCls = `overflow-hidden ${SETTINGS_CARD}`;
   const [settings, setSettings] = useState({ number: "", network: MOMO_CONFIG.defaultNetwork, defaultMethod: "ask" });
   // Opened from 62 with no MoMo number (wiring 62 "Set up MoMo number"): the Customer sends to my
   // number switch is already on and the number field is focused. Back without Save changes nothing.
@@ -292,7 +292,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   // Settings panes (decided 2 Dec 2026): flat rows separated by thin dividers, no bordered cards.
   const feedback = <>
     {confirming && !wideDialog && <PosCard className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
-    {(numberErrors.message || error) && <p role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
+    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
   </>;
   const customerSendsRow = <div data-row="customer-sends" className={boxed ? "px-[14px] py-[14px]" : "pb-4"}>
       <div className="flex min-h-12 items-center justify-between gap-3">
@@ -303,6 +303,8 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       </div>
       {enabled && <>
         <label className="mt-2 block font-name">My MoMo number<PhoneInput aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} autoComplete="tel" className="mt-1 h-14 w-full rounded-xl border-[3px] border-slate-500 px-3 text-xl" /></label>
+        {/* Phone boxes: the number error sits right under the field it names. */}
+        {boxed && numberErrors.message && <p role="alert" className="mt-2 text-base font-name text-rose-900">{numberErrors.message}</p>}
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-name">Network</legend>
           <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl border-[3px] px-1 text-sm font-button ${settings.network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>

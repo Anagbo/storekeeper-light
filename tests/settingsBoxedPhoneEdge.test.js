@@ -17,10 +17,13 @@ const SEED = `
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.BOXED_SHOTS_DIR;
 
-async function toPane(app, width, row) {
+// The Settings list card on the main Settings screen (Preferences group): the look the boxes must equal.
+const LIST_CARD = `(() => { const el = document.querySelector("[aria-labelledby=settings-preferences] > div"); if (!el) return null; const c = getComputedStyle(el); return { width: c.borderTopWidth, color: c.borderTopColor, radius: c.borderTopLeftRadius }; })()`;
+async function toPane(app, width, row, listCard) {
   if (width < 768) await app.click("^Open menu$|^Menu$");
   await app.click("^Settings$");
   await sleep(300);
+  if (listCard && width < 768) listCard.value = await waitFor(() => app.evaluate(LIST_CARD), "the Settings list card");
   await app.click(`^${row}`);
   await sleep(400);
 }
@@ -30,7 +33,7 @@ async function shot(app, name) {
   const { data } = await app.send("Page.captureScreenshot", { format: "png" });
   writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(data, "base64"));
 }
-const BOX = `((el) => el ? { border: getComputedStyle(el).borderTopWidth + " " + getComputedStyle(el).borderTopColor, radius: getComputedStyle(el).borderTopLeftRadius, top: el.getBoundingClientRect().top } : null)`;
+const BOX = `((el) => el ? { width: getComputedStyle(el).borderTopWidth, color: getComputedStyle(el).borderTopColor, radius: getComputedStyle(el).borderTopLeftRadius, top: el.getBoundingClientRect().top } : null)`;
 
 const BACKUP = `(() => {
   const box = ${BOX};
@@ -56,7 +59,8 @@ test("Backup and restore: two boxes on the phone, flat on wide", { skip, timeout
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const width of [340, 390, 411, 768, 1280]) {
       await app.open("s", width, 900);
-      await toPane(app, width, "Backup and restore");
+      const card = {};
+      await toPane(app, width, "Backup and restore", card);
       const m = await waitFor(() => app.evaluate(BACKUP).then((v) => (v?.btns.length >= 2 ? v : null)), `${width}px: the backup sections`);
       assert.equal(m.icons, 2, `${width}px: both arrow icons`);
       assert.ok(m.sw <= m.iw, `${width}px: no overflow`);
@@ -64,14 +68,13 @@ test("Backup and restore: two boxes on the phone, flat on wide", { skip, timeout
       if (width < 768) {
         for (const [box, title] of [[m.save, m.saveTitle], [m.restore, m.restoreTitle]]) {
           assert.ok(box, `${width}px: box exists`);
-          assert.equal(box.border, "1px rgb(226, 232, 240)");
-          assert.equal(box.radius, "14px");
+          assert.deepEqual({ width: box.width, color: box.color, radius: box.radius }, card.value, `${width}px: the same border and radius as a Settings list card`);
           assert.ok(title <= box.top, `${width}px: title above its box`);
         }
         if (width === 411) await shot(app, "backup-411");
       } else {
-        assert.ok(!m.save || m.save.border.startsWith("0px"), `${width}px: no box`);
-        assert.ok(!m.restore || m.restore.border.startsWith("0px"), `${width}px: no box`);
+        assert.ok(!m.save || m.save.width === "0px", `${width}px: no box`);
+        assert.ok(!m.restore || m.restore.width === "0px", `${width}px: no box`);
       }
     }
   });
@@ -81,7 +84,8 @@ test("MoMo payments: two boxes on the phone, flat on wide", { skip, timeout: 600
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const width of [340, 390, 411, 768, 1280]) {
       await app.open("s", width, 900);
-      await toPane(app, width, "MoMo payments");
+      const card = {};
+      await toPane(app, width, "MoMo payments", card);
       const m = await waitFor(() => app.evaluate(MOMO).then((v) => (v?.rows.length >= 2 ? v : null)), `${width}px: the MoMo options`);
       assert.ok(m.sw <= m.iw, `${width}px: no overflow`);
       if (width >= 768) {
@@ -91,8 +95,7 @@ test("MoMo payments: two boxes on the phone, flat on wide", { skip, timeout: 600
       }
       for (const box of [m.numbers, m.tap]) {
         assert.ok(box, `${width}px: both boxes exist`);
-        assert.equal(box.border, "1px rgb(226, 232, 240)");
-        assert.equal(box.radius, "14px");
+        assert.deepEqual({ width: box.width, color: box.color, radius: box.radius }, card.value, `${width}px: the same border and radius as a Settings list card`);
       }
       assert.ok(m.titleBottom <= m.tap.top, `${width}px: the title is above the second box`);
       assert.equal(m.overflow, "hidden");
@@ -106,6 +109,33 @@ test("MoMo payments: two boxes on the phone, flat on wide", { skip, timeout: 600
       const after = await app.evaluate(MOMO);
       assert.ok(after.rows[1].dot, "the chosen row keeps the filled radio");
       if (width === 411) await shot(app, "momo-411");
+    }
+  });
+});
+
+test("MoMo payments: the number error sits under the field, inside the first box", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const width of [340, 411]) {
+      await app.open("s", width, 900);
+      await toPane(app, width, "MoMo payments");
+      await app.click("^Customer sends to my number$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("input[aria-label='My MoMo number']")`), "the number field");
+      await app.evaluate(`document.querySelector("input[aria-label='My MoMo number']").focus()`);
+      await app.type("123");
+      await app.click("^Save$");
+      const m = await waitFor(() => app.evaluate(`(() => {
+        const alert = [...document.querySelectorAll("[role=alert]")].find((el) => /Ghana mobile number/.test(el.textContent));
+        const input = document.querySelector("input[aria-label='My MoMo number']");
+        const box = document.querySelector("[data-box=momo-numbers]");
+        if (!alert || !input || !box) return null;
+        const a = alert.getBoundingClientRect(), i = input.getBoundingClientRect();
+        const between = [...box.querySelectorAll("button, input, a, [role=switch]")].filter((el) => { const r = el.getBoundingClientRect(); return r.top >= i.bottom - 1 && r.bottom <= a.top + 1; }).length;
+        return { inside: box.contains(alert), gap: a.top - i.bottom, between };
+      })()`), `${width}px: the number error`);
+      assert.ok(m.inside, `${width}px: the error is inside the first box`);
+      assert.ok(m.gap >= 0, `${width}px: the error is below the field`);
+      assert.equal(m.between, 0, `${width}px: no control between the field and its error`);
+      if (width === 411) await shot(app, "momo-error-411");
     }
   });
 });
