@@ -18,11 +18,10 @@ test("Items and Amount expose one selected radio, named actions and arrow naviga
     const other = radios.find(n => !n.props["aria-checked"]);
     assert.equal(other.type, "button");
     other.props.onClick();
-    const original = globalThis.requestAnimationFrame;
-    try {
-      globalThis.requestAnimationFrame = () => {};
-      selected.props.onKeyDown({ key: "ArrowRight", preventDefault() {} });
-      assert.equal(changes, 2);
-    } finally { globalThis.requestAnimationFrame = original; }
+    selected.props.onKeyDown({ key: "ArrowRight", preventDefault() {} });
+    assert.equal(changes, 2);
+    // Space and Enter are the button's own click (native activation); other keys change nothing.
+    selected.props.onKeyDown({ key: "Tab", preventDefault() {} });
+    assert.equal(changes, 2);
   }
 });
