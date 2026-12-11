@@ -49,3 +49,23 @@ export function formatPhoneForDisplay(value, country = currentShopCountry()) {
 export function hasUsablePhone(value, country = currentShopCountry()) {
   return typeof value === "string" && Boolean(value.trim()) && isValidPhone(value, country);
 }
+
+// What a person types or pastes into a field that shows the country prefix ("GH +233"), as the national
+// digits without the trunk 0: "024 123 4567", "0241234567", "024-123-4567", "+233 24 123 4567",
+// "233241234567" and "(024) 123 4567" all give 241234567. A complete number goes through the one rule
+// (toInternationalPhone); while typing, the digits are kept without a leading trunk 0, a "+233" or
+// "00233" is dropped, and a bare calling code is dropped once the digits are longer than a national
+// number. Letters and punctuation are ignored; at most the country's longest national length is kept.
+export function nationalPhoneDigits(value, country = currentShopCountry()) {
+  const entry = COUNTRIES[country] ?? COUNTRIES[DEFAULT_COUNTRY];
+  const text = String(value ?? "");
+  const international = toInternationalPhone(text, entry.code);
+  if (international) return international.slice(1 + entry.callingCode.length);
+  let digits = text.replace(/\D/g, "");
+  const longest = Math.max(...entry.phone.nationalLengths);
+  const code = entry.callingCode;
+  if (digits.startsWith(`00${code}`)) digits = digits.slice(2 + code.length);
+  else if (text.trim().startsWith("+") && digits.startsWith(code)) digits = digits.slice(code.length);
+  else if (digits.length > longest && digits.startsWith(code)) digits = digits.slice(code.length);
+  return digits.replace(/^0+/, "").slice(0, longest);
+}

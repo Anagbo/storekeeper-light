@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
 import { currentShopCountry } from "../db/shopState.js";
@@ -116,6 +116,12 @@ export function AuthPhoneField({ label, value, onChange, check }) {
   const id = useId();
   const messageId = `${id}-message`;
   const country = COUNTRIES[currentShopCountry()] ?? COUNTRIES[DEFAULT_COUNTRY];
+  // A number typed with its trunk 0 stays as typed while the field has focus, so no key press is lost;
+  // the value handed up is always the national digits, and the display settles on them at blur.
+  const [typed, setTyped] = useState(null);
+  const national = nationalPhoneDigits(value, country.code);
+  const shown = typed !== null && nationalPhoneDigits(typed, country.code) === national ? typed : national;
+  const inputProps = phoneInputProps(check, messageId);
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -125,9 +131,10 @@ export function AuthPhoneField({ label, value, onChange, check }) {
           prefixed
           country={country.code}
           id={id}
-          value={nationalPhoneDigits(value, country.code)}
-          onChange={(event) => onChange(nationalPhoneDigits(event.target.value, country.code))}
-          {...phoneInputProps(check, messageId)}
+          value={shown}
+          onChange={(event) => { setTyped(/^\s*0(?!0)/.test(event.target.value) ? event.target.value : null); onChange(nationalPhoneDigits(event.target.value, country.code)); }}
+          {...inputProps}
+          onBlur={(event) => { setTyped(null); inputProps.onBlur(event); }}
           className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3 text-[19px] font-input text-[#0F172A] outline-none"
         />
       </div>
