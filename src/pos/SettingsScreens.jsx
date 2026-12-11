@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
-import { saveShopName as saveShopRecordName } from "../db/shops.js";
+import { saveShopName as saveShopRecordName, updateShopFields } from "../db/shops.js";
+import { hasSellableProduct } from "../db/products.js";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useRequireItems } from "./useRequireItems.js";
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
@@ -154,6 +157,9 @@ export function SettingsProfitTools({
   const managesStaff = useCan("manage_staff");
   // The profit switch is also view_profit: a plan without profit (Free) has no Preferences group at all.
   const seesProfit = useCan("view_profit");
+  const owner = useIsOwner();
+  const requireItems = useRequireItems();
+  const hasItems = useLiveQuery(hasSellableProduct, [], false);
   // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several (manage_shops).
   const { canAdd } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
@@ -169,6 +175,12 @@ export function SettingsProfitTools({
   const [momoSetUp, setMomoSetUp] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const requireItemsRow = owner && <SwitchRow wide={wide} id="settings-require-items"
+    label={t("settings.requireItems")} helper={t(hasItems ? "settings.requireItemsHelp" : "settings.addItemsFirst")}
+    checked={requireItems} disabled={!hasItems} onChange={(event) => {
+      setError("");
+      return updateShopFields({ requireItems: event.target.checked }).catch(() => setError(t("settings.saveFailed")));
+    }} />;
   // rules_global.form_errors: shown after Save with an empty name, gone at the first letter.
   const shopNameErrors = useFormErrors([["shopName", draft.trim() ? "" : t("settings.shopNameRequired")]]);
 
@@ -274,7 +286,7 @@ export function SettingsProfitTools({
     const select = (id) => { if (id !== section) onUpdateParams?.({ settingsSection: id }); };
     const rail = layoutMode === "rail";
     const rows = {
-      shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
+      shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit || owner ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
       plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-[15px] font-button text-emerald-950">{t("settings.planActiveTag")}</span> },
       backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") }
@@ -305,10 +317,11 @@ export function SettingsProfitTools({
         <div className="border-t-2 border-[#E2E8F0] pt-2">
           <AccountRows wide onNavigate={onNavigate} />
         </div>
-        {seesProfit && (
+        {(seesProfit || owner) && (
           <div className="border-t-2 border-[#E2E8F0] pt-4">
             <h3 id="settings-preferences" className="text-[15px] font-name uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
-            <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
+            {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
+            {requireItemsRow}
           </div>
         )}
       </SettingsPane>
@@ -356,9 +369,10 @@ export function SettingsProfitTools({
       </SettingsGroup>
       {saved && <p role="status" className="px-1 text-base font-button text-emerald-900">{t("settings.saved")}</p>}
 
-      {seesProfit && (
+      {(seesProfit || owner) && (
         <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
-          <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />
+          {seesProfit && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
+          {requireItemsRow}
         </SettingsGroup>
       )}
 

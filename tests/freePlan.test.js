@@ -66,8 +66,7 @@ for (const width of [undefined, 1280]) {
       // Stock arrived has no onNavigate of its own: Home first.
       if (route[0] === "StockArrived") await app.goHome();
     }
-    // Settings keeps its other rows (no empty Preferences group).
-    assert.equal([...walk(app.view.tree)].some((node) => /preferences/.test(node.props?.id ?? "")), false);
+    assert.match(app.text(), /Salespeople must add items/);
     assert.match(app.text(), /Shop name/);
   });
 
@@ -178,12 +177,12 @@ test("Free: after a sale with a stored cost, no cost or profit text shows (phone
   }
 });
 
-test("wide Settings: the shop row reads Name on Free and Name and preferences on pilot", async () => {
+test("wide Settings: both owner plans have shop preferences", async () => {
   const shopRow = (app) => [...walk(app.view.tree)].filter((node) => node.type === "button").map(textOf).find((text) => /^Shop/.test(text));
   const free = await openOnPlan(FREE, { width: 1280 });
   await goTo(free, "SettingsProfitTools");
   assert.match(shopRow(free), /Name/);
-  assert.doesNotMatch(shopRow(free), /preferences/);
+  assert.match(shopRow(free), /preferences/);
   const pilot = await openOnPlan(PILOT, { width: 1280 });
   await goTo(pilot, "SettingsProfitTools");
   assert.match(shopRow(pilot), /Name and preferences/);
