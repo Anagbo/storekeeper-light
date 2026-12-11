@@ -49,7 +49,7 @@ const MOMO = `(() => {
   const main = group.closest("main") || document.body;
   const scope = document.querySelector("[data-settings-pane-body]") || main;
   const bordered = [...scope.querySelectorAll("div, section")].filter((el) => { const s = getComputedStyle(el); return parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0 && parseFloat(s.borderRightWidth) > 0 && s.borderTopStyle !== "none" && el.getBoundingClientRect().width > 0 && el.querySelector("button") && el.getAttribute("role") !== "alert"; }).length;
-  const rows = [...group.querySelectorAll("[role=radio]")].map((r) => ({ h: r.getBoundingClientRect().height, checked: r.getAttribute("aria-checked"), dot: !!r.querySelector("span[aria-hidden] > span"), radius: parseFloat(getComputedStyle(r).borderTopLeftRadius) }));
+  const rows = [...group.querySelectorAll("[role=radio]")].map((r) => ({ h: r.getBoundingClientRect().height, checked: r.getAttribute("aria-checked"), dot: !!r.querySelector("span[aria-hidden] > span"), radius: parseFloat(getComputedStyle(r).borderTopLeftRadius), edge: parseFloat(getComputedStyle(r).borderTopWidth) }));
   const dividers = [...main.querySelectorAll("div")].filter((el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0 && getComputedStyle(el).borderTopColor === "rgb(226, 232, 240)").length + (getComputedStyle(group).getPropertyValue("--tw-divide-y-reverse") !== "" ? 1 : 0);
   return { bordered, rows, dividers, sw: document.documentElement.scrollWidth, iw: window.innerWidth };
 })()`;
@@ -80,6 +80,7 @@ test("MoMo payments: divider rows, whole-row options, filled radio", { skip, tim
       assert.ok(m.dividers >= 2, `${width}px: dividers between the rows`);
       assert.equal(m.bordered, 0, `${width}px: no bordered card in the pane`);
       assert.ok(m.rows.length >= 2);
+      assert.ok(m.rows.every((r) => r.edge === 0), `${width}px: no border line on the option rows (the curved leftover)`);
       for (const r of m.rows) assert.ok(r.h >= 48, `${width}px: option row ${r.h}px`);
       assert.equal(m.rows.filter((r) => r.checked === "true").length, 1);
       assert.ok(m.rows.filter((r) => r.checked === "true").every((r) => r.dot), "the selected row has the filled radio");

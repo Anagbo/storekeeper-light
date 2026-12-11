@@ -318,7 +318,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
     </div>
     <h2 className="border-t-2 border-[#E2E8F0] pt-4 text-lg font-name">When I tap MoMo</h2>
     <div>
-      <div role="radiogroup" aria-label="When I tap MoMo" className="divide-y divide-[#E2E8F0]">
+      <div role="radiogroup" aria-label="When I tap MoMo">
         {tapOptions.map(([value, label]) => {
           const chosen = settings.defaultMethod === value;
           const blocked = value === "phone" && !settings.phoneRequestAvailable;
@@ -339,7 +339,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
     <BackTitle title="MoMo payments" onBack={onBack} />
     {content}
     {confirmDialog}
-    <div className={taskColumn ? "mt-auto pt-3" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-slate-900 bg-white px-4 pt-3 lg:left-60"}>
+    <div className={taskColumn ? "mt-auto pt-3" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-4 pt-3 lg:left-60"}>
       <div className="mx-auto max-w-3xl">{saveButton}</div>
     </div>
   </PosPage>;
