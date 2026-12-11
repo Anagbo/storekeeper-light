@@ -74,3 +74,15 @@ test("PinField: focus rings the active box only", async () => {
   inputOf(tree).props.onBlur();
   assert.equal(boxesOf(root.rerender().tree).filter((box) => box.props["data-pin-active"] !== undefined).length, 0);
 });
+
+test("PinField: pasting keeps the digits only, cuts at six, and never reaches the input as text", async () => {
+  let typed = null;
+  const input = inputOf(await pinField({ onChange: (value) => { typed = value; } }));
+  let prevented = false;
+  input.props.onPaste({ clipboardData: { getData: () => " 482 913-77 " }, preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(typed, "482913");
+  typed = null;
+  input.props.onPaste({ clipboardData: { getData: () => "abc" }, preventDefault: () => {} });
+  assert.equal(typed, null, "a paste with no digits changes nothing");
+});

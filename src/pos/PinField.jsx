@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { posText as t } from "./i18n.js";
 
 // Wiring 74 to 78 (sign-in mock, 30 Nov 2026): six PIN boxes with a Show toggle (48px). One real
@@ -28,6 +28,48 @@ export default function PinField({ label, value, onChange, invalid = false, desc
   // rounded corners; the input itself draws no outline, so no square ring around the whole row.
   const [focused, setFocused] = useState(false);
   const digits = pinDigits(value);
+  const inputRef = useRef(null);
+  const typedFull = useRef(false);
+  // One real input drives the six boxes, so the caret stays at the end: arrows, Home, End and clicks
+  // never put it in the middle (a digit typed there would land in the wrong box).
+  const caretToEnd = () => {
+    const input = inputRef.current;
+    if (input && input.selectionStart !== input.value.length) input.setSelectionRange(input.value.length, input.value.length);
+  };
+  function handleChange(event) {
+    const next = pinDigits(event.target.value);
+    // Only typing or pasting the sixth digit moves on; going back never moves the focus again.
+    typedFull.current = next.length === PIN_LENGTH && digits.length < PIN_LENGTH;
+    onChange(next);
+  }
+  function handlePaste(event) {
+    const text = event.clipboardData?.getData?.("text") ?? "";
+    event.preventDefault();
+    const next = pinDigits(text);
+    if (next) {
+      typedFull.current = next.length === PIN_LENGTH && digits.length < PIN_LENGTH;
+      onChange(next);
+    }
+  }
+  function handleKeyDown(event) {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      caretToEnd();
+    }
+  }
+  // After the sixth digit the focus moves to the next empty PIN field of the form, else to the enabled
+  // primary button, so Enter submits and the ring leaves the last box. Nothing enabled: it stays.
+  useEffect(() => {
+    if (!typedFull.current) return;
+    typedFull.current = false;
+    const input = inputRef.current;
+    const form = input?.form;
+    if (!form || document.activeElement !== input) return;
+    const pins = [...form.querySelectorAll("[data-pin-field] input")];
+    const nextPin = pins.slice(pins.indexOf(input) + 1).find((other) => !isFullPin(other.value));
+    const target = nextPin ?? form.querySelector("button[type=submit]:not(:disabled)");
+    target?.focus();
+  }, [digits]);
   const activeIndex = Math.min(digits.length, PIN_LENGTH - 1);
   const boxBorder = invalid ? "border-[#B91C1C]" : "border-[#0F172A]";
   return (
@@ -54,6 +96,7 @@ export default function PinField({ label, value, onChange, invalid = false, desc
           <input
             data-field-exempt="pin"
             id={inputId}
+            ref={inputRef}
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -66,8 +109,11 @@ export default function PinField({ label, value, onChange, invalid = false, desc
             data-form-type="other"
             autoFocus={autoFocus}
             value={digits}
-            onChange={(event) => onChange(pinDigits(event.target.value))}
-            onFocus={() => setFocused(true)}
+            onChange={handleChange}
+            onPaste={handlePaste}
+            onKeyDown={handleKeyDown}
+            onClick={caretToEnd}
+            onFocus={() => { setFocused(true); caretToEnd(); }}
             onBlur={() => setFocused(false)}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
