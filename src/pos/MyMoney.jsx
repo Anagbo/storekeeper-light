@@ -15,14 +15,13 @@ import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from 
 import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL, SOFT_TILE } from "./softTile.js";
 
 // Brief 3.11 / wiring screen 33. Money left is the soft hero, the same as Home (rules_global.soft_tiles,
-// 24 Nov 2026); Where your money should be is a soft tile on the phone and a white card on wide; every other card is white with a thin border.
+// 24 Nov 2026); Where your money should be is a white card like the others (phone and wide); every other card is white with a thin border.
 // No coloured left edge and no red or amber amounts (rules_global.left_edge_marker). Every figure follows the period except Owed to you and You owe suppliers.
 export const MY_MONEY_PERIODS = [["day", "money.today"], ["week", "money.thisWeek"], ["month", "money.thisMonth"]];
 const PERIOD_WORDS = { day: "money.periodToday", week: "money.periodThisWeek", month: "money.periodThisMonth" };
 const cardClass = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-3.5 py-3";
 // Wide (D7): one inner padding (24px) and 8px-grid gaps for every card; neutral dark amounts at 700.
 const WIDE_CARD = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white p-6";
-const softCard = (wide) => `min-w-0 ${SOFT_TILE} ${wide ? "p-6" : "px-3.5 py-3"}`;
 const WIDE_AMOUNT = "whitespace-nowrap text-[40px] font-amount-big leading-tight text-[#0F172A]";
 // Wide hero (D7): white card, 2px #CBD5E1 border, 20px radius, as on Home. Every wide card label is dark, name weight, 17px or more.
 const WIDE_HERO_CARD = "rounded-[20px] border-2 border-[#CBD5E1] bg-white text-[#0F172A]";
@@ -40,9 +39,9 @@ function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }
   );
 }
 
-function CardTitle({ children, amountPesewas, hidden, wide = false }) {
+function CardTitle({ children, amountPesewas, hidden, wide = false, stacked = wide }) {
   return (
-    <div className={wide ? "flex min-w-0 flex-col" : "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3"}>
+    <div className={stacked ? "flex min-w-0 flex-col" : "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3"}>
       <p className={wide ? "flex items-center gap-1 whitespace-nowrap text-[17px] font-name text-[#0F172A]" : "flex items-center gap-1 text-base font-name sm:text-lg"}>{children}</p>
       {amountPesewas !== undefined && <p className={wide ? "whitespace-nowrap text-2xl font-amount text-[#0F172A]" : "whitespace-nowrap text-xl font-amount"}><Amount hidden={hidden} pesewas={amountPesewas} /></p>}
     </div>
@@ -134,9 +133,9 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
             </section>
 
             {/* (4) Where your money should be, this period only. */}
-            <section data-card="should-have-left" className={`flex flex-col ${w("gap-2", "gap-1")} ${wide ? card : softCard(wide)}`}>
-              {/* The total (Cash + MoMo): big at the top on wide, in the title line on the phone ("Where your money should be · amount"). */}
-              <CardTitle wide={wide} hidden={hidden} amountPesewas={wide ? shouldBeTotal : undefined}>{t("money.shouldHaveLeft")}{!wide && <>{" · "}<Amount hidden={hidden} pesewas={shouldBeTotal} /></>}</CardTitle>
+            <section data-card="should-have-left" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
+              {/* The total (Cash + MoMo) is on its own line under the heading, on the phone and on wide. */}
+              <CardTitle wide={wide} stacked hidden={hidden} amountPesewas={shouldBeTotal}>{t("money.shouldHaveLeft")}</CardTitle>
               <Row data-row="cash-left" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashShouldHave} />
               <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
               {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}

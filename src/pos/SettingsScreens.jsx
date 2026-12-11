@@ -5,6 +5,7 @@ import { saveShopName as saveShopRecordName } from "../db/shops.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { TextInput } from "./fields.jsx";
+import { useLayoutContext } from "./layout.js";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
@@ -92,6 +93,14 @@ function AccountRows({ onNavigate, wide = false }) {
   const { connected, auth } = useShopConnection();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { narrow } = useLayoutContext();
+  const accountRef = useRef(null);
+  const wasAsking = useRef(false);
+  // Cancel and Escape put the focus back on the button that opened the PIN prompt.
+  useEffect(() => {
+    if (wasAsking.current && !asking) accountRef.current?.querySelector("[data-new-code-opener]")?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
   if (connected === null) return null;
   async function signOut() {
     setBusy(true);
@@ -107,7 +116,7 @@ function AccountRows({ onNavigate, wide = false }) {
   const pad = wide ? "py-2" : "px-4 py-3";
   if (connected && auth.state === "signedIn") {
     return (
-      <div data-settings-account="" className={`flex flex-col gap-3 ${pad}`}>
+      <div ref={accountRef} data-settings-account="" className={`flex flex-col gap-3 ${pad}`}>
         {/* The owner's name is the main text; the phone number sits under it in the helper style (15px,
             #475569), in the shop country's local form (formatPhoneForDisplay). Without a kept name (a
             sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
@@ -115,10 +124,10 @@ function AccountRows({ onNavigate, wide = false }) {
           <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })}</p>
           {auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="min-w-0 max-w-60 flex-1">{t("settings.signOut")}</PosSecondaryButton>
+        <div className={narrow ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
+          <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("settings.signOut")}</PosSecondaryButton>
           {auth.role === "owner" && !asking && (
-            <PosSecondaryButton type="button" onClick={() => setAsking(true)} className="min-w-0 max-w-60 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>
+            <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
           )}
         </div>
         {asking && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
@@ -260,7 +269,7 @@ export function SettingsProfitTools({
     ) : section === "backup" ? (
       <BackupRestore />
     ) : (
-      <SettingsPane id="shop" title={t("settings.groupShop")}>
+      <SettingsPane id="shop" grow title={t("settings.groupShop")}>
         <form onSubmit={saveShopName} className="flex flex-col gap-1">
           <label htmlFor="settings-shop-name" className="block text-[17px] font-name">{t("settings.shopName")}</label>
           <div className="flex items-center gap-3">
@@ -292,7 +301,7 @@ export function SettingsProfitTools({
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
           </nav>
-          <div data-settings-detail="" className="flex min-h-0 min-w-0 flex-col">
+          <div data-settings-detail="" className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
             <SettingsPaneContext.Provider value={layoutMode}>{pane}</SettingsPaneContext.Provider>
           </div>
         </div>

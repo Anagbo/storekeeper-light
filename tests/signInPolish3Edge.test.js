@@ -106,7 +106,7 @@ test("sign-in polish 3 in Edge at 340 and 390", { skip: browser ? false : "no Ch
       assert.ok(Math.abs(a.labelLeft - a.signedLeft) <= 0.5, `${at}: the PIN label is not indented (${a.labelLeft} vs ${a.signedLeft})`);
       assert.ok(a.scrollWidth <= a.innerWidth, `${at}: no sideways scroll`);
       for (const b of a.buttons) {
-        assert.ok(b.h >= 48 - 0.5 && b.w <= 240 + 0.5 && b.r <= a.innerWidth, `${at}: ${b.name} ${JSON.stringify(b)}`);
+        assert.ok(b.h >= 48 - 0.5 && (width < 400 || b.w <= 240 + 0.5) && b.r <= a.innerWidth, `${at}: ${b.name} ${JSON.stringify(b)}`);
       }
     }
   });

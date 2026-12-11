@@ -125,3 +125,27 @@ test("My money wide: the hero and Estimated profit labels sit on the same top at
     }
   });
 });
+
+test("My money phone: Where your money should be is a white bordered card like its siblings, the total on its own line under the heading", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 740], [390, 844]]) {
+      await openMyMoney(app, width, height);
+      const m = await app.evaluate(`(() => {
+        const look = (el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, border: s.borderTopWidth, borderColor: s.borderTopColor }; };
+        const card = document.querySelector("[data-card=should-have-left]");
+        const [heading, total] = card.querySelectorAll("p");
+        return { card: look(card), moneyIn: look(document.querySelector("[data-card=money-in]")), spent: look(document.querySelector("[data-card=money-spent]")),
+          headingText: heading.textContent.trim(), headingBottom: heading.getBoundingClientRect().bottom, totalTop: total.getBoundingClientRect().top, totalText: total.textContent.trim(),
+          scrollWidth: document.documentElement.scrollWidth, innerWidth };
+      })()`);
+      const at = `${width}px`;
+      assert.equal(m.card.bg, "rgb(255, 255, 255)", `${at}: white fill`);
+      assert.notEqual(m.card.border, "0px", `${at}: has a border`);
+      assert.deepEqual(m.card, m.moneyIn, `${at}: same look as Money in`);
+      assert.deepEqual(m.card, m.spent, `${at}: same look as Money spent`);
+      assert.doesNotMatch(m.headingText, /·|₵/, `${at}: the heading has no total`);
+      assert.ok(m.totalTop >= m.headingBottom - 0.5 && /₵/.test(m.totalText), `${at}: total is on its own line below the heading`);
+      assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
+    }
+  });
+});
