@@ -19,11 +19,10 @@ export const PANE_BUTTON = "w-full max-w-[240px]";
 // the bottom of the pane (63's Save). The pane is as tall as its content, at most the column.
 // grow: the card takes the height of its content (the column scrolls, not the card), so the heading is never cut.
 export function SettingsPane({ id, title, footer, grow = false, children }) {
-  const mode = useSettingsPane();
-  const side = mode === "rail" ? "px-5" : "px-6";
+  const side = "px-6";
   return (
     <section data-settings-pane={id} aria-labelledby={`settings-pane-${id}`} className={`flex min-w-0 flex-col rounded-[20px] border-2 border-slate-300 bg-white ${grow ? "shrink-0" : "max-h-full min-h-0"}`}>
-      <div data-settings-pane-body="" className={`flex min-w-0 flex-col gap-4 ${grow ? "" : "min-h-0 flex-1 overflow-y-auto"}${side} py-5 ${WIDE_PANE_TEXT}`}>
+      <div data-settings-pane-body="" className={`flex min-w-0 flex-col gap-4 ${grow ? "" : "min-h-0 flex-1 overflow-y-auto"} ${side} py-5 ${WIDE_PANE_TEXT}`}>
         <h2 id={`settings-pane-${id}`} className="text-[24px] font-title leading-tight text-[#0F172A]">{title}</h2>
         {children}
       </div>
