@@ -268,16 +268,16 @@ test("64: with no payments the card says No payments yet.", async () => {
 // "p-0" lost to PosCard's own "p-4" (same specificity, later in the stylesheet), which put 16px
 // above the first row. The card around the rows must really have no padding, and every row has the
 // same height (room for a two-line label), so the three rows look identical.
-test("63: the flat radio rows are equal in height", async () => {
+test("63: the radio rows (phone: inside a box, 48px) are equal in height", async () => {
   for (const env of [{}, FLAG_ON]) {
     const view = await screen63(env);
     const group = nodes(view).find((node) => node.props?.role === "radiogroup");
     assert.ok(group, "the radio group");
-    assert.ok(!classes(group).some((c) => /^(border|rounded)/.test(c)), "flat: no outer border or card around the rows");
+    assert.ok(!classes(group).some((c) => /^(border|rounded)/.test(c)), "no border or card on the group itself; the phone box is its parent");
     const rows = hostByRole(view, "radio");
     assert.ok(rows.length >= 2);
     for (const row of rows) {
-      assert.ok(classes(row).includes("min-h-20"), `${textOf(row).trim()}: same minimum height`);
+      assert.ok(classes(row).includes("min-h-12"), `${textOf(row).trim()}: same minimum height (48px, phone box)`);
       assert.ok(classes(row).includes("py-3"), "same vertical padding");
     }
   }
