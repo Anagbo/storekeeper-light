@@ -11,7 +11,6 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
   const sale = useSellCart({ params, onNavigate, onUpdateParams });
   const { result, cart, total, error } = sale;
   const needsItem = itemsRequired && !hasItemLine(cart);
-  const nextDisabled = !cart.length || result === undefined || needsItem;
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -34,7 +33,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
       <div className="mt-auto mb-2 flex flex-col gap-1">
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
           <PosBackButton onClick={onBack} className="h-14!" />
-          <PosPrimaryButton type="button" disabled={nextDisabled} aria-describedby={needsItem ? "items-next-why" : undefined} onClick={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}>
+          <PosPrimaryButton type="button" disabled={!cart.length || result === undefined || needsItem} aria-describedby={needsItem ? "items-next-why" : undefined} onClick={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}>
             {t("sellItems.next", { amount: formatGhs(total) })}
           </PosPrimaryButton>
         </div>
