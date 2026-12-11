@@ -87,10 +87,11 @@ export function StaffLine({ children, role = "status" }) {
 // The browser is online but StoreKeeper did not answer: the soft grey tile, and Try again when the screen
 // can repeat the request.
 export function ServerUnreachable({ onTryAgain, disabled = false }) {
+  const wide = useWide();
   return (
     <>
       <StaffLine role="alert">{t("server.unreachable")}</StaffLine>
-      {onTryAgain && <PosSecondaryButton type="button" data-server-try-again="" onClick={onTryAgain} disabled={disabled} className="w-full max-w-[240px]">{t("staff.tryAgain")}</PosSecondaryButton>}
+      {onTryAgain && <PosSecondaryButton type="button" data-server-try-again="" onClick={onTryAgain} disabled={disabled} className={wide ? "w-full max-w-[240px]" : "w-full"}>{t("staff.tryAgain")}</PosSecondaryButton>}
     </>
   );
 }
@@ -179,7 +180,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     content = (
       <>
         <StaffLine role="alert">{t("staff.loadFailed")}</StaffLine>
-        <PosSecondaryButton type="button" onClick={() => setAttempt((count) => count + 1)} className="w-full max-w-[240px]">{t("staff.tryAgain")}</PosSecondaryButton>
+        <PosSecondaryButton type="button" onClick={() => setAttempt((count) => count + 1)} className={wide ? "w-full max-w-[240px]" : "w-full"}>{t("staff.tryAgain")}</PosSecondaryButton>
       </>
     );
   } else {
@@ -234,7 +235,6 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
 // until all three are valid and while offline. Done: back to 82, which asks the server again.
 export function AddSalesperson({ onBack, onReturnTo }) {
   const online = useOnline();
-  const wide = useWide();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
@@ -307,7 +307,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
         {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         {reason && <FieldHint>{reason}</FieldHint>}
-        <PosPrimaryButton type="submit" disabled={!ready || !online || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined} className={wide ? "max-w-[240px] self-end" : ""}>
+        <PosPrimaryButton type="submit" disabled={!ready || !online || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined}>
           {busy ? t("staff.adding") : t("staff.addButton")}
         </PosPrimaryButton>
       </form>

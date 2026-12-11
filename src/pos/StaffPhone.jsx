@@ -197,7 +197,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
       content = (
         <>
           <StaffLine>{t("staff.signIn")}</StaffLine>
-          <PosSecondaryButton type="button" onClick={() => onNavigate("SignIn")} className="w-full max-w-[240px]">{t("auth.signIn")}</PosSecondaryButton>
+          <PosSecondaryButton type="button" onClick={() => onNavigate("SignIn")} className={wide ? "w-full max-w-[240px]" : "w-full"}>{t("auth.signIn")}</PosSecondaryButton>
         </>
       );
     }
@@ -205,7 +205,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
       content = (
         <>
           <StaffLine role="alert">{t("sharedPhone.loadFailed")}</StaffLine>
-          <PosSecondaryButton type="button" onClick={() => setAttempt((count) => count + 1)} className="w-full max-w-[240px]">{t("staff.tryAgain")}</PosSecondaryButton>
+          <PosSecondaryButton type="button" onClick={() => setAttempt((count) => count + 1)} className={wide ? "w-full max-w-[240px]" : "w-full"}>{t("staff.tryAgain")}</PosSecondaryButton>
         </>
       );
     }

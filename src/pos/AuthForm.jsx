@@ -16,7 +16,7 @@ import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 // centred in the content area, 480px at most (layout only; the phone controls and names stay).
 export const AUTH_COLUMN_MAX_PX = 480;
 
-// action: a button at the end of the title row, where there is no screen to go back to.
+// The optional header action stays compact beside the title when there is no Back button.
 export function AuthPage({ title, onBack, action = null, children }) {
   return (
     <PosPage className="flex flex-col">
@@ -74,7 +74,7 @@ export function AuthNotice({ children }) {
 
 // A Forgot your PIN? style text link: 48px target, green, no fill.
 export function TextLink({ children, ...props }) {
-  return <button type="button" {...props} className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
+  return <button type="button" {...props} className="flex min-h-12 w-full items-center justify-center rounded-lg px-3 text-[18px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
 }
 
 // UI polish 3, item 7: the one failure line of 74, 75, 77, 78 and the new recovery code PIN step

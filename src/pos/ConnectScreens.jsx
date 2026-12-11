@@ -139,7 +139,7 @@ export function ReconnectShop({ owner, onBack, onReconnected }) {
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
         <AuthFailureLine failure={failure} id="reconnect-error" refused="auth.phoneNotReady" onSignIn={failure?.kind === "shopHasAccount" ? onBack : undefined} />
         {disabledReason && <FieldHint id="reconnect-reason">{t(disabledReason)}</FieldHint>}
-        <PosPrimaryButton type="submit" className="md:w-60 md:self-start" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "reconnect-reason" : undefined}>
+        <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "reconnect-reason" : undefined}>
           {busy && <LoaderCircle aria-hidden="true" size={18} className="shrink-0 motion-safe:animate-spin" />}
           {t("auth.reconnectTitle")}
         </PosPrimaryButton>
@@ -226,9 +226,9 @@ export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
     <form onSubmit={submit} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onCancel(); } }} data-new-code-ask=""className="flex flex-col gap-3" autoComplete="off">
       <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure?.kind === "wrong"} ariaInvalid={failure?.kind === "wrong" || refusedField(failure, "pin")} describedBy={failure?.kind === "wrong" || refusedField(failure, "pin") ? "new-code-error" : undefined} autoFocus />
       <AuthFailureLine failure={failure} id="new-code-error" refused="auth.refused.newCode" />
-      <div className="flex flex-wrap gap-2">
-        <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="min-w-0 max-w-60 flex-1">{t("auth.newRecoveryCode")}</PosSecondaryButton>
-        <LeaveButton onClick={onCancel} className="min-w-0 max-w-60 flex-1">{t("backup.cancel")}</LeaveButton>
+      <div className="flex flex-col gap-2">
+        <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="w-full">{t("auth.newRecoveryCode")}</PosSecondaryButton>
+        <LeaveButton onClick={onCancel}>{t("backup.cancel")}</LeaveButton>
       </div>
     </form>
   );

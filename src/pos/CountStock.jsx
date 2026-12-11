@@ -8,11 +8,9 @@ import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
 import { useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
-import { useLayoutContext } from "./layout.js";
 import { useLeaveGuard } from "./leaveGuard.js";
 import { ChoiceChip, PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { ItemSearch, useSellableProducts } from "./SellItemsParts.jsx";
-import { STOCK_SAVE_WIDE } from "./StockArrived.jsx";
 
 // Wiring 81 Count stock: one number field per counted item. A different number shows as an amber chip;
 // a lower one needs a reason. Empty means not counted now. A reason is STOCK_ADJUST_REASONS's own value.
@@ -75,7 +73,6 @@ function CountRow({ product, entry, busy, onChange, errorShown }) {
 
 export default function CountStock({ onBack, onSaved }) {
   const result = useSellableProducts();
-  const wide = useLayoutContext().mode !== "phone";
   const [query, setQuery] = useState("");
   const [entries, setEntries] = useState({});
   const [saving, setSaving] = useState(false);
@@ -153,7 +150,7 @@ export default function CountStock({ onBack, onSaved }) {
       )}
       {(formErrors.message || error) && <p id={formErrors.message ? "count-stock-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       {offReason && <FieldHint>{offReason}</FieldHint>}
-      <PosPrimaryButton type="button" disabled={saving || !changes.length} onClick={() => void save()} className={wide ? STOCK_SAVE_WIDE : "mt-auto"}>
+      <PosPrimaryButton type="button" disabled={saving || !changes.length} onClick={() => void save()} className="mt-auto">
         {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}
       </PosPrimaryButton>
     </PosPage>

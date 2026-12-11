@@ -144,7 +144,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
           </section>
         )}
 
-        <PosSecondaryButton ref={closeRef} type="button" data-close-profit-details="" onClick={onClose} className="mt-1 w-full max-w-[240px] self-start">{t("money.profitDetailsClose")}</PosSecondaryButton>
+        <PosSecondaryButton ref={closeRef} type="button" data-close-profit-details="" onClick={onClose} className={`mt-1 w-full ${wide ? "max-w-[240px] self-start" : ""}`}>{t("money.profitDetailsClose")}</PosSecondaryButton>
       </section>
     </div>
   );

@@ -8,7 +8,6 @@ import { addShopAndOpen } from "../sync/shopSwitch.js";
 import { AuthErrorLine, AuthTextField } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
-import { useLayoutContext } from "./layout.js";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
@@ -32,7 +31,6 @@ function failureOf(error) {
 
 export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
   const online = useOnline();
-  const wide = useLayoutContext().mode !== "phone";
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -88,7 +86,7 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
         {!offline && !unreachable &&(!signedIn || failure === "signIn") && <StaffLine>{t("shops.addSignIn")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="add-shop-failed">{t("shops.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
-        <PosPrimaryButton type="submit" data-add-shop-submit="" disabled={!ready || !online || !signedIn || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined} className={wide ? "max-w-[240px] self-end" : ""}>
+        <PosPrimaryButton type="submit" data-add-shop-submit="" disabled={!ready || !online || !signedIn || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined}>
           {busy ? t("shops.adding") : t("shops.addButton")}
         </PosPrimaryButton>
       </form>

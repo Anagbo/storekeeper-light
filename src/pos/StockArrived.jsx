@@ -20,9 +20,6 @@ import { ItemSearch, ItemTiles, useSellableProducts } from "./SellItemsParts.jsx
 // params (stockLines, texts as typed), so Back keeps them by the same kept-draft rule as Sell's cart.
 const STEP = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-40";
 
-// Save on 80 and 81, wide: at the right, 160 to 240px, as in the Items pane.
-export const STOCK_SAVE_WIDE = "mt-auto self-end w-auto! min-w-[160px] max-w-60 px-2!";
-
 const milliOf =(line, product) => parseQuantityMilli(line.quantity, product?.unit);
 // What a line adds; 0 while its number is empty or not valid.
 const addedMilli = (line, product) => milliOf(line, product) || 0;
@@ -175,7 +172,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       {quantityReason && <FieldHint>{quantityReason}</FieldHint>}
-      <PosPrimaryButton type="button" disabled={saving || !ready.length} onClick={() => void save()} className={wide ? STOCK_SAVE_WIDE : "mt-auto"}>
+      <PosPrimaryButton type="button" disabled={saving || !ready.length} onClick={() => void save()} className="mt-auto">
         {saving ? t("items.saving") : ready.length === 0 ? t("items.save") : t(ready.length === 1 ? "stock.saveOne" : "stock.saveMany", { count: ready.length })}
       </PosPrimaryButton>
     </PosPage>

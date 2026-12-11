@@ -345,6 +345,7 @@ function SideConnectionStatus({ rail = false, sync = null }) {
   );
 }
 
+// Primary actions fill their container by default, including bounded form columns on wide screens.
 export function PosPrimaryButton({ children, className = "", ...props }) {
   return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
 }
@@ -358,6 +359,7 @@ export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} border-[#0F172A] text-[#0F172A
 // red bold text, only for actions that remove or reverse something (Delete on 40, Undo on 28).
 const SECONDARY_TONES = { other: OTHER_BUTTON_CLASS, danger: `${OTHER_SHAPE} border-rose-900 text-rose-900` };
 
+// Outlined actions stretch in a column and can keep their intrinsic width beside other row content.
 export function PosSecondaryButton({ children, tone = "other", className = "", ...props }) {
   return <button data-look={tone === "danger" ? "danger" : "other"} {...props} className={`${SECONDARY_TONES[tone] ?? OTHER_BUTTON_CLASS} ${className}`}>{children}</button>;
 }
@@ -441,7 +443,7 @@ export function LeaveButton({ children, className = "", ...props }) {
   return <button type="button" data-look="leave" {...props} className={`flex min-h-[52px] w-full items-center justify-center rounded-[14px] border-2 border-[#64748B] bg-white px-4 py-1.5 text-center text-[18px] font-button leading-tight text-[#334155] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
 }
 
-// The one Back button (wiring rules_global.back_button): arrow-left icon (24px, 6px gap) then "Back", button weight (600), 18px, 52px tall, 2px #0F172A border.
+// Back stays compact in screen headers to leave room for the title (wiring rules_global.back_button).
 export function PosBackButton({ className = "", ...props }) {
   return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[18px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
 }

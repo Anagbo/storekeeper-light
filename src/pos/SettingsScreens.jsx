@@ -6,7 +6,6 @@ import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { TextInput } from "./fields.jsx";
-import { useLayoutContext } from "./layout.js";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
@@ -82,7 +81,7 @@ function AccountRows({ onNavigate, wide = false }) {
   const owner = useIsOwner();
   const [asking, setAsking] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const { narrow } = useLayoutContext();
+  const accountButtonWidth = wide ? "min-w-0 max-w-60 flex-1" : "min-h-12 w-full";
   const accountRef = useRef(null);
   const wasAsking = useRef(false);
   // Cancel and Escape put the focus back on the button that opened the PIN prompt.
@@ -110,10 +109,10 @@ function AccountRows({ onNavigate, wide = false }) {
           <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
           {owner && auth.name && auth.phone &&<p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
-        <div className={narrow ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
-          <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("settings.signOut")}</PosSecondaryButton>
+        <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
+          <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={accountButtonWidth}>{t("settings.signOut")}</PosSecondaryButton>
           {owner && !asking && (
-            <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={narrow ? "min-h-12 w-full" : "min-w-0 max-w-60 flex-1"}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
+            <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={accountButtonWidth}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
           )}
         </div>
         {asking && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}

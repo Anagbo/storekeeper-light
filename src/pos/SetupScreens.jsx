@@ -17,7 +17,7 @@ import { amountTextToPesewas, COUNT_KEYPAD, MONEY_KEYPAD, pressAmountKey, QUANTI
 import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import AmountKeypad from "./AmountKeypad.jsx";
-import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, useTaskColumn } from "./PosComponents.jsx";
+import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
 
@@ -231,13 +231,11 @@ function DialogBody({ children }) {
   return <div className="flex flex-col gap-3">{children}</div>;
 }
 
-// Wide (the dialog over D9 or the task column): the main button of 37 and 38 is 240px at most, centred.
-const WIDE_ITEM_BUTTON = "max-w-[240px] self-center";
+// The dialogs over D9 keep a compact action. Standalone forms use the full column.
+const ITEM_DIALOG_BUTTON = "max-w-[240px] self-center";
 
 export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
-  const taskColumn = useTaskColumn();
-  const wide = dialog || Boolean(taskColumn);
   const product = params.product;
   // The shared amount keypad (wiring rules_global.amount_entry): 4 . 5 is GH₵4.50, read by integer math.
   const [priceText, setPriceText] = useState("");
@@ -286,7 +284,7 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
       </PosCard>
       <AmountKeypad disabled={saving} onKey={(key) => { setPriceText((current) => pressAmountKey(current, key, MONEY_KEYPAD)); setError(""); }} />
       {(priceErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{priceErrors.message || error}</p>}
-      <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className={`mt-auto ${wide ? WIDE_ITEM_BUTTON : ""}`}>{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
+      <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className={`mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
     </Page>
   );
 }
@@ -298,8 +296,6 @@ export function quantityTitleKey(product) {
 
 export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
-  const taskColumn = useTaskColumn();
-  const wide = dialog || Boolean(taskColumn);
   const product = params.product;
   const unitPricePesewas = params.unitPricePesewas ??
     // Not priced yet (null, or 0 in older data) reads as 0 here, as before: Add to sale refuses it.
@@ -392,7 +388,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
       )}
       <AmountKeypad decimalDisabled={!decimals} onKey={(key) => { pressCount(key); setError(""); }} />
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
-      <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className={`mt-auto ${wide ? WIDE_ITEM_BUTTON : ""}`}>{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
+      <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className={`mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
     </Page>
   );
 }
