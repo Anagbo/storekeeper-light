@@ -5,6 +5,7 @@ import { PosPage, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx"
 import { useBackBlock } from "./browserBack.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import { PANE_BUTTON, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
+import { useLayoutContext } from "./layout.js";
 
 // Screen 71 (brief 3.13): Backup and restore as a normal screen with Back. Layout only: the backup
 // and restore logic is the existing one in utils/backup.js. Restore asks first; a file that cannot
@@ -34,6 +35,9 @@ export default function BackupRestore({ onBack }) {
   // phone's download and upload arrows; the buttons keep their looks at most 240px wide.
   const pane = useSettingsPane();
   const paneButton = pane ? PANE_BUTTON : "";
+  // Phone only (below 768px, layout.js): each section is a bordered box with its title above it (decided 11 Dec 2026).
+  const boxed = useLayoutContext().mode === "phone" && !pane;
+  const boxClass = boxed ? "flex flex-col gap-[10px] rounded-[14px] border border-[#E2E8F0] bg-white p-[14px]" : null;
   const fileInput = useRef(null);
   // A ref as well as the state, so a second tap in the same frame sees the first one.
   const busyRef = useRef(false);
@@ -114,22 +118,25 @@ export default function BackupRestore({ onBack }) {
     <>
       <p className={textClass}>{t("backup.intro")}</p>
 
-      <section aria-labelledby="backup-save-title" data-backup-tile="save" className={saveClass}>
+      <section aria-labelledby="backup-save-title" data-backup-tile="save" className={boxed ? "flex flex-col gap-2" : saveClass}>
         <div className="flex items-center gap-[10px]">
           <CardIcon name="download" path="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" />
-          <h2 id="backup-save-title" className={headingClass}>{t("backup.saveTitle")}</h2>
+          <h2 id="backup-save-title" className={boxed ? "text-[15px] font-name text-[#0F172A]" : headingClass}>{t("backup.saveTitle")}</h2>
         </div>
+        <div data-backup-box={boxed ? "save" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.saveHelp")}</p>
         <button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} ${paneButton} border-[#03543F] bg-[#03543F] text-white`}>
           {busy ? t("backup.working") : t("backup.download")}
         </button>
+        </div>
       </section>
 
-      <section aria-labelledby="backup-restore-title" data-backup-tile="restore" className={restoreClass}>
+      <section aria-labelledby="backup-restore-title" data-backup-tile="restore" className={boxed ? "mt-1 flex flex-col gap-2" : restoreClass}>
         <div className="flex items-center gap-[10px]">
           <CardIcon name="upload" path="M12 21V9m0 0l-4 4m4-4l4 4M4 4h16" />
-          <h2 id="backup-restore-title" className={headingClass}>{t("backup.restoreTitle")}</h2>
+          <h2 id="backup-restore-title" className={boxed ? "text-[15px] font-name text-[#0F172A]" : headingClass}>{t("backup.restoreTitle")}</h2>
         </div>
+        <div data-backup-box={boxed ? "restore" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.restoreHelp")}</p>
         <button
           type="button"
@@ -140,6 +147,7 @@ export default function BackupRestore({ onBack }) {
           {t("backup.choose")}
         </button>
         <input data-field-exempt="file" ref={fileInput} type="file" accept="application/json,.json" onChange={(event) => void chooseFile(event)} className="hidden" tabIndex={-1} />
+        </div>
       </section>
 
       {pending && (() => {
