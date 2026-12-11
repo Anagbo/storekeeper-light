@@ -63,8 +63,8 @@ test("Free plan in Edge at 360 and 1280: no cost or profit, no gap where the cos
       await app.steps(visit.settings);
       await waitFor(async () => /Shop name/.test(await app.evaluate(MAIN_TEXT)), `${at}: Settings`);
       assert.doesNotMatch(await app.evaluate(MAIN_TEXT), /profit/i, `${at}: no profit switch`);
-      // Preferences stays for the Free owner with only Salespeople must add items (decided 11 Dec 2026).
-      assert.equal(await app.evaluate(`!!document.getElementById("settings-require-items") && !document.getElementById("settings-profit")`), true, `${at}: Preferences holds only Salespeople must add items`);
+      // Preferences stays for the Free owner with only Salespersons must add items (decided 11 Dec 2026).
+      assert.equal(await app.evaluate(`!!document.getElementById("settings-require-items") && !document.getElementById("settings-profit")`), true, `${at}: Preferences holds only Salespersons must add items`);
     }
   });
 });

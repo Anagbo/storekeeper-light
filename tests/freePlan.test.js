@@ -66,7 +66,7 @@ for (const width of [undefined, 1280]) {
       // Stock arrived has no onNavigate of its own: Home first.
       if (route[0] === "StockArrived") await app.goHome();
     }
-    assert.match(app.text(), /Salespeople must add items/);
+    assert.match(app.text(), /Salespersons must add items/);
     assert.match(app.text(), /Shop name/);
   });
 

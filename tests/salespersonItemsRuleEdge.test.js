@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // rules_global.sell_items_first 4 and 6 in real Edge at 340, 768, 1024 and 1280: a salesperson with
-// “Salespeople must add items” on sees the quiet tile and the disabled Next (Done on wide) with
+// “Salespersons must add items” on sees the quiet tile and the disabled Next (Done on wide) with
 // “Add an item to continue.”; no switch, nothing overflows, the tile is never wider than 480px, the
 // reason is a helper line (15px or more) and the buttons are 48px targets.
 const SEEDS = {

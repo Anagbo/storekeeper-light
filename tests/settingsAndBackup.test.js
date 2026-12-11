@@ -97,7 +97,7 @@ test("47: Shop name has Save beside it, disabled until the name changed and is n
   assert.deepEqual(calls.names, ["Ama Stores"], "the existing shop name save is unchanged");
 });
 
-test("47: the owner's switches are Show estimated profit and Salespeople must add items; no Sound and voice feedback switch", async () => {
+test("47: the owner's switches are Show estimated profit and Salespersons must add items; no Sound and voice feedback switch", async () => {
   const { view } = await mountSettings();
   const list = switches(view.tree);
   assert.deepEqual(list.map((node) => node.props.id), ["settings-profit", "settings-require-items"], "the profit switch, then the sell_items_first switch");

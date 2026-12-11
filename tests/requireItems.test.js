@@ -49,6 +49,6 @@ test("owner preference needs an active item, queues a field edit and follows a n
   const staff = await openAs(m, shopId, "salesperson");
   try {
     await goTo(staff, "SettingsProfitTools");
-    assert.doesNotMatch(staff.text(), /Salespeople must add items/);
+    assert.doesNotMatch(staff.text(), /Salespersons must add items/);
   } finally { staff.restoreConsole(); }
 });

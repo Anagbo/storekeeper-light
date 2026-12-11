@@ -4,7 +4,7 @@ import { afterEach, test } from "node:test";
 import { becomeRole, freshShop, openAs, reloadQueries } from "./helpers/roleApp.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 
-// rules_global.sell_items_first 4: with “Salespeople must add items” on and an item in the shop, a
+// rules_global.sell_items_first 4: with “Salespersons must add items” on and an item in the shop, a
 // salesperson (every seller of a shared phone too) has no switch and no Other amount, sees the quiet
 // tile, and Next (Done on wide) waits for an item with “Add an item to continue.”. The owner is never
 // limited; with no item, or the setting off, nothing changes; a draft on 15 from before keeps working.
