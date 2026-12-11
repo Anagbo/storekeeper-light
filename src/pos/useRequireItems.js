@@ -1,8 +1,23 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { hasSellableProduct } from "../db/products.js";
 import { getShopRecord } from "../db/shops.js";
+import { useIsOwner } from "../sync/role.js";
 
 // rules_global.sell_items_first 4: the owner's "Salespeople must add items", a field of this shop's
 // record (absent = false). Read live, so a pulled change shows at once.
 export function useRequireItems() {
   return useLiveQuery(async () => (await getShopRecord())?.requireItems === true, [], false) === true;
 }
+
+// The rule in force for the person selling now: the setting is on, the shop has an active item, and
+// they are not the owner (a shared phone's session is always a salesperson's, so every seller of it
+// is covered). With no item it does nothing, so a salesperson can always sell.
+export function useItemsRequired() {
+  const owner = useIsOwner();
+  const required = useRequireItems();
+  const hasItems = useLiveQuery(hasSellableProduct, [], false) === true;
+  return !owner && required && hasItems;
+}
+
+// A sale has an item when one of its lines is a product (the Other amount line is not).
+export const hasItemLine = (cart) => cart.some((line) => line.productId !== null);

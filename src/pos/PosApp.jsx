@@ -72,6 +72,7 @@ import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
 import Sell from "./Sell.jsx";
 import { useSellableProducts } from "./SellItemsParts.jsx";
+import { useItemsRequired } from "./useRequireItems.js";
 import { hasSellableProduct } from "../db/products.js";
 import WhoIsSelling from "./WhoIsSelling.jsx";
 import SellerPin from "./SellerPin.jsx";
@@ -346,6 +347,8 @@ export default function PosApp() {
   // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
   const layout = useLayout();
   const sellableProducts = useSellableProducts();
+  // rules_global.sell_items_first 4: a salesperson must add items (no Amount, Next needs an item).
+  const itemsRequired = useItemsRequired();
   // Wiring 92: while access is lost the full-screen state covers the app, which stays as it was below
   // (inert) so that access coming back returns the person to where they were.
   const accessLost = useAccessLost();
@@ -772,6 +775,7 @@ export default function PosApp() {
       <SellWithItemsWide
         params={params}
         layout={layout}
+        itemsRequired={itemsRequired}
         background={background}
         onBack={back}
         onOtherAmount={() => commit(amountFromItems)}
@@ -940,7 +944,7 @@ export default function PosApp() {
     <AddShop onBack={navigateBack} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
-      showModeSwitch={sellableProducts?.products?.length > 0}
+      showModeSwitch={sellableProducts?.products?.length > 0 && !itemsRequired}
       params={routeState.params}
       onNavigate={navigate}
       onUpdateParams={updateCurrentParams}
@@ -951,6 +955,7 @@ export default function PosApp() {
     combinedSale(routeState.params)
   ) : route === POS_ROUTES.SellWithItems ? (
     <SellWithItems
+      itemsRequired={itemsRequired}
       onAmount={() => commit(amountFromItems)}
       params={routeState.params}
       onBack={navigateBack}

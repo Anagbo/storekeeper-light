@@ -3,6 +3,8 @@ const ENGLISH = Object.freeze({
   "settings.requireItems": "Salespeople must add items",
   "settings.requireItemsHelp": "A salesperson cannot sell by amount only. You still can.",
   "settings.addItemsFirst": "Add items first.",
+  "sellItems.ownerNeedsItems": "Your owner needs items on every sale.",
+  "sellItems.addItemToContinue": "Add an item to continue.",
   "sell.withItems": "Sell with items",
   "sell.byAmount": "Sell by amount",
   "sell.modeItems": "Items",

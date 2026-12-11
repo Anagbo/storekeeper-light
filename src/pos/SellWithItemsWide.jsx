@@ -4,8 +4,9 @@ import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { AddButton, TickBadge, PosBackButton, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, ItemTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, ItemTiles, OwnerNeedsItems, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
+import { hasItemLine } from "./useRequireItems.js";
 import { isDoneEnter } from "./sellKeyboard.js";
 import { TYPE_WEIGHTS } from "./theme.js";
 
@@ -40,12 +41,16 @@ function totalFontSize(text) {
 const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight disabled:cursor-not-allowed disabled:opacity-50";
 
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
-export default function SellWithItemsWide({ params = {}, layout, onBack, onOtherAmount, onNavigate, onUpdateParams, onSaveSale, background = false }) {
+// itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
+// shop): no switch and no Other amount tile, the quiet tile above the tiles, and the sale goes on (Done,
+// MoMo, Owe, Split) only once an item is in it.
+export default function SellWithItemsWide({ params = {}, layout, itemsRequired = false, onBack, onOtherAmount, onNavigate, onUpdateParams, onSaveSale, background = false }) {
   const sale = useSellCart({ params, onNavigate, onUpdateParams });
   const { result, cart, total } = sale;
   const pay = useItemsSaleSave({ params: saleParams(params, cart, total), saleItems: cart, totalPesewas: total, onNavigate, onUpdateParams, onSaveSale });
   const { paymentMethod, busy, largeAmount } = pay;
-  const hasCart = cart.length > 0 && result !== undefined;
+  const needsItem = itemsRequired && !hasItemLine(cart);
+  const hasCart = cart.length > 0 && result !== undefined && !needsItem;
   const doneDisabled = !hasCart || busy;
 
   useEffect(() => {
@@ -68,7 +73,7 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
       </div>
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={{ gridTemplateColumns: layout?.mode === "rail" ? "minmax(0, 1fr) clamp(380px, 45%, 450px)" : "minmax(0, 1fr) clamp(440px, 40%, 520px)" }}>
         <div className="flex min-w-0 flex-col gap-3">
-          {result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onOtherAmount} />}
+          {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onOtherAmount} />}
           <ItemSearch query={sale.query} onChange={sale.setQuery} />
           <ItemTiles
             cart={cart}
@@ -83,9 +88,11 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
             tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[15px]"
           >
             {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
-            <AddButton size="tile" data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={onOtherAmount} className="hover:bg-green-50">
-              {t("sellItems.otherAmount")}
-            </AddButton>
+            {!itemsRequired && (
+              <AddButton size="tile" data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={onOtherAmount} className="hover:bg-green-50">
+                {t("sellItems.otherAmount")}
+              </AddButton>
+            )}
           </ItemTiles>
           <p className="text-[17px] text-slate-600">{t("sellItems.tapToAdd")}</p>
         </div>
@@ -130,7 +137,7 @@ export default function SellWithItemsWide({ params = {}, layout, onBack, onOther
             <PosPrimaryButton type="button" onClick={() => void pay.saveSale()} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
               {busy ? t("sell.saving") : <><Check size={30} aria-hidden="true" /> {t("sell.done")}</>}
             </PosPrimaryButton>
-            <p id="items-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{doneDisabled && !busy ? t("sellItems.doneWhy") : ""}</p>
+            <p id="items-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>
           </div>
         </section>
       </div>

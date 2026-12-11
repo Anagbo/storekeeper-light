@@ -128,6 +128,16 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
   return { result, query, setQuery, normalizedQuery, products, cart, total, error, updateCart, chooseProduct, openQuantity };
 }
 
+// rules_global.sell_items_first 4: the quiet tile a salesperson sees above the tiles when the owner
+// needs items on every sale (no colour block, no button: it only says why there is no Amount).
+export function OwnerNeedsItems() {
+  return (
+    <p data-owner-needs-items="" className="w-full max-w-[480px] rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-[17px] text-[#0F172A]">
+      {t("sellItems.ownerNeedsItems")}
+    </p>
+  );
+}
+
 export function ItemSearch({ query, onChange }) {
   return (
     <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
