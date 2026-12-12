@@ -312,15 +312,20 @@ export function withoutMoneySpent(transactions) {
 // 24 "Mine": the records of one person. On a shared phone only soldBy says who it was; on any other
 // phone soldBy, or actorId when soldBy is empty. Every reversal is kept, whoever made it: it shows no
 // row and adds to no total, it only cancels the record it reverses.
-export function recordsOfPerson(records, personId, shared) {
+// `aliases`: the ids the same person had before a server reset (src/db/accountAliases.js), theirs too.
+export function recordsOfPerson(records, personId, shared, aliases = []) {
+  const ids = new Set([personId, ...aliases]);
   return records.filter((record) => record.type === "income_reversal" ||
-    (Boolean(personId) && (shared ? record.soldBy : record.soldBy || record.actorId) === personId));
+    (Boolean(personId) && ids.has(shared ? record.soldBy : record.soldBy || record.actorId)));
 }
 
 // 24 on a shared phone: each sale or payment row gets the name its soldBy has on the stored seller
-// list. An unknown id or no soldBy: no name, so no tag.
-export function withSellerNames(rows, sellers) {
+// list. An unknown id or no soldBy: no name, so no tag. `aliases` ({ userId, previous }): the earlier ids
+// of one account get that account's name.
+export function withSellerNames(rows, sellers, aliases = null) {
   const names = new Map(sellers.map((seller) => [seller.userId, seller.name]));
+  const aliasName = aliases ? names.get(aliases.userId) : null;
+  if (aliasName) for (const id of aliases.previous ?? []) if (!names.has(id)) names.set(id, aliasName);
   return rows.map((row) => (names.get(row.soldBy) ? { ...row, soldByName: names.get(row.soldBy) } : row));
 }
 

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, CreditCard } from "lucide-react";
 import { db } from "../db/db.js";
+import { aliasesOf } from "../db/accountAliases.js";
 import { currentActorId } from "../db/envelope.js";
+import { getShopState } from "../db/shopState.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import {
   formatGhs,
@@ -173,9 +175,11 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
   const loaded = useLiveQuery(async () => {
     try {
       const [records, suppliers, actorId] = await Promise.all([getFinancialTransactions(range), db.suppliers.toArray(), currentActorId(db)]);
+      // A salesperson re-added after a server reset: their earlier ids are still them.
+      const aliases = { userId: actorId, previous: await aliasesOf(getShopState().shopId, actorId) };
       const allowed = seesSpent ? records : withoutMoneySpent(records);
       const supplierNames = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
-      return { status: "ready", records: allowed, supplierNames, actorId, ...viewOf(allowed, supplierNames) };
+      return { status: "ready", records: allowed, supplierNames, actorId, aliases, ...viewOf(allowed, supplierNames) };
     } catch (error) {
       console.error("Could not load today’s transactions.", error);
       return { status: "error", transactions: [], totals: null };
@@ -192,11 +196,13 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
     setFilter(value);
   };
   const mine = filter === "mine" && loaded.status === "ready";
+  const personId = sellerList.shared ? seller?.userId : loaded.actorId;
+  const personAliases = loaded.aliases && personId && loaded.aliases.userId === personId ? loaded.aliases.previous : [];
   const data = mine
-    ? { status: "ready", ...viewOf(recordsOfPerson(loaded.records, sellerList.shared ? seller.userId : loaded.actorId, sellerList.shared), loaded.supplierNames) }
+    ? { status: "ready", ...viewOf(recordsOfPerson(loaded.records, personId, sellerList.shared, personAliases), loaded.supplierNames) }
     : loaded;
   const filtered = data.status !== "ready" ? [] : mine ? data.transactions : filterPosTransactionRows(data.transactions, filter);
-  const visibleRows = sellerList.shared ? withSellerNames(filtered, sellerList.sellers) : filtered;
+  const visibleRows = sellerList.shared ? withSellerNames(filtered, sellerList.sellers, loaded.aliases) : filtered;
 
   if (layout.wide) {
     return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={pick}visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;

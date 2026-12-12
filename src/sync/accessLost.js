@@ -13,6 +13,7 @@
 // signed in again with the shop in the session (re-added): the next sync sends the records under
 // their own id. While the server refuses the person everything (403 on pulls too), the shop does not
 // sync at all.
+import { aliasesOf } from "../db/accountAliases.js";
 import { appDb } from "../db/appDb.js";
 import { shopAccount } from "../db/shopAccounts.js";
 import { getShopState } from "../db/shopState.js";
@@ -86,7 +87,9 @@ export async function heldShop(shopId) {
 export async function outboxHeld(shopId, auth = getAuthState()) {
   const held = await heldShop(shopId);
   if (!held) return false;
-  const samePerson = typeof held.userId === "string" && held.userId !== "" && held.userId === auth?.userId;
+  // The same person re-added after a server reset has a new id; the one held is among its aliases.
+  const samePerson = typeof held.userId === "string" && held.userId !== "" &&
+    (held.userId === auth?.userId || (await aliasesOf(shopId, auth?.userId)).includes(held.userId));
   if (auth?.state === "signedIn" && samePerson && auth.shopIds?.includes(shopId)) {
     await appDb.shops.update(shopId, { held: undefined });
     return false;
