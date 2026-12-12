@@ -28,6 +28,7 @@ test("71 look: intro line, exact card texts, in order", async () => {
     "Keep a copy of your sales, debts and items. It works without internet.",
     "Save a backup",
     "Saves one file on this phone with all your records.",
+    "This file has your customers’ names, phone numbers and what they owe. Keep it private.",
     "Download backup",
     "Restore from a backup",
     "Adds the records from a backup file to this phone. Matching records are updated. Nothing here is deleted.",

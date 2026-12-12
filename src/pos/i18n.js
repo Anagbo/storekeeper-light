@@ -395,6 +395,7 @@ const ENGLISH = Object.freeze({
   "backup.saveTitle": "Save a backup",
   "backup.intro": "Keep a copy of your sales, debts and items. It works without internet.",
   "backup.saveHelp": "Saves one file on this phone with all your records.",
+  "backup.privacy": "This file has your customers’ names, phone numbers and what they owe. Keep it private.",
   "backup.download": "Download backup",
   "backup.working": "Working…",
   "backup.downloaded": "Backup downloaded. Keep the file somewhere safe.",

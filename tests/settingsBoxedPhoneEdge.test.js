@@ -55,6 +55,36 @@ const MOMO = `(() => {
   return { numbers, tap, titleBottom: title?.getBoundingClientRect().bottom ?? null, rows, overflow: tap ? getComputedStyle(document.querySelector("[data-box=momo-tap]")).overflow : null, bar: bar ? getComputedStyle(bar).borderTopWidth + " " + getComputedStyle(bar).borderTopColor : null, sw: document.documentElement.scrollWidth, iw: window.innerWidth };
 })()`;
 
+test("Backup and restore: the privacy line is visible above Download backup at 340px", { skip, timeout: 180_000 }, async () => {
+  const privacy = "This file has your customers’ names, phone numbers and what they owe. Keep it private.";
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    await app.open("s", 340, 900);
+    await app.click("^Open menu$|^Menu$");
+    await app.click("^Settings$");
+    await app.click("^Backup and restore");
+    const layout = await waitFor(() => app.evaluate(`(() => {
+      const card = document.querySelector("[data-backup-tile=save]");
+      const notice = [...(card?.querySelectorAll("p") ?? [])].find((line) => line.textContent === ${JSON.stringify(privacy)});
+      const button = card?.querySelector("button");
+      if (!notice || button?.textContent.trim() !== "Download backup") return null;
+      const text = notice.getBoundingClientRect();
+      const target = button.getBoundingClientRect();
+      return {
+        above: text.bottom <= target.top,
+        visible: notice.checkVisibility({ visibilityProperty: true }) && text.top >= 0 && text.bottom <= innerHeight,
+        fits: text.width > 0 && text.left >= 0 && text.right <= innerWidth && notice.scrollWidth <= notice.clientWidth,
+        height: target.height,
+        scrollWidth: document.documentElement.scrollWidth,
+        viewport: innerWidth
+      };
+    })()`), "the privacy line and download button");
+    assert.equal(layout.viewport, 340);
+    assert.ok(layout.above && layout.visible && layout.fits, JSON.stringify(layout));
+    assert.ok(layout.scrollWidth <= layout.viewport, "the page has no horizontal overflow");
+    assert.ok(layout.height >= 48, "the download target is at least 48px");
+  });
+});
+
 test("Backup and restore: two boxes on the phone, flat on wide", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const width of [340, 390, 411, 768, 1280]) {
