@@ -6,3 +6,4 @@ dist/
 docs/handoff/
 agent-handoff/
 .idea/
+.vercel/
