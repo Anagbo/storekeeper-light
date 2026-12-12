@@ -39,8 +39,11 @@ test("sell-flow screens 15, 20 and 55 expose the required contracts", async () =
 
   assert.match(sell, /onNavigate\("SaleRecorded"/);
   assert.match(sell, /onNavigate\("SellWithItems"/);
-  assert.match(sell, /disabled=\{!canSave \|\| busy\}/);
-  assert.match(sell, /if \(!canSave \|\| busy\) return/);
+  // canGoOn is canSave on a sale without items, and the whole cart's total on the pay step
+  // (sell_items_first 7 and 8, 12 Dec 2026).
+  assert.match(sell, /const canGoOn = payStep \? Number\.isSafeInteger\(payPesewas\) && payPesewas > 0 : canSave;/);
+  assert.match(sell, /disabled=\{!canGoOn \|\| busy\}/);
+  assert.match(sell, /if \(!canGoOn \|\| busy\) return/);
   // Owe disabled until there is an amount: checked by behaviour in the next test (SELL AMOUNT RULE).
   assert.match(cart, /name: "Other amount"/);
   assert.match(cart, /subtitle: "From Sell"/);
