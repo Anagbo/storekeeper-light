@@ -13,7 +13,7 @@ import { hasItemLine } from "./useRequireItems.js";
 // shop): no switch, the quiet tile above the tiles, Next only once an item is in the sale.
 // params.saleSheetOpen: the quantity of a line was tapped in the sheet; back from How many? (38) the
 // sheet is open again (SALE SHEET point 4). The flag is dropped as soon as the screen shows.
-export default function SellWithItems({ params = {}, itemsRequired = false, onBack, onAmount, onNavigate, onUpdateParams }) {
+export default function SellWithItems({ params = {}, itemsRequired = false, onBack: leaveSell, onAmount, onNavigate, onUpdateParams }) {
   const sale = useSellCart({ params, onNavigate, onUpdateParams });
   const { result, cart, total, error } = sale;
   const needsItem = itemsRequired && !hasItemLine(cart);
@@ -40,6 +40,11 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
   }, [showSheet]);
 
   const closeSheet = () => setSheetOpen(false);
+  // Back with the sheet open closes the sheet first, as the phone's Back does: it never leaves Sell then.
+  function onBack() {
+    if (showSheet) closeSheet();
+    else leaveSell?.();
+  }
   // A line's quantity in the sheet opens How many? (38); the sheet comes back open on return.
   function quantityFromSheet(line) {
     onUpdateParams?.({ saleSheetOpen: true });
@@ -89,9 +94,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
             <ChevronUp size={24} aria-hidden="true" className="shrink-0" />
           </button>
         )}
-        {/* Back with the sheet open closes the sheet first, as the phone's Back does: never leaves Sell. */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-          <PosBackButton ref={backRef} onClick={showSheet ? closeSheet : onBack} className="h-14!" />
+          <PosBackButton ref={backRef} onClick={onBack} className="h-14!" />
           <PosPrimaryButton type="button" disabled={!cart.length || result === undefined || needsItem} aria-describedby={needsItem ? "items-next-why" : undefined} onClick={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}>
             {t("sellItems.next", { amount: formatGhs(total) })}
           </PosPrimaryButton>
