@@ -5,7 +5,7 @@
 // (tests/e2e/phoneWorker.js) with fake-indexeddb and the app's real sync code; the network is the real
 // fetch to E2E_API_URL. Phase 1 seeds a new E2E shop and syncs it, then the script WAITS while you reset
 // the database. Phase 2 checks the reset is noticed, reconnects the shop and compares what comes back.
-// The script never touches the database itself. PINs are made per run and never printed; tokens and
+// The script never touches the database itself. PINs the server checks (the ones a person chooses) are fixed strong ones, temporary PINs are made per run, and none is ever printed; tokens and
 // recovery codes never leave the workers.
 //
 // HOW TO RUN (Windows PowerShell)
@@ -159,14 +159,14 @@ async function main() {
   const ownerPhone = phoneNumber();
   const sellerPhone = phoneNumber();
   const otherPhone = phoneNumber();
-  const OLD_PIN = pin(6);
-  const NEW_PIN = pin(6);
+  const OLD_PIN = "482910";
+  const NEW_PIN = "739105";
   const TEMP_PIN = pin(6);
   const TEMP_PIN_2 = pin(6);
-  const SELLER_OWN_PIN = pin(6);
-  const SELLER_OWN_PIN_2 = pin(6);
+  const SELLER_OWN_PIN = "614027";
+  const SELLER_OWN_PIN_2 = "827036";
   const TEMP_PIN_3 = pin(6);
-  const STRANGER_OWN_PIN = pin(6);
+  const STRANGER_OWN_PIN = "351862";
   const SELLER_PICK_PIN = pin(4);
   info("1", `shop "${shopName}", owner ${mask(ownerPhone)}, salesperson ${mask(sellerPhone)}`);
 
