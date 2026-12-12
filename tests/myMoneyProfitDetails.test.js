@@ -24,8 +24,11 @@ beforeEach(async () => {
 
 const local = (text) => new Date(text).getTime();
 const bread = product({ name: "Bread", cost_price_pesewas: 200 });
-// Rice got its cost after the first rice sale: that sale keeps no cost (the cost at sale is used).
-const rice = product({ name: "Rice", unit: "kg", cost_price_pesewas: 300 });
+// Rice has no cost now (it was removed after the 2.5 kg sale, which keeps its own cost at sale), so the
+// rice line sold with no cost stays not counted. Owner decision 12 Dec 2026: a line with no cost of its
+// own takes the item's CURRENT cost when it has one (tests/profitCurrentCost.test.js); before that
+// decision Rice had a cost of 3.00 here and that line still stayed not counted.
+const rice = product({ name: "Rice", unit: "kg" });
 const soap = product({ name: "Soap" });
 const line = (item, fields) => saleLine({ productId: item.id, name: item.name, unit: item.unit, ...fields }, { saved: true });
 const at = (text, fields) => sale({ createdAt: local(text), ...fields });

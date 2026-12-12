@@ -143,7 +143,7 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
     // The profit from costs is lowered by Corrected as well, so both profit views follow the one rule.
     // It reads the counted records, the same as the Sales figure, so a sale left out of Sales (its
     // amounts do not match) is left out of the profit too.
-    itemProfit: showProfit !== false ? withCorrections(getItemProfit(countable), summary.corrected) : null,
+    itemProfit: showProfit !== false ? withCorrections(getItemProfit(countable, products), summary.corrected) : null,
     // Wiring 33 PROFIT DETAILS: the rows behind N of M (the Settings switch hides them with the card).
     profitDetails: showProfit !== false ? buildProfitDetails(countable, { sales: summary.sales, corrected: summary.corrected, products }) : null,
     averageProfitPesewas,

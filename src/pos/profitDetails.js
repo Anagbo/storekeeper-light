@@ -1,14 +1,15 @@
 import { isSaleRecord } from "../lib/money.js";
 import { isRecordId } from "../lib/ids.js";
-import { lineProfit, saleLines } from "../lib/itemProfit.js";
+import { currentCosts, lineCostPesewas, lineProfit, saleLines } from "../lib/itemProfit.js";
 import { isQuantityMilli, lineTotalPesewas } from "../lib/quantity.js";
 import { DEFAULT_UNIT } from "../lib/units.js";
 import { tieToFigure } from "./myMoneyBreakdowns.js";
 
 // Wiring 33 PROFIT DETAILS: what the line "Profit counts N of M sales lines" is made of, from the same
 // sale lines as the profit card (getItemProfit) and the same counted records as the Sales figure.
-// - counted: one row per item, unit and cost at sale, for lines with a known cost_at_sale_pesewas:
-//   quantity, sold amount, cost each and profit. Their lines are N.
+// - counted: one row per item, unit and cost, for lines with a known cost (lineCostPesewas, the same
+//   rule as the card: the line's own cost at sale, else the item's current cost): quantity, sold
+//   amount, cost each and profit. Their lines are N.
 // - notCounted: one row per item and unit, for item lines with no known cost (never treated as 0).
 // - typed: amounts typed without an item (a keypad sale, its keypad line, an Other amount line): how
 //   many LINES (decided 8 Dec 2026: one line for a keypad sale, an Other amount line in a basket adds
@@ -36,6 +37,7 @@ const byMoneyThenName = (a, b) => b.soldPesewas - a.soldPesewas || a.name.locale
 // current name and whether Add cost can open the item (it still exists).
 export function buildProfitDetails(countable, { sales, corrected = 0, products = [] } = {}) {
   const items = new Map(products.filter((product) => isRecordId(product?.id)).map((product) => [product.id, product]));
+  const costs = currentCosts(products);
   const reversed = new Set(countable
     .filter((record) => record?.type === "income_reversal")
     .map((record) => record.reversalOfTransactionId)
@@ -82,16 +84,17 @@ export function buildProfitDetails(countable, { sales, corrected = 0, products =
         typed.pesewas += sold ?? 0;
         continue;
       }
-      const profit = lineProfit(line);
+      const profit = lineProfit(line, costs);
+      const cost = lineCostPesewas(line, costs);
       const unit = line.unit ?? DEFAULT_UNIT;
       const row = profit === null
         ? rowFor(notCounted, `${line.productId}|${unit}`, line)
-        : rowFor(counted, `${line.productId}|${unit}|${line.cost_at_sale_pesewas}`, line);
+        : rowFor(counted, `${line.productId}|${unit}|${cost}`, line);
       row.lines += 1;
       row.soldPesewas += sold ?? 0;
       if (isQuantityMilli(line.quantityMilli)) row.quantityMilli += line.quantityMilli;
       if (profit !== null) {
-        row.costEachPesewas = line.cost_at_sale_pesewas;
+        row.costEachPesewas = cost;
         row.profitPesewas = (row.profitPesewas ?? 0) + profit;
       }
     }
