@@ -326,7 +326,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
 
   // Wide D8 pane: title, then the phone's fields (Price full width: the wide form has exactly the phone's
   // fields), the fields scroll by themselves and the buttons stay at the bottom of the pane: Delete item
-  // outlined red at the left (not on New item), Save at the right.
+  // outlined red at the left (not on New item), Save at the right. Save is first in the DOM, the row reverses.
   if (pane) {
     return (
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-slate-300 bg-white">
@@ -336,15 +336,15 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
           {fields}
         </div>
         <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-slate-200 px-6 py-4">
-          <div data-items-pane-buttons="" className="flex flex-col-reverse gap-3 @[440px]:flex-row @[440px]:items-center @[440px]:justify-between">
+          <div data-items-pane-buttons="" className="flex flex-col gap-4 @[440px]:flex-row-reverse @[440px]:items-center @[440px]:justify-between">
+            <PosPrimaryButton type="submit" disabled={saving} className="w-full @[440px]:w-auto @[440px]:min-w-[160px] @[440px]:max-w-[240px]">
+              <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
+            </PosPrimaryButton>
             {item && deletes ? (
               <PosSecondaryButton type="button" data-delete-item="" disabled={saving} onClick={onDelete} tone="danger" className="w-full whitespace-nowrap @[440px]:w-auto @[440px]:max-w-[240px]">
                 <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
               </PosSecondaryButton>
             ) : <span className="hidden @[440px]:block" />}
-            <PosPrimaryButton type="submit" disabled={saving} className="w-full @[440px]:w-auto @[440px]:min-w-[160px] @[440px]:max-w-[240px]">
-              <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
-            </PosPrimaryButton>
           </div>
           {/* The quiet Saved line (no toast); its space is kept so the buttons never move. */}
           <p role="status" data-items-saved="" className="min-h-[26px] text-right text-[17px] font-button text-slate-600">{showSaved && !dirty ? t("items.saved") : ""}</p>
@@ -358,15 +358,15 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       <ScreenHeader title={item ? item.name : t("items.new")} onBack={onBack} />
       <form onSubmit={(event) => void submit(event)} className="flex flex-1 flex-col gap-3">
         {fields}
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto flex flex-col gap-4">
+          <PosPrimaryButton type="submit" disabled={saving}>
+            <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
+          </PosPrimaryButton>
           {item && deletes && (
             <PosSecondaryButton type="button" disabled={saving} onClick={() => onNavigate("DeleteItem", { itemId: item.id, itemName: item.name })} tone="danger">
               <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
             </PosSecondaryButton>
           )}
-          <PosPrimaryButton type="submit" disabled={saving}>
-            <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
-          </PosPrimaryButton>
         </div>
       </form>
     </PosPage>
@@ -399,10 +399,10 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
         <h2 id="delete-item-title" className="text-2xl font-title">{t("items.deleteConfirm", { name: itemName })}</h2>
         <p className="text-base text-slate-800">{t("items.deleteExplanation")}</p>
         {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
-        <PosPrimaryButton type="button" disabled={busy} onClick={onBack} className="min-h-20 text-xl">{t("items.keep", { name: shortSaveName(itemName) })}</PosPrimaryButton>
         <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-14 rounded-2xl border-[3px] border-rose-900 bg-white px-4 text-lg font-button text-rose-900 disabled:opacity-50">
           {busy ? t("items.deleting") : t("items.confirmDelete")}
         </button>
+        <PosPrimaryButton type="button" disabled={busy} onClick={onBack} className="min-h-20 text-xl">{t("items.keep", { name: shortSaveName(itemName) })}</PosPrimaryButton>
     </>
   );
   // wide_layout.page_types.dialog: on wide 42 is the shared WideDialog over the item's page; Escape and
@@ -414,9 +414,9 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
       </WideDialog>
     );
   }
-  // Wiring 42 LAYOUT (12 Dec 2026): on the phone the whole block sits at the bottom, in thumb reach, Keep
-  // above and Yes, delete last, 16px apart, so a stray second tap where Delete item or Save were lands on
-  // Keep.
+  // Wiring 42 LAYOUT (12 Dec 2026): on the phone the whole block sits at the bottom, in thumb reach, Yes,
+  // delete above and Keep last, 16px apart, so a stray second tap where Delete item (now the last control
+  // on 40) was lands on Keep, never on Yes, delete.
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={itemName} onBack={onBack} />
