@@ -67,7 +67,7 @@ async function to15(app, typed = "") {
 
 // 20: Cabbage × 1 and Carrots × 1 (38 Add 1 for each).
 async function cartOfTwo(app) {
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^CCabbage/);
   await app.tap(/^Add 1/);
@@ -91,7 +91,7 @@ for (const [name, back] of BACKS) {
     assert.equal(app.params.saleItems, undefined);
     assert.doesNotMatch(app.text(), /Cabbage|Carrots/);
     assert.notEqual(app.button("2").props.disabled, true, "keypad still on");
-    await app.tap(/Add items/);
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
     assert.deepEqual(shown20(app), before);
     assert.deepEqual(shown20(app).tiles, ["Cabbage", "Carrots"]);
     assert.deepEqual(shown20(app).lines, [["Cabbage", 1], ["Carrots", 1]]);
@@ -106,7 +106,7 @@ for (const [name, back] of BACKS) {
     await back(app);
     assert.equal(app.route, "Sell");
     assert.match(app.text(), /(?<!GH)₵2\.00/);
-    await app.tap(/Add items/);
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
     assert.deepEqual(shown20(app).lines, [["Other amount", 1], ["Cabbage", 1], ["Carrots", 1]]);
     assert.deepEqual(shown20(app).tiles, ["Cabbage", "Carrots"]);
     assert.equal(nextLabel(app), `Next · ${screenMoney(700)}`);
@@ -120,7 +120,7 @@ for (const [name, back] of BACKS) {
     // Changed: 2 > 24.
     await app.tap("4");
     assert.match(app.text(), /(?<!GH)₵24\.00/);
-    await app.tap(/Add items/);
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
     assert.deepEqual(shown20(app).lines, [["Other amount", 1], ["Cabbage", 1], ["Carrots", 1]]);
     assert.equal(nextLabel(app), `Next · ${screenMoney(2900)}`);
     await back(app);
@@ -128,12 +128,12 @@ for (const [name, back] of BACKS) {
     await app.tap("Delete last digit");
     await app.tap("Delete last digit");
     assert.match(app.text(), /(?<!GH)₵0\.00/);
-    await app.tap(/Add items/);
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
     assert.deepEqual(shown20(app).lines, [["Cabbage", 1], ["Carrots", 1]]);
     assert.equal(nextLabel(app), `Next · ${screenMoney(500)}`);
     // Unchanged (0.00 again): the same.
     await back(app);
-    await app.tap(/Add items/);
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
     assert.deepEqual(shown20(app).lines, [["Cabbage", 1], ["Carrots", 1]]);
   });
 
@@ -165,7 +165,7 @@ for (const [name, back] of BACKS) {
     check();
     await back(app);
     assert.equal(app.route, "Sell");
-    await app.tap(/Add items/);
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
     check();
   });
 }
@@ -175,7 +175,7 @@ test("A saved sale (55 Done) clears the kept cart: New sale > Add items opens an
   await to15(app);
   await cartOfTwo(app);
   await app.tap("Back");
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^Next/);
   await app.tap(/Done/);
   assert.equal(app.route, "SaleRecorded");
@@ -213,7 +213,7 @@ test("The header Home (Menu > Home) clears the kept cart", async () => {
   await app.goHome();
   assert.equal(app.route, "Home");
   await to15(app);
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.deepEqual(shown20(app).lines, []);
 });
 
@@ -225,6 +225,6 @@ test("Another bottom-bar tab (Owed) clears the kept cart", async () => {
   await app.tap(/^Owed$/);
   assert.equal(app.route, "PeopleWhoOweYou");
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.deepEqual(shown20(app).lines, []);
 });

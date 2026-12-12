@@ -50,7 +50,7 @@ test("the owner's path at 340px in Edge: Items, Bread, Amount, 2.00, Next · ₵
     await app.evaluate(`(() => { const b = [...document.querySelectorAll("button")].find((el) => /^Add 1/.test(el.textContent.trim()) && el.offsetParent); if (b) b.click(); return true; })()`);
     await app.shows("Next · ");
     await app.click("^Sell by amount$");
-    await app.shows("Add items");
+    await app.shows("Sell by amount");
     await app.click("^2$");
     const step = await waitFor(async () => {
       const s = await app.evaluate(PAY_STEP);
@@ -59,7 +59,7 @@ test("the owner's path at 340px in Edge: Items, Bread, Amount, 2.00, Next · ₵
     assert.equal(step.otherAmount, true, "the label reads Other amount");
     assert.equal(step.customerPays, false);
     assert.equal(step.hint, "1 added. Your typed amount is added on top.");
-    assert.equal(step.switchShown, false, "no Items | Amount switch with items in the sale");
+    assert.equal(step.switchShown, true, "the Items | Amount switch shows with items in the sale (sell_items_first 1, 12 Dec 2026)");
     assert.ok(step.nextHeight >= 48, `Next is 48px or taller (${step.nextHeight})`);
     assert.equal(step.nextFits, true, "Next label fits");
     assert.equal(step.hintFits, true, "the hint fits");

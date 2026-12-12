@@ -51,7 +51,7 @@ async function open(width) {
 // 15 > + Add items > Cabbage (38 Add 1).
 async function cartOfOne(app) {
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^CCabbage/);
   await app.tap(/^Add 1/);
@@ -75,7 +75,7 @@ const savedRows = async () => (await db.transactions.toArray()).map((row) => Obj
 test("D9 Enter: Done when enabled; never in Find item, a text field or on a focused button; nothing with an empty sale", async () => {
   const app = await open(1024);
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(pressKey("Enter"), false, "empty sale: Done is disabled, Enter does nothing");
   assert.match(app.text(), /Add an item first\. Then press Done or Enter\./);
   await app.tap(/^CCabbage/);
@@ -135,7 +135,7 @@ test("37 over D9 writes the price as on the phone and adds the item", async () =
   await db.products.update(okraRow.id, { defaultPricePesewas: 0 });
   const app = await open(1280);
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^OOkra/);
   assert.equal(app.route, "HowMuchIsItem");
   assert.ok(dialog(app));

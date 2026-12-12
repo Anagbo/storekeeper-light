@@ -45,7 +45,7 @@ const controlNames = (tree) => buttons(tree).map(name).filter((label) => label !
 test("wide 15: the same controls with the same accessible names as the phone, at 768, 1024, 1280 and 1440", async () => {
   const phone = await session(393);
   const expected = controlNames(phone.view.tree);
-  for (const label of ["Cash", "MoMo", "Owe", "Split payment", "Done", "+ Add items", "Delete last digit"]) assert.ok(expected.includes(label), `phone has ${label}`);
+  for (const label of ["Cash", "MoMo", "Owe", "Split payment", "Done", "Sell with items", "Delete last digit"]) assert.ok(expected.includes(label), `phone has ${label}`);
   for (const width of WIDTHS) {
     const wide = await session(width);
     assert.deepEqual(controlNames(wide.view.tree), expected, `${width}: same controls and names`);
@@ -69,7 +69,7 @@ test("wide 15: with an amount Done is enabled and the reason line is empty; taps
   assert.doesNotMatch(textOf(app.view.tree), /Type an amount first/);
   app.tap("Owe");
   app.tap("Split payment");
-  app.tap("+ Add items");
+  app.tap("Sell with items");
   assert.deepEqual(app.routes.map(([route]) => route), ["WhoOwesYou", "SplitPayment", "SellWithItems"]);
   assert.equal(app.routes[0][1].amountPesewas, 1200);
 });

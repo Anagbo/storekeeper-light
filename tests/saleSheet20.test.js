@@ -149,7 +149,7 @@ async function to20WithBread() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^BBread/);
   await app.tap("2");
   await app.tap(/^Add 2/);

@@ -13,7 +13,7 @@ after(async () => { db.close(); await db.delete(); });
 // The switch's name is an aria-label (not in the page text): look for the radiogroup itself.
 const hasSwitch = (app) => [...walk(app.view.tree)].some((node) => node.props?.role === "radiogroup" && node.props["aria-label"] === "How are you selling?");
 
-test("the switch keeps the amount and the payment choice both ways; with items Amount is the pay step without a switch", async () => {
+test("the switch keeps the amount and the payment choice both ways; with items Amount is the pay step with the switch", async () => {
   await setPreference("posSetupCompleted", true);
   for (const width of [340, 1280]) {
     await db.products.clear();
@@ -46,10 +46,10 @@ test("the switch keeps the amount and the payment choice both ways; with items A
       await app.tap("Sell by amount");
       assert.equal(app.route, "Sell", `${width}: Amount with items goes to 15`);
       assert.equal(app.params.amountPesewas, 500);
-      // sell_items_first 7 and 8 (12 Dec 2026): with items in the sale 15 is the pay step, with no switch;
-      // + Add items returns to the items side.
-      assert.equal(hasSwitch(app), false, `${width}: 15 with items has no switch`);
-      await app.tap(/Add items/);
+      // sell_items_first 1, 7 and 8 (12 Dec 2026): with items in the sale 15 is the pay step and the switch
+      // still shows; Items returns to the items side.
+      assert.equal(hasSwitch(app), true, `${width}: 15 with items still has the switch`);
+      await app.tap(/^(Sell with items|Items, \d+ added)$/);
       // Phone: the lines live in the sale sheet (wiring 20 SALE SHEET), opened from its summary row.
       if (/\d+ items? in this sale/.test(app.text())) await app.tap("Show this sale");
       assert.match(app.text(), /Rice/, `${width}: the item is still in the cart`);

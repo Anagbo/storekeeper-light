@@ -39,7 +39,7 @@ const paymentChoices = [
 // split screen, so it is still there when the owner comes back with Back. amountText is the pad as typed.
 import SellModeSwitch from "./SellModeSwitch.jsx";
 
-export default function Sell({ params = {}, showModeSwitch = false, onNavigate, onUpdateParams, recordSale = recordCashSale, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday }) {
+export default function Sell({ params = {}, onNavigate, onUpdateParams, recordSale = recordCashSale, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday }) {
   const [amount, setAmount] = useState(typeof params.amountText === "string"
     ? params.amountText
     : Number.isSafeInteger(params.amountPesewas) && params.amountPesewas > 0
@@ -175,9 +175,11 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
   }
   const finishLabel = payStep ? t("sellItems.next", { amount: formatGhs(payPesewas ?? 0) }) : t("sell.done");
   const amountLabel = t(payStep ? "sellItems.otherAmount" : "sell.customerPays");
+  // One count for the hint "{count} added." and the badge on the Items segment (sell_items_first 1).
+  const lineCount = payStep ? payStep.count : saleLineCount(saleItems);
   const itemsHint = payStep
-    ? t(hasAmount ? "sell.itemsAddedOnTop" : "sell.itemsAdded", { count: payStep.count })
-    : hasSaleItems ? t("sell.itemsAdded", { count: saleLineCount(saleItems) }) : t("sell.itemsNone");
+    ? t(hasAmount ? "sell.itemsAddedOnTop" : "sell.itemsAdded", { count: lineCount })
+    : hasSaleItems ? t("sell.itemsAdded", { count: lineCount }) : t("sell.itemsNone");
 
   // One tap handler per tile, the same on every width.
   function choosePayment(value) {
@@ -204,7 +206,10 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
       </button>
     </div>
   ) : null;
-  const modeSwitch = showModeSwitch && !hasSaleItems && !payStep && <SellModeSwitch mode="amount" onChange={openItems} />;
+  // sell_items_first 1 (changed 12 Dec 2026): the switch ALWAYS shows on 15, with a count badge on Items when
+  // the sale has lines; Items does what the removed "+ Add items" button did. On the phone the 48px switch
+  // takes the removed 44px button's place, so it gives back 4px of the gap below it: the page is not taller.
+  const modeSwitch = <SellModeSwitch mode="amount" count={lineCount} onChange={openItems} className={layout.wide ? "" : "-mb-1"} />;
 
   function openSplit() {
     if (!canGoOn || busy) return;
@@ -247,9 +252,6 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
             <section className="flex flex-col gap-1 rounded-[20px] border-2 border-slate-300 bg-white px-4 py-3.5">
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 text-[17px] font-name text-slate-600">{t("sell.items")}</p>
-                <AddButton className="w-auto! shrink-0 whitespace-nowrap hover:bg-green-50" onClick={() => openItems()}>
-                  {t("sell.addItems")}
-                </AddButton>
               </div>
               <p data-items-hint="" className="text-[15px] font-body text-[#475569]">{itemsHint}</p>
             </section>
@@ -308,11 +310,6 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
           <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} keyHeight={KEY_HEIGHT_15} />
         </div>
         <div className="flex flex-col gap-3 lg:pt-1">
-          {/* Wiring 15 "Done on 15" (17 Nov 2026): "+ Add items" is the add look at the compact 44px, the
-              one allowed use of the compact size. */}
-          <AddButton size="compact" onClick={() => openItems()}>
-            {t("sell.addItems")}
-          </AddButton>
           <div className="grid gap-1 sm:gap-2 lg:gap-3" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)" }}>
             {paymentChoices.map(({ value, label, icon: Icon }) => (
               <PaymentTile

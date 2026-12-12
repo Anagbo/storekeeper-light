@@ -26,7 +26,7 @@ test("C2a 7 at 768 and 1280: Save price and Add are 240px at most; the stock not
     for (const width of [768, 1280]) {
       await app.open("sell", width, 900);
       await app.sellByAmount();
-      await app.steps(["Add items"]);
+      await app.steps(["Sell with items"]);
       for (const [tile, at] of [["Soap", "Save price"], ["Bread", "Add"]]) {
         await app.evaluate(`document.querySelector("[data-item-tile=${tile}]").click()`);
         await waitFor(() => app.evaluate(`!!document.querySelector("${MAIN}")`), `${width}: ${at}`);

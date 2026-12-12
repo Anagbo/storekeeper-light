@@ -62,7 +62,7 @@ test("wide Sell with items (D9) at 768, 1024, 1280 and 1440: fits, amounts whole
       const at = `${width}x${height}`;
       await app.open("items", width, height);
       await app.sellByAmount();
-      await app.steps(["Add items", "^Generator, ", "^Add 1"]);
+      await app.steps(["Sell with items", "^Generator, ", "^Add 1"]);
       // A real tap focuses the tile; the test click does not.
       await app.evaluate(`document.querySelector("[data-item-tile=\\"Cooking oil premium\\"]").focus()`);
       await app.steps(["^Cooking oil premium, "]);

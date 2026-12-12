@@ -75,14 +75,16 @@ async function theSale() {
   return { sale, lines };
 }
 
-// 15 as the pay step: Other amount label, the hint, no switch, Next · total.
+// 15 as the pay step: Other amount label, the hint, the Items | Amount switch with Amount selected and the badge, Next · total.
 function assertPayStep(app, totalPesewas, typed) {
   assert.equal(app.route, "Sell");
   const text = app.text();
   assert.match(text, /Other amount/);
   assert.doesNotMatch(text, /Customer pays/);
   assert.match(text, typed ? /1 added\. Your typed amount is added on top\./ : /1 added\. The amount is the items total\./);
-  assert.equal([...walk(app.view.tree)].some((node) => node.props?.role === "radiogroup"), false, "no Items | Amount switch");
+  const radios = [...walk(app.view.tree)].filter((node) => node.props?.role === "radio");
+  assert.equal(radios.find((node) => node.props["aria-checked"])?.props["aria-label"], "Sell by amount", "the switch shows, Amount selected");
+  assert.ok(radios.some((node) => node.props["aria-label"] === "Items, 1 added"), "the Items segment names its count");
   assert.match(text, new RegExp(`Next · ${screenMoney(totalPesewas).replace(/[.$]/g, "\\$&")}`));
   assert.doesNotMatch(text, /(^|\s)Done(\s|$)/);
 }
@@ -124,7 +126,7 @@ test("the owner's path: Items, Bread, Amount, 2.00, Next · ₵7.00, Review, Don
 test("Amount, Add items, Bread, Back to 15, type 2: the pay step, and Next saves both lines", async () => {
   const app = await open();
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await addBread(app);
   await app.tap("Back");
   assertPayStep(app, 500, false);
@@ -140,7 +142,7 @@ test("Amount, 2, Items, Bread, Next, Done (unchanged): both lines", async () => 
   const app = await open();
   await app.sellByAmount();
   await app.keys(["2"]);
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await addBread(app);
   await app.tap(/^Next/);
   assert.equal(app.route, "ReviewAndPay");

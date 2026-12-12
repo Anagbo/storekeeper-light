@@ -48,7 +48,7 @@ const cart = (app) => (app.params.saleItems ?? []).map((item) => [item.name, ite
 // 15 > Add items > 20 > Bread > 38 Add 2 > back on 20 with Bread × 2.
 async function to20WithBread(app) {
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^BBread/);
   assert.equal(app.route, "HowManyItem");

@@ -74,10 +74,10 @@ test("shared, nobody chosen: Done opens 87 first, keeps the draft, and saves onc
   assert.equal(sales[0].amountPesewas, 1200);
 });
 
-test("shared, nobody chosen: Add items opens 87 first, then the items", async () => {
+test("shared, nobody chosen: Items opens 87 first, then the items", async () => {
   await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [KOFI] });
   const { view, went } = await openSell();
-  button(view, "Add items").props.onClick();
+  button(view, "Items").props.onClick();
   assert.deepEqual(went, []);
   assert.equal(app.getSellingAs().asking, true);
   app.chooseSeller(KOFI, app.currentShopId());

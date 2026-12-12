@@ -49,7 +49,7 @@ const count20 = (app) => routes(app).filter((route) => route === "SellWithItems"
 
 async function to20(app) {
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   assert.equal(app.state.history.at(-1).current, "Sell", "15 opened 20");
 }
@@ -153,6 +153,6 @@ test("the phone back from 15 still does what it did before the fix (Back from 15
 });
 
 async function add38Again(app) {
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await add38(app);
 }

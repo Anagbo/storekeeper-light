@@ -65,7 +65,7 @@ test("returns from Split and from Add items land on 15 with the amount kept", as
   await app.phoneBack();
   assert.equal(app.route, "Sell", "back from Split");
   assert.equal(app.params.amountPesewas, 500);
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.phoneBack();
   assert.equal(app.route, "Sell", "back from Add items");

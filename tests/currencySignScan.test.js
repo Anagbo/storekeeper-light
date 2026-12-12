@@ -96,7 +96,7 @@ test("20, 55, 16 and 30: a sale with items shows every amount with ₵", async (
   const app = await openPosApp();
   after(() => app.restoreConsole());
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^BBread/);
   await app.tap(/^Add 1/);
   await app.tap(/^RRice/);

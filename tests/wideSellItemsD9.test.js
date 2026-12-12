@@ -50,7 +50,7 @@ async function open(width) {
 // 15 > + Add items > Cabbage (38 Add 1).
 async function cartOfOne(app) {
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^CCabbage/);
   await app.tap(/^Add 1/);
@@ -117,7 +117,7 @@ test("D9 large_amount_confirm still asks before the save", async () => {
   await createProduct({ name: "Fridge", pricePesewas: 250_000 });
   const app = await open(1280);
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^FFridge/);
   await app.tap(/^Add 1/);
   await app.tap(/Done$/);
@@ -132,7 +132,7 @@ test("D9 Other amount tile: opens 15 as Back on phone 20 does; Add items brings 
   await app.tap("Other amount");
   assert.equal(app.route, "Sell");
   await app.tap("5");
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Other amount", 1], ["Cabbage", 2]]);
   assert.match(app.text(), /Total(?<!GH)₵9\.00/);
@@ -173,7 +173,7 @@ test("Widened while 55 is open: 55 becomes 20 (no identical entry behind Back), 
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Cabbage", 2]]);
   await app.tap("Back");
   assert.equal(app.route, "Sell");
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Cabbage", 2]]);
 });
 

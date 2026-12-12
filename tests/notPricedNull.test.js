@@ -56,7 +56,7 @@ for (const [label, price] of [["a new item with no price (null)", null], ["an ol
     const app = await openPosApp();
     after(() => app.restoreConsole());
     await app.sellByAmount();
-    await app.tap(/Add items/);
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
     assert.equal(app.route, "SellWithItems");
     const tile = [...walk(app.view.tree)].find((node) => node.type === "button" && /Sugar/.test(textOf(node)));
     assert.ok(tile, "the Sugar tile");

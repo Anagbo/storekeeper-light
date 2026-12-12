@@ -220,7 +220,7 @@ test("Payment tiles on Sell and Review and pay: mint, tick, 15px label (340, 390
     for (const width of WIDTHS) {
       await app.open("base", width, 900);
       await app.steps(["sell:amount"]);
-      await app.shows("Add items");
+      await app.shows("Sell by amount");
       await sleep(300);
       checkTiles(await app.evaluate(TILES), width, "Sell", 64);
       const split = await app.evaluate(`(() => { const el = [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Split payment" && b.offsetParent); return el && { text: el.textContent.trim(), dashed: getComputedStyle(el).borderTopStyle, svgs: el.querySelectorAll("svg").length, height: el.getBoundingClientRect().height }; })()`);
@@ -231,7 +231,7 @@ test("Payment tiles on Sell and Review and pay: mint, tick, 15px label (340, 390
       assert.ok(split.height >= 64, `${width}: Split is 64px or taller`);
       assert.ok((await app.evaluate(PAGE)).scroll, `${width}: Sell has no sideways scroll`);
       await app.open("base", width, 900);
-      await app.steps(["sell:amount", "Add items", "^Rice", "^Add 1", "^Next"]);
+      await app.steps(["sell:amount", "Sell with items", "^Rice", "^Add 1", "^Next"]);
       await sleep(400);
       checkTiles(await app.evaluate(TILES), width, "Review and pay", 60);
       assert.ok((await app.evaluate(PAGE)).scroll, `${width}: Review has no sideways scroll`);

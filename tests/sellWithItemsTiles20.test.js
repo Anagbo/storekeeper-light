@@ -126,7 +126,7 @@ test("20 new item: a newly created item appears as a tile and selects like any o
   const app = await openPosApp();
   after(() => app.restoreConsole());
   await app.sellByAmount();
-  await app.tap(/Add items/);
+  await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/New item/);
   assert.equal(app.route, "NewItem");

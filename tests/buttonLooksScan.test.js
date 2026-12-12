@@ -91,7 +91,6 @@ test("no tappable plain green text: a <button> or <a> with green text has a bord
 // The 17 Nov 2026 list (first report and open_text_sweep), each with the component it must use:
 // [what, file, component, a pattern its opening tag matches, a pattern its children match].
 const ACTIONS = [
-  ["15 + Add items", "Sell.jsx", "AddButton", /size="compact"/, /t\("sell\.addItems"\)/],
   // 20's tiles are shared with wide D9 since 23 Nov 2026 (SellItemsParts.jsx).
   ["20 + New item", "SellItemsParts.jsx", "AddButton", /size="tile"/, /t\("sellItems\.newItem"\)/],
   ["32 + Add debt", "OwedScreens.jsx", "AddButton", /openAddDebt/, /^Add debt$/],

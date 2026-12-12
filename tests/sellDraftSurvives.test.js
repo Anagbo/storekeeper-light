@@ -46,7 +46,7 @@ async function session(initialParams = {}) {
 }
 
 const trips = {
-  "Add items (20)": (app) => { findButton(app.view.tree, "Add items").props.onClick(); },
+  "Items segment (20)": (app) => { findButton(app.view.tree, "Sell with items").props.onClick(); },
   "Owe (17), then 18": (app) => {
     findButton(app.view.tree, "Owe").props.onClick();
     app.state = pushRoute(app.state, "WhenWillTheyPay", { amountPesewas: 12500 });

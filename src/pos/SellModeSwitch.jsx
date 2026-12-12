@@ -9,7 +9,8 @@ import { posText as t } from "./i18n.js";
 const FOCUS_WAIT_MS = 2000;
 let focusAskedAt = 0;
 
-export default function SellModeSwitch({ mode, onChange }) {
+// count (15 only): the number of lines in the sale, a small round badge on Items (name "Items, {count} added").
+export default function SellModeSwitch({ mode, onChange, count = 0, className = "" }) {
   const selectedRef = useRef(null);
   useEffect(() => {
     if (!focusAskedAt || Date.now() - focusAskedAt > FOCUS_WAIT_MS) return;
@@ -18,12 +19,12 @@ export default function SellModeSwitch({ mode, onChange }) {
   }, [mode]);
 
   return (
-    <div role="radiogroup" aria-label={t("sell.modeQuestion")} className="grid w-full max-w-[480px] grid-cols-2 gap-1">
+    <div role="radiogroup" aria-label={t("sell.modeQuestion")} className={`grid w-full max-w-[480px] grid-cols-2 gap-1 ${className}`}>
       {["items", "amount"].map((value) => {
         const selected = mode === value;
         return (
           <button key={value} ref={selected ? selectedRef : undefined} type="button" role="radio" aria-checked={selected} tabIndex={selected ? 0 : -1}
-            aria-label={t(value === "items" ? "sell.withItems" : "sell.byAmount")}
+            aria-label={value === "items" && count > 0 ? t("sell.itemsBadge", { count }) : t(value === "items" ? "sell.withItems" : "sell.byAmount")}
             className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 font-button ${selected ? "border-emerald-900 bg-green-100 text-emerald-950" : "border-slate-400 bg-white"}`}
             onClick={() => { if (!selected) onChange(); }}
             onKeyDown={(event) => {
@@ -36,6 +37,9 @@ export default function SellModeSwitch({ mode, onChange }) {
             }}>
             {selected && <Check size={18} aria-hidden="true" />}
             {t(value === "items" ? "sell.modeItems" : "sell.modeAmount")}
+            {value === "items" && count > 0 && (
+              <span data-items-badge="" aria-hidden="true" className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-900 px-1.5 text-[15px] font-button leading-none text-white">{count}</span>
+            )}
           </button>
         );
       })}

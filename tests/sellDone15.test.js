@@ -8,7 +8,7 @@ import { roleWeight } from "./helpers/weights.js";
 // keeps room below Done so that, scrolled to the end, Done ends fully above the top of the fixed bottom
 // bar (the raised Sell circle included). On the three tall screens Done is fully visible without
 // scrolling; on the three short ones the screen scrolls. Nothing floats over the content: Done never
-// overlaps a payment tile, at the top or at the end of the scroll. "+ Add items" is the compact add look.
+// overlaps a payment tile, at the top or at the end of the scroll. the Items | Amount switch sits under the header (sell_items_first 1; the "+ Add items" button is gone).
 // The font is the machine's (Segoe UI on Windows), not a phone font.
 
 // Tailwind 4 gives emerald-900 (the app's dark green) as oklch.
@@ -21,7 +21,7 @@ const MEASURE = `(() => {
   const area = document.querySelector("[data-page-area]");
   const buttons = [...document.querySelectorAll("main button")];
   const done = buttons.find((b) => /^Done$/.test(b.textContent.trim()));
-  const add = buttons.find((b) => b.getAttribute("data-look") === "add");
+  const add = document.querySelector('[role="radiogroup"]');
   const keys = [...document.querySelectorAll("[data-amount-keypad] button")];
   // The payment tiles: every button in the row that holds the Cash tile (Cash, MoMo, Owe, Split).
   const cash = buttons.find((b) => b.hasAttribute("aria-pressed") && b.textContent.trim() === "Cash");
@@ -62,7 +62,7 @@ test("15: Done is not pinned; at the end of the scroll it ends above the bottom 
       const label = `${width}x${height}`;
       await app.open("base", width, height);
       await app.click("^Sell$");
-      await app.shows("Add items");
+      await app.shows("Sell by amount");
       await sleep(300);
       const top = await app.evaluate(MEASURE);
       assert.equal(top.innerWidth, width, `${label}: viewport`);
@@ -81,18 +81,12 @@ test("15: Done is not pinned; at the end of the scroll it ends above the bottom 
       // Nothing overlaps at the top of the scroll: Done is below every tile.
       assert.ok(top.done.top >= top.tilesBottom - 0.5, `${label}: at the top Done does not overlap the tiles (Done from ${top.done.top}, tiles end ${top.tilesBottom})`);
       if (!scrolls) assert.ok(top.done.bottom <= top.barTop + 0.5, `${label}: Done is fully visible above the bar without scrolling (Done ends ${top.done.bottom}, bar from ${top.barTop})`);
-      // + Add items: compact add look, one line, inside the screen.
-      assert.equal(top.add.text, "+ Add items", `${label}: the label keeps the + and the words`);
-      assert.ok(Math.abs(top.add.height - 44) < 0.5, `${label}: + Add items is 44px (${top.add.height})`);
-      assert.match(top.add.border, /^dashed 2px /, `${label}: dashed 2px border`);
-      assert.match(top.add.border.replace(/^dashed 2px /, ""), GREEN, `${label}: dark-green border`);
-      assert.equal(top.add.radius, "14px", `${label}: 14px corners`);
-      assert.equal(top.add.background, "rgba(0, 0, 0, 0)", `${label}: no fill`);
-      assert.match(top.add.color, GREEN, `${label}: dark-green text`);
-      assert.equal(Number(top.add.weight), roleWeight("button"), `${label}: the button weight (600)`);
-      assert.equal(top.add.underline, "none", `${label}: not underlined`);
-      assert.equal(top.add.lines, 1, `${label}: + Add items on one line`);
-      assert.ok(!top.add.overflow && top.add.left >= 0 && top.add.right <= width, `${label}: + Add items fits across`);
+      // The Items | Amount switch (sell_items_first 1): 48px, directly under the header, inside the screen; no
+      // "+ Add items" button between the keypad and the payment tiles.
+      assert.ok(Math.abs(top.add.height - 48) < 0.5, `${label}: the switch is 48px (${top.add.height})`);
+      assert.ok(top.add.top >= top.header.bottom - 0.5 && top.add.top - top.header.bottom < 40, `${label}: the switch is directly under the header (${top.add.top} / ${top.header.bottom})`);
+      assert.ok(top.add.left >= 0 && top.add.right <= width, `${label}: the switch fits across`);
+      assert.equal(await app.evaluate(`[...document.querySelectorAll("main button")].some((b) => /Add items/.test(b.textContent))`), false, `${label}: no + Add items button`);
 
       // At the end of the scroll: Done ends above the top of the raised Sell button, the four tiles above Done.
       await app.evaluate(`(() => { const a = document.querySelector("[data-page-area]"); a.scrollTop = a.scrollHeight; })()`);
