@@ -134,8 +134,20 @@ async function assertMatchesRebuild(database) {
   const tracked = products.filter((product) => product.trackStock === true);
   // Rebuild from the complete ledger without reading or overwriting its cache.
   const rebuilt = deriveOnHand({ productIds: tracked.map((product) => product.id), stockEvents, transactions });
+  // These sequences only write cash sales. Use the saved lines and signed stock quantities
+  // directly for an independent calculation, including the deltas from stock counts and corrections.
+  const saleLines = transactions.filter(({ type }) => type === "sale").flatMap(({ items_json }) => JSON.parse(items_json));
   for (const { id, name, onHandMilli } of tracked) {
     assert.equal(onHandMilli, rebuilt.get(id), `${name}: cached ${onHandMilli}, rebuilt ${rebuilt.get(id)}`);
+
+    let calculated = 0;
+    for (const event of stockEvents) {
+      if (event.productId === id) calculated += event.signedQuantityMilli;
+    }
+    for (const line of saleLines) {
+      if (line.productId === id) calculated -= line.quantityMilli;
+    }
+    assert.equal(onHandMilli, calculated, `${name}: cached ${onHandMilli}, independently calculated ${calculated}`);
   }
 }
 
