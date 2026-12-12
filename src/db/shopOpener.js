@@ -22,12 +22,18 @@ export async function shopOpenerId(shopId) {
   return account ? account.userId : localOwnerId(database);
 }
 
-// True when the local data of any of these shops was last opened by someone other than this user.
-export async function openedBySomeoneElse(shopIds, userId) {
+// The shops among these whose local data was last opened by someone other than this user.
+export async function shopsOpenedBySomeoneElse(shopIds, userId) {
   await loadShopAccounts();
+  const found = [];
   for (const shopId of shopIds) {
     const opener = await shopOpenerId(shopId);
-    if (opener && opener !== userId) return true;
+    if (opener && opener !== userId) found.push(shopId);
   }
-  return false;
+  return found;
+}
+
+// True when the local data of any of these shops was last opened by someone other than this user.
+export async function openedBySomeoneElse(shopIds, userId) {
+  return (await shopsOpenedBySomeoneElse(shopIds, userId)).length > 0;
 }

@@ -11,7 +11,7 @@ import Dexie from "dexie";
 import { appDb, getDevice } from "../db/appDb.js";
 import { rememberOwner } from "../db/rememberedOwner.js";
 import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js";
-import { openedBySomeoneElse } from "../db/shopOpener.js";
+import { shopsOpenedBySomeoneElse } from "../db/shopOpener.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { planFromReply } from "./capabilities.js";
@@ -222,7 +222,8 @@ async function saveSession(reply, extra = {}) {
         await rememberOwner({ ...shop, name }, next);
       }
     }
-    await rememberShopAccounts(next.shopIds, accountOf(next), { replace: details.phone !== undefined });
+    // A sign-in keeps the number with the account (src/db/shopAccounts.js); a refresh sends none.
+    await rememberShopAccounts(next.shopIds, { ...accountOf(next), ...(details.phone && { phone: details.phone }) }, { replace: details.phone !== undefined });
     // Queue the restore in the shop database before committing or announcing this
     // session. A failed queue transaction aborts the pending device writes too.
     if (prepareResend) await Dexie.waitFor(prepareResend, Infinity);
@@ -315,8 +316,15 @@ function unlinkAfterRefusal(refreshToken) {
 // A refused recovery has already used the old recovery code on the server: the new one goes with the
 // refusal (error.recoveryCode, 77 shows it on 76), in memory only and not enumerable, so it is in no
 // log line or JSON of the error.
+// A salesperson re-added after a server reset (src/sync/readdedAccount.js) is not someone else: the old id
+// becomes an alias, the unsent sales are rewritten, then the session is kept (the account switch last).
 async function saveSignIn(reply, phone) {
-  if (isSession(reply) && await openedBySomeoneElse(reply.shopIds, reply.userId)) {
+  const others = isSession(reply) ? await shopsOpenedBySomeoneElse(reply.shopIds, reply.userId) : [];
+  // Loaded only here: it reaches the record writers, which subscribe to this module when they load.
+  const readded = others.length ? await import("./readdedAccount.js") : null;
+  if (readded && others.every((shopId) => readded.isReaddedSalesperson(shopId, reply, phone))) {
+    for (const shopId of others) await readded.adoptReaddedAccount(shopId, reply.userId);
+  } else if (others.length) {
     unlinkAfterRefusal(reply.refreshToken);
     const refusal = new ApiError(0, PHONE_USED_BY_OTHER);
     if (typeof reply.recoveryCode === "string" && reply.recoveryCode) {

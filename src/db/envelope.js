@@ -93,6 +93,36 @@ export async function claimUnsentEvent(table, record, actorId, opId) {
   });
 }
 
+// A salesperson re-added after a server reset (src/sync/auth.js, saveSignIn): their events that never
+// reached the server (waiting in the outbox, or refused and kept in syncRejected) get the new user id as
+// actorId and soldBy where they named one of the old ids. Records the server already has are never
+// changed, and nothing is queued: the outbox rows are already there, and a refused record waits for Try
+// again. One transaction; running it again changes nothing. Returns how many records changed.
+export async function adoptUnsentEvents(database, oldIds, newId) {
+  const old = new Set(oldIds.filter(Boolean));
+  if (!old.size || !newId) return 0;
+  const tables = Object.keys(EVENT_TABLES).filter((name) => database[name]);
+  return database.transaction("rw", [...tables.map((name) => database[name]), database.outbox, database.syncRejected], async () => {
+    const rows = [
+      ...(await database.outbox.toArray()).filter((row) => row.kind === "event"),
+      ...(await database.syncRejected.toArray())
+    ].filter((row) => !row.resend && tables.includes(row.table));
+    let changed = 0;
+    for (const recordId of new Set(rows.map((row) => `${row.table}\u0000${row.recordId}`))) {
+      const [tableName, id] = recordId.split("\u0000");
+      const record = await database[tableName].get(id);
+      if (!record) continue;
+      const changes = {};
+      if (old.has(record.actorId)) changes.actorId = newId;
+      if (old.has(record.soldBy)) changes.soldBy = newId;
+      if (!Object.keys(changes).length) continue;
+      await database[tableName].update(id, changes);
+      changed += 1;
+    }
+    return changed;
+  });
+}
+
 // A new thing: id, shopId, deviceId, createdAt, v, updatedAt (createdAt when missing), deletedAt null.
 export async function stampThing(record, database = defaultDb, now = Date.now()) {
   const meta = await getMeta(database);

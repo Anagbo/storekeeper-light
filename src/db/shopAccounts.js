@@ -51,12 +51,15 @@ export async function loadShopAccounts() {
 
 // A session names these shops. A sign-in (replace) overwrites what was kept; a refresh only fills a gap,
 // and brings the plan part (capabilities, limits, planId) up to date for the same person.
+// A sign-in also keeps the phone number it was made with (international form, not secret; never a PIN or
+// a token): a salesperson re-added after a server reset is known by it (src/sync/readdedAccount.js). An
+// account kept before numbers were kept has none.
 export async function rememberShopAccounts(shopIds, account, { replace = false } = {}) {
-  const { userId, role, ...plan } = account;
+  const { userId, role, phone, ...plan } = account;
   const next = await appDb.transaction("rw", appDb.meta, async () => {
     const shops = { ...((await appDb.meta.get(ACCOUNTS_KEY))?.shops ?? {}) };
     for (const id of shopIds) {
-      if (replace || !shops[id]) shops[id] = { userId, role, ...plan };
+      if (replace || !shops[id]) shops[id] = { userId, role, ...plan, ...(typeof phone === "string" && phone && { phone }) };
       else if (Array.isArray(plan.capabilities) && shops[id].userId === userId) shops[id] = { ...shops[id], ...plan };
     }
     await appDb.meta.put({ key: ACCOUNTS_KEY, shops });

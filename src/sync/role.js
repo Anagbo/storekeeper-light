@@ -24,6 +24,11 @@ export function isOwnerAccount(account) {
   return account?.role === "owner";
 }
 
+// A kept account or a session reply that says salesperson (not an unknown role).
+export function isSalespersonAccount(account) {
+  return account?.role === "salesperson";
+}
+
 // Pure. `account` is the shop's kept account, or null when nobody ever signed in to it.
 // A parked shop (wiring 74, src/db/shops.js) is never "local only": signed in, the session's role (a
 // salesperson session is never owner there); signed out, the kept account's role, else salesperson.
