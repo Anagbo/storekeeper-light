@@ -57,10 +57,10 @@ export async function refreshStaffNamesIfDue({
   ...options
 } = {}) {
   if (!owner || !online || (options.signedIn ?? getAuthState().state === "signedIn") !== true) return false;
-  const table = resolveDatabase(database).syncState;
-  const asked = await table.get(STAFF_NAMES_ASKED_KEY).catch(() => null);
+  const { syncState } = resolveDatabase(database);
+  const asked = await syncState.get(STAFF_NAMES_ASKED_KEY).catch(() => null);
   if (Number.isFinite(asked?.at) && now - asked.at >= 0 && now - asked.at < STAFF_NAMES_REFRESH_MS) return false;
-  await table.put({ key: STAFF_NAMES_ASKED_KEY, at: now }).catch(() => {});
+  await syncState.put({ key: STAFF_NAMES_ASKED_KEY, at: now }).catch(() => {});
   await loadStaffNames({ database, ...options }).catch(() => {});
   return true;
 }
