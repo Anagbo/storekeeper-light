@@ -159,7 +159,7 @@ async function enqueue(table, recordId, kind, fields, now = Date.now()) {
   const row = { opId: createId(), table: table.name, recordId, kind, createdAt: now, tries: 0, lastError: "" };
   if (kind === "thing") row.fields = fields;
   await table.db.outbox.add(row);
-  signalLocalSave({ shopId: table.db.shopId, createdAt: now });
+  signalLocalSave({ shopId: table.db.shopId, createdAt: now, table: table.name });
 }
 
 function sameValue(left, right) {

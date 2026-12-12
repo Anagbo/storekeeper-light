@@ -16,7 +16,7 @@ import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce, readSyncState } from "./push.js";
 import { onLocalSave } from "./saveSignal.js";
 import { refreshSellerList, sellerListOf } from "./sellerList.js";
-import { PULL_VISIBLE_INTERVAL_MS, PUSH_MAX_WAIT_MS } from "./syncPolicy.js";
+import { PULL_VISIBLE_INTERVAL_MS, PUSH_MAX_WAIT_MS, SHOP_SETTING_SEND_MS } from "./syncPolicy.js";
 
 // Batches per run: 50 × 200 records is far more than a day of one shop.
 const MAX_PUSH_BATCHES = 50;
@@ -89,7 +89,7 @@ export function createSyncEngine({
     if (held) return;
     const oldest = await database.outbox.orderBy("createdAt").first();
     if (!oldest) return;
-    const flush = ["manual", "retry", "online", "signIn", "accessRetry", "hidden", "ownerView", "resend"].some((reason) => reasons.has(reason));
+    const flush = ["manual", "retry", "online", "signIn", "accessRetry", "hidden", "ownerView", "resend", "shopSetting"].some((reason) => reasons.has(reason));
     const restoring = !flush && (reasons.has("start") || reasons.has("foreground")) &&
       await database.outbox.where("pushPriority").equals(1).first();
     if (!flush && !restoring && oldest.createdAt + PUSH_MAX_WAIT_MS > now()) {
@@ -318,9 +318,20 @@ export function startShopSync(shopId, { target = globalThis, page = target.docum
   const online = () => void engine.run("online");
   target.addEventListener?.("online", online);
   updateInterval();
+  // rules_global.sync_status (12 Dec 2026): a change to the SHOP record (a shop setting other phones
+  // read, such as Salespersons must add items; only the owner can write it) is sent at once, like the
+  // owner opening Staff and devices, after a one-second pause that each further change restarts, so
+  // quick changes go in one push. Held, paused or offline it waits as any record does.
+  let shopSend = null;
   const stopSave = onLocalSave((change) => {
     if (change?.shopId && change.shopId !== shopId) return;
     engine.saved(change?.createdAt);
+    if (change?.table !== "shop") return;
+    timers.clearTimeout(shopSend);
+    shopSend = unref(timers.setTimeout(() => {
+      shopSend = null;
+      void engine.run("shopSetting");
+    }, SHOP_SETTING_SEND_MS));
   });
   let wasSignedIn = getAuthState().state === "signedIn";
   const stopAuth = subscribeAuth((auth, source) => {
@@ -341,6 +352,7 @@ export function startShopSync(shopId, { target = globalThis, page = target.docum
       target.removeEventListener?.("pageshow", onPageShow);
       target.removeEventListener?.("online", online);
       timers.clearInterval(interval);
+      timers.clearTimeout(shopSend);
       stopSave();
       stopAuth();
       engine.stop();
