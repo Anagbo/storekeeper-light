@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, CreditCard } from "lucide-react";
 import { db } from "../db/db.js";
@@ -20,7 +20,8 @@ import { askSellerFirst, chosenSeller } from "../sync/sellingAs.js";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
 import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, hasMoreThanOneSeller, recordsOfPerson, withoutMoneySpent, withSellerNames, withSellerTags } from "./transactionFeed.js";
 import { rememberedSaleSellers } from "../db/saleSellers.js";
-import { rememberedStaffNames } from "./staffNames.js";
+import { refreshStaffNamesIfDue, rememberedStaffNames } from "./staffNames.js";
+import { useOnline } from "./useOnline.js";
 import { Chip, hasSoldByTag, SoldByTag, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { SOFT_TILE } from "./softTile.js";
@@ -175,6 +176,15 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
   const [picked, setFilter] = useState("all");
   const [reloadKey, setReloadKey] = useState(0);
   const range = useTodayRange();
+  // NAMES WITHOUT OPENING MY MONEY (wiring 24, 12 Dec 2026): on the owner’s phone, online, the kept staff
+  // list is refreshed (at most once every 5 minutes, src/pos/staffNames.js), then the rows read it again.
+  const online = useOnline();
+  const owner = isOwner();
+  useEffect(() => {
+    let live = true;
+    refreshStaffNamesIfDue({ owner, online }).then((asked) => { if (asked && live) setReloadKey((key) => key + 1); }, () => {});
+    return () => { live = false; };
+  }, [owner, online]);
   const loaded = useLiveQuery(async () => {
     try {
       const [records, suppliers, actorId, staffNames, saleSellers, meta] = await Promise.all([

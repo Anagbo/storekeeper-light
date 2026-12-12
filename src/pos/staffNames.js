@@ -41,3 +41,26 @@ export async function loadStaffNames({
   await resolveDatabase(database).syncState.put({ key: STAFF_NAMES_KEY, staff: clean }).catch(() => {});
   return toMap(clean);
 }
+
+// Wiring 24 NAMES WITHOUT OPENING MY MONEY (12 Dec 2026): Today's transactions on the owner's phone,
+// online, refreshes the kept list with the same fetch, at most once every 5 minutes (the time of the last
+// ask is kept next to the list; a timestamp check, no timer). Silent: offline, signed out, refused or
+// too soon, nothing is asked or changed. Returns true when a list was asked for.
+export const STAFF_NAMES_ASKED_KEY = "staffNamesAskedAt";
+export const STAFF_NAMES_REFRESH_MS = 5 * 60_000;
+
+export async function refreshStaffNamesIfDue({
+  owner,
+  online,
+  database = currentShopDatabase(),
+  now = Date.now(),
+  ...options
+} = {}) {
+  if (!owner || !online || (options.signedIn ?? getAuthState().state === "signedIn") !== true) return false;
+  const table = resolveDatabase(database).syncState;
+  const asked = await table.get(STAFF_NAMES_ASKED_KEY).catch(() => null);
+  if (Number.isFinite(asked?.at) && now - asked.at >= 0 && now - asked.at < STAFF_NAMES_REFRESH_MS) return false;
+  await table.put({ key: STAFF_NAMES_ASKED_KEY, at: now }).catch(() => {});
+  await loadStaffNames({ database, ...options }).catch(() => {});
+  return true;
+}
