@@ -414,10 +414,13 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
       </WideDialog>
     );
   }
+  // Wiring 42 LAYOUT (12 Dec 2026): on the phone the whole block sits at the bottom, in thumb reach, Keep
+  // above and Yes, delete last, 16px apart, so a stray second tap where Delete item or Save were lands on
+  // Keep.
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={itemName} onBack={onBack} />
-      <section role="alertdialog" aria-modal="true" aria-labelledby="delete-item-title" className="my-auto flex flex-col gap-3 rounded-3xl border-[3px] border-slate-900 bg-white p-5 text-center">
+      <section role="alertdialog" aria-modal="true" aria-labelledby="delete-item-title" data-delete-item-block="" className="mt-auto flex flex-col gap-4 rounded-3xl border-[3px] border-slate-900 bg-white p-5 text-center">
         {body}
       </section>
     </PosPage>
