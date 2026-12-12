@@ -1,7 +1,7 @@
 import { applyMomoPick, getCarriedPaymentParts, getInitialPaymentParts } from "./paymentAmount.js";
 import { toPesewas } from "../lib/money.js";
 import { isLockedMomoRow } from "./splitTender.js";
-import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { normalizeSaleItems, saleLineCount, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE } from "../lib/quantity.js";
 import { DEFAULT_UNIT } from "../lib/units.js";
 
@@ -485,9 +485,9 @@ export function payStepCart(params = {}, typedPesewas = 0) {
   const other = Number.isSafeInteger(typedPesewas) && typedPesewas > 0 ? [{ ...OTHER_AMOUNT_LINE, unitPricePesewas: typedPesewas }] : [];
   try {
     const saleItems = normalizeSaleItems([...other, ...items]);
-    return { count: items.length, saleItems, amountPesewas: totalSaleItemsPesewas(saleItems) };
+    return { count: saleLineCount(items), saleItems, amountPesewas: totalSaleItemsPesewas(saleItems) };
   } catch {
-    return { count: items.length, saleItems: null, amountPesewas: null };
+    return { count: saleLineCount(items), saleItems: null, amountPesewas: null };
   }
 }
 

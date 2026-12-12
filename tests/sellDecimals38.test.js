@@ -100,7 +100,8 @@ async function sell(saleItems) {
   setLiveQuery(() => ({ products: [sugar()], error: "" }));
   const opened = [];
   const updates = [];
-  const view = render({ type: SellWithItems, props: { params: { saleItems }, onBack() {}, onNavigate: (...args) => opened.push(args), onUpdateParams: (next) => updates.push(next) } });
+  // The lines live in the sale sheet on the phone (wiring 20 SALE SHEET): it starts open here.
+  const view = render({ type: SellWithItems, props: { params: { saleItems, saleSheetOpen: true }, onBack() {}, onNavigate: (...args) => opened.push(args), onUpdateParams: (next) => updates.push(next) } });
   return { view, opened, updates };
 }
 

@@ -21,7 +21,9 @@ async function show(updates = []) {
   const { default: SellWithItems } = await loadJsx("src/pos/SellWithItems.jsx");
   setLiveQuery(() => ({ products: [], error: "" }));
   try {
-    return render({ type: SellWithItems, props: { params: { saleItems: SALE_ITEMS }, onBack() {}, onNavigate() {}, onUpdateParams: (next) => updates.push(next) } }).tree;
+    // The lines live in the sale sheet on the phone (wiring 20 SALE SHEET): it starts open here. The
+    // sheet's side padding is 16px, as the page's was, so the width budget below is unchanged.
+    return render({ type: SellWithItems, props: { params: { saleItems: SALE_ITEMS, saleSheetOpen: true }, onBack() {}, onNavigate() {}, onUpdateParams: (next) => updates.push(next) } }).tree;
   } finally {
     setLiveQuery(null);
   }

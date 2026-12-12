@@ -3,7 +3,7 @@ import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { recordCashSale } from "../db/sales.js";
 import { isSaveOutcomeUnknown, isSaveTimeout } from "../lib/saveAttempt.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
-import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { normalizeSaleItems, saleLineCount, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { AddButton, PaymentTile, PosCard, SplitTrio, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
@@ -177,7 +177,7 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
   const amountLabel = t(payStep ? "sellItems.otherAmount" : "sell.customerPays");
   const itemsHint = payStep
     ? t(hasAmount ? "sell.itemsAddedOnTop" : "sell.itemsAdded", { count: payStep.count })
-    : hasSaleItems ? t("sell.itemsAdded", { count: saleItems.length }) : t("sell.itemsNone");
+    : hasSaleItems ? t("sell.itemsAdded", { count: saleLineCount(saleItems) }) : t("sell.itemsNone");
 
   // One tap handler per tile, the same on every width.
   function choosePayment(value) {

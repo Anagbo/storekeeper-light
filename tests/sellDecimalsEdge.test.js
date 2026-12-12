@@ -59,6 +59,11 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       await add("Sugar", ["2", ".", "5"], "Add 2.5 kg");
       await add("Rice", ["1", ".", "5"], "Add 1.5 kg");
       await add("Bread", ["2"], "Add 2");
+      // Phone: the lines live in the sale sheet, opened from the summary row (wiring 20 SALE SHEET).
+      if (await app.evaluate(`!!document.querySelector("[data-sale-summary]")`)) {
+        await app.click("^Show this sale$");
+        await until(`document.querySelector("[data-sale-sheet]")`, `${at}: the sale sheet`);
+      }
       const text = await pageText();
       // 2.5 x 10.45 = 26.125, so 26.13; 1.5 x 3.33 = 4.995, so 5.00; 2 x 5.00 = 10.00.
       for (const amount of ["26.13", "5.00", "10.00", "41.13"]) assert.ok(text.includes(amount), `${at}: ${amount} in the cart`);

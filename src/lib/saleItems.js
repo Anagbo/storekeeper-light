@@ -47,6 +47,12 @@ export function normalizeSaleItems(items) {
   });
 }
 
+// How many lines a sale holds: the keypad hint "{count} added." (15) and the summary row on 20
+// ("{count} items in this sale") both count this way. Every line counts once, the Other amount line too.
+export function saleLineCount(items) {
+  return Array.isArray(items) ? items.length : 0;
+}
+
 export function totalSaleItemsPesewas(items) {
   const total = normalizeSaleItems(items).reduce((sum, item) => sum + item.total_amount, 0);
   if (!Number.isSafeInteger(total)) throw new RangeError("The sale total is too large.");

@@ -118,7 +118,8 @@ test("a whole-number sale looks unchanged: the stepper shows 2, the receipt and 
   const updates = [];
   let tree;
   try {
-    tree = render({ type: SellWithItems, props: { params: { saleItems: cart }, onBack() {}, onNavigate() {}, onUpdateParams: (next) => updates.push(next) } }).tree;
+    // The lines live in the sale sheet on the phone (wiring 20 SALE SHEET): it starts open here.
+    tree = render({ type: SellWithItems, props: { params: { saleItems: cart, saleSheetOpen: true }, onBack() {}, onNavigate() {}, onUpdateParams: (next) => updates.push(next) } }).tree;
   } finally {
     setLiveQuery(null);
   }

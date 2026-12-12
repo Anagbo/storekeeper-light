@@ -141,6 +141,7 @@ for (const [name, back] of BACKS) {
     const app = await open();
     await to15(app);
     await cartOfTwo(app);
+    await app.tap("Show this sale"); // the lines live in the sale sheet on the phone (wiring 20 SALE SHEET)
     await app.tap("More Cabbage");
     const expected = { tiles: ["Cabbage", "Carrots"], lines: [["Cabbage", 2], ["Carrots", 1]] };
     const check = () => {
@@ -153,6 +154,7 @@ for (const [name, back] of BACKS) {
     assert.equal(app.route, "HowManyItem");
     await back(app);
     check();
+    await app.tap("Close"); // back from 38 the sheet is open again; the tiles are behind it
     await app.tap(/New item/);
     assert.equal(app.route, "NewItem");
     await back(app);

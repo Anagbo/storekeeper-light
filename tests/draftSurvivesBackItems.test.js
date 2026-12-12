@@ -66,10 +66,12 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.equal(app.route, "HowMuchIsItem");
     await back(app);
     assert.deepEqual(cart(app), [["Bread", 2]]);
+    await app.tap("Show this sale"); // the lines live in the sale sheet on the phone (wiring 20 SALE SHEET)
     await app.tap("Quantity Bread");
     assert.equal(app.route, "HowManyItem");
     await back(app);
     assert.deepEqual(cart(app), [["Bread", 2]]);
+    await app.tap("Close"); // back from 38 the sheet is open again; the tiles are behind it
     await app.tap(/New item/);
     assert.equal(app.route, "NewItem");
     await back(app);

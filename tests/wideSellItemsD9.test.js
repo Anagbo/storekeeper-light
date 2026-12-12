@@ -74,7 +74,9 @@ const savedRows = async () => (await db.transactions.toArray()).map((row) => Obj
 test("D9 at 768, 1024, 1280, 1440: the controls of phone 20 and 55 with the same names, Next replaced by Done, plus Other amount", async () => {
   const phone = await open();
   await cartOfOne(phone);
-  const on20 = names(main(phone)).filter((name) => !name.startsWith("Next"));
+  // Phone 20 keeps its lines in the sale sheet (wiring 20 SALE SHEET); its row and Close are phone only.
+  await phone.tap("Show this sale");
+  const on20 = names(main(phone)).filter((name) => !name.startsWith("Next") && !["Show this sale", "Close"].includes(name));
   await phone.tap(/^Next/);
   const on55 = names(main(phone));
   const expected = [...new Set([...on20, ...on55, "Other amount"])].sort();
@@ -93,6 +95,7 @@ test("D9 at 768, 1024, 1280, 1440: the controls of phone 20 and 55 with the same
 test("D9 Done saves exactly what phone 55 Done saves (Cash), through the same onSaveSale", async () => {
   const phone = await open();
   await cartOfOne(phone);
+  await phone.tap("Show this sale"); // the lines live in the sale sheet on the phone
   await phone.tap("More Cabbage");
   await phone.tap(/^Next/);
   await phone.tap(/Done/);

@@ -27,7 +27,8 @@ test("Back and Next sit in the sticky bar at the end of the page, which has no b
   const bar = barOf(tree);
   assert.ok(bar, "the bar is there");
   for (const name of ["sticky", "bottom-0", "flex", "border-t", "px-4", "-mx-4", "bg-white"]) assert.ok(classes(bar).includes(name), name);
-  const buttons = [...walk(bar)].filter((node) => node.type === "button").map((node) => [node.props["aria-label"], [node.props.children].flat(Infinity).join("")].join(" "));
+  // The summary row of the sale sheet (ITEM 13) is the only other control in the bar.
+  const buttons = [...walk(bar)].filter((node) => node.type === "button" && node.props["data-sale-summary"] === undefined).map((node) => [node.props["aria-label"], [node.props.children].flat(Infinity).join("")].join(" "));
   assert.equal(buttons.length, 2, "only Back and Next: nothing is added to the bar");
   assert.ok(buttons.some((label) => /Next · (GH)?₵5\.00/.test(label)), buttons.join(" | "));
   const main = [...walk(tree)].find((node) => node.type === "main");

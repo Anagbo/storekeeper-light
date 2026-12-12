@@ -496,6 +496,10 @@ const ENGLISH = Object.freeze({
   "sellItems.tapToAdd": "Tap an item to add it to the sale.",
   "sellItems.emptySale": "Nothing in this sale yet.",
   "sellItems.doneWhy": "Add an item first. Then press Done or Enter.",
+  // Phone 20 SALE SHEET (12 Dec 2026): the summary row above Next and the sheet it opens.
+  "sellItems.saleCountOne": "{count} item in this sale",
+  "sellItems.saleCountMany": "{count} items in this sale",
+  "sellItems.showSale": "Show this sale",
   "review.title": "Review and pay",
   "review.back": "Back",
   "review.total": "Total",

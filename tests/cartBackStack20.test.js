@@ -126,6 +126,7 @@ test("38 (new item, then Quantity) and 37: the cart keeps every item and the sta
   const app = await open();
   await to20(app);
   await add38(app);
+  await app.tap("Show this sale"); // the lines live in the sale sheet on the phone (wiring 20 SALE SHEET)
   await app.tap("Quantity Bread");
   assert.equal(app.route, "HowManyItem");
   await app.tap("4");

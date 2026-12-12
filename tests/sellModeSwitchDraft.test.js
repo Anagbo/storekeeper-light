@@ -50,6 +50,8 @@ test("the switch keeps the amount and the payment choice both ways; with items A
       // + Add items returns to the items side.
       assert.equal(hasSwitch(app), false, `${width}: 15 with items has no switch`);
       await app.tap(/Add items/);
+      // Phone: the lines live in the sale sheet (wiring 20 SALE SHEET), opened from its summary row.
+      if (/\d+ items? in this sale/.test(app.text())) await app.tap("Show this sale");
       assert.match(app.text(), /Rice/, `${width}: the item is still in the cart`);
       assert.match(app.text(), /Other amount/, `${width}: the typed amount is the Other amount line`);
       // Phone: Next opens the pay step, which has no switch. Wide pays on the combined screen itself.
