@@ -30,7 +30,9 @@ const registrationErrors = new Set([
   "invalid_country", "invalid_deviceId", "invalid_deviceName", "invalid_body",
   "device_revoked", "too_many_attempts", "no_server_address", "invalid_session",
   // rules_global.weak_pin: the chosen PIN is too easy to guess; 93 says so under the PIN boxes.
-  "pin_too_weak"
+  "pin_too_weak",
+  // rules_global.server_busy: 503 busy is "try again in a moment", not a refusal.
+  "busy"
 ]);
 
 export async function reconnectShop({ name, pin }) {

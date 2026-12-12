@@ -142,6 +142,8 @@ export function authErrorKind(error) {
   if (code === "no_server_address") return "noServer";
   if (code === "invalid_credentials") return "wrongPhoneOrPin";
   if (code === "too_many_attempts") return "tooManyAttempts";
+  // 503 busy (rules_global.server_busy): the server is hashing its limit of PINs; try again in a moment.
+  if (code === "busy") return "busy";
   if (code === "device_revoked") return "deviceRevoked";
   if (code === "pin_change_required") return "pinChangeRequired";
   if (code === "invalid_refresh" || code === "signed_out") return "signedOut";

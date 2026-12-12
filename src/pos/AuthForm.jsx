@@ -102,6 +102,7 @@ export function TextLink({ children, ...props }) {
 export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wrongExtraNote, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
   if (!failure) return null;
   if (failure.kind === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
+  if (failure.kind === "busy") return <AuthNotice>{t("auth.busy")}</AuthNotice>;
   const text = {
     wrong: () => t("auth.wrongPhoneOrPin"),
     tooManyAttempts: () => t("auth.tooManyAttempts"),

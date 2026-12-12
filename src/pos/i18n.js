@@ -1012,6 +1012,7 @@ const ENGLISH = Object.freeze({
   "auth.reconnectSelling": "Selling keeps working while your records are sent.",
   "auth.signInRequired": "Enter your phone number and six-digit PIN.",
   "auth.signingIn": "Signing in…",
+  "auth.busy":"StoreKeeper is busy. Try again in a moment.",
   "auth.offline":"Could not reach the server. Check your connection and try again.",
   "auth.signInTitle": "Sign in",
   "auth.signInIntroStrong": "Sign in with your phone number and PIN.",

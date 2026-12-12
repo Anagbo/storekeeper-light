@@ -304,6 +304,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
         <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.addNote")}</p>
         {offline && <StaffLine>{t("staff.addOffline")}</StaffLine>}
         {unreachable && <ServerUnreachable />}
+        {failure === "busy" && <StaffLine role="alert">{t("auth.busy")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         {reason && <FieldHint>{reason}</FieldHint>}

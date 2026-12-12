@@ -18,6 +18,8 @@ export function authFailure(error) {
   if (kind === "offline" || kind === "noServer" || !error?.code) return { kind: "offline" };
   if (kind === "wrongPhoneOrPin") return { kind: "wrong" };
   if (kind === "tooManyAttempts") return { kind: "tooManyAttempts" };
+  // rules_global.server_busy (12 Dec 2026): 503 busy is the amber notice, not a refusal and not a wrong try.
+  if (kind === "busy") return { kind: "busy" };
   if (error.code === "registration_failed") return { kind: "alreadyRegistered" };
   if (error.code === "user_id_taken") return { kind: "shopHasAccount" };
   // Not from the server: this phone belongs to someone else in this shop (src/sync/auth.js).

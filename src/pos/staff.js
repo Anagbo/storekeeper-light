@@ -23,6 +23,7 @@ export function staffLoadFailure(error) {
 export function addStaffFailure(error) {
   if (!(error instanceof ApiError)) return "offline";
   if (error.code === "phone_in_use") return "phoneInUse";
+  if (authErrorKind(error) === "busy") return "busy";
   if (planRefusalOf(error)) return "plan";
   return "failed";
 }
