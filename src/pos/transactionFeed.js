@@ -156,6 +156,9 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
       supplierName,
       // Who sold or took the payment on a shared phone (24 "Sold by {name}"); nothing else carries it.
       soldBy: isSale || isPayment ? transaction.soldBy ?? null : null,
+      // SELLER TAG ON EVERY PHONE: the seller id, or the record's author when it has none (a phone that
+      // is not shared). Only ever compared and looked up, never shown.
+      sellerId: isSale || isPayment ? (typeof transaction.soldBy === "string" && transaction.soldBy) || transaction.actorId || null : null,
       category: transaction.category ?? transaction.expenseCategory ?? transaction.note ?? "",
       adjustmentDeltaPesewas: isAdjustment ? transaction.deltaPesewas : 0,
       adjustmentNewBalancePesewas: isAdjustment ? getAdjustmentNewBalance(transaction) : null,
@@ -327,6 +330,28 @@ export function withSellerNames(rows, sellers, aliases = null) {
   const aliasName = aliases ? names.get(aliases.userId) : null;
   if (aliasName) for (const id of aliases.previous ?? []) if (!names.has(id)) names.set(id, aliasName);
   return rows.map((row) => (names.get(row.soldBy) ? { ...row, soldByName: names.get(row.soldBy) } : row));
+}
+
+// 24 SELLER TAG ON EVERY PHONE (12 Dec 2026), a phone that is not shared: only when the shop has more
+// than one seller, a sale or payment row by someone other than the signed-in person (`myIds`: their id
+// and their ids before a server reset) gets "Sold by {name}". A name this phone does not know: "Sold by
+// a salesperson" on the owner's phone (soldByUnknown), no tag on a salesperson's phone. Never an id.
+export function withSellerTags(rows, { myIds = [], names = new Map(), multiple = false, owner = false } = {}) {
+  if (!multiple) return rows;
+  const mine = new Set(myIds.filter(Boolean));
+  return rows.map((row) => {
+    if (!row.sellerId || mine.has(row.sellerId)) return row;
+    const name = names.get(row.sellerId);
+    if (typeof name === "string" && name.trim()) return { ...row, soldByName: name };
+    return owner ? { ...row, soldByUnknown: true } : row;
+  });
+}
+
+// "The shop has more than one seller": the kept staff list or the remembered sellers of this phone's
+// sales name someone besides the signed-in person (decided 12 Dec 2026).
+export function hasMoreThanOneSeller({ myIds = [], staffIds = [], saleSellerIds = [] } = {}) {
+  const mine = new Set(myIds.filter(Boolean));
+  return [...staffIds, ...saleSellerIds].some((id) => typeof id === "string" && id && !mine.has(id));
 }
 
 export function filterPosTransactionRows(rows, filter) {

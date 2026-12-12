@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, CreditCard } from "lucide-react";
 import { db } from "../db/db.js";
 import { aliasesOf } from "../db/accountAliases.js";
+import { getMeta } from "../db/meta.js";
 import { currentActorId } from "../db/envelope.js";
 import { getShopState } from "../db/shopState.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
@@ -14,11 +15,13 @@ import {
 import { posText as t } from "./i18n.js";
 import { useTodayRange } from "./useTodayRange.js";
 import { ChoiceChip, PosBackButton, PosPage } from "./PosComponents.jsx";
-import { useCan } from "../sync/role.js";
+import { isOwner, useCan } from "../sync/role.js";
 import { askSellerFirst, chosenSeller } from "../sync/sellingAs.js";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
-import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, recordsOfPerson, withoutMoneySpent, withSellerNames } from "./transactionFeed.js";
-import { Chip, SoldByTag, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
+import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, hasMoreThanOneSeller, recordsOfPerson, withoutMoneySpent, withSellerNames, withSellerTags } from "./transactionFeed.js";
+import { rememberedSaleSellers } from "../db/saleSellers.js";
+import { rememberedStaffNames } from "./staffNames.js";
+import { Chip, hasSoldByTag, SoldByTag, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { SOFT_TILE } from "./softTile.js";
 
@@ -81,7 +84,7 @@ function TransactionRow({ row }) {
       <div className="flex min-w-0 items-end justify-between gap-2">
         <span className="flex min-w-0 flex-wrap gap-1.5">
           {view.chips.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} />)}
-          {row.soldByName && <SoldByTag name={row.soldByName} />}
+          {hasSoldByTag(row) && <SoldByTag name={row.soldByName} />}
         </span>
         <time className="shrink-0 whitespace-nowrap text-base font-body text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>
           {formatTime(row.timestamp)}
@@ -174,12 +177,27 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
   const range = useTodayRange();
   const loaded = useLiveQuery(async () => {
     try {
-      const [records, suppliers, actorId] = await Promise.all([getFinancialTransactions(range), db.suppliers.toArray(), currentActorId(db)]);
+      const [records, suppliers, actorId, staffNames, saleSellers, meta] = await Promise.all([
+        getFinancialTransactions(range), db.suppliers.toArray(), currentActorId(db),
+        rememberedStaffNames(db).catch(() => new Map()), rememberedSaleSellers(db).catch(() => new Set()), getMeta(db)
+      ]);
       // A salesperson re-added after a server reset: their earlier ids are still them.
       const aliases = { userId: actorId, previous: await aliasesOf(getShopState().shopId, actorId) };
       const allowed = seesSpent ? records : withoutMoneySpent(records);
       const supplierNames = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
-      return { status: "ready", records: allowed, supplierNames, actorId, aliases, ...viewOf(allowed, supplierNames) };
+      // SELLER TAG ON EVERY PHONE (wiring 24, 12 Dec 2026): who else sells here, from the kept staff list
+      // and the remembered sellers of this phone's sales (src/db/saleSellers.js), never the whole history.
+      // On the owner's phone the local owner (sales made before sign-up, given the user id when sent) is
+      // the owner too.
+      const owner = isOwner();
+      const myIds = [actorId, ...aliases.previous, ...(owner ? [meta?.localOwnerActorId] : [])];
+      const sellerTags = {
+        myIds,
+        names: staffNames,
+        owner,
+        multiple: hasMoreThanOneSeller({ myIds, staffIds: [...staffNames.keys()], saleSellerIds: [...saleSellers] })
+      };
+      return { status: "ready", records: allowed, supplierNames, actorId, aliases, sellerTags, ...viewOf(allowed, supplierNames) };
     } catch (error) {
       console.error("Could not load today’s transactions.", error);
       return { status: "error", transactions: [], totals: null };
@@ -202,7 +220,9 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
     ? { status: "ready", ...viewOf(recordsOfPerson(loaded.records, personId, sellerList.shared, personAliases), loaded.supplierNames) }
     : loaded;
   const filtered = data.status !== "ready" ? [] : mine ? data.transactions : filterPosTransactionRows(data.transactions, filter);
-  const visibleRows = sellerList.shared ? withSellerNames(filtered, sellerList.sellers, loaded.aliases) : filtered;
+  const visibleRows = sellerList.shared
+    ? withSellerNames(filtered, sellerList.sellers, loaded.aliases)
+    : withSellerTags(filtered, loaded.sellerTags);
 
   if (layout.wide) {
     return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={pick}visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;

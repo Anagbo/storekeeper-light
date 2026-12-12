@@ -10,6 +10,7 @@ import { writePulledRecords } from "../db/envelope.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
 import { getMeta } from "../db/meta.js";
 import { recomputeOnHand } from "../db/stock.js";
+import { rememberSaleSellers, sellerOfRecord } from "../db/saleSellers.js";
 import { callServer, readSyncState, saveSyncState } from "./push.js";
 import { EVENT_TABLES, THING_TABLES, tableOfEventType, tableOfThingKind } from "./syncedTables.js";
 import { canonicalJson, eventFromWire, pulledThingFromWire, sameEventContent } from "./wire.js";
@@ -64,7 +65,7 @@ async function rejectAsConflict(database, table, recordId, at, detail) {
 
 // What a page touched, for the cache recompute.
 function newTouched() {
-  return { customerIds: new Set(), debtIds: new Set(), stock: false };
+  return { customerIds: new Set(), debtIds: new Set(), stock: false, sellers: new Set() };
 }
 
 async function applyEvent(database, wire, touched, at) {
@@ -88,6 +89,10 @@ async function applyEvent(database, wire, touched, at) {
   if (typeof record.customerId === "string" && record.customerId) touched.customerIds.add(record.customerId);
   if (typeof record.debtId === "string" && record.debtId) touched.debtIds.add(record.debtId);
   if (table === "stockEvents" || table === "transactions") touched.stock = true;
+  if (table === "transactions") {
+    const seller = sellerOfRecord(record);
+    if (seller) touched.sellers.add(seller);
+  }
   return true;
 }
 
@@ -140,6 +145,7 @@ export async function applyPullPage(database, page, now = Date.now()) {
     for (const wire of page.events) if (await applyEvent(database, wire, touched, now)) applied += 1;
     for (const wire of page.things) if (await applyThing(database, wire, touched)) applied += 1;
     await recomputeTouched(database, touched);
+    await rememberSaleSellers(database, touched.sellers);
     const state = await readSyncState(database);
     // Only a pull reply moves the pull cursor, and never backwards.
     await saveSyncState(database, {

@@ -7,6 +7,7 @@ import { EVENT_TABLES, THING_TABLES, isClockedField, syncKindOf } from "../sync/
 import { signalLocalSave } from "../sync/saveSignal.js";
 import { isSharedPhone } from "../sync/sellerList.js";
 import { chosenSeller } from "../sync/sellingAs.js";
+import { noteLocalSale } from "./saleSellers.js";
 
 // Envelope fields (target-data-model.md section 2). Each one is filled only when it is missing
 // (undefined or null); a value already on the record is never overwritten. Events: transactions,
@@ -270,11 +271,14 @@ export async function addEvent(table, record) {
   assertPersonLink(table.name, record);
   await stampEvent(record, table.db);
   await stampSoldBy(table, record);
-  return inWriteTransaction(table, async () => {
-    const result = await table.add(record);
+  const result = await inWriteTransaction(table, async () => {
+    const added = await table.add(record);
     await enqueue(table, record.id, "event");
-    return result;
+    return added;
   });
+  // Wiring 24 SELLER TAG: who sold, for "more than one seller" (src/db/saleSellers.js).
+  if (table.name === "transactions") noteLocalSale(table.db, record);
+  return result;
 }
 
 export async function addThing(table, record) {

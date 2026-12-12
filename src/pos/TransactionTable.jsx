@@ -32,15 +32,18 @@ export function Chip({ chip, nowrap = false, wordWrap = false }) {
   );
 }
 
-// 24 on a shared phone: the small "Sold by {name}" tag, outlined so it is not read as a payment or a
-// person who owes.
+// 24: the small "Sold by {name}" tag, outlined so it is not read as a payment or a person who owes.
+// No name (SELLER TAG ON EVERY PHONE, the owner's phone): "Sold by a salesperson", never an id.
 export function SoldByTag({ name }) {
   return (
     <span data-sold-by="" className="inline-flex max-w-full items-center rounded-[10px] border-2 border-[#CBD5E1] bg-white px-2 text-[15px] font-body text-[#0F172A] [overflow-wrap:anywhere]">
-      {t("transactions.row.soldBy", { name })}
+      {name ? t("transactions.row.soldBy", { name }) : t("transactions.row.soldBySalesperson")}
     </span>
   );
 }
+
+// A row that carries a seller tag (a known name, or the owner's "a salesperson").
+export const hasSoldByTag = (row) => Boolean(row.soldByName || row.soldByUnknown);
 
 // The What text wraps between words (never cut with an ellipsis); an amount inside it ("Sale of
 // ₵12,348.00") is one unbreakable piece, so money is never split or cut (audit FAIL 2, 21 Nov 2026).
@@ -168,10 +171,10 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
                   <WhatText text={view.title} masked={maskedAmount} />
                   {!personColumn && view.person && !supplierNamedBelow && <span data-cell="person" className="block font-name text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
                   {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block font-body text-slate-600">{compactLine(row, amount)}</span>}
-                  {!compact && (view.details.length > 0 || row.soldByName) && (
+                  {!compact && (view.details.length > 0 || hasSoldByTag(row)) && (
                     <span data-cell="chips" className="mt-1 flex flex-wrap gap-1.5">
                       {view.details.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} nowrap={!rail} wordWrap={rail} />)}
-                      {row.soldByName && <SoldByTag name={row.soldByName} />}
+                      {hasSoldByTag(row) && <SoldByTag name={row.soldByName} />}
                     </span>
                   )}
                 </td>
