@@ -63,7 +63,7 @@ const MEASURE_40 = `(() => {
   return { save: r(save), del: r(del), saveFirstInDom: !!(save.compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING), lastInForm: buttons.at(-1) === del };
 })()`;
 
-test("40 in Edge at 340x640 and 390x844: Save is before Delete item; Delete item opens 42 and a tap there never lands on Yes, delete", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("40 in Edge at 340x640 and 390x844: Save is before Delete item; Delete item opens 42 and a tap there lands on Keep", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 640], [390, 844]]) {
       const at = `${width}x${height}`;
@@ -71,7 +71,7 @@ test("40 in Edge at 340x640 and 390x844: Save is before Delete item; Delete item
       await app.steps(["^Menu", "^Items"]);
       await app.click("Sugar");
       // The person scrolls to the bottom to reach Delete item; measure it where it is then.
-      await app.evaluate(`(() => { const b = [...document.querySelectorAll("form button")].find((x) => /^Delete item$/.test(x.textContent.trim())); if (b) b.scrollIntoView({ block: "end" }); return true; })()`);
+      await waitFor(() => app.evaluate(`(() => { const b = [...document.querySelectorAll("form button")].find((x) => /^Delete item$/.test(x.textContent.trim())); if (!b) return false; for (let e = b; e; e = e.parentElement) e.scrollTop = 1e6; return true; })()`), `${at}: Delete item`);
       await new Promise((resolve) => setTimeout(resolve, 300));
       const m = await waitFor(() => app.evaluate(MEASURE_40), `${at}: the Edit item buttons`);
       assert.equal(m.saveFirstInDom, true, `${at}: Save is before Delete item in the page`);
@@ -82,11 +82,7 @@ test("40 in Edge at 340x640 and 390x844: Save is before Delete item; Delete item
       await app.click("^Delete item$");
       await waitFor(() => app.evaluate(MEASURE), `${at}: the delete confirmation`);
       const tapped = await app.evaluate(`(() => { const el = document.elementFromPoint(${x}, ${y}); const b = el && el.closest("button"); return b ? b.textContent.trim() : null; })()`);
-      // The tap point is below Keep on a screen where the tab bar and the page padding sit under the block, so
-      // it can hit nothing; what must never happen is that it lands on Yes, delete (and nothing is deleted).
-      assert.notEqual(tapped, "Yes, delete", `${at}: a tap where Delete item was never lands on Yes, delete`);
-      const after = await app.evaluate(`(() => { const el = document.elementFromPoint(${x}, ${y}); if (el && el.closest("button")) el.closest("button").click(); return !!document.querySelector('[aria-labelledby="delete-item-title"]'); })()`);
-      assert.equal(typeof after, "boolean", `${at}: the tap did not throw`);
+      assert.equal(tapped, "Keep Sugar", `${at}: a tap where Delete item was (scrolled to the bottom) lands on Keep (got ${tapped}; point ${x},${y})`);
     }
   });
 });
