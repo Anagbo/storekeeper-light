@@ -8,6 +8,7 @@ import { addSubscriptionMonths } from "../src/lib/subscriptionDates.js";
 import { getEffectiveTrialNow, getTrialExpiry, normalizeTrialDays } from "../src/lib/subscriptionTrial.js";
 
 const originalSecret = process.env.PAYSTACK_SECRET_KEY;
+const originalEnabled = process.env.SUBSCRIPTION_ENABLED;
 const originalAppUrl = process.env.APP_URL;
 const originalFetch = global.fetch;
 const subscriptionHookSource = readFileSync(new URL("../src/hooks/useSubscription.js", import.meta.url), "utf8");
@@ -76,22 +77,59 @@ function makeResponse() {
     json(body) {
       this.body = body;
       return this;
+    },
+    end(body) {
+      this.ended = true;
+      this.body = body;
+      return this;
     }
   };
 }
 
 beforeEach(() => {
+  process.env.SUBSCRIPTION_ENABLED = "true";
   process.env.PAYSTACK_SECRET_KEY = "server-test-secret";
   process.env.APP_URL = "https://storekeeper.example";
 });
 
 afterEach(() => {
+  if (originalEnabled === undefined) delete process.env.SUBSCRIPTION_ENABLED;
+  else process.env.SUBSCRIPTION_ENABLED = originalEnabled;
   if (originalSecret === undefined) delete process.env.PAYSTACK_SECRET_KEY;
   else process.env.PAYSTACK_SECRET_KEY = originalSecret;
   if (originalAppUrl === undefined) delete process.env.APP_URL;
   else process.env.APP_URL = originalAppUrl;
   global.fetch = originalFetch;
 });
+
+for (const [name, handler] of [["checkout", initiate], ["verification", verify]]) {
+  test(`${name} returns an empty 404 before reading the body or contacting Paystack unless enabled`, async (t) => {
+    const fetch = t.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected Paystack request"));
+    const request = {
+      method: "POST",
+      get body() { assert.fail("The disabled handler read the request body"); }
+    };
+
+    for (const flag of [undefined, "false", "TRUE"]) {
+      if (flag === undefined) delete process.env.SUBSCRIPTION_ENABLED;
+      else process.env.SUBSCRIPTION_ENABLED = flag;
+      const response = makeResponse();
+      await handler(request, response);
+      assert.equal(response.statusCode, 404);
+      assert.equal(response.ended, true);
+      assert.equal(response.body, undefined);
+    }
+    assert.equal(fetch.mock.callCount(), 0);
+  });
+
+  test(`enabled ${name} still answers unsupported methods with 405`, async () => {
+    const response = makeResponse();
+    await handler({ method: "GET" }, response);
+    assert.equal(response.statusCode, 405);
+    assert.equal(response.headers.Allow, "POST");
+    assert.deepEqual(response.body, { error: "Method not allowed." });
+  });
+}
 
 test("initializes a fixed GHS 15 Mobile Money checkout without exposing the secret", async () => {
   let request;

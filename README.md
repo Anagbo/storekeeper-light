@@ -53,11 +53,13 @@ Client variables (`VITE_*`) are baked in at build time. Production values:
 
 Server-only variables (Vercel, never `VITE_`): `PAYSTACK_SECRET_KEY`, `APP_URL`, `SUBSCRIPTION_MONTHLY_AMOUNT_PESEWAS`, `SUBSCRIPTION_SIX_MONTHS_AMOUNT_PESEWAS`, `SUBSCRIPTION_YEARLY_AMOUNT_PESEWAS`. See `.env.example`.
 
+For the pilot do not set SUBSCRIPTION_ENABLED and do not set the Paystack key.
+
 ## Paystack Mobile Money subscription
 
 Subscription UI and payment-return verification are disabled by default. Set `VITE_ENABLE_SUBSCRIPTION=true` before building to show the Settings option and enable verification. If the variable is unset or set to `false`, no subscription UI or lockout is shown, and the PWA remains fully usable for free.
 
-Configure `PAYSTACK_SECRET_KEY` as a server-only Vercel environment variable and set `APP_URL` to the deployed HTTPS app origin. For local function testing, use Vercel's local development server and sandbox credentials stored only in an ignored `.env.local`; never put the secret in a `VITE_` variable or commit it. Hosted checkout uses Paystack's returned authorization URL, so the public key is not needed in this redirect-based integration.
+To enable subscriptions, set `SUBSCRIPTION_ENABLED=true`, configure `PAYSTACK_SECRET_KEY` as a server-only Vercel environment variable, and set `APP_URL` to the deployed HTTPS app origin. For local function testing, use Vercel's local development server and sandbox credentials stored only in an ignored `.env.local`; never put the secret in a `VITE_` variable or commit it. Hosted checkout uses Paystack's returned authorization URL, so the public key is not needed in this redirect-based integration.
 
 The checkout offers monthly, six-month, and yearly plans. Configure the authoritative server prices in integer pesewas:
 
@@ -79,7 +81,7 @@ VITE_SUBSCRIPTION_YEARLY_AMOUNT_PESEWAS=15000
 
 There is no subscription lockout: users are never blocked, even when the subscription UI is enabled. The recorded expiry is stored in IndexedDB and can be altered or removed by a device owner. Do not enable payment lockout until a server-verifiable offline license and a rollout policy for existing users are in place.
 
-Local `npm run dev` also routes `/api/subscription/initiate` and `/api/subscription/verify` to the same server handlers used by Vercel. Set `PAYSTACK_SECRET_KEY` in the ignored `.env.local`; `APP_URL` defaults to `http://localhost:5173` for local callbacks. These values are read by Vite's Node-side config and are not exposed as client environment variables.
+Local `npm run dev` also routes `/api/subscription/initiate` and `/api/subscription/verify` to the same server handlers used by Vercel. Set `SUBSCRIPTION_ENABLED=true` and `PAYSTACK_SECRET_KEY` in the ignored `.env.local`; `APP_URL` defaults to `http://localhost:5173` for local callbacks. These values are read by Vite's Node-side config and are not exposed as client environment variables.
 
 ## Third-party notices
 

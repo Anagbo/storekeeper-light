@@ -17,6 +17,26 @@ function localSubscriptionApi() {
       server.middlewares.use(async (req, res, next) => {
         const handler = routes.get(new URL(req.url, "http://localhost").pathname);
         if (!handler) return next();
+
+        const response = {
+          status(statusCode) {
+            res.statusCode = statusCode;
+            return this;
+          },
+          setHeader(name, value) {
+            res.setHeader(name, value);
+            return this;
+          },
+          json(body) {
+            res.end(JSON.stringify(body));
+            return this;
+          },
+          end() {
+            res.end();
+            return this;
+          }
+        };
+        if (process.env.SUBSCRIPTION_ENABLED !== "true") return handler(req, response);
         if (req.method !== "POST") return next();
 
         let rawBody = "";
@@ -38,20 +58,6 @@ function localSubscriptionApi() {
           return;
         }
 
-        const response = {
-          status(statusCode) {
-            res.statusCode = statusCode;
-            return this;
-          },
-          setHeader(name, value) {
-            res.setHeader(name, value);
-            return this;
-          },
-          json(body) {
-            res.end(JSON.stringify(body));
-            return this;
-          }
-        };
         await handler(req, response);
       });
     }
@@ -60,6 +66,9 @@ function localSubscriptionApi() {
 
 export default defineConfig(({ mode }) => {
   const localEnvironment = loadEnv(mode, process.cwd(), "");
+  if (localEnvironment.SUBSCRIPTION_ENABLED !== undefined) {
+    process.env.SUBSCRIPTION_ENABLED = localEnvironment.SUBSCRIPTION_ENABLED;
+  }
   if (localEnvironment.PAYSTACK_SECRET_KEY) {
     process.env.PAYSTACK_SECRET_KEY = localEnvironment.PAYSTACK_SECRET_KEY;
   }

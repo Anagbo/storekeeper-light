@@ -18,14 +18,18 @@ after(async () => {
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const originalConsoleError = console.error;
 const originalSecret = process.env.PAYSTACK_SECRET_KEY;
+const originalEnabled = process.env.SUBSCRIPTION_ENABLED;
 const originalPrice = process.env.SUBSCRIPTION_MONTHLY_AMOUNT_PESEWAS;
 
 beforeEach(() => {
+  process.env.SUBSCRIPTION_ENABLED = "true";
   process.env.PAYSTACK_SECRET_KEY = "server-test-secret";
   process.env.APP_URL = "https://storekeeper.example";
   process.env.SUBSCRIPTION_MONTHLY_AMOUNT_PESEWAS = "abc";
 });
 afterEach(() => {
+  if (originalEnabled === undefined) delete process.env.SUBSCRIPTION_ENABLED;
+  else process.env.SUBSCRIPTION_ENABLED = originalEnabled;
   console.error = originalConsoleError;
   if (originalSecret === undefined) delete process.env.PAYSTACK_SECRET_KEY;
   else process.env.PAYSTACK_SECRET_KEY = originalSecret;

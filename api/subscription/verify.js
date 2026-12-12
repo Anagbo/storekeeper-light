@@ -11,6 +11,8 @@ function requiredEnvironment(name) {
 }
 
 export default async function handler(req, res) {
+  if (process.env.SUBSCRIPTION_ENABLED !== "true") return res.status(404).end();
+
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return respond(res, 405, { error: "Method not allowed." });
