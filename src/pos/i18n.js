@@ -1050,6 +1050,7 @@ const ENGLISH = Object.freeze({
   "auth.recoveryIntroStrong": "Write this code on paper.",
   "auth.recoveryIntroAfter": "If you forget your PIN, this code lets you set a new one. We show it only once.",
   "auth.copyCode": "Copy code",
+  "auth.copyCodeFailed": "Could not copy. Write the code on paper.",
   "auth.writtenDown": "I have written it down",
   "auth.lostBoth": "Lost both your PIN and this code? Contact StoreKeeper support.",
   "auth.newRecoveryCode": "New recovery code",

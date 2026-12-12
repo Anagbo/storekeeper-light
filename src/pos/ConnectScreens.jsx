@@ -154,24 +154,53 @@ export function ReconnectShop({ owner, onBack, onReconnected }) {
 // notSignedIn (A6): a recovery refused because this phone belongs to someone else. The PIN and the
 // code are new on the server, the person is not signed in here: the line says so, the code is dropped
 // when the screen goes, and Done (onDone) leads to Sign in.
-export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalThis.navigator?.clipboard }) {
+// Wiring 76 Copy code: the older way to copy (a hidden field and document.execCommand("copy")), for a
+// page where the browser gives no clipboard (http://PC_IP on a phone). The field is emptied and removed
+// at once; nothing is logged. True when the browser says it copied.
+export function copyWithHiddenField(text, doc = globalThis.document) {
+  if (!doc?.body || typeof doc.execCommand !== "function") return false;
+  const box = doc.createElement("textarea");
+  box.value = text;
+  box.setAttribute("readonly", "");
+  box.style.position = "fixed";
+  box.style.opacity = "0";
+  doc.body.appendChild(box);
+  try {
+    box.select();
+    return doc.execCommand("copy") === true;
+  } catch {
+    return false;
+  } finally {
+    box.value = "";
+    box.remove();
+  }
+}
+
+export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalThis.navigator?.clipboard, fallbackCopy = copyWithHiddenField }) {
   const [code] = useState(() => heldRecoveryCode());
   const [written, setWritten] = useState(false);
-  // UI polish 3: "Copied" for two seconds, the same flag as Copy receipt. A failed copy keeps the label
-  // and shows nothing else; the code is never logged.
+  // UI polish 3: "Copied" for two seconds, the same flag as Copy receipt. Wiring 76 (12 Dec 2026): the
+  // normal clipboard first, then the older copy; only when both fail, the label stays and a quiet line
+  // under the button says to write the code down. The code is never logged.
   const [copied, showCopied] = useCopiedFlag();
+  const [copyFailed, setCopyFailed] = useState(false);
   useBackHandler(true, () => {});
   // A6: a refused 77 also stops retrying its unlink when this screen closes.
   useEffect(() => (notSignedIn ? () => { dropRecoveryCode(); dropPendingUnlinks(); } : undefined), [notSignedIn]);
 
   async function copy() {
-    if (!clipboard?.writeText) return;
-    try {
-      await clipboard.writeText(code);
-      showCopied();
-    } catch {
-      // Not copied: the label stays Copy code.
+    setCopyFailed(false);
+    if (clipboard?.writeText) {
+      try {
+        await clipboard.writeText(code);
+        showCopied();
+        return;
+      } catch {
+        // Refused: the older way next.
+      }
     }
+    if (fallbackCopy(code)) showCopied();
+    else setCopyFailed(true);
   }
 
   function done() {
@@ -186,6 +215,7 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
       {notSignedIn && <AuthErrorLine id="recovery-not-signed-in">{t("auth.recoveredPhoneUsedByOther")}</AuthErrorLine>}
       <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-amount-big tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
       <CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} />
+      {copyFailed && <p role="status" data-copy-failed="" className="text-[15px] font-body text-[#475569]">{t("auth.copyCodeFailed")}</p>}
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-name text-[#0F172A]">
         <input data-field-exempt="checkbox" type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
         <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800 ${written ? "border-[#03543F] bg-[#03543F] text-white" : "border-[#0F172A] bg-white"}`}>
