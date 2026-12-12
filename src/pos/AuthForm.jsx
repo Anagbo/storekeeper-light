@@ -57,12 +57,28 @@ export function AuthTextField({ label, value, onChange, fieldType, inputProps = 
 }
 
 // The red sign-in error line: a refusal the server answered with (AuthFailureLine).
-export function AuthErrorLine({ id, children }) {
+// notes: helper lines under the error (wiring 74 COLOUR, 12 Dec 2026): in the same alert region, so
+// every line is announced, but in the dark body colour with no icon, 4px apart, lined up with the
+// error's text. Only the first line is red.
+export function AuthErrorLine({ id, children, notes = [] }) {
+  if (!notes.length) {
+    return (
+      <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-name text-[#B91C1C]">
+        <AlertCircle size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span>{children}</span>
+      </p>
+    );
+  }
   return (
-    <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-name text-[#B91C1C]">
-      <AlertCircle size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
-      <span>{children}</span>
-    </p>
+    <div id={id} role="alert" data-auth-error="" className="flex flex-col gap-1">
+      <p data-auth-error-first="" className="flex items-start gap-2 text-[17px] font-name text-[#B91C1C]">
+        <AlertCircle size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span>{children}</span>
+      </p>
+      {notes.map((note, index) => (
+        <p key={note} {...(index === 0 && { "data-auth-wrong-note": "" })} data-auth-helper-note="" className="pl-[30px] text-[17px] font-body text-[#0F172A]">{note}</p>
+      ))}
+    </div>
   );
 }
 
@@ -99,10 +115,8 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wr
   }[failure.kind]?.() ?? t(refused);
   return (
     <div data-auth-failure={failure.kind} className="flex flex-col gap-1">
-      <AuthErrorLine id={id}>
+      <AuthErrorLine id={id} notes={failure.kind === "wrong" ? [wrongNote, wrongExtraNote].filter(Boolean).map((key) => t(key)) : []}>
         {text}
-        {failure.kind === "wrong" && wrongNote && <span data-auth-wrong-note="" className="block">{t(wrongNote)}</span>}
-        {failure.kind === "wrong" && wrongExtraNote && <span className="block">{t(wrongExtraNote)}</span>}
       </AuthErrorLine>
       {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
       {["refused", "phoneNotReady"].includes(failure.kind) && supportNumber && (

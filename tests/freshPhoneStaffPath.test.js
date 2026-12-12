@@ -178,8 +178,11 @@ test("5: wrong phone or PIN on Sign in: the red line, and under it the line for 
   const line = byData(app.view.tree, "data-auth-error");
   assert.match(textOf(line), /^Check the number and PIN, or try again in 15 minutes\./);
   const note = byData(line, "data-auth-wrong-note");
-  assert.equal(textOf(note), REMOVED, "a second line inside the same red line");
-  assert.match(note.props.className, /\bblock\b/);
+  // Wiring 74 COLOUR (12 Dec 2026): the second line is in the same alert region, in the dark body
+  // colour, not red (before, it was a block inside the red line).
+  assert.equal(textOf(note), REMOVED, "a second line in the same alert region");
+  assert.match(note.props.className, /text-\[#0F172A\]/);
+  assert.doesNotMatch(note.props.className, /B91C1C|rose/);
   app.restoreConsole();
 });
 
