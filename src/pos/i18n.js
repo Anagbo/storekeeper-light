@@ -1068,6 +1068,7 @@ const ENGLISH = Object.freeze({
   "auth.invalidField.pin": "Check your PIN. It must be 6 digits.",
   "auth.invalidField.newPin": "Check the new PIN. It must be 6 digits and not the same as the old one.",
   "auth.chooseDifferentPin": "Choose a different 6-digit PIN.",
+  "auth.weakPin": "Choose a PIN that is harder to guess.",
   "auth.refused.connect": "We could not connect your shop. Try again in a moment. If it keeps happening, contact support.",
   "auth.refused.signIn": "We could not sign you in. Try again in a moment. If it keeps happening, contact support.",
   "auth.refused.pin": "We could not set your PIN. Try again in a moment. If it keeps happening, contact support.",

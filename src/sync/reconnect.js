@@ -28,7 +28,9 @@ const registrationErrors = new Set([
   "registration_failed", "user_id_taken", "phone_in_use", "shop_exists", "invalid_phone",
   "invalid_pin", "invalid_name", "invalid_userId", "invalid_shopId", "invalid_shopName",
   "invalid_country", "invalid_deviceId", "invalid_deviceName", "invalid_body",
-  "device_revoked", "too_many_attempts", "no_server_address", "invalid_session"
+  "device_revoked", "too_many_attempts", "no_server_address", "invalid_session",
+  // rules_global.weak_pin: the chosen PIN is too easy to guess; 93 says so under the PIN boxes.
+  "pin_too_weak"
 ]);
 
 export async function reconnectShop({ name, pin }) {

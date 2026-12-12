@@ -23,6 +23,8 @@ export function authFailure(error) {
   // Not from the server: this phone belongs to someone else in this shop (src/sync/auth.js).
   if (error.code === PHONE_USED_BY_OTHER) return { kind: "phoneUsedByOther" };
   if (error.code === "invalid_userId") return { kind: "phoneNotReady" };
+  // rules_global.weak_pin (12 Dec 2026): a chosen PIN the server finds too easy to guess.
+  if (error.code === "pin_too_weak") return { kind: "weakPin" };
   if (Object.hasOwn(FIELD_CODES, error.code)) return { kind: "field", field: FIELD_CODES[error.code] };
   return { kind: "refused" };
 }

@@ -111,6 +111,7 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wr
     phoneUsedByOther: () => t("auth.phoneUsedByOther"),
     // A6: from 78, shown on 74 (the PIN is saved on the server, the person is not signed in here).
     pinSavedPhoneUsedByOther: () => t("auth.pinSavedPhoneUsedByOther"),
+    weakPin: () => t("auth.weakPin"),
     field: () => t(fieldKeys?.[failure.field] ?? `auth.invalidField.${failure.field}`)
   }[failure.kind]?.() ?? t(refused);
   return (
@@ -145,7 +146,9 @@ export function useAuthPhone(phone) {
 }
 
 // The server refused this field ("Check your phone number." and its like, failure from authFailure.js).
+// A weak chosen PIN (rules_global.weak_pin) is a refusal of the PIN field, whatever the screen calls it.
 export function refusedField(failure, ...fields) {
+  if (failure?.kind === "weakPin") return fields.includes("pin") || fields.includes("newPin");
   return failure?.kind === "field" && fields.includes(failure.field);
 }
 

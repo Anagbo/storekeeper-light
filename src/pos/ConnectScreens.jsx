@@ -135,7 +135,7 @@ export function ReconnectShop({ owner, onBack, onReconnected }) {
         <ReconnectDetail label={t("auth.shop")} value={owner.shopName || t("app.defaultShopName")} detail={country} />
         <AuthTextField label={t("auth.yourName")} value={name} onChange={change(setName)} fieldType="personName" inputProps={{ autoCapitalize: "words", maxLength: 100 }} />
         <ReconnectDetail label={t("auth.yourPhone")} value={owner.ownerPhone} />
-        <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} />
+        <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin")} describedBy={refusedField(failure, "pin") ? "reconnect-error" : undefined} />
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
         <AuthFailureLine failure={failure} id="reconnect-error" refused="auth.phoneNotReady" onSignIn={failure?.kind === "shopHasAccount" ? onBack : undefined} />
         {disabledReason && <FieldHint id="reconnect-reason">{t(disabledReason)}</FieldHint>}
