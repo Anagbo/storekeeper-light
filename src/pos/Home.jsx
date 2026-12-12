@@ -318,6 +318,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
     const transactions = seesSpent ? records : withoutMoneySpent(records);
     // A record that cannot be counted is left out and logged; it must not stop Home loading.
     const { totals, skipped } = summarizePosMoneySafely(transactions);
+    const skippedIds = new Set(skipped.map(({ id }) => id));
     // The people behind Collect first, for the shared reminder check. The phone's one person is
     // urgentDebt (as before); wide Home adds the next one (urgentMore).
     const [urgentDebt = null, ...more] = getUrgentCustomerDebts(debts, new Date(), customers).slice(0, wide ? COLLECT_FIRST_WIDE : COLLECT_FIRST_PHONE);
@@ -341,7 +342,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       // Wiring 22: the Connect my shop notice waits for the first sale.
       hasSale: Boolean(await db.transactions.where("type").equals("sale").first()),
       stock: await loadStockAttention(),
-      table: wide ? await loadHomeTable(transactions) : undefined
+      table: wide ? await loadHomeTable(transactions.filter(({ id }) => !skippedIds.has(id))) : undefined
     };
   }, [range.start, range.end, wide, seesSpent], null);
   // rules_global.reminders: every WhatsApp button goes through the shared check and records the reminder;

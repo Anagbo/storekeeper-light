@@ -10,7 +10,9 @@ import { formatDate, formatTime } from "../lib/formatDate.js";
 import {
   formatGhs,
   getFinancialTransactions,
-  summarizeFinancialTransactionsSafely
+  isSaleRecord,
+  splitCountableTransactions,
+  summarizeFinancialTransactions
 } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { useTodayRange } from "./useTodayRange.js";
@@ -123,10 +125,24 @@ function WideSummary({ totals, rail, seesSpent }) {
 
 // The records as the screen shows them: rows and the tiles' totals.
 function viewOf(records, supplierNames) {
+  const { countable, skipped } = splitCountableTransactions(records);
+  const sales = skipped.filter(isSaleRecord).length;
   return {
-    transactions: createPosTransactionRows(records, supplierNames),
-    totals: summarizeFinancialTransactionsSafely(records).totals
+    transactions: createPosTransactionRows(countable, supplierNames),
+    totals: summarizeFinancialTransactions(countable),
+    uncounted: { sales, other: skipped.length - sales }
   };
+}
+
+function UncountedTransactions({ uncounted }) {
+  const { sales = 0, other = 0 } = uncounted ?? {};
+  if (!sales && !other) return null;
+  return (
+    <div className="text-sm text-slate-700 sm:text-base">
+      {sales > 0 && <p>{sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })}</p>}
+      {other > 0 && <p>{other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })}</p>}
+    </div>
+  );
 }
 
 function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
@@ -147,6 +163,7 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
       ) : (
         <>
           <WideSummary totals={data.totals} rail={rail} seesSpent={seesSpent} />
+          <UncountedTransactions uncounted={data.uncounted} />
           <div role="group" aria-label={t("transactions.filters")} className={rail ? `grid ${seesSpent ? "grid-cols-5" : "grid-cols-4"} gap-3` : "flex flex-wrap gap-3"}>
             {filtersFor(seesSpent).map((value) => (
               <ChoiceChip
@@ -290,6 +307,8 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
               </div>
             </div>
           </section>
+
+          <UncountedTransactions uncounted={data.uncounted} />
 
           {/* Five chips (four for a salesperson): each as wide as its word, sharing the rest of the row. */}
           <div role="group" aria-label={t("transactions.filters")} className="flex gap-1 sm:gap-2">

@@ -6,6 +6,45 @@ import {
 } from "./syncedTables.js";
 
 const NAME_AIDS = new Set(["customers", "suppliers"]);
+const PULLED_TEXT_FIELDS = {
+  customers: ["name", "phone"],
+  products: ["name", "category", "unit"],
+  suppliers: ["name", "phone"],
+  debts: ["customerName", "phone", "note"],
+  shop: ["name", "momoReceivingNumber", "paystackPayoutNumber"],
+  transactions: ["customer_name", "customer_phone", "customerName", "customerPhone", "note", "category", "expenseCategory", "reasonNote", "items_json"],
+  payments: ["customer_name", "customerName", "note"],
+  reminders: ["customerName"],
+  stockEvents: ["note"]
+};
+const SALE_LINE_TEXT_FIELDS = ["name", "subtitle", "unit"];
+
+function pulledSaleItems(json) {
+  let lines;
+  try {
+    lines = JSON.parse(json);
+  } catch {
+    return json;
+  }
+  if (!Array.isArray(lines)) return json;
+  let changed = false;
+  for (const line of lines) {
+    if (!line || typeof line !== "object") continue;
+    for (const field of SALE_LINE_TEXT_FIELDS) {
+      if (Object.hasOwn(line, field) && typeof line[field] !== "string") {
+        line[field] = "";
+        changed = true;
+      }
+    }
+  }
+  return changed ? JSON.stringify(lines) : json;
+}
+
+function pulledField(table, field, value) {
+  if (!PULLED_TEXT_FIELDS[table]?.includes(field)) return value;
+  if (typeof value !== "string") return "";
+  return field === "items_json" ? pulledSaleItems(value) : value;
+}
 
 // The Ghana Card number never leaves the phone, also not inside an event's nested objects (a credit
 // event's debtBefore and debtAfter snapshots).
@@ -54,7 +93,7 @@ export function eventFromWire(wire) {
   if (!table) throw new TypeError(`Unknown event type ${wire.type}.`);
   const record = {};
   for (const [field, value] of Object.entries(wire.payload ?? {})) {
-    if (isEventPayloadField(table, field)) record[field] = value;
+    if (isEventPayloadField(table, field)) record[field] = pulledField(table, field, value);
   }
   Object.assign(record, {
     id: wire.id, shopId: wire.shopId, deviceId: wire.deviceId, actorId: wire.actorId, v: wire.v, createdAt: wire.createdAt
@@ -128,7 +167,7 @@ export function pulledThingFromWire(thing) {
   const fieldClock = {};
   for (const [field, value] of Object.entries(values)) {
     if (!isClockedField(table, field)) continue;
-    record[field] = value;
+    record[field] = pulledField(table, field, value);
     const entry = thing.fieldClock?.[field];
     fieldClock[field] = { t: entry?.t ?? thing.updatedAt, d: entry?.d ?? "" };
   }
@@ -154,8 +193,10 @@ export function canonicalJson(value) {
 // Owner-only data a salesperson's pull leaves out (README, Pull): used so a salesperson's own sale,
 // returned without its cost, still counts as the same event.
 const OWNER_ONLY_PAYLOAD = { stockEvent: ["unitCostPesewas"] };
-function withoutOwnerOnly(wire) {
-  const payload = { ...wire.payload };
+function comparableEvent(table, wire) {
+  const payload = Object.fromEntries(
+    Object.entries(wire.payload ?? {}).map(([field, value]) => [field, pulledField(table, field, value)])
+  );
   for (const field of OWNER_ONLY_PAYLOAD[wire.type] ?? []) delete payload[field];
   if (wire.type === "transaction" && typeof payload.items_json === "string") {
     try {
@@ -176,14 +217,14 @@ function withoutOwnerOnly(wire) {
 }
 
 // true when a pulled wire event holds the same content as the stored event (pull's seq and
-// receivedAt are not content). A copy without owner-only data counts as the same.
+// receivedAt are not content). Compare the stored text and ignore owner-only data when needed.
 export function sameEventContent(tableName, stored, pulled) {
   const { seq: _seq, receivedAt: _received, ...incoming } = pulled;
   // A pulled soldBy of null is the same as none.
   if (incoming.soldBy === null || incoming.soldBy === undefined) delete incoming.soldBy;
   const local = eventToWire(tableName, stored);
   if (canonicalJson(local) === canonicalJson(incoming)) return true;
-  return canonicalJson(withoutOwnerOnly(local)) === canonicalJson(withoutOwnerOnly(incoming));
+  return canonicalJson(comparableEvent(tableName, local)) === canonicalJson(comparableEvent(tableName, incoming));
 }
 
 // --- Either kind ---
