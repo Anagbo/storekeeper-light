@@ -138,12 +138,14 @@ export function OwnerNeedsItems() {
   );
 }
 
-export function ItemSearch({ query, onChange }) {
+// onFocusChange (phone 20): told when Find item gains or loses focus, so the Next bar hides while the
+// keyboard is open.
+export function ItemSearch({ query, onChange, onFocusChange }) {
   return (
     <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
       <Search size={24} aria-hidden="true" />
       <span className="sr-only">{t("sellItems.find")}</span>
-      <SearchInput thing="item" value={query} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
+      <SearchInput thing="item" value={query} onChange={(event) => onChange(event.target.value)} onFocus={onFocusChange && (() => onFocusChange(true))} onBlur={onFocusChange && (() => onFocusChange(false))} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
     </label>
   );
 }
