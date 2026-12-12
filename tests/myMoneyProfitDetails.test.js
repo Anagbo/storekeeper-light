@@ -181,3 +181,24 @@ test("Profit details: rows that do not add up to Sales are not trusted (matches 
   }
   assert.equal(errors.length, 1);
 });
+
+test("Profit details sheet: a quiet 1px line between Profit counted and Not counted; the heavier line stays above Profit counted", async () => {
+  const { loadJsx, render, walk } = await import("./helpers/renderJsx.js");
+  const { ProfitDetailsSheet } = await loadJsx("src/pos/ProfitDetails.jsx");
+  const details = {
+    matches: true, corrected: 0, typed: null,
+    counted: [{ key: "bread", name: "Bread", quantityMilli: 1000, unit: "piece", soldPesewas: 500, costEachPesewas: 200, profitPesewas: 300 }],
+    notCounted: [{ key: "soap", name: "Soap", quantityMilli: 1000, unit: "piece", soldPesewas: 400, productId: "soap", canAddCost: false }]
+  };
+  const view = render({ type: ProfitDetailsSheet, props: { details, profitPesewas: 300, period: "", hidden: false, onAddCost() {}, onClose() {} } });
+  const nodes = [...walk(view.tree)];
+  const divider = nodes.find((node) => node.props?.["data-profit-details-divider"] !== undefined);
+  assert.ok(divider, "the divider is there");
+  assert.equal(divider.type, "hr");
+  assert.match(divider.props.className, /(^| )border-t border-slate-200( |$)/);
+  assert.doesNotMatch(divider.props.className, /border-t-\[/);
+  const profitList = nodes.find((node) => node.type === "ul" && /border-t-\[3px\]/.test(node.props?.className ?? ""));
+  assert.ok(profitList, "the heavier line above Profit counted stays");
+  const order = nodes.filter((node) => node.props?.["data-row"] === "profit-counted" || node === divider || (node.type === "h3" && node.props?.id === "profit-details-not-counted"));
+  assert.deepEqual(order.map((node) => node.props["data-row"] ?? node.props.id ?? "divider"), ["profit-counted", "divider", "profit-details-not-counted"]);
+});

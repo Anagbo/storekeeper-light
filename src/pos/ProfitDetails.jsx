@@ -114,6 +114,9 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
 
         {rows && (details.notCounted.length > 0 || details.typed) && (
           <section aria-labelledby="profit-details-not-counted" className="flex min-w-0 flex-col">
+            {/* Wiring 33: the quiet 1px line of the Not counted rows between Profit counted and this heading,
+                16px above (row padding 8 + gap 8) and below (12 + the heading's 4). */}
+            <hr data-profit-details-divider="" aria-hidden="true" className="m-0 mb-3 border-0 border-t border-slate-200" />
             <SectionTitle id="profit-details-not-counted">{t("money.profitDetailsNotCounted")}</SectionTitle>
             <ul className="flex min-w-0 flex-col">
               {details.notCounted.map((row) => (
