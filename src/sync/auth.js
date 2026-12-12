@@ -99,10 +99,30 @@ export function loadAuth() {
 
 // --- Server address ---
 
+function isLocalApiHost(hostname) {
+  if (hostname === "localhost" || hostname === "[::1]") return true;
+  if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname)) return false;
+  const [first, second] = hostname.split(".").map(Number);
+  return first === 127 || first === 10 ||
+    (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168);
+}
+
 export async function getApiUrl() {
   const override = (await appDb.settings.get(API_URL_SETTING_KEY))?.value;
-  const url = (typeof override === "string" && override.trim()) || import.meta.env?.VITE_API_URL || "";
-  return String(url).trim().replace(/\/+$/, "");
+  const configured = (typeof override === "string" && override.trim()) || import.meta.env?.VITE_API_URL || "";
+  const url = String(configured).trim().replace(/\/+$/, "");
+  if (url && import.meta.env?.PROD) {
+    let address;
+    try {
+      address = new URL(url);
+    } catch {
+      return "";
+    }
+    if (address.protocol !== "https:" &&
+      !(address.protocol === "http:" && isLocalApiHost(address.hostname))) return "";
+  }
+  return url;
 }
 
 export async function setApiUrl(url) {

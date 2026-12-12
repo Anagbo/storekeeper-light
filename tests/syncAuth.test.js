@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { afterEach, beforeEach, test } from "node:test";
 import { appDb, getDevice } from "../src/db/appDb.js";
 import { readRememberedOwner } from "../src/db/rememberedOwner.js";
@@ -86,6 +87,58 @@ test("auth: the server address is the device override (trailing slash removed), 
   const error = await login({ phone: "0244123456", pin: "123456" }).catch((caught) => caught);
   assert.equal(error.code, "no_server_address");
   assert.equal(authErrorKind(error), "noServer");
+});
+
+async function authWithBuildEnv(env) {
+  const moduleUrl = new globalThis.URL(`../src/sync/auth.js?test-prod=${env.PROD}`, import.meta.url);
+  const hooks = registerHooks({
+    load(url, context, nextLoad) {
+      if (url !== moduleUrl.href) return nextLoad(url, context);
+      return {
+        format: "module",
+        source: `import.meta.env = ${JSON.stringify(env)};\n${readFileSync(moduleUrl, "utf8")}`,
+        shortCircuit: true
+      };
+    }
+  });
+  try {
+    return await import(moduleUrl.href);
+  } finally {
+    hooks.deregister();
+  }
+}
+
+test("auth: production allows HTTPS and local HTTP API addresses only", async () => {
+  const auth = await authWithBuildEnv({ PROD: true, VITE_API_URL: "http://api.example.test" });
+  await auth.setApiUrl("");
+  assert.equal(await auth.getApiUrl(), "", "refuses the insecure build address");
+  assert.equal(
+    await auth.login({ phone: "0244123456", pin: "123456" }).catch((error) => auth.authErrorKind(error)),
+    "noServer"
+  );
+  for (const address of [
+    "https://api.example.test", "http://localhost:8080", "http://127.0.0.12",
+    "http://[::1]:8080", "http://10.2.3.4", "http://172.16.0.1",
+    "http://172.31.0.1", "http://192.168.10.1"
+  ]) {
+    await auth.setApiUrl(` ${address}/ `);
+    assert.equal(await auth.getApiUrl(), address);
+  }
+  for (const address of [
+    "http://api.example.test", "http://localhost.example.test", "http://127.example.test",
+    "http://172.15.0.1", "http://172.32.0.1", "ftp://localhost", "invalid address"
+  ]) {
+    await auth.setApiUrl(address);
+    assert.equal(await auth.getApiUrl(), "", address);
+    assert.equal((await appDb.settings.get(auth.API_URL_SETTING_KEY)).value, address);
+  }
+});
+
+test("auth: development still accepts public HTTP API addresses", async () => {
+  const address = "http://api.example.test";
+  const auth = await authWithBuildEnv({ PROD: false, VITE_API_URL: `${address}/` });
+  await auth.setApiUrl("");
+  assert.equal(await auth.getApiUrl(), address);
 });
 
 test("auth: register-shop sends exactly the contract body (name, country, international phone) and keeps the 201 Session", async () => {
