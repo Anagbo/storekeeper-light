@@ -3,7 +3,7 @@ import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { isRecordId } from "../lib/ids.js";
-import { deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
+import { addSoldMilliByProduct, collectSaleReversals, deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
 
 // Data model 1F: stock events and the derived on-hand (target-data-model.md section 12). Only items
 // with trackStock true have stock: an item that is not tracked is never touched here, has no
@@ -11,23 +11,61 @@ import { deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/deri
 
 const STOCK_PROBLEM = "This stock change could not be saved. Check the item and the quantity.";
 const NOT_TRACKED = "Turn on stock for this item first.";
+const SALE_SCAN_BATCH_SIZE = 128;
 
 function isTracked(product) {
   return Boolean(product && product.trackStock === true);
 }
 
-async function derivedOnHandFor(productIds, database) {
-  const [stockEvents, transactions] = await Promise.all([
-    database.stockEvents.where("productId").anyOf(productIds).toArray(),
-    database.transactions.where("type").anyOf(STOCK_SALE_TYPES).toArray()
-  ]);
-  return deriveOnHand({ productIds, stockEvents, transactions });
+// Bulk reads by primary key put each batch's decoding and line parsing in a separate browser task.
+// Use the last key to continue, even when transactions have the same timestamp.
+async function visitSaleBatches(database, visit) {
+  let after;
+  for (;;) {
+    const range = after === undefined ? database.transactions.toCollection() : database.transactions.where(":id").above(after);
+    const records = await range.limit(SALE_SCAN_BATCH_SIZE).toArray();
+    visit(records.filter((record) => STOCK_SALE_TYPES.includes(record.type)));
+    if (records.length < SALE_SCAN_BATCH_SIZE) return;
+    after = records.at(-1).id;
+  }
 }
 
-// The one place on-hand is worked out: for each tracked item in productIds (all tracked items when
+async function soldMilliFor(productIds, database) {
+  const wanted = new Set(productIds);
+  const reversed = new Set();
+  const sold = new Map();
+  let overflow;
+  await visitSaleBatches(database, (sales) => {
+    collectSaleReversals(sales, reversed);
+    if (reversed.size || overflow) return;
+    try {
+      addSoldMilliByProduct(sold, sales, wanted, reversed);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      overflow = error;
+    }
+  });
+  // Historic reversals may arrive in a different batch from the original sale. Once all targets
+  // are known, total only the unreversed sales, including when a provisional sum overflowed.
+  if (reversed.size) {
+    sold.clear();
+    await visitSaleBatches(database, (sales) => addSoldMilliByProduct(sold, sales, wanted, reversed));
+  } else if (overflow) throw overflow;
+  return sold;
+}
+
+async function derivedOnHandFor(productIds, database) {
+  const [stockEvents, soldByProduct] = await Promise.all([
+    database.stockEvents.where("productId").anyOf(productIds).toArray(),
+    soldMilliFor(productIds, database)
+  ]);
+  return deriveOnHand({ productIds, stockEvents, soldByProduct });
+}
+
+// Rebuild the cache for each tracked item in productIds (all tracked items when
 // productIds is null), the sum of its stock events minus what its sales took away, written to the
-// onHandMilli cache through writeCache (so updatedAt never moves). Every writer of stock events or of
-// sales with tracked items, and backup restore, ends with this. Runs in the caller's transaction when
+// onHandMilli cache through writeCache (so updatedAt never moves). Stock changes, pulls and backup
+// restores use this full calculation. Runs in the caller's transaction when
 // it has products, stockEvents and transactions; otherwise in its own. Returns { productId: onHandMilli }.
 export async function recomputeOnHand(productIds = null, database = defaultDb) {
   return database.transaction("rw", database.products, database.stockEvents, database.transactions, async () => {
@@ -241,4 +279,26 @@ export async function withStockAtSale(lines, database = defaultDb) {
     onHand.set(line.productId, stockBeforeMilli - line.quantityMilli);
     return { ...line, stockBeforeMilli, soldBelowZero: stockBeforeMilli < line.quantityMilli };
   });
+}
+
+// Local sales have the starting on-hand in their saved lines. Apply the last line's remaining
+// quantity for each item in the same transaction, after the sale event has been written.
+export async function writeStockAfterSale(lines, database = defaultDb) {
+  const remaining = new Map();
+  for (const { productId, stockBeforeMilli, quantityMilli } of lines) {
+    if (stockBeforeMilli == null) continue;
+    remaining.set(productId, stockBeforeMilli - quantityMilli);
+  }
+  if (!remaining.size) return;
+
+  // Preserve the full recalculation's safe-integer limit on total sales as well as on-hand.
+  const productIds = [...remaining.keys()];
+  const stockEvents = await Promise.all(productIds.map((productId) => database.stockEvents.where("productId").equals(productId).toArray()));
+  const totalStock = deriveOnHand({ productIds, stockEvents: stockEvents.flat() });
+  for (const [productId, onHandMilli] of remaining) {
+    if (!Number.isSafeInteger(onHandMilli) || !Number.isSafeInteger(totalStock.get(productId) - onHandMilli)) {
+      throw new RangeError("The stock quantity is too large.");
+    }
+  }
+  await Promise.all(Array.from(remaining, ([productId, onHandMilli]) => writeCache(database.products, productId, { onHandMilli })));
 }

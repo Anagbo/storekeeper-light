@@ -80,6 +80,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
             products={sale.products}
             result={result}
             normalizedQuery={sale.normalizedQuery}
+            deferOffscreen
             onChoose={sale.chooseProduct}
             onNewItem={() => onNavigate("NewItem")}
             gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"

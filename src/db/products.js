@@ -7,7 +7,7 @@ import { cleanItemName } from "../lib/itemName.js";
 import { createId, isRecordId } from "../lib/ids.js";
 import { normalizeUnit, unitAllowsFraction } from "../lib/units.js";
 import { QUANTITY_SCALE } from "../lib/quantity.js";
-import { addStockCount, recomputeOnHand } from "./stock.js";
+import { addStockCount, productIdsOfLines, recomputeOnHand } from "./stock.js";
 
 import { findStarterItem, STARTER_CATEGORIES } from "./starterItems.js";
 
@@ -114,13 +114,13 @@ async function saveStockOf(productId, stock) {
 // any plan, so profit history stays whole for a later upgrade. A salesperson's phone holds no costs,
 // so nothing is snapshotted there. Whether it is ever shown is view_profit's job.
 export async function withCostAtSale(items) {
-  const lines = [];
-  for (const item of items) {
-    const product = isRecordId(item.productId) ? await db.products.get(item.productId) : null;
-    const cost = product?.cost_price_pesewas;
-    lines.push({ ...item, cost_at_sale_pesewas: Number.isSafeInteger(cost) && cost >= 0 ? cost : null });
-  }
-  return lines;
+  const productIds = productIdsOfLines(items);
+  const products = productIds.length ? await db.products.bulkGet(productIds) : [];
+  const byId = new Map(products.filter(Boolean).map((product) => [product.id, product]));
+  return items.map((item) => {
+    const cost = byId.get(item.productId)?.cost_price_pesewas;
+    return { ...item, cost_at_sale_pesewas: Number.isSafeInteger(cost) && cost >= 0 ? cost : null };
+  });
 }
 
 async function assertUniqueProductName(name, excludedId) {
@@ -136,7 +136,7 @@ async function assertUniqueProductName(name, excludedId) {
 // A new item gets its UUID v7 id and createdAt here; an edit keeps both.
 function pendingProduct(details, current = {}) {
   const now = Date.now();
-  // Data model 1F: onHandMilli is a cache, written only by recomputeOnHand (src/db/stock.js), so an
+  // Data model 1F: onHandMilli is a cache maintained by src/db/stock.js, so an
   // edit never writes it.
   const { onHandMilli: _cache, ...saved } = current;
   return {

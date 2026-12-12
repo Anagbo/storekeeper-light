@@ -253,3 +253,37 @@ test("an old sale line of a tracked item without stockBeforeMilli still counts i
   assert.equal(await onHand(rice.id), 3_000);
   await expectConsistent();
 });
+
+test("a stock rebuild excludes a sale reversed in a later batch", async () => {
+  const rice = await trackedItem();
+  await recordStockIn({ productId: rice.id, quantityMilli: 5_000 });
+  const line = saleLine({ productId: rice.id, name: "Rice", quantityMilli: 2_000 }, { saved: true });
+  const recordedSale = sale({ items: [line], amountPesewas: 1_000 });
+  await db.transactions.bulkAdd([
+    { ...recordedSale, id: "a-sale" },
+    { ...recordedSale, id: "b-sale" },
+    ...Array.from({ length: 500 }, (_, index) => ({ id: `m-${index}`, type: "expense" })),
+    { ...sale(), id: "z-reversal", reversalOf: "a-sale" }
+  ]);
+
+  await recomputeOnHand();
+
+  assert.equal(await onHand(rice.id), 3_000);
+});
+
+test("a sale with a missing stock cache rebuilds it and an idempotent retry deducts stock once", async () => {
+  const rice = await trackedItem();
+  await recordStockIn({ productId: rice.id, quantityMilli: 5_000 });
+  const line = saleLine({ productId: rice.id, name: "Rice", quantity: 1, unitPricePesewas: 500 });
+  await db.transactions.add(sale({ items: [line], amountPesewas: 500 }));
+  await db.products.update(rice.id, { onHandMilli: undefined });
+
+  const details = { amountPesewas: 500, saleItems: [line], attemptId: "missing-stock-cache" };
+  const saved = await recordCashSale(details);
+  const retried = await recordCashSale(details);
+
+  assert.equal(retried.id, saved.id);
+  assert.equal(savedLines(saved)[0].stockBeforeMilli, 4_000);
+  assert.equal(await onHand(rice.id), 3_000);
+  await expectConsistent();
+});

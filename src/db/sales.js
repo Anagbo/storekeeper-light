@@ -5,7 +5,7 @@ import { runIdempotentSave } from "./saveAttempts.js";
 import { db } from "./db.js";
 import { addEvent } from "./envelope.js";
 import { withCostAtSale } from "./products.js";
-import { productIdsOfLines, recomputeOnHand, withStockAtSale } from "./stock.js";
+import { withStockAtSale, writeStockAfterSale } from "./stock.js";
 
 export async function recordCashSale({
   amountPesewas,
@@ -63,9 +63,10 @@ export async function recordCashSale({
   }, async () => {
     // Each line keeps the item's cost at the time of sale and, for a tracked item, the stock it saw
     // (read in this same transaction). Stock never blocks or changes the sale.
-    transaction.items_json = JSON.stringify(await withStockAtSale(await withCostAtSale(items)));
+    const savedItems = await withStockAtSale(await withCostAtSale(items));
+    transaction.items_json = JSON.stringify(savedItems);
     await addEvent(db.transactions, transaction);
-    await recomputeOnHand(productIdsOfLines(items));
+    await writeStockAfterSale(savedItems);
     return transaction;
   });
 }

@@ -76,12 +76,14 @@ async function seedShop(saleCount, itemCount, stockEventCount, pullCount) {
   }
 
   // Capture the first frame with the expected content. The timeout only guards missing content.
-  function showContent(action, ready) {
+  function showContent(action, ready, firstReady) {
     return new Promise((resolve, reject) => {
+      let firstReadyAt;
       const watch = () => {
-        if (ready()) {
+        if (firstReadyAt === undefined && firstReady?.()) firstReadyAt = performance.now();
+        if (ready() && (!firstReady || firstReadyAt !== undefined)) {
           clearTimeout(timeout);
-          resolve();
+          resolve(firstReadyAt);
         } else frame = requestAnimationFrame(watch);
       };
       let frame = requestAnimationFrame(watch);
@@ -100,9 +102,9 @@ async function seedShop(saleCount, itemCount, stockEventCount, pullCount) {
         throw new Error("Recomputed stock did not match the seed");
       }
     },
-    sell: () => showContent(() => click("[data-home-sell]"), () =>
-      document.querySelectorAll("main [data-item-tile]").length === itemCount &&
-      Boolean(document.querySelector("main [data-item-tile] [data-stock-chip]")?.getClientRects().length)),
+    sell: () => showContent(() => click("[data-home-sell]"),
+      () => document.querySelectorAll("main [data-item-tile]").length === itemCount,
+      () => Boolean(document.querySelector("main [data-item-tile] [data-stock-chip]")?.getClientRects().length)),
     save: () => showContent(() => {
       const done = [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === "Done");
       if (!done || done.disabled) throw new Error("Cash sale is not ready to save");
@@ -126,7 +128,7 @@ async function seedShop(saleCount, itemCount, stockEventCount, pullCount) {
       const observer = new PerformanceObserver((list) => tasks.push(...list.getEntries()));
       observer.observe({ type: "longtask" });
       const start = performance.now();
-      await operations[step]();
+      const firstReadyAt = await operations[step]();
       const end = performance.now();
       // The final task can end after the operation's promise resolves. Let it finish before collecting.
       await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -134,6 +136,7 @@ async function seedShop(saleCount, itemCount, stockEventCount, pullCount) {
       observer.disconnect();
       return {
         elapsed: end - start,
+        firstReady: (firstReadyAt ?? end) - start,
         longestTask: Math.max(0, ...tasks.filter((task) => task.startTime + task.duration > start && task.startTime < end).map((task) => task.duration))
       };
     }
@@ -149,7 +152,7 @@ assert.ok(browser, "Edge or Chrome is required (set HEADER_TEST_BROWSER)");
 const seeds = Object.fromEntries(SALES.map((count) => [count, `await (${seedShop})(${count}, ${ITEMS}, ${STOCK_EVENTS}, ${PULL_RECORDS});`]));
 console.log(`Browser: ${browser}`);
 console.log("Milliseconds, median / worst over three runs. Long task columns use 0 when none reached 50 ms.");
-console.log("Sales | CPU | Recompute | Recompute task | Save | Save task | Open Sell | Sell task | Pull | Pull task");
+console.log("Sales | CPU | Recompute | Recompute task | Save | Save task | All Sell tiles | Sell task | Pull | Pull task | First Sell tiles");
 await withEdgeApp({ seeds }, async (app) => {
   const throttle = (rate) => app.send("Emulation.setCPUThrottlingRate", { rate });
   const measure = (step) => app.evaluate(`window.benchmark.measure(${JSON.stringify(step)})`);
@@ -186,7 +189,7 @@ await withEdgeApp({ seeds }, async (app) => {
         assert.equal(await app.evaluate("window.benchmark.database.transactions.count()"), count + PULL_RECORDS);
       }
       const columns = Object.values(samples).flatMap((step) => [summary(step, "elapsed"), summary(step, "longestTask")]);
-      console.log([count, `${rate}x`, ...columns].join(" | "));
+      console.log([count, `${rate}x`, ...columns, summary(samples.sell, "firstReady")].join(" | "));
     }
   }
 });

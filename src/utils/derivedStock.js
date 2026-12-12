@@ -62,14 +62,15 @@ function saleLines(transaction) {
   }
 }
 
-// What each sale took away, per productId: the sum of quantityMilli of the item lines over sales that
-// were not reversed. Sales are never reversed today; a reversed sale is left out for when they are.
-export function soldMilliByProduct(transactions = [], productIds = null) {
-  const wanted = productIds ? new Set(productIds) : null;
-  const reversed = new Set(transactions
-    .flatMap((record) => [record.reversalOf, record.reversalOfTransactionId])
-    .filter(Boolean));
-  const sold = new Map();
+export function collectSaleReversals(transactions, reversed = new Set()) {
+  for (const { reversalOf, reversalOfTransactionId } of transactions) {
+    if (reversalOf) reversed.add(reversalOf);
+    if (reversalOfTransactionId) reversed.add(reversalOfTransactionId);
+  }
+  return reversed;
+}
+
+export function addSoldMilliByProduct(sold, transactions, wanted, reversed) {
   for (const transaction of transactions) {
     if (!SALE_TYPES.includes(transaction.type) || reversed.has(transaction.id)) continue;
     for (const line of saleLines(transaction)) {
@@ -81,16 +82,23 @@ export function soldMilliByProduct(transactions = [], productIds = null) {
   return sold;
 }
 
+// What each sale took away, per productId: the sum of quantityMilli of the item lines over sales that
+// were not reversed. Sales are never reversed today; a reversed sale is left out for when they are.
+export function soldMilliByProduct(transactions = [], productIds = null) {
+  const wanted = productIds ? new Set(productIds) : null;
+  return addSoldMilliByProduct(new Map(), transactions, wanted, collectSaleReversals(transactions));
+}
+
 // On hand per productId = the sum of signedQuantityMilli of its stock events minus what its sales
 // took away. Every listed product gets a value (0 when nothing happened). The result is the full sum:
 // no baseline from a count, so it is right whatever order events arrive in (a restore, a sync).
-export function deriveOnHand({ productIds, stockEvents = [], transactions = [] }) {
+export function deriveOnHand({ productIds, stockEvents = [], transactions = [], soldByProduct }) {
   const onHand = new Map(productIds.map((id) => [id, 0]));
   for (const event of stockEvents) {
     if (!onHand.has(event.productId) || !Number.isSafeInteger(event.signedQuantityMilli)) continue;
     onHand.set(event.productId, add(onHand.get(event.productId), event.signedQuantityMilli));
   }
-  for (const [productId, soldMilli] of soldMilliByProduct(transactions, productIds)) {
+  for (const [productId, soldMilli] of soldByProduct ?? soldMilliByProduct(transactions, productIds)) {
     onHand.set(productId, add(onHand.get(productId), -soldMilli));
   }
   return onHand;

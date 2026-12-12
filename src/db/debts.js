@@ -6,7 +6,7 @@ import { recomputeDebtCache, withoutDebtCacheFields } from "./debtLedger.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { runIdempotentSave } from "./saveAttempts.js";
 import { withCostAtSale } from "./products.js";
-import { productIdsOfLines, recomputeOnHand, withStockAtSale } from "./stock.js";
+import { withStockAtSale, writeStockAfterSale } from "./stock.js";
 import { createId } from "../lib/ids.js";
 import { PLAN_ERROR, planError } from "../lib/planErrors.js";
 import { isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
@@ -551,6 +551,10 @@ export async function recordCreditSale({
     const salePaymentMethod = salePaymentByMethod.cash > 0 && salePaymentByMethod.momo > 0
       ? "split"
       : salePaymentByMethod.momo > 0 ? "momo" : salePaymentByMethod.cash > 0 ? "cash" : null;
+    // Keep what each item cost and the stock the device saw inside this sale's transaction.
+    const savedItems = cleanSaleItems.length
+      ? await withStockAtSale(await withCostAtSale(cleanSaleItems))
+      : [{ name: cleanItemDescription, quantityMilli, unit: cleanUnit, total_amount: amountPesewas }];
     const transaction = {
       id: transactionId,
       ...(customer?.id && { customerId: customer.id }),
@@ -571,11 +575,7 @@ export async function recordCreditSale({
       ghanaCardNumber: cleanGhanaCardNumber,
       customerName: customer.name,
       phone: cleanPhone,
-      // Each item line keeps the item's cost at the time of sale and, for a tracked item, the stock it
-      // saw (read in this same transaction). Stock never blocks or changes the sale.
-      items_json: JSON.stringify(cleanSaleItems.length
-        ? await withStockAtSale(await withCostAtSale(cleanSaleItems))
-        : [{ name: cleanItemDescription, quantityMilli, unit: cleanUnit, total_amount: amountPesewas }]),
+      items_json: JSON.stringify(savedItems),
       itemDescription: cleanItemDescription,
       ...(cleanCreditReason && { creditReason: cleanCreditReason }),
       quantityMilli,
@@ -597,7 +597,7 @@ export async function recordCreditSale({
     await addEvent(db.transactions, transaction);
     // The plan starts after every payment row of this sale (the payment today is in its start carry).
     if (planStart) await updateThing(db.debts, planStart.debtId, { ...planStartFrom(planStart.plan, now, createId()), updatedAt: now });
-    await recomputeOnHand(productIdsOfLines(cleanSaleItems));
+    await writeStockAfterSale(savedItems);
     // The balances, statuses and plan counts, once every record of this sale is written.
     const updatedCustomer = await refreshCustomerDebtBalance(customer);
     const remainingCustomerDebts = await getUnpaidCustomerDebts(customer.id);

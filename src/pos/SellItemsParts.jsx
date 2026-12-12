@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
@@ -155,70 +155,91 @@ export function ItemSearch({ query, onChange }) {
 // Without edit_items (a salesperson) nobody sets a price or adds an item: on Sell a tile without a price
 // is off ("No price yet") and there is no + New item. On Stock arrived no price is needed, so its tiles
 // stay on.
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", badgeSign = "×", children }) {
+const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, badgeSign, className }) {
+  const unitPrice = itemPricePesewas(product);
+  const hasPrice = unitPrice !== null;
+  const priceText = hasPrice ? formatGhs(unitPrice) : t(edits ? "items.setPrice" : "items.noPrice");
+  // Kg and litre lines say their unit in the badge and in the tile's name.
+  const withUnit = Boolean(inSaleLine) && unitAllowsFraction(inSaleLine.unit);
+  const inSale = withUnit ? formatQuantity(inSaleLine.quantityMilli, inSaleLine.unit) : quantityText(inSaleLine?.quantityMilli);
+  const tileName = inSaleLine
+    ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale", { name: product.name, price: priceText, count: inSale })
+    : t("sellItems.tileName", { name: product.name, price: priceText });
+  const left = stockText(product);
+  const off = !edits && !hasPrice && !inSaleLine && badgeSign === "×";
+  return (
+    <button
+      type="button"
+      data-item-tile={product.name}
+      aria-label={left ? `${tileName}, ${left}` : tileName}
+      disabled={off}
+      onClick={() => onChoose(product)}
+      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"} ${className}`}
+    >
+      {/* Row 1 keeps the letter and name together, so row 2 can give the price its own line. */}
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-900 text-lg font-button text-white">
+          {product.name.charAt(0).toUpperCase()}
+        </span>
+        <strong data-tile-name="" className="line-clamp-2 min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900">{product.name}</strong>
+      </span>
+      {left ? (
+        <span className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>
+          <StockChip product={product} compact />
+        </span>
+      ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>}
+      {/* The badge hangs over the corner so it clears the name and price. The accessible name also says the count. */}
+      {inSaleLine && (
+        <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
+      )}
+    </button>
+  );
+});
+
+const TILE_BATCH_SIZE = 24;
+
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", children }) {
   const edits = useCan("edit_items");
   const onNewItem = edits ? onNewItemAsked : undefined;
+  const [tileLimit, setTileLimit] = useState(TILE_BATCH_SIZE);
+  const largeGrid = deferOffscreen && products.length > TILE_BATCH_SIZE;
+  const allMounted = !largeGrid || tileLimit >= products.length;
+  // Yield between batches so the first rows are usable while the rest of the catalog mounts.
+  useEffect(() => {
+    if (allMounted) return;
+    const timer = setTimeout(() => setTileLimit(tileLimit + TILE_BATCH_SIZE), 0);
+    return () => clearTimeout(timer);
+  }, [allMounted, tileLimit]);
+  // Leave room outside the paint containment for the cart badge on the tile's corner.
+  const offscreenClass = largeGrid ? " [content-visibility:auto] [contain-intrinsic-block-size:auto_64px] [overflow-clip-margin:8px]" : "";
+  const mountedProducts = allMounted ? products : products.slice(0, tileLimit);
+
   if (result === undefined) return <p role="status">{t("items.loading")}</p>;
   if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>;
   return (
     <div className={gridClassName ?? "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
-      {products.map((product) => {
-        const unitPrice = itemPricePesewas(product);
-        const hasPrice = unitPrice !== null;
-        const priceText = hasPrice ? formatGhs(unitPrice) : t(edits ? "items.setPrice" : "items.noPrice");
-        // Wiring 20 "Item tiles": a tile whose item is in the sale is selected (light green, 3px
-        // green border) with a ×n badge, never colour alone; the name says it too.
-        const inSaleLine = cart.find((line) => line.productId === product.id);
-        // Kg and litre lines say their unit, in the badge ("2.5 kg" on Sell, "+2.5 kg" on 80) and in the tile's name.
-        const withUnit = Boolean(inSaleLine) && unitAllowsFraction(inSaleLine.unit);
-        const inSale = withUnit ? formatQuantity(inSaleLine.quantityMilli, inSaleLine.unit) : quantityText(inSaleLine?.quantityMilli);
-        const tileName = inSaleLine
-          ? t(badgeSign === "+" ? "stock.tileNameArrived" : "sellItems.tileNameInSale", { name: product.name, price: priceText, count: inSale })
-          : t("sellItems.tileName", { name: product.name, price: priceText });
-        const left = stockText(product);
-        const off = !edits && !hasPrice && !inSaleLine && badgeSign === "×";
-        return (
-          <button
-            key={product.id}
-            type="button"
-            data-item-tile={product.name}
-            aria-label={left ? `${tileName}, ${left}` : tileName}
-            disabled={off}
-            onClick={() => onChoose(product)}
-            className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"}${tileClassName ? ` ${tileClassName}` : ""}`}
-          >
-            {/* Row 1: the letter and the name (the name wraps to two lines rather than squeeze the
-                price). Row 2: the price on one line across the whole tile (a four-digit price fits at 340px). */}
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-900 text-lg font-button text-white">
-                {product.name.charAt(0).toUpperCase()}
-              </span>
-              <strong data-tile-name="" className="line-clamp-2 min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900">{product.name}</strong>
-            </span>
-            {left ? (
-              <span className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>
-                <StockChip product={product} compact />
-              </span>
-            ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>}
-            {/* The badge sits on the top-right corner, over the edge, so it never covers the name
-                or the price (the tile's top padding keeps the name below it). */}
-            {inSaleLine && (
-              <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
-            )}
-          </button>
-        );
-      })}
+      {mountedProducts.map((product) => (
+        <ItemTile
+          key={product.id}
+          product={product}
+          inSaleLine={cart.find((line) => line.productId === product.id)}
+          edits={edits}
+          onChoose={onChoose}
+          badgeSign={badgeSign}
+          className={`${tileClassName}${offscreenClass}`}
+        />
+      ))}
       {/* "+ New item" never sits alone in a half-width row: with an even number of item tiles
           (zero included, and a search that matches nothing) it spans the whole row; with an odd
           number it is the last tile, beside the last item. One rule on the tile count. */}
       {/* rules_global.button_system.add: the shared AddButton as the 72px grid tile. */}
-      {onNewItem && (
+      {allMounted && onNewItem && (
         <AddButton size="tile" onClick={onNewItem} className={newItemClassName ?? (products.length % 2 === 0 ? "col-span-full" : "")}>
           {t("sellItems.newItem")}
         </AddButton>
       )}
-      {children}
+      {allMounted && children}
       {/* Wiring 20 "Empty and search states": no items at all and nothing typed says how to add
           the first one; "No items match that search." only when something typed matches nothing.
           "+ New item" is a <strong> in the tile label's dark green; the rest is regular weight. */}

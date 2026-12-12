@@ -23,6 +23,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
         products={sale.products}
         result={result}
         normalizedQuery={sale.normalizedQuery}
+        deferOffscreen
         onChoose={sale.chooseProduct}
         onNewItem={() => onNavigate("NewItem")}
       />
