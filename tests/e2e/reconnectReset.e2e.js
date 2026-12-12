@@ -165,6 +165,8 @@ async function main() {
   const TEMP_PIN_2 = pin(6);
   const SELLER_OWN_PIN = pin(6);
   const SELLER_OWN_PIN_2 = pin(6);
+  const TEMP_PIN_3 = pin(6);
+  const STRANGER_OWN_PIN = pin(6);
   const SELLER_PICK_PIN = pin(4);
   info("1", `shop "${shopName}", owner ${mask(ownerPhone)}, salesperson ${mask(sellerPhone)}`);
 
@@ -333,7 +335,28 @@ async function main() {
       readded = await owner.call("addStaff", { name: "E2E Seller", phone: sellerPhone, tempPin: TEMP_PIN_2 });
     }
     check("10", "owner adds the salesperson again", Boolean(readded.userId));
-    const secondSignIn = await seller.call("salespersonSignIn", { phone: sellerPhone, tempPin: TEMP_PIN_2, newPin: SELLER_OWN_PIN_2 });
+
+    // Someone else, with another number, the same flow on this phone: still refused (one phone, one person).
+    const strangerPhone = phoneNumber();
+    await owner.call("addStaff", { name: "E2E Other Seller", phone: strangerPhone, tempPin: TEMP_PIN_3 });
+    let stranger;
+    try {
+      stranger = { ok: true, value: await seller.call("salespersonSignIn", { phone: strangerPhone, tempPin: TEMP_PIN_3, newPin: STRANGER_OWN_PIN }) };
+    } catch (error) {
+      stranger = { ok: false, ...(error.reply ?? { message: error.message }) };
+    }
+    check("10", "a different number with the same flow is still refused (phone_used_by_other)", !stranger.ok && stranger.code === "phone_used_by_other", answer(stranger));
+    const afterStranger = await seller.call("localSet");
+    check("10", "the refusal leaves the held sales as they were", afterStranger.waiting === 3 && unsent.ids.every((id) => afterStranger.records[id]?.actorId === sellerUserId));
+
+    // The same salesperson, same number: the sign-in now succeeds and the phone adopts the held sales.
+    let secondSignIn;
+    try {
+      secondSignIn = await seller.call("salespersonSignIn", { phone: sellerPhone, tempPin: TEMP_PIN_2, newPin: SELLER_OWN_PIN_2 });
+    } catch (error) {
+      check("10", "salesperson signs in again (temp PIN, then own PIN)", false, answer(error.reply ?? { message: error.message }));
+      throw error;
+    }
     check("10", "salesperson signs in again (temp PIN, then own PIN)", secondSignIn.userId === readded.userId && secondSignIn.shopId === shopId,
       secondSignIn.sync.lastError ? `sync: ${answer(secondSignIn.sync.lastError)}` : "");
     const sellerAfter = await seller.call("localSet");
@@ -349,11 +372,15 @@ async function main() {
     check("10", "owner-only fields stripped (no cost on the pull or on the phone)", sellerView.costFields.length === 0 && sellerAfter.productCosts === 0,
       sellerView.costFields.join(", "));
     const heldNow = await seller.call("eventsById", { ids: unsent.ids });
-    const heldOnServer = unsent.ids.filter((id) => sellerView.records[id]);
     const heldReasons = sellerAfter.rejected.filter((r) => unsent.ids.includes(r.recordId)).map((r) => r.reason);
-    info("10", `the 3 held sales after the new sign-in: ${heldOnServer.length} on the server, ${sellerAfter.waiting} waiting, refused: ${heldReasons.join(", ") || "none"}; actorId now ${
-      unsent.ids.every((id) => heldNow[id]?.actorId === readded.userId) ? "the new user id" : unsent.ids.every((id) => heldNow[id]?.actorId === sellerUserId) ? "the old user id" : "mixed"}`);
-    check("10", "the held sales are still on the phone", unsent.ids.every((id) => heldNow[id]));
+    check("10", "the phone adopted the 3 held sales (new actorId and soldBy)",
+      unsent.ids.every((id) => heldNow[id]?.actorId === readded.userId && heldNow[id]?.soldBy === readded.userId));
+    check("10", "the held sales are sent: nothing waiting, nothing refused", sellerAfter.waiting === 0 && heldReasons.length === 0,
+      `waiting ${sellerAfter.waiting}, refused ${heldReasons.join(", ") || 0}`);
+    const ownerView = await phoneB.call("serverSet", { id: shopId });
+    const heldOnServer = unsent.ids.filter((id) => ownerView.records[id]?.actorId === readded.userId && ownerView.records[id]?.soldBy === readded.userId);
+    check("10", "the 3 held sales are on the server once, with the new actorId and soldBy", heldOnServer.length === 3 && ownerView.duplicates.length === 0,
+      `${heldOnServer.length} of 3, duplicates ${ownerView.duplicates.length}`);
 
     // 11. A restore push from a salesperson.
     const notOwner = await seller.call("restorePushAsMe");
