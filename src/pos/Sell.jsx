@@ -22,7 +22,7 @@ import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
 // Keypad keys on 15: 62px, shorter on short screens (never under 48px; the gaps stay 8px) so that Done
 // fits above the bottom bar without scrolling where it can.
 const KEY_HEIGHT_15 = "52px";
-import { getSplitPaymentParams } from "./routes.js";
+import { getSplitPaymentParams, payStepCart } from "./routes.js";
 import AmountKeypad from "./AmountKeypad.jsx";
 import { pesewasToAmountText, pressAmountKey } from "./amountKeypad.js";
 
@@ -61,8 +61,15 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
   // SELL AMOUNT RULE: until the amount is above 0 only Cash is active; MoMo, Owe and Split are disabled
   // and no message is shown.
   const hasAmount = Number.isSafeInteger(amountPesewas) && amountPesewas > 0;
-  const otherTilesDisabled = !hasAmount || busy;
-  const splitDisabled = !canSave || busy;
+  // sell_items_first 7 and 8: items kept from 20 make 15 the pay step. The typed amount is the Other
+  // amount line on top of the items; Next and every payment tile carry the whole cart, never the typed
+  // amount alone.
+  const payStep = hasSaleItems ? null : payStepCart(params, hasAmount ? amountPesewas : 0);
+  const payItems = payStep ? payStep.saleItems : saleItems;
+  const payPesewas = payStep ? payStep.amountPesewas : amountPesewas;
+  const canGoOn = payStep ? Number.isSafeInteger(payPesewas) && payPesewas > 0 : canSave;
+  const otherTilesDisabled = (payStep ? !canGoOn : !hasAmount) || busy;
+  const splitDisabled = !canGoOn || busy;
   // Shared phone (wiring 15, 87): the chip "Selling as {name}" with Switch; with nobody chosen, Done and
   // Add items ask 87 first (askSellerFirst) and go on once a person is chosen. The draft stays in the
   // params. A phone that is not shared shows nothing of this.
@@ -150,21 +157,37 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
       // Enter is never passed to a focused pad key: it is Done when Done is enabled, otherwise nothing.
       event.preventDefault();
       if (action.key) appendDigit(action.key);
-      else if (action.done && canSave && !busy) void saveSale();
+      else if (action.done && canGoOn && !busy) finish();
     }
 
     window.addEventListener("keydown", handleKeyboard);
     return () => window.removeEventListener("keydown", handleKeyboard);
-  }, [amount, canSave, busy, paymentMethod, largeAmount.open]);
+  }, [amount, canGoOn, busy, paymentMethod, largeAmount.open, payPesewas]);
+
+  // Done, or on the pay step Next: Review and pay (55) with every line; Done there saves them all.
+  function finish() {
+    if (!payStep) {
+      void saveSale();
+      return;
+    }
+    if (!canGoOn || busy) return;
+    onNavigate("ReviewAndPay", { amountPesewas: payPesewas, saleItems: payItems });
+  }
+  const finishLabel = payStep ? t("sellItems.next", { amount: formatGhs(payPesewas ?? 0) }) : t("sell.done");
+  const amountLabel = t(payStep ? "sellItems.otherAmount" : "sell.customerPays");
+  const itemsHint = payStep
+    ? t(hasAmount ? "sell.itemsAddedOnTop" : "sell.itemsAdded", { count: payStep.count })
+    : hasSaleItems ? t("sell.itemsAdded", { count: saleItems.length }) : t("sell.itemsNone");
 
   // One tap handler per tile, the same on every width.
   function choosePayment(value) {
     if (value !== "cash" && otherTilesDisabled) return;
     if (value === "credit") {
-      onNavigate("WhoOwesYou", { amountPesewas, saleItems, ...(typeof params.creditReason === "string" && { creditReason: params.creditReason }) });
+      onNavigate("WhoOwesYou", { amountPesewas: payPesewas, saleItems: payItems, ...(typeof params.creditReason === "string" && { creditReason: params.creditReason }) });
     } else if (value === "momo") {
       // Brief 3.12: a large MoMo amount asks before 61 (before the customer is asked to pay).
-      if (!largeAmount.guard(amountPesewas, () => onNavigate("MoMoChoice", { amountPesewas, saleItems }), { momo: true })) onNavigate("MoMoChoice", { amountPesewas, saleItems });
+      const momo = { amountPesewas: payPesewas, saleItems: payItems };
+      if (!largeAmount.guard(payPesewas, () => onNavigate("MoMoChoice", momo), { momo: true })) onNavigate("MoMoChoice", momo);
     } else setPaymentMethod(value);
   }
 
@@ -181,13 +204,13 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
       </button>
     </div>
   ) : null;
-  const modeSwitch = showModeSwitch && !hasSaleItems && <SellModeSwitch mode="amount" onChange={openItems} />;
+  const modeSwitch = showModeSwitch && !hasSaleItems && !payStep && <SellModeSwitch mode="amount" onChange={openItems} />;
 
   function openSplit() {
-    if (!canSave || busy) return;
+    if (!canGoOn || busy) return;
     // Wiring 16: the parts kept from the last Back on 16 come back if the total still
     // matches; the kept draft is dropped from 15 either way (16 hands it back on Back).
-    const splitParams = getSplitPaymentParams(params, amountPesewas, saleItems);
+    const splitParams = getSplitPaymentParams(params, payPesewas, payItems);
     if (params.splitDraft) onUpdateParams?.({ splitDraft: undefined });
     onNavigate("SplitPayment", splitParams);
   }
@@ -205,7 +228,7 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
     // then Done pinned at the bottom with one line saying why it is disabled. The same controls,
     // labels, handlers and saved record as the phone; only the layout changes.
     const tileClass = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight disabled:cursor-not-allowed disabled:opacity-50";
-    const doneDisabled = !canSave || busy;
+    const doneDisabled = !canGoOn || busy;
     return (
       <PosPage wide rail={layout.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sell.title")}</h1>
@@ -214,7 +237,7 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
             {modeSwitch}
             {sellerChip}
             <section className="amount-fit-container rounded-[20px] border-2 border-slate-300 bg-white px-6 py-4 text-right">
-              <p className="text-[17px] font-name text-slate-600">{t("sell.customerPays")}</p>
+              <p className="text-[17px] font-name text-slate-600">{amountLabel}</p>
               <output aria-live="polite" className="block min-w-0 whitespace-nowrap text-[#0F172A]" style={{ fontSize: "clamp(28px, 11.5cqi, 56px)", fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(amountPesewas ?? 0)}</output>
             </section>
             <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} fill maxKeyHeight={layout.mode === "rail" ? 80 : undefined} />
@@ -228,7 +251,7 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
                   {t("sell.addItems")}
                 </AddButton>
               </div>
-              <p className="text-[15px] font-body text-[#475569]">{hasSaleItems ? t("sell.itemsAdded", { count: saleItems.length }) : t("sell.itemsNone")}</p>
+              <p data-items-hint="" className="text-[15px] font-body text-[#475569]">{itemsHint}</p>
             </section>
             <p id="sell-how-paid" className="text-[17px] font-name text-slate-600">{t("review.howPaid")}</p>
             <div role="group" aria-labelledby="sell-how-paid" className="grid grid-cols-2 gap-3">
@@ -255,8 +278,8 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
             <LastSaleBox load={loadLastSale} />
             {notices}
             <div className="mt-auto flex flex-col gap-2 pt-2">
-              <PosPrimaryButton type="button" onClick={() => void saveSale()} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "sell-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
-                <Check size={30} aria-hidden="true" /> {busy ? t("sell.saving") : t("sell.done")}
+              <PosPrimaryButton type="button" onClick={finish} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "sell-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
+                {!payStep && <Check size={30} aria-hidden="true" />} {busy ? t("sell.saving") : finishLabel}
               </PosPrimaryButton>
               <p id="sell-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{doneDisabled && !busy ? t("sell.doneWhy") : ""}</p>
             </div>
@@ -278,9 +301,10 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
           {modeSwitch}
           {sellerChip}
           <PosCard className="amount-fit-container rounded-[20px] px-4 py-3 text-right lg:px-6 lg:py-5">
-            <p className="text-base font-name text-slate-700 lg:text-lg">{t("sell.customerPays")}</p>
+            <p className="text-base font-name text-slate-700 lg:text-lg">{amountLabel}</p>
             <output aria-live="polite" className="amount-fit font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
           </PosCard>
+          {payStep && <p data-items-hint="" className="text-[15px] font-body text-[#475569]">{itemsHint}</p>}
           <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} keyHeight={KEY_HEIGHT_15} />
         </div>
         <div className="flex flex-col gap-3 lg:pt-1">
@@ -318,8 +342,8 @@ export default function Sell({ params = {}, showModeSwitch = false, onNavigate, 
           </div>
           {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-name text-rose-950">{error}</p>}
           <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
-          <PosPrimaryButton type="button" onClick={() => void saveSale()} disabled={!canSave || busy} className="h-[60px] min-h-0 rounded-[20px] border-0 text-[26px] lg:h-20 lg:text-3xl">
-            <Check size={32} aria-hidden="true" /> {busy ? t("sell.saving") : t("sell.done")}
+          <PosPrimaryButton type="button" onClick={finish} disabled={!canGoOn || busy} className="h-[60px] min-h-0 rounded-[20px] border-0 text-[26px] lg:h-20 lg:text-3xl">
+            {!payStep && <Check size={32} aria-hidden="true" />} {busy ? t("sell.saving") : finishLabel}
           </PosPrimaryButton>
         </div>
       </div>

@@ -442,6 +442,7 @@ const ENGLISH = Object.freeze({
   "sell.items": "Items",
   "sell.itemsNone": "None added. The amount is the sale total.",
   "sell.itemsAdded": "{count} added. The amount is the items total.",
+  "sell.itemsAddedOnTop": "{count} added. Your typed amount is added on top.",
   "sell.keyboardHint": "You can also type the amount on your keyboard.",
   "sell.doneWhy": "Type an amount first. Then press Done or Enter.",
   "sell.lastSale": "Last sale",

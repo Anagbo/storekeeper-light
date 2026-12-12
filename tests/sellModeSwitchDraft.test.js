@@ -46,7 +46,10 @@ test("the switch keeps the amount and the payment choice both ways; with items A
       await app.tap("Sell by amount");
       assert.equal(app.route, "Sell", `${width}: Amount with items goes to 15`);
       assert.equal(app.params.amountPesewas, 500);
-      await app.tap("Sell with items");
+      // sell_items_first 7 and 8 (12 Dec 2026): with items in the sale 15 is the pay step, with no switch;
+      // + Add items returns to the items side.
+      assert.equal(hasSwitch(app), false, `${width}: 15 with items has no switch`);
+      await app.tap(/Add items/);
       assert.match(app.text(), /Rice/, `${width}: the item is still in the cart`);
       assert.match(app.text(), /Other amount/, `${width}: the typed amount is the Other amount line`);
       // Phone: Next opens the pay step, which has no switch. Wide pays on the combined screen itself.

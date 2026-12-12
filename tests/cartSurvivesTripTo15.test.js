@@ -185,13 +185,17 @@ test("A saved sale (55 Done) clears the kept cart: New sale > Add items opens an
   assert.equal(nextLabel(app), `Next · ${screenMoney(0)}`);
 });
 
-test("A cash sale saved on 15 (Done) with a kept cart behind it: the next sale's 20 opens empty", async () => {
+// sell_items_first 7 and 8 (12 Dec 2026): with a kept cart 15 is the pay step, so Next · {total} goes
+// through Review and pay with every line (before, Done here saved the typed amount alone).
+test("A sale saved from 15's pay step with a kept cart behind it: the next sale's 20 opens empty", async () => {
   const app = await open();
   await to15(app);
   await cartOfTwo(app);
   await app.tap("Back");
   await app.keys(["5"]);
-  await app.tap(/Done/);
+  await app.tap(/^Next/);
+  assert.equal(app.route, "ReviewAndPay");
+  await app.tap(/^Done/);
   assert.equal(app.route, "SaleRecorded");
   await app.tap(/New sale/);
   // sell_items_first 2: New sale is a fresh entry, so it opens the items screen itself.

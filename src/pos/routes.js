@@ -435,7 +435,8 @@ export const KEPT_ON_BACK = Object.freeze({
   [POS_ROUTES.StockOnCredit]: ["stockPaidNow", "stockSupplierId", "stockNewSupplier", "stockSupplierName", "stockSupplierPhone", "stockPayBy"],
   [POS_ROUTES.ALittleAtATime]: ["installmentAmount", "frequency", "startToday", "nextDueDate", "todayPaymentAmount", "paymentMethod", "momoMethod", "installmentSplitDraft"],
   // 20: the item lines of the cart (decided 16 Nov 2026). Kept in 15's params only, never in 15's own
-  // saleItems: 15 keeps its typed amount, no item list and its keypad. See restoreKeptCart.
+  // saleItems: 15 keeps its typed amount and its keypad. See restoreKeptCart. With a kept cart 15 is
+  // the pay step (sell_items_first 7 and 8, 12 Dec 2026): see payStepCart.
   [POS_ROUTES.SellWithItems]: ["saleItems"],
   // 80: the delivery lines, kept in 39's params like 20's cart is in 15's.
   [POS_ROUTES.StockArrived]: ["stockLines"]
@@ -471,6 +472,22 @@ function restoreKeptCart(params, draft) {
     return { ...params, saleItems: normalizeSaleItems(saleItems), amountPesewas: totalSaleItemsPesewas(saleItems) };
   } catch {
     return params;
+  }
+}
+
+// sell_items_first 7 and 8 (12 Dec 2026): 15 with items in the sale is the pay step. The kept item lines
+// of 20 and the amount typed on 15 (as the Other amount line, when above 0) make one cart; null when no
+// item is kept. A cart too large to add up has saleItems and amountPesewas null, so it cannot go on.
+export function payStepCart(params = {}, typedPesewas = 0) {
+  const kept = params.keptDrafts?.[POS_ROUTES.SellWithItems];
+  const items = kept?.key === taskKeyFor(POS_ROUTES.SellWithItems) && Array.isArray(kept.draft?.saleItems) ? kept.draft.saleItems : [];
+  if (!items.length) return null;
+  const other = Number.isSafeInteger(typedPesewas) && typedPesewas > 0 ? [{ ...OTHER_AMOUNT_LINE, unitPricePesewas: typedPesewas }] : [];
+  try {
+    const saleItems = normalizeSaleItems([...other, ...items]);
+    return { count: items.length, saleItems, amountPesewas: totalSaleItemsPesewas(saleItems) };
+  } catch {
+    return { count: items.length, saleItems: null, amountPesewas: null };
   }
 }
 
