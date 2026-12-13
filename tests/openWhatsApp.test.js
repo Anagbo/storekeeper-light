@@ -274,3 +274,11 @@ test("32 Owed row: no saved number shows + Add contact, no WhatsApp and no Call"
   assert.equal([...walk(view.tree)].find((node) => node.props?.["aria-label"] === "Call Ama"), undefined);
   assert.ok([...walk(view.tree)].find((node) => node.props?.["aria-label"] === "Add phone or WhatsApp contact for Ama"));
 });
+
+test("anyCountry (the support number): +39 and +233, with or without +, spaces or dashes, give digits only; the merchant check stays Ghana", () => {
+  for (const [phone, digits] of [["+39 345-123 4567", "393451234567"], ["393451234567", "393451234567"], ["+233 59 836 8442", "233598368442"]]) {
+    assert.equal(whatsAppDigits(phone, "GH", true), digits, phone);
+  }
+  for (const phone of ["", "+1234567", "+1234567890123456", "0598368442", "call us"]) assert.equal(whatsAppDigits(phone, "GH", true), "", phone);
+  assert.equal(whatsAppDigits("+393451234567", "GH"), "", "a customer’s number is still checked against the shop country");
+});

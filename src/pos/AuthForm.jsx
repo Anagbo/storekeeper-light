@@ -121,8 +121,8 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wr
         {text}
       </AuthErrorLine>
       {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <PosSecondaryButton type="button" data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</PosSecondaryButton>}
-      {["refused", "phoneNotReady"].includes(failure.kind) && supportNumber && (
-        <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
+      {["refused", "phoneNotReady", "alreadyRegistered", "shopHasAccount"].includes(failure.kind) && supportNumber && (
+        <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, anyCountry: true, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
       )}
     </div>
   );

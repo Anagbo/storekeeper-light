@@ -1,16 +1,10 @@
-// Not sent (79): "Send this list to support" goes to the number in VITE_SUPPORT_WHATSAPP (README env
-// table). The value may be written 0598368442, +233598368442 or 233598368442: spaces and a leading plus
-// are stripped, and a leading 0 becomes the shop country's calling code. The result is checked with the
-// one phone rule (src/lib/phoneNumber.js) and given to openWhatsApp in the international form; an empty
-// or unusable value hides the button.
-import { currentShopCountry } from "../db/shopState.js";
-import { COUNTRIES, DEFAULT_COUNTRY } from "./countries.js";
-import { toInternationalPhone } from "./phoneNumber.js";
-
-export function supportWhatsAppNumber(value = import.meta.env?.VITE_SUPPORT_WHATSAPP, country = currentShopCountry()) {
+// The support WhatsApp number (VITE_SUPPORT_WHATSAPP, README env table) is NOT limited to Ghana (decided
+// 13 Dec 2026): any international number is valid with or without "+", spaces, dashes or brackets, for
+// example +39 or +233. Only the digits are kept, country code first, as +digits. It counts as not set (the
+// support buttons and links are hidden) when it is empty, has other characters, starts with 0 (a national
+// number has no country code) or has fewer than 8 or more than 15 digits. No shop-country check and no
+// +233 default. The link opens through openWhatsApp with anyCountry.
+export function supportWhatsAppNumber(value = import.meta.env?.VITE_SUPPORT_WHATSAPP) {
   const digits = String(value ?? "").replace(/[\s()-]/g, "").replace(/^\+/, "");
-  if (!/^\d+$/.test(digits)) return "";
-  const callingCode = (COUNTRIES[country] ?? COUNTRIES[DEFAULT_COUNTRY]).callingCode;
-  const international = digits.startsWith("0") ? `+${callingCode}${digits.slice(1)}` : `+${digits}`;
-  return toInternationalPhone(international, country) ?? "";
+  return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : "";
 }

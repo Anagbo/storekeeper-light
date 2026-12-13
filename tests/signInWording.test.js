@@ -22,7 +22,7 @@ const normalize = (text) => text.replace(/\{[a-z]+\}/g, "{}").replace(/\(N\)/g, 
 
 function quotesOf(texts) {
   const found = new Set();
-  for (const text of texts) for (const match of text.matchAll(/“([^”]+)”/g)) found.add(match[1]);
+  for (const text of texts) for (const match of text.matchAll(/“([^”]+)”/g)) { if (match[1].length > 1) found.add(match[1]); }
   return [...found];
 }
 

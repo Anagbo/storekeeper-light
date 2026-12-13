@@ -39,7 +39,13 @@ export function isPhoneBrowser(nav = globalThis.navigator) {
 
 // The number WhatsApp wants: digits only with the country's calling code (233… in a Ghana shop, 234… in
 // a Nigeria shop, 1G-2), or "" when it fails the check.
-export function whatsAppDigits(phone, country = currentShopCountry()) {
+// anyCountry (the support number only, decided 13 Dec 2026): any international number of 8 to 15 digits,
+// with or without "+", spaces or dashes; no shop-country check.
+export function whatsAppDigits(phone, country = currentShopCountry(), anyCountry = false) {
+  if (anyCountry) {
+    const digits = String(phone ?? "").replace(/[\s()-]/g, "").replace(/^\+/, "");
+    return /^[1-9]\d{7,14}$/.test(digits) ? digits : "";
+  }
   const normalized = toInternationalPhone(phone, country);
   return normalized ? normalized.slice(1) : "";
 }
@@ -77,9 +83,9 @@ async function shareSheet(text, title) {
 }
 
 // kind is "reminder" or "receipt": it names the copy button of the offline chooser.
-export async function openWhatsApp({ text, phone = "", title = "", kind = "reminder" } = {}) {
+export async function openWhatsApp({ text, phone = "", title = "", kind = "reminder", anyCountry = false } = {}) {
   if (typeof text !== "string" || !text) throw new TypeError("A WhatsApp text is required.");
-  const digits = whatsAppDigits(phone, currentShopCountry());
+  const digits = whatsAppDigits(phone, currentShopCountry(), anyCountry);
   if (isOffline()) {
     const shared = await shareSheet(text, title);
     if (shared) return shared;

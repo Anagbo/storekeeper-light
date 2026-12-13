@@ -851,3 +851,20 @@ test("the generic red line offers support only when a support number is set", as
   const wrong = render({ type: AuthFailureLine, props: { failure: { kind: "wrong" }, id: "e", refused: "auth.refused.connect", supportNumber: "+233598368442" } });
   assert.equal([...walk(wrong.tree)].some((node) => node.props?.["data-support-link"] !== undefined), false, "support only with the generic line");
 });
+
+test("the account errors (alreadyRegistered, shopHasAccount) show Sign in, then Contact support, only when a support number is set", async () => {
+  const { AuthFailureLine } = await loadJsx("src/pos/AuthForm.jsx");
+  for (const kind of ["alreadyRegistered", "shopHasAccount"]) {
+    const shared = [];
+    const view = render({ type: AuthFailureLine, props: { failure: { kind }, id: "e", refused: "auth.refused.connect", onSignIn() {}, supportNumber: "+393451234567", share: (args) => { shared.push(args); } } });
+    const marks = [...walk(view.tree)].map((node) => (node.props?.["data-sign-in-link"] !== undefined ? "signIn" : node.props?.["data-support-link"] !== undefined ? "support" : null)).filter(Boolean).filter((mark, at, all) => mark !== all[at - 1]);
+    assert.deepEqual(marks, ["signIn", "support"], kind);
+    const link = [...walk(view.tree)].find((node) => node.props?.["data-support-link"] !== undefined);
+    assert.equal(textOf(link), "Contact support");
+    link.props.onClick();
+    assert.equal(shared[0].phone, "+393451234567");
+    assert.equal(shared[0].anyCountry, true);
+    const none = render({ type: AuthFailureLine, props: { failure: { kind }, id: "e", refused: "auth.refused.connect", onSignIn() {}, supportNumber: "" } });
+    assert.equal([...walk(none.tree)].some((node) => node.props?.["data-support-link"] !== undefined), false, kind + " without a number");
+  }
+});

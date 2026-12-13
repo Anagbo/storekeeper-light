@@ -36,13 +36,14 @@ async function settle(view, rounds = 8) {
 const cards = (view) => [...walk(view.tree)].filter((node) => node.props?.["data-not-sent-card"] !== undefined);
 const buttonIn = (node, label) => [...walk(node)].find((child) => child.type === "button" && textOf(child) === label);
 
-test("support number: 0598368442, +233598368442 and 233598368442 all become +233598368442; empty or junk hides it", () => {
-  for (const value of ["0598368442", "+233598368442", "233598368442", " +233 59 836 8442 "]) {
-    assert.equal(app.supportWhatsAppNumber(value, "GH"), "+233598368442", value);
+test("support number: any international number, digits only; empty, junk, too short, too long and national 0… hide it", () => {
+  for (const value of ["+233598368442", "233598368442", " +233 59 836 8442 ", "+39 345-123 4567", "39 3451234567"]) {
+    const digits = value.replace(/[\s-]/g, "").replace(/^\+/, "");
+    assert.equal(app.supportWhatsAppNumber(value), "+" + digits, value);
   }
-  assert.equal(app.supportWhatsAppNumber("", "GH"), "");
-  assert.equal(app.supportWhatsAppNumber(undefined, "GH"), "");
-  assert.equal(app.supportWhatsAppNumber("call us", "GH"), "");
+  for (const value of ["", undefined, "call us", "+1234567", "+1234567890123456", "0598368442"]) assert.equal(app.supportWhatsAppNumber(value), "", String(value));
+  assert.equal(app.supportWhatsAppNumber("+12345678"), "+12345678", "8 digits is the shortest");
+  assert.equal(app.supportWhatsAppNumber("+123456789012345"), "+123456789012345", "15 digits is the longest");
 });
 
 test("the reasons in plain words, by the server's code", () => {

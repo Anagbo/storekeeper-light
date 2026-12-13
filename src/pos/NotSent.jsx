@@ -336,7 +336,7 @@ export default function NotSent({ onBack, onHome, supportNumber = supportWhatsAp
         <button
           type="button"
           data-support-link=""
-          onClick={() => void share({ text: supportText(unsent, { shopName, ownerPhone, now }), phone: supportNumber, title: t("notSent.sendToSupport") })}
+          onClick={() => void share({ text: supportText(unsent, { shopName, ownerPhone, now }), phone: supportNumber, anyCountry: true, title: t("notSent.sendToSupport") })}
           className="mx-auto flex min-h-12 items-center justify-center rounded-lg px-3 text-[18px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
         >
           {t("notSent.sendToSupport")}
