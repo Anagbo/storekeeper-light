@@ -196,7 +196,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
     }
 
     // A fresh item with no cost sold once: the old Estimated profit card. After a cost is added on Items
-    // and the item is sold again, the item-level card counts 1 of 2.
+    // and the item is sold again, the item-level card counts all 2 (the earlier line uses the current cost).
     const fresh = await openMyMoney(app, "fresh", 340, 740);
     assert.equal(fresh.items, false, "no cost yet: the old card");
     assert.match(fresh.text, /^Estimated profit/, "no cost yet: Estimated profit");
@@ -208,6 +208,6 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
     assert.equal(await app.evaluate("window.__sellBread()"), true);
     await app.click("^Back$");
     await app.steps(["^Open menu$", "^My money"]);
-    await waitFor(() => app.evaluate(`/Profit counts 1 of 2 sales lines/.test(document.querySelector("[data-card=profit]")?.innerText || "")`), "the item-level card after the second sale");
+    await waitFor(() => app.evaluate(`/Profit counts all 2 sales lines/.test(document.querySelector("[data-card=profit]")?.innerText || "")`), "the item-level card after the second sale");
   });
 });
