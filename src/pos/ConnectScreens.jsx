@@ -33,12 +33,17 @@ export function ConnectShop({ onBack, onNavigate }) {
   const [again, setAgain] = useState("");
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const phoneCheck = useAuthPhone(phone);
   const ready = Boolean(name.trim()) && phoneCheck.ready && isFullPin(pin) && pin === again;
+  // Wiring 75 CONNECT PROGRESS: while the request runs, the same progress as 93 (the status line above
+  // the button is its reason, the spinner in the button), a second tap sends nothing and Back is held.
+  useBackHandler(busy, () => {});
 
   async function submit(event) {
     event.preventDefault();
-    if (!ready || busy) return;
+    if (!ready || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setFailure(null);
     try {
@@ -53,13 +58,14 @@ export function ConnectShop({ onBack, onNavigate }) {
     } catch (error) {
       setFailure(authFailure(error));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
 
   const change = (setter) => (value) => { setter(value); setFailure(null); };
   return (
-    <AuthPage title={t("auth.connectTitle")} onBack={onBack}>
+    <AuthPage title={t("auth.connectTitle")} onBack={() => { if (!submitting.current) onBack(); }}>
       <IntroTile before={t("auth.connectIntroBefore")} strong={t("auth.connectIntroStrong")} after={t("auth.connectIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <div className="flex flex-col gap-1.5">
@@ -75,7 +81,11 @@ export function ConnectShop({ onBack, onNavigate }) {
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
         {pinsDiffer(pin, again) && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
         <AuthFailureLine failure={failure} id="connect-error" refused="auth.refused.connect" onSignIn={() => onNavigate("SignIn", { phone })} />
-        <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.connect")}</PosPrimaryButton>
+        {busy && <FieldHint id="connect-reason">{t("auth.reconnecting")}</FieldHint>}
+        <PosPrimaryButton type="submit" disabled={!ready || busy} aria-describedby={busy ? "connect-reason" : undefined}>
+          {busy && <LoaderCircle aria-hidden="true" size={18} className="shrink-0 motion-safe:animate-spin" />}
+          {t("auth.connect")}
+        </PosPrimaryButton>
       </form>
     </AuthPage>
   );
