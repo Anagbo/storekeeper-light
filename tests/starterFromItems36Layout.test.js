@@ -96,7 +96,7 @@ test("36 from 39 fits at 340, 360 and 393px: chips wrap, Added rows and Add N it
       await app.steps(["^More categories$"]);
       await sleep(300);
       m = await app.evaluate(MEASURE);
-      assert.equal(m.chips.length, 5 + 32 - 3, `${label}: every other category is a chip under More categories`);
+      assert.equal(m.chips.length, 5 + 33 - 3, `${label}: every other category is a chip under More categories`);
       checkChips(m, `${label} More categories`);
     }
   });

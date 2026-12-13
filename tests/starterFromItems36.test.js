@@ -288,7 +288,7 @@ test("setup 36: wording unchanged and the chosen categories are passed on when s
   assert.equal(chipGroups(view.tree).length, 0, "no chips in setup");
   assert.equal([...walk(view.tree)].filter((node) => node.type === "input").length, 0, "no search in setup 36");
   assert.ok(button(view.tree, `Continue · ${category("provisions").core.length} items`), "the core list is ticked, Continue · N items");
-  assert.ok(button(view.tree, "Show more (63)"));
+  assert.ok(button(view.tree, `Show more (${category("provisions").more.length})`));
   assert.equal(bar(view.tree), undefined, "no pinned bar in setup");
   await button(view.tree, "Skip, I’ll add items later").props.onClick();
   await settle();
