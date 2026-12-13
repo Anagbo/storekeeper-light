@@ -210,7 +210,8 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
                 <>
                   <ProfitCountsRow onOpen={() => setDetailsOpen(true)}>{t("money.profitCounts", { counted: report.itemProfit.countedLines, total: report.itemProfit.totalLines })}</ProfitCountsRow>
                   <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
-                  <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>
+                  {/* Wiring 33 PROFIT COST BUTTON: only while a current item in the period has no cost. */}
+                  {report.profitDetails?.canAddCosts && <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>}
                 </>
               ) : (
                 <ProfitCountsRow onOpen={() => setDetailsOpen(true)}>{report.itemProfit.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: report.itemProfit.totalLines })}</ProfitCountsRow>

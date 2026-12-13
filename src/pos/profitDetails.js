@@ -46,6 +46,7 @@ export function buildProfitDetails(countable, { sales, corrected = 0, products =
   const notCounted = new Map();
   const typed = { lines: 0, pesewas: 0 };
   let unreadable = 0;
+  let canAddCosts = false;
   // Sales are read oldest first, so a row keeps the name of its latest sale when the item is gone.
   const saleRecords = countable.filter((record) => isSaleRecord(record) && !reversed.has(record.id))
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
@@ -90,6 +91,12 @@ export function buildProfitDetails(countable, { sales, corrected = 0, products =
       const row = profit === null
         ? rowFor(notCounted, `${line.productId}|${unit}`, line)
         : rowFor(counted, `${line.productId}|${unit}|${cost}`, line);
+      // Wiring 33 PROFIT COST BUTTON: only a line of a CURRENT item with no cost can be fixed by adding
+      // a cost (not a typed amount, a deleted item, or a line that cannot be read while its item has one).
+      if (profit === null && !costs.has(line.productId)) {
+        const product = items.get(line.productId);
+        if (product && !product.deletedAt) canAddCosts = true;
+      }
       row.lines += 1;
       row.soldPesewas += sold ?? 0;
       if (isQuantityMilli(line.quantityMilli)) row.quantityMilli += line.quantityMilli;
@@ -120,6 +127,7 @@ export function buildProfitDetails(countable, { sales, corrected = 0, products =
     profitCountedPesewas,
     countedLines,
     totalLines,
+    canAddCosts,
     matches: matches && unreadable === 0
   };
 }
