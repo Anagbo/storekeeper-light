@@ -7,7 +7,7 @@ import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { posText as t } from "./i18n.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { PosBackButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { fieldErrorProps } from "./formErrors.js";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 
@@ -120,7 +120,7 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wr
       <AuthErrorLine id={id} notes={failure.kind === "wrong" ? [wrongNote, wrongExtraNote].filter(Boolean).map((key) => t(key)) : []}>
         {text}
       </AuthErrorLine>
-      {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <TextLink data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</TextLink>}
+      {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <PosSecondaryButton type="button" data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</PosSecondaryButton>}
       {["refused", "phoneNotReady"].includes(failure.kind) && supportNumber && (
         <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
       )}

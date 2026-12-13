@@ -424,7 +424,13 @@ test("75: user_id_taken offers Sign in; invalid_userId does not", async () => {
     const view = render({ type: app.ConnectShop, props: { onBack() {}, onNavigate() {} } });
     await fillConnect(view);
     await submit(view);
-    assert.equal([...walk(view.tree)].some((node) => node.props?.["data-sign-in-link"] !== undefined), hasSignIn, error);
+    const link = [...walk(view.tree)].find((node) => node.props?.["data-sign-in-link"] !== undefined);
+    assert.equal(Boolean(link), hasSignIn, error);
+    // ITEM 18: the action is the app's outlined secondary button, not plain text.
+    if (link) {
+      assert.equal(link.type?.name, "PosSecondaryButton");
+      assert.equal(link.props.type, "button");
+    }
   }
 });
 
