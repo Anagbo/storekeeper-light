@@ -204,7 +204,7 @@ test("36: from My items the button reads Add N items; in setup Continue · N ite
   assert.ok(findButton(view.tree, "Add 1 item"), "Add N items");
   assert.doesNotMatch(textOf(view.tree), /Continue · /);
   const setup = render({ type: ItemScreens, props: { route: "YourStarterList", params: { setupFlow: true, starterCategories: ["provisions"] }, onBack() {}, onCompleteSetup: async () => {} } });
-  assert.ok(findButton(setup.tree, "Show more (63)"), "Show more ({count})");
+  assert.ok(findButton(setup.tree, "Show more (83)"), "Show more ({count})");
 });
 
 test("23: the close button is named Close menu", async () => {

@@ -88,6 +88,26 @@
     "Juice",
     "Yoghurt",
     "Eggs"
+    , "Rice 1 kg",
+    "Rice 5 kg",
+    "Rice 10 kg",
+    "Rice 25 kg",
+    "Rice 50 kg",
+    "Cooking oil 900 ml",
+    "Cooking oil 1 litre",
+    "Cooking oil 3 litres",
+    "Cooking oil 4.5 litres",
+    "Cooking oil 5 litres",
+    "Cooking oil 25 litres",
+    "Tomato paste 70 g",
+    "Tomato paste 210 g",
+    "Tomato paste 400 g",
+    "Tomato paste 800 g",
+    "Evaporated milk 150 g",
+    "Evaporated milk 410 g",
+    "Rice 4.5 kg",
+    "Flour 50 kg",
+    "Sugar 50 kg"
    ]
   },
   {
@@ -530,6 +550,8 @@
     "Umbrella",
     "Second-hand clothes",
     "Second-hand shoes"
+    , "Wax print 6 yards",
+    "Wax print 12 yards"
    ]
   },
   {
@@ -629,6 +651,8 @@
     "Lipstick",
     "Eye liner",
     "Mascara"
+    , "Sanitary pads (regular)",
+    "Sanitary pads (extra long)"
    ]
   },
   {
@@ -845,6 +869,15 @@
     "Sunscreen",
     "Glucose",
     "First aid kit"
+    , "Diapers size 1",
+    "Diapers size 2",
+    "Diapers size 3",
+    "Diapers size 4",
+    "Diapers size 4+",
+    "Diapers size 5",
+    "Diapers size 5+",
+    "Diapers size 6",
+    "Pull-up diapers"
    ]
   },
   {
@@ -913,6 +946,48 @@
     "Board",
     "Veneer",
     "Formica"
+    , "Cement 32.5R",
+    "Cement 42.5R",
+    "Iron rod 10 mm",
+    "Iron rod 12 mm",
+    "Iron rod 16 mm",
+    "Iron rod 20 mm",
+    "Roofing sheet 0.3 mm",
+    "Roofing sheet 0.35 mm",
+    "Roofing sheet 0.4 mm",
+    "Roofing sheet 0.45 mm",
+    "Stone coated roofing sheet",
+    "Transparent roofing sheet",
+    "Floor tile 30x30 cm",
+    "Floor tile 40x40 cm",
+    "Floor tile 60x60 cm",
+    "Floor tile 30x60 cm",
+    "Floor tile 60x120 cm",
+    "Wall tile 25x40 cm",
+    "Cement block 6 inch",
+    "Cement block 9 inch",
+    "Nails 1 inch",
+    "Nails 1.5 inch",
+    "Nails 2 inch",
+    "Nails 2.5 inch",
+    "Nails 3 inch",
+    "Nails 4 inch",
+    "Nails 5 inch",
+    "Nails 6 inch",
+    "Concrete nails 1 inch",
+    "Concrete nails 1.5 inch",
+    "Concrete nails 2 inch",
+    "Concrete nails 2.5 inch",
+    "Concrete nails 3 inch",
+    "Concrete nails 4 inch",
+    "Roofing nails 2.5 inch",
+    "Felt nails 1 inch",
+    "Plywood 4 mm",
+    "Plywood 9 mm",
+    "Plywood 12 mm",
+    "Plywood 18 mm",
+    "Marine plywood 18 mm",
+    "Timber 2x6"
    ]
   },
   {
@@ -985,6 +1060,12 @@
     "Borehole fittings",
     "Black tank",
     "Tank stand"
+    , "PVC pipe 1/2 inch",
+    "PVC pipe 3/4 inch",
+    "PVC pipe 1 inch",
+    "PVC pipe 2 inch",
+    "PVC pipe 3 inch",
+    "PVC pipe 4 inch"
    ]
   },
   {
@@ -1049,6 +1130,24 @@
     "Television",
     "Radio",
     "Decoder"
+    , "Cable 1.5 mm",
+    "Cable 2.5 mm",
+    "Cable 4 mm",
+    "Cable 6 mm",
+    "Cable 10 mm",
+    "LED bulb 9 W",
+    "LED bulb 12 W",
+    "LED bulb 18 W",
+    "Circuit breaker 10A",
+    "Circuit breaker 16A",
+    "Circuit breaker 20A",
+    "Circuit breaker 32A",
+    "Circuit breaker 40A",
+    "Circuit breaker 63A",
+    "Conduit pipe 20 mm",
+    "Conduit pipe 25 mm",
+    "Cable 16 mm",
+    "Cable 25 mm"
    ]
   },
   {
@@ -1093,6 +1192,10 @@
     "Paint 4 litres",
     "Paint 20 litres",
     "Paint colouring"
+    , "Emulsion paint 4 litres",
+    "Emulsion paint 10 litres",
+    "Emulsion paint 20 litres",
+    "Gloss paint 4 litres"
    ]
   },
   {
@@ -1168,6 +1271,13 @@
     "Toolbox",
     "Sledgehammer",
     "Nail puller"
+    , "Padlock 30 mm",
+    "Padlock 40 mm",
+    "Padlock 50 mm",
+    "Padlock 60 mm",
+    "Padlock 70 mm",
+    "Padlock 80 mm",
+    "Padlock 90 mm"
    ]
   },
   {
@@ -1244,6 +1354,11 @@
     "Freezer pack",
     "Cooler box hire",
     "Event water"
+    , "Bottled water 330 ml",
+    "Bottled water 500 ml",
+    "Bottled water 750 ml",
+    "Bottled water 1.5 litres",
+    "Water jar 15 litres"
    ]
   },
   {
@@ -1280,6 +1395,10 @@
     "Coolant",
     "Grease",
     "Fuel delivery"
+    , "Gas refill 4 kg",
+    "Gas refill 6 kg",
+    "Gas refill 12.5 kg",
+    "Gas refill 14.5 kg"
    ]
   },
   {
@@ -1333,6 +1452,8 @@
     "School shoes",
     "Sports wear",
     "Uniform"
+    , "Exercise book 20 leaves",
+    "Exercise book 40 leaves"
    ]
   },
   {
@@ -1394,6 +1515,15 @@
     "Candle",
     "Torch",
     "Insecticide"
+    , "Diapers size 1",
+    "Diapers size 2",
+    "Diapers size 3",
+    "Diapers size 4",
+    "Diapers size 4+",
+    "Diapers size 5",
+    "Diapers size 5+",
+    "Diapers size 6",
+    "Pull-up diapers"
    ]
   },
   {
@@ -1553,6 +1683,89 @@
     "Motorbike chain",
     "Helmet",
     "Okada parts"
+    , "Car battery 45Ah",
+    "Car battery 60Ah",
+    "Car battery 66Ah",
+    "Car battery 75Ah",
+    "Car battery 100Ah",
+    "Engine oil 5W-30",
+    "Engine oil 5W-40",
+    "Engine oil 5W-20",
+    "Engine oil 0W-20",
+    "Engine oil 10W-40",
+    "Engine oil 15W-40",
+    "Engine oil 20W-50",
+    "Engine oil 1 litre",
+    "Engine oil 4 litres",
+    "Engine oil 5 litres"
+   ]
+  },
+  {
+   "id": "tyres",
+   "name": "Tyre shop",
+   "icon": "car",
+   "popular": false,
+   "group": "Services",
+   "core": [
+    "Tyre 195/65R15",
+    "Tyre 205/55R16",
+    "Tyre 225/65R17",
+    "Tyre 265/65R17"
+   ],
+   "more": [
+    "Tyre 175/70R14",
+    "Tyre 205/65R15",
+    "Tyre 245/70R16",
+    "Tyre 265/70R16",
+    "Tyre 165/65R13",
+    "Tyre 175/70R13",
+    "Tyre 185/65R14",
+    "Tyre 185/65R15",
+    "Tyre 205/60R16",
+    "Tyre 215/60R16",
+    "Tyre 215/65R16",
+    "Tyre 215/65R17",
+    "Tyre 205/55R17",
+    "Tyre 235/60R16",
+    "Tyre 235/60R17",
+    "Tyre 255/65R17",
+    "Tyre 265/60R18",
+    "Tyre 275/65R18",
+    "Tyre 285/60R18",
+    "Tyre 195R15C",
+    "Tyre 195/70R15C",
+    "Tyre 205/75R16C",
+    "Tyre 7.50R16",
+    "Tyre 8.25R16",
+    "Tyre 12.00R20",
+    "Tyre 295/80R22.5",
+    "Tyre 315/80R22.5",
+    "Tyre 385/65R22.5",
+    "Car battery 45Ah",
+    "Car battery 60Ah",
+    "Car battery 66Ah",
+    "Car battery 75Ah",
+    "Car battery 100Ah",
+    "Tyre 175/65R14",
+    "Tyre 225/45R17",
+    "Tyre 255/70R15",
+    "Tyre 275/70R16",
+    "Tyre 235/60R18",
+    "Tyre 235/55R19",
+    "Tyre 265/50R20",
+    "Tyre 275/65R17",
+    "Tyre 285/65R17",
+    "Tyre 9.5R17.5",
+    "Tyre 8.15-15",
+    "Tyre 18.4-30",
+    "Tyre 18.4-34",
+    "Tyre 10.5-20",
+    "Motorbike tyre 130/70-12",
+    "Motorbike tyre 130/70-13",
+    "Motorbike tyre 100/90-19",
+    "Motorbike tyre 90/90-10",
+    "Bicycle tyre 20 inch",
+    "Bicycle tyre 26 inch"
    ]
   },
   {
@@ -1597,6 +1810,11 @@
     "Door mat",
     "Repair",
     "Delivery"
+    , "Mattress 4 inch",
+    "Mattress 6 inch",
+    "Mattress 8 inch",
+    "Mattress 10 inch",
+    "Mattress 12 inch"
    ]
   },
   {
