@@ -1014,9 +1014,11 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 data-split-19=""
                 onClick={() => choosePaymentMethod("split")}
                 className={wide
-                  ? "min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-[17px]!"
-                  : "min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-xs! sm:text-sm!"}
+                  ? "relative min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-[17px]!"
+                  : "relative min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-xs! sm:text-sm!"}
               >
+                {/* The one selected tick (selected_states), top-right like the tiles, never dropped. */}
+                {paymentMethod === "split" && <TickBadge className="absolute right-0.5 top-0.5" />}
                 <SplitIcons size={16} />
                 <span className="w-full min-w-0 truncate text-center">{t("split.title")}</span>
               </AddButton>
