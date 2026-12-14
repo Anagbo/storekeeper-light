@@ -42,13 +42,13 @@ test("two lines in the sale: Items carries the badge 2 and is named Items, 2 add
   assert.equal(radio(view, "Items, 2 added").props["aria-checked"], false);
   assert.equal(radio(view, "Sell by amount").props["aria-checked"], true);
   assert.equal(textOf(badge(view)), "2");
-  assert.match(textOf(view.tree), /2 added\. The amount is the items total\./);
+  assert.match(textOf(view.tree), /2 items added\. Your typed amount is added on top\./);
 });
 
 test("a typed Other amount is not counted in the badge, and the hint then says it is added on top", async () => {
   const { view } = await mount({ ...keptCart(BREAD, RICE), amountText: "2", amountPesewas: 200 });
   assert.equal(textOf(badge(view)), "2");
-  assert.match(textOf(view.tree), /2 added\. Your typed amount is added on top\./);
+  assert.match(textOf(view.tree), /2 items added\. Your typed amount is added on top\./);
 });
 
 test("there is no + Add items button on 15, with or without items", async () => {
@@ -71,7 +71,7 @@ test("wide 15: the Items card keeps its hint and has no button; the switch shows
   assert.equal(radios(view).length, 2);
   assert.equal(textOf(badge(view)), "2");
   const hint = [...walk(view.tree)].find((node) => node.props?.["data-items-hint"] !== undefined);
-  assert.match(textOf(hint), /2 added/);
+  assert.match(textOf(hint), /2 items added/);
   assert.deepEqual(buttonTexts(view).filter((text) => /Add items/.test(text)), []);
 });
 
@@ -136,4 +136,17 @@ test("340px in Edge: no item in the shop, the switch shows on 15 and Items opens
     await app.click("^Sell with items$");
     await waitFor(async () => /You have no items yet/.test(await app.evaluate(`document.querySelector("main").textContent`)), "the empty items screen");
   });
+});
+
+// ITEM 30 (14 Dec 2026): the hint is the same with or without a typed amount; item for 1, items for 2 or more.
+test("the hint reads {count} item(s) added with the typed amount added on top, typed or not; never the old sentences", async () => {
+  for (const [count, expected] of [[1, "1 item added. Your typed amount is added on top."], [2, "2 items added. Your typed amount is added on top."], [3, "3 items added. Your typed amount is added on top."], [12, "12 items added. Your typed amount is added on top."]]) {
+    const lines = Array.from({ length: count }, (_, i) => saleLine({ productId: productIdFor(i + 1), name: `Item ${i + 1}`, quantity: 1, unitPricePesewas: 100 }, { saved: true }));
+    for (const typed of [undefined, 250]) {
+      const { view } = await mount({ ...keptCart(...lines), ...(typed && { amountPesewas: typed }) });
+      const text = textOf(view.tree);
+      assert.ok(text.includes(expected), `${count} lines, typed ${typed}: ${expected}`);
+      assert.doesNotMatch(text, /The amount is the items total/);
+    }
+  }
 });

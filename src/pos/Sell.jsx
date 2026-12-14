@@ -116,9 +116,9 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   const amountLabel = t(payStep ? "sellItems.otherAmount" : "sell.customerPays");
   // One count for the hint "{count} added." and the badge on the Items segment (sell_items_first 1).
   const lineCount = payStep ? payStep.count : saleLineCount(saleItems);
-  const itemsHint = payStep
-    ? t(hasAmount ? "sell.itemsAddedOnTop" : "sell.itemsAdded", { count: lineCount })
-    : hasSaleItems ? t("sell.itemsAdded", { count: lineCount }) : t("sell.itemsNone");
+  const itemsHint = payStep || hasSaleItems
+    ? t(lineCount === 1 ? "sell.itemsAddedOne" : "sell.itemsAddedMany", { count: lineCount })
+    : t("sell.itemsNone");
 
   function openItems() {
     if (askSellerFirst(openItems)) return;

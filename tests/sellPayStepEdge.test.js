@@ -58,7 +58,7 @@ test("the owner's path at 340px in Edge: Items, Bread, Amount, 2.00, Next · ₵
     }, "15 as the pay step with Next · ₵7.00");
     assert.equal(step.otherAmount, true, "the label reads Other amount");
     assert.equal(step.customerPays, false);
-    assert.equal(step.hint, "1 added. Your typed amount is added on top.");
+    assert.equal(step.hint, "1 item added. Your typed amount is added on top.");
     assert.equal(step.switchShown, true, "the Items | Amount switch shows with items in the sale (sell_items_first 1, 12 Dec 2026)");
     assert.ok(step.nextHeight >= 48, `Next is 48px or taller (${step.nextHeight})`);
     assert.equal(step.nextFits, true, "Next label fits");

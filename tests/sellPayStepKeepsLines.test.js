@@ -81,7 +81,7 @@ function assertPayStep(app, totalPesewas, typed) {
   const text = app.text();
   assert.match(text, /Other amount/);
   assert.doesNotMatch(text, /Customer pays/);
-  assert.match(text, typed ? /1 added\. Your typed amount is added on top\./ : /1 added\. The amount is the items total\./);
+  assert.match(text, /1 item added\. Your typed amount is added on top\./);
   const radios = [...walk(app.view.tree)].filter((node) => node.props?.role === "radio");
   assert.equal(radios.find((node) => node.props["aria-checked"])?.props["aria-label"], "Sell by amount", "the switch shows, Amount selected");
   assert.ok(radios.some((node) => node.props["aria-label"] === "Items, 1 added"), "the Items segment names its count");
