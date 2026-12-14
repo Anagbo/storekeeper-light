@@ -976,7 +976,7 @@ export default function PosApp() {
       onNewSale={() => switchTab(POS_ROUTES.Sell)}
     />
   ) : route === POS_ROUTES.MyMoney ? (
-    <MyMoney onNavigate={navigate} onBack={navigateBack} layout={layout} />
+    <MyMoney onNavigate={navigate} onBack={navigateBack} layout={layout} params={routeState.params} />
   ) : route === POS_ROUTES.TodaysTransactions ? (
     <TodaysTransactions onBack={navigateBack} layout={layout} />
   ) : isCollectSheet ? (

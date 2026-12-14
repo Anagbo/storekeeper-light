@@ -6,7 +6,7 @@ import { appDb } from "../src/db/appDb.js";
 import { createShopDatabase, shopDatabaseName } from "../src/db/db.js";
 import { closeShop, createShop, listShops, openShop, parkShop } from "../src/db/shops.js";
 import { readShopMoney } from "../src/db/shopMoneyReader.js";
-import { combineShopMoney, loadCombinedMoney, NOT_IN_TOTAL, SUMMED_FIELDS } from "../src/pos/combinedMoney.js";
+import { combineShopMoney, loadCombinedMoney, loadCombinedShops, NOT_IN_TOTAL, SUMMED_FIELDS } from "../src/pos/combinedMoney.js";
 import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { product, sale, saleLine } from "./helpers/builders.js";
@@ -178,6 +178,22 @@ test("All shops: the item-cost card is left out when no line is counted in any s
   ], { openCurrency: "GHS" });
   assert.equal(combined.itemProfit, null);
   assert.equal(combined.estimatedProfit, 1300);
+});
+
+test("who sees All shops: an owner with 2 or more shops here and manage_shops; one shop or a salesperson gets nothing", async () => {
+  const a = await createShop("Accra Main");
+  const owner = { userId: "owner-1", role: "owner" };
+  const signedIn = { state: "signedIn", userId: "owner-1", role: "owner", shopIds: [a.id], shops: [{ id: a.id, name: "Accra Main" }, { id: "server-only", name: "Takoradi" }] };
+  const ask = (fields) => loadCombinedShops({ currentId: a.id, accountOf: () => owner, auth: signedIn, mayManage: () => true, ...fields });
+  assert.equal((await ask()).combine, false, "one shop: nothing new");
+  const b = await createShop("Kumasi");
+  const both = await ask();
+  assert.equal(both.combine, true);
+  assert.deepEqual(both.shops.map((shop) => shop.id), [a.id, b.id]);
+  assert.deepEqual(both.sessionShops, signedIn.shops, "the server's names come with the signed-in owner's session");
+  assert.equal((await ask({ mayManage: () => false })).combine, false, "no manage_shops");
+  assert.equal((await ask({ accountOf: () => ({ userId: "seller-1", role: "salesperson" }), auth: { state: "signedOut" } })).combine, false, "a salesperson");
+  assert.deepEqual((await ask({ auth: { state: "signedOut" } })).sessionShops, [], "signed out: shops on this phone only");
 });
 
 test("the reader of a shop that is not open needs its list row and its database; it closes what it opened", async () => {

@@ -6,10 +6,53 @@
 import { appDb } from "../db/appDb.js";
 import { currentShopDatabase } from "../db/db.js";
 import { HIDE_AMOUNTS_PREFERENCE } from "../db/preferences.js";
+import { shopAccount } from "../db/shopAccounts.js";
 import { readShopMoney } from "../db/shopMoneyReader.js";
+import { getShopState } from "../db/shopState.js";
+import { isParked, listShops } from "../db/shops.js";
+import { formatDate, formatTime } from "../lib/formatDate.js";
 import { getItemProfit } from "../lib/itemProfit.js";
 import { isSaleRecord } from "../lib/money.js";
+import { getAuthState } from "../sync/auth.js";
+import { ownerShopsFrom } from "../sync/ownerShops.js";
+import { can, isOwnerSession } from "../sync/role.js";
 import { SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
+
+// Who sees All shops (part 1, WHO): the switcher's rule, an owner with manage_shops and 2 or more of
+// their shops on this phone. Reads only this phone's list of shops (no shop database), so an owner with
+// one shop has nothing extra read. sessionShops: the signed-in owner's server list ({ id, name }).
+export const NO_COMBINED = Object.freeze({ combine: false, shops: [], listedIds: [], sessionShops: [], openId: null });
+
+export async function loadCombinedShops({ currentId = getShopState().shopId, accountOf = shopAccount, auth = getAuthState(), mayManage = () => can("manage_shops") } = {}) {
+  const rows = await listShops();
+  const session = isOwnerSession(auth) && auth.userId ? auth : null;
+  const { owner, shops } = ownerShopsFrom(rows, { currentId, accountOf, ownerSession: session ? { userId: session.userId } : null });
+  if (!owner || shops.length < 2 || !mayManage()) return NO_COMBINED;
+  // The server's list is the owner's only when the signed-in owner is the one these shops belong to.
+  const me = accountOf(currentId)?.userId ?? session?.userId;
+  const sessionShops = session && session.userId === me && Array.isArray(session.shops) ? session.shops : [];
+  return {
+    combine: true,
+    openId: currentId,
+    shops: shops.map((row) => ({ id: row.id, name: row.name ?? "", parked: isParked(row) })),
+    listedIds: rows.map((row) => row.id),
+    sessionShops
+  };
+}
+
+// Part 5 FRESHNESS: what a row's small line says. refresh: this screen's refresh of the shop
+// ("updating" or "failed"), else undefined. "Updated" means from the server, never "complete".
+export function freshnessOf(sync, refresh) {
+  if (refresh === "updating") return { key: "updating" };
+  if (refresh === "failed") return { key: "failed" };
+  if (!Number.isFinite(sync?.lastPullAt)) return { key: "never" };
+  return { key: sync.pullPending ? "partly" : "updated", at: sync.lastPullAt };
+}
+
+// {time}: the app's time (HH:mm) for today, else its date and time (16/11/2026, 09:30, as on Not sent).
+export function freshTime(at, now = new Date()) {
+  return formatDate(at) === formatDate(now) ? formatTime(at) : `${formatDate(at)}, ${formatTime(at)}`;
+}
 
 // Why a shop is not in the total (its row shows no amount).
 export const NOT_IN_TOTAL = Object.freeze({ notOnPhone: "notOnPhone", parked: "parked", currency: "currency", failed: "failed" });

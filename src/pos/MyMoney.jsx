@@ -11,7 +11,7 @@ function ProfitAmount({ pesewas, hidden }) {
 }
 import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
-import { VIA_SIDEBAR } from "./routes.js";
+import { POS_ROUTES, VIA_SIDEBAR } from "./routes.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { OtherDatesRow, OtherDatesSheet, PERIOD_TEXT, RangeChip } from "./MyMoneyDates.jsx";
@@ -22,6 +22,10 @@ import { sellerBreakdown } from "./myMoneyBreakdowns.js";
 import { formatDayMonthRange } from "../lib/formatDate.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
+import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED } from "./combinedMoney.js";
+import { ShopRows, ShopSelector, shopLabel } from "./MyMoneyShops.jsx";
+import { currentShopName } from "../db/shops.js";
+import { switchShop } from "../sync/shopSwitch.js";
 
 // Brief 3.11 / wiring screen 33. Money left is the soft hero, the same as Home (rules_global.soft_tiles,
 // 24 Nov 2026); Where your money should be is a white card like the others (phone and wide); every other card is white with a thin border.
@@ -63,16 +67,38 @@ function CardTitle({ children, amountPesewas, hidden, wide = false, stacked = wi
 // layout comes from PosApp (layout.js, the one decision). D7 from 1024px (layout.wideMyMoney); below that
 // the phone layout. On every wide screen (rail or sidebar) Back is not shown: the sidebar reaches every
 // page (wide_layout.same_as_phone (b)).
-export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"), layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames }) {
+// rules_global.combined_money part 1: a row tapped in All shops opens that shop on My money with the
+// same period, handed over in the route parameters (the app remounts on a shop switch).
+function startChoiceOf(params) {
+  const kind = params?.moneyChoice?.kind;
+  return typeof kind === "string" && kind ? params.moneyChoice : { kind: "day" };
+}
+
+export default function MyMoney({
+  onNavigate, onBack = () => onNavigate("Home"), layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames, params = {},
+  loadShops = defaultLoadShops, loadCombined = defaultLoadCombined, switchTo = switchShop
+}) {
   const wide = layout.wideMyMoney;
   const w = (wideClasses, phoneClasses = "") => (wide ? wideClasses : phoneClasses);
   const card = wide ? WIDE_CARD : cardClass;
   const note = (phoneClasses) => (wide ? WIDE_NOTE : phoneClasses);
   // The period showing: one of the three buttons, or a range from Other dates (Yesterday, Last week,
   // Last month or picked dates, then `custom` is {from, to}). Not remembered after leaving (default Today).
-  const [choice, setChoice] = useState({ kind: "day" });
+  const [choice, setChoice] = useState(() => startChoiceOf(params));
   // The button an X on the range chip returns to.
-  const [lastButton, setLastButton] = useState("day");
+  const [lastButton, setLastButton] = useState(() => (PERIOD_WORDS[startChoiceOf(params).kind] ? startChoiceOf(params).kind : "day"));
+  // rules_global.combined_money: All shops | this shop, for an owner with 2 or more shops only (NO_COMBINED
+  // otherwise: no selector, and nothing but this phone's list of shops is read).
+  const [shopsInfo, setShopsInfo] = useState(NO_COMBINED);
+  const [view, setView] = useState("shop");
+  const [combined, setCombined] = useState(null);
+  const [combinedReads, setCombinedReads] = useState(0);
+  useEffect(() => {
+    let live = true;
+    loadShops().then((info) => { if (live) setShopsInfo(info ?? NO_COMBINED); }, () => {});
+    return () => { live = false; };
+  }, [loadShops]);
+  const allShops = shopsInfo.combine && view === "all";
   const [sheetOpen, setSheetOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const period = choice.kind;
@@ -87,13 +113,45 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
   const rangeDates = isButtonPeriod ? "" : formatDayMonthRange(periodObject.from, periodObject.to, now);
   const chooseButton = (value) => { setLastButton(value); setChoice({ kind: value }); };
   const chooseRange = (kind, custom) => { setSheetOpen(false); setChoice(custom ? { kind, custom } : { kind }); };
-  const summary = report?.summary;
+  // All shops (part 7): read outside the live query, when All shops opens, when the period changes and
+  // after each refresh. Figures of another period are never shown under this period's header.
+  useEffect(() => {
+    if (!allShops) return undefined;
+    let live = true;
+    loadCombined({ period: periodObject, shops: shopsInfo.shops, openId: shopsInfo.openId, listedIds: shopsInfo.listedIds, sessionShops: shopsInfo.sessionShops })
+      .then((next) => { if (live) setCombined(next); }, (error) => console.warn("All shops could not be read.", error?.message ?? error));
+    return () => { live = false; };
+  }, [allShops, periodObject.start, periodObject.end, shopsInfo, combinedReads, loadCombined]);
+  const shownCombined = allShops && combined?.period?.start === periodObject.start && combined?.period?.end === periodObject.end ? combined : null;
+  const ready = allShops ? Boolean(shownCombined) : Boolean(report);
+  const summary = allShops ? shownCombined?.summary : report?.summary;
+  const uncounted = allShops ? shownCombined?.uncounted : report?.uncounted;
   // Hidden until the setting is known to be false: a real amount never flashes.
-  const hidden = report?.hideAmounts !== false;
+  const hidden = (report?.hideAmounts ?? shownCombined?.hideAmounts) !== false;
   const shouldBeTotal = summary ? summary.cashShouldHave + summary.momoShouldHave - summary.spentUnrecorded : 0;
   const toggleHidden = () => saveHideAmounts(!hidden).catch(() => {});
   // Profit figures need view_profit as well as the screen's view_reports (and the Settings switch).
-  const showProfit = useCan("view_profit") && Boolean(report?.showProfit);
+  const canViewProfit = useCan("view_profit");
+  const showProfit = canViewProfit && Boolean(report?.showProfit);
+  const showCombinedProfit = canViewProfit && shownCombined?.showProfit === true;
+  const openName = shopLabel(currentShopName(), false);
+  // Part 3: a row selects its shop. The open shop's row shows it here; another shop is opened (the
+  // second segment is always the open shop) on My money with the same period.
+  const chooseShopRow = (row) => {
+    if (row.open) {
+      setView("shop");
+      return;
+    }
+    switchTo(row.id, { startRoute: { route: POS_ROUTES.MyMoney, params: { moneyChoice: choice } } })
+      .catch((error) => console.warn("The shop could not be opened.", error?.message ?? error));
+  };
+  const titleRow = (
+      <div data-title-row="" className="flex items-center gap-3">
+        {!layout.wide && <PosBackButton onClick={onBack} aria-label={t("money.back")} />}
+        <h1 id={shopsInfo.combine ? "my-money-title" : undefined} className={layout.wide ? "min-w-0 text-[30px] font-title leading-tight" : "min-w-0 text-xl font-title sm:text-2xl"}>{t("money.title")}</h1>
+        <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-[#0F172A] bg-white text-[#0F172A] ${w("ml-0", "ml-auto")}`} />
+      </div>
+  );
   // Wiring 33 SALES BY SELLER: owners only (a salesperson has no view_reports and never reaches 33);
   // drawn only when two or more real names have sales (Name not recorded never counts). The Total is
   // the Sales figure of the profit card.
@@ -121,11 +179,14 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
     // in one row; then the two balance tiles. Same content and order of reading as the phone.
     <PosPage wide={layout.wide} rail={layout.mode === "rail"} style={layout.wide ? undefined : { paddingTop: 10 }} className={`${w("grid min-h-0 grid-cols-2 content-start items-stretch gap-5", "flex flex-col gap-2.5")} ${layout.wide ? "tabular-nums" : ""}`}>
       <div data-wide-header="" className={w("col-span-2 flex flex-row items-center justify-between gap-5", "flex flex-col gap-2.5")}>
-      <div data-title-row="" className="flex items-center gap-3">
-        {!layout.wide && <PosBackButton onClick={onBack} aria-label={t("money.back")} />}
-        <h1 className={layout.wide ? "min-w-0 text-[30px] font-title leading-tight" : "min-w-0 text-xl font-title sm:text-2xl"}>{t("money.title")}</h1>
-        <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!report} className={`border-[#0F172A] bg-white text-[#0F172A] ${w("ml-0", "ml-auto")}`} />
-      </div>
+      {/* Combined money part 1: the selector under the title row on the phone; on wide it sits under the
+          title, beside the period choice. */}
+      {shopsInfo.combine ? (
+        <div data-title-block="" className={w("flex min-w-0 flex-1 flex-col gap-3", "flex flex-col gap-2.5")}>
+          {titleRow}
+          <ShopSelector view={view} openName={openName} labelledBy="my-money-title" onChoose={setView} className={w("max-w-[480px]")} />
+        </div>
+      ) : titleRow}
 
       {/* (0) Today / This week / This month: three equal buttons, 16px, one line each at 340px. With Inter
           the labels are tracking-tight so "This month" keeps 4px or more free on each side at 340px.
@@ -143,21 +204,30 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
       </div>
       {sheetOpen && <OtherDatesSheet wide={wide} onChoose={chooseRange} onClose={() => setSheetOpen(false)} />}
 
-      {!report ? (
+      {!ready ? (
         <PosCard className={w("col-span-2")}><p className="text-base font-body">{t("money.loading")}</p></PosCard>
       ) : (
         <>
-          {/* (1) The soft hero (wide: beside the profit card, or the full row when it is hidden). */}
-          <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${showProfit ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
+          {/* (1) The soft hero (wide: beside the profit card, or the full row when it is hidden). All shops:
+              the total of the shops in it, the full row. */}
+          <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${showProfit && !allShops ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
             <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</p>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
           </section>
 
-          {(report.uncounted?.sales > 0 || report.uncounted?.other > 0) && (
+          {/* Combined money parts 3 and 5: the one note under the total, then a row per shop. */}
+          {allShops && (
+            <div data-all-shops-rows="" className={`flex min-w-0 flex-col gap-2 ${w("order-2 col-span-2")}`}>
+              <p data-all-shops-note="" className={`px-1 leading-snug text-[#475569] ${wide ? "text-[17px]" : "text-[15px]"}`}>{t("money.allShopsNote")}</p>
+              <ShopRows rows={shownCombined.rows} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
+            </div>
+          )}
+
+          {(uncounted?.sales > 0 || uncounted?.other > 0) && (
             <div className={`flex flex-col gap-0.5 px-1 ${w("order-3 col-span-2")}`}>
-              {report.uncounted.sales > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{report.uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: report.uncounted.sales })}</p>}
-              {report.uncounted.other > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{report.uncounted.other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: report.uncounted.other })}</p>}
+              {uncounted.sales > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted.sales })}</p>}
+              {uncounted.other > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{uncounted.other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncounted.other })}</p>}
             </div>
           )}
 
@@ -201,7 +271,35 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
           {/* (5) The profit card follows the period. Wiring 33 PROFIT VIEW: once at least one item sold in
               the period has a cost, profit is worked out from the costs (N of M lines counted, an unknown
               cost never zero); until then the cash-based Estimated profit card stays as it was. */}
-          {showProfit && report.itemProfit?.countedLines > 0 && (
+          {/* Combined money part 2: both profit cards, side by side on wide. Profit from items only when a
+              line is counted in an included shop; its line is not tappable (Profit details is one shop's). */}
+          {allShops && showCombinedProfit && (
+            <div data-all-shops-profit="" className={`grid min-w-0 ${w("order-5 col-span-2 grid-cols-2 items-stretch gap-6", "gap-2.5")}`}>
+              {shownCombined.itemProfit && (
+                <section data-card="profit-items" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-1")} ${card}`}>
+                  <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitFromItems")}</p>
+                  <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={shownCombined.itemProfit.profitPesewas} /></p>
+                  {shownCombined.itemProfit.countedLines < shownCombined.itemProfit.totalLines ? (
+                    <>
+                      <p data-profit-counts="" className="text-[17px] font-name leading-snug text-[#0F172A]">{t("money.profitCounts", { counted: shownCombined.itemProfit.countedLines, total: shownCombined.itemProfit.totalLines })}</p>
+                      <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
+                    </>
+                  ) : (
+                    <p data-profit-counts="" className="text-[17px] font-name leading-snug text-[#0F172A]">{shownCombined.itemProfit.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: shownCombined.itemProfit.totalLines })}</p>
+                  )}
+                </section>
+              )}
+              <section data-card="profit-estimated" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-0.5")} ${card}`}>
+                <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
+                <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={summary.profit} /></p>
+                <p className={`break-words ${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{summary.corrected > 0
+                  ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
+                  : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
+              </section>
+            </div>
+          )}
+
+          {!allShops && showProfit && report.itemProfit?.countedLines > 0 && (
             <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${cardClass}`)}`}>
               <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{isButtonPeriod ? t("money.profitTitle", { period: periodWords }) : t("money.profitForPeriod")}</p>
               <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
@@ -218,7 +316,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
               )}
             </section>
           )}
-          {detailsOpen && showProfit && report.profitDetails && report.itemProfit?.countedLines > 0 && (
+          {!allShops && detailsOpen && showProfit && report.profitDetails && report.itemProfit?.countedLines > 0 && (
             <ProfitDetailsSheet
               details={report.profitDetails}
               profitPesewas={report.itemProfit.profitPesewas}
@@ -229,7 +327,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
               onClose={() => setDetailsOpen(false)}
             />
           )}
-          {showProfit && !(report.itemProfit?.countedLines > 0) && (
+          {!allShops && showProfit && !(report.itemProfit?.countedLines > 0) && (
             <section data-card="profit" className={`amount-fit-container flex flex-col ${w("order-2 justify-start gap-2", "gap-0.5")} ${card}`}>
               <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
               <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={summary.profit} /></p>
@@ -242,7 +340,9 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
             </section>
           )}
 
-          {/* (6) Balances right now: they do not change with the period. */}
+          {/* (6) Balances right now: they do not change with the period. Not in All shops (part 2): they,
+              Sold each day, Where the money went and Sales by seller belong to one shop. */}
+          {!allShops && (<>
           <div data-tiles="" className={`grid min-w-0 grid-cols-2 ${w("order-5 col-span-2 gap-6", "gap-2")}`}>
             {[
               ["PeopleWhoOweYou", "money.owedToYou", report.debtPesewas, "money.seeWho"],
@@ -275,6 +375,7 @@ export default function MyMoney({ onNavigate, onBack = () => onNavigate("Home"),
             <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />
             {showSellers && <SalesBySeller breakdown={sellers} hidden={hidden} wide={wide} />}
           </div>
+          </>)}
         </>
       )}
     </PosPage>
