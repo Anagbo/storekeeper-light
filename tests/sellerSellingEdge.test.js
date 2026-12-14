@@ -66,7 +66,7 @@ test("shared phone, selling: 15 to 87 and 88 (USE, CHANGE) at 360 and 1280", { s
       assert.doesNotMatch(await text(app), /Selling as/, `${width}: no chip while nobody is chosen`);
       await click("^1$");
       await click("^2$");
-      await click("^Done$");
+      await click("^Next · ");
 
       await shows(app, /Who is selling\?/, `${width}: 87`);
       assert.equal(await app.evaluate(`!!document.querySelector("[data-wide-dialog] [data-who-is-selling]")`), width >= 768, `${width}: a dialog on wide only`);
@@ -92,6 +92,7 @@ test("shared phone, selling: 15 to 87 and 88 (USE, CHANGE) at 360 and 1280", { s
       await click("^Save PIN$");
 
       await waitFor(() => app.evaluate(`!document.querySelector("[data-seller-pin-change]")`), `${width}: 88 closed`);
+      await click("^Done$");
       await shows(app, /Sale recorded/, `${width}: the sale went on`);
       await click("^New sale$");
       await shows(app, /Selling as Kofi Boateng/, `${width}: the chip`);
@@ -111,6 +112,7 @@ test("shared phone with an empty seller list sells as the signed-in account at 3
       await shows(app, /Customer pays/, `${width}: 15`);
       await app.click("^1$");
       await app.click("^2$");
+      await app.click("^Next · ");
       await app.click("^Done$");
       await shows(app, /Sale recorded/, `${width}: the sale was recorded without a question`);
       const page = await text(app);
