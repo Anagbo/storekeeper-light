@@ -10,7 +10,7 @@ import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 // debt), Paid today (only when something was paid), Now owes, and the plan line when a plan exists.
 // Paid today is one row. Its label names the method when there is one and is plain "Paid today" when two
 // methods were used, so the label never wraps. There is no waiting line: by now every MoMo part listed
-// is confirmed (the owner tapped Money received on the Customer sends screen).
+// is confirmed (the owner tapped Received on the Customer sends screen).
 export function paidTodayLabel(parts, fallbackMethod = "cash") {
   const methods = [...new Set((parts ?? []).filter((part) => part.amountPesewas > 0).map((part) => part.paymentMethod === "momo" ? "momo" : "cash"))];
   if (methods.length > 1) return t("credit.paidToday");

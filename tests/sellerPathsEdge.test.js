@@ -96,8 +96,8 @@ test("shared phone: MoMo, Owe and a debt payment each ask who is selling, at 360
       await click("^MoMo$");
       await click("^Next$");
       await click("Customer sends to my number");
-      await see(/Money received/, "62");
-      await click("^Money received$");
+      await see(/Before you tap Received/, "62");
+      await click("^Received$");
       await see(/Sale recorded/, "the sale went on");
       const momo = await written(seeded);
       assert.deepEqual(momo.map((record) => [record.type, record.soldBy]), [["sale", "c3"]], `${where}: the MoMo sale`);

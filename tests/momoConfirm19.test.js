@@ -99,7 +99,7 @@ const juju = async () => {
   return { sales: rows.filter((row) => row.paymentType === "credit" && row.amountPesewas === 800) };
 };
 
-test("19 MoMo: Direct returns to 19 not confirmed and saves nothing; Save plan opens 62; Back saves nothing; Money received saves once and lands on 31", async () => {
+test("19 MoMo: Direct returns to 19 not confirmed and saves nothing; Save plan opens 62; Back saves nothing; Received saves once and lands on 31", async () => {
   const app = await open();
   await to19PayingToday(app);
   const before = await counts();
@@ -116,7 +116,7 @@ test("19 MoMo: Direct returns to 19 not confirmed and saves nothing; Save plan o
   assert.equal(app.route, "ALittleAtATime");
   assert.deepEqual(await counts(), before, "Back on 62 saves nothing");
   await app.tap(/^Save plan$/);
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "CreditSaved");
   assert.equal((await juju()).sales.length, 1, "saved once");
   const momo = (await db.payments.toArray()).filter((row) => row.paymentMethod === "momo" || row.payment_method === "momo");
@@ -125,14 +125,14 @@ test("19 MoMo: Direct returns to 19 not confirmed and saves nothing; Save plan o
   assert.equal(app.state.history.length, 0);
 });
 
-test("19 MoMo: a failed save after Money received stays on 19 with nothing saved and the MoMo payment locked; leaving asks; Save plan then saves once", async () => {
+test("19 MoMo: a failed save after Received stays on 19 with nothing saved and the MoMo payment locked; leaving asks; Save plan then saves once", async () => {
   const app = await open();
   await to19PayingToday(app);
   await app.tap("MoMo");
   await app.tap(/^Customer sends to my number/);
   await app.tap(/^Save plan$/);
   assert.equal(app.route, "MoMoDirect");
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   assert.equal(app.route, "ALittleAtATime");
   assert.equal((await juju()).sales.length, 0, "nothing saved");
   assert.equal(app.params.verification, "merchant_confirmed");
@@ -173,7 +173,7 @@ test("19 MoMo: Leave with received MoMo goes to an empty 15 with nothing behind;
   await app.tap("MoMo");
   await app.tap(/^Customer sends to my number/);
   await app.tap(/^Save plan$/);
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   await app.tap("Back");
   await app.tap("Leave");
   assert.equal(app.route, "Sell");
@@ -189,7 +189,7 @@ test("19 MoMo with an item in the shop: Leave with received MoMo starts a fresh 
     await app.tap("MoMo");
     await app.tap(/^Customer sends to my number/);
     await app.tap(/^Save plan$/);
-    await failingWrites(() => app.tap(/^Money received$/));
+    await failingWrites(() => app.tap(/^Received$/));
     await app.tap("Back");
     await app.tap("Leave");
     assert.equal(app.route, "SellWithItems", "a confirmed leave is a fresh entry");
@@ -218,7 +218,7 @@ async function split27From19(app) {
   await app.tap(/^Customer sends to my number/);
 }
 
-test("27 from 19: Direct returns to 27 not confirmed; Done returns to 19 with nothing saved; Save plan opens 62; Money received saves once and lands on 31", async () => {
+test("27 from 19: Direct returns to 27 not confirmed; Done returns to 19 with nothing saved; Save plan opens 62; Received saves once and lands on 31", async () => {
   const app = await open();
   const before = await counts();
   await split27From19(app);
@@ -237,7 +237,7 @@ test("27 from 19: Direct returns to 27 not confirmed; Done returns to 19 with no
   assert.equal(app.route, "ALittleAtATime");
   assert.deepEqual(await counts(), before, "Back on 62 saves nothing");
   await app.tap(/^Save plan$/);
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "CreditSaved");
   assert.equal((await juju()).sales.length, 1, "saved once");
   const momo = (await db.payments.toArray()).filter((row) => row.paymentMethod === "momo" || row.payment_method === "momo");
@@ -250,7 +250,7 @@ test("27 from 19: a failed save stays on 19 with the MoMo part locked (Received)
   await split27From19(app);
   await app.tap(/^Done$/);
   await app.tap(/^Save plan$/);
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   assert.equal(app.route, "ALittleAtATime");
   assert.equal((await juju()).sales.length, 0);
   assert.match(shown(app), /MoMo\s*Received|MoMoReceived/);

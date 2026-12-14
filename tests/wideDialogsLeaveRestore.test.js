@@ -45,7 +45,7 @@ const go = async (app, route) => {
   await app.settle();
 };
 
-// Sell 8 > Split > Cash 4.00 > MoMo 4.00 Direct > Done > 62 > Money received with the commit failing:
+// Sell 8 > Split > Cash 4.00 > MoMo 4.00 Direct > Done > 62 > Received with the commit failing:
 // 16 holds GH₵4.00 MoMo received (as tests/splitLeaveGuard16.test.js).
 async function lockedOn16(app) {
   await go(app, "Sell");
@@ -69,7 +69,7 @@ async function lockedOn16(app) {
     };
   }
   try {
-    await app.tap(/^Money received$/);
+    await app.tap(/^Received$/);
   } finally {
     Object.assign(store, original);
   }

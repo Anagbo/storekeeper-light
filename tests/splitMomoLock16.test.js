@@ -13,7 +13,7 @@ import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { screenMoney } from "./helpers/money.js";
 
 // 16 (wiring, decided 11 Nov 2026): a MoMo row whose money has been received is locked. The
-// phone request is verified, or the owner tapped "Money received" on 62 for a Direct MoMo. No
+// phone request is verified, or the owner tapped "Received" on 62 for a Direct MoMo. No
 // pencil, no x, a plain amount (not a chip), a green-check "Received" status line, not tappable;
 // setPartAmount and remove refuse it in code. An unconfirmed Direct row stays editable with
 // the status row "Status / Not confirmed yet" (17 Nov 2026). Cash is never locked.
@@ -45,7 +45,7 @@ const buttonsIn = (node) => [...walk(node)].filter((child) => child.type === "bu
 const pencilsIn = (node) => [...walk(node)].filter((child) => child.props?.["data-pencil"] !== undefined);
 
 // Sell GH₵8.00 > Split payment > Cash 4.00 > MoMo 2.00 as Direct (61, back on 16 not confirmed yet)
-// > Owe Juju (17 > 18 Save returns to 16) > Done > 62 Money received > the commit fails in IndexedDB.
+// > Owe Juju (17 > 18 Save returns to 16) > Done > 62 Received > the commit fails in IndexedDB.
 // MOMO16: the draft returns to 16 with the MoMo part received, so it is locked.
 async function splitWithReceivedMomo(app) {
   await recordCreditSale({ name: "Juju", amountPesewas: 500, now: Date.now() - 86_400_000 });
@@ -82,7 +82,7 @@ async function splitWithReceivedMomo(app) {
     };
   }
   try {
-    await app.tap(/^Money received$/);
+    await app.tap(/^Received$/);
   } finally {
     Object.assign(store, original);
   }

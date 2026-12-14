@@ -135,7 +135,7 @@ for (const how of ["cash", "momo", "split"]) {
     // Cash or MoMo alone: 19 shows the one-row Paying today panel (12 Nov 2026) with the pink row.
     if (how !== "split") assert.equal(stillOwedLine(app)?.pesewas, 1500, "19 pink row, single method");
     await app.tap(/^Save plan$/);
-    if (app.route === "MoMoDirect") await app.tap("Money received");
+    if (app.route === "MoMoDirect") await app.tap("Received");
     assert.equal(app.route, "CreditSaved");
     const owes31 = amountAfter(app, /owes ((?<!GH)₵[\d,]+\.\d{2})/, "31");
     assert.equal(owes31, 1500);
@@ -191,7 +191,7 @@ test("(c) collect part of a debt on 25/26/27: 26 Left to pay, 27 Still owed line
   await app.tap(/^Customer sends to my number/);
   assert.equal(stillOwedLine(app)?.pesewas, 600, "the line does not move while the parts change");
   await app.tap(/^Done$/);
-  if (app.route === "MoMoDirect") await app.tap("Money received");
+  if (app.route === "MoMoDirect") await app.tap("Received");
   assert.equal(app.route, "PaymentReceived");
   assert.equal(amountAfter(app, /Kofi still owes ?((?<!GH)₵[\d,]+\.\d{2})/, "28"), 600);
   const after = await balanceScreens(app);

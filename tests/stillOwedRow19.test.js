@@ -103,7 +103,7 @@ test("saved amounts are unchanged: Cash 4.00 + MoMo 3.00 paid, GH₵1.00 added t
   assert.equal(app.route, "SplitPayment");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  await app.tap("Money received");
+  await app.tap("Received");
   const payments = await db.payments.toArray();
   assert.equal(payments.reduce((sum, row) => sum + row.amountPesewas, 0), 700);
   const unpaid = (await db.debts.toArray()).filter((debt) => debt.status === "unpaid");

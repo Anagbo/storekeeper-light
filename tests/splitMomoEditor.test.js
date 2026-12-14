@@ -60,12 +60,12 @@ async function run61And62(app) {
   let picked;
   const v62 = render({ type: MoMoDirect, props: { params: app.state.params, onBack() {}, onConfirm() {}, onPick: (details) => { picked = details; } } });
   flushEffects(v62);
-  for (let attempt = 0; attempt < 100 && findButton(v62.tree, "Money received").props.disabled; attempt += 1) {
+  for (let attempt = 0; attempt < 100 && findButton(v62.tree, "Received").props.disabled; attempt += 1) {
     await settle();
     v62.rerender();
   }
   const asked = textOf(v62.tree);
-  findButton(v62.tree, "Money received").props.onClick();
+  findButton(v62.tree, "Received").props.onClick();
   await settle();
   app.returnFromPick(picked);
   return asked;
@@ -144,7 +144,7 @@ test("the editor refuses 0 and more than Left, and Cancel closes it without goin
 
 // ---- a received Direct row is locked (wiring 16, 11 Nov 2026) -------------------------------------
 // Batch 17 let a "you confirmed" row be raised (only the extra to 62), lowered and grown by a
-// second MoMo tap. The owner's rule of 11 Nov 2026 replaces that: once 62 says Money received the
+// second MoMo tap. The owner's rule of 11 Nov 2026 replaces that: once 62 says Received the
 // row is final, as a verified one is.
 
 test("a Direct row confirmed on 62 hides the MoMo tile, so no second pick can grow it", async () => {

@@ -115,7 +115,7 @@ test("customer KOFI MENSAH: Home 22, 32, 43, 25, 26, 27, 28 and 24 show Kofi Men
   await app.type("split-draft-amount", "4.00");
   await app.tap(/^Save$/);
   await app.tap(/^Done$/);
-  if (app.route === "MoMoDirect") await app.tap("Money received");
+  if (app.route === "MoMoDirect") await app.tap("Received");
   assert.equal(app.route, "PaymentReceived");
   check(app, "28");
 

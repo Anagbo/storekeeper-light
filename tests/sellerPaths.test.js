@@ -58,8 +58,8 @@ const PATHS = [
   { name: "25 debt payment, Received", debt: true, element: (save) => ({ type: app.CollectPayment, props: { params: { debtId: "d1" }, onRecordCollection: save, onClose: noop, onNavigate: noop, onUpdateParams: noop } }), record: (view) => tap(view, "Received") },
   { name: "26 part payment, Received", debt: true, element: (save) => ({ type: app.CollectPayPart, props: { params: { debtId: "d1", amount: "5" }, onRecordCollection: save, onBack: noop, onNavigate: noop, onUpdateParams: noop } }), record: (view) => tap(view, "Received") },
   { name: "27 split debt payment, Done", debt: true, element: (save) => ({ type: app.CollectSplitPayment, props: { params: { debtId: "d1", amount: "10.00" }, onRecordCollection: save, onBack: noop, onNavigate: noop, onUpdateParams: noop } }), record: splitDone(CASH) },
-  { name: "62 MoMo sale, Money received", momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: saleParams, onConfirm: save, onBack: noop, onPick: noop, onSetUpNumber: noop } }), record: (view) => tap(view, "Money received") },
-  { name: "62 MoMo debt payment, Money received", momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: { debtId: "d1", amountPesewas: 500 }, onConfirm: save, onBack: noop, onPick: noop, onSetUpNumber: noop } }), record: (view) => tap(view, "Money received") }
+  { name: "62 MoMo sale, Received", momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: saleParams, onConfirm: save, onBack: noop, onPick: noop, onSetUpNumber: noop } }), record: (view) => tap(view, "Received") },
+  { name: "62 MoMo debt payment, Received", momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: { debtId: "d1", amountPesewas: 500 }, onConfirm: save, onBack: noop, onPick: noop, onSetUpNumber: noop } }), record: (view) => tap(view, "Received") }
 ];
 
 async function open(path) {
@@ -206,7 +206,7 @@ test("a debt added by hand with nothing paid records no seller's record and does
   }
 });
 
-// 62, a save that goes through but loses its result: Money received again must return that first
+// 62, a save that goes through but loses its result: Received again must return that first
 // save. The real screen and the real writer; only the lost result is faked.
 async function lostResultOn62() {
   const attempts = [];
@@ -220,11 +220,11 @@ async function lostResultOn62() {
   };
   const view = render({ type: app.MoMoDirect, props: { params: saleParams, onConfirm, onBack: noop, onPick: noop, onSetUpNumber: noop } });
   flushEffects(view, { tracked: true });
-  const ready = () => { view.rerender(); return !findButton(view.tree, "Money received").props.disabled; };
-  await waitFor(ready, "Money received is on");
+  const ready = () => { view.rerender(); return !findButton(view.tree, "Received").props.disabled; };
+  await waitFor(ready, "Received is on");
   return {
     attempts,
-    tapReceived: () => tap(view, "Money received"),
+    tapReceived: () => tap(view, "Received"),
     unknownShown: () => waitFor(() => ready() && /We could not confirm that this was saved/.test(textOf(view.tree)), "the unknown-result text"),
     retried: () => waitFor(() => finished === 1, "the retry is saved"),
     sales: () => app.currentShopDatabase().transactions.toArray()
@@ -250,7 +250,7 @@ async function assertRecordedOnce(screen, soldBy) {
   assert.equal(sales[0].soldBy, soldBy);
 }
 
-test("62 unknown result, phone not shared: Money received again records once and never asks", async () => {
+test("62 unknown result, phone not shared: Received again records once and never asks", async () => {
   const screen = await lostResultOn62();
   screen.tapReceived();
   await loseResult(screen);
@@ -259,7 +259,7 @@ test("62 unknown result, phone not shared: Money received again records once and
   await assertRecordedOnce(screen, undefined);
 });
 
-test("62 unknown result, shared phone with a seller chosen: Money received again records once", async () => {
+test("62 unknown result, shared phone with a seller chosen: Received again records once", async () => {
   await share();
   choose();
   const screen = await lostResultOn62();
@@ -302,7 +302,7 @@ test("62 as a pick or a confirm step records nothing there and does not ask", as
   for (const extra of [{ pickOnly: true }, { confirmFor: "sale16" }]) {
     const picked = [];
     const { view, saved } = await open({ momo: true, element: (save) => ({ type: app.MoMoDirect, props: { params: { ...saleParams, ...extra }, onConfirm: save, onPick: (details) => picked.push(details), onBack: noop, onSetUpNumber: noop } }) });
-    tap(view, "Money received");
+    tap(view, "Received");
     await settle(view);
     assert.equal(picked.length, 1);
     assert.equal(saved.length, 0);

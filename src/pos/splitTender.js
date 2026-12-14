@@ -64,7 +64,7 @@ export function addRemainingToPart(parts, paymentMethod, totalPesewas) {
 }
 
 // Wiring 16 (decided 11 Nov 2026): a MoMo row whose money has been received is locked: the
-// phone request is verified, or the owner tapped "Money received" on 62 for a Direct MoMo
+// phone request is verified, or the owner tapped "Received" on 62 for a Direct MoMo
 // (verification "merchant_confirmed", set by MoMoDirect and kept on the part in the 16 route
 // params). It cannot be edited or removed, also after a later step fails and the draft returns
 // to 16. Cash and Owe are never MoMo-locked.
@@ -78,7 +78,7 @@ export function isUnconfirmedDirectMomo(part) {
   return part?.paymentMethod === "momo" && part.momoMethod === "direct" && !isLockedMomoRow(part);
 }
 
-// "Money received" on 62 after Done: the Direct part becomes received (locked) for the amount on it.
+// "Received" on 62 after Done: the Direct part becomes received (locked) for the amount on it.
 export function confirmDirectMomoParts(parts = []) {
   return parts.map((part) => (isUnconfirmedDirectMomo(part)
     ? { ...part, verification: "merchant_confirmed", confirmedPesewas: part.amountPesewas }

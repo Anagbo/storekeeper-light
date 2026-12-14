@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Clock3, Copy, Send, Smartphone, UserRound } from "lucide-react";
+import { Banknote, Check, Clock3, Copy, Send, Smartphone, UserRound } from "lucide-react";
 import { setPreference } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { secondsUntil } from "../lib/countdown.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, recordMomoLastUsed, saveReceivingNumber } from "./momoConfig.js";
 import { getMomoAmountPesewas } from "./paymentAmount.js";
-import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBackButton, useTaskColumn } from "./PosComponents.jsx";
+import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, useTaskColumn } from "./PosComponents.jsx";
 import { SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
@@ -26,10 +26,10 @@ const NETWORKS = ["MTN", "Telecel", "AirtelTigo"];
 // 62's "MoMo part of a GH₵{total} …" line: what the full amount is on the screen that asked.
 const SPLIT_PART_OF = Object.freeze({ sale16: "sale", collect27: "payment", plan19: "payment" });
 
-// 62 after a failed Money received (wiring 62, 12 Nov 2026): the same words whether the save
-// certainly failed or its result is unknown. Money received again reuses the attempt key while the
-// result is unknown, so it cannot record twice.
-const SAVE_FAILED_62 = "We could not confirm that this was saved. Check Today’s transactions first. Tap Money received again only if the payment is not there.";
+// 62 after a failed Received (wiring 62, 12 Nov 2026; the button is “Received” since 14 Dec 2026): the
+// same words whether the save certainly failed or its result is unknown. Received again reuses the
+// attempt key while the result is unknown, so it cannot record twice.
+const SAVE_FAILED_62 = "We could not confirm that this was saved. Check Today’s transactions first. Tap Received again only if the payment is not there.";
 
 function BackTitle({ title, onBack }) {
   return <div className="flex items-center gap-3"><PosBackButton onClick={onBack} /><h1 className="text-2xl font-title">{title}</h1></div>;
@@ -84,6 +84,7 @@ export function MoMoChoice({ params = {}, onBack, onNavigate, onReplace, onPick 
 export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumber }) {
   const setsUp = useCan("change_shop_settings");
   const taskColumn = useTaskColumn();
+  const { wide } = useLayoutContext();
   const [settings, setSettings] = useState({ number: "", network: "" });
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -113,7 +114,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       savingRef.current = false;
       setSaving(false);
       // Certainly not saved, or result unknown: the same words (wiring 62). An unknown result keeps
-      // the attempt key, so Money received again returns the first save instead of a second one.
+      // the attempt key, so Received again returns the first save instead of a second one.
       setSaveError(SAVE_FAILED_62);
     }
   }
@@ -124,7 +125,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
   }, []);
   // Wiring 62 "No MoMo number saved" (14 Nov 2026): there is no number the customer could have sent
   // to, so the number card becomes "Your MoMo number is not set up yet" with Set up MoMo number (63),
-  // the steps are hidden and Money received stays off. 63's Save goes Back here with the draft intact.
+  // the steps are hidden and Received stays off. 63's Save goes Back here with the draft intact.
   const noNumber = settingsLoaded && !settings.number;
   // Copy shows "Copied" on the button itself for two seconds (wiring 62).
   const copiedTimer = useRef(null);
@@ -150,10 +151,21 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
   const accountName = settings.accountName ?? "";
   const steps = ["Wait for the MoMo message.", "Check that the amount and the name are right.", "Check your MoMo balance went up, not only the SMS."];
   // Layout and wording only (redesign 12 Nov 2026). The screen's own words never say "Saved": nothing is
-  // recorded until Money received is tapped. The body scrolls; the footer with Money received is pinned.
-  return <PosPage className="flex flex-col gap-3 !pb-40">
-    <div className="flex items-center gap-3"><PosBackButton onClick={onBack} /><h1 className="min-w-0 text-2xl font-title leading-tight">Customer sends</h1></div>
-    {/* A soft tile, so Money received is the one saturated block on the screen. */}
+  // recorded until Received is tapped. The body scrolls; Received stays in view.
+  // rules_global.back_button.bottom_rule and wiring 62 (14 Dec 2026, owner): the main button reads
+  // “Received” with the money icon; on the phone the pinned footer is PosBottomRow (Back left, Received
+  // right, both 56px), the notices above it and the quiet line under it. Wide is unchanged.
+  const title = <h1 className="min-w-0 text-2xl font-title leading-tight">Customer sends</h1>;
+  const notices = <>
+    {saveError && <p role="alert" className={`w-full text-base font-name text-rose-900 ${wide ? "" : "order-first col-span-2"}`}>{saveError}</p>}
+    {/* Only "Still saving…" here: after a failure the text above says to tap Received again. */}
+    {saveAttempt.checking && <div className={wide ? "contents" : "order-first col-span-2"}><SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void confirmReceived()} /></div>}
+  </>;
+  const receivedButton = <PosPrimaryButton type="button" disabled={saving || !settings.number} onClick={() => void confirmReceived()} className={`${wide ? "h-[60px]" : "h-14"} min-h-0 rounded-[18px] text-[21px]`}><Banknote size={26} aria-hidden="true" />Received</PosPrimaryButton>;
+  const recordedAs = <p className={`text-[15px] font-body text-slate-600 ${wide ? "" : "col-span-2 text-center"}`}>Will be recorded as MoMo · you confirmed.</p>;
+  return <PosPage className={`flex flex-col gap-3 ${wide ? "!pb-40" : BOTTOM_ROW_PAGE}`}>
+    {wide ? <div className="flex items-center gap-3"><PosBackButton onClick={onBack} />{title}</div> : title}
+    {/* A soft tile, so Received is the one saturated block on the screen. */}
     <section className={`amount-fit-container ${SOFT_HERO} px-[18px] py-3.5`}>
       <p className={`text-[17px] font-name ${SOFT_HERO_LABEL}`}>Ask the customer to send</p>
       {/* 42px; only an amount too long for a narrow phone shrinks to fit the card. */}
@@ -179,7 +191,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       {accountName && <p className="text-[15px] text-slate-600">The customer will see this name when they send.</p>}
     </section>
     <section className="flex flex-col gap-3 rounded-[18px] border-2 border-amber-500 bg-amber-50 p-3.5">
-      <h2 className="text-lg font-name">Before you tap Money received</h2>
+      <h2 className="text-lg font-name">Before you tap Received</h2>
       <ol className="flex flex-col gap-3">
         {steps.map((step, index) => <li key={step} className="flex items-start gap-3">
           <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-emerald-900 text-[17px] font-button text-white">{index + 1}</span>
@@ -188,16 +200,16 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       </ol>
     </section>
     </>}
-    {/* Wide task column: the footer is the bottom of the panel, not pinned to the window. */}
-    <div className={taskColumn ? "mt-auto pt-2.5" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-2 border-slate-300 bg-white px-4 pt-2.5 lg:left-60"}>
-      <div className="mx-auto flex max-w-3xl flex-col items-center gap-1.5">
-        {saveError && <p role="alert" className="w-full text-base font-name text-rose-900">{saveError}</p>}
-        {/* Only "Still saving…" here: after a failure the text above says to tap Money received again. */}
-        {saveAttempt.checking && <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void confirmReceived()} />}
-        <PosPrimaryButton type="button" disabled={saving || !settings.number} onClick={() => void confirmReceived()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Check size={26} aria-hidden="true" />Money received</PosPrimaryButton>
-        <p className="text-[15px] font-body text-slate-600">Will be recorded as MoMo · you confirmed.</p>
+    {wide ? (
+      /* Wide task column: the footer is the bottom of the panel, not pinned to the window. */
+      <div className={taskColumn ? "mt-auto pt-2.5" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-2 border-slate-300 bg-white px-4 pt-2.5 lg:left-60"}>
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-1.5">
+          {notices}
+          {receivedButton}
+          {recordedAs}
+        </div>
       </div>
-    </div>
+    ) : <PosBottomRow onBack={onBack} className="gap-y-1.5 border-t-2 border-slate-300">{receivedButton}{notices}{recordedAs}</PosBottomRow>}
   </PosPage>;
 }
 

@@ -18,7 +18,7 @@ globalThis.HTMLElement ??= class {};
 // 2. "MoMo part of a GH₵{total} sale" on a sale (16); "… payment" on 27 from 25/26 (collection) and
 //    from 19 (plan payment). The total is the full payment on that screen.
 // 3. 27 opened from 25 (Collect sheet > Split payment) keeps its Cash and MoMo parts as from 26.
-// 4. 62 after a failed Money received: the new text, and Money received again never saves twice.
+// 4. 62 after a failed Received: the new text, and Received again never saves twice.
 
 let liveResults = new Map();
 setLiveQuery((deps, query) => {
@@ -56,7 +56,7 @@ const nodes = (tree) => [...walk(tree)].filter((node) => node.props);
 const dialogs = (tree) => nodes(tree).filter((node) => node.props.role === "alertdialog");
 const partsOf = (app) => (app.params.splitParts ?? []).map(({ paymentMethod, amountPesewas, verification }) => ({ paymentMethod, amountPesewas, verification }));
 const sorted = (parts) => [...parts].sort((a, b) => a.paymentMethod.localeCompare(b.paymentMethod));
-const NEW_ERROR = "We could not confirm that this was saved. Check Today’s transactions first. Tap Money received again only if the payment is not there.";
+const NEW_ERROR = "We could not confirm that this was saved. Check Today’s transactions first. Tap Received again only if the payment is not there.";
 
 async function failingWrites(run) {
   const store = globalThis.IDBObjectStore.prototype;
@@ -114,7 +114,7 @@ test("62: with no stored MoMo account name, no bold name line and no 'The custom
   const { MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
   const view = render({ type: MoMoDirect, props: { params: { amountPesewas: 1300 }, onBack() {}, onConfirm: async () => {}, onPick() {} } });
   flushEffects(view);
-  for (let index = 0; index < 50 && findButton(view.tree, "Money received").props.disabled; index += 1) {
+  for (let index = 0; index < 50 && findButton(view.tree, "Received").props.disabled; index += 1) {
     await new Promise((resolve) => setImmediate(resolve));
     view.rerender();
   }
@@ -265,7 +265,7 @@ test("27 from 25 in the app: a locked MoMo part kept after Back keeps its lock; 
   const app = await open();
   await split27From25(app);
   await app.tap(/^Done$/);
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   assert.equal(app.route, "SplitPayment");
   // Back from 27 with the locked part asks (the existing rule for 27).
   await app.tap("Back");
@@ -295,7 +295,7 @@ test("27 from 25: after Done a new collection starts with an empty 27", async ()
   await app.tap(/Split payment$/);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "PaymentReceived");
   await app.tap("Home");
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
@@ -320,9 +320,9 @@ test("27 from 25: header Home and another tab clear the kept parts", async () =>
   }
 });
 
-// ---- 4. 62 failed Money received ------------------------------------------------------------
+// ---- 4. 62 failed Received ------------------------------------------------------------
 
-test("62 (single MoMo sale): a failed Money received shows the new text, stays on 62, and Money received again saves once", async () => {
+test("62 (single MoMo sale): a failed Received shows the new text, stays on 62, and Received again saves once", async () => {
   const app = await open();
   await app.tap(/^Sell$/);
   await app.keys(["1", "3"]);
@@ -330,17 +330,17 @@ test("62 (single MoMo sale): a failed Money received shows the new text, stays o
   await app.tap(/^Customer sends to my number/);
   assert.equal(app.route, "MoMoDirect");
   const before = await db.transactions.count();
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   assert.equal(app.route, "MoMoDirect");
   assert.ok(shown(app).includes(NEW_ERROR), shown(app));
   assert.doesNotMatch(shown(app), /Could not save the payment|Tap Try again/);
   assert.equal(await db.transactions.count(), before, "nothing saved");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "SaleRecorded");
   assert.equal(await db.transactions.count(), before + 1, "saved once");
 });
 
-test("62: an unknown result shows the new text; Money received again reuses the attempt key, so the save that went through is not recorded twice", async () => {
+test("62: an unknown result shows the new text; Received again reuses the attempt key, so the save that went through is not recorded twice", async () => {
   const { MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
   const attempts = [];
   let retrySaved = false;
@@ -354,16 +354,16 @@ test("62: an unknown result shows the new text; Money received again reuses the 
   const view = render({ type: MoMoDirect, props: { params: { amountPesewas: 1300 }, onBack() {}, onConfirm, onPick() {} } });
   flushEffects(view);
   const screenText = () => { view.rerender(); return textOf(view.tree).replace(/\s+/g, " "); };
-  await waitFor(() => { view.rerender(); return !findButton(view.tree, "Money received").props.disabled; }, "Money received is on");
+  await waitFor(() => { view.rerender(); return !findButton(view.tree, "Received").props.disabled; }, "Received is on");
   const original = console.error;
   console.error = () => {};
   try {
-    findButton(view.tree, "Money received").props.onClick();
+    findButton(view.tree, "Received").props.onClick();
     await waitFor(() => screenText().includes(NEW_ERROR), "the unknown-result text");
     const text = screenText();
     assert.doesNotMatch(text, /Tap Try again|It will not be recorded twice/);
-    assert.equal(findButton(view.tree, "Money received").props.disabled, false, "Money received is the retry");
-    findButton(view.tree, "Money received").props.onClick();
+    assert.equal(findButton(view.tree, "Received").props.disabled, false, "Received is the retry");
+    findButton(view.tree, "Received").props.onClick();
     await waitFor(() => retrySaved, "the retry is saved");
   } finally {
     console.error = original;

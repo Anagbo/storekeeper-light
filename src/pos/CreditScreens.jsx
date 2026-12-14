@@ -696,7 +696,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     requestSaveModules(["debts", "debtLedger"], saveLoaders);
   }, []);
 
-  // Money received on 62 after Save plan: commit once, straight away (the large-amount ask already ran).
+  // Received on 62 after Save plan: commit once, straight away (the large-amount ask already ran).
   useEffect(() => {
     if (!params.commitNow) return;
     onUpdateParams?.({ commitNow: undefined });
@@ -755,7 +755,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
         });
         return;
       }
-      // SAVE19 / MOMO16: a Direct MoMo part not confirmed yet is confirmed on 62 first. Money received
+      // SAVE19 / MOMO16: a Direct MoMo part not confirmed yet is confirmed on 62 first. Received
       // there brings 19 back with the part received and the plan is saved once (commitNow above).
       const unconfirmed = initialPaymentParts.find(isUnconfirmedDirectMomo);
       if (unconfirmed) {

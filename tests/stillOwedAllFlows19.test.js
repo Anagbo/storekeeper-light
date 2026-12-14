@@ -108,7 +108,7 @@ test("phone repro: GH₵8.00 to KOFI MENSAH, 2.00 today split Cash 1.00 + MoMo 1
   assert.match(box.owedClass, /bg-white/, "neutral Still owed row inside the soft tile (24 Nov 2026)");
 
   await app.tap(/^Save plan$/);
-  if (app.route === "MoMoDirect") await app.tap("Money received");
+  if (app.route === "MoMoDirect") await app.tap("Received");
   assert.equal(app.route, "CreditSaved");
   const owes31 = cedis(shown(app).match(/owes ((?<!GH)₵[\d,.]+)/)[1]);
   assert.equal(owes31, 600, "31 owes");

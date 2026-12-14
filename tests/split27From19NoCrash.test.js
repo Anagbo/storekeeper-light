@@ -174,7 +174,7 @@ test("Amount paid today left blank (the How much each time amount is used): Cash
   await app.tap(/^Save plan$/);
   assert.equal(app.route, "MoMoDirect");
   assert.match(shown(app), /send ?(?<!GH)₵2\.00/);
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "CreditSaved");
   assert.deepEqual(await savedPayments(), [{ method: "momo", amountPesewas: panel.totalPesewas }], "saved = the panel amount");
 });

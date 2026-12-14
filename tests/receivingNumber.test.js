@@ -112,7 +112,7 @@ test("5b: screen 63 asks for a masked confirmation before saving a new number", 
   assert.doesNotMatch(settings, /setPreference\("momoReceivingNumber"/, "the number must only be saved through saveReceivingNumber");
 });
 
-test("5b: screen 62 Money received stays disabled until a number is set", () => {
+test("5b: screen 62 Received stays disabled until a number is set", () => {
   const direct = section("MoMoDirect", "PaymentSettings");
   assert.match(direct, /disabled=\{saving \|\| !settings\.number\}/);
   assert.match(direct, /if \(savingRef\.current \|\| !settings\.number\) return;/);

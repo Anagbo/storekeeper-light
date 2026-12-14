@@ -14,8 +14,8 @@ globalThis.HTMLElement ??= class {};
 
 // Wiring 62 "No MoMo number saved" (14 Nov 2026, phone test): when Direct MoMo is used and no number
 // is saved, 62 shows one card "Your MoMo number is not set up yet" with "Set up MoMo number" (63)
-// instead of "Send to my number"; the three steps are hidden; Money received is off. After Save on 63,
-// Back is on 62 with the draft intact, the number shown and Money received on. Same for a MoMo sale,
+// instead of "Send to my number"; the three steps are hidden; Received is off. After Save on 63,
+// Back is on 62 with the draft intact, the number shown and Received on. Same for a MoMo sale,
 // a MoMo collection, a split MoMo part (16) and Save plan (19). No "Menu, then Settings" text path.
 
 let liveResults = new Map();
@@ -132,9 +132,9 @@ function assertNotSetUp(app, flow, where) {
   const text = shown(app);
   assert.ok(text.includes("Your MoMo number is not set up yet"), `${where}: the card is shown: ${text}`);
   assert.ok(app.button("Set up MoMo number"), `${where}: the Set up MoMo number button`);
-  assert.equal(app.button(/^Money received$/).props.disabled, true, `${where}: Money received is off`);
+  assert.equal(app.button(/^Received$/).props.disabled, true, `${where}: Received is off`);
   assert.doesNotMatch(text, /Send to my number/, `${where}: no Send to my number card`);
-  assert.doesNotMatch(text, /Before you tap Money received|Wait for the MoMo message/, `${where}: the steps are hidden`);
+  assert.doesNotMatch(text, /Before you tap Received|Wait for the MoMo message/, `${where}: the steps are hidden`);
   assert.doesNotMatch(text, /Menu 203A|Settings 203A|MoMo payments\./, `${where}: no text path to Settings`);
   assert.ok(text.includes(flow.amount), `${where}: the amount is still shown`);
   if (flow.partLine) assert.ok(text.includes(flow.partLine), `${where}: ${flow.partLine}`);
@@ -155,7 +155,7 @@ async function saveNumberOn63(app) {
 }
 
 for (const [name, flow] of Object.entries(FLOWS)) {
-  test(`62 with no MoMo number, ${name}: set-up card, steps hidden, Money received off; after 63 Save the number shows, Money received is on and the draft is intact`, async () => {
+  test(`62 with no MoMo number, ${name}: set-up card, steps hidden, Received off; after 63 Save the number shows, Received is on and the draft is intact`, async () => {
     const app = await open();
     await flow.reach(app);
     await app.settle();
@@ -172,17 +172,17 @@ for (const [name, flow] of Object.entries(FLOWS)) {
     const text = shown(app);
     assert.ok(text.includes("024 123 4567"), `${name}: the number is shown: ${text}`);
     assert.ok(text.includes("Send to my number"));
-    assert.ok(text.includes("Before you tap Money received"), `${name}: the steps are back`);
+    assert.ok(text.includes("Before you tap Received"), `${name}: the steps are back`);
     assert.doesNotMatch(text, /not set up yet/);
     assert.ok(text.includes(flow.amount));
     if (flow.partLine) assert.ok(text.includes(flow.partLine));
-    assert.equal(app.button(/^Money received$/).props.disabled, false, `${name}: Money received is on`);
+    assert.equal(app.button(/^Received$/).props.disabled, false, `${name}: Received is on`);
 
-    // The draft still works: Money received records the payment once.
+    // The draft still works: Received records the payment once.
     const before = await db.transactions.count() + await db.payments.count();
-    await app.tap(/^Money received$/);
+    await app.tap(/^Received$/);
     if (flow.after) assert.equal(app.route, flow.after, `${name}: recorded`);
-    assert.notEqual(app.route, "MoMoDirect", `${name}: left 62 after Money received`);
+    assert.notEqual(app.route, "MoMoDirect", `${name}: left 62 after Received`);
     assert.ok(await db.transactions.count() + await db.payments.count() > before, `${name}: something was recorded`);
   });
 }

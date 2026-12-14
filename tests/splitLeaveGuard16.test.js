@@ -42,7 +42,7 @@ const dialogs = (tree) => [...walk(tree)].filter((node) => node.props?.role === 
 const momoPart = (app) => app.params.splitParts?.find((part) => part.paymentMethod === "momo");
 const splitEntries = (app) => [...app.state.history, app.state].filter((entry) => entry.current === "SplitPayment");
 
-// Sell 8.00 > Split > Cash 4.00 > MoMo 4.00 Direct (back on 16) > Done > 62 > Money received with the
+// Sell 8.00 > Split > Cash 4.00 > MoMo 4.00 Direct (back on 16) > Done > 62 > Received with the
 // commit failing: the draft is back on 16 with GH₵4.00 MoMo received (locked).
 async function lockedOn16(app) {
   await app.tap(/^Sell$/);
@@ -67,7 +67,7 @@ async function lockedOn16(app) {
     };
   }
   try {
-    await app.tap(/^Money received$/);
+    await app.tap(/^Received$/);
   } finally {
     Object.assign(store, original);
   }

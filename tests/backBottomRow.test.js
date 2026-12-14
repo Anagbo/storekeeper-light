@@ -1,12 +1,15 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readdirSync, readFileSync } from "node:fs";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { posText } from "../src/pos/i18n.js";
 
 // rules_global.back_button.bottom_rule (14 Dec 2026), phase 1, phone: Back is not in the title row; it is the
 // first button of the shared bottom row (PosBottomRow), left of the main button, and calls the screen's own
-// Back handler. 18 and 62 keep Back in the header (their main button label does not fit beside Back at 340px).
-// The wide layouts (Back in the header) are checked in the browser (backBottomRowEdge.test.js).
+// Back handler. 18 and 62 moved too after the owner chose shorter words (14 Dec 2026): Save’s second line
+// “Owes {amount}” on 18 and “Received” on 62. The wide layouts (Back in the header) are checked in the
+// browser (backBottomRowEdge.test.js).
 
 const nodes = (tree) => [...walk(tree)];
 const isBack = (node) => node.type === "button" && node.props["aria-label"] === "Back";
@@ -71,10 +74,36 @@ test("Manual debt amount (phone): Back in the bottom row beside Next", async () 
   assert.equal(backs, 1, "the same Back handler");
 });
 
-test("18 keeps Back in the title row (Save does not fit beside Back at 340px)", async () => {
+test("18 When will they pay? (phone): Back in the bottom row beside Save, whose second line is “Owes {amount}”; the screen reader name keeps the name", async () => {
   const { default: CreditScreens } = await loadJsx("src/pos/CreditScreens.jsx");
-  const view = render({ type: CreditScreens, props: { route: "WhenWillTheyPay", params: { customer: { name: "Amoto" }, amountPesewas: 500 }, onBack() {}, onNavigate() {}, onUpdateParams() {} } });
-  assert.equal(nodes(view.tree).find((node) => node.props?.["data-pos-bottom-row"] === ""), undefined, "no bottom row");
-  const titleRow = nodes(view.tree).find((node) => node.type === "div" && nodes(node).some((child) => child.type === "h1") && nodes(node).some(isBack) && node.props.className?.includes("items-center"));
-  assert.ok(titleRow, "Back beside the title");
+  const { formatGhs } = await import("../src/lib/money.js");
+  let backs = 0;
+  const view = render({ type: CreditScreens, props: { route: "WhenWillTheyPay", params: { customer: { name: "Amoto", totalDebtPesewas: 2700 }, amountPesewas: 500 }, onBack: () => { backs += 1; }, onNavigate() {}, onUpdateParams() {} } });
+  check(view.tree, /^SaveOwes /, "18");
+  const save = nodes(view.tree).find((node) => node.props?.["data-save-18"] === "");
+  const line2 = nodes(save).find((node) => node.props?.["data-save-line"] === "2");
+  assert.equal(textOf(line2), `Owes ${formatGhs(3200)}`, "line 2 without the name");
+  assert.equal(save.props["aria-label"], `Save · Amoto owes ${formatGhs(3200)}`, "the screen reader name keeps the name");
+  nodes(view.tree).find(isBack).props.onClick();
+  assert.equal(backs, 1, "the same Back handler");
+});
+
+test("the old words are gone: no “Money received” anywhere in the code and no name in Save’s second line on 18", () => {
+  const files = readdirSync(new URL("../src", import.meta.url), { recursive: true }).filter((file) => /\.(js|jsx)$/.test(file));
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(new URL(`../src/${file.replaceAll("\\", "/")}`, import.meta.url), "utf8"), /Money received/, `src/${file}`);
+  }
+  assert.equal(posText("credit.saveDetail", { name: "Amoto", amount: "GH₵1.00" }), "Owes GH₵1.00");
+});
+
+test("62 Customer sends (phone): the pinned footer is the bottom row, Back beside Received with the money icon; Received is off with no number", async () => {
+  const { MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
+  let backs = 0;
+  const view = render({ type: MoMoDirect, props: { params: { amountPesewas: 500 }, onBack: () => { backs += 1; }, onConfirm: async () => {}, onPick() {} } });
+  const back = check(view.tree, /^Received$/, "62");
+  const received = nodes(view.tree).find((node) => node.props?.["data-look"] === "main");
+  assert.equal(received.props.disabled, true, "off until a number is loaded");
+  assert.ok(nodes(received).some((node) => node.type?.displayName === "Banknote"), "the money (banknote) icon");
+  back.props.onClick();
+  assert.equal(backs, 1, "the same Back handler");
 });

@@ -151,7 +151,7 @@ test("27 from 26 in the app: Back from 27 with a locked MoMo part asks the leave
   }
   try {
     await app.tap(/^Done$/);
-    await app.tap(/^Money received$/);
+    await app.tap(/^Received$/);
   } finally {
     Object.assign(store, original);
   }
@@ -170,7 +170,7 @@ test("27 from 26: after Done a new collection starts with an empty 27", async ()
   await app.tap(/Split payment$/);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "PaymentReceived");
   await app.tap("Home");
   await to26(app);

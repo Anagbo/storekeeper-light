@@ -80,7 +80,7 @@ test("keypad sale, Cash: Done on 55 saves the record as before (no lines), once,
   assert.match(app.text(), /Next · (?<!GH)₵0\.00/);
 });
 
-test("keypad sale, MoMo: 55 > 62 Money received saves a MoMo sale with no lines, once", async () => {
+test("keypad sale, MoMo: 55 > 62 Received saves a MoMo sale with no lines, once", async () => {
   const app = await open();
   const before = await ids();
   await keypad5ToReview(app, 340);
@@ -88,7 +88,7 @@ test("keypad sale, MoMo: 55 > 62 Money received saves a MoMo sale with no lines,
   assert.equal(app.route, "ReviewAndPay", "the tile only selects");
   await app.tap(/^Next$/);
   assert.equal(app.route, "MoMoDirect");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "SaleRecorded");
   const rows = await newRows(before);
   assert.equal(rows.length, 1, "saved once");

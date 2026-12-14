@@ -107,7 +107,7 @@ async function collectionsSaved() {
   return { count: new Set(rows.map((row) => row.collectionId)).size, pesewas: rows.reduce((sum, row) => sum + row.amountPesewas, 0) };
 }
 
-test("27 collect: Direct returns to 27 not confirmed and saves nothing; Done opens 62; Back saves nothing; Money received saves once and lands on 28", async () => {
+test("27 collect: Direct returns to 27 not confirmed and saves nothing; Done opens 62; Back saves nothing; Received saves once and lands on 28", async () => {
   const app = await open();
   const before = await counts();
   await collectSplitWithDirect(app);
@@ -124,7 +124,7 @@ test("27 collect: Direct returns to 27 not confirmed and saves nothing; Done ope
   assert.equal(momoOf(app.params.splitParts).verification, undefined);
   assert.deepEqual(await counts(), before, "Back on 62 saves nothing");
   await app.tap(/^Done$/);
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "PaymentReceived");
   assert.deepEqual(await collectionsSaved(), { count: 1, pesewas: 1000 }, "saved once");
   const momoPayments = (await db.payments.toArray()).filter((row) => row.paymentMethod === "momo" || row.payment_method === "momo");
@@ -133,12 +133,12 @@ test("27 collect: Direct returns to 27 not confirmed and saves nothing; Done ope
   assert.equal(app.state.history.length, 0);
 });
 
-test("27 collect: a save that fails after Money received stays on 27 with the MoMo part locked; leaving asks; Done then saves once without 62", async () => {
+test("27 collect: a save that fails after Received stays on 27 with the MoMo part locked; leaving asks; Done then saves once without 62", async () => {
   const app = await open();
   await collectSplitWithDirect(app);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   assert.equal(app.route, "SplitPayment");
   assert.ok(app.params.debtId);
   const part = momoOf(app.params.splitParts);
@@ -171,7 +171,7 @@ test("27 collect: Leave with received MoMo discards the draft (Home, nothing beh
 
   await collectSplitWithDirect(app);
   await app.tap(/^Done$/);
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   await app.tap("Back");
   await app.tap("Leave");
   assert.equal(app.route, "Home");

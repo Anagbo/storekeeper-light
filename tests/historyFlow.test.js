@@ -79,7 +79,7 @@ test("E4: returning from a MoMo pick strips the pick flags and the pending MoMo 
   assert.deepEqual(next.history, [entry("Sell")]);
 });
 
-test("E4: if the pick target is not in history, the MoMo screens are dropped so Back cannot reach Money received again", () => {
+test("E4: if the pick target is not in history, the MoMo screens are dropped so Back cannot reach Received again", () => {
   const state = { current: "MoMoDirect", params: {}, history: [entry("Sell"), entry("MoMoChoice"), entry("MoMoSetup")] };
   const next = routes.returnFromMomoPickState(state, { returnRoute: "ALittleAtATime", pickOnly: true, momoMethod: "direct" });
   assert.equal(next.current, "ALittleAtATime");

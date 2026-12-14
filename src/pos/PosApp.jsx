@@ -161,7 +161,7 @@ function itemListState(current) {
   return createRouteState(POS_ROUTES.MyItems);
 }
 
-// Where Money received on 62 returns for each confirm step (MOMO16).
+// Where Received on 62 returns for each confirm step (MOMO16).
 const CONFIRM_RETURNS = {
   sale16: { route: POS_ROUTES.SplitPayment, matches: isSaleSplitHub },
   collect27: { route: POS_ROUTES.SplitPayment, matches: isCollectSplit },
@@ -861,7 +861,7 @@ export default function PosApp() {
       });
     }}
     onPick={(details) => {
-      // MOMO16: Money received after Done on 16, Received on 27 or Save plan on 19. The screen gets
+      // MOMO16: Received on 62 after Done on 16, Received on 27 or Save plan on 19. The screen gets
       // its draft back with the Direct part received (locked) and commits once; a failed commit
       // leaves the draft there with the part still locked.
       const target = details.confirmFor && CONFIRM_RETURNS[details.confirmFor];

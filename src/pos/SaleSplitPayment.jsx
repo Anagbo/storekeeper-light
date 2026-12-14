@@ -28,7 +28,7 @@ export default function SaleSplitPayment({ params = {}, onBack, onNavigate, onUp
     // Brief 3.12: a large sale asks first, before the save starts and before the attempt key is used.
     // A split with an Owe part reaches here from 18/19 too, so it asks once, here.
     if (!confirmed && largeAmount.guard(totalPesewas, () => void saveSale(parts, true))) return;
-    // MOMO16: a Direct MoMo part not confirmed yet is confirmed on 62 first. Money received there
+    // MOMO16: a Direct MoMo part not confirmed yet is confirmed on 62 first. Received there
     // brings the draft back here with the part received, and the commit runs once (commitNow below).
     // Back on 62 returns here with nothing confirmed or saved.
     const unconfirmed = parts.find(isUnconfirmedDirectMomo);
@@ -71,7 +71,7 @@ export default function SaleSplitPayment({ params = {}, onBack, onNavigate, onUp
     }
   }
 
-  // Money received on 62 after Done: commit once, straight away (the large-amount ask already ran at Done).
+  // Received on 62 after Done: commit once, straight away (the large-amount ask already ran at Done).
   useEffect(() => {
     if (!params.commitNow) return;
     onUpdateParams?.({ commitNow: undefined });

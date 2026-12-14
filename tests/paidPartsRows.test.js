@@ -98,7 +98,7 @@ test("31: one Paid today row holds the sum of Cash and MoMo, the GH₵5.00 owed 
   await app.tap(/^Customer sends to my number/);
   await app.tap(/^Done$/);
   await app.tap(/^Save plan$/);
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "CreditSaved");
   const rows = rowsOf(app);
   const paid = named(rows, /^Paid today/);
@@ -125,7 +125,7 @@ test("30: Cash and MoMo are separate rows and the GH₵3.00 owed is its own row 
   await app.type("How much each time?", "60");
   await app.tap(/^Save plan$/);
   await app.tap(/^Done$/);
-  if (app.route === "MoMoDirect") await app.tap("Money received");
+  if (app.route === "MoMoDirect") await app.tap("Received");
   assert.equal(app.route, "SaleRecorded");
   const rows = rowsOf(app);
   const cash = named(rows, /^Cash/);
@@ -153,7 +153,7 @@ test("28: Cash and MoMo are separate rows and what Juju still owes is its own ro
   await splitPart(app, "MoMo", "3.00");
   await app.tap(/^Customer sends to my number/);
   await app.tap(/^Done$/);
-  if (app.route === "MoMoDirect") await app.tap("Money received");
+  if (app.route === "MoMoDirect") await app.tap("Received");
   assert.equal(app.route, "PaymentReceived");
   const rows = rowsOf(app);
   const cash = named(rows, /^Cash/);

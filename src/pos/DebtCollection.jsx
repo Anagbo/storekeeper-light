@@ -346,7 +346,7 @@ export function CollectSplitPayment({ params, onBack, onNavigate, onUpdateParams
   const lastPartsRef = useRef(null);
   const totalPesewas = toPesewas(params?.amount ?? "");
 
-  // Money received on 62 after Received (MOMO16 on 27): record the collection once, straight away,
+  // Received on 62 after Received on 27 (MOMO16 on 27): record the collection once, straight away,
   // as soon as the debt is loaded. A failed save leaves the draft here with the MoMo part locked.
   const commitStarted = useRef(false);
   useEffect(() => {
@@ -369,7 +369,7 @@ export function CollectSplitPayment({ params, onBack, onNavigate, onUpdateParams
   async function receive(parts) {
     if (busyRef.current) return;
     if (askSellerFirst(() => void receive(parts))) return;
-    // MOMO16 on 27: a Direct MoMo part not confirmed yet is confirmed on 62 first; Money received
+    // MOMO16 on 27: a Direct MoMo part not confirmed yet is confirmed on 62 first; Received
     // there brings the draft back with the part received and the collection is recorded once
     // (commitNow above). Back on 62 returns here with nothing confirmed or saved.
     const unconfirmed = parts.find(isUnconfirmedDirectMomo);

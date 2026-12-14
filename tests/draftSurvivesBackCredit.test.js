@@ -258,7 +258,7 @@ test("header Home clears everything: a new credit sale starts empty", async () =
   assert.equal(byPlaceholder(app, "For example: Ama").props.value, "");
 });
 
-test("27 from 19: reopened parts, Done, Save plan, Money received: saved once with those parts", async () => {
+test("27 from 19: reopened parts, Done, Save plan, Received: saved once with those parts", async () => {
   const app = await open();
   await to19(app);
   await split27(app);
@@ -269,7 +269,7 @@ test("27 from 19: reopened parts, Done, Save plan, Money received: saved once wi
   assert.equal(app.params.installmentSplitDraft, undefined, "Done records the parts: no kept draft left");
   await app.tap("Save plan");
   assert.equal(app.route, "MoMoDirect");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "CreditSaved");
   const payments = await db.payments.toArray();
   const debts = await db.debts.toArray();
@@ -340,7 +340,7 @@ test("19: Done, Back to 18 and forward, Save plan records exactly the split part
   assert.equal(pressed(app, "Split payment"), true);
   await app.tap("Save plan");
   assert.equal(app.route, "MoMoDirect");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "CreditSaved");
   const payments = await db.payments.toArray();
   assert.equal((await db.debts.toArray()).length, 1);

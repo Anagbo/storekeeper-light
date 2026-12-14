@@ -7,7 +7,7 @@ import { productIdFor, saleLine } from "./helpers/builders.js";
 import { screenMoney } from "./helpers/money.js";
 
 // Brief 3.12 follow-up: a MoMo amount above the limit is confirmed BEFORE it goes to 61 (before
-// the customer is asked to pay), never at "Money received" on 62. Same dialog and limit; the
+// the customer is asked to pay), never at "Received" on 62. Same dialog and limit; the
 // wording for a MoMo amount is "This MoMo payment is GH₵{amount}. Is the amount right?".
 const LIMIT = 100000;
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -317,7 +317,7 @@ test("3.12 MoMo on 19: the payment-today MoMo choice asks before 61 when the amo
 
 // ---- 62 does not ask again ----------------------------------------------------------------
 
-test("3.12 on 62 (Money received): no dialog and no large-amount code, the ask is before 61", async () => {
+test("3.12 on 62 (Received): no dialog and no large-amount code, the ask is before 61", async () => {
   const source = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /LargeAmountConfirm|largeAmount|isLargeAmount/);
   const { MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");

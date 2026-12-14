@@ -92,5 +92,5 @@ test("55: MoMo selected then Split: 16 opens with the MoMo part, not confirmed; 
   assert.deepEqual([part.paymentMethod, part.amountPesewas, part.momoMethod, part.verification], ["momo", 800, "direct", undefined]);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect", "the MoMo part is confirmed on 62 first");
-  assert.equal((await db.transactions.toArray()).length, 0, "nothing saved before Money received");
+  assert.equal((await db.transactions.toArray()).length, 0, "nothing saved before Received");
 });

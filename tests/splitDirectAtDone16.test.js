@@ -81,14 +81,14 @@ test("16: Direct on 61 returns straight to 16 with the MoMo part not confirmed y
   }
 });
 
-test("16: Done opens 62; Money received saves the sale once and lands on 30, never back on 16", async () => {
+test("16: Done opens 62; Received saves the sale once and lands on 30, never back on 16", async () => {
   const app = await open();
   await pickDirect(app);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect", "Done opens 62 for the unconfirmed Direct part");
   assert.match(shown(app), /send ?(?<!GH)₵4\.00/);
-  assert.equal((await db.transactions.toArray()).length, 0, "nothing saved before Money received");
-  await app.tap(/^Money received$/);
+  assert.equal((await db.transactions.toArray()).length, 0, "nothing saved before Received");
+  await app.tap(/^Received$/);
   assert.equal(app.route, "SaleRecorded");
   const sales = await db.transactions.toArray();
   assert.equal(sales.length, 1, "saved once");
@@ -102,7 +102,7 @@ test("16: Done opens 62; Money received saves the sale once and lands on 30, nev
   assert.equal((await db.transactions.toArray()).length, 1);
 });
 
-test("16: MoMo + Owe: Done > 62 > Money received saves once and lands on 30", async () => {
+test("16: MoMo + Owe: Done > 62 > Received saves once and lands on 30", async () => {
   await recordCreditSale({ name: "Juju", amountPesewas: 500, now: Date.now() - 86_400_000 });
   const app = await open();
   await app.tap(/^Sell$/);
@@ -122,7 +122,7 @@ test("16: MoMo + Owe: Done > 62 > Money received saves once and lands on 30", as
   const before = (await db.transactions.toArray()).length;
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "SaleRecorded");
   const sales = (await db.transactions.toArray()).filter((row) => row.amountPesewas === 800 && row.paymentType === "credit");
   assert.equal(sales.length, 1, "saved once");
@@ -177,7 +177,7 @@ test("16: an unconfirmed Direct row can be edited and removed before Done; the M
   assert.equal((await db.transactions.toArray()).length, 0);
 });
 
-test("16: a commit that fails after Money received returns to 16 with the MoMo part locked; Done then saves once without 62", async () => {
+test("16: a commit that fails after Received returns to 16 with the MoMo part locked; Done then saves once without 62", async () => {
   const app = await open();
   await pickDirect(app);
   await app.tap(/^Done$/);
@@ -191,7 +191,7 @@ test("16: a commit that fails after Money received returns to 16 with the MoMo p
     };
   }
   try {
-    await app.tap(/^Money received$/);
+    await app.tap(/^Received$/);
   } finally {
     Object.assign(store, original);
   }
@@ -236,7 +236,7 @@ test("16: a large MoMo part asks once at the editor, not on 62; Done asks once a
   await app.tap("Yes, save");
   assert.equal(app.route, "MoMoDirect");
   assert.equal(dialogs(app.view.tree).length, 0, "no dialog on 62");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "SaleRecorded", "no second sale-total ask after 62");
   assert.equal((await db.transactions.toArray()).length, 1);
 });
@@ -255,7 +255,7 @@ test("16: with \"Always: customer sends to my number\" (63), the MoMo tile still
   assert.ok(!app.state.history.some((entry) => entry.current === "MoMoChoice" || entry.current === "MoMoDirect"), "no MoMo screen left behind 16");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "SaleRecorded");
   assert.equal((await db.transactions.toArray()).length, 1);
 });

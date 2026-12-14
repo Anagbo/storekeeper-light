@@ -13,9 +13,10 @@ import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk }
 globalThis.HTMLElement ??= class {};
 
 // Screen 62 "Customer sends" redesign (wiring 62 rules, 12 Nov 2026): layout and wording only.
-// Header Back + "Customer sends"; soft hero tile with the amount (C2a); "Send to my number" card with Copy,
-// the number, network chip and name line; amber "Before you tap Money received" card with three
-// numbered steps; pinned footer with Money received and "Will be recorded as MoMo · you confirmed.".
+// Title "Customer sends"; soft hero tile with the amount (C2a); "Send to my number" card with Copy,
+// the number, network chip and name line; amber "Before you tap Received" card with three
+// numbered steps; on the phone the pinned bottom row (14 Dec 2026: Back left of Received, the button
+// renamed from the old two-word name) and "Will be recorded as MoMo · you confirmed.".
 // The screen's own words never say "Saved" (the app header does, C2a); a split adds "MoMo part of a GH₵{total} sale".
 
 let liveResults = new Map();
@@ -52,7 +53,7 @@ async function render62(params) {
   const { MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
   const view = render({ type: MoMoDirect, props: { params, onBack() {}, onConfirm: async () => {}, onPick() {} } });
   flushEffects(view);
-  for (let attempt = 0; attempt < 50 && findButton(view.tree, "Money received").props.disabled; attempt += 1) {
+  for (let attempt = 0; attempt < 50 && findButton(view.tree, "Received").props.disabled; attempt += 1) {
     await settle();
     view.rerender();
   }
@@ -68,11 +69,10 @@ const SPLIT16 = {
   confirmFor: "sale16"
 };
 
-test("62: header, hero, number card, steps and footer in the order of the wiring, with its strings", async () => {
+test("62: title, hero, number card, steps and the bottom row (Back, Received) in the order of the wiring, with its strings", async () => {
   const view = await render62(SINGLE);
   const text = shown(view.tree);
   const order = [
-    "Back",
     "Customer sends",
     "Ask the customer to send",
     formatGhs(1300),
@@ -80,11 +80,12 @@ test("62: header, hero, number card, steps and footer in the order of the wiring
     "Copy",
     "024 123 4567",
     "MTN",
-    "Before you tap Money received",
+    "Before you tap Received",
     "1", "Wait for the MoMo message.",
     "2", "Check that the amount and the name are right.",
     "3", "Check your MoMo balance went up, not only the SMS.",
-    "Money received",
+    "Back",
+    "Received",
     "Will be recorded as MoMo · you confirmed."
   ];
   let from = 0;
@@ -103,7 +104,7 @@ test("62: the amount is the hero at 42px through formatGhs; the number at 34px; 
   const amount = nodes(view.tree).find((node) => textOf(node) === formatGhs(1300) && classOf(node).includes("text-[42px]"));
   assert.ok(amount, "amount at 42px");
   const hero = nodes(view.tree).find((node) => node.type === "section" && textOf(node).startsWith("Ask the customer to send"));
-  assert.match(classOf(hero), /bg-\[#F1F5F9\]/, "a soft tile: Money received is the one saturated block");
+  assert.match(classOf(hero), /bg-\[#F1F5F9\]/, "a soft tile: Received is the one saturated block");
   assert.doesNotMatch(classOf(hero), /bg-emerald/);
   const number = nodes(view.tree).find((node) => textOf(node) === "024 123 4567");
   assert.match(classOf(number), /text-\[34px\]/);
@@ -112,33 +113,30 @@ test("62: the amount is the hero at 42px through formatGhs; the number at 34px; 
   const badges = nodes(view.tree).filter((node) => ["1", "2", "3"].includes(textOf(node)) && classOf(node).includes("rounded-full"));
   assert.equal(badges.length, 3);
   assert.equal(nodes(view.tree).filter((node) => node.type === "input" && node.props.type === "checkbox").length, 0);
-  const steps = nodes(view.tree).find((node) => node.type === "section" && textOf(node).startsWith("Before you tap Money received"));
+  const steps = nodes(view.tree).find((node) => node.type === "section" && textOf(node).startsWith("Before you tap Received"));
   assert.match(classOf(steps), /border-amber-500/);
   assert.equal(nodes(steps).filter((node) => node.type === "ol").length, 1, "numbered list");
 });
 
-test("62: accessible names Back, Copy number, Money received; Copy is 44px; Money received is 60px with a check icon", async () => {
+test("62: accessible names Back, Copy number, Received; Copy is 44px; Received is 56px (phone row) with the money icon", async () => {
   const view = await render62(SINGLE);
   assert.ok(byLabel(view.tree, "Back"));
   const copy = byLabel(view.tree, "Copy number");
   assert.ok(copy);
   assert.match(classOf(copy), /min-h-11|h-11|min-h-\[44px\]|h-\[44px\]/);
   assert.equal(textOf(copy).trim(), "Copy");
-  const received = findButton(view.tree, "Money received");
-  assert.match(classOf(received), /h-\[60px\]/);
-  assert.ok(nodes(received).some((node) => typeof node.type === "function" || node.type === "svg"), "check icon");
+  const received = findButton(view.tree, "Received");
+  assert.match(classOf(received), /\bh-14\b/);
+  assert.ok(nodes(received).some((node) => node.type?.displayName === "Banknote" || /banknote/i.test(String(node.props?.className ?? ""))), "the money (banknote) icon");
   const back = byLabel(view.tree, "Back");
   assert.match(classOf(back), /whitespace-nowrap/, "the Back label never wraps");
 });
 
-test("62: the footer is pinned (fixed to the bottom) and holds Money received and the recorded-as line; the body scrolls", async () => {
+test("62 (phone): the pinned footer is the shared bottom row with Back, Received and the recorded-as line; the body scrolls", async () => {
   const view = await render62(SINGLE);
-  const footer = nodes(view.tree).find((node) => classOf(node).includes("fixed") && classOf(node).includes("bottom-0"));
-  assert.ok(footer, "pinned footer");
-  assert.match(shown(footer), /^Money received.*Will be recorded as MoMo · you confirmed\.$/);
-  const page = nodes(view.tree).find((node) => node.type === "main");
-  assert.match(classOf(page), /overflow-y-auto/);
-  assert.match(classOf(page), /pb-40/, "room under the body for the footer");
+  const footer = nodes(view.tree).find((node) => node.props["data-pos-bottom-row"] === "");
+  assert.ok(footer, "the shared bottom row (PosBottomRow, pinned on the phone)");
+  assert.match(shown(footer), /^Back ?Received ?Will be recorded as MoMo · you confirmed\.$/);
   assert.ok(!shown(footer).includes("Before you tap"), "the steps scroll with the body");
 });
 

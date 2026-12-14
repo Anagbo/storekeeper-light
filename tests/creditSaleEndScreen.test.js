@@ -268,7 +268,7 @@ test("split, MoMo GH₵3.00 + GH₵5.00 owed: ends on 30 with MoMo and the GH₵
   assert.equal(app.route, "SplitPayment");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  await app.tap("Money received");
+  await app.tap("Received");
   assert.equal(app.route, "SaleRecorded", "money received today: 30");
   assertNoScreenError(app);
   assert.match(shown(app), /MoMo[^G]{0,30}(?<!GH)₵3\.00/, "the MoMo part with its amount");

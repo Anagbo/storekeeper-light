@@ -87,7 +87,7 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   }
 
   // one_path_select_first 4 (ITEM 25): this save records CASH ONLY and refuses any other choice. MoMo is
-  // saved only by Money received on 62 (or by 16 in a split), an unpaid credit only by 18 or 19.
+  // saved only by Received on 62 (or by 16 in a split), an unpaid credit only by 18 or 19.
   // submitLock: a second tap in the same frame (before busy is set) never starts a second save.
   async function saveSale(confirmed = false) {
     if (busy || submitLock.current || paymentMethod !== "cash") return;

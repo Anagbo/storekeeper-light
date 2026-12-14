@@ -8,7 +8,7 @@ import { POS_ROUTES, backRoute, createRouteState, pushRoute } from "../src/pos/r
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // 47 Settings -> "MoMo payments" -> 63 -> number -> confirm -> saved -> back on 47, and then 62's
-// Money received turns on. (47 opened a route that PosApp never rendered, so the merchant saw
+// Received turns on. (47 opened a route that PosApp never rendered, so the merchant saw
 // the planned-screen error and could not set the number customers send to.)
 after(async () => {
   setLiveQuery(null);
@@ -35,7 +35,7 @@ test("PosApp renders 63 for the PaymentSettings route and Back returns to the pr
   assert.match(app, /onOpenMomoSettings=\{\(\) => navigate\(POS_ROUTES\.PaymentSettings\)\}/);
 });
 
-test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Money received is then on", async () => {
+test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Received is then on", async () => {
   const [{ SettingsProfitTools }, { PaymentSettings, MoMoDirect }] = await Promise.all([
     loadJsx("src/pos/SettingsScreens.jsx"),
     loadJsx("src/pos/MoMoScreens.jsx")
@@ -54,12 +54,12 @@ test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Money recei
   findButton(settings.tree, "MoMo payments", { substring: true }).props.onClick();
   assert.equal(state.current, POS_ROUTES.PaymentSettings);
 
-  // 62 before the number is saved: Money received is off and the number shows a dash.
+  // 62 before the number is saved: Received is off and the number shows a dash.
   const directProps = { params: { amountPesewas: 1000 }, onBack() {}, onConfirm() {}, onPick() {} };
   let direct = render({ type: MoMoDirect, props: directProps });
   flushEffects(direct);
   await settled(direct);
-  assert.equal(findButton(direct.tree, "Money received").props.disabled, true, "off with no number");
+  assert.equal(findButton(direct.tree, "Received").props.disabled, true, "off with no number");
 
   // 63: switch on, type the number, Save -> masked confirmation -> Yes, save.
   const screen = render({ type: PaymentSettings, props: { onBack: navigateBack, onNavigate: navigate } });
@@ -84,11 +84,11 @@ test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Money recei
   const log = JSON.parse((await db.settings.get("momoReceivingNumberLog")).value);
   assert.equal(log.length, 1, "the change is logged locally");
 
-  // 62 now: Money received is on.
+  // 62 now: Received is on.
   direct = render({ type: MoMoDirect, props: directProps });
   flushEffects(direct);
   await settled(direct);
-  assert.equal(findButton(direct.tree, "Money received").props.disabled, false, "on once a number is saved");
+  assert.equal(findButton(direct.tree, "Received").props.disabled, false, "on once a number is saved");
   assert.match(textOf(direct.tree), /024 123 4567/);
   assert.doesNotMatch(textOf(direct.tree), /Set your MoMo number in Settings first/);
 });

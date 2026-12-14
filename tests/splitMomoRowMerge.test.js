@@ -44,7 +44,7 @@ async function sale16(app) {
   } });
 }
 
-// Run the real 61 and 62 for the pending amount and return what Money received sends back.
+// Run the real 61 and 62 for the pending amount and return what Received sends back.
 async function confirmDirectOn62(app) {
   const { MoMoChoice, MoMoDirect } = await loadJsx("src/pos/MoMoScreens.jsx");
   const v61 = render({ type: MoMoChoice, props: { params: app.state.params, onBack() {}, onNavigate: app.navigate, onReplace() {} } });
@@ -52,13 +52,13 @@ async function confirmDirectOn62(app) {
   let picked;
   const v62 = render({ type: MoMoDirect, props: { params: app.state.params, onBack() {}, onConfirm() {}, onPick: (details) => { picked = details; } } });
   flushEffects(v62);
-  // Wait for 62 to load the saved number: Money received stays off until it has.
-  for (let attempt = 0; attempt < 100 && findButton(v62.tree, "Money received").props.disabled; attempt += 1) {
+  // Wait for 62 to load the saved number: Received stays off until it has.
+  for (let attempt = 0; attempt < 100 && findButton(v62.tree, "Received").props.disabled; attempt += 1) {
     await settle();
     v62.rerender();
   }
-  assert.equal(findButton(v62.tree, "Money received").props.disabled, false, "62 loaded the saved number");
-  findButton(v62.tree, "Money received").props.onClick();
+  assert.equal(findButton(v62.tree, "Received").props.disabled, false, "62 loaded the saved number");
+  findButton(v62.tree, "Received").props.onClick();
   await settle();
   app.returnFromPick(picked);
   return textOf(v62.tree);

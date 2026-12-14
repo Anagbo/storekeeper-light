@@ -151,7 +151,7 @@ test("19 after a failed save: still the draft words, and the confirmed MoMo row 
   await split27From19(app);
   await app.tap(/^Done$/);
   await app.tap(/^Save plan$/);
-  await failingWrites(() => app.tap(/^Money received$/));
+  await failingWrites(() => app.tap(/^Received$/));
   assert.equal(app.route, "ALittleAtATime");
   const text = shown(app);
   assert.match(text, DRAFT_WORDS);
@@ -169,7 +169,7 @@ test("31 shows the payment taken today: Before, This sale, Paid today (the total
   await split27From19(app);
   await app.tap(/^Done$/);
   await app.tap(/^Save plan$/);
-  await app.tap(/^Money received$/);
+  await app.tap(/^Received$/);
   assert.equal(app.route, "CreditSaved");
   const text = shown(app);
   assert.doesNotMatch(text, DRAFT_WORDS);
