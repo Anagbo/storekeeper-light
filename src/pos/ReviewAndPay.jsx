@@ -2,7 +2,7 @@ import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { getCart } from "./SellItemsParts.jsx";
-import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton, PosBottomRow, TickBadge } from "./PosComponents.jsx";
+import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, TickBadge } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
@@ -37,7 +37,7 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
   );
 
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       {wide ? (
         <div className="flex items-center gap-3">
           <PosBackButton onClick={onBack} disabled={busy} />

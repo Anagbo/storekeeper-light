@@ -27,7 +27,7 @@ import { NoteInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
-import { AddButton, ChoiceChip, PosBackButton, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -467,7 +467,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
   }
 
   return (
-    <PosPage className="!pb-6 mx-auto flex max-w-2xl flex-col gap-3 px-4 sm:px-6 lg:justify-center">
+    <PosPage className={`!pb-6 mx-auto flex max-w-2xl flex-col gap-3 px-4 sm:px-6 lg:justify-center ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       {debt === undefined ? <CollectionLoading /> : !debt ? <CollectionError>{t("collect.notFound")}</CollectionError> : (
         <>
           {/* rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside

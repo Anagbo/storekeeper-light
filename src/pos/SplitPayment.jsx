@@ -3,7 +3,7 @@ import { Banknote, Check, Pencil, Smartphone, UserRound, X } from "lucide-react"
 import { formatGhs } from "../lib/money.js";
 import { formatPesewasText, parseAmountToPesewas } from "../lib/parsePesewas.js";
 import { posText as t } from "./i18n.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import StillOwedRow from "./StillOwedRow.jsx";
@@ -111,7 +111,7 @@ export default function SplitPayment({
   );
 
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       {wide ? (
         <div className="flex items-center gap-3">
           <PosBackButton onClick={onBack} disabled={busy} />

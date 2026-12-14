@@ -9,7 +9,7 @@ import { buildDebtAddedReceipt, isReceiptTemplatesEnabled } from "./receiptTempl
 import { db } from "../db/db.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { getPlanPeriodFigures, isValidInstallmentPlanForBalance, localDateString } from "../utils/installments.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, useTaskColumn } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, useTaskColumn } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { getDebtDueLabel } from "./money.js";
@@ -139,7 +139,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
     </PosPrimaryButton>
   );
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       {wide ? (
         <div className="flex items-center gap-3">
           <PosBackButton onClick={onBack} />

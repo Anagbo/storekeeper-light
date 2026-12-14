@@ -90,6 +90,8 @@ test("no screen builds the Back bottom row by hand: it comes from PosBottomRow",
   const problems = [];
   for (const [file, source] of posSources().filter(([name]) => name.endsWith(".jsx") && name !== "PosComponents.jsx")) {
     if (/grid-cols-\[auto_minmax\(0,1fr\)\][^>]*>\s*<PosBackButton/.test(source)) problems.push(`${file}: a hand-built Back bottom row`);
+    // A pinned row only sticks when its page is not a scroll box of its own (BOTTOM_ROW_PAGE).
+    if (/<PosBottomRow(?![^>]*\binBar\b)/.test(source) && !source.includes("BOTTOM_ROW_PAGE")) problems.push(`${file}: a pinned PosBottomRow on a page without BOTTOM_ROW_PAGE`);
   }
   assert.deepEqual(problems, []);
 });

@@ -454,6 +454,9 @@ export function PosBackButton({ className = "", ...props }) {
 // both stay in view while the page scrolls. inBar: the row sits inside a bar that is already pinned (20's
 // Next bar), so it adds no pinning of its own. Wide layouts (and the task column) are not pinned here.
 export const BOTTOM_ROW_GRID = "grid grid-cols-[auto_minmax(0,1fr)] gap-2";
+// The page (PosPage) of a phone screen with the pinned row: not a scroll box of its own (the page area
+// scrolls), so the sticky row sticks to the bottom of the screen; sideways it still clips (as 20's page).
+export const BOTTOM_ROW_PAGE = "overflow-x-clip! overflow-y-visible!";
 const BOTTOM_ROW_PINNED = "sticky bottom-0 z-10 -mx-4 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
 export function PosBottomRow({ onBack, backRef, backProps = {}, children, className = "", inBar = false }) {
   const { wide } = useLayoutContext();

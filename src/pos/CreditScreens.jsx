@@ -14,7 +14,7 @@ import { PLAN_ERROR } from "../lib/planErrors.js";
 import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, isValidDateString, localDateString, PAYMENT_FREQUENCIES, prepareInstallmentPlan } from "../utils/installments.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
-import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
@@ -172,13 +172,15 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
     return matches;
   }, [customers, query]);
 
+  const wideLayout = useLayoutContext().wide;
+
   function continueToPaymentDate() {
     if (!selectedCustomer) return;
     onNavigate(params.manualDebt ? "ManualDebtAmount" : "WhenWillTheyPay", { ...params, customer: selectedCustomer });
   }
 
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage className={`flex flex-col gap-3 ${wideLayout ? "" : BOTTOM_ROW_PAGE}`}>
       <h1 className="text-2xl font-title">{t("credit.whoOwes")}</h1>
       {!params.manualDebt && <CreditAmount amountPesewas={amountOwedPesewas} />}
       <SearchField value={query} onChange={(next) => { setQuery(next); onUpdateParams?.({ customerSearch: next }); }} />
@@ -294,7 +296,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
   // (PosBottomRow); wide layouts keep Back beside the title.
   const title = <h1 className="text-2xl font-title">{t("credit.newPerson")}</h1>;
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       {wide ? (
         <div className="flex items-center gap-3">
           <PosBackButton onClick={onBack} />
@@ -1069,7 +1071,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   }
 
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage className={`flex flex-col gap-3 ${BOTTOM_ROW_PAGE}`}>
       <h1 className="text-2xl font-title">{t("credit.aLittleAtATime")}</h1>
       <CreditAmount amountPesewas={maxCreditPesewas} />
       {form}
