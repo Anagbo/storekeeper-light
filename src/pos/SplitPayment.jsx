@@ -3,7 +3,8 @@ import { Banknote, Check, Pencil, Smartphone, UserRound, X } from "lucide-react"
 import { formatGhs } from "../lib/money.js";
 import { formatPesewasText, parseAmountToPesewas } from "../lib/parsePesewas.js";
 import { posText as t } from "./i18n.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow } from "./PosComponents.jsx";
+import { useLayoutContext } from "./layout.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import StillOwedRow from "./StillOwedRow.jsx";
 import { addRemainingToPart, isLockedMomoRow, removePart, setPartAmount } from "./splitTender.js";
@@ -98,12 +99,25 @@ export default function SplitPayment({
     setDraft(null);
   }
 
+  // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Done
+  // (PosBottomRow), with the same handler (its leave question with a locked MoMo row is the caller's);
+  // wide layouts keep Back beside the title.
+  const { wide } = useLayoutContext();
+  const title = <h1 className="text-2xl font-title">{t("split.title")}</h1>;
+  const doneButton = (
+    <PosPrimaryButton type="button" aria-disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid ? "true" : undefined} disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid} onClick={() => onDone(parts)} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
+      {busy ? t("sell.saving") : <><Check size={28} aria-hidden="true" />{doneLabel}</>}
+    </PosPrimaryButton>
+  );
+
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-2xl font-title">{t("split.title")}</h1>
-      </div>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} disabled={busy} />
+          {title}
+        </div>
+      ) : title}
       <div className="flex items-center justify-between gap-3 text-lg font-name">
         <span>{totalLabel}</span>
         <strong className="text-3xl font-amount-big">{formatGhs(totalPesewas)}</strong>
@@ -225,9 +239,7 @@ export default function SplitPayment({
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {notice}
       <div className="flex-1" />
-      <PosPrimaryButton type="button" aria-disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid ? "true" : undefined} disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid} onClick={() => onDone(parts)} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
-        {busy ? t("sell.saving") : <><Check size={28} aria-hidden="true" />{doneLabel}</>}
-      </PosPrimaryButton>
+      {wide ? doneButton : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }}>{doneButton}</PosBottomRow>}
       {largeAmount.dialog}
     </PosPage>
   );
