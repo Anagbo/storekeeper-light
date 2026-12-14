@@ -16,6 +16,7 @@ import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
 import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
+import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { buildCreditSaleReceipt, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
@@ -227,6 +228,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
   const [keptAsNew, setKeptAsNew] = useState("");
   const useThisPerson = useRef(null);
   const nameInput = useRef(null);
+  const { wide } = useLayoutContext();
   const duplicateKey = duplicate ? `${duplicate.by}:${duplicate.person.id || duplicate.person.name}` : "";
   const renaming = Boolean(duplicate && keptAsNew === duplicateKey && duplicate.by === "name");
   const unresolved = Boolean(duplicate && keptAsNew !== duplicateKey) || renaming;
@@ -288,12 +290,17 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
     <DuplicatePersonQuestion match={duplicate} renaming={renaming} buttonRef={useThisPerson} onUse={() => goOn(duplicate.person)} onNew={saveAsNew} />
   ) : null;
 
+  // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
+  // (PosBottomRow); wide layouts keep Back beside the title.
+  const title = <h1 className="text-2xl font-title">{t("credit.newPerson")}</h1>;
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("credit.newPerson")}</h1>
-      </div>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          {title}
+        </div>
+      ) : title}
       <form onSubmit={continueWithNewCustomer} className="flex flex-1 flex-col gap-3">
         {!params.manualDebt && <OwesFromSale amountPesewas={amountOwedPesewas} />}
         <label className="block">
@@ -314,7 +321,11 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
           <span className="text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
         {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message}</p>}
-        <PosPrimaryButton type="submit" className="mt-auto">{t("credit.next")}</PosPrimaryButton>
+        {wide ? <PosPrimaryButton type="submit" className="mt-auto">{t("credit.next")}</PosPrimaryButton> : (
+          <PosBottomRow onBack={onBack}>
+            <PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton>
+          </PosBottomRow>
+        )}
       </form>
     </PosPage>
   );
