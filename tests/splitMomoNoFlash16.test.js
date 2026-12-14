@@ -62,7 +62,8 @@ test("16: with \"Always: customer sends\", Save on the MoMo editor ends on 16 an
   assert.equal(app.state.history.length, stackBefore, "no in-app history entry");
   assert.equal(window.history.entries.length, browserBefore, "no browser history entry");
   await app.phoneBack();
-  assert.equal(app.route, "Sell", "phone back from 16 goes to 15, as without any MoMo");
+  // one_path_select_first (ITEM 27): 16 opens from 55, the screen below it.
+  assert.equal(app.route, "ReviewAndPay", "phone back from 16 goes to 55, as without any MoMo");
 });
 
 test("16: with \"Ask me each time\" and Phone request available, 61 is shown", async () => {
@@ -88,5 +89,5 @@ test("16: with Phone request unavailable, 61 is not shown; Direct is applied on 
   assert.equal(momoPart(app).momoMethod, "direct");
   assert.equal(app.state.history.length, stackBefore);
   await app.phoneBack();
-  assert.equal(app.route, "Sell");
+  assert.equal(app.route, "ReviewAndPay", "16 opens from 55 (ITEM 27)");
 });

@@ -204,12 +204,15 @@ test("37 How much is {item}?: \"Enter a valid price\" after Save price, gone onc
   assert.deepEqual(alerts(view.tree), []);
 });
 
-test("15 Sell: MoMo with no amount shows no message and goes nowhere", async () => {
+// one_path_select_first (ITEM 27): 15 has no MoMo tile; its Next with no amount is the same case.
+test("15 Sell: Next with no amount shows no message and goes nowhere", async () => {
   const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
   const went = [];
   const view = render({ type: Sell, props: { params: {}, onNavigate: (...a) => went.push(a), onUpdateParams() {} } });
   assert.deepEqual(alerts(view.tree), []);
-  tap(view, "MoMo");
+  const next = [...walk(view.tree)].find((node) => node.type === "button" && /^Next · /.test(textOf(node).trim()));
+  next.props.onClick?.();
+  view.rerender();
   assert.deepEqual(alerts(view.tree), []);
   assert.deepEqual(went, []);
 });

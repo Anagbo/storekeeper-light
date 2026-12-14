@@ -38,20 +38,28 @@ function inputValue(tree) {
 
 // ---- 15 and 55: the MoMo tile --------------------------------------------------------------
 
-test("3.12 MoMo on 15: exactly the limit goes straight to 61", async () => {
-  const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
+// one_path_select_first (ITEM 27): a keypad sale from 15 is paid on 55 ({ amountPesewas, saleItems: [] });
+// the MoMo tile selects and Next runs the check before 61.
+async function keypadSaleOn55(amountPesewas) {
+  const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
   const navigations = [];
-  const view = render({ type: Sell, props: { params: { amountPesewas: LIMIT }, onNavigate: (...args) => navigations.push(args), recordSale: async () => ({}) } });
+  const view = render({ type: ReviewAndPay, props: { params: { amountPesewas, saleItems: [] }, onSaveSale: async () => ({}), onBack() {}, onNavigate: (...args) => navigations.push(args), onUpdateParams() {} } });
   tile(view.tree, "MoMo").props.onClick();
+  view.rerender();
+  return { view, navigations, next: () => findButton(view.tree, "Next") };
+}
+
+test("3.12 MoMo, keypad sale (15 > 55): exactly the limit goes straight to 61", async () => {
+  const { view, navigations, next } = await keypadSaleOn55(LIMIT);
+  next().props.onClick();
   assert.deepEqual(navigations.map((entry) => entry[0]), ["MoMoChoice"]);
+  assert.deepEqual(navigations[0][1].saleItems, [], "no lines for a keypad sale");
   assert.equal(findDialog(view.rerender().tree), null);
 });
 
-test("3.12 MoMo on 15: one pesewa above asks about the MoMo payment before 61; Change amount keeps the entry; Yes, save goes to 61 once", async () => {
-  const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
-  const navigations = [];
-  const view = render({ type: Sell, props: { params: { amountPesewas: LIMIT + 1 }, onNavigate: (...args) => navigations.push(args), recordSale: async () => ({}) } });
-  const momo = tile(view.tree, "MoMo");
+test("3.12 MoMo, keypad sale (15 > 55): one pesewa above asks about the MoMo payment before 61; Change amount keeps the entry; Yes, save goes to 61 once", async () => {
+  const { view, navigations, next } = await keypadSaleOn55(LIMIT + 1);
+  const momo = next();
   momo.props.onClick();
   momo.props.onClick();
   assert.equal(navigations.length, 0, "61 is not opened yet");
@@ -68,7 +76,7 @@ test("3.12 MoMo on 15: one pesewa above asks about the MoMo payment before 61; C
   assert.equal(navigations.length, 0);
   assert.match(textOf(view.tree), /(?<!GH)₵1,000\.01/, "the amount is kept");
 
-  tile(view.tree, "MoMo").props.onClick();
+  next().props.onClick();
   view.rerender();
   const yes = dialogButton(view.tree, "Yes, save");
   yes.props.onClick();
@@ -78,9 +86,10 @@ test("3.12 MoMo on 15: one pesewa above asks about the MoMo payment before 61; C
   assert.equal(navigations[0][1].amountPesewas, LIMIT + 1);
 });
 
-test("3.12 MoMo on 15: Done (cash) still asks about the whole sale with the sale wording", async () => {
-  const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
-  const view = render({ type: Sell, props: { params: { amountPesewas: LIMIT + 1 }, onNavigate() {}, recordSale: async () => ({}) } });
+test("3.12 MoMo, keypad sale (15 > 55): Cash and Done still ask about the whole sale with the sale wording", async () => {
+  const { view } = await keypadSaleOn55(LIMIT + 1);
+  tile(view.tree, "Cash").props.onClick();
+  view.rerender();
   findButton(view.tree, "Done").props.onClick();
   const dialog = findDialog(view.rerender().tree);
   assert.match(textOf(dialog), /This sale is (?<!GH)₵1,000\.01\. Is the amount right\?/);

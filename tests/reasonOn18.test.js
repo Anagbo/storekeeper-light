@@ -89,6 +89,10 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.equal(reasonField(app).props.value, "Rice · beans", "kept with another customer");
     await back(app);
     await back(app);
+    // one_path_select_first (ITEM 27): 17 opens from 55, so 15 is one more Back below; Owe then goes
+    // through 55 again (Next, Owe, Next).
+    assert.equal(app.route, "ReviewAndPay");
+    await back(app);
     assert.equal(app.route, "Sell");
     await app.tap("Owe");
     await app.tap(/^AAma/);

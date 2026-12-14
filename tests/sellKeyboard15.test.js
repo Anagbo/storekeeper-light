@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getSellKeyAction } from "../src/pos/sellKeyboard.js";
-import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // Wiring 15 "Keyboard" (23 Nov 2026, all widths): a focused keypad key counts as no focus (digits,
 // "." and "," go to the pad, Enter is Done when Done is enabled), Delete works like Backspace, any
@@ -82,7 +82,9 @@ async function session() {
   return app;
 }
 
-test("15 keys on the screen: after a click on a pad key, typing goes on and Enter saves once (Done enabled)", async () => {
+// one_path_select_first (ITEM 27): the bottom button on 15 is Next; Enter is Next (opens 55 once) and
+// 15 never saves.
+test("15 keys on the screen: after a click on a pad key, typing goes on and Enter is Next once (Next enabled)", async () => {
   const app = await session();
   app.tap("1");
   assert.ok(app.press("2", padKey()));
@@ -92,19 +94,17 @@ test("15 keys on the screen: after a click on a pad key, typing goes on and Ente
   assert.ok(app.press("Delete", padKey()));
   assert.match(app.shown(), /(?<!GH)₵12\.00/, "Delete works like Backspace");
   assert.ok(app.press("Enter", padKey()), "Enter is not passed to the focused key");
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  assert.equal(app.saves.length, 1, "Enter is Done");
-  assert.equal(app.saves[0].amountPesewas, 1200);
+  assert.deepEqual(app.routes, [["ReviewAndPay", { amountPesewas: 1200, saleItems: [] }]], "Enter is Next");
+  assert.equal(app.saves.length, 0, "15 saves nothing");
   assert.match(app.shown(), /(?<!GH)₵12\.00/, "the key was not pressed again (not 12.00 then 1)");
 });
 
-test("15 keys on the screen: Enter with Done disabled saves nothing; a focused payment tile keeps Enter", async () => {
+test("15 keys on the screen: Enter with Next disabled goes nowhere; a focused other button keeps Enter", async () => {
   const app = await session();
   assert.ok(app.press("Enter", padKey()), "Enter on a pad key is still not a key press");
-  assert.equal(app.saves.length, 0, "nothing to save");
+  assert.deepEqual(app.routes, [], "nothing to go on with");
   app.press("8");
-  assert.equal(app.press("Enter", element({ tag: "button" })), false, "a focused tile keeps its own Enter");
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  assert.equal(app.saves.length, 0, "Enter on another button is not Done");
-  assert.ok(findButton(app.view.tree, "Done"));
+  assert.equal(app.press("Enter", element({ tag: "button" })), false, "a focused button keeps its own Enter");
+  assert.deepEqual(app.routes, [], "Enter on another button is not Next");
+  assert.ok([...walk(app.view.tree)].some((node) => node.type === "button" && /^Next · /.test(textOf(node).trim())));
 });

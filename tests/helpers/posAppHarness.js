@@ -82,6 +82,15 @@ if (!LEGACY_SETTLE) {
     return realClearTimeout(handle);
   };
 }
+// The payment controls 15 had before ITEM 27, mapped to the choice on 55 (null for anything else).
+const OLD_SELL_TILES = [["Done", "Cash"], ["Owe", "Owe"], ["MoMo", "MoMo"], ["Split payment", "Split payment"], ["Split", "Split payment"]];
+function oldSellTile(label) {
+  for (const [name, choice] of OLD_SELL_TILES) {
+    if (label instanceof RegExp ? label.test(name) : label === name) return choice;
+  }
+  return null;
+}
+
 // Work still queued for the next turn (fake-indexeddb schedules each step with setImmediate).
 const turnQueued = () => process.getActiveResourcesInfo().includes("Immediate");
 
@@ -151,10 +160,23 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       return found;
     },
     async tap(label) {
+      // rules_global.one_path_select_first (ITEM 27, 14 Dec 2026): 15 has no payment row and no Done. A test
+      // that taps Done, Owe, MoMo or Split on 15 walks the one path a person now takes: Next · {total} on 15,
+      // the method chosen on Review and pay (55, or D9 on wide), then Done for Cash or Next for the others.
+      const method = app.route === "Sell" ? oldSellTile(label) : null;
+      if (method) return app.payThroughReview(method);
       const button = app.button(label);
       if (button.props.disabled) throw new Error(`Button "${label}" is disabled on ${app.route}`);
       await button.props.onClick?.({ preventDefault() {}, stopPropagation() {} });
       return app.settle();
+    },
+    // From 15: Next, then the method on 55 (D9 on wide), then its bottom button. Stops early where the app
+    // does (87 on a shared phone with nobody chosen, or a large-amount question).
+    async payThroughReview(method) {
+      await app.tap(/^Next · /);
+      if (app.route !== "ReviewAndPay" && app.route !== "SellWithItems") return app;
+      await app.tap(method);
+      return app.tap(method === "Cash" ? /^Done$/ : "Next");
     },
     // rules_global.sell_items_first: Sell opens on Items when the shop has an active item. A test written
     // for the keypad (15) opens Sell and then the Amount segment, as a person would; with no item in the

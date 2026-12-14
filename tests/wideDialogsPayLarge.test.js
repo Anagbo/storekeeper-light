@@ -113,13 +113,14 @@ test("large-amount confirm on wide is a WideDialog alertdialog with the phone co
 
 test("large-amount confirm on wide: Escape and the scrim are Change amount; the typed sale behind survives", async () => {
   const app = await open(1280);
-  const sell = () => nodes(app.view.tree).find((node) => node.type?.name === "Sell");
+  // one_path_select_first (ITEM 27): the keypad sale is paid on D9 (the 20 route on wide), which asks.
+  const sell = () => nodes(app.view.tree).find((node) => node.type?.name === "SellWithItemsWide");
   await askLarge(app);
   const before = sell();
   pressKey("Escape");
   await app.settle();
   assert.equal(nodes(app.view.tree).find((node) => node.props.role === "alertdialog"), undefined, "Escape closes it");
-  assert.equal(app.route, "Sell");
+  assert.equal(app.route, "SellWithItems");
   assert.match(textOf(sell()), /12,345\.00/, "the amount typed behind is kept");
   assert.equal(sell().type, before.type);
   await app.tap("Done");

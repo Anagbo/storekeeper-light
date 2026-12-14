@@ -13,6 +13,8 @@ import { textOf, walk } from "./helpers/renderJsx.js";
 // parts. If the amount on 15 changed meanwhile (the total no longer matches the parts), the parts
 // are cleared and 16 starts again with the new total. Done, header Home and another tab still clear
 // the draft. After a MoMo pick returns, pending MoMo values are removed as before.
+// one_path_select_first (ITEM 27): a keypad sale reaches 16 through 55, so Back from 16 lands on 55 (Split
+// still selected, the parts kept in 55's params) and Next reopens 16; 15 is one more Back below.
 
 after(async () => {
   db.close();
@@ -56,18 +58,18 @@ async function cash4Momo2(app) {
 }
 
 for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phone back", (app) => app.phoneBack()]]) {
-  test(`16: Cash 4.00 + MoMo 2.00, ${name} to 15, Split payment again: both parts are still there`, async () => {
+  test(`16: Cash 4.00 + MoMo 2.00, ${name} to 55, Next again: both parts are still there`, async () => {
     const app = await open();
     await cash4Momo2(app);
     await back(app);
-    assert.equal(app.route, "Sell");
-    assert.match(shown(app), /(?<!GH)₵8\.00/, "15 keeps its amount");
-    assert.ok(Array.isArray(app.params.splitDraft?.splitParts), "the parts are kept in 15's route params");
+    assert.equal(app.route, "ReviewAndPay");
+    assert.match(shown(app), /(?<!GH)₵8\.00/, "55 keeps the amount");
+    assert.ok(Array.isArray(app.params.splitDraft?.splitParts), "the parts are kept in 55's route params");
     for (const key of PENDING) {
-      assert.equal(app.params[key], undefined, `${key} not on 15`);
+      assert.equal(app.params[key], undefined, `${key} not on 55`);
       assert.equal(app.params.splitDraft[key], undefined, `${key} not in the kept draft`);
     }
-    await app.tap("Split payment");
+    await app.tap("Next");
     assert.equal(app.route, "SplitPayment");
     assert.deepEqual(partsOf(app), [["cash", 400, null, null], ["momo", 200, "direct", null]]);
     assert.deepEqual(rows(app), ["cash", "momo"]);
@@ -80,6 +82,7 @@ test("16: the amount on 15 changed: Split payment clears the parts and Left to p
   const app = await open();
   await cash4Momo2(app);
   await app.tap("Back");
+  await app.tap("Back");
   assert.equal(app.route, "Sell");
   await app.tap("Delete last digit");
   await app.keys(["9"]);
@@ -89,9 +92,9 @@ test("16: the amount on 15 changed: Split payment clears the parts and Left to p
   assert.deepEqual(rows(app), []);
   assert.deepEqual(app.params.splitParts ?? [], []);
   assert.match(shown(app), /Left to pay(?<!GH)₵9\.00/);
-  // And Back again keeps nothing stale: 15 then 16 with 9.00 stays empty.
+  // And Back again keeps nothing stale: 55 then 16 with 9.00 stays empty.
   await app.tap("Back");
-  await app.tap("Split payment");
+  await app.tap("Next");
   assert.deepEqual(rows(app), []);
   assert.match(shown(app), /Left to pay(?<!GH)₵9\.00/);
 });
@@ -112,8 +115,8 @@ test("16: an Owe part (Juju) is kept too, and Done after coming back saves once 
   await app.tap(/^Save · Juju owes/);
   assert.equal(app.route, "SplitPayment");
   await app.tap("Back");
-  assert.equal(app.route, "Sell");
-  await app.tap("Split payment");
+  assert.equal(app.route, "ReviewAndPay");
+  await app.tap("Next");
   assert.deepEqual(rows(app), ["cash", "owe"]);
   const oweRow = [...walk(app.view.tree)].find((node) => node.props?.["data-split-row"] === "owe");
   assert.match(textOf(oweRow), /Juju/);
@@ -129,7 +132,8 @@ test("16: header Home and another tab still clear the kept parts", async () => {
   const app = await open();
   await cash4Momo2(app);
   await app.tap("Back");
-  assert.ok(app.params.splitDraft);
+  assert.equal(app.route, "ReviewAndPay");
+  assert.ok(app.params.splitDraft, "55 keeps the parts");
   await app.menu("Home");
   assert.equal(app.route, "Home");
   await app.tap(/^Sell$/);
@@ -139,6 +143,7 @@ test("16: header Home and another tab still clear the kept parts", async () => {
   assert.deepEqual(rows(app), []);
 
   await app.tap("Back");
+  await app.tap("Back"); // 55 has no bottom bar; the Owed tab is on 15 below it
   const owed = [...walk(app.view.tree)].find((node) => node.type === "button" && textOf(node).trim() === "Owed" && node.props?.["aria-label"] === undefined);
   await owed.props.onClick();
   await app.settle();
@@ -153,7 +158,7 @@ test("16: Done clears the draft: the next sale's 16 starts empty", async () => {
   await app.tap("Split payment");
   await app.tap(/^Cash$/);
   await app.tap("Back");
-  await app.tap("Split payment");
+  await app.tap("Next");
   assert.deepEqual(rows(app), ["cash"]);
   await app.tap(/^Done$/);
   assert.equal(app.route, "SaleRecorded");

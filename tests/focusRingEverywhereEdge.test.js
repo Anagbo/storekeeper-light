@@ -48,6 +48,13 @@ test("the shared focus ring shows on at least five control types, at 390 and 128
       await sleep(300);
       await app.evaluate("document.body.focus(); window.scrollTo(0,0)");
       await tabThrough(app, `${width} Sell`, 22, seen);
+      // one_path_select_first (ITEM 27): the payment tiles of a keypad sale are on 55 (D9 on wide).
+      await app.steps(["^5$", "^Next · "]);
+      await sleep(300);
+      await app.evaluate("document.body.focus(); window.scrollTo(0,0)");
+      await tabThrough(app, `${width} Review and pay`, 22, seen);
+      await app.click("Back$");
+      await sleep(300);
       if (width === 390) {
         await app.click("^Home$|Home");
         await app.click("Menu");

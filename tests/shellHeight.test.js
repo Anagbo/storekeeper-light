@@ -170,11 +170,15 @@ async function walkScreens(session, url, width, height) {
   await click(evaluate, "^8$");
   await click(evaluate, "^0$");
   await measure("15");
+  // one_path_select_first (ITEM 27): 16 and 17 open from 55 (Next on 15, the tile, Next).
+  await click(evaluate, "^Next · ");
   await click(evaluate, "^Split payment");
+  await click(evaluate, "^Next$");
   await waitText(evaluate, "Split|split");
   await measure("16");
   await click(evaluate, "Back$");
   await click(evaluate, "^Owe$");
+  await click(evaluate, "^Next$");
   await waitText(evaluate, "Who owes you");
   await measure("17");
   await click(evaluate, "^A?Amoto");

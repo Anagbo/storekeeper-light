@@ -122,24 +122,31 @@ test("18: the screen takes its amounts from the sale in whole pesewas (no typed 
 
 // ---- Sell (15): number pad ---------------------------------------------------------------------------------
 
-test("15: the pad builds an exact amount; 1250 on the pad is saved as 125000 pesewas", async () => {
+test("15: the pad builds an exact amount; 1250 on the pad is saved as 125000 pesewas (through 55)", async () => {
   const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
-  const sales = [];
-  const view = render({ type: Sell, props: { params: {}, onNavigate() {}, recordSale: async (sale) => { sales.push(sale); return { id: "t1" }; } } });
+  const went = [];
+  const view = render({ type: Sell, props: { params: {}, onNavigate: (...a) => went.push(a) } });
   for (const key of ["1", "2", "5", "0"]) {
     // Exact text: findButton matches by "includes", and the shared keypad has 00 after 0 (15 Nov 2026).
     [...walk(view.tree)].find((node) => node.type === "button" && textOf(node) === key).props.onClick();
     view.rerender();
   }
   assert.match(textOf(view.tree), /1,250\.00/);
-  const done = buttons(view.tree, "Done").at(-1);
-  assert.equal(done.props.disabled, false);
-  await done.props.onClick();
+  // one_path_select_first (ITEM 27): Next hands the exact pesewas to 55, which saves them.
+  const next = [...walk(view.tree)].find((node) => node.type === "button" && /^Next · /.test(textOf(node).trim()));
+  assert.equal(next.props.disabled, false);
+  next.props.onClick();
+  assert.deepEqual(went, [["ReviewAndPay", { amountPesewas: 125000, saleItems: [] }]]);
+  const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
+  const sales = [];
+  const review = render({ type: ReviewAndPay, props: { params: went[0][1], onBack() {}, onNavigate() {}, onUpdateParams() {}, onSaveSale: async (sale) => { sales.push(sale); return { id: "t1" }; } } });
+  buttons(review.tree, "Done").at(-1).props.onClick();
   // GH₵1,250.00 is above the GH₵1,000.00 large-amount limit (brief 3.12): Yes, save continues the save.
-  view.rerender();
-  await buttons(view.tree, "Yes, save").at(-1).props.onClick();
+  review.rerender();
+  await buttons(review.tree, "Yes, save").at(-1).props.onClick();
   await settle();
-  assert.equal(sales.at(-1)?.amountPesewas ?? sales.at(-1)?.total_amount, 125000);
+  assert.equal(sales.at(-1)?.amountPesewas, 125000);
+  assert.deepEqual(sales.at(-1)?.saleItems, [], "a keypad sale is saved with no lines");
 });
 
 // ---- suppliers ---------------------------------------------------------------------------------------------

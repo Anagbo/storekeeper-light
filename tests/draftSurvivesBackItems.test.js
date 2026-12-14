@@ -88,7 +88,8 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.equal(app.route, "SellWithItems");
     assert.deepEqual(cart(app), [["Bread", 2]]);
     await app.tap(/^Next/);
-    await app.tap(/^Owe$/);
+    await app.tap(/^Owe$/); // one_path_select_first (ITEM 26): Owe selects, Next opens 17
+    await app.tap("Next");
     assert.equal(app.route, "WhoOwesYou");
     await back(app);
     assert.equal(app.route, "ReviewAndPay");

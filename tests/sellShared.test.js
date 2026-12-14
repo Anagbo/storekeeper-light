@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
-// Shared phone, item 5 on 15: the chip "Selling as {name}" with Switch; with nobody chosen, Done and Add
-// items open 87 first, keep the draft, and go on once a person is chosen. A phone that is not shared
+// Shared phone, item 5 on 15: the chip "Selling as {name}" with Switch; with nobody chosen, Next (was Done)
+// and Add items open 87 first, keep the draft, and go on once a person is chosen. A phone that is not shared
 // shows nothing new.
 const KOFI = { userId: "c3", name: "Kofi", pinSet: true, salt: "AQIDBAUGBwgJCgsMDQ4PEA==", hash: "Lxzb3W3RugthZCLfRdjrGHqveXcdTKUHQLmbZARY/+A=", pinVersion: 1, iterations: 20000 };
 let app;
@@ -49,29 +49,34 @@ async function openSell(layout) {
   return { view, sales, went, updates };
 }
 
-test("a phone that is not shared: no chip, Done saves at once", async () => {
-  const { view, sales } = await openSell();
+// one_path_select_first (ITEM 27): the bottom button on 15 is Next · {total}; it opens 55, where the sale
+// is saved. 15 itself never saves.
+const next = (view) => nodes(view).find((node) => node.type === "button" && /^Next · /.test(textOf(node).trim()));
+const TO_55 = ["ReviewAndPay", { amountPesewas: 1200, saleItems: [] }];
+
+test("a phone that is not shared: no chip, Next opens 55 at once", async () => {
+  const { view, sales, went } = await openSell();
   assert.equal(chip(view), undefined);
   assert.doesNotMatch(textOf(view.tree), /Selling as/);
-  await button(view, "Done").props.onClick();
+  next(view).props.onClick();
   await settle(view);
-  assert.equal(sales.length, 1);
+  assert.deepEqual(went, [TO_55]);
+  assert.equal(sales.length, 0, "15 saves nothing");
   assert.equal(app.getSellingAs().asking, false);
 });
 
-test("shared, nobody chosen: Done opens 87 first, keeps the draft, and saves once a person is chosen", async () => {
+test("shared, nobody chosen: Next opens 87 first, keeps the draft, and opens 55 once a person is chosen", async () => {
   await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [KOFI] });
-  const { view, sales, updates } = await openSell();
+  const { view, went, updates } = await openSell();
   assert.equal(chip(view), undefined, "no chip while nobody is chosen");
-  await button(view, "Done").props.onClick();
+  next(view).props.onClick();
   await settle(view);
-  assert.equal(sales.length, 0);
+  assert.deepEqual(went, [], "55 is not opened yet");
   assert.equal(app.getSellingAs().asking, true, "87 asks");
   assert.ok(!updates.some((changes) => changes.amountPesewas !== 1200), "the draft is kept");
   app.chooseSeller(KOFI, app.currentShopId());
   await settle(view);
-  assert.equal(sales.length, 1, "the sale goes on");
-  assert.equal(sales[0].amountPesewas, 1200);
+  assert.deepEqual(went, [TO_55], "the sale goes on to 55, once");
 });
 
 test("shared, nobody chosen: Items opens 87 first, then the items", async () => {
@@ -89,13 +94,13 @@ for (const [name, layout] of [["phone", undefined], ["wide", { wide: true, mode:
   test(`${name}: the chip "Selling as Kofi" with Switch; Switch clears the choice and asks 87`, async () => {
     await app.writeStoredSellers(app.currentShopDatabase(), { shared: true, sellers: [KOFI] });
     app.chooseSeller(KOFI, app.currentShopId());
-    const { view, sales } = await openSell(layout);
+    const { view, went } = await openSell(layout);
     assert.equal(textOf(chip(view)), "Selling as KofiSwitch");
     const switchButton = button(view, "Switch");
     assert.match(switchButton.props.className, /min-h-12/, "48px target");
-    await button(view, "Done").props.onClick();
+    next(view).props.onClick();
     await settle(view);
-    assert.equal(sales.length, 1, "a chosen person sells without being asked");
+    assert.deepEqual(went, [TO_55], "a chosen person goes on without being asked");
     switchButton.props.onClick();
     await settle(view);
     assert.equal(app.getSellingAs().seller, null);

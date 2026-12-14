@@ -199,14 +199,15 @@ for (const [name, leave, landing] of LEAVES.filter(([, , to]) => to !== "Sell"))
 test("16 with no received MoMo: Back and the phone back do not ask", async () => {
   const app = await open();
   await unconfirmedOn16(app);
+  // one_path_select_first (ITEM 27): 16 opens from 55, so Back lands on 55 (Split still selected there).
   await app.tap("Back");
   assert.equal(dialogs(app.view.tree).length, 0);
-  assert.equal(app.route, "Sell");
-  await app.tap("Split payment");
+  assert.equal(app.route, "ReviewAndPay");
+  await app.tap("Next");
   assert.equal(app.route, "SplitPayment");
   await app.phoneBack();
   assert.equal(dialogs(app.view.tree).length, 0);
-  assert.equal(app.route, "Sell");
+  assert.equal(app.route, "ReviewAndPay");
 });
 
 test("59 Cancel sale uses PosApp's navigate to Home, the path the question guards", () => {

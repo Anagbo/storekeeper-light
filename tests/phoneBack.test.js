@@ -286,33 +286,38 @@ test("browser Forward into the guard entry does nothing", () => {
 
 // ---- the real screens ------------------------------------------------------------------------------
 
-test("15: back with the large-amount dialog open closes it (Change amount) and saves nothing", async () => {
-  const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
+// one_path_select_first (ITEM 27): a keypad sale is saved on 55 (saleItems [] and the amount), so the
+// large-amount dialog and the held back of a 15 sale are on 55 now.
+const KEYPAD_SALE = (amountPesewas) => ({ amountPesewas, saleItems: [] });
+
+test("15 sale on 55: back with the large-amount dialog open closes it (Change amount) and saves nothing", async () => {
+  const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
   const saves = [];
-  const view = render({ type: Sell, props: { params: { amountPesewas: 500000 }, onNavigate() {}, onUpdateParams() {}, recordSale: async (sale) => { saves.push(sale); return {}; } } });
+  const view = render({ type: ReviewAndPay, props: { params: KEYPAD_SALE(500000), onBack() {}, onNavigate() {}, onUpdateParams() {}, onSaveSale: async (sale) => { saves.push(sale); return {}; } } });
   findButton(view.tree, "Done").props.onClick();
   view.rerender();
   flushEffects(view);
   assert.ok([...walk(view.tree)].some((node) => node.props?.role === "alertdialog"), "dialog open");
   assert.equal(hasOpenSheet(), true);
-  const sim = app(createRouteState("Sell", { amountPesewas: 500000 }));
+  const sim = app(createRouteState("ReviewAndPay", KEYPAD_SALE(500000)));
   sim.pressBack();
   view.rerender();
   assert.ok(![...walk(view.tree)].some((node) => node.props?.role === "alertdialog"), "dialog closed");
   assert.equal(saves.length, 0, "a back press never confirms");
-  assert.equal(sim.state.current, "Sell");
+  assert.equal(sim.state.current, "ReviewAndPay");
   assert.match(textOf(view.tree), /(?<!GH)₵5,000\.00/, "the amount stays");
 });
 
-test("15: while the sale is saving, back is held; it is released after", async () => {
-  const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
+test("15 sale on 55: while the sale is saving, back is held; it is released after", async () => {
+  const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
   let finish;
-  const view = render({ type: Sell, props: { params: { amountPesewas: 1000 }, onNavigate() {}, onUpdateParams() {}, recordSale: () => new Promise((resolve) => { finish = resolve; }) } });
+  const view = render({ type: ReviewAndPay, props: { params: KEYPAD_SALE(1000), onBack() {}, onNavigate() {}, onUpdateParams() {}, onSaveSale: () => new Promise((resolve) => { finish = resolve; }) } });
   const saving = findButton(view.tree, "Done").props.onClick();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(backIsHeld(), true);
   finish({ id: "t1" });
   await saving;
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(backIsHeld(), false);
 });
 

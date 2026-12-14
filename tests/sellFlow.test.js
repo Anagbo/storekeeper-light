@@ -37,14 +37,15 @@ test("sell-flow screens 15, 20 and 55 expose the required contracts", async () =
   const cart = cartScreen + cartParts;
   const review = reviewScreen + reviewSave;
 
-  assert.match(sell, /onNavigate\("SaleRecorded"/);
+  // one_path_select_first 1 (ITEM 27): 15 never saves; Next opens 55.
+  assert.doesNotMatch(sell, /onNavigate\("SaleRecorded"/);
+  assert.match(sell, /onNavigate\("ReviewAndPay"/);
   assert.match(sell, /onNavigate\("SellWithItems"/);
   // canGoOn is canSave on a sale without items, and the whole cart's total on the pay step
   // (sell_items_first 7 and 8, 12 Dec 2026).
   assert.match(sell, /const canGoOn = payStep \? Number\.isSafeInteger\(payPesewas\) && payPesewas > 0 : canSave;/);
-  assert.match(sell, /disabled=\{!canGoOn \|\| busy\}/);
-  assert.match(sell, /if \(!canGoOn \|\| busy\) return/);
-  // Owe disabled until there is an amount: checked by behaviour in the next test (SELL AMOUNT RULE).
+  assert.match(sell, /const nextDisabled = !canGoOn;/);
+  assert.match(sell, /if \(!canGoOn\) return/);
   assert.match(cart, /name: "Other amount"/);
   assert.match(cart, /subtitle: "From Sell"/);
   assert.match(cart, /return normalizeSaleItems\(\[\{/);
@@ -57,9 +58,10 @@ test("sell-flow screens 15, 20 and 55 expose the required contracts", async () =
   assert.match(review, /onSaveSale/);
 });
 
-// SELL AMOUNT RULE (wiring 15, c1b1320): until the amount is above 0 only Cash is active; MoMo, Owe and
-// Split are disabled with aria-disabled, a tap goes nowhere and no message is shown. After a typed 5 all four work.
-test("15 Sell: at GH₵0.00 only Cash is active, MoMo, Owe and Split are aria-disabled, no message; a typed 5 enables them", async () => {
+// one_path_select_first 1 and 8 (ITEM 27; replaces the SELL AMOUNT RULE tile test): 15 has no payment row.
+// At GH₵0.00 Next is disabled with the reason “Type an amount first.” and a tap goes nowhere; after a
+// typed 5 Next opens 55 with the amount and no lines.
+test("15 Sell: no payment row; at GH₵0.00 Next is disabled with its reason; a typed 5 enables it and opens 55", async () => {
   const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
   const went = [];
   const view = render({ type: Sell, props: { params: {}, onNavigate: (...a) => went.push(a), onUpdateParams() {} } });
@@ -67,29 +69,26 @@ test("15 Sell: at GH₵0.00 only Cash is active, MoMo, Owe and Split are aria-di
     let found = null;
     for (const node of walk(view.tree)) {
       if (node.type !== "button") continue;
-      if (textOf(node).trim() === label || node.props["aria-label"] === label) found = node;
+      if (label instanceof RegExp ? label.test(textOf(node).trim()) : textOf(node).trim() === label || node.props["aria-label"] === label) found = node;
     }
-    assert.ok(found, `no button ${label}`);
     return found;
   };
-  const alerts = () => [...walk(view.tree)].filter((node) => node.props?.role === "alert").map((node) => textOf(node).trim());
-  assert.notEqual(host("Cash").props.disabled, true, "Cash is active at GH₵0.00");
-  for (const label of ["MoMo", "Owe", "Split"]) {
-    const button = host(label);
-    assert.equal(button.props.disabled, true, `${label} is disabled at GH₵0.00`);
-    assert.equal(button.props["aria-disabled"], true, `${label} is aria-disabled at GH₵0.00`);
-    button.props.onClick?.({ preventDefault() {}, stopPropagation() {} });
-    view.rerender();
-  }
-  assert.deepEqual(went, [], "a tap on a disabled tile goes nowhere");
-  assert.deepEqual(alerts(), [], "no message at GH₵0.00");
-  assert.doesNotMatch(textOf(view.tree), /Enter a sale amount/);
+  for (const label of ["Cash", "MoMo", "Owe", "Split", "Split payment", "Done"]) assert.equal(host(label), null, `no ${label} on 15`);
+  const next = host(/^Next · /);
+  assert.equal(textOf(next).trim(), "Next · ₵0.00");
+  assert.equal(next.props.disabled, true);
+  assert.equal(next.props["aria-describedby"], "sell-done-why");
+  assert.match(textOf(view.tree), /Type an amount first\./);
+  assert.doesNotMatch(textOf(view.tree), /Then press Done or Enter/);
+  next.props.onClick?.({ preventDefault() {}, stopPropagation() {} });
+  assert.deepEqual(went, [], "a tap on the disabled Next goes nowhere");
   host("5").props.onClick({ preventDefault() {}, stopPropagation() {} });
   view.rerender();
-  for (const label of ["Cash", "MoMo", "Owe", "Split"]) {
-    assert.notEqual(host(label).props.disabled, true, `${label} is active after a typed 5`);
-    assert.equal(host(label).props["aria-disabled"], undefined, `${label} is not aria-disabled after a typed 5`);
-  }
+  const enabled = host(/^Next · /);
+  assert.notEqual(enabled.props.disabled, true);
+  assert.doesNotMatch(textOf(view.tree), /Type an amount first/);
+  enabled.props.onClick();
+  assert.deepEqual(went, [["ReviewAndPay", { amountPesewas: 500, saleItems: [] }]]);
 });
 
 test("journey C carries the typed amount through the cart and review into screen 30", async () => {

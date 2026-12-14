@@ -51,7 +51,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
   const pay = useItemsSaleSave({ params: saleParams(params, cart, total), saleItems: cart, totalPesewas: total, onNavigate, onUpdateParams, onSaveSale });
   const { paymentMethod, busy, largeAmount } = pay;
   const needsItem = itemsRequired && !hasItemLine(cart);
-  const hasCart = cart.length > 0 && result !== undefined && !needsItem;
+  // A keypad-only sale (one_path_select_first 5: the Other amount line alone) does not wait for the item list.
+  const hasCart = cart.length > 0 && (result !== undefined || !hasItemLine(cart)) && !needsItem;
   const doneDisabled = !hasCart || busy;
 
   useEffect(() => {

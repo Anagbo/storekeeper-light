@@ -17,10 +17,12 @@ const FLAG_ON = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true", VITE_MOMO_PHONE_REQUES
 const FLAG_OFF = {};
 const read = (file) => readFileSync(new URL(`../src/pos/${file}`, import.meta.url), "utf8");
 
-// Every sale screen (15 Sell, 55 ReviewAndPay, 16/27/19 credit and collection screens, and the
-// split screens) opens MoMo through 61, which is the one place that reads the saved choice.
+// Every sale screen (55 ReviewAndPay, 16/27/19 credit and collection screens, and the split screens)
+// opens MoMo through 61, which is the one place that reads the saved choice. 15 no longer opens MoMo:
+// every sale passes through 55 (one_path_select_first, ITEM 27).
 test("every sale screen opens MoMo through MoMoChoice (61), the one place that reads the saved choice", () => {
-  for (const [file, count] of [["Sell.jsx", 1], ["useItemsSaleSave.js", 1],["CreditScreens.jsx", 1], ["DebtCollection.jsx", 3], ["SaleSplitPayment.jsx", 1], ["InstallmentSplitPayment.jsx", 1]]) {
+  assert.doesNotMatch(read("Sell.jsx"), /"MoMoChoice"|"MoMoSetup"|"MoMoPayment"/, "15 opens no MoMo screen");
+  for (const [file, count] of [["useItemsSaleSave.js", 1],["CreditScreens.jsx", 1], ["DebtCollection.jsx", 3], ["SaleSplitPayment.jsx", 1], ["InstallmentSplitPayment.jsx", 1]]) {
     const hits = read(file).match(/"MoMoChoice"/g) ?? [];
     assert.ok(hits.length >= count, `${file} opens MoMoChoice`);
     assert.doesNotMatch(read(file), /"MoMoSetup"|"MoMoPayment"/, `${file} never goes to 60/56 itself`);

@@ -45,21 +45,32 @@ async function session(initialParams = {}) {
   return app;
 }
 
+// one_path_select_first (ITEM 27): 15 has no payment row; Next opens 55, where the method is chosen. The
+// trips below go through 55 (Next) and then push the screens 55 opens.
+const next = (app) => {
+  const button = [...walk(app.view.tree)].find((node) => node.type === "button" && /^Next · /.test(textOf(node).trim()));
+  assert.ok(button, "15 has Next");
+  button.props.onClick();
+  assert.equal(app.state.current, "ReviewAndPay");
+};
 const trips = {
   "Items segment (20)": (app) => { findButton(app.view.tree, "Sell with items").props.onClick(); },
   "Owe (17), then 18": (app) => {
-    findButton(app.view.tree, "Owe").props.onClick();
+    next(app);
+    app.state = pushRoute(app.state, "WhoOwesYou", { amountPesewas: 12500 });
     app.state = pushRoute(app.state, "WhenWillTheyPay", { amountPesewas: 12500 });
   },
-  // The phone tile shows "Split" (c1b1320); its accessible name stays "Split payment".
   "Split payment (16)": (app) => {
-    const split = [...walk(app.view.tree)].find((node) => node.type === "button" && node.props["aria-label"] === "Split payment");
-    assert.ok(split, "15 has the Split payment tile");
-    split.props.onClick();
+    next(app);
+    app.state = pushRoute(app.state, "SplitPayment", { amountPesewas: 12500 });
   },
-  "MoMo and 61": (app) => { findButton(app.view.tree, "MoMo").props.onClick(); },
+  "MoMo and 61": (app) => {
+    next(app);
+    app.state = pushRoute(app.state, "MoMoChoice", { amountPesewas: 12500 });
+  },
   "MoMo, 61, then 62": (app) => {
-    findButton(app.view.tree, "MoMo").props.onClick();
+    next(app);
+    app.state = pushRoute(app.state, "MoMoChoice", { amountPesewas: 12500 });
     app.state = pushRoute(app.state, "MoMoDirect", { amountPesewas: 12500 });
   },
   // The Menu drawer is not navigation (wiring 23): its Settings row pushes Settings on 15.
@@ -83,18 +94,14 @@ for (const [name, go] of Object.entries(trips)) {
 
 // Opening and closing the Menu drawer over 15 with a draft: menuNavigation.test.js (the real PosApp).
 
-test("15 draft: a half-typed amount (12.5) and the Cash choice come back exactly", async () => {
+test("15 draft: a half-typed amount (12.5) comes back exactly (the payment choice now lives on 55)", async () => {
   const app = await session();
   app.type("12.5".replace(".", "") + "");
-  findButton(app.view.tree, "Cash").props.onClick();
-  app.view.rerender();
-  flushEffects(app.view);
   const before = app.shown();
   trips["Split payment (16)"](app);
-  app.state = backRoute(app.state);
+  while (app.state.current !== "Sell") app.state = backRoute(app.state);
   app.mount();
   assert.equal(app.shown(), before);
-  assert.equal(findButton(app.view.tree, "Cash").props["aria-pressed"], true);
 });
 
 test("15 draft: added items (and the locked total) come back after Owe and Back", async () => {
@@ -112,7 +119,7 @@ test("15 draft: typing again after coming back carries on from the restored amou
   const app = await session();
   app.type("12");
   trips["Split payment (16)"](app);
-  app.state = backRoute(app.state);
+  while (app.state.current !== "Sell") app.state = backRoute(app.state);
   app.mount();
   app.type("5");
   assert.match(app.shown(), /(?<!GH)₵125\.00/);
@@ -127,15 +134,11 @@ test("15 draft: a draft is not cleared by Back; it is cleared by header Home, a 
     assert.deepEqual(fresh.history, []);
     assert.deepEqual(fresh.params, {});
   }
-  // Done saves and moves to SaleRecorded; "Done" / "New sale" there start a fresh state.
-  const done = findButton(app.view.tree, "Done");
-  await done.props.onClick();
-  app.view.rerender();
-  const yes = [...walk(app.view.tree)].filter((node) => node.type === "button" && textOf(node) === "Yes, save").at(-1);
-  if (yes) await yes.props.onClick();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(app.saves.length, 1);
-  assert.equal(app.state.current, "SaleRecorded");
+  // one_path_select_first (ITEM 27): Next opens 55 with the draft below it; the sale is saved on 55, which
+  // moves to SaleRecorded; "Done" / "New sale" there start a fresh state.
+  next(app);
+  assert.equal(app.state.history.at(-1).params.amountText, "125", "Next does not clear the draft");
+  assert.equal(app.saves.length, 0, "15 saves nothing");
   assert.deepEqual(createRouteState("Sell").params, {}, "New sale starts empty");
 });
 
@@ -167,33 +170,27 @@ test("15 draft: after a MoMo trip returns to 15 (Cancel, Pay another way), pendi
 
 // ---- large amount and save attempts on a restored draft ------------------------------------------
 
-test("15 draft: a restored amount above the limit still asks before saving, and saves once", async () => {
+// one_path_select_first 7 (ITEM 27): the large-amount check and the save moved to 55 (largeAmountConfirm,
+// safeSave55); 15 hands the restored amount to 55 unchanged and asks nothing itself.
+test("15 draft: a restored amount above the limit goes to 55 unchanged; 15 asks and saves nothing", async () => {
   const app = await session();
   app.type("5000");
   trips["Split payment (16)"](app);
-  app.state = backRoute(app.state);
+  while (app.state.current !== "Sell") app.state = backRoute(app.state);
   app.mount();
-  await findButton(app.view.tree, "Done").props.onClick();
-  app.view.rerender();
-  assert.equal(app.saves.length, 0, "asked first");
-  const yes = [...walk(app.view.tree)].filter((node) => node.type === "button" && textOf(node) === "Yes, save").at(-1);
-  assert.ok(yes, "large-amount dialog shown");
-  yes.props.onClick();
-  yes.props.onClick();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(app.saves.length, 1, "no double save");
+  next(app);
+  assert.equal(app.state.params.amountPesewas, 500000);
+  assert.deepEqual(app.state.params.saleItems, []);
+  assert.equal(app.saves.length, 0);
 });
 
-test("15 draft: the attempt key is not kept in the draft; a restored screen starts a new key and the params hold no key", async () => {
+test("15 draft: no attempt key is ever written to the draft or handed to 55", async () => {
   const app = await session();
   app.type("10");
-  const first = [];
-  await findButton(app.view.tree, "Done").props.onClick();
-  await new Promise((resolve) => setImmediate(resolve));
-  first.push(app.saves[0].attemptId);
-  assert.ok(first[0]);
+  next(app);
   const draft = app.state.history.find((entry) => entry.current === "Sell").params;
-  assert.ok(!JSON.stringify(draft).includes(first[0]), "the key is not written to the draft in the route parameters");
-  for (const key of Object.keys(draft)) assert.ok(!/attempt/i.test(key), key);
+  for (const params of [draft, app.state.params]) {
+    for (const key of Object.keys(params)) assert.ok(!/attempt/i.test(key), key);
+  }
   assert.equal(draft.amountText, "10", "the draft itself is kept");
 });

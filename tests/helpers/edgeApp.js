@@ -224,12 +224,21 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
         await waitFor(() => evaluate(keypad), "the keypad (15)");
       }
     };
+    // one_path_select_first (ITEM 27): 15 has no payment row; every sale is paid on 55 (D9 on wide). A step
+    // written for an old 15 tile (Done, MoMo, Owe, Split) is done there the one way a person now does it:
+    // Next · {total}, the tile on 55 / D9, then Done (Cash) or Next. As posAppHarness's payThroughReview.
+    const OLD_SELL_TILES = { "^Done": ["^Cash$", "^Done$"], "^Done$": ["^Cash$", "^Done$"], "^Owe$": ["^Owe$", "^Next$"], "^MoMo$": ["^MoMo$", "^Next$"], "^Split$": ["^Split payment$", "^Next$"], "^Split": ["^Split payment$", "^Next$"] };
+    const onKeypad = () => evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.getAttribute("aria-checked") === "true" && b.offsetParent)`);
     // Steps: a regex source clicks that control; "type:<text>" focuses the first visible text field on
     // the page and types the text there; "sell:amount" opens Sell on the keypad (app.sellByAmount).
     app.steps = async (steps) => {
       for (const step of steps) {
         if (step === "sell:amount") await app.sellByAmount();
-        else if (step.startsWith("type:")) {
+        else if (OLD_SELL_TILES[step] && await onKeypad()) {
+          await app.click("^Next · ");
+          await sleep(150);
+          for (const next of OLD_SELL_TILES[step]) { await app.click(next); await sleep(150); }
+        } else if (step.startsWith("type:")) {
           await waitFor(() => evaluate(`(() => { const field = [...document.querySelectorAll("main input")].find((el) => el.offsetParent && !el.disabled && !el.readOnly); if (!field) return false; field.focus(); return true; })()`), "a text field");
           await app.type(step.slice(5));
         } else await app.click(step);

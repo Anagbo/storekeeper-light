@@ -446,7 +446,7 @@ const ENGLISH = Object.freeze({
   "sell.itemsBadge": "Items, {count} added",
   "sell.itemsAddedOnTop": "{count} added. Your typed amount is added on top.",
   "sell.keyboardHint": "You can also type the amount on your keyboard.",
-  "sell.doneWhy": "Type an amount first. Then press Done or Enter.",
+  "sell.doneWhy": "Type an amount first.",
   "sell.lastSale": "Last sale",
   "sell.lastSaleSplit": "Split",
   "sell.lastSaleOnCredit": "On credit",

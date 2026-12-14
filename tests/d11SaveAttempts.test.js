@@ -147,18 +147,16 @@ const quietly = async (run) => {
 };
 const exactButton = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && textOf(node) === label);
 
-test("D11 screen 15: Try again after an unknown result keeps the same key; a changed amount gets a new key", async () => {
-  const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
+// one_path_select_first (ITEM 27): a keypad sale from 15 is saved on 55 (saleItems [] and the amount).
+test("D11 keypad sale on 55: Try again after an unknown result keeps the same key; a changed amount gets a new key", async () => {
+  const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
   const attempts = [];
-  const recordSale = async (details) => {
+  const onSaveSale = async (details) => {
     attempts.push(details.attemptId);
     throw unknownError();
   };
-  const view = render({ type: Sell, props: { params: {}, onNavigate() {}, recordSale } });
-  for (const digit of ["1", "0"]) {
-    exactButton(view.tree, digit).props.onClick();
-    view.rerender();
-  }
+  const element = { type: ReviewAndPay, props: { params: { amountPesewas: 1000, saleItems: [] }, onBack() {}, onNavigate() {}, onUpdateParams() {}, onSaveSale } };
+  const view = render(element);
   await quietly(async () => {
     findButton(view.tree, posText("sell.done")).props.onClick();
     await settle();
@@ -168,7 +166,8 @@ test("D11 screen 15: Try again after an unknown result keeps the same key; a cha
     findButton(view.tree, posText("save.tryAgain")).props.onClick();
     await settle();
     view.rerender();
-    exactButton(view.tree, "5").props.onClick();
+    // Back to 15, 105 typed, Next: 55 holds the new amount.
+    element.props = { ...element.props, params: { amountPesewas: 10500, saleItems: [] } };
     view.rerender();
     findButton(view.tree, posText("sell.done")).props.onClick();
     await settle();

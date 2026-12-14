@@ -50,27 +50,30 @@ test("3.12: .env.example documents VITE_LARGE_AMOUNT_CONFIRM_PESEWAS with the de
   assert.match(example, /^VITE_LARGE_AMOUNT_CONFIRM_PESEWAS=100000\r?$/m);
 });
 
-// ---- 15 Sell ---------------------------------------------------------------------------
+// ---- a keypad sale from 15 -------------------------------------------------------------
+// one_path_select_first (ITEM 27): 15 only hands { amountPesewas, saleItems: [] } to 55, which asks and
+// saves (the save itself moves on to 30 through PosApp's onSaveSale).
 
 async function sellView(amountPesewas, env, recordSale) {
-  const { default: Sell } = await loadJsx("src/pos/Sell.jsx", env);
+  const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx", env);
   const navigations = [];
-  const view = render({ type: Sell, props: { params: { amountPesewas }, onNavigate: (...args) => navigations.push(args), recordSale } });
+  const view = render({ type: ReviewAndPay, props: { params: { amountPesewas, saleItems: [] }, onBack() {}, onNavigate: (...args) => navigations.push(args), onUpdateParams() {}, onSaveSale: recordSale } });
   return { view, navigations };
 }
 
-test("3.12 on 15: exactly the limit saves with no dialog", async () => {
+test("3.12 keypad sale (15 > 55): exactly the limit saves with no dialog", async () => {
   const { calls, save } = recorder();
   const { view, navigations } = await sellView(LIMIT, {}, save);
   findButton(view.tree, "Done").props.onClick();
   await tick();
   assert.equal(calls.length, 1);
   assert.equal(calls[0].amountPesewas, LIMIT);
-  assert.equal(navigations[0][0], "SaleRecorded");
+  assert.deepEqual(calls[0].saleItems, [], "a keypad sale is saved with no lines");
+  assert.deepEqual(navigations, [], "the save itself goes on to 30");
   assert.equal(findDialog(view.rerender().tree), null);
 });
 
-test("3.12 on 15: one pesewa above asks and saves nothing yet, and no attempt key is used", async () => {
+test("3.12 keypad sale (15 > 55): one pesewa above asks and saves nothing yet, and no attempt key is used", async () => {
   const { calls, save } = recorder();
   const { view } = await sellView(LIMIT + 1, {}, save);
   findButton(view.tree, "Done").props.onClick();
@@ -86,7 +89,7 @@ test("3.12 on 15: one pesewa above asks and saves nothing yet, and no attempt ke
   assert.ok(findButton(view.tree, "Done"));
 });
 
-test("3.12 on 15: Change amount keeps the entry and saves nothing; Done asks again", async () => {
+test("3.12 keypad sale (15 > 55): Change amount keeps the entry and saves nothing; Done asks again", async () => {
   const { calls, save } = recorder();
   const { view, navigations } = await sellView(LIMIT + 1, {}, save);
   findButton(view.tree, "Done").props.onClick();
@@ -104,7 +107,7 @@ test("3.12 on 15: Change amount keeps the entry and saves nothing; Done asks aga
   assert.equal(calls.length, 0);
 });
 
-test("3.12 on 15: Yes, save saves once even if tapped twice, with the normal save", async () => {
+test("3.12 keypad sale (15 > 55): Yes, save saves once even if tapped twice, with the normal save", async () => {
   const { calls, save } = recorder();
   const { view, navigations } = await sellView(LIMIT + 1, {}, save);
   findButton(view.tree, "Done").props.onClick();
@@ -117,10 +120,10 @@ test("3.12 on 15: Yes, save saves once even if tapped twice, with the normal sav
   assert.equal(calls[0].amountPesewas, LIMIT + 1);
   assert.equal(calls[0].cashReceivedPesewas, LIMIT + 1);
   assert.ok(calls[0].attemptId, "the attempt key is created only now, for the real save");
-  assert.equal(navigations[0][0], "SaleRecorded");
+  assert.deepEqual(navigations, []);
 });
 
-test("3.12 on 15: a second tap on Done while the dialog is open does not stack a second dialog or save", async () => {
+test("3.12 keypad sale (15 > 55): a second tap on Done while the dialog is open does not stack a second dialog or save", async () => {
   const { calls, save } = recorder();
   const { view } = await sellView(LIMIT + 1, {}, save);
   const done = findButton(view.tree, "Done");
@@ -133,7 +136,7 @@ test("3.12 on 15: a second tap on Done while the dialog is open does not stack a
   assert.equal(calls.length, 1);
 });
 
-test("3.12 on 15: below the limit there is no dialog", async () => {
+test("3.12 keypad sale (15 > 55): below the limit there is no dialog", async () => {
   const { calls, save } = recorder();
   const { view } = await sellView(5000, {}, save);
   findButton(view.tree, "Done").props.onClick();
@@ -142,7 +145,7 @@ test("3.12 on 15: below the limit there is no dialog", async () => {
   assert.equal(findDialog(view.rerender().tree), null);
 });
 
-test("3.12: a bad VITE_LARGE_AMOUNT_CONFIRM_PESEWAS uses the default on 15", async () => {
+test("3.12: a bad VITE_LARGE_AMOUNT_CONFIRM_PESEWAS uses the default (keypad sale on 55)", async () => {
   for (const bad of ["abc", "0", "-1", "1.5", ""]) {
     const env = { VITE_LARGE_AMOUNT_CONFIRM_PESEWAS: bad };
     const exact = recorder();

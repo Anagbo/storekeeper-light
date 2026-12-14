@@ -1,6 +1,7 @@
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
-import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { getCart } from "./SellItemsParts.jsx";
 import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton, TickBadge } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
@@ -15,7 +16,10 @@ const paymentChoices = [
 ];
 
 export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdateParams, onSaveSale }) {
-  const saleItems = normalizeSaleItems(params.saleItems ?? []);
+  // one_path_select_first 5 (ITEM 27): a keypad-only sale comes with saleItems [] and amountPesewas. 55 shows
+  // ONE typed-amount row (the Other amount line, built by getCart from the amount, as 20 shows it) and the
+  // total is that amount; the sale itself stays without lines (recordedSaleItems).
+  const saleItems = getCart(params);
   const totalPesewas = totalSaleItemsPesewas(saleItems);
   const { paymentMethod, choosePayment, continueSale, saveSale, busy, error, largeAmount, saveAttempt } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale });
   const products = useStockOf(saleItems.map((item) => item.productId));

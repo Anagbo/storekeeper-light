@@ -215,21 +215,21 @@ function checkTiles(tiles, width, where, minHeight) {
   }
 }
 
-test("Payment tiles on Sell and Review and pay: mint, tick, 15px label (340, 390px)", { skip: SKIP, timeout: 600_000 }, async () => {
+// one_path_select_first (ITEM 27): 15 has no payment tiles; the tiles of a keypad sale are on 55.
+test("Payment tiles on Review and pay (keypad sale and items): mint, tick, 15px label; none on Sell (340, 390px)", { skip: SKIP, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("base", width, 900);
       await app.steps(["sell:amount"]);
       await app.shows("Sell by amount");
       await sleep(300);
-      checkTiles(await app.evaluate(TILES), width, "Sell", 64);
-      const split = await app.evaluate(`(() => { const el = [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Split payment" && b.offsetParent); return el && { text: el.textContent.trim(), dashed: getComputedStyle(el).borderTopStyle, svgs: el.querySelectorAll("svg").length, height: el.getBoundingClientRect().height }; })()`);
-      assert.ok(split, `${width}: the Split tile is there`);
-      assert.equal(split.text, "Split", `${width}: it says Split`);
-      assert.equal(split.dashed, "dashed", `${width}: it stays dashed`);
-      assert.equal(split.svgs, 5, `${width}: the original trio (three icons and two plus signs)`);
-      assert.ok(split.height >= 64, `${width}: Split is 64px or taller`);
+      assert.deepEqual(await app.evaluate(TILES), [], `${width}: no payment tiles on Sell`);
+      const split = await app.evaluate(`[...document.querySelectorAll("button")].some((b) => (b.getAttribute("aria-label") === "Split payment" || b.textContent.trim() === "Split") && b.offsetParent)`);
+      assert.equal(split, false, `${width}: no Split tile on Sell`);
       assert.ok((await app.evaluate(PAGE)).scroll, `${width}: Sell has no sideways scroll`);
+      await app.steps(["^5$", "^Next · "]);
+      await sleep(400);
+      checkTiles(await app.evaluate(TILES), width, "Review and pay (keypad sale)", 60);
       await app.open("base", width, 900);
       await app.steps(["sell:amount", "Sell with items", "^Rice", "^Add 1", "^Next"]);
       await sleep(400);

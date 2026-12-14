@@ -15,7 +15,15 @@ import { askSellerFirst } from "../sync/sellingAs.js";
 // the bottom button continues (continueSale): Done saves for Cash, Next opens 61, 17 or 16 for the others.
 export const PAYMENT_CHOICES = ["cash", "momo", "owe", "split"];
 
-export function useItemsSaleSave({ params = {}, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale }) {
+// A sale with no real item (no line, or only the typed Other amount line, as a keypad-only sale shows on D9)
+// is recorded exactly as the keypad sale always was: NO lines, the amount only (sell_items_first 3;
+// one_path_select_first 5 and 9, architect 14 Dec 2026). The same lines go to 61, 17 and 16.
+export function recordedSaleItems(cart = []) {
+  return cart.some((line) => line.productId !== null && line.productId !== undefined) ? cart : [];
+}
+
+export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, onNavigate, onUpdateParams, onSaveSale }) {
+  const saleItems = recordedSaleItems(cart);
   // The choice is kept in the route params (paymentChoice) so Back from 61, 17 or 16 shows it again;
   // Cash by default. Safe to read back: the save refuses anything but Cash (part 4).
   const [paymentMethod, setPaymentMethod] = useState(() => (PAYMENT_CHOICES.includes(params.paymentChoice) ? params.paymentChoice : "cash"));

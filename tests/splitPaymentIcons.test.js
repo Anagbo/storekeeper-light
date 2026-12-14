@@ -14,8 +14,8 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (file) => readFileSync(`${root}/${file}`, "utf8");
 
 // [file, label key, whether Owe can be part of the split]
+// 15 has no Split tile since one_path_select_first (ITEM 27): every sale chooses its payment on 55.
 const CONTROLS = [
-  ["src/pos/Sell.jsx", "sell.split", true],
   ["src/pos/ReviewAndPay.jsx", "review.split", true],
   ["src/pos/DebtCollection.jsx", "collect.splitPayment", false],
   ["src/pos/CreditScreens.jsx", "split.title", false]
@@ -38,25 +38,21 @@ test("every Split payment control contains the joined icons and no separate + be
   }
   // Each tile is named "Split payment" for screen readers; the icons are hidden from them.
   assert.match(read("src/pos/DebtCollection.jsx"), /aria-label=\{t\("collect\.splitPayment"\)\}/);
-  assert.match(read("src/pos/Sell.jsx"), /aria-label=\{t\("sell\.split"\)\}/);
+  assert.doesNotMatch(read("src/pos/Sell.jsx"), /t\("sell\.split"\)/, "15 has no Split tile");
   assert.match(read("src/pos/ReviewAndPay.jsx"), /aria-label=\{t\("review\.split"\)\}/);
   assert.match(read("src/pos/CreditScreens.jsx"), /aria-label=\{t\("split\.title"\)\}/);
 });
 
-// 15 Sell (c1b1320, wiring 15): the Split tile has the original three icons, cash + phone + person with
-// the small plus signs between them, then the label "Split"; no "+" before the label. Named "Split payment".
-test("15 Sell: the Split tile shows cash + phone + person with plus signs between, then Split, no + before the label", async () => {
+// one_path_select_first 1 (ITEM 27): 15 Sell has no payment row, so no Split tile (it was the SplitTrio tile,
+// c1b1320); Split payment is chosen on 55.
+test("15 Sell: no Split tile (the payment is chosen on 55)", async () => {
   const { default: Sell } = await loadJsx("src/pos/Sell.jsx");
   const { render, walk, textOf } = await import("./helpers/renderJsx.js");
   for (const params of [{}, { amountPesewas: 500 }]) {
     const view = render({ type: Sell, props: { params, onNavigate() {}, onUpdateParams() {} } });
-    const tile = [...walk(view.tree)].find((node) => node.type === "button" && node.props["aria-label"] === "Split payment");
-    assert.ok(tile, "Sell has a button named Split payment");
-    const icons = [...walk(tile)].filter((node) => node.type === "svg").map((node) => (String(node.props.className).match(/lucide-([a-z-]+)/) ?? [])[1]);
-    assert.deepEqual(icons, ["banknote", "plus", "smartphone", "plus", "user-round"], "cash + phone + person, plus signs between them");
-    const trio = [...walk(tile)].find((node) => node.props?.["data-split-trio"] !== undefined);
-    assert.equal(trio.props["aria-hidden"], "true", "the icons are hidden from screen readers");
-    assert.equal(textOf(tile).trim(), "Split", "the label is Split, with no + of its own");
+    const tile = [...walk(view.tree)].find((node) => node.type === "button" && (node.props["aria-label"] === "Split payment" || textOf(node).trim() === "Split"));
+    assert.equal(tile, undefined, "no Split tile on 15");
+    assert.equal([...walk(view.tree)].some((node) => node.props?.["data-split-trio"] !== undefined), false);
   }
 });
 

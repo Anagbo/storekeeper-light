@@ -112,7 +112,8 @@ test("no item in the shop: the rule does nothing, the salesperson sells on the k
   assert.equal(app.route, "Sell");
   assert.doesNotMatch(app.text(), TILE);
   await app.keys(["5"]);
-  assert.equal(primary(/^Done/).props.disabled, false);
+  // one_path_select_first (ITEM 27): the bottom button on 15 is Next · {total}.
+  assert.equal(primary(/^Next · /).props.disabled, false);
 });
 
 test("the setting off: the salesperson has the switch and no tile", async () => {
@@ -147,7 +148,8 @@ test("a draft on 15 started before the setting arrived keeps working", async () 
   await refresh();
   assert.equal(app.route, "Sell");
   assert.equal(app.params.amountPesewas, 500);
-  assert.equal(hasSwitch(), false, "the switch goes with the rule");
-  await app.tap(/^Done/);
+  // ITEM 14 (sell_items_first 1, part 6): the salesperson who must add items also has the switch on 15.
+  assert.equal(hasSwitch(), true, "the switch stays on 15");
+  await app.tap(/^Done/); // the one path: Next, Cash on 55, Done (posAppHarness)
   assert.equal(app.route, "SaleRecorded", "the draft is still sold");
 });

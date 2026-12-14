@@ -257,7 +257,8 @@ test("53 manual debt: never asks (the draft is kept in the route); device Back k
   assert.match(textOf(app.view.tree), /(?<!GH)₵25\.00/, "the typed amount comes back");
 });
 
-test("credit flow: Back inside 15 > 17 > 34 keeps the draft and never asks", async () => {
+// one_path_select_first (ITEM 27): Owe is chosen on 55, so the chain is 15 > 55 > 17 > 34.
+test("credit flow: Back inside 15 > 55 > 17 > 34 keeps the draft and never asks", async () => {
   const app = await openPhone();
   await app.sellByAmount();
   await app.keys(["8"]);
@@ -268,7 +269,10 @@ test("credit flow: Back inside 15 > 17 > 34 keeps the draft and never asks", asy
   assert.equal(leaveQuestion(app), null, "34 > 17 does not ask");
   assert.equal(app.route, "WhoOwesYou");
   await app.phoneBack();
-  assert.equal(leaveQuestion(app), null, "17 > 15 does not ask");
+  assert.equal(leaveQuestion(app), null, "17 > 55 does not ask");
+  assert.equal(app.route, "ReviewAndPay");
+  await app.phoneBack();
+  assert.equal(leaveQuestion(app), null, "55 > 15 does not ask");
   assert.equal(app.route, "Sell");
 });
 

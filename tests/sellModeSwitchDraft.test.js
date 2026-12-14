@@ -25,18 +25,18 @@ test("the switch keeps the amount and the payment choice both ways; with items A
       assert.equal(app.route, "SellWithItems", `${width}: opens on Items`);
       await app.tap("Sell by amount");
       await app.keys(["5"]);
-      // On 15 Cash is the only payment that stays selected; MoMo opens 61 and Back returns with the draft.
-      await app.tap("MoMo");
-      assert.equal(app.route, "MoMoChoice");
+      // one_path_select_first (ITEM 27): 15 has no payment row; Next opens 55 (D9 on wide) and Back returns
+      // to 15 with the draft.
+      await app.tap(/^Next · /);
+      assert.notEqual(app.route, "Sell", `${width}: Next leaves 15`);
       await app.phoneBack();
-      assert.equal(app.route, "Sell", `${width}: back from MoMo lands on 15`);
-      assert.equal(app.params.amountPesewas, 500, `${width}: amount kept after MoMo`);
+      assert.equal(app.route, "Sell", `${width}: back from 55 lands on 15`);
+      assert.equal(app.params.amountPesewas, 500, `${width}: amount kept after 55`);
       await app.tap("Sell with items");
       assert.notEqual(app.route, "Sell", `${width}: on the items side`);
       await app.tap("Sell by amount");
       assert.equal(app.route, "Sell");
       assert.equal(app.params.amountPesewas, 500, `${width}: amount kept`);
-      assert.notEqual(app.params.paymentMethod, "momo", `${width}: the payment choice is still Cash`);
       assert.equal(hasSwitch(app), true, `${width}: no item in the sale, the switch shows on 15`);
 
       await app.tap("Sell with items");

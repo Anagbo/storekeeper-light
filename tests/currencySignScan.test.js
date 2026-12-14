@@ -106,10 +106,13 @@ test("20, 55, 16 and 30: a sale with items shows every amount with ₵", async (
   await app.tap(/^Next/);
   assert.equal(app.route, "ReviewAndPay");
   assertSigned(app, "55");
+  // one_path_select_first (ITEM 26): Split selects, Next opens 16; back on 55 Cash and Done save.
   await app.tap(/Split payment/);
+  await app.tap("Next");
   assert.equal(app.route, "SplitPayment");
   assertSigned(app, "16");
   await app.tap("Back");
+  await app.tap("Cash");
   await app.tap(/Done/);
   assert.equal(app.route, "SaleRecorded");
   assertSigned(app, "30");

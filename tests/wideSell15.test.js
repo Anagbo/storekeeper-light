@@ -42,39 +42,43 @@ async function session(width, params = {}, extra = {}) {
 
 const controlNames = (tree) => buttons(tree).map(name).filter((label) => label !== "Split").sort();
 
+// one_path_select_first 1 and 6 (ITEM 27): 15 has no payment row and no save on any width; the bottom
+// button is always “Next · {total}” and opens 55. Its disabled reason is “Type an amount first.”
+const nextButton = (tree) => buttons(tree).find((node) => /^Next · /.test(name(node)));
+
 test("wide 15: the same controls with the same accessible names as the phone, at 768, 1024, 1280 and 1440", async () => {
   const phone = await session(393);
   const expected = controlNames(phone.view.tree);
-  for (const label of ["Cash", "MoMo", "Owe", "Split payment", "Done", "Sell with items", "Delete last digit"]) assert.ok(expected.includes(label), `phone has ${label}`);
+  for (const label of ["Next · ₵0.00", "Sell with items", "Delete last digit"]) assert.ok(expected.includes(label), `phone has ${label}`);
+  for (const label of ["Cash", "MoMo", "Owe", "Split payment", "Done"]) assert.ok(!expected.includes(label), `phone has no ${label} on 15`);
   for (const width of WIDTHS) {
     const wide = await session(width);
     assert.deepEqual(controlNames(wide.view.tree), expected, `${width}: same controls and names`);
     const text = textOf(wide.view.tree);
     assert.match(text, /Customer pays/);
-    assert.match(text, /How is it paid\?/);
-    assert.match(text, /Type an amount first\. Then press Done or Enter\./, `${width}: why Done is disabled`);
-    const done = buttons(wide.view.tree).find((node) => name(node).endsWith("Done"));
-    assert.equal(done.props.disabled, true);
-    assert.equal(done.props["aria-describedby"], "sell-done-why");
-    const cash = buttons(wide.view.tree).find((node) => name(node) === "Cash");
-    assert.equal(cash.props["aria-pressed"], true, "Cash selected by default, with its tick");
+    assert.doesNotMatch(text, /How is it paid\?/, `${width}: no payment row`);
+    assert.match(text, /Type an amount first\./, `${width}: why Next is disabled`);
+    assert.doesNotMatch(text, /Then press Done or Enter/);
+    const next = nextButton(wide.view.tree);
+    assert.equal(next.props.disabled, true);
+    assert.equal(next.props["aria-describedby"], "sell-done-why");
   }
 });
 
-test("wide 15: with an amount Done is enabled and the reason line is empty; taps go where the phone goes", async () => {
+test("wide 15: with an amount Next is enabled and the reason line is empty; Next opens 55 with the amount and no lines", async () => {
   const app = await session(1280);
   app.tap("1"); app.tap("2");
-  const done = buttons(app.view.tree).find((node) => name(node).endsWith("Done"));
-  assert.equal(done.props.disabled, false);
+  const next = nextButton(app.view.tree);
+  assert.equal(name(next), "Next · ₵12.00");
+  assert.equal(next.props.disabled, false);
   assert.doesNotMatch(textOf(app.view.tree), /Type an amount first/);
-  app.tap("Owe");
-  app.tap("Split payment");
+  next.props.onClick();
   app.tap("Sell with items");
-  assert.deepEqual(app.routes.map(([route]) => route), ["WhoOwesYou", "SplitPayment", "SellWithItems"]);
-  assert.equal(app.routes[0][1].amountPesewas, 1200);
+  assert.deepEqual(app.routes.map(([route]) => route), ["ReviewAndPay", "SellWithItems"]);
+  assert.deepEqual(app.routes[0][1], { amountPesewas: 1200, saleItems: [] });
 });
 
-test("wide 15: typed keys give the same pesewas as the keypad, and Enter saves the same record", async () => {
+test("wide 15: typed keys give the same pesewas as the keypad, and Enter is Next with the same params", async () => {
   const typed = await session(1024);
   for (const key of ["4", "5", ",", "5"]) typed.press(key);
   const padded = await session(393);
@@ -83,21 +87,21 @@ test("wide 15: typed keys give the same pesewas as the keypad, and Enter saves t
   assert.equal(typed.params.amountPesewas, padded.params.amountPesewas);
   assert.equal(typed.params.amountPesewas, 4550);
   typed.press("Enter");
-  padded.tap("Done");
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  const content = (saves) => saves.map(({ attemptId, ...rest }) => rest);
-  assert.deepEqual(content(typed.saves), content(padded.saves), "the same saved sale on wide and phone (each save has its own attempt key)");
-  assert.equal(typed.saves.length, 1);
+  nextButton(padded.view.tree).props.onClick();
+  assert.deepEqual(typed.routes, padded.routes, "the same 55 on wide and phone");
+  assert.deepEqual(typed.routes, [["ReviewAndPay", { amountPesewas: 4550, saleItems: [] }]]);
+  assert.equal(typed.saves.length + padded.saves.length, 0, "15 saves nothing");
 });
 
-test("wide 15: large_amount_confirm still asks before the save", async () => {
+test("wide 15: no large-amount question on 15 (it moved to 55); Enter goes to 55", async () => {
   const app = await session(1280);
   for (const key of "2000") app.press(key);
   app.press("Enter");
   await new Promise((resolve) => setTimeout(resolve, 20));
   app.refresh();
-  assert.equal(app.saves.length, 0, "not saved yet");
-  assert.match(textOf(app.view.tree), /Large amount/);
+  assert.equal(app.saves.length, 0, "not saved");
+  assert.doesNotMatch(textOf(app.view.tree), /Large amount/);
+  assert.deepEqual(app.routes.map(([route]) => route), ["ReviewAndPay"]);
 });
 
 test("wide 15: the draft comes back from the route parameters (a sidebar trip and Back)", async () => {
