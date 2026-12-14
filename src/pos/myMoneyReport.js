@@ -112,7 +112,8 @@ export function spendingBreakdown(countable, moneySpent) {
   return { rows, ...tieToFigure(rows, moneySpent, "Where the money went") };
 }
 
-function withCorrections(itemProfit, corrected) {
+// Exported for All shops (src/pos/combinedMoney.js): each shop's Profit card amount, the same rule.
+export function withCorrections(itemProfit, corrected) {
   return corrected > 0 ? { ...itemProfit, profitPesewas: itemProfit.profitPesewas - corrected } : itemProfit;
 }
 
