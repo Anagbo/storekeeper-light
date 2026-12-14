@@ -36,7 +36,7 @@ test("19 First payment: paid today on the Sell split, Today is disabled with Alr
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("base", width, 900);
-      await app.steps(["sell:amount", "^8$", "^0$", "^Split$", "^Ca", "^Edit Cash amount$", "type:30", "^Save$", "^Owe$", "^[AK]?Amoto", "^Next", "A little at a time"]);
+      await app.steps(["sell:amount", "^8$", "^0$", "^Split$", "^Edit Cash amount$", "type:30", "^Save$", "^Owe$", "^[AK]?Amoto", "^Next", "A little at a time"]);
       const paid = await read19(app);
       assert.deepEqual([paid.today.disabled, paid.today.ariaDisabled, paid.today.pressed], [true, "true", "false"], `${width}: Today is disabled`);
       assert.deepEqual([paid.today.border, paid.today.color], ["rgb(203, 213, 225)", "rgb(148, 163, 184)"], `${width}: Today has the disabled chip look`);
