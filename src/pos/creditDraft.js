@@ -5,10 +5,13 @@ import { nameWithQuantity } from "../lib/quantity.js";
 // Three cases:
 //   field - a keypad sale on credit or the Owe part of a split (a cart holding only the "Other amount"
 //           line counts as a keypad sale): the "What for?" field, kept as params.creditReason.
-//   items - a sale with real items: the items, read-only.
+//   items - a sale with real items: every line of the sale, read-only.
 //   note  - Add debt or + Add to debt: what was typed on 53, read-only ("" = no row).
-const realItems = (params) => (Array.isArray(params.saleItems) ? params.saleItems : [])
-  .filter((item) => item && item.productId !== null && typeof item.name === "string" && item.name.trim());
+// FOR LISTS EVERY LINE OF THE SALE (14 Dec 2026): a sale with a real item names every line, the typed
+// Other amount line included, in the order of the sale (Review and pay order: the typed amount first).
+const namedLines = (params) => (Array.isArray(params.saleItems) ? params.saleItems : [])
+  .filter((item) => item && typeof item.name === "string" && item.name.trim());
+const realItems = (params) => namedLines(params).filter((item) => item.productId !== null);
 
 export function formatItemsReason(items) {
   return items.map((item) => nameWithQuantity(item.name, item.quantityMilli, item.unit)).join(", ");
@@ -16,8 +19,7 @@ export function formatItemsReason(items) {
 
 export function getCreditReasonCase(params = {}) {
   if (params.manualDebt) return { kind: "note", text: typeof params.note === "string" ? params.note.trim() : "" };
-  const items = realItems(params);
-  if (items.length) return { kind: "items", text: formatItemsReason(items) };
+  if (realItems(params).length) return { kind: "items", text: formatItemsReason(namedLines(params)) };
   return { kind: "field", text: cleanCreditReason(params.creditReason) };
 }
 

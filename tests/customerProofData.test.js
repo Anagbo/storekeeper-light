@@ -47,7 +47,7 @@ test("signatures have their own table (v17); stock events came with v18; a shop 
 
 test("what for: items, the reason typed on 53, and generated words read as no reason", () => {
   assert.equal(getCreditReason({ type: "sale", paymentType: "credit", items_json: JSON.stringify([saleLine({ name: "Bread", quantity: 2 }, { saved: true }), saleLine({ productId: productIdFor(2), name: "Sugar" }, { saved: true })]) }), "Bread × 2, Sugar");
-  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", items_json: JSON.stringify([saleLine({ productId: null, name: "Other amount" }, { saved: true }), saleLine({ name: "Rice" }, { saved: true })]) }), "Rice");
+  assert.equal(getCreditReason({ type: "sale", paymentType: "credit", items_json: JSON.stringify([saleLine({ productId: null, name: "Other amount" }, { saved: true }), saleLine({ name: "Rice" }, { saved: true })]) }), "Other amount, Rice", "every line of a mixed sale (14 Dec 2026)");
   assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Sale", items_json: JSON.stringify([saleLine({ name: "Sale", totalPesewas: 500 })]) }), "");
   assert.equal(getCreditReason({ type: "sale", paymentType: "credit", itemDescription: "Other amount", items_json: JSON.stringify([saleLine({ productId: null, name: "Other amount" }, { saved: true })]) }), "");
   assert.equal(getCreditReason({ type: "manual_debt", note: "School fees" }), "School fees");

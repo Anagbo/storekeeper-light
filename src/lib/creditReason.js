@@ -16,9 +16,11 @@ function itemNames(record) {
     return [];
   }
   if (!Array.isArray(items)) return [];
-  return items
-    .filter((item) => typeof item?.name === "string" && item.name.trim() && !isGenerated(item.name))
-    .map((item) => nameWithQuantity(item.name, item.quantityMilli, item.unit));
+  const named = items.filter((item) => typeof item?.name === "string" && item.name.trim());
+  // Wiring 18 FOR LISTS EVERY LINE OF THE SALE (14 Dec 2026): with a real item every line is named, the
+  // Other amount line included, in the order of the sale; generated lines alone are no reason.
+  if (!named.some((item) => !isGenerated(item.name))) return [];
+  return named.map((item) => nameWithQuantity(item.name, item.quantityMilli, item.unit));
 }
 
 function cleanText(text) {

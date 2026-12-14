@@ -111,7 +111,7 @@ test("the three cases on 18: field for a keypad sale or an Other amount cart, it
     saleLine({ productId: null, name: "Other amount" }),
     saleLine({ productId: productIdFor(3), name: "Rice", quantity: 2, unitPricePesewas: 500 }),
     saleLine({ productId: productIdFor(4), name: "Water", quantity: 3, unitPricePesewas: 100 })
-  ] }), { kind: "items", text: "Rice × 2, Water × 3" });
+  ] }), { kind: "items", text: "Other amount, Rice × 2, Water × 3" }, "every line of the sale, the Other amount line first (14 Dec 2026)");
   assert.deepEqual(getCreditReasonCase({ manualDebt: true, note: "Old fridge", creditReason: "x" }), { kind: "note", text: "Old fridge" });
   assert.equal(getSaleCreditReason({ creditReason: "x", saleItems: [saleLine({ productId: productIdFor(3), name: "Rice", unitPricePesewas: 5 })] }), "");
 });
