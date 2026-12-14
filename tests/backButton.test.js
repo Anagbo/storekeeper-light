@@ -75,7 +75,7 @@ test("PosBottomRow: Back (56px) then the main button in the shared grid, pinned 
   const row = (props) => [...walk(render({ type: PosBottomRow, props: { onBack, children: main, ...props } }).tree)].find((node) => node.props?.["data-pos-bottom-row"] === "");
   const phone = row({});
   const classes = phone.props.className.split(/\s+/);
-  for (const cls of ["grid", "grid-cols-[auto_minmax(0,1fr)]", "gap-2", "sticky", "bottom-0", "mt-auto", "bg-white", "pb-[max(0.5rem,env(safe-area-inset-bottom))]"]) assert.ok(classes.includes(cls), `class ${cls}`);
+  for (const cls of ["grid", "grid-cols-[auto_minmax(0,1fr)]", "gap-2", "sticky", "bottom-0", "mt-auto", "bg-white", "pb-[calc(env(safe-area-inset-bottom)+12px)]"]) assert.ok(classes.includes(cls), `class ${cls}`);
   const buttons = [...walk(phone)].filter((node) => node.type === "button");
   assert.equal(buttons[0].props["aria-label"], "Back", "Back first (focus and reading order)");
   assert.ok(buttons[0].props.className.split(/\s+/).includes("h-14!"), "Back 56px");

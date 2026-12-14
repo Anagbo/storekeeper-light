@@ -431,7 +431,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
     </PosPrimaryButton>
   );
   return (
-    <PosPage className={`flex flex-col gap-2.5 overflow-visible! pt-4! pb-4! ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+    <PosPage className={`flex flex-col gap-2.5 overflow-visible! pt-4! ${wide ? "pb-4!" : BOTTOM_ROW_PAGE}`}>
       {wide ? (
         <div className="flex min-w-0 items-center gap-3">
           <PosBackButton onClick={onBack} />

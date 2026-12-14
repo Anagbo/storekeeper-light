@@ -77,7 +77,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
         {error && !showSheet && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       </div>
       {showSheet && <div data-sale-sheet-dim="" aria-hidden="true" className="fixed inset-0 z-[9] bg-slate-950/60" onClick={closeSheet} />}
-      <div ref={barRef} data-next-bar="" className={`${searching ? "hidden" : "flex"} sticky bottom-0 z-10 -mx-4 mt-auto flex-col gap-1 border-t border-[#E2E8F0] bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8`}>
+      <div ref={barRef} data-next-bar="" className={`${searching ? "hidden" : "flex"} sticky bottom-0 z-10 -mx-4 mt-auto flex-col gap-1 border-t border-[#E2E8F0] bg-white px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8`}>
         {showSheet && <SaleSheet cart={cart} error={error} barRef={barRef} onUpdateCart={sale.updateCart} onQuantity={quantityFromSheet} onClose={closeSheet} />}
         {count > 0 && (
           <button

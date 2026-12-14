@@ -467,7 +467,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
   }
 
   return (
-    <PosPage className={`!pb-6 mx-auto flex max-w-2xl flex-col gap-3 px-4 sm:px-6 lg:justify-center ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+    <PosPage className={`mx-auto flex max-w-2xl flex-col gap-3 px-4 sm:px-6 lg:justify-center ${wide ? "pb-6!" : BOTTOM_ROW_PAGE}`}>
       {debt === undefined ? <CollectionLoading /> : !debt ? <CollectionError>{t("collect.notFound")}</CollectionError> : (
         <>
           {/* rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside
