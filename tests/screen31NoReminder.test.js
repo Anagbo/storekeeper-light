@@ -5,7 +5,7 @@ import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./hel
 // Wiring 31 "No reminder button on 31" (14 Nov 2026): the WhatsApp {Name} reminder button is gone
 // (and with it Add contact and Edit contact, decided by the owner the same day). Top to bottom:
 // Send receipt, the offline line (offline only), Copy receipt (these three only with the receipts
-// flag on), See {Name}'s details, Done.
+// flag on), + Add phone number (no phone only), See {Name}'s details, Done (order of 14 Dec 2026, ITEM 29).
 const ON = { VITE_ENABLE_POS_RECEIPTS: "true" };
 const OFFLINE_LINE = "You are offline. WhatsApp will send it when you are back online.";
 
@@ -47,19 +47,20 @@ function sequence(view) {
 }
 
 // saved_credit_layout (polish 6): Send receipt is always there; without a phone the dashed
-// "+ Add phone number" sits under it (and under its offline line).
+// "+ Add phone number" sits under Copy receipt.
 const ADD_PHONE = "+ Add phone number";
 for (const phone of ["0241234567", ""]) {
   const which = phone ? "with a phone" : "without a phone";
 
-  test(`31 ${which}, receipts on, offline: Send receipt (or Add phone), line, Copy receipt, See Ama's details, Done`, async () => {
+  // BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026, ITEM 29): Send receipt, line, Copy receipt, + Add phone number, See details, Done.
+  test(`31 ${which}, receipts on, offline: Send receipt, line, Copy receipt, Add phone (no phone only), See Ama's details, Done`, async () => {
     setOnline(false);
-    assert.deepEqual(sequence(await show31(ON, phone)), phone ? ["Send receipt", "line", "Copy receipt", "See Ama’s details", "Done"] : ["Send receipt", "line", ADD_PHONE, "Copy receipt", "See Ama’s details", "Done"]);
+    assert.deepEqual(sequence(await show31(ON, phone)), phone ? ["Send receipt", "line", "Copy receipt", "See Ama’s details", "Done"] : ["Send receipt", "line", "Copy receipt", ADD_PHONE, "See Ama’s details", "Done"]);
   });
 
   test(`31 ${which}, receipts on, online: no offline line`, async () => {
     setOnline(true);
-    assert.deepEqual(sequence(await show31(ON, phone)), [...(phone ? ["Send receipt"] : ["Send receipt", ADD_PHONE]), "Copy receipt", "See Ama’s details", "Done"]);
+    assert.deepEqual(sequence(await show31(ON, phone)), ["Send receipt", "Copy receipt", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
   });
 
   test(`31 ${which}, receipts off: See Ama's details and Done only`, async () => {

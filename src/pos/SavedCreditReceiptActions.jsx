@@ -41,9 +41,10 @@ export default function SavedCreditReceiptActions({ text, phone, hasPhone, custo
           <ReceiptOfflineLine online={actions.online} />
         </div>
       )}
-      {!hasPhone && addPhone}
       {!wide && showCopy && <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} />}
       {(!wide || !showCopy) && <ReceiptFailedLine failed={actions.failed} wide={wide} />}
+      {/* BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026): Send, Copy, then + Add phone number; the caller adds See details and Done. */}
+      {!hasPhone && addPhone}
     </>
   );
 }
