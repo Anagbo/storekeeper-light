@@ -27,7 +27,7 @@ import { NoteInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
-import { AddButton, ChoiceChip, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, PosBackButton, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -443,6 +443,12 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
   // Wiring 26 "Amount above the balance" (21 Nov 2026): Cash, MoMo, Split payment and Received are all
   // disabled and ignore taps; the keypad stays active so the amount can be corrected.
   const aboveBalance = Boolean(debt) && amountPesewas > debt.amountPesewas;
+  const { wide } = useLayoutContext();
+  const receivedButton = (
+    <PosPrimaryButton type="button" disabled={!canReceive || busy} onClick={() => void receivePayment()} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
+      {busy ? t("collect.saving") : <><Check size={28} aria-hidden="true" /> {t("collect.received")}</>}
+    </PosPrimaryButton>
+  );
 
   async function receivePayment() {
     if (busy || !canReceive) return;
@@ -464,10 +470,14 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
     <PosPage className="!pb-6 mx-auto flex max-w-2xl flex-col gap-3 px-4 sm:px-6 lg:justify-center">
       {debt === undefined ? <CollectionLoading /> : !debt ? <CollectionError>{t("collect.notFound")}</CollectionError> : (
         <>
-          <div className="flex items-center gap-2">
-            <PosBackButton onClick={onBack} />
-            <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>
-          </div>
+          {/* rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside
+              Received (PosBottomRow); wide layouts keep Back beside the title. */}
+          {wide ? (
+            <div className="flex items-center gap-2">
+              <PosBackButton onClick={onBack} />
+              <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>
+            </div>
+          ) : <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>}
           <section className="amount-fit-container rounded-[20px] border-2 border-slate-500 bg-white px-4 py-2 text-right">
             <p className="text-[17px] font-name text-slate-800">{t("collect.namePays", { name: displayName(debt.customerName) })}</p>
             {/* Decided 15 Nov 2026: the amount is shown like every other pad (GH₵8.00), typed only on the keypad. */}
@@ -509,9 +519,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
           />
           <CollectionError>{error}</CollectionError>
           <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />
-          <PosPrimaryButton type="button" disabled={!canReceive || busy} onClick={() => void receivePayment()} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
-            {busy ? t("collect.saving") : <><Check size={28} aria-hidden="true" /> {t("collect.received")}</>}
-          </PosPrimaryButton>
+          {wide ? receivedButton : <PosBottomRow onBack={onBack}>{receivedButton}</PosBottomRow>}
         </>
       )}
     </PosPage>
