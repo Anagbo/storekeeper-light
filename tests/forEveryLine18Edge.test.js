@@ -41,6 +41,7 @@ test("18 at 340 in Edge: the long For list wraps inside its column and never pus
     await app.click("^Next · ");
     await waitFor(async () => /Other amount/.test(await app.evaluate(`document.querySelector("main").textContent`)), "Review and pay with the Other amount line");
     await app.click("^Owe$");
+    await app.click("^Next$");
     await app.click("Ben");
     await app.click("^Next$");
     const m = await waitFor(() => app.evaluate(FOR_ROW), "18 with the For row");
