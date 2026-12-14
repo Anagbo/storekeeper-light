@@ -4,6 +4,7 @@ import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
+import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { formatQuantity } from "../lib/quantity.js";
 import { overStockLine, useStockOf } from "./useStockOf.js";
 
@@ -16,7 +17,7 @@ const paymentChoices = [
 export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdateParams, onSaveSale }) {
   const saleItems = normalizeSaleItems(params.saleItems ?? []);
   const totalPesewas = totalSaleItemsPesewas(saleItems);
-  const { paymentMethod, choosePayment, openSplit, saveSale, busy, error, largeAmount } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale });
+  const { paymentMethod, choosePayment, openSplit, saveSale, busy, error, largeAmount, saveAttempt } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale });
   const products = useStockOf(saleItems.map((item) => item.productId));
   const overStock = (item) => overStockLine(products.find((product) => product.id === item.productId), item.quantityMilli);
 
@@ -72,6 +73,8 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
       </AddButton>
 
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+      {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
+      <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
       <div className="flex-1" />
       <PosPrimaryButton type="button" disabled={busy} onClick={() => void saveSale()} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
         {busy ? t("sell.saving") : <><Check size={28} aria-hidden="true" />{t("sell.done")}</>}

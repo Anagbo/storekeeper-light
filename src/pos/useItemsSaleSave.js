@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { isSaveOutcomeUnknown, isSaveTimeout } from "../lib/saveAttempt.js";
 import { posText as t } from "./i18n.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
@@ -17,6 +17,7 @@ export function useItemsSaleSave({ params = {}, saleItems, totalPesewas, onNavig
   // drafts; nothing is read back for MoMo, so a stray value can never pre-select an unconfirmed MoMo save.
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [busy, setBusy] = useState(false);
+  const submitLock = useRef(false);
   useBackBlock(busy);
   const [error, setError] = useState("");
   const saveAttempt = useSaveAttempt();
@@ -47,18 +48,22 @@ export function useItemsSaleSave({ params = {}, saleItems, totalPesewas, onNavig
     onNavigate("SplitPayment", splitParams);
   }
 
+  // one_path_select_first 4 (ITEM 25): this save records CASH ONLY and refuses any other choice. MoMo is
+  // saved only by Money received on 62 (or by 16 in a split), an unpaid credit only by 18 or 19.
+  // submitLock: a second tap in the same frame (before busy is set) never starts a second save.
   async function saveSale(confirmed = false) {
-    if (busy) return;
+    if (busy || submitLock.current || paymentMethod !== "cash") return;
     if (askSellerFirst(() => void saveSale(confirmed))) return;
     // Brief 3.12: a large sale asks first, before the save starts and before the attempt key is used.
     if (!confirmed && largeAmount.guard(totalPesewas, () => void saveSale(true))) return;
+    submitLock.current = true;
     setBusy(true);
     setError("");
     try {
       const content = {
         amountPesewas: totalPesewas,
-        cashReceivedPesewas: paymentMethod === "cash" ? totalPesewas : 0,
-        momoReceivedPesewas: paymentMethod === "momo" ? totalPesewas : 0,
+        cashReceivedPesewas: totalPesewas,
+        momoReceivedPesewas: 0,
         saleItems
       };
       await saveAttempt.run(content, (attemptId) => onSaveSale({ ...content, attemptId }));
@@ -72,6 +77,7 @@ export function useItemsSaleSave({ params = {}, saleItems, totalPesewas, onNavig
           ? t("sell.storageFull")
           : t("sell.saveFailed"));
     } finally {
+      submitLock.current = false;
       setBusy(false);
     }
   }

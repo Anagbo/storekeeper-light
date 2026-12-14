@@ -6,6 +6,7 @@ import { AddButton, TickBadge, PosBackButton, PosPage, PosPrimaryButton, SplitIc
 import { posText as t } from "./i18n.js";
 import { ItemSearch, ItemTiles, OwnerNeedsItems, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
+import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { isDoneEnter } from "./sellKeyboard.js";
 import { TYPE_WEIGHTS } from "./theme.js";
@@ -58,7 +59,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
     function handleKeyboard(event) {
       if (largeAmount.open || !isDoneEnter(event) || doneDisabled) return;
       event.preventDefault();
-      void pay.saveSale();
+      // one_path_select_first 4 (ITEM 25): Enter calls the save only with Cash chosen.
+      if (paymentMethod === "cash") void pay.saveSale();
     }
     window.addEventListener("keydown", handleKeyboard);
     return () => window.removeEventListener("keydown", handleKeyboard);
@@ -134,6 +136,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
             </AddButton>
           </div>
           {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{error}</p>}
+          {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
+          <SaveAttemptNotice saveAttempt={pay.saveAttempt} busy={busy} onTryAgain={() => void pay.saveSale(true)} />
           <div className="flex flex-col gap-2 pt-2">
             <PosPrimaryButton type="button" onClick={() => void pay.saveSale()} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
               {busy ? t("sell.saving") : <><Check size={30} aria-hidden="true" /> {t("sell.done")}</>}

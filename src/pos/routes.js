@@ -636,7 +636,9 @@ export function returnToMomoOrigin(state) {
   if (originIndex === state.history.length - 1 || originIndex < 0) return null;
   const origin = state.history[originIndex];
   // Wiring 15: back on 15, pending MoMo values are removed so an old amount can never come back.
-  const params = origin.current === POS_ROUTES.Sell ? withoutPendingMomoValues(withoutMomoPickFlags(origin.params)) : origin.params;
+  // one_path_select_first 5 (ITEM 25): the same on 55 and on D9 (wide 20/55), now that MoMo starts there.
+  const strip = [POS_ROUTES.Sell, POS_ROUTES.ReviewAndPay, POS_ROUTES.SellWithItems].includes(origin.current);
+  const params = strip ? withoutPendingMomoValues(withoutMomoPickFlags(origin.params)) : origin.params;
   return { current: origin.current, params, history: state.history.slice(0, originIndex) };
 }
 
