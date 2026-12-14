@@ -95,7 +95,7 @@ export default function SaleSplitPayment({ params = {}, onBack, onNavigate, onUp
       doneLabel={t("split.done")}
       busy={saving}
       error={error}
-      onPartsChange={(parts) => onUpdateParams?.({ splitParts: parts })}
+      onPartsChange={(parts) => onUpdateParams?.({ splitParts: parts, splitSeeded: undefined })}
       notice={<SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => lastPartsRef.current && void saveSale(lastPartsRef.current, true)} />}
       onBack={onBack}
       onDone={(parts) => void saveSale(parts)}

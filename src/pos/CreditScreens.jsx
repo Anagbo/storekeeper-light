@@ -821,7 +821,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     // a changed amount clears them and 27 starts again with the new amount.
     const kept = params.installmentSplitDraft;
     const recordedHere = !paymentAlreadyMadeToday && splitParts.length > 0 && getPaidPaymentPesewas(splitParts) === todayPaymentPesewas ? splitParts : [];
-    const draftParts = kept?.totalPesewas === todayPaymentPesewas ? kept.splitParts : [];
+    const draftParts = kept?.totalPesewas === todayPaymentPesewas && !kept.seeded ? kept.splitParts : [];
     // Cash selected: 27 opens with Cash for the whole amount paid today, as MoMo does (ITEM 31).
     const cashFirst = !draftParts.length && !recordedHere.length && paymentMethod === "cash" ? [{ paymentMethod: "cash", amountPesewas: todayPaymentPesewas }] : [];
     const keptParts = recordedHere.length ? recordedHere : draftParts.length ? draftParts : cashFirst;
@@ -839,6 +839,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       momoMethod: singleMomo ? params.momoMethod : undefined,
       verification: singleMomo ? params.verification : undefined,
       installmentSplitDraft: undefined,
+      splitSeeded: keptParts.length > 0 && !recordedHere.length && !draftParts.length ? true : undefined,
       splitParts: keptParts,
       splitTotalPesewas: todayPaymentPesewas,
       todayPaymentAmount: todayPaymentInput,

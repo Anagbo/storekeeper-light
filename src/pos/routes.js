@@ -405,7 +405,7 @@ function carryCreditReasonBack(state, previousParams = {}) {
 function getInstallmentSplitDraft(params = {}) {
   const splitParts = Array.isArray(params.splitParts) ? params.splitParts : [];
   if (!splitParts.length || !Number.isSafeInteger(params.splitTotalPesewas)) return undefined;
-  return { totalPesewas: params.splitTotalPesewas, splitParts };
+  return { totalPesewas: params.splitTotalPesewas, splitParts, ...(params.splitSeeded === true && { seeded: true }) };
 }
 
 // 25 (Collect sheet) and 26 (Pay part) open 27 for a collection split.
@@ -555,7 +555,8 @@ function getSplitDraft(params = {}) {
 export function getSplitPaymentParams(sourceParams = {}, amountPesewas, saleItems, baseParams = {}) {
   const { splitDraft: _kept, ...base } = baseParams;
   const draft = sourceParams.splitDraft;
-  if (draft && draft.amountPesewas === amountPesewas) return { ...base, ...draft, amountPesewas, saleItems };
+  // ITEM 32: parts the screen filled in itself are a suggestion for the method selected then, never kept.
+  if (draft && draft.amountPesewas === amountPesewas && draft.splitSeeded !== true) return { ...base, ...draft, amountPesewas, saleItems };
   return { ...base, amountPesewas, saleItems };
 }
 

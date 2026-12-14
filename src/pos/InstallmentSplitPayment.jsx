@@ -14,7 +14,8 @@ export default function InstallmentSplitPayment({ params = {}, onBack, onReturnT
     onReturnTo("ALittleAtATime", {
       ...params,
       paymentMethod: "split",
-      firstPaymentParts: parts
+      firstPaymentParts: parts,
+      splitSeeded: undefined
     });
   }
 
@@ -38,7 +39,7 @@ export default function InstallmentSplitPayment({ params = {}, onBack, onReturnT
       totalLabel={t("credit.amountPaidToday")}
       stillOwed={stillOwed}
       doneLabel={t("split.done")}
-      onPartsChange={(parts) => onUpdateParams?.({ splitParts: parts })}
+      onPartsChange={(parts) => onUpdateParams?.({ splitParts: parts, splitSeeded: undefined })}
       onBack={onBack}
       onDone={complete}
       onMoMo={(parts, pendingMomoAmountPesewas, extra = {}) => onNavigate("MoMoChoice", {
