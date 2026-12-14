@@ -455,11 +455,16 @@ export function PosBackButton({ className = "", ...props }) {
 // Disabled: the payment tiles' disabled look (#CBD5E1 border, #94A3B8 label, white), not a half fade.
 // dimmed (39, 2 Dec 2026): a filter with nothing in it has a lighter border and text; it stays tappable, and
 // once selected it looks like any selected chip.
+// The selected look of a view chip and the chip frame, shared with the My money range chip (wiring 33
+// CUSTOM DATE RANGE: shown as selected exactly like a selected period button).
+export const VIEW_SELECTED_LOOK = "border-[#0F172A] bg-[#0F172A] text-white";
+export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight";
+
 export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, children, className = "", ...props }) {
   const look = disabled
     ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
     : selected
-      ? (kind === "view" ? "border-[#0F172A] bg-[#0F172A] text-white" : "border-[#03543F] bg-[#D1FAE5] text-[#0F172A]")
+      ? (kind === "view" ? VIEW_SELECTED_LOOK : "border-[#03543F] bg-[#D1FAE5] text-[#0F172A]")
       : dimmed
         ? "border-[#CBD5E1] bg-white text-[#64748B]"
         : "border-[#64748B] bg-white text-[#0F172A]";
@@ -473,7 +478,7 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-[14px] border-2 px-1.5 text-center font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
+      className={`flex min-h-12 min-w-0 items-center justify-center gap-1 ${CHIP_FRAME} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
     >
       {kind === "choice" && selected && !disabled && (
         <TickBadge data-chip-tick="" />

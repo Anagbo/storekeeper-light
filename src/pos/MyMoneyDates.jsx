@@ -3,7 +3,7 @@ import { CalendarDays, ChevronRight, X } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
 import { customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
-import { PosPrimaryButton } from "./PosComponents.jsx";
+import { CHIP_FRAME, PosPrimaryButton, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 
 // Wiring 33 CUSTOM DATE RANGE (7 Dec 2026): the quiet "Other dates" row under the three period buttons,
 // the sheet it opens (bottom sheet on the phone, small dialog on wide) and the chip with the dates and
@@ -28,12 +28,18 @@ export function OtherDatesRow({ onOpen, className = "" }) {
   );
 }
 
-// The dates of the range showing, and an X (48px) that returns to the period before it.
+// The text size of the three period buttons; the range chip uses the same.
+export const PERIOD_TEXT = "text-base tracking-tight";
+
+// The dates of the range showing, and an X (48px) that returns to the period before it. Shown as selected
+// exactly like a selected period button (changed 14 Dec 2026): the same selected look and frame, the same
+// height (48px phone, 52px from sm) and text; the X is white. On the phone the 48px X reaches over the 2px
+// border (same colour as the fill) so the chip stays 48px like Today.
 export function RangeChip({ dates, onClear, className = "" }) {
   return (
-    <div data-range-chip="" className={`flex min-w-0 items-center gap-1 self-start rounded-[14px] border-2 border-[#0F172A] bg-white pl-3 text-[#0F172A] ${className}`}>
-      <span className="min-w-0 break-words text-[17px] font-name leading-snug" aria-label={t("money.showingDates", { dates })}>{dates}</span>
-      <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] ${FOCUS_RING}`}>
+    <div data-range-chip="" className={`flex min-h-12 min-w-0 items-center gap-1 self-start pl-3 sm:min-h-[52px] ${CHIP_FRAME} ${VIEW_SELECTED_LOOK} ${PERIOD_TEXT} ${className}`}>
+      <span className="min-w-0 break-words" aria-label={t("money.showingDates", { dates })}>{dates}</span>
+      <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`-my-0.5 -mr-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-white sm:my-0 sm:mr-0 ${FOCUS_RING}`}>
         <X size={22} aria-hidden="true" />
       </button>
     </div>

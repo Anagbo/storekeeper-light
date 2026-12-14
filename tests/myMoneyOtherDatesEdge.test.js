@@ -40,6 +40,18 @@ const SET_DATES = (from, to) => `(() => {
   return true;
 })()`;
 
+// The real styles of the selected period button (Today) or of the range chip (14 Dec 2026: the chip is
+// shown as selected exactly like a selected period button; the X is white).
+const LOOK = (selector) => `(() => {
+  const el = document.querySelector(${JSON.stringify(selector)});
+  if (!el) return null;
+  const s = getComputedStyle(el);
+  const x = el.querySelector("[data-clear-range]");
+  return { background: s.backgroundColor, color: s.color, border: s.borderTopColor, borderWidth: s.borderTopWidth, radius: s.borderTopLeftRadius,
+    fontSize: s.fontSize, fontWeight: s.fontWeight, fontFamily: s.fontFamily, letterSpacing: s.letterSpacing, height: el.getBoundingClientRect().height,
+    xColor: x ? getComputedStyle(x).color : null };
+})()`;
+
 function checkFits(m, at) {
   assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth} > ${m.innerWidth})`);
   assert.ok(m.dialog.left >= -0.5 && m.dialog.right <= m.innerWidth + 0.5, `${at}: inside the screen`);
@@ -62,6 +74,8 @@ test("My money Other dates: row, date fields and range chip fit, with full-width
       const row = await app.evaluate(`(() => { const r = document.querySelector("[data-other-dates]").getBoundingClientRect(); return { height: r.height, right: r.right, border: getComputedStyle(document.querySelector("[data-other-dates]")).borderTopWidth }; })()`);
       assert.ok(row.height >= 48 - 0.5, `${at}: Other dates is ${row.height}px high`);
       assert.equal(row.border, "0px", `${at}: Other dates has no button outline`);
+      const today = await app.evaluate(LOOK(`[data-periods] button[aria-pressed="true"]`));
+      assert.ok(today, `${at}: Today is the selected period`);
 
       await app.click("^Other dates$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-other-dates-sheet]")`), `${at}: the sheet`);
@@ -89,6 +103,13 @@ test("My money Other dates: row, date fields and range chip fit, with full-width
       checkFits(m, `${at} with the chip`);
       assert.ok(m.chipX.height >= 48 - 0.5 && m.chipX.width >= 48 - 0.5, `${at}: the X is 48px`);
       assert.match(m.hero, /^Money left, 1 Nov – 14 Nov$/, `${at}: the hero header follows the range`);
+      const chip = await app.evaluate(LOOK("[data-range-chip]"));
+      for (const key of ["background", "color", "border", "borderWidth", "radius", "fontSize", "fontWeight", "fontFamily", "letterSpacing"]) {
+        assert.equal(chip[key], today[key], `${at}: the chip ${key} is the selected Today button’s`);
+      }
+      assert.ok(Math.abs(chip.height - today.height) <= 0.5, `${at}: the chip is ${chip.height}px high, Today ${today.height}px`);
+      assert.equal(chip.xColor, "rgb(255, 255, 255)", `${at}: the X is white`);
+      assert.equal(await app.evaluate(`document.querySelectorAll('[data-periods] button[aria-pressed="true"]').length`), 0, `${at}: the three buttons stay unhighlighted`);
       await app.click("^Clear dates");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-range-chip]") && document.querySelector("[data-block=money-left] p").textContent.trim() === "Money left today"`), `${at}: X returns to Today`);
     }

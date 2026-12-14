@@ -89,6 +89,26 @@ test("a quick row closes the sheet at once, no button is highlighted, the chip a
   assert.match(textOf(view.tree), /Money left this week/);
 });
 
+test("the range chip is shown as selected exactly like the selected Today button (14 Dec 2026)", async () => {
+  const { view } = await mount();
+  const today = nodes(view, (node) => node.type === "button" && node.props["aria-pressed"] === true)[0];
+  assert.equal(textOf(today), "Today");
+  const classes = (node) => new Set(node.props.className.split(/\s+/).filter(Boolean));
+  const todayLook = [...classes(today)].filter((name) => /^(bg-|border|text-|rounded|font-|leading-|tracking-|min-h-|sm:h-)/.test(name));
+  click(view, byData(view, "data-other-dates"));
+  click(view, findButton(view.tree, "Yesterday"));
+  const chip = byData(view, "data-range-chip");
+  const chipClasses = classes(chip);
+  for (const name of todayLook.filter((name) => name !== "sm:h-[52px]" && name !== "text-center")) assert.ok(chipClasses.has(name), `the chip has ${name} like Today`);
+  assert.ok(chipClasses.has("sm:min-h-[52px]"), "52px from sm, like Today");
+  assert.ok(!chipClasses.has("bg-white"), "no longer the plain outlined chip");
+  const x = byData(view, "data-clear-range");
+  assert.match(x.props.className, /\btext-white\b/, "the X is white");
+  assert.match(x.props.className, /\bh-12\b/);
+  assert.match(x.props.className, /\bw-12\b/);
+  assert.deepEqual(pressed(view), [false, false, false], "the three buttons stay unhighlighted");
+});
+
 test("any of the three buttons leaves the range for its own period", async () => {
   const { view } = await mount();
   click(view, byData(view, "data-other-dates"));
