@@ -9,7 +9,8 @@ import { buildDebtAddedReceipt, isReceiptTemplatesEnabled } from "./receiptTempl
 import { db } from "../db/db.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { getPlanPeriodFigures, isValidInstallmentPlanForBalance, localDateString } from "../utils/installments.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, useTaskColumn } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, useTaskColumn } from "./PosComponents.jsx";
+import { useLayoutContext } from "./layout.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { getDebtDueLabel } from "./money.js";
 import DateField from "./DateField.jsx";
@@ -43,6 +44,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   // has focus, so the amount stays on screen. It comes back a moment after the field loses focus, so a
   // tap on Next is not moved away from under the finger by the keypad reappearing.
   const [typingNote, setTypingNote] = useState(false);
+  const { wide } = useLayoutContext();
   const keypadTimer = useRef(0);
   useEffect(() => () => clearTimeout(keypadTimer.current), []);
   const noteFocus = () => { clearTimeout(keypadTimer.current); setTypingNote(true); };
@@ -128,12 +130,22 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
     onUpdateParams?.({ debtAmountText: next });
   }
 
+  // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
+  // (PosBottomRow); wide layouts keep Back beside the title.
+  const title = <h1 className="min-w-0 text-2xl font-title">How much do they owe?</h1>;
+  const nextButton = (
+    <PosPrimaryButton type="button" disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} onClick={continueFlow}>
+      Next
+    </PosPrimaryButton>
+  );
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-title">How much do they owe?</h1>
-      </div>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          {title}
+        </div>
+      ) : title}
       <div className={`flex min-h-12 items-center gap-3 ${SOFT_TILE} px-3`}>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-900 font-button text-white">{displayName(params.customer?.name).slice(0, 1)}</span>
         <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
@@ -225,9 +237,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           </PosSecondaryButton>
         </section>
       )}
-      <PosPrimaryButton type="button" disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} onClick={continueFlow}>
-        Next
-      </PosPrimaryButton>
+      {wide ? nextButton : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
     </PosPage>
   );
 }
