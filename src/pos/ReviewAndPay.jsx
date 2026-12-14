@@ -2,7 +2,8 @@ import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { getCart } from "./SellItemsParts.jsx";
-import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton, TickBadge } from "./PosComponents.jsx";
+import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton, PosBottomRow, TickBadge } from "./PosComponents.jsx";
+import { useLayoutContext } from "./layout.js";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -25,12 +26,24 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
   const products = useStockOf(saleItems.map((item) => item.productId));
   const overStock = (item) => overStockLine(products.find((product) => product.id === item.productId), item.quantityMilli);
 
+  // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside the
+  // main button (PosBottomRow); wide layouts keep Back beside the title.
+  const { wide } = useLayoutContext();
+  const title = <h1 className="text-2xl font-title">{t("review.title")}</h1>;
+  const mainButton = (
+    <PosPrimaryButton type="button" disabled={busy} onClick={continueSale} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
+      {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={28} aria-hidden="true" />{t("sell.done")}</> : t("credit.next")}
+    </PosPrimaryButton>
+  );
+
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-2xl font-title">{t("review.title")}</h1>
-      </div>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} disabled={busy} />
+          {title}
+        </div>
+      ) : title}
 
       <PosCard className="space-y-2">
         {saleItems.map((item) => (
@@ -84,9 +97,7 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
       <div className="flex-1" />
       {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
-      <PosPrimaryButton type="button" disabled={busy} onClick={continueSale} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
-        {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={28} aria-hidden="true" />{t("sell.done")}</> : t("credit.next")}
-      </PosPrimaryButton>
+      {wide ? mainButton : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }}>{mainButton}</PosBottomRow>}
       {largeAmount.dialog}
     </PosPage>
   );
