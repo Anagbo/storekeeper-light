@@ -26,6 +26,7 @@ import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultL
 import { ShopRows, ShopSelector, shopLabel } from "./MyMoneyShops.jsx";
 import { currentShopName } from "../db/shops.js";
 import { switchShop } from "../sync/shopSwitch.js";
+import { startCombinedRefresh } from "../sync/combinedRefresh.js";
 
 // Brief 3.11 / wiring screen 33. Money left is the soft hero, the same as Home (rules_global.soft_tiles,
 // 24 Nov 2026); Where your money should be is a white card like the others (phone and wide); every other card is white with a thin border.
@@ -76,7 +77,7 @@ function startChoiceOf(params) {
 
 export default function MyMoney({
   onNavigate, onBack = () => onNavigate("Home"), layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames, params = {},
-  loadShops = defaultLoadShops, loadCombined = defaultLoadCombined, switchTo = switchShop
+  loadShops = defaultLoadShops, loadCombined = defaultLoadCombined, switchTo = switchShop, startRefresh = startCombinedRefresh
 }) {
   const wide = layout.wideMyMoney;
   const w = (wideClasses, phoneClasses = "") => (wide ? wideClasses : phoneClasses);
@@ -123,6 +124,30 @@ export default function MyMoney({
     return () => { live = false; };
   }, [allShops, periodObject.start, periodObject.end, shopsInfo, combinedReads, loadCombined]);
   const shownCombined = allShops && combined?.period?.start === periodObject.start && combined?.period?.end === periodObject.end ? combined : null;
+  // Part 6: when All shops is chosen (not when the period changes), a pull-only refresh of each other
+  // included shop, one at a time; each one done reads the figures again. Leaving the screen or choosing
+  // the open shop stops the queue. refreshing: { shopId: "updating" | "failed" } for the rows' lines.
+  const [refreshing, setRefreshing] = useState({});
+  const refreshIds = allShops && combined ? combined.rows.filter((row) => !row.reason && !row.open).map((row) => row.id).join(" ") : "";
+  useEffect(() => {
+    if (!refreshIds) return undefined;
+    const queue = startRefresh(refreshIds.split(" "), {
+      openId: shopsInfo.openId,
+      onShop: (shopId, status) => {
+        setRefreshing((current) => {
+          const next = { ...current };
+          if (status === "done") delete next[shopId];
+          else next[shopId] = status;
+          return next;
+        });
+        if (status === "done") setCombinedReads((count) => count + 1);
+      }
+    });
+    return () => {
+      queue.stop();
+      setRefreshing({});
+    };
+  }, [refreshIds, shopsInfo.openId, startRefresh]);
   const ready = allShops ? Boolean(shownCombined) : Boolean(report);
   const summary = allShops ? shownCombined?.summary : report?.summary;
   const uncounted = allShops ? shownCombined?.uncounted : report?.uncounted;
@@ -220,7 +245,7 @@ export default function MyMoney({
           {allShops && (
             <div data-all-shops-rows="" className={`flex min-w-0 flex-col gap-2 ${w("order-2 col-span-2")}`}>
               <p data-all-shops-note="" className={`px-1 leading-snug text-[#475569] ${wide ? "text-[17px]" : "text-[15px]"}`}>{t("money.allShopsNote")}</p>
-              <ShopRows rows={shownCombined.rows} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
+              <ShopRows rows={shownCombined.rows} refresh={refreshing} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
             </div>
           )}
 

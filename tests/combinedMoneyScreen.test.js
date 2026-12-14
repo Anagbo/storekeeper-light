@@ -43,7 +43,7 @@ function combinedFor(period, { itemCosts = true, hideAmounts = false } = {}) {
 
 const TWO_SHOPS = { combine: true, openId: "shop-a", shops: [{ id: "shop-a", name: "Accra Main" }, { id: "shop-b", name: "Kumasi" }], listedIds: ["shop-a", "shop-b"], sessionShops: [] };
 
-async function mount({ shops = TWO_SHOPS, width = 393, report = ownReport(), combined = combinedFor } = {}) {
+async function mount({ shops = TWO_SHOPS, width = 393, report = ownReport(), combined = combinedFor, startRefresh = () => ({ stop() {}, done: Promise.resolve() }) } = {}) {
   const { default: MyMoney } = await loadJsx("src/pos/MyMoney.jsx");
   const calls = { combined: [], switched: [] };
   setLiveQuery(() => report);
@@ -55,7 +55,8 @@ async function mount({ shops = TWO_SHOPS, width = 393, report = ownReport(), com
       loadStaffNames: async () => new Map(),
       loadShops: async () => shops,
       loadCombined: async (input) => { calls.combined.push(input); return combined(input.period); },
-      switchTo: async (...args) => { calls.switched.push(args); return true; }
+      switchTo: async (...args) => { calls.switched.push(args); return true; },
+      startRefresh
     }
   });
   const settle = async () => {
@@ -146,6 +147,83 @@ test("All shops: Hide amounts hides every amount; no item-cost card when no line
   assert.doesNotMatch(text, /\d\.\d\d/, "no amount shows");
   assert.doesNotMatch(text, /Profit from items/, "never 0.00 when nothing is counted");
   assert.match(text, /Estimated profit/);
+  setLiveQuery(null);
+});
+
+test("refresh (part 6): starts when All shops is chosen, for the other included shops only; Updating… then the figures read again; leaving stops it", async () => {
+  const { default: MyMoney } = await loadJsx("src/pos/MyMoney.jsx");
+  const refreshes = [];
+  const reads = [];
+  let shown = true;
+  setLiveQuery(() => ownReport());
+  const props = {
+    onNavigate() {},
+    loadStaffNames: async () => new Map(),
+    loadShops: async () => TWO_SHOPS,
+    loadCombined: async (input) => { reads.push(input.period.kind); return combinedFor(input.period); },
+    switchTo: async () => true,
+    startRefresh: (ids, options) => {
+      const queue = { ids, options, stopped: false, stop() { queue.stopped = true; }, done: Promise.resolve() };
+      refreshes.push(queue);
+      return queue;
+    }
+  };
+  const Host = () => (shown ? { type: MyMoney, props } : null);
+  const view = render({ type: Host, props: {} }, { unmount: true });
+  const settle = async () => {
+    for (let round = 0; round < 3; round += 1) {
+      flushEffects(view, { tracked: true });
+      await tick();
+      view.rerender();
+    }
+  };
+  await settle();
+  assert.equal(refreshes.length, 0, "nothing is refreshed on the open shop's view");
+  segment(view.tree, "all").props.onClick();
+  await settle();
+  assert.equal(refreshes.length, 1);
+  assert.deepEqual(refreshes[0].ids, ["shop-b", "shop-f"], "the other included shops: not the open one, not another currency, parked or not on this phone");
+  assert.equal(refreshes[0].options.openId, "shop-a");
+
+  refreshes[0].options.onShop("shop-b", "updating");
+  view.rerender();
+  assert.match(textOf(shopRow(view.tree, "shop-b")), /Updating…$/);
+  const readsBefore = reads.length;
+  refreshes[0].options.onShop("shop-b", "done");
+  await settle();
+  assert.equal(reads.length, readsBefore + 1, "the figures are read again after the refresh");
+  assert.match(textOf(shopRow(view.tree, "shop-b")), /Partly updated/);
+  refreshes[0].options.onShop("shop-f", "failed");
+  view.rerender();
+  assert.match(textOf(shopRow(view.tree, "shop-f")), /Could not update$/);
+  assert.ok(textOf(view.tree).includes(formatGhs(1000 + 500 + 2000)), "its old figures stay in the total");
+
+  findButton(view.tree, "This month").props.onClick();
+  await settle();
+  assert.equal(refreshes.length, 1, "a new period reads again but does not refresh again");
+  assert.equal(refreshes[0].stopped, false);
+
+  shown = false;
+  view.rerender();
+  assert.equal(refreshes[0].stopped, true, "leaving the screen stops the queue");
+  setLiveQuery(null);
+});
+
+test("refresh: choosing the open shop again stops the queue", async () => {
+  const queues = [];
+  const startRefresh = () => {
+    const queue = { stopped: false, stop() { queue.stopped = true; }, done: Promise.resolve() };
+    queues.push(queue);
+    return queue;
+  };
+  const { view, settle } = await mount({ startRefresh });
+  segment(view.tree, "all").props.onClick();
+  await settle();
+  assert.equal(queues.length, 1);
+  segment(view.tree, "shop").props.onClick();
+  await settle();
+  assert.equal(queues[0].stopped, true);
+  assert.equal(queues.length, 1, "nothing new starts for the open shop");
   setLiveQuery(null);
 });
 
