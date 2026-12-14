@@ -78,3 +78,19 @@ test("55: Cash selected then Split: 16 opens with Cash for the whole amount", as
   assert.deepEqual(rows(app), ["cash"]);
   assert.deepEqual(app.params.splitParts.map((part) => [part.paymentMethod, part.amountPesewas]), [["cash", 800]]);
 });
+
+// ITEM 31 (architect, 14 Dec 2026): MoMo behaves as Cash does: 16 opens with a MoMo part for the whole total,
+// Customer sends, not confirmed yet. Done confirms it on 62 first; nothing is saved before that.
+test("55: MoMo selected then Split: 16 opens with the MoMo part, not confirmed; Done opens 62 and saves nothing", async () => {
+  const app = await open55();
+  await app.tap(/^MoMo$/);
+  await app.tap(/Split payment$/);
+  await app.tap("Next");
+  assert.equal(app.route, "SplitPayment");
+  assert.deepEqual(rows(app), ["momo"]);
+  const [part] = app.params.splitParts;
+  assert.deepEqual([part.paymentMethod, part.amountPesewas, part.momoMethod, part.verification], ["momo", 800, "direct", undefined]);
+  await app.tap(/^Done$/);
+  assert.equal(app.route, "MoMoDirect", "the MoMo part is confirmed on 62 first");
+  assert.equal((await db.transactions.toArray()).length, 0, "nothing saved before Money received");
+});

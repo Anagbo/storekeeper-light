@@ -68,6 +68,11 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
     if (methodBeforeSplit.current === "cash" && !splitParams.splitParts?.length && totalPesewas > 0) {
       splitParams.splitParts = [{ paymentMethod: "cash", amountPesewas: totalPesewas }];
     }
+    // MoMo selected: 16 opens with the MoMo part for the whole total, Customer sends, not confirmed yet, as 19 does.
+    // No verification: 16 confirms it on 62 at Done before anything is saved.
+    if (methodBeforeSplit.current === "momo" && !splitParams.splitParts?.length && totalPesewas > 0) {
+      splitParams.splitParts = [{ paymentMethod: "momo", amountPesewas: totalPesewas, momoMethod: "direct" }];
+    }
     if (params.splitDraft) onUpdateParams?.({ splitDraft: undefined });
     onNavigate("SplitPayment", splitParams);
   }
