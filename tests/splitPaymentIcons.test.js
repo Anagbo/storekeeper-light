@@ -26,9 +26,7 @@ test("every Split payment control contains the joined icons and no separate + be
     const source = read(file);
     const at = source.lastIndexOf(`t("${key}")`);
     assert.ok(at > 0, `${file}: uses ${key}`);
-    // 15 Sell draws the original trio (SplitTrio, c1b1320): checked on the rendered tile in the next test.
-    if (file.endsWith("Sell.jsx")) continue;
-    const before = source.slice(Math.max(0, at - 700), at + (file.endsWith("Sell.jsx") ? 400 : 0));
+    const before = source.slice(Math.max(0, at - 700), at);
     const icons = withOwe ? /<SplitIcons? (withOwe )?size=\{\d+\} \/>/ : /<SplitIcons size=\{\d+\} \/>/;
     assert.match(before, icons, `${file}: joined icons ${withOwe ? "with Owe" : "(Cash + MoMo)"} before the label`);
     // The control that holds the label draws no "+" of its own (AddButton must say plus={false}).

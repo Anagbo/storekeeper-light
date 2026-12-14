@@ -45,7 +45,8 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   }
 
   function continueToMomo() {
-    // Brief 3.12: a large MoMo amount asks before 61 (before the customer is asked to pay).
+    // Brief 3.12: a large MoMo amount asks before 61 (before the customer is asked to pay). momo.where:
+    // this is Next after MoMo on 55 and D9, also for a keypad sale; 15 has no MoMo tile (14 Dec 2026).
     const toMomo = () => onNavigate("MoMoChoice", { ...forward, amountPesewas: totalPesewas, saleItems });
     if (!largeAmount.guard(totalPesewas, toMomo, { momo: true })) toMomo();
   }

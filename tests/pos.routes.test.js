@@ -70,7 +70,10 @@ test("sale and collection split tender share the SplitPayment route", () => {
   assert.ok(POS_ROUTES.SplitPayment);
   assert.equal(POS_ROUTES.PayPartByPart, undefined);
   assert.equal(POS_ROUTES.CollectPartByPart, undefined);
-  assert.ok(POS_LINKS.some((link) => link.from === "Sell" && link.action === "split" && link.to === "SplitPayment"));
+  // one_path_select_first (ITEM 27): a keypad sale reaches 16 through 55.
+  assert.ok(POS_LINKS.some((link) => link.from === "Sell" && link.action === "next" && link.to === "ReviewAndPay"));
+  assert.ok(POS_LINKS.some((link) => link.from === "ReviewAndPay" && link.action === "split" && link.to === "SplitPayment"));
+  assert.ok(!POS_LINKS.some((link) => link.from === "Sell" && ["done", "momo", "split", "owe"].includes(link.action)), "15 has no payment row");
   assert.ok(POS_LINKS.some((link) => link.from === "SplitPayment" && link.action === "owe" && link.to === "WhoOwesYou"));
   assert.ok(POS_LINKS.some((link) => link.from === "SplitPayment" && link.action === "done" && link.to === "SaleRecorded"));
   assert.equal(posText("split.title"), "Split payment");
@@ -104,7 +107,8 @@ test("itemized sales route from Sell into a selectable item cart", () => {
 });
 
 test("completed cash and MoMo sales open the implemented receipt screen", () => {
-  assert.ok(POS_LINKS.some((link) => link.from === "Sell" && link.action === "done" && link.to === "SaleRecorded"));
+  // one_path_select_first (ITEM 27): every sale, keypad ones too, is saved on 55.
+  assert.ok(POS_LINKS.some((link) => link.from === "ReviewAndPay" && link.action === "done" && link.to === "SaleRecorded"));
   assert.ok(POS_LINKS.some((link) => link.from === "SaleRecorded" && link.action === "done" && link.to === "Home"));
   assert.ok(POS_LINKS.some((link) => link.from === "SaleRecorded" && link.action === "newSale" && link.to === "Sell"));
   assert.equal(posText("saleRecorded.title"), "Sale recorded");
@@ -116,7 +120,7 @@ test("credit sale route links and screen copy are available", () => {
     assert.ok(Object.values(POS_ROUTES).includes(route));
     assert.ok(posText(`planned.titles.${route}`));
   }
-  assert.ok(POS_LINKS.some((link) => link.from === "Sell" && link.to === "WhoOwesYou"));
+  assert.ok(POS_LINKS.some((link) => link.from === "ReviewAndPay" && link.to === "WhoOwesYou"), "a keypad sale reaches 17 through 55 (ITEM 27)");
   assert.ok(POS_LINKS.some((link) => link.from === "WhoOwesYou" && link.to === "WhenWillTheyPay"));
   assert.ok(POS_LINKS.some((link) => link.from === "WhenWillTheyPay" && link.to === "ALittleAtATime"));
   assert.equal(posText("credit.whoOwes"), "Who owes you?");

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { AlertTriangle, Banknote, BarChart3, Plus, Check, ChevronDown, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, UserRound, UsersRound, WifiOff } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, UserRound, UsersRound, WifiOff } from "lucide-react";
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
@@ -490,19 +490,6 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
 
 export function PosCard({ children, className = "", ...rest }) {
   return <section {...rest} className={`rounded-2xl border-2 border-slate-600 bg-white p-4 ${className}`}>{children}</section>;
-}
-
-// The original Cash + MoMo + Owe trio for the Sell keypad Split tile: 20px high, 76px wide.
-export function SplitTrio({ className = "" }) {
-  return (
-    <span data-split-trio="" aria-hidden="true" className={`flex h-5 w-[76px] shrink-0 items-center justify-between ${className}`}>
-      <Banknote size={17} className="shrink-0" />
-      <Plus size={10} strokeWidth={3.5} className="shrink-0" />
-      <Smartphone size={17} className="shrink-0" />
-      <Plus size={10} strokeWidth={3.5} className="shrink-0" />
-      <UserRound size={17} className="shrink-0" />
-    </span>
-  );
 }
 
 export function SplitIcons({ withOwe = false, size = 20, className = "" }) {

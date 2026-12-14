@@ -1,4 +1,6 @@
 // Brief 3.12 / wiring global rule large_amount_confirm: a sale above the limit asks before it is saved.
+// Where (one_path_select_first, 14 Dec 2026): the sale total on 55 and D9 (Done for Cash; Next for MoMo,
+// before 61), 16 Done, and the credit saves on 18 and 19. 15 never saves, so it never asks.
 // The limit is whole pesewas from VITE_LARGE_AMOUNT_CONFIRM_PESEWAS. A missing or invalid value
 // (anything but a positive whole number, digits only) uses the default, GH₵1,000.00.
 export const DEFAULT_LARGE_AMOUNT_CONFIRM_PESEWAS = 100000;

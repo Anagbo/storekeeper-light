@@ -106,16 +106,15 @@ export const POS_LINKS = Object.freeze([
   { from: "PaymentReceived", action: "details", to: "DebtorDetail" },
   { from: "DebtorDetail", action: "back", to: "Home" },
   { from: "DebtorDetail", action: "collect", to: "CollectPayment" },
-  { from: "Sell", action: "done", to: "SaleRecorded" },
-  { from: "Sell", action: "momo", to: "MoMoChoice" },
+  // one_path_select_first (ITEM 27): 15 has no payment row; Next opens 55 (D9 on wide), where the payment is
+  // chosen. 16 opened from 55 goes back to 55.
+  { from: "Sell", action: "next", to: "ReviewAndPay" },
   { from: "Sell", action: "addItems", to: "SellWithItems" },
-  { from: "Sell", action: "split", to: "SplitPayment" },
-  { from: "Sell", action: "owe", to: "WhoOwesYou" },
   { from: "Sell", action: "home", to: "Home" },
   { from: "Sell", action: "owed", to: "PeopleWhoOweYou" },
   { from: "SplitPayment", action: "owe", to: "WhoOwesYou" },
   { from: "SplitPayment", action: "done", to: "SaleRecorded" },
-  { from: "SplitPayment", action: "saleBack", to: "Sell" },
+  { from: "SplitPayment", action: "saleBack", to: "ReviewAndPay" },
   { from: "WhoOwesYou", action: "next", to: "WhenWillTheyPay" },
   { from: "WhoOwesYou", action: "newPerson", to: "NewPerson" },
   { from: "WhenWillTheyPay", action: "installments", to: "ALittleAtATime" },
@@ -222,7 +221,8 @@ export const POS_LINKS = Object.freeze([
   { from: "MoMoPayment", action: "send", to: "MoMoWaiting" },
   { from: "MoMoPayment", action: "otp", to: "MoMoCode" },
   { from: "MoMoPayment", action: "direct", to: "MoMoDirect" },
-  // via: "origin" = back to the screen that opened MoMo (15, 55, 16, 19, 25, 26, 27); Sell is the usual one.
+  // via: "origin" = back to the screen that opened MoMo (55 or D9, 16, 19, 25, 26, 27); since 14 Dec 2026
+  // (one_path_select_first) a sale opens MoMo from 55 / D9, not from 15. "Sell" names the sale side.
   { from: "MoMoWaiting", action: "cancel", to: "Sell", via: "origin" },
   // planned: needs the Paystack backend (no charge result exists yet).
   { from: "MoMoWaiting", action: "paystackFailure", to: "MoMoNotCompleted", planned: true },
@@ -359,8 +359,8 @@ export function showsBottomBar(route) {
 export function backRoute(state, fallback = POS_ROUTES.Home) {
   const previous = state.history.at(-1);
   if (!previous) return createRouteState(fallback);
-  // Wiring 16 (11 Nov 2026): Back from 16 to 15 (or to 55, MOMO16) keeps the split draft (parts, and the Owe customer
-  // and terms) in 15's route params, so Split payment can reopen it. Received MoMo never gets here:
+  // Wiring 16 (11 Nov 2026): Back from 16 to 55 (15 before one_path_select_first, 14 Dec 2026) keeps the split
+  // draft (parts, and the Owe customer and terms) in 55's route params, so Split payment can reopen it. Received MoMo never gets here:
   // Back with a locked row asks first and Leave goes to an empty 15 (PosApp backFromScreen).
   // Wide D9 (23 Nov 2026): 20 and 55 are one screen on the 20 route, so 16 opened from 20 keeps its parts too.
   let params = SPLIT_DRAFT_OPENERS.has(previous.current) && isSaleSplitHubScreen(state)
@@ -382,7 +382,8 @@ export function backRoute(state, fallback = POS_ROUTES.Home) {
   return { current: previous.current, params, history: state.history.slice(0, -1) };
 }
 
-// The screens that open 16 for a sale and get its parts back on Back: 15, 55 and (wide D9) 20.
+// The screens that open 16 for a sale and get its parts back on Back: 55 and (wide D9) 20. 15 stays in the
+// set for a draft kept before 14 Dec 2026; it no longer opens 16 (one_path_select_first).
 const SPLIT_DRAFT_OPENERS = new Set([POS_ROUTES.Sell, POS_ROUTES.ReviewAndPay, POS_ROUTES.SellWithItems]);
 
 // Wiring 18 (16 Nov 2026): the reason typed on 18 is part of the sale's draft, not of one customer's
