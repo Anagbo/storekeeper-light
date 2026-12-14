@@ -26,7 +26,7 @@ import { getCustomerLedgerRecords, getPlanPaidPesewas } from "../utils/debtLedge
 import { NoteInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
-import { getDebtEntryReason } from "../lib/creditReason.js";
+import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
 import { AddButton, ChoiceChip, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -725,6 +725,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     const historyRows = groupCollectionHistory(history.events);
     const selectedOpenDebt = customerDebts.find((debt) => debt.id === selectedDebt?.id && debt.status === "unpaid");
     const unpaidDebts = customerDebts.filter((debt) => debt.status === "unpaid");
+    // ITEM 28: each open entry lists every credit that points to it. One indexed query for the person
+    // (customerId), read once; a debt with no linked credit keeps its note (getOpenDebtEntryReason).
+    const creditRecords = customerId && unpaidDebts.length ? await db.transactions.where("customerId").equals(customerId).toArray() : [];
+    const entryReasons = Object.fromEntries(unpaidDebts.map((debt) => [debt.id, getOpenDebtEntryReason(debt, creditRecords)]));
     const shownDebt = selectedOpenDebt ?? unpaidDebts[0] ?? selectedDebt ?? customerDebts[0];
     // Money paid against the plan's debt, for the plan card (getPlanProgress).
     const planPaidPesewas = shownDebt?.isInstallmentPlan
@@ -747,6 +751,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
         (right.createdAt ?? 0) - (left.createdAt ?? 0)
       )),
       unpaidDebtCount: unpaidDebts.length,
+      entryReasons,
       lastReminderAt,
       history: historyRows
     };
@@ -1072,7 +1077,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 {data.unpaidDebts.map((debt) => {
                   const amountPesewas = debt.amountPesewas ?? 0;
                   // Each entry shows its own reason, generated words hidden, or "No reason written".
-                  const detail = getDebtEntryReason(debt) || t("creditRow.noReason");
+                  const detail = (data.entryReasons ? data.entryReasons[debt.id] : getDebtEntryReason(debt)) || t("creditRow.noReason");
                   return (
                     <li key={debt.id} className="flex flex-wrap items-center gap-3 border-b-2 border-slate-300 px-3.5 py-3 last:border-b-0">
                       <span className="min-w-0 flex-1">

@@ -79,6 +79,22 @@ export function getDebtEntryReason(debt) {
   return cleanText(debt.note) || cleanText(debt.description) || cleanText(debt.itemDescription);
 }
 
+// ITEM 28 (14 Dec 2026): the open debt entry is built from the credit events that point to the debt
+// (transactions carry debtId), the reason of each one by getCreditReason (every line of a sale, the typed
+// reason of a keypad credit), joined in order, oldest first. A credit with no reason adds nothing. A debt
+// with no linked event (an old one) falls back to its note, as getDebtEntryReason always did. Display
+// only: nothing is written and no amount is read.
+export function getOpenDebtEntryReason(debt, transactions = []) {
+  if (!debt) return "";
+  const reversed = new Set(transactions.filter((record) => record?.type === "income_reversal").map((record) => record.reversalOfTransactionId).filter(Boolean));
+  const reasons = transactions
+    .filter((record) => record?.debtId === debt.id && isCreditEvent(record) && !reversed.has(record.id))
+    .sort((left, right) => (left.createdAt ?? 0) - (right.createdAt ?? 0) || String(left.id).localeCompare(String(right.id)))
+    .map(getCreditReason)
+    .filter(Boolean);
+  return reasons.join(", ") || getDebtEntryReason(debt);
+}
+
 // rules_global "Recent reason chip" (polish 6): the What for field is a list of items joined with ", ".
 // A chip is selected when all of its items are in the field; a tap adds its items or removes them. Typed
 // items count too, and the field stays editable. Compared ignoring case.
