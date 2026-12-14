@@ -59,7 +59,7 @@ export function useReceiptActions(text, phone = "") {
 }
 
 // look="other" (30, "Buttons on 30", 17 Nov 2026): the shared "other" button (PosSecondaryButton), full
-// width; Send receipt keeps its WhatsApp icon. Without it (28, 31) the buttons keep their own looks.
+// width; Send receipt keeps its WhatsApp icon. Without it (28, 31) the buttons keep their own looks; Send receipt is outlined dark exactly like Copy receipt (ITEM 24, contract SEND RECEIPT LOOK), only the WhatsApp icon is green.
 export function SendReceiptButton({ onClick, disabled = false, label = t("saleRecorded.sendReceipt"), ariaLabel, look = "", className = "" }) {
   if (look === "other") {
     return (
@@ -70,7 +70,7 @@ export function SendReceiptButton({ onClick, disabled = false, label = t("saleRe
     );
   }
   return (
-    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-14 min-w-0 items-center justify-center gap-2 rounded-2xl border-2 border-emerald-900 bg-white px-2 text-center text-[17px] font-button text-emerald-900 disabled:border-slate-400 disabled:bg-slate-100 disabled:text-slate-600 ${className}`}>
+    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-white px-3 text-center text-[17px] font-button text-slate-900 disabled:border-slate-400 disabled:bg-slate-100 disabled:text-slate-600 ${className}`}>
       <WhatsAppIcon size={26} />
       <span>{label}</span>
     </button>

@@ -37,7 +37,7 @@ export default function SavedCreditReceiptActions({ text, phone, hasPhone, custo
         )
       ) : (
         <div className="flex flex-col gap-2">
-          <SendReceiptButton onClick={() => void actions.send()} className="min-h-14 w-full" />
+          <SendReceiptButton onClick={() => void actions.send()} className="w-full" />
           <ReceiptOfflineLine online={actions.online} />
         </div>
       )}

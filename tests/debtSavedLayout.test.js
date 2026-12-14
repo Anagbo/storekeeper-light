@@ -60,7 +60,7 @@ test("debt saved: Before, Added to debt, For rows; WhatsApp and See details stac
           // The two receipt buttons keep their own looks (no data-look), as on Sell → Owe.
           if (!["Send receipt", "Copy receipt"].includes(action.text)) assert.equal(action.look, action === whatsapp ? "add" : "other", `${label} "${action.text}": look`);
           // Copy receipt is the shared 48px button (h-12, the touch-target minimum), same as on Sell → Owe.
-          assert.ok(action.height >= (action.text === "Copy receipt" ? 47.5 : 51.5), `${label} "${action.text}": tall enough (${action.height})`);
+          assert.ok(action.height >= (["Copy receipt", "Send receipt"].includes(action.text) ? 47.5 : 51.5), `${label} "${action.text}": tall enough (${action.height})`);
           assert.equal(action.lines, 1, `${label} "${action.text}": one line`);
           assert.ok(Math.abs(action.width - (width - 32)) < 1, `${label} "${action.text}": full width (${action.width})`);
         }
