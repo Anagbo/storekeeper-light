@@ -13,7 +13,7 @@ import { isParked, listShops } from "../db/shops.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { getItemProfit } from "../lib/itemProfit.js";
 import { isSaleRecord } from "../lib/money.js";
-import { getAuthState } from "../sync/auth.js";
+import { getAuthState, loadSessionShops } from "../sync/auth.js";
 import { ownerShopsFrom } from "../sync/ownerShops.js";
 import { can, isOwnerSession } from "../sync/role.js";
 import { SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
@@ -23,14 +23,14 @@ import { SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from
 // one shop has nothing extra read. sessionShops: the signed-in owner's server list ({ id, name }).
 export const NO_COMBINED = Object.freeze({ combine: false, shops: [], listedIds: [], sessionShops: [], openId: null });
 
-export async function loadCombinedShops({ currentId = getShopState().shopId, accountOf = shopAccount, auth = getAuthState(), mayManage = () => can("manage_shops") } = {}) {
+export async function loadCombinedShops({ currentId = getShopState().shopId, accountOf = shopAccount, auth = getAuthState(), mayManage = () => can("manage_shops"), readSessionShops = loadSessionShops } = {}) {
   const rows = await listShops();
   const session = isOwnerSession(auth) && auth.userId ? auth : null;
   const { owner, shops } = ownerShopsFrom(rows, { currentId, accountOf, ownerSession: session ? { userId: session.userId } : null });
   if (!owner || shops.length < 2 || !mayManage()) return NO_COMBINED;
   // The server's list is the owner's only when the signed-in owner is the one these shops belong to.
   const me = accountOf(currentId)?.userId ?? session?.userId;
-  const sessionShops = session && session.userId === me && Array.isArray(session.shops) ? session.shops : [];
+  const sessionShops = session && session.userId === me ? await readSessionShops().catch(() => []) : [];
   return {
     combine: true,
     openId: currentId,

@@ -274,6 +274,8 @@ function sessionRecord(reply, extra, stored) {
     shopIds: reply.shopIds,
     needsRecoveryCode: reply.role === "owner" && reply.needsRecoveryCode === true,
     phone: extra.phone ?? stored.phone ?? "",
+    // rules_global.combined_money part 8: the server's names of the session's shops.
+    shops: sessionShopNames(reply.shopIds, reply.shops, stored.userId === reply.userId ? stored.shops : null),
     // The signed-in person's name (Settings 47: Signed in as {name}), kept with the role: the reply's,
     // replaced on every sign-in and refresh; for a reply without one, the one typed for register-shop,
     // else the kept one while the phone is the same.
@@ -281,6 +283,25 @@ function sessionRecord(reply, extra, stored) {
     // What the person may do now (role AND plan) and the plan's limits, replaced by every reply.
     ...planFromReply(reply)
   };
+}
+
+// rules_global.combined_money part 8: the session keeps the server's shop list ({ id, name }) so My money
+// (33, All shops) can name a shop that is not on this phone. One entry per session shop id, the reply's
+// name first; a reply without a name for a shop (a refresh may send none) keeps the one kept before.
+function sessionShopNames(shopIds, replyShops, keptShops) {
+  const named = (list) => new Map((Array.isArray(list) ? list : [])
+    .filter((shop) => typeof shop?.id === "string" && typeof shop.name === "string" && shop.name.trim())
+    .map((shop) => [shop.id, shop.name.trim().slice(0, 100)]));
+  const given = named(replyShops);
+  const kept = named(keptShops);
+  return shopIds.filter((id) => typeof id === "string" && id).map((id) => ({ id, name: given.get(id) ?? kept.get(id) ?? "" }));
+}
+
+// The signed-in session's shops with their server names ([] when signed out or never kept).
+export async function loadSessionShops() {
+  const stored = await appDb.meta.get(AUTH_KEY);
+  if (!stored?.refreshToken || !Array.isArray(stored.shops)) return [];
+  return stored.shops.map((shop) => ({ id: shop.id, name: shop.name ?? "" }));
 }
 
 // The refusal of a person who is not the one this phone belongs to in one of the reply's shops.
@@ -519,7 +540,7 @@ async function adoptShopsReply(reply) {
   if (!Array.isArray(reply?.shopIds)) return;
   await appDb.transaction("rw", appDb.meta, async () => {
     const stored = await appDb.meta.get(AUTH_KEY);
-    if (stored?.refreshToken) await appDb.meta.put({ ...stored, shopIds: reply.shopIds });
+    if (stored?.refreshToken) await appDb.meta.put({ ...stored, shopIds: reply.shopIds, shops: sessionShopNames(reply.shopIds, reply.shops, stored.shops) });
     if (state.userId) await rememberShopAccounts(reply.shopIds, accountOf(state));
   });
   state = { ...state, shopIds: reply.shopIds };
