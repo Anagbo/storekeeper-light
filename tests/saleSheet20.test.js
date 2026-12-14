@@ -55,6 +55,16 @@ test("the summary row: count of lines, singular for one, 48px, named Show this s
   }
 });
 
+test("ROW LOOK (14 Dec 2026): the row looks like a tile in the sale, with the Next label's weight", async () => {
+  const { SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT } = await loadJsx("src/pos/SellItemsParts.jsx");
+  const { view } = await show({ saleItems: [BREAD, RICE] });
+  const row = find(view.tree, "data-sale-summary");
+  for (const name of `${SELECTED_TILE_COLOURS} ${SELECTED_TILE_TEXT} border-2 font-button rounded-[14px] h-12`.split(" ")) assert.ok(classes(row).includes(name), name);
+  for (const name of ["bg-white", "border-slate-300", "text-[#0F172A]"]) assert.ok(!classes(row).includes(name), `no longer ${name}`);
+  const next = [...walk(view.tree)].find((node) => node.props?.["data-look"] === "main");
+  assert.ok(classes(next).includes("font-button"), "the Next label has the same weight token");
+});
+
 test("an Other amount alone counts as one line; an empty sale has no row and Next stays disabled", async () => {
   assert.equal(textOf(find((await show({ amountPesewas: 200 })).view.tree, "data-sale-summary")), "1 item in this sale");
   const { view } = await show({ saleItems: [] });
@@ -260,6 +270,30 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
       assert.ok(row.bottom <= next.top && next.top - row.bottom <= 8.5, `${at}: the row is right above Next`);
       assert.match(await text(NEXT), /Next · (GH)?₵10\.00/);
       await noOverflow(`${at} row`);
+
+      // ROW LOOK (14 Dec 2026): the real styles of the row against a tile in the sale and the Next label.
+      const look = await app.evaluate(`(() => {
+        const row = ${ROW}, tile = document.querySelector('[data-item-tile="Bread"]'), next = ${NEXT}, bar = document.querySelector("[data-next-bar]");
+        const back = [...bar.querySelectorAll("button")].find((b) => b.textContent.trim() === "Back");
+        const s = getComputedStyle(row), ts = getComputedStyle(tile), chevron = getComputedStyle(row.querySelector("svg"));
+        const barStyle = getComputedStyle(bar), barBox = bar.getBoundingClientRect(), r = row.getBoundingClientRect();
+        return { background: s.backgroundColor, border: s.borderTopColor, borderWidth: s.borderTopWidth, color: s.color, chevron: chevron.color, weight: s.fontWeight,
+          tileBackground: ts.backgroundColor, tileBorder: ts.borderTopColor, nextWeight: getComputedStyle(next).fontWeight,
+          width: r.width, barInner: barBox.width - parseFloat(barStyle.paddingLeft) - parseFloat(barStyle.paddingRight),
+          bottom: r.bottom, backTop: back.getBoundingClientRect().top, overflow: row.scrollWidth > row.clientWidth };
+      })()`);
+      assert.equal(look.background, look.tileBackground, `${at}: the row has the fill of a tile in the sale`);
+      assert.equal(look.border, look.tileBorder, `${at}: the row has the border colour of a tile in the sale`);
+      assert.equal(look.borderWidth, "2px", `${at}: 2px border`);
+      assert.equal(look.color, look.tileBorder, `${at}: dark green text`);
+      assert.equal(look.chevron, look.tileBorder, `${at}: dark green chevron`);
+      assert.equal(look.weight, look.nextWeight, `${at}: the weight of the Next label`);
+      const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).slice(0, 3).map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const [light, dark] = [lum(look.background), lum(look.color)].sort((a, b) => b - a);
+      assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, `${at}: text contrast ${((light + 0.05) / (dark + 0.05)).toFixed(2)}`);
+      assert.ok(Math.abs(look.width - look.barInner) <= 0.5, `${at}: full width (${look.width} of ${look.barInner})`);
+      assert.ok(look.bottom <= look.backTop, `${at}: the row does not overlap Back`);
+      assert.equal(look.overflow, false, `${at}: the row text fits`);
 
       // Open: the same lines and amounts; at most 70% high; Next visible and usable under it.
       await app.click("^Show this sale$");

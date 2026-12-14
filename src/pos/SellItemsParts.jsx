@@ -157,6 +157,11 @@ export function ItemSearch({ query, onChange, onFocusChange }) {
 // Without edit_items (a salesperson) nobody sets a price or adds an item: on Sell a tile without a price
 // is off ("No price yet") and there is no + New item. On Stock arrived no price is needed, so its tiles
 // stay on.
+// The colours of a tile in the sale (fill and border), and its dark green text. The summary row of 20
+// reuses them (wiring 20 rule 9 (6) ROW LOOK).
+export const SELECTED_TILE_COLOURS = "border-emerald-900 bg-green-100";
+export const SELECTED_TILE_TEXT = "text-emerald-900";
+
 const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, badgeSign, className }) {
   const unitPrice = itemPricePesewas(product);
   const hasPrice = unitPrice !== null;
@@ -176,7 +181,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       aria-label={left ? `${tileName}, ${left}` : tileName}
       disabled={off}
       onClick={() => onChoose(product)}
-      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? "border-[3px] border-emerald-900 bg-green-100" : "border-2 border-slate-500 bg-white"} ${className}`}
+      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? `border-[3px] ${SELECTED_TILE_COLOURS}` : "border-2 border-slate-500 bg-white"} ${className}`}
     >
       {/* Row 1 keeps the letter and name together, so row 2 can give the price its own line. */}
       <span className="flex min-w-0 items-center gap-2.5">

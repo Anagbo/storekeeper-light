@@ -5,7 +5,7 @@ import { saleLineCount } from "../lib/saleItems.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage, PosPrimaryButton, PosBackButton } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, ItemTiles, OwnerNeedsItems, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, ItemTiles, OwnerNeedsItems, SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT, useSellCart } from "./SellItemsParts.jsx";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 
@@ -88,7 +88,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
             aria-haspopup="dialog"
             aria-expanded={showSheet}
             onClick={() => setSheetOpen(true)}
-            className="flex h-12 min-w-0 items-center justify-between gap-2 rounded-[14px] border-2 border-slate-300 bg-white px-3 text-left text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+            className={`flex h-12 min-w-0 items-center justify-between gap-2 rounded-[14px] border-2 ${SELECTED_TILE_COLOURS} px-3 text-left text-[17px] font-button ${SELECTED_TILE_TEXT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}
           >
             <span className="min-w-0 truncate">{t(count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count })}</span>
             <ChevronUp size={24} aria-hidden="true" className="shrink-0" />
