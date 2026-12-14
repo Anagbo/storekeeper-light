@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// The shared phone, every way of finishing a sale, in real Edge at 360 and 1280: Money received on 62,
-// Save on 18 (Owe) and Received on 25 open 87 over the screen before anything is written; the phone's
-// Back closes 87 and leaves the screen as it was; once a person is chosen the save goes on and the
-// records carry soldBy.
+// The shared phone, every way of finishing a sale, in real Edge at 360 and 1280: Next on 15 (MoMo and Owe
+// sales) and Received on 25 open 87 over the screen before anything is written; the phone's Back closes
+// 87 and leaves the screen as it was; once a person is chosen the sale goes on and the records carry soldBy.
 const SEED = `
   const shopId = await openFreshShop();
   const { saveReceivingNumber } = await import("./src/pos/momoConfig.js");
@@ -81,22 +80,24 @@ test("shared phone: MoMo, Owe and a debt payment each ask who is selling, at 360
       await see(/Customer pays/, "15");
       await click("^1$");
       await click("^2$");
-      await click("^MoMo$");
-      await click("Customer sends to my number");
-      await see(/Money received/, "62");
-      await click("^Money received$");
+      await click("^Next · ");
       await question(app, width, where);
       assert.deepEqual(await written(seeded), [], `${where}: nothing written before the question`);
       await app.evaluate("history.back()");
       await waitFor(async () => !(await asking(app)), `${where}: Back closes 87`);
-      await see(/Customer sends/, "still on 62");
+      await see(/Customer pays/, "15 again");
       assert.deepEqual(await written(seeded), [], `${where}: Back records nothing`);
-      await click("^Money received$");
+      await click("^Next · ");
       await question(app, width, where);
       await chooseKofi("4821");
       await fillPin(app, "[data-seller-pin-change]", 0, "2580");
       await fillPin(app, "[data-seller-pin-change]", 1, "2580");
       await click("^Save PIN$");
+      await click("^MoMo$");
+      await click("^Next$");
+      await click("Customer sends to my number");
+      await see(/Money received/, "62");
+      await click("^Money received$");
       await see(/Sale recorded/, "the sale went on");
       const momo = await written(seeded);
       assert.deepEqual(momo.map((record) => [record.type, record.soldBy]), [["sale", "c3"]], `${where}: the MoMo sale`);
@@ -108,14 +109,16 @@ test("shared phone: MoMo, Owe and a debt payment each ask who is selling, at 360
       const beforeOwe = await records(app);
       await click("^1$");
       await click("^2$");
+      await click("^Next · ");
+      await question(app, width, where);
+      assert.deepEqual(await written(beforeOwe), [], `${where}: nothing written before the question`);
+      await chooseKofi("2580");
       await click("^Owe$");
+      await click("^Next$");
       await click("Ama Mensah");
       await click("^Next$");
       await see(/When will/, "18");
       await click("^Save");
-      await question(app, width, where);
-      assert.deepEqual(await written(beforeOwe), [], `${where}: nothing written before the question`);
-      await chooseKofi("2580");
       await see(/Saved as credit|owes/i, "31");
       await waitFor(async () => (await written(beforeOwe)).length > 0, `${where}: the credit sale`);
       for (const record of await written(beforeOwe)) assert.equal(record.soldBy, "c3", `${where}: ${record.type}`);
