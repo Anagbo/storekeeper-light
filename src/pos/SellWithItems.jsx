@@ -94,12 +94,11 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
             <ChevronUp size={24} aria-hidden="true" className="shrink-0" />
           </button>
         )}
-        <PosBottomRow inBar onBack={onBack} backRef={backRef}>
+        <PosBottomRow inBar onBack={onBack} backRef={backRef} reason={needsItem ? <p id="items-next-why" className="text-[15px] text-[#475569]">{t("sellItems.addItemToContinue")}</p> : null}>
           <PosPrimaryButton type="button" disabled={!cart.length || result === undefined || needsItem} aria-describedby={needsItem ? "items-next-why" : undefined} onClick={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}>
             {t("sellItems.next", { amount: formatGhs(total) })}
           </PosPrimaryButton>
         </PosBottomRow>
-        {needsItem && <p id="items-next-why" className="text-center text-[15px] text-[#475569]">{t("sellItems.addItemToContinue")}</p>}
       </div>
     </PosPage>
   );

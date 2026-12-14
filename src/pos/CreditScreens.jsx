@@ -876,11 +876,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   // Wide D10: tile labels are 17px; helper lines stay text-sm, which the task column draws at 15px.
   const amountMissing = !(Number.isSafeInteger(installmentPesewas) && installmentPesewas > 0);
   const saveButton = (
-    <>
-      <PosPrimaryButton type="button" disabled={saving || !planReady} className={wide ? "min-h-14 w-full" : "h-14"} onClick={() => void savePlan()}>{saving ? t("credit.saving") : t("credit.savePlan")}</PosPrimaryButton>
-      {amountMissing && <p data-save-hint="" className="mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
-    </>
+    <PosPrimaryButton type="button" disabled={saving || !planReady} aria-describedby={amountMissing ? "save-plan-why" : undefined} className={wide ? "min-h-14 w-full" : "h-14"} onClick={() => void savePlan()}>{saving ? t("credit.saving") : t("credit.savePlan")}</PosPrimaryButton>
   );
+  // The reason line goes in PosBottomRow's reason slot on the phone (under Save plan, never under Back).
+  const saveHint = amountMissing ? <p id="save-plan-why" data-save-hint="" className="mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
   const notices = (
     <>
       {boxError && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{boxError}</p>}
@@ -1073,7 +1072,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               <CreditAmount amountPesewas={maxCreditPesewas} wide />
               {payingToday}
               {notices}
-              <div data-d10-save="" className="sticky bottom-0 mt-auto flex flex-col bg-white pt-2">{saveButton}</div>
+              <div data-d10-save="" className="sticky bottom-0 mt-auto flex flex-col bg-white pt-2">{saveButton}{saveHint}</div>
             </div>
           </div>
         </div>
@@ -1088,7 +1087,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       <CreditAmount amountPesewas={maxCreditPesewas} />
       {form}
       {notices}
-      <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow>
+      <PosBottomRow onBack={onBack} reason={saveHint}>{saveButton}</PosBottomRow>
       {largeAmount.dialog}
     </PosPage>
   );

@@ -458,7 +458,7 @@ export const BOTTOM_ROW_GRID = "grid grid-cols-[auto_minmax(0,1fr)] gap-2";
 // scrolls), so the sticky row sticks to the bottom of the screen; sideways it still clips (as 20's page).
 export const BOTTOM_ROW_PAGE = "overflow-x-clip! overflow-y-visible!";
 const BOTTOM_ROW_PINNED = "sticky bottom-0 z-10 -mx-4 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
-export function PosBottomRow({ onBack, backRef, backProps = {}, children, className = "", inBar = false }) {
+export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason = null, className = "", inBar = false }) {
   const { wide } = useLayoutContext();
   const taskColumn = useTaskColumn();
   const pinned = !inBar && !wide && !taskColumn;
@@ -466,6 +466,9 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, classN
     <div data-pos-bottom-row="" className={`${BOTTOM_ROW_GRID} ${inBar ? "" : "mt-auto"} ${pinned ? BOTTOM_ROW_PINNED : ""} ${className}`}>
       <PosBackButton ref={backRef} onClick={onBack} {...backProps} className="h-14!" />
       {children}
+      {/* REASON LINE UNDER THE MAIN BUTTON (14 Dec 2026): in the main button’s column (the second), inside the pinned
+          row, never under Back; it wraps inside the button’s width. A screen passes its disabled reason here. */}
+      {reason && <div data-bottom-reason="" className="col-start-2 min-w-0 text-center">{reason}</div>}
     </div>
   );
 }
