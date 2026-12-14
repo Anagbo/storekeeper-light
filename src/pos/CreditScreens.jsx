@@ -1018,7 +1018,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                   : "relative min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-xs! sm:text-sm!"}
               >
                 {/* The one selected tick (selected_states), top-right like the tiles, never dropped. */}
-                {paymentMethod === "split" && <TickBadge className="absolute right-0.5 top-0.5" />}
+                {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-0.5 top-0.5" />}
                 <SplitIcons size={16} />
                 <span className="w-full min-w-0 truncate text-center">{t("split.title")}</span>
               </AddButton>

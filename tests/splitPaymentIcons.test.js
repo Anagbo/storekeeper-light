@@ -78,7 +78,7 @@ test("AddButton draws the dashed look, also when pressed (19 chosen) and when di
     assert.ok(classes.includes("border-2") && classes.includes("border-emerald-900"), `${name}: 2px dark green`);
     assert.equal(element.props["data-look"], "add", `${name}: data-look add`);
   }
-  assert.ok(pressed.props.className.split(/\s+/).includes("bg-green-100"), "pressed: the green fill of the tiles beside it");
+  assert.ok(pressed.props.className.split(/\s+/).includes("bg-[#D1FAE5]"), "pressed: the mint #D1FAE5 fill of the tiles beside it");
   assert.equal(pressed.props["aria-pressed"], true);
   assert.equal(notPressed.props["aria-pressed"], false);
   assert.ok(notPressed.props.className.split(/\s+/).includes("bg-transparent"), "not pressed: no fill");
@@ -95,5 +95,5 @@ test("the shared SplitIcons puts the plus signs between the icons, not before th
 
 test("19 shows the cash + phone icons with the label Split payment", () => {
   const source = read("src/pos/CreditScreens.jsx");
-  assert.match(source, /aria-label=\{t\("split\.title"\)\}[\s\S]{0,400}<SplitIcons size=\{16\} \/>\s*<span[^>]*>\{t\("split\.title"\)\}<\/span>/);
+  assert.match(source, /aria-label=\{t\("split\.title"\)\}[\s\S]{0,700}<SplitIcons size=\{16\} \/>\s*<span[^>]*>\{t\("split\.title"\)\}<\/span>/);
 });

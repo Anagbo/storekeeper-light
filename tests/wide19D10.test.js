@@ -157,7 +157,7 @@ test("D10 with parts recorded on 27: one panel, in the summary; Next cycle and f
     await app.type("Amount paid today", "3");
     await app.tap(/Split payment$/);
     assert.equal(app.route, "SplitPayment");
-    await app.tap(/^Cash$/);
+    // Cash is selected on 19, so 27 opens with Cash for the whole amount (ITEM 31): no Cash tile to tap.
     await app.tap("Edit Cash amount");
     await app.type("split-draft-amount", "3.00");
     await app.tap(/^Save$/);
@@ -183,7 +183,7 @@ test("D10 with parts recorded on 27: one panel, in the summary; Next cycle and f
     else await app.tap(/^Sell$/);
     await app.keys(["8"]);
     await app.tap("Split payment");
-    await app.tap(/^Cash$/);
+    // Cash is the selected method on 55, so 16 opens with Cash for the whole amount (ITEM 31).
     await app.tap("Edit Cash amount");
     await app.type("split-draft-amount", "4.00");
     await app.tap(/^Save$/);

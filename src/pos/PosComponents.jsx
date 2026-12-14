@@ -385,7 +385,7 @@ const ADD_SIZES = {
 export function AddButton({ children, plus = true, size = "standard", role, checked = false, pressed, className = "", ...props }) {
   const radio = role === "radio";
   const layout = radio ? "min-h-[60px] w-full justify-start px-3.5 py-2 text-left" : ADD_SIZES[size];
-  const border = radio && checked ? "border-dashed bg-transparent ring-2 ring-emerald-900" : pressed ? "border-dashed bg-green-100" : "border-dashed bg-transparent";
+  const border = radio && checked ? "border-dashed bg-transparent ring-2 ring-emerald-900" : pressed ? "border-dashed bg-[#D1FAE5]" : "border-dashed bg-transparent";
   return (
     <button
       type="button"
