@@ -141,7 +141,10 @@ test("D9 Other amount tile: opens 15 as Back on phone 20 does; Add items brings 
 test("D9 Split payment > Cash 1.00 > Back: D9 keeps the parts; Owe opens 17 with the cart", async () => {
   const app = await open(1280);
   await cartOfOne(app);
+  // one_path_select_first (ITEM 26): a tile selects; Next opens 16 or 17.
   await app.tap(/Split payment$/);
+  assert.equal(app.route, "SellWithItems");
+  await app.tap("Next");
   assert.equal(app.route, "SplitPayment");
   await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
@@ -150,10 +153,13 @@ test("D9 Split payment > Cash 1.00 > Back: D9 keeps the parts; Owe opens 17 with
   await app.tap("Back");
   assert.equal(app.route, "SellWithItems");
   assert.ok(app.params.splitDraft);
-  await app.tap(/Split payment$/);
+  assert.equal(app.params.paymentChoice, "split", "Split still selected");
+  await app.tap("Next");
   assert.deepEqual(app.params.splitParts.map((part) => [part.paymentMethod, part.amountPesewas]), [["cash", 100]]);
   await app.tap("Back");
   await app.tap(/^Owe$/);
+  assert.equal(app.route, "SellWithItems");
+  await app.tap("Next");
   assert.equal(app.route, "WhoOwesYou");
   assert.equal(app.params.amountPesewas, 200);
   assert.deepEqual(app.params.saleItems.map((line) => line.name), ["Cabbage"]);

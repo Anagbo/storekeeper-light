@@ -10,42 +10,59 @@ import { askSellerFirst } from "../sync/sellingAs.js";
 // Review and pay (55): the payment choice and the save, shared by phone 55 and the wide D9 screen.
 // params are the screen's route params (on D9 only the ones 55 would hold); saleItems and totalPesewas
 // are the cart and its total (totalSaleItemsPesewas). Done saves through onSaveSale exactly what 55
-// saves; MoMo, Owe and Split open the same screens with the same params.
+// saves; Next opens the MoMo, credit and split screens with the same params as before.
+// rules_global.one_path_select_first 2 and 3 (ITEM 26): a tap on Cash, MoMo, Owe or Split only SELECTS it;
+// the bottom button continues (continueSale): Done saves for Cash, Next opens 61, 17 or 16 for the others.
+export const PAYMENT_CHOICES = ["cash", "momo", "owe", "split"];
+
 export function useItemsSaleSave({ params = {}, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale }) {
-  // Only Cash is chosen in place (MoMo and Owe leave the screen) and it is also the starting choice, so a
-  // return always shows the right one. The choice is still written to the route params like the other
-  // drafts; nothing is read back for MoMo, so a stray value can never pre-select an unconfirmed MoMo save.
-  const [paymentMethod, setPaymentMethod] = useState("cash");
+  // The choice is kept in the route params (paymentChoice) so Back from 61, 17 or 16 shows it again;
+  // Cash by default. Safe to read back: the save refuses anything but Cash (part 4).
+  const [paymentMethod, setPaymentMethod] = useState(() => (PAYMENT_CHOICES.includes(params.paymentChoice) ? params.paymentChoice : "cash"));
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
   useBackBlock(busy);
   const [error, setError] = useState("");
   const saveAttempt = useSaveAttempt();
   const largeAmount = useLargeAmountConfirm();
+  // What 61, 17 and 16 receive: 55's params without its own choice.
+  const { paymentChoice: _choice, ...forward } = params;
 
   function continueToCredit() {
     onNavigate("WhoOwesYou", {
-      ...params,
+      ...forward,
       amountPesewas: totalPesewas,
       saleItems
     });
   }
 
+  function continueToMomo() {
+    // Brief 3.12: a large MoMo amount asks before 61 (before the customer is asked to pay).
+    const toMomo = () => onNavigate("MoMoChoice", { ...forward, amountPesewas: totalPesewas, saleItems });
+    if (!largeAmount.guard(totalPesewas, toMomo, { momo: true })) toMomo();
+  }
+
+  // Select only: nothing navigates and nothing is saved on this tap.
   function choosePayment(value) {
-    if (value === "owe") continueToCredit();
-    else if (value === "momo") {
-      // Brief 3.12: a large MoMo amount asks before 61 (before the customer is asked to pay).
-      const toMomo = () => onNavigate("MoMoChoice", { ...params, amountPesewas: totalPesewas, saleItems });
-      if (!largeAmount.guard(totalPesewas, toMomo, { momo: true })) toMomo();
-    }
-    else { setPaymentMethod(value); onUpdateParams?.({ paymentChoice: value }); }
+    if (!PAYMENT_CHOICES.includes(value) || busy) return;
+    setPaymentMethod(value);
+    onUpdateParams?.({ paymentChoice: value });
   }
 
   function openSplit() {
     // MOMO16: the parts kept from the last Back on 16 come back while the total is unchanged.
-    const splitParams = getSplitPaymentParams(params, totalPesewas, saleItems, params);
+    const splitParams = getSplitPaymentParams(forward, totalPesewas, saleItems, forward);
     if (params.splitDraft) onUpdateParams?.({ splitDraft: undefined });
     onNavigate("SplitPayment", splitParams);
+  }
+
+  // The bottom button (Done for Cash, Next for the others) and Enter on D9.
+  function continueSale() {
+    if (busy) return;
+    if (paymentMethod === "cash") void saveSale();
+    else if (paymentMethod === "momo") continueToMomo();
+    else if (paymentMethod === "owe") continueToCredit();
+    else if (paymentMethod === "split") openSplit();
   }
 
   // one_path_select_first 4 (ITEM 25): this save records CASH ONLY and refuses any other choice. MoMo is
@@ -82,5 +99,5 @@ export function useItemsSaleSave({ params = {}, saleItems, totalPesewas, onNavig
     }
   }
 
-  return { paymentMethod, choosePayment, openSplit, saveSale, busy, error, largeAmount, saveAttempt };
+  return { paymentMethod, choosePayment, continueSale, saveSale, busy, error, largeAmount, saveAttempt };
 }

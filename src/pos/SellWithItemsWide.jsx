@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
-import { AddButton, TickBadge, PosBackButton, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
+import { AddButton, PaymentTile, TickBadge, PosBackButton, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { ItemSearch, ItemTiles, OwnerNeedsItems, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
@@ -59,8 +59,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
     function handleKeyboard(event) {
       if (largeAmount.open || !isDoneEnter(event) || doneDisabled) return;
       event.preventDefault();
-      // one_path_select_first 4 (ITEM 25): Enter calls the save only with Cash chosen.
-      if (paymentMethod === "cash") void pay.saveSale();
+      // one_path_select_first 4: Enter follows the bottom button (the save runs only with Cash chosen).
+      pay.continueSale();
     }
     window.addEventListener("keydown", handleKeyboard);
     return () => window.removeEventListener("keydown", handleKeyboard);
@@ -113,24 +113,21 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           </div>
           <p id="items-how-paid" className="text-[17px] font-name text-slate-600">{t("review.howPaid")}</p>
           <div role="group" aria-labelledby="items-how-paid" className="grid grid-cols-2 gap-3">
-            {paymentChoices.map(({ value, label, icon: Icon }) => {
-              const selected = paymentMethod === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => pay.choosePayment(value)}
-                  disabled={value !== "cash" && (!hasCart || busy)}
-                  className={`${TILE_CLASS} ${selected ? "border-[3px] border-emerald-900 bg-green-200 text-emerald-900" : "border-2 border-slate-500 bg-white text-slate-900 hover:border-slate-700 hover:bg-slate-50"}`}
-                >
-                  {selected && <TickBadge className="absolute right-2.5 top-2" />}
-                  <Icon size={30} className="shrink-0" aria-hidden="true" />
-                  <span className="w-full min-w-0 truncate text-center">{t(label)}</span>
-                </button>
-              );
-            })}
-            <AddButton plus={false} size="tile" aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} onClick={pay.openSplit} className={`${TILE_CLASS} px-2! text-[19px]! hover:bg-green-50`}>
+            {/* one_path_select_first 2 (ITEM 26): the shared PaymentTile, as on 55; a tap only selects. */}
+            {paymentChoices.map(({ value, label, icon: Icon }) => (
+              <PaymentTile
+                key={value}
+                icon={Icon}
+                iconSize={30}
+                label={t(label)}
+                selected={paymentMethod === value}
+                disabled={value !== "cash" && (!hasCart || busy)}
+                onClick={() => pay.choosePayment(value)}
+                className="min-h-[92px] gap-1.5! rounded-[18px]! px-2! text-[19px]! [&_[data-tile-tick]]:right-2.5 [&_[data-tile-tick]]:top-2"
+              />
+            ))}
+            <AddButton plus={false} size="tile" pressed={paymentMethod === "split"} aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} onClick={() => pay.choosePayment("split")} className={`${TILE_CLASS} px-2! text-[19px]! ${paymentMethod === "split" ? "bg-[#D1FAE5]!" : "hover:bg-green-50"}`}>
+              {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-2.5 top-2" />}
               <SplitIcons withOwe size={24} />
               <span className="w-full min-w-0 text-center">{t("review.split")}</span>
             </AddButton>
@@ -139,8 +136,9 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
           <SaveAttemptNotice saveAttempt={pay.saveAttempt} busy={busy} onTryAgain={() => void pay.saveSale(true)} />
           <div className="flex flex-col gap-2 pt-2">
-            <PosPrimaryButton type="button" onClick={() => void pay.saveSale()} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
-              {busy ? t("sell.saving") : <><Check size={30} aria-hidden="true" /> {t("sell.done")}</>}
+            {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
+            <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
+              {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={30} aria-hidden="true" /> {t("sell.done")}</> : t("credit.next")}
             </PosPrimaryButton>
             <p id="items-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>
           </div>

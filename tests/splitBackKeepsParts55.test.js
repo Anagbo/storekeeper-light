@@ -41,7 +41,10 @@ async function open55() {
 
 test("55 > 16 > Cash 3.00 > Back > Split payment: 16 reopens with the same part; the draft is not left on 16's params twice", async () => {
   const app = await open55();
+  // one_path_select_first (ITEM 26): Split selects, Next opens 16.
   await app.tap(/Split payment$/);
+  assert.equal(app.route, "ReviewAndPay");
+  await app.tap("Next");
   assert.equal(app.route, "SplitPayment");
   await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
@@ -50,7 +53,8 @@ test("55 > 16 > Cash 3.00 > Back > Split payment: 16 reopens with the same part;
   await app.tap("Back");
   assert.equal(app.route, "ReviewAndPay");
   assert.ok(app.params.splitDraft, "kept in 55's route params");
-  await app.tap(/Split payment$/);
+  assert.equal(app.params.paymentChoice, "split", "Split is still selected");
+  await app.tap("Next");
   assert.equal(app.route, "SplitPayment");
   assert.deepEqual(rows(app), ["cash"]);
   assert.deepEqual(app.params.splitParts.map((part) => [part.paymentMethod, part.amountPesewas]), [["cash", 300]]);

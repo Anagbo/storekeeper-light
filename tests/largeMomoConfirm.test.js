@@ -95,13 +95,16 @@ test("3.12 MoMo on 55: exactly the limit goes to 61; one pesewa above asks first
     const view = render({ type: ReviewAndPay, props: { params: { saleItems: cart(total) }, onSaveSale: async () => {}, onBack() {}, onNavigate: (...args) => navigations.push(args) } });
     return { view, navigations };
   };
+  // one_path_select_first 3 (ITEM 26): MoMo selects; Next runs the check, then opens 61.
+  const next = (view) => { tile(view.tree, "MoMo").props.onClick(); view.rerender(); return findButton(view.tree, "Next"); };
   const exact = mount(LIMIT);
-  tile(exact.view.tree, "MoMo").props.onClick();
+  next(exact.view).props.onClick();
   assert.equal(exact.navigations.length, 1);
   assert.equal(findDialog(exact.view.rerender().tree), null);
 
   const above = mount(LIMIT + 1);
-  const momo = tile(above.view.tree, "MoMo");
+  const momo = next(above.view);
+  assert.equal(above.navigations.length, 0, "the MoMo tap only selects");
   momo.props.onClick();
   momo.props.onClick();
   assert.equal(above.navigations.length, 0);
@@ -112,7 +115,7 @@ test("3.12 MoMo on 55: exactly the limit goes to 61; one pesewa above asks first
   above.view.rerender();
   assert.equal(above.navigations.length, 0);
   assert.equal(findDialog(above.view.tree), null);
-  tile(above.view.tree, "MoMo").props.onClick();
+  findButton(above.view.tree, "Next").props.onClick();
   above.view.rerender();
   dialogButton(above.view.tree, "Yes, save").props.onClick();
   assert.equal(above.navigations.length, 1);

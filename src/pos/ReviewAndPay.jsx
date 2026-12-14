@@ -1,7 +1,7 @@
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton } from "./PosComponents.jsx";
+import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBackButton, TickBadge } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -17,7 +17,7 @@ const paymentChoices = [
 export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdateParams, onSaveSale }) {
   const saleItems = normalizeSaleItems(params.saleItems ?? []);
   const totalPesewas = totalSaleItemsPesewas(saleItems);
-  const { paymentMethod, choosePayment, openSplit, saveSale, busy, error, largeAmount, saveAttempt } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale });
+  const { paymentMethod, choosePayment, continueSale, saveSale, busy, error, largeAmount, saveAttempt } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale });
   const products = useStockOf(saleItems.map((item) => item.productId));
   const overStock = (item) => overStockLine(products.find((product) => product.id === item.productId), item.quantityMilli);
 
@@ -61,14 +61,17 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
         ))}
       </div>
       {/* split_payment_look (21 Nov 2026): Split is the add look (dashed 2px dark green), keeping its
-          Cash + MoMo + Owe icon. On 55 it is a full-width button under the three tiles, so the full label fits. */}
+          Cash + MoMo + Owe icon. On 55 it is a full-width button under the three tiles, so the full label fits.
+          one_path_select_first 2 (ITEM 26): it only selects; selected it adds the mint fill and the tick, still dashed. */}
       <AddButton
         plus={false}
+        pressed={paymentMethod === "split"}
         aria-label={t("review.split")}
         data-split-55=""
-        onClick={openSplit}
-        className="min-h-[68px]! w-full"
+        onClick={() => choosePayment("split")}
+        className={`relative min-h-[68px]! w-full ${paymentMethod === "split" ? "bg-[#D1FAE5]!" : ""}`}
       >
+        {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
         <SplitIcons withOwe size={18} /> {t("review.split")}
       </AddButton>
 
@@ -76,8 +79,9 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
       {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
       <div className="flex-1" />
-      <PosPrimaryButton type="button" disabled={busy} onClick={() => void saveSale()} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
-        {busy ? t("sell.saving") : <><Check size={28} aria-hidden="true" />{t("sell.done")}</>}
+      {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
+      <PosPrimaryButton type="button" disabled={busy} onClick={continueSale} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
+        {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={28} aria-hidden="true" />{t("sell.done")}</> : t("credit.next")}
       </PosPrimaryButton>
       {largeAmount.dialog}
     </PosPage>

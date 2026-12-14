@@ -161,19 +161,37 @@ test("55: the Cash choice is kept in the route params and restored after Menu > 
   assert.equal(app.state.params.saleItems.length, 1, "the cart is untouched");
 });
 
-test("55: MoMo and Owe leave the screen, so they never write a choice that Done could save unconfirmed", async () => {
-  const app = makeApp(POS_ROUTES.ReviewAndPay, { saleItems: cart });
-  const view = (await mount55(app))();
-  pressedButton(view.tree, "MoMo").props.onClick();
-  assert.equal(app.state.current, POS_ROUTES.MoMoChoice);
-  assert.equal("paymentChoice" in app.state.params, false);
-  app.back();
-  assert.equal(pressedButton((await mount55(app))().tree, "Cash").props["aria-pressed"], true, "back on Cash, as before");
-  // A stray value in the params can only select Cash; it can never pre-select an unconfirmed MoMo save.
-  const odd = makeApp(POS_ROUTES.ReviewAndPay, { saleItems: cart, paymentChoice: "momo" });
-  const oddView = (await mount55(odd))();
-  assert.equal(pressedButton(oddView.tree, "MoMo").props["aria-pressed"], false);
-});
+// one_path_select_first 2 to 4 (ITEM 26, replaces “55: MoMo and Owe leave the screen”): MoMo, Owe and
+// Split only select and the choice is kept in the params; Next opens 61, 17 or 16; Back returns with
+// the choice still selected; a kept MoMo choice can never be saved by the bottom button.
+const choiceButton = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && "aria-pressed" in (node.props ?? {}) && (textOf(node).trim() === label || node.props["aria-label"] === label));
+const bottomButton = (tree) => [...walk(tree)].filter((node) => node.type === "button" && /^(Done|Next)$/.test(textOf(node).trim())).at(-1);
+
+for (const [label, choice, route] of [["MoMo", "momo", POS_ROUTES.MoMoChoice], ["Owe", "owe", POS_ROUTES.WhoOwesYou], ["Split payment", "split", POS_ROUTES.SplitPayment]]) {
+  test(`55: ${label} only selects and is kept in the params; Next opens ${route}; Back shows it still selected`, async () => {
+    const saves = [];
+    const app = makeApp(POS_ROUTES.ReviewAndPay, { saleItems: cart });
+    const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
+    const mount = () => render({ type: ReviewAndPay, props: { params: app.state.params, onBack: app.back, onNavigate: app.navigate, onUpdateParams: app.updateParams, onSaveSale: async (details) => { saves.push(details); } } });
+    let view = mount();
+    choiceButton(view.tree, label).props.onClick();
+    assert.equal(app.state.current, POS_ROUTES.ReviewAndPay, "the tap navigates nowhere");
+    assert.equal(app.state.params.paymentChoice, choice);
+    view = mount();
+    assert.equal(choiceButton(view.tree, label).props["aria-pressed"], true, "selected");
+    assert.equal(choiceButton(view.tree, "Cash").props["aria-pressed"], false);
+    assert.equal(textOf(bottomButton(view.tree)).trim(), "Next");
+    bottomButton(view.tree).props.onClick();
+    assert.equal(app.state.current, route);
+    assert.equal(app.state.params.saleItems.length, 1, "the whole cart travels");
+    assert.equal("paymentChoice" in app.state.params, false, "55's choice is not handed on");
+    assert.equal(saves.length, 0, "Next saves nothing");
+    app.back();
+    assert.equal(app.state.current, POS_ROUTES.ReviewAndPay);
+    view = mount();
+    assert.equal(choiceButton(view.tree, label).props["aria-pressed"], true, "back with the choice still selected");
+  });
+}
 
 // ---- the app -----------------------------------------------------------------------------------------
 

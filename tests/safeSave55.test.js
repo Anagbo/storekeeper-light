@@ -84,18 +84,21 @@ test("useItemsSaleSave: the save records Cash only; any other choice saves nothi
     let hook = null;
     function Probe(props) { hook = useItemsSaleSave(props); return null; }
     const view = render({ type: Probe, props: { params: {}, saleItems: cart(), totalPesewas: 1200, onNavigate: (route) => navigations.push(route), onUpdateParams() {}, onSaveSale: writer.onSaveSale } });
-    // MoMo and Owe still leave the screen; any value that reaches the choice in place (split, a stray
-    // value) must never be saved as a sale.
+    // Any choice but Cash, and a stray value, must never be saved as a sale by this save.
     if (choice !== "cash") hook.choosePayment(choice);
     view.rerender();
     await hook.saveSale();
     await settle(view, 2);
-    if (["cash", "momo", "owe"].includes(choice)) {
-      // MoMo and Owe navigate (61, 17) and leave the choice on Cash: a save from here is a cash sale, never MoMo.
-      if (choice !== "cash") assert.equal(navigations.length, 1, `${choice} leaves the screen`);
+    // ITEM 26: every choice only selects (nothing navigates on the tap).
+    assert.equal(navigations.length, 0, `${choice}: the tap navigates nowhere`);
+    if (choice === "credit") {
+      // A stray value is ignored: the choice stays Cash, and the save is a cash sale.
+      assert.equal(hook.paymentMethod, "cash");
+      assert.equal(writer.calls[0].cashReceivedPesewas, 1200);
+    } else if (choice === "cash") {
       assert.equal(writer.calls.length, 1, "one save");
-      assert.equal(writer.calls[0].cashReceivedPesewas, 1200, `${choice}: recorded as cash`);
-      assert.equal(writer.calls[0].momoReceivedPesewas, 0, `${choice}: never as MoMo`);
+      assert.equal(writer.calls[0].cashReceivedPesewas, 1200, "recorded as cash");
+      assert.equal(writer.calls[0].momoReceivedPesewas, 0, "never as MoMo");
     } else {
       assert.equal(writer.calls.length, 0, `${choice}: nothing is saved`);
     }
@@ -104,23 +107,26 @@ test("useItemsSaleSave: the save records Cash only; any other choice saves nothi
 
 // ---- 55 Review and pay -----------------------------------------------------------------------
 
-test("55: MoMo, Owe and Split still navigate and save nothing; Done with Cash saves one cash sale", async () => {
+test("55: each of the four choices then the bottom button never records the wrong method", async () => {
   const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
-  for (const [tile, route] of [["MoMo", "MoMoChoice"], ["Owe", "WhoOwesYou"], [posText("review.split"), "SplitPayment"]]) {
+  for (const [tile, route] of [["Cash", null], ["MoMo", "MoMoChoice"], ["Owe", "WhoOwesYou"], [posText("review.split"), "SplitPayment"]]) {
     const writer = fakeWriter();
     const navigations = [];
     const view = render({ type: ReviewAndPay, props: { params: { saleItems: cart() }, onSaveSale: writer.onSaveSale, onBack() {}, onNavigate: (to) => navigations.push(to), onUpdateParams() {} } });
     await settle(view, 2);
     button(view.tree, tile).props.onClick();
     await settle(view, 2);
-    assert.deepEqual(navigations, [route], `${tile} opens ${route}`);
-    assert.equal(writer.calls.length, 0, `${tile}: nothing saved`);
-    // Done after the tile (the screen stays below in history): still a cash sale, never the tile's method.
-    button(view.tree, "Done").props.onClick();
+    assert.deepEqual(navigations, [], `${tile}: the tap only selects`);
+    button(view.tree, route ? "Next" : "Done").props.onClick();
     await settle(view, 2);
-    assert.equal(writer.calls.length, 1);
-    assert.equal(writer.calls[0].cashReceivedPesewas, 1200, `${tile}: Done records cash`);
-    assert.equal(writer.calls[0].momoReceivedPesewas, 0);
+    if (route) {
+      assert.deepEqual(navigations, [route], `${tile}: Next opens ${route}`);
+      assert.equal(writer.calls.length, 0, `${tile}: nothing saved`);
+    } else {
+      assert.equal(writer.calls.length, 1);
+      assert.equal(writer.calls[0].cashReceivedPesewas, 1200, "Done records cash");
+      assert.equal(writer.calls[0].momoReceivedPesewas, 0);
+    }
   }
 });
 
@@ -217,9 +223,12 @@ async function d9WithCabbage() {
 }
 
 for (const [tile, route] of [["MoMo", "MoMoChoice"], ["Owe", "WhoOwesYou"], ["Split payment", "SplitPayment"]]) {
-  test(`D9 Enter with ${tile}: the tile opens ${route}, Enter saves nothing there; back on D9 Enter saves one cash sale`, async () => {
+  test(`D9 Enter with ${tile}: Enter follows the bottom button (Next opens ${route}), saves nothing; back on D9 with Cash Enter saves one cash sale`, async () => {
     const app = await d9WithCabbage();
     await app.tap(tile);
+    assert.equal(app.route, "SellWithItems", "the tile only selects");
+    assert.equal(pressKey("Enter"), true);
+    await app.settle();
     assert.equal(app.route, route);
     pressKey("Enter");
     await app.settle();
@@ -227,6 +236,8 @@ for (const [tile, route] of [["MoMo", "MoMoChoice"], ["Owe", "WhoOwesYou"], ["Sp
     assert.notEqual(app.route, "SaleRecorded");
     await app.phoneBack();
     assert.equal(app.route, "SellWithItems");
+    assert.ok(app.button(tile).props["aria-pressed"], `${tile} still selected`);
+    await app.tap("Cash");
     assert.equal(pressKey("Enter"), true);
     await app.settle();
     assert.equal(app.route, "SaleRecorded");
