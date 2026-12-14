@@ -49,7 +49,7 @@ test("the summary row: count of lines, singular for one, 48px, named Show this s
     assert.ok(classes(row).includes("h-12"), "48px");
     const children = [bar.props.children].flat(Infinity).filter((child) => child && typeof child === "object");
     const rowAt = children.indexOf(row);
-    assert.ok(rowAt >= 0 && children[rowAt + 1]?.props?.className?.includes("grid"), "the row sits right above Back and Next");
+    assert.ok(rowAt >= 0 && children[rowAt + 1]?.type?.name === "PosBottomRow", "the row sits right above Back and Next (the shared bottom row)");
     assert.equal(byLabel(view.tree, "Remove Bread"), undefined, "the lines are not in the page");
     assert.equal(find(view.tree, "data-sale-sheet"), undefined, "the sheet never opens by itself");
   }

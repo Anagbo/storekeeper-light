@@ -33,11 +33,12 @@ test("the shared Back button never wraps (one line, no shrink)", async () => {
   assert.ok(classes.includes("shrink-0"));
 });
 
-test("a bottom row gives the main button the leftover width (Back is auto width)", () => {
+// The bottom row is built only by PosBottomRow (rules_global.back_button.bottom_rule, 14 Dec 2026).
+test("a bottom row gives the main button the leftover width (Back is auto width)", async () => {
+  const { BOTTOM_ROW_GRID } = await loadJsx("src/pos/PosComponents.jsx");
+  assert.equal(BOTTOM_ROW_GRID, "grid grid-cols-[auto_minmax(0,1fr)] gap-2");
   for (const file of ["CreditScreens.jsx", "SellWithItems.jsx"]) {
     const source = readFileSync(new URL(`../src/pos/${file}`, import.meta.url), "utf8");
-    const rows = source.match(/grid grid-cols-[^"]+ gap-2">\s*<PosBackButton[^>]*\/>/g) ?? [];
-    assert.ok(rows.length > 0, file);
-    for (const row of rows) assert.match(row, /grid-cols-\[auto_minmax\(0,1fr\)\]/, `${file}: ${row.slice(0, 60)}`);
+    assert.ok(/<PosBottomRow\b/.test(source), `${file} uses PosBottomRow`);
   }
 });

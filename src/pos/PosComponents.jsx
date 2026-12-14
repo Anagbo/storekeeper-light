@@ -448,6 +448,25 @@ export function PosBackButton({ className = "", ...props }) {
   return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[18px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
 }
 
+// rules_global.back_button.bottom_rule (14 Dec 2026): the ONE bottom row with Back (56px) to the left of
+// the screen's main button (children), grid [auto_minmax(0,1fr)] gap-2, focus order Back then the main
+// button. Phone: pinned above the bottom edge (sticky, with the safe-area padding of the pinned bars), so
+// both stay in view while the page scrolls. inBar: the row sits inside a bar that is already pinned (20's
+// Next bar), so it adds no pinning of its own. Wide layouts (and the task column) are not pinned here.
+export const BOTTOM_ROW_GRID = "grid grid-cols-[auto_minmax(0,1fr)] gap-2";
+const BOTTOM_ROW_PINNED = "sticky bottom-0 z-10 -mx-4 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
+export function PosBottomRow({ onBack, backRef, backProps = {}, children, className = "", inBar = false }) {
+  const { wide } = useLayoutContext();
+  const taskColumn = useTaskColumn();
+  const pinned = !inBar && !wide && !taskColumn;
+  return (
+    <div data-pos-bottom-row="" className={`${BOTTOM_ROW_GRID} ${inBar ? "" : "mt-auto"} ${pinned ? BOTTOM_ROW_PINNED : ""} ${className}`}>
+      <PosBackButton ref={backRef} onClick={onBack} {...backProps} className="h-14!" />
+      {children}
+    </div>
+  );
+}
+
 // The one selected-state component (rules_global.selected_states). kind="view" switches a view: navy
 // #0F172A with white text when selected. kind="choice" sets a value in a form: mint #D1FAE5, 2px #03543F
 // border, dark text and a 16px tick on the left (so it is never colour only). Unselected is white with a

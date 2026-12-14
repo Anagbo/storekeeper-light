@@ -109,7 +109,10 @@ test("every screen without the bar has a contract exit (Back, Done, Cancel, Clos
 
 test("the screens whose exit is only in the code really have it", () => {
   for (const [id, { file, fn, needle }] of Object.entries(EXIT_IN_CODE_ONLY)) {
-    assert.ok(functionBody(read(file), fn).includes(needle), `screen ${id} (${fn}) renders its ${needle} button`);
+    // A Back in the shared bottom row (PosBottomRow, 14 Dec 2026) is given as onBack={onBack}.
+    const body = functionBody(read(file), fn);
+    const found = body.includes(needle) || (needle === "onClick={onBack}" && /<PosBottomRow\b[^>]*onBack=\{onBack\}/.test(body));
+    assert.ok(found, `screen ${id} (${fn}) renders its ${needle} button`);
   }
 });
 

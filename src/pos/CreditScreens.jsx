@@ -14,7 +14,7 @@ import { PLAN_ERROR } from "../lib/planErrors.js";
 import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, isValidDateString, localDateString, PAYMENT_FREQUENCIES, prepareInstallmentPlan } from "../utils/installments.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
-import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 import { shortSaveName } from "./saveLabel.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
@@ -198,12 +198,11 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
       <AddButton onClick={() => onNavigate("NewPerson", { ...params })}>{t("credit.newPerson")}</AddButton>
-      <div className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-        <PosBackButton onClick={onBack} className="h-14!" />
+      <PosBottomRow onBack={onBack}>
         <PosPrimaryButton type="button" disabled={!selectedCustomer || loading} onClick={continueToPaymentDate}>
           {t("credit.next")}
         </PosPrimaryButton>
-      </div>
+      </PosBottomRow>
     </PosPage>
   );
 }
@@ -1064,10 +1063,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       <CreditAmount amountPesewas={maxCreditPesewas} />
       {form}
       {notices}
-      <div className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-        <PosBackButton onClick={onBack} className="h-14!" />
-        {saveButton}
-      </div>
+      <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow>
       {largeAmount.dialog}
     </PosPage>
   );

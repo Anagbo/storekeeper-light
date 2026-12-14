@@ -65,6 +65,35 @@ test("no screen draws its own Back button: every Back comes from PosBackButton",
   assert.deepEqual(problems, []);
 });
 
+// rules_global.back_button.bottom_rule (14 Dec 2026): PosBottomRow is the only place that builds the
+// bottom row (Back to the left of the main button).
+test("PosBottomRow: Back (56px) then the main button in the shared grid, pinned on phone only", async () => {
+  const { PosBottomRow } = await loadJsx("src/pos/PosComponents.jsx");
+  let backs = 0;
+  const onBack = () => { backs += 1; };
+  const main = { type: "button", props: { "data-main": "", children: "Next" } };
+  const row = (props) => [...walk(render({ type: PosBottomRow, props: { onBack, children: main, ...props } }).tree)].find((node) => node.props?.["data-pos-bottom-row"] === "");
+  const phone = row({});
+  const classes = phone.props.className.split(/\s+/);
+  for (const cls of ["grid", "grid-cols-[auto_minmax(0,1fr)]", "gap-2", "sticky", "bottom-0", "mt-auto", "bg-white", "pb-[max(0.5rem,env(safe-area-inset-bottom))]"]) assert.ok(classes.includes(cls), `class ${cls}`);
+  const buttons = [...walk(phone)].filter((node) => node.type === "button");
+  assert.equal(buttons[0].props["aria-label"], "Back", "Back first (focus and reading order)");
+  assert.ok(buttons[0].props.className.split(/\s+/).includes("h-14!"), "Back 56px");
+  assert.equal(buttons[1].props["data-main"], "", "then the main button");
+  buttons[0].props.onClick();
+  assert.equal(backs, 1, "Back calls the screen's own handler");
+  const inBar = row({ inBar: true }).props.className.split(/\s+/);
+  assert.ok(!inBar.includes("sticky") && !inBar.includes("mt-auto"), "inside a pinned bar it adds no pinning");
+});
+
+test("no screen builds the Back bottom row by hand: it comes from PosBottomRow", () => {
+  const problems = [];
+  for (const [file, source] of posSources().filter(([name]) => name.endsWith(".jsx") && name !== "PosComponents.jsx")) {
+    if (/grid-cols-\[auto_minmax\(0,1fr\)\][^>]*>\s*<PosBackButton/.test(source)) problems.push(`${file}: a hand-built Back bottom row`);
+  }
+  assert.deepEqual(problems, []);
+});
+
 test("PlannedScreen's Back is the shared PosBackButton", async () => {
   const { default: PlannedScreen } = await loadJsx("src/pos/PlannedScreen.jsx");
   const view = render({ type: PlannedScreen, props: { route: "NoSuchScreen", params: {}, onBack() {}, onOpenBackup() {} } });

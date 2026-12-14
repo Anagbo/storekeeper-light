@@ -3,7 +3,7 @@ import { ChevronUp } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { saleLineCount } from "../lib/saleItems.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
-import { PosPage, PosPrimaryButton, PosBackButton } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosBottomRow } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
 import { ItemSearch, ItemTiles, OwnerNeedsItems, SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT, useSellCart } from "./SellItemsParts.jsx";
 import SaleSheet from "./SaleSheet.jsx";
@@ -94,12 +94,11 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
             <ChevronUp size={24} aria-hidden="true" className="shrink-0" />
           </button>
         )}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-          <PosBackButton ref={backRef} onClick={onBack} className="h-14!" />
+        <PosBottomRow inBar onBack={onBack} backRef={backRef}>
           <PosPrimaryButton type="button" disabled={!cart.length || result === undefined || needsItem} aria-describedby={needsItem ? "items-next-why" : undefined} onClick={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}>
             {t("sellItems.next", { amount: formatGhs(total) })}
           </PosPrimaryButton>
-        </div>
+        </PosBottomRow>
         {needsItem && <p id="items-next-why" className="text-center text-[15px] text-[#475569]">{t("sellItems.addItemToContinue")}</p>}
       </div>
     </PosPage>
