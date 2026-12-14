@@ -148,5 +148,5 @@ test("A3: the split guard still holds, and an empty amount today keeps the old b
 
 test("A3: 19 builds the MoMo pick from the shared helper", () => {
   const credit = read("src/pos/CreditScreens.jsx");
-  assert.match(credit, /onNavigate\("MoMoChoice", getMomoPickParams\(params, \{ todayPaymentPesewas, maxCreditPesewas \}\)\);/);
+  assert.match(credit, /onNavigate\("MoMoChoice", getMomoPickParams\((?:params|paymentAlreadyMadeToday \? params : withoutParts), \{ todayPaymentPesewas, maxCreditPesewas \}\)\);/);
 });

@@ -85,7 +85,6 @@ async function split27From19(app) {
   await to19PayingToday(app);
   await app.tap(/Split payment$/);
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "1.00");
   await app.tap(/^Save$/);

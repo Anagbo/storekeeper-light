@@ -46,7 +46,6 @@ test("55 > 16 > Cash 3.00 > Back > Split payment: 16 reopens with the same part;
   assert.equal(app.route, "ReviewAndPay");
   await app.tap("Next");
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "3.00");
   await app.tap(/^Save$/);
@@ -68,4 +67,14 @@ test("getSplitPaymentParams: a changed total starts again; the source's own spli
   assert.deepEqual(getSplitPaymentParams(source, 800, ITEMS, source), { paymentChoice: "cash", ...draft, amountPesewas: 800, saleItems: ITEMS });
   assert.deepEqual(getSplitPaymentParams(source, 900, ITEMS, source), { saleItems: ITEMS, paymentChoice: "cash", amountPesewas: 900 });
   assert.deepEqual(getSplitPaymentParams({ splitDraft: draft }, 800, ITEMS), { ...draft, amountPesewas: 800, saleItems: ITEMS });
+});
+
+// ITEM 31: Cash is the selected method on 55, so Split opens 16 with Cash for the whole amount, as 19 does.
+test("55: Cash selected then Split: 16 opens with Cash for the whole amount", async () => {
+  const app = await open55();
+  await app.tap(/Split payment$/);
+  await app.tap("Next");
+  assert.equal(app.route, "SplitPayment");
+  assert.deepEqual(rows(app), ["cash"]);
+  assert.deepEqual(app.params.splitParts.map((part) => [part.paymentMethod, part.amountPesewas]), [["cash", 800]]);
 });

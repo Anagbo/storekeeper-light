@@ -146,7 +146,6 @@ test("D9 Split payment > Cash 1.00 > Back: D9 keeps the parts; Owe opens 17 with
   assert.equal(app.route, "SellWithItems");
   await app.tap("Next");
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "1.00");
   await app.tap(/^Save$/);

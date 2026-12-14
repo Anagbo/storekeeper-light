@@ -170,7 +170,7 @@ test("19: the chosen method (MoMo picked) survives Back to 18 and forward again"
 async function split27(app) {
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
+  // ITEM 31: Cash is selected on 19, so 27 opens with Cash for the whole amount paid today (no Cash tile to tap).
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "1.00");
   await app.tap(/^Save$/);
@@ -218,8 +218,9 @@ test("27 from 19: a changed Amount paid today clears the parts and 27 starts wit
   await app.type("Amount paid today", "4.00");
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
-  assert.deepEqual(rows(app), []);
-  assert.match(shown(app), /Left to pay(?<!GH)₵4\.00/);
+  // ITEM 31: starts again with the new amount; Cash is selected, so it opens with Cash 4.00.
+  assert.deepEqual(partsOf(app), [["cash", 400, null]]);
+  assert.match(shown(app), /Cash\s*₵4\.00/);
 });
 
 test("Save plan ends the task: a new credit sale starts with empty 34 and 19", async () => {
@@ -290,4 +291,58 @@ test("27 from 19: a received (locked) MoMo part kept after Back stays locked and
   assert.deepEqual(on19.params.installmentSplitDraft.splitParts[1], locked, "the lock is kept on the part");
   assert.equal(getReceivedMomoInDraft(on19), 200);
   assert.equal(getLeaveOnBackRoute(on19), "Sell", "Back from 19 asks first, Leave starts an empty 15");
+});
+
+// ITEM 31 (14 Dec 2026): the split taken on 27 survives leaving 19 and returning; the row of three tiles stays.
+const pressed = (app, name) => app.button(name).props["aria-pressed"];
+const paidParts = (app) => (app.params.firstPaymentParts ?? []).map((part) => [part.paymentMethod, part.amountPesewas]);
+
+test("19 after Done from 27: Cash, MoMo and Split show, Split selected with its parts in the panel; Back to 18 and forward keep both", async () => {
+  const app = await open();
+  await to19(app);
+  await split27(app);
+  await app.tap(/^Done$/);
+  assert.equal(app.route, "ALittleAtATime");
+  const check = () => {
+    assert.equal(pressed(app, /^Cash$/), false, "Cash unselected");
+    assert.equal(pressed(app, /^MoMo$/), false, "MoMo unselected");
+    assert.equal(pressed(app, "Split payment"), true, "Split selected");
+    assert.match(shown(app), /Paying today/);
+    assert.deepEqual(paidParts(app), [["cash", 100], ["momo", 200]]);
+  };
+  check();
+  await app.tap("Back");
+  await app.tap(/^A little at a time/);
+  check();
+});
+
+test("19: a Split without parts is never selected; Cash then Split opens 27 with Cash for the amount; Cash after a split drops the parts", async () => {
+  const app = await open();
+  await to19(app);
+  await app.tap("Split payment");
+  assert.deepEqual(partsOf(app), [["cash", 300, null]], "Cash was selected: Cash 3.00 is already in");
+  await app.tap(/^Done$/);
+  assert.equal(pressed(app, "Split payment"), true);
+  await app.tap(/^Cash$/);
+  assert.equal(pressed(app, "Split payment"), false, "no selected Split without parts");
+  assert.equal(pressed(app, /^Cash$/), true);
+  assert.deepEqual(paidParts(app), [], "the parts are gone with the tile");
+  assert.doesNotMatch(shown(app), /Paying today(?!.*Cash)/);
+});
+
+test("19: Done, Back to 18 and forward, Save plan records exactly the split parts, once", async () => {
+  const app = await open();
+  await to19(app);
+  await split27(app);
+  await app.tap(/^Done$/);
+  await app.tap("Back");
+  await app.tap(/^A little at a time/);
+  assert.equal(pressed(app, "Split payment"), true);
+  await app.tap("Save plan");
+  assert.equal(app.route, "MoMoDirect");
+  await app.tap(/^Money received$/);
+  assert.equal(app.route, "CreditSaved");
+  const payments = await db.payments.toArray();
+  assert.equal((await db.debts.toArray()).length, 1);
+  assert.deepEqual(payments.map((payment) => [payment.paymentMethod, payment.amountPesewas]).sort(), [["cash", 100], ["momo", 200]]);
 });

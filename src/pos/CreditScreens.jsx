@@ -563,7 +563,8 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     params.flow === "split";
   const [startToday, setStartToday] = useState(paymentAlreadyMadeToday ? false : (params.startToday ?? false));
   const [nextDueDate, setNextDueDate] = useState(params.nextDueDate ?? getNextCycleDate(today, params.frequency ?? "weekly"));
-  const [paymentMethod, setPaymentMethod] = useState(params.paymentMethod ?? "cash");
+  // A selected Split never exists without parts behind it (ITEM 31): a kept "split" with no parts is Cash.
+  const [paymentMethod, setPaymentMethod] = useState(params.paymentMethod === "split" && carriedPaymentParts.length === 0 ? "cash" : params.paymentMethod ?? "cash");
   const [todayPaymentAmount, setTodayPaymentAmount] = useState(params.todayPaymentAmount ?? null);
   const [todayPaymentTyped, setTodayPaymentTyped] = useState(false);
   const [installmentCapped, setInstallmentCapped] = useState(false);
@@ -770,8 +771,14 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   }
 
   function choosePaymentMethod(method) {
+    if (method !== "split" && !paymentAlreadyMadeToday && splitParts.length > 0) {
+      // Parts never exist without the selected Split tile: choosing Cash or MoMo drops them (ITEM 31).
+      onUpdateParams?.({ firstPaymentParts: undefined, splitParts: undefined, splitTotalPesewas: undefined, installmentSplitDraft: undefined });
+      if (method === "cash") setPaymentMethod("cash");
+    }
     if (method === "momo") {
-      const toMomo = () => onNavigate("MoMoChoice", getMomoPickParams(params, { todayPaymentPesewas, maxCreditPesewas }));
+      const { firstPaymentParts: _fp, splitParts: _sp, splitTotalPesewas: _st, ...withoutParts } = params;
+      const toMomo = () => onNavigate("MoMoChoice", getMomoPickParams(paymentAlreadyMadeToday ? params : withoutParts, { todayPaymentPesewas, maxCreditPesewas }));
       // Brief 3.12: a large MoMo amount asks before 61 (before the customer is asked to pay).
       if (!largeAmount.guard(todayPaymentPesewas, toMomo, { momo: true })) toMomo();
       return;
@@ -790,7 +797,11 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     // Wiring 27: the parts kept after Back from 27 come back while Amount paid today is unchanged;
     // a changed amount clears them and 27 starts again with the new amount.
     const kept = params.installmentSplitDraft;
-    const keptParts = kept?.totalPesewas === todayPaymentPesewas ? kept.splitParts : [];
+    const recordedHere = !paymentAlreadyMadeToday && splitParts.length > 0 && getPaidPaymentPesewas(splitParts) === todayPaymentPesewas ? splitParts : [];
+    const draftParts = kept?.totalPesewas === todayPaymentPesewas ? kept.splitParts : [];
+    // Cash selected: 27 opens with Cash for the whole amount paid today, as MoMo does (ITEM 31).
+    const cashFirst = !draftParts.length && !recordedHere.length && paymentMethod === "cash" ? [{ paymentMethod: "cash", amountPesewas: todayPaymentPesewas }] : [];
+    const keptParts = recordedHere.length ? recordedHere : draftParts.length ? draftParts : cashFirst;
     if (kept && !keptParts.length) onUpdateParams?.({ installmentSplitDraft: undefined });
     // 19's own MoMo pick (61 Direct) stays in the params with the amount it was picked at. 27 starts
     // from the amount paid today as it is now (the figure the Paying today panel shows): MoMo was
@@ -973,10 +984,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       </label>
       {/* Wide D10: with the parts recorded, the panel is the only content here and it sits in the
           summary column, so the empty group is left out of the form. */}
-      {startToday && !paymentAlreadyMadeToday && !(wide && recordedParts.length > 0) && (
+      {startToday && !paymentAlreadyMadeToday && !(wide && recordedParts.length > 0 && splitParts.length === 0) && (
         <fieldset className={wide ? "col-span-2" : undefined}>
           <legend className={wide ? "mb-1 text-lg font-name" : "mb-1 text-base font-name"}>{t("credit.firstPaymentMethod")}</legend>
-          {recordedParts.length > 0 ? payingToday : (
+          {recordedParts.length > 0 && splitParts.length === 0 ? payingToday : (
             <>
             <div className="grid grid-cols-3 gap-2">
               {["cash", "momo"].map((method) => (
@@ -1010,7 +1021,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 <span className="w-full min-w-0 truncate text-center">{t("split.title")}</span>
               </AddButton>
             </div>
-            {!wide && panelKind === "single" && payingToday}
+            {!wide && (panelKind === "single" || (panelKind === "recorded" && splitParts.length > 0)) && payingToday}
             </>
           )}
         </fieldset>

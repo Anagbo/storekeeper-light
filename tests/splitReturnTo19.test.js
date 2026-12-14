@@ -290,6 +290,8 @@ test("27 from 19 through the MoMo tile (editor, 61, 62) then Cash and Done: back
   typeToday(a, "200");
   await openSplit(a);
 
+  // ITEM 31: Cash was selected on 19, so 27 opens with Cash for 200.00; remove it to start from MoMo.
+  button(a.tree, (props) => props["aria-label"] === "Remove Cash").props.onClick(); a.rerender();
   // 27: the MoMo tile asks how much first, prefilled with Left to pay; a comma is accepted.
   button(a.tree, (_props, text) => text === "MoMo").props.onClick(); a.rerender();
   const editor = input(a.tree, (props) => props.id === "split-draft-amount");

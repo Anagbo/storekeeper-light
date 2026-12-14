@@ -27,6 +27,9 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   // The choice is kept in the route params (paymentChoice) so Back from 61, 17 or 16 shows it again;
   // Cash by default. Safe to read back: the save refuses anything but Cash (part 4).
   const [paymentMethod, setPaymentMethod] = useState(() => (PAYMENT_CHOICES.includes(params.paymentChoice) ? params.paymentChoice : "cash"));
+  // The single method that was selected before Split (ITEM 31): Cash opens 16 with Cash for the whole amount,
+  // as 19 does. Null when 55 opens already on Split (Back from 16): 16's own kept parts decide then.
+  const methodBeforeSplit = useRef(paymentMethod === "split" ? null : paymentMethod);
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
   useBackBlock(busy);
@@ -54,6 +57,7 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   // Select only: nothing navigates and nothing is saved on this tap.
   function choosePayment(value) {
     if (!PAYMENT_CHOICES.includes(value) || busy) return;
+    if (value !== "split") methodBeforeSplit.current = value;
     setPaymentMethod(value);
     onUpdateParams?.({ paymentChoice: value });
   }
@@ -61,6 +65,9 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   function openSplit() {
     // MOMO16: the parts kept from the last Back on 16 come back while the total is unchanged.
     const splitParams = getSplitPaymentParams(forward, totalPesewas, saleItems, forward);
+    if (methodBeforeSplit.current === "cash" && !splitParams.splitParts?.length && totalPesewas > 0) {
+      splitParams.splitParts = [{ paymentMethod: "cash", amountPesewas: totalPesewas }];
+    }
     if (params.splitDraft) onUpdateParams?.({ splitDraft: undefined });
     onNavigate("SplitPayment", splitParams);
   }

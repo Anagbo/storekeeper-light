@@ -434,7 +434,7 @@ export const KEPT_ON_BACK = Object.freeze({
   [POS_ROUTES.MoMoPayment]: ["requestNetwork", "requestPhone"],
   [POS_ROUTES.ManualDebtAmount]: ["debtAmountText", "note", "takenOn"],
   [POS_ROUTES.StockOnCredit]: ["stockPaidNow", "stockSupplierId", "stockNewSupplier", "stockSupplierName", "stockSupplierPhone", "stockPayBy"],
-  [POS_ROUTES.ALittleAtATime]: ["installmentAmount", "frequency", "startToday", "nextDueDate", "todayPaymentAmount", "paymentMethod", "momoMethod", "installmentSplitDraft"],
+  [POS_ROUTES.ALittleAtATime]: ["installmentAmount", "frequency", "startToday", "nextDueDate", "todayPaymentAmount", "paymentMethod", "momoMethod", "installmentSplitDraft", "firstPaymentParts", "splitTotalPesewas"],
   // 20: the item lines of the cart (decided 16 Nov 2026). Kept in 15's params only, never in 15's own
   // saleItems: 15 keeps its typed amount and its keypad. See restoreKeptCart. With a kept cart 15 is
   // the pay step (sell_items_first 7 and 8, 12 Dec 2026): see payStepCart.
@@ -507,6 +507,11 @@ function pickDraft(route, params = {}) {
   if (route === POS_ROUTES.SellWithItems) {
     const items = Array.isArray(draft.saleItems) ? draft.saleItems.filter((line) => line?.productId !== null) : [];
     return items.length ? { saleItems: items } : {};
+  }
+  // 19's own parts are kept only when this screen took them (27 Done); a split sale's parts come from 16.
+  if (route === POS_ROUTES.ALittleAtATime && (params.flow === "split" || params.paymentAlreadyMadeToday === true)) {
+    delete draft.firstPaymentParts;
+    delete draft.splitTotalPesewas;
   }
   // 19's own MoMo choice once received is locked and never travels in a kept draft (Back from 19
   // with it asks first and Leave drops the draft).

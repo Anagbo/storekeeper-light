@@ -141,8 +141,8 @@ test("MoMo picked, then Cash chosen, then split: the stale MoMo pick is not carr
   await app.tap(/^Cash$/);
   await app.tap(/Split payment$/);
   noCrash(app, "on 27");
-  assert.deepEqual(rowsOn27(app), []);
-  assert.match(shown(app), /Left to pay(?<!GH)₵1\.00/);
+  // ITEM 31: Cash is chosen, so 27 opens with Cash for the whole amount paid today; no MoMo row.
+  assert.deepEqual(rowsOn27(app), ["Cash ₵1.00"]);
 });
 
 test("Amount paid today left blank (the How much each time amount is used): Cash, MoMo and split all use GH₵2.00, nothing throws, Save plan saves what the panel showed", async () => {
