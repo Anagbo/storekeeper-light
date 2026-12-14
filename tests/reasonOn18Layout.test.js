@@ -13,9 +13,10 @@ import { screenMoney } from "./helpers/money.js";
 
 // Wiring 18 "Reason on 18" (16 Nov 2026), real browser: the real PosApp (header and all) in headless
 // Edge or Chrome at phone viewports. The "What for?" field, the recent chips, the four 56px options,
-// Back and Save are all visible; Save wraps only between words; no sideways scroll. Back is the first
-// control, at the top beside the title (wiring "Save button and Back on 18", final); Save alone is pinned
-// at the bottom. The document never scrolls; the content above Save scrolls inside the page area when
+// Back and Save are all visible; Save wraps only between words; no sideways scroll. Since 14 Dec 2026
+// (rules_global.back_button.bottom_rule, wiring 18 last rule) Back is in the pinned bottom row
+// (PosBottomRow) left of Save, both 56px, and the title row keeps only the title; Save's second line is
+// "Owes GH₵x". The document never scrolls; the content above the row scrolls inside the page area when
 // it does not fit.
 // The font is the machine's (Segoe UI on Windows), not a phone font.
 
@@ -30,7 +31,7 @@ import PosApp from "./src/pos/PosApp.jsx";
 const SCENARIOS = {
   short: { name: "Amoto", reasons: ["Rice", "Water", "Bread"] },
   long: { name: "Kwabena Asamoah-Boateng", reasons: ["School fees", "Rice and palm oil", "Gas refill"] },
-  // Owes ₵45.00; a ₵12,300 sale makes "Kwabena A… owes ₵12,345.00" on Save.
+  // Owes ₵45.00; a ₵12,300 sale makes "Owes ₵12,345.00" on Save.
   big: { name: "Kwabena Asamoah-Boateng", owes: 4500, reasons: ["School fees", "Rice and palm oil", "Gas refill"] }
 };
 (async () => {
@@ -136,7 +137,7 @@ const MEASURE = `(() => {
   const rect = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
   const buttons = [...document.querySelectorAll("main button")];
   const byText = (re) => buttons.find((b) => re.test(b.textContent.trim()));
-  // Save on 18 shows two lines ("Save" / "{Name} owes ₵x"); its accessible name is the whole label.
+  // Save on 18 shows two lines ("Save" / "Owes ₵x"); its accessible name is "Save · {Name} owes ₵x".
   const save = buttons.find((b) => /^Save · /.test(b.getAttribute("aria-label") ?? "")) ?? byText(/^Save · /);
   const style = (el) => el && { size: parseFloat(getComputedStyle(el).fontSize), weight: Number(getComputedStyle(el).fontWeight), whiteSpace: getComputedStyle(el).whiteSpace };
   const line1 = save.querySelector('[data-save-line="1"]');
@@ -194,9 +195,9 @@ const MEASURE = `(() => {
     saveInner: (() => { const r = save.getBoundingClientRect(); const cs = getComputedStyle(save); const left = r.left + save.clientLeft + parseFloat(cs.paddingLeft); return { left, right: left + save.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) }; })(),
     saveLine2Text: line2 && (() => { const range = document.createRange(); range.selectNodeContents(line2); const r = range.getBoundingClientRect(); return { left: r.left, right: r.right }; })(),
     saveOverflow: save.scrollWidth > save.clientWidth,
-    bottomRow: rect(document.querySelector("[data-bottom-row]")),
-    bottomRowHasBack: [...document.querySelectorAll("[data-bottom-row] button")].some((b) => /Back$/.test(b.textContent.trim())),
-    bottomRowInner: (() => { const row = document.querySelector("[data-bottom-row]"); const cs = getComputedStyle(row); return row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); })(),
+    bottomRow: rect(document.querySelector("[data-pos-bottom-row]")),
+    bottomRowHasBack: [...document.querySelectorAll("[data-pos-bottom-row] button")].some((b) => /Back$/.test(b.textContent.trim())),
+    titleRowHasBack: [...title.parentElement.querySelectorAll(":scope > button")].some((b) => /Back$/.test(b.textContent.trim())),
     header: rect(document.querySelector("header")),
     mainH: document.querySelector("main").getBoundingClientRect().height,
     contentH: [...document.querySelector("main").children].reduce((s, c) => s + c.getBoundingClientRect().height, 0),
@@ -218,7 +219,10 @@ async function open18(session, url, width, height, digits = ["8"]) {
   await waitFor(() => evaluate("window.__seeded === true"), "the seeded database");
   await click(evaluate, "^Sell$");
   for (const digit of digits) await click(evaluate, `^${digit}$`);
+  // one_path_select_first (ITEM 27): Owe is chosen on 55 Review and pay (Next on 15, the tile, Next).
+  await click(evaluate, "^Next · ");
   await click(evaluate, "^Owe$");
+  await click(evaluate, "^Next$");
   await click(evaluate, "^[AK](Amoto|Kwabena)");
   await click(evaluate, "^Next");
   await waitFor(() => evaluate(`!!document.getElementById("credit-reason") && document.querySelectorAll("[data-reason-chip]").length === 3`), "18 with its chips");
@@ -242,20 +246,17 @@ function assertVisible(m, label, { saveTwoLines = true } = {}) {
   });
   inside(m.back, "Back");
   inside(m.save, "Save");
-  // Pinned: Save is on the screen, at its bottom, whatever the scroll. Back scrolls with the content.
+  // Pinned: Back and Save are on the screen, at its bottom, whatever the scroll.
   assert.ok(m.save.top >= 0 && m.save.bottom <= m.innerHeight + 0.5, `${label}: Save is on the screen (${m.save.top}-${m.save.bottom} of ${m.innerHeight})`);
   assert.ok(m.save.height >= 56, `${label}: Save is at least 56px (${m.save.height})`);
-  // Wiring "Save button and Back on 18" (final): Back is the first control, 52px, at the top in one row
-  // with the title (left of it); the title wraps beside Back, never under it. Save alone is in the
-  // pinned row, across the whole row, below everything else.
-  assert.equal(m.firstControl, "Back", `${label}: Back is the first control (${m.firstControl})`);
-  assert.ok(Math.abs(m.back.height - 52) < 0.5, `${label}: Back is 52px (${m.back.height})`);
+  // rules_global.back_button.bottom_rule (14 Dec 2026): Back (56px) is in the pinned bottom row, left of
+  // Save and first in focus order; the title row has only the title; the field is the first control.
+  assert.equal(m.firstControl, "", `${label}: the What for field is the first control, not Back (${m.firstControl})`);
+  assert.ok(m.bottomRowHasBack, `${label}: Back is in the pinned row`);
+  assert.ok(!m.titleRowHasBack, `${label}: Back is not beside the title`);
+  assert.ok(Math.abs(m.back.height - 56) < 0.6, `${label}: Back is 56px (${m.back.height})`);
+  assert.ok(Math.abs(m.back.top - m.save.top) < 0.6 && m.back.right <= m.save.left + 0.5, `${label}: Back is left of Save on the same line`);
   assert.ok(m.titleLineRects.length > 0, `${label}: the title has text`);
-  for (const line of m.titleLineRects) assert.ok(line.left >= m.back.right - 0.5, `${label}: every title line is right of Back (${line.left} < ${m.back.right})`);
-  assert.ok(m.title.top < m.back.bottom && m.title.bottom > m.back.top, `${label}: the title is in Back's row`);
-  assert.ok(m.back.bottom <= m.field.top, `${label}: Back is above the What for field`);
-  assert.ok(!m.bottomRowHasBack, `${label}: Back is not in the pinned row`);
-  assert.ok(Math.abs(m.save.right - m.save.left - m.bottomRowInner) < 0.5, `${label}: Save is full width (${m.save.right - m.save.left} of ${m.bottomRowInner})`);
   if (saveTwoLines) assert.ok(m.saveLines <= 2, `${label}: Save is at most two lines (${m.saveLines})`);
   for (const { word, lines } of m.saveWords) assert.equal(lines, 1, `${label}: "${word}" in Save is not broken`);
 }
@@ -300,8 +301,7 @@ async function with18Browser(run) {
   }
 }
 
-// Wiring "Save button and Back on 18" (final, 16 Nov 2026): Back is at the top beside the title and only
-// Save is pinned. A short name fits 360x667 with at least 8px to spare. When 18 does not fit (long name,
+// Wiring 18 (14 Dec 2026): Back and Save are in the pinned bottom row. A short name fits 360x667 with at least 8px to spare. When 18 does not fit (long name,
 // two rows of chips, 340x640) the content above Save scrolls inside the page area; the
 // document never scrolls (rules_global.shell_height); at the top of that scroll the "What for?" field and
 // its chips are above Save, at the end the last option is.
@@ -317,7 +317,7 @@ test("18: field, chips, 56px options, Back and Save at 340, 360 and 393px; at 36
     const top = await open18(session, `${base}?case=${kind}`, width, height);
     assertVisible(top, label, { saveTwoLines: kind === "short" });
     if (kind === "long" && width === 360) {
-      assert.ok(top.titleLines >= 2, `the long name wraps the title beside Back (${top.titleLines} lines)`);
+      assert.ok(top.titleLines >= 2, `the long name wraps the title (${top.titleLines} lines)`);
       assert.equal(top.chipRows, 2, "the long reasons put the chips on two rows");
     }
     for (const [what, r] of [["the What for field", top.field], ...top.chips.map((chip, index) => [`chip ${index + 1}`, chip])]) {
@@ -328,8 +328,8 @@ test("18: field, chips, 56px options, Back and Save at 340, 360 and 393px; at 36
       assert.ok(top.needed <= top.area.clientHeight - 8, `${label}: 18 fits with 8px to spare (needs ${top.needed}px of a ${top.area.clientHeight}px page area)`);
       assert.equal(top.area.scrollHeight, top.area.clientHeight, `${label}: the page area does not scroll`);
     }
-    // At the top of the page area Back is on screen.
-    assert.ok(top.back.top >= top.header.bottom - 0.5 && top.back.bottom <= top.bottomRow.top + 0.5, `${label}: Back is on screen at the top (${top.back.top}-${top.back.bottom})`);
+    // At the top of the page area Back is on screen, in the pinned row.
+    assert.ok(top.back.top >= top.bottomRow.top - 0.5 && top.back.bottom <= top.innerHeight + 0.5, `${label}: Back is on screen in the pinned row (${top.back.top}-${top.back.bottom})`);
     await session.evaluate("(() => { const area = document.querySelector('[data-page-area]'); area.scrollTop = area.scrollHeight; })()");
     await sleep(200);
     const end = await session.evaluate(MEASURE);
@@ -346,23 +346,27 @@ test("18: field, chips, 56px options, Back and Save at 340, 360 and 393px; at 36
   });
 });
 
-// Wiring "Save button on 18" (16 Nov 2026): two lines in the same button, line 1 "Save" (800, 18px),
-// line 2 "{Name} owes GH₵{amount}" (600, 16px, one line, the name cut at 10 characters). At least 56px.
-// Two lines at 340, 360 and 393px with a 10-character name and GH₵12,345.00, never three; words are
-// never split; the accessible name stays "Save · {Name} owes GH₵{amount}".
-test("18: Save is two lines (Save / Kwabena A… owes GH₵12,345.00) at 340, 360 and 393px, never three", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 240_000 }, async () => {
+// Wiring 18 (14 Dec 2026, owner chose “Owes ₵X”): two lines in the same button beside Back, line 1 "Save"
+// (800, 18px), line 2 "Owes GH₵{amount}" (16px, one line, never cut, no name: the title names the person).
+// At least 56px. Two lines at 340, 360 and 393px with GH₵12,345.00 and with a short amount, never three;
+// words are never split; the accessible name stays "Save · {Name} owes GH₵{amount}".
+test("18: Save beside Back is two lines (Save / Owes GH₵12,345.00, and a short amount) at 340, 360 and 393px, never three, never cut", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 240_000 }, async () => {
   await with18Browser(async (session, base) => {
     const measured = {};
     for (const width of [340, 360, 393]) measured[width] = await open18(session, `${base}?case=big`, width, 667, ["1", "2", "3", "0", "0"]);
-    const report = Object.fromEntries(Object.entries(measured).map(([width, m]) => [width, { lines: m.saveLines, height: m.save.height, button: m.save.right - m.save.left, text: m.saveLine2Text && Math.round((m.saveLine2Text.right - m.saveLine2Text.left) * 10) / 10, room: Math.round((m.saveInner.right - m.saveInner.left) * 10) / 10 }]));
-    console.log(`Save on 18, Kwabena A… owes ${screenMoney(1234500)} (Segoe UI): ${JSON.stringify(report)}`);
+    const short340 = await open18(session, `${base}?case=short`, 340, 667, ["5"]);
+    const report = Object.fromEntries([...Object.entries(measured), ["340 short", short340]].map(([width, m]) => [width, { line2: m.saveLine2?.text, lines: m.saveLines, height: m.save.height, back: m.back.right - m.back.left, button: m.save.right - m.save.left, text: m.saveLine2Text && Math.round((m.saveLine2Text.right - m.saveLine2Text.left) * 10) / 10, room: Math.round((m.saveInner.right - m.saveInner.left) * 10) / 10 }]));
+    console.log(`Save on 18 beside Back (Segoe UI): ${JSON.stringify(report)}`);
+    assert.equal(short340.saveLine2.text, `Owes ${screenMoney(3200)}`, "short 340: line 2");
+    assert.equal(short340.saveLines, 2, "short 340: two lines");
+    assert.ok(short340.saveLine2Text.right <= short340.saveInner.right + 0.5 && !short340.saveOverflow, "short 340: line 2 is not cut");
     for (const [width, m] of Object.entries(measured)) {
       const label = `big ${width}x667`;
       assertVisible(m, label);
       assert.equal(m.saveLabel, `Save · Kwabena A… owes ${screenMoney(1234500)}`, `${label}: the accessible name`);
       assert.equal(m.saveLines, 2, `${label}: Save is exactly two lines (${m.saveLines})`);
       assert.deepEqual([m.saveLine1.text, m.saveLine1.size, m.saveLine1.weight], ["Save", 18, roleWeight("button")], `${label}: line 1 is "Save", 18px, the button weight`);
-      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], [`Kwabena A… owes ${screenMoney(1234500)}`, 16, roleWeight("button"), "nowrap"], `${label}: line 2, 16px, the button weight, one line`);
+      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], [`Owes ${screenMoney(1234500)}`, 16, roleWeight("button"), "nowrap"], `${label}: line 2, 16px, the button weight, one line`);
       assert.ok(m.saveLine1.rect.bottom <= m.saveLine2.rect.top + 0.5, `${label}: "Save" above the detail`);
       assert.ok(m.saveLine2Text.left >= m.saveInner.left - 0.5 && m.saveLine2Text.right <= m.saveInner.right + 0.5, `${label}: line 2's text fits inside the button (${m.saveLine2Text.left}-${m.saveLine2Text.right} in ${m.saveInner.left}-${m.saveInner.right})`);
       assert.equal(m.saveOverflow, false, `${label}: nothing spills out of Save`);

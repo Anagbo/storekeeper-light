@@ -554,7 +554,7 @@ const ENGLISH = Object.freeze({
   "credit.installmentSubtitle": "Pay small amounts again and again",
   "credit.saveAmount": "Save · {name} owes {amount}",
   "credit.saveWord": "Save",
-  "credit.saveDetail": "{name} owes {amount}",
+  "credit.saveDetail": "Owes {amount}",
   "credit.whatFor": "What for? (optional)",
   "credit.recentReasons": "Recent reasons",
   "credit.saving": "Saving…",

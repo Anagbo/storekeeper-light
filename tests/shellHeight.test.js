@@ -138,7 +138,7 @@ const MEASURE = `(async () => {
     nav: rect(document.querySelector("nav.fixed, nav[class*='fixed']")),
     back: rect(back()),
     save: rect(save()),
-    pinned: rect(document.querySelector("[data-bottom-row]"))
+    pinned: rect(document.querySelector("[data-bottom-row], [data-pos-bottom-row]"))
   });
   area.scrollTop = 0;
   await frame();

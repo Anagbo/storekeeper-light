@@ -337,6 +337,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
   const [dueChoice, setDueChoice] = useState(params.creditDueChoice ?? "week");
   const [saving, setSaving] = useState(false);
   const taskColumn = useTaskColumn();
+  const { wide } = useLayoutContext();
   useBackBlock(saving);
   const [error, setError] = useState("");
   // E8: a ref, not the state, so a second tap in the same frame sees the first one.
@@ -412,16 +413,31 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
 
   // Wiring 18 "Reason on 18": the reason sits above the Pay by choices. So that 18 fits 360x667 with a
   // short name (16 Nov 2026): options 56px, 10px between blocks, 6px inside the field block and between
-  // chip rows, 16px top padding. Wiring "Save button and Back on 18" (final): Back is at the top beside the title (the title wraps beside it) and scrolls
-  // with the content; Save alone stays pinned at the bottom (16px under it, no bottom bar here). The
-  // page fills the shell's page area (rules_global.shell_height), so a page that fits ends exactly at
-  // the bottom of the screen and a longer one scrolls inside the page area with Save stuck to it.
+  // chip rows, 16px top padding. rules_global.back_button.bottom_rule (14 Dec 2026, owner): on the phone
+  // Back is in the pinned bottom row beside Save (PosBottomRow) and the title row keeps only the title;
+  // wide layouts keep Back beside the title. The page fills the shell's page area
+  // (rules_global.shell_height), so a page that fits ends exactly at the bottom of the screen and a
+  // longer one scrolls with the row stuck to the bottom.
+  const title = <h1 className="min-w-0 text-2xl font-title leading-tight">{t("credit.whenPay", { name: customerName })}</h1>;
+  const saveButton = (
+    <PosPrimaryButton type="button" disabled={saving} onClick={() => void save()} aria-label={saving ? undefined : t("credit.saveAmount", { name: shortSaveName(customerName), amount: formatGhs(totalAfterSalePesewas) })} data-save-18="" className={wide ? "h-auto min-h-14 flex-col gap-0 px-3 py-1.5 leading-tight" : "h-14 min-h-0 flex-col gap-0! px-3 py-0 leading-tight"}>
+      {/* Phone: exactly 56px like Back beside it (bottom_rule): the two lines sit tight (same text sizes). */}
+      {saving ? t("credit.saving") : (
+        <>
+          <span data-save-line="1" className={`text-[18px] font-button ${wide ? "" : "leading-tight"}`}>{t("credit.saveWord")}</span>
+          <span data-save-line="2" className={`max-w-full whitespace-nowrap text-base font-button ${wide ? "" : "leading-tight"}`}>{t("credit.saveDetail", { amount: formatGhs(totalAfterSalePesewas) })}</span>
+        </>
+      )}
+    </PosPrimaryButton>
+  );
   return (
-    <PosPage className="flex flex-col gap-2.5 overflow-visible! pt-4! pb-4!">
-      <div className="flex min-w-0 items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("credit.whenPay", { name: customerName })}</h1>
-      </div>
+    <PosPage className={`flex flex-col gap-2.5 overflow-visible! pt-4! pb-4! ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+      {wide ? (
+        <div className="flex min-w-0 items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          {title}
+        </div>
+      ) : title}
       {reasonCase.kind === "field" ? (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="credit-reason" className="-mb-0.5 text-[17px] font-name text-slate-950">{t("credit.whatFor")}</label>
@@ -456,20 +472,15 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
       </button>
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void save(true)} />
-      {/* Wiring "Save button and Back on 18" (final): Save is the only pinned element, full width, at
-          least 56px: line 1 "Save" (800, 18px), line 2 "{Name} owes GH₵x" (600, 16px, one line); the
-          name for screen readers stays "Save · {Name} owes GH₵x". */}
-      {/* Wide task column: Save at the bottom of the panel, not pinned (no phone margins to cancel). */}
-      <div data-bottom-row="" className={taskColumn ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch bg-white px-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}>
-        <PosPrimaryButton type="button" disabled={saving} onClick={() => void save()} aria-label={saving ? undefined : t("credit.saveAmount", { name: shortSaveName(customerName), amount: formatGhs(totalAfterSalePesewas) })} data-save-18="" className="h-auto min-h-14 flex-col gap-0 px-3 py-1.5 leading-tight">
-          {saving ? t("credit.saving") : (
-            <>
-              <span data-save-line="1" className="text-[18px] font-button">{t("credit.saveWord")}</span>
-              <span data-save-line="2" className="max-w-full whitespace-nowrap text-base font-button">{t("credit.saveDetail", { name: shortSaveName(customerName), amount: formatGhs(totalAfterSalePesewas) })}</span>
-            </>
-          )}
-        </PosPrimaryButton>
-      </div>
+      {/* Save: at least 56px, line 1 "Save" (800, 18px), line 2 "Owes GH₵x" (one line, never cut; the
+          title already names the person); the name for screen readers stays "Save · {Name} owes GH₵x".
+          Phone: Back beside it in the pinned PosBottomRow. Wide: as before (Back in the title row; in the
+          task column Save sits at the bottom of the panel, not pinned). */}
+      {wide ? (
+        <div data-bottom-row="" className={taskColumn ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch bg-white px-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}>
+          {saveButton}
+        </div>
+      ) : <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow>}
       {largeAmount.dialog}
     </PosPage>
   );
