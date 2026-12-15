@@ -43,11 +43,26 @@ function readOrCreate(database) {
   }));
 }
 
+async function readInRunning(database) {
+  const stored = await database.meta.get(META_KEY);
+  if (stored) return stored;
+  const made = newMeta(database);
+  await database.meta.add(made);
+  return made;
+}
+
 export function getMeta(given = defaultDb) {
   // Keyed by the real database: after a shop switch, `db` reaches another one.
   const database = resolveDatabase(given);
   watchClose(database);
   let pending = cache.get(database);
+  // Inside a save whose transaction already includes this database's meta (a sale taking its receipt
+  // number, src/db/receiptNumber.js): read it there. A transaction of its own would wait for this one.
+  const running = Dexie.currentTransaction;
+  if (!pending && running?.db === database && running.mode === "readwrite" && running.storeNames.includes("meta")) {
+    // Not cached: a record made here goes away if that save fails.
+    return readInRunning(database);
+  }
   if (!pending) {
     pending = readOrCreate(database).catch((error) => {
       cache.delete(database);

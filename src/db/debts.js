@@ -1,5 +1,6 @@
 import { db } from "./db.js";
 import { addEvent, addThing, updateThing } from "./envelope.js";
+import { takeReceiptNo } from "./receiptNumber.js";
 import { assertCan } from "./ownerOnly.js";
 import { upsertCustomer } from "./customers.js";
 import { recomputeDebtCache, withoutDebtCacheFields } from "./debtLedger.js";
@@ -351,7 +352,7 @@ export async function recordCreditSale({
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
     quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
   };
-  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents, db.shop], attemptId, content: attemptContent, now }, async () => {
+  return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents, db.shop, db.meta], attemptId, content: attemptContent, now }, async () => {
     // The shop's signature threshold now (1H-2: a shop setting), read inside the save so the save
     // starts at once (an await before it let a later save run first); this credit event keeps the
     // answer in its own signatureRequired.
@@ -594,6 +595,9 @@ export async function recordCreditSale({
       createdAt: now,
       updatedAt: now
     };
+    // rules_global.receipt_identity: this phone's next number, taken with the credit sale.
+    const receiptNo = await takeReceiptNo(db);
+    if (receiptNo) transaction.receipt_no = receiptNo;
     await addEvent(db.transactions, transaction);
     // The plan starts after every payment row of this sale (the payment today is in its start carry).
     if (planStart) await updateThing(db.debts, planStart.debtId, { ...planStartFrom(planStart.plan, now, createId()), updatedAt: now });

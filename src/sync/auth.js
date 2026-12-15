@@ -9,6 +9,7 @@
 // shop's country; a number that cannot be converted is refused here (invalid_phone) and never sent.
 import Dexie from "dexie";
 import { appDb, getDevice } from "../db/appDb.js";
+import { keepReceiptIdentity } from "../db/receiptNumber.js";
 import { rememberOwner } from "../db/rememberedOwner.js";
 import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js";
 import { shopsOpenedBySomeoneElse } from "../db/shopOpener.js";
@@ -237,6 +238,8 @@ async function saveSession(reply, extra = {}) {
     }
     next = sessionRecord(reply, details, stored);
     await appDb.meta.put(next);
+    // rules_global.receipt_identity: this phone's letter and the shop code, per shop, from the reply.
+    await keepReceiptIdentity(reply.shops);
     if (details.phone && next.role === "owner") {
       const shops = details.registeredShop ? [details.registeredShop] : await appDb.shops.bulkGet(next.shopIds);
       for (const shop of shops.filter(Boolean)) {
@@ -541,6 +544,7 @@ async function adoptShopsReply(reply) {
   await appDb.transaction("rw", appDb.meta, async () => {
     const stored = await appDb.meta.get(AUTH_KEY);
     if (stored?.refreshToken) await appDb.meta.put({ ...stored, shopIds: reply.shopIds, shops: sessionShopNames(reply.shopIds, reply.shops, stored.shops) });
+    await keepReceiptIdentity(reply.shops);
     if (state.userId) await rememberShopAccounts(reply.shopIds, accountOf(state));
   });
   state = { ...state, shopIds: reply.shopIds };

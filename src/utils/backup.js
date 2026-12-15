@@ -1,6 +1,7 @@
 import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
+import { raiseReceiptCounters } from "../db/receiptNumber.js";
 import { assertCan } from "../db/ownerOnly.js";
 import { abandonShopReplacement, beginShopReplacement, finishShopReplacement, withShopEnvelope } from "../db/shops.js";
 import { isShopCountryFields, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
@@ -447,6 +448,8 @@ export async function importDatabaseFromJson(jsonFile) {
       // Data model 1F: what each tracked item has on hand is worked out again from the stock events and
       // sales on this phone, never taken from the file.
       await recomputeOnHand(null, database);
+      // rules_global.receipt_identity: this phone's receipt numbers continue after the highest restored.
+      await raiseReceiptCounters(database, data.transactions);
     });
   } catch (error) {
     if (replacement?.database) await abandonShopReplacement(replacement.database);
