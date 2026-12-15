@@ -7,6 +7,7 @@ import { getOutstandingDebtPesewas } from "./money.js";
 import { toMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
+import { estimatedProfitOf } from "../lib/blendedProfit.js";
 import { buildProfitDetails } from "./profitDetails.js";
 import { biggestFirst, salesByDay, salesBySeller, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
 import { currentActorId } from "../db/envelope.js";
@@ -132,6 +133,8 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
     sales: skipped.filter((record) => isSaleRecord(record)).length,
     other: skipped.filter((record) => !isSaleRecord(record)).length
   };
+  // Counted profit BEFORE Corrected: blendedProfit takes Corrected off itself.
+  const countedProfit = showProfit !== false ? getItemProfit(countable, products) : null;
   return {
     summary,
     spending: spendingBreakdown(countable, summary.moneySpent),
@@ -144,7 +147,10 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
     // The profit from costs is lowered by Corrected as well, so both profit views follow the one rule.
     // It reads the counted records, the same as the Sales figure, so a sale left out of Sales (its
     // amounts do not match) is left out of the profit too.
-    itemProfit: showProfit !== false ? withCorrections(getItemProfit(countable, products), summary.corrected) : null,
+    itemProfit: countedProfit ? withCorrections(countedProfit, summary.corrected) : null,
+    // rules_global.blended_profit: the Estimated profit card's { amount, method, coverage }; blended when
+    // the counted lines cover at least half of the sales money, else the cash-based summary.profit.
+    estimatedProfit: countedProfit ? estimatedProfitOf(summary, countedProfit) : null,
     // Wiring 33 PROFIT DETAILS: the rows behind N of M (the Settings switch hides them with the card).
     profitDetails: showProfit !== false ? buildProfitDetails(countable, { sales: summary.sales, corrected: summary.corrected, products }) : null,
     averageProfitPesewas,

@@ -159,6 +159,16 @@ export default function MyMoney({
   const canViewProfit = useCan("view_profit");
   const showProfit = canViewProfit && Boolean(report?.showProfit);
   const showCombinedProfit = canViewProfit && shownCombined?.showProfit === true;
+  // The profit block (one shop or All shops): the counted card only when N is at least 1, and the
+  // Estimated profit figure ({ amount, method }) from rules_global.blended_profit.
+  const items = allShops ? shownCombined?.itemProfit ?? null : (report?.itemProfit?.countedLines > 0 ? report.itemProfit : null);
+  // A report without the figure (loadMyMoneyReport always gives it) shows the cash-based summary.profit.
+  const cashFigure = (figures) => (figures?.summary ? { amount: figures.summary.profit, method: "cash" } : null);
+  const estimated = allShops ? cashFigure(shownCombined) : report?.estimatedProfit ?? cashFigure(report);
+  const profitBlock = (allShops ? showCombinedProfit : showProfit) && Boolean(estimated);
+  const countsText = !items ? "" : items.countedLines < items.totalLines
+    ? t("money.profitCounts", { counted: items.countedLines, total: items.totalLines })
+    : items.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: items.totalLines });
   const openName = shopLabel(currentShopName(), false);
   // Part 3: a row selects its shop. The open shop's row shows it here; another shop is opened (the
   // second segment is always the open shop) on My money with the same period.
@@ -233,9 +243,9 @@ export default function MyMoney({
         <PosCard className={w("col-span-2")}><p className="text-base font-body">{t("money.loading")}</p></PosCard>
       ) : (
         <>
-          {/* (1) The soft hero (wide: beside the profit card, or the full row when it is hidden). All shops:
-              the total of the shops in it, the full row. */}
-          <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w(`order-1 flex flex-col justify-start gap-2 p-6 ${showProfit && !allShops ? "" : "col-span-2"}`, "amount-fit-hero")}`}>
+          {/* (1) The soft hero; on wide it is the full row 1 (one shop and All shops, blended_profit build
+              decision 1: the profit block comes under the money cards). */}
+          <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w("order-1 col-span-2 flex flex-col justify-start gap-2 p-6", "amount-fit-hero")}`}>
             <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</p>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
@@ -293,53 +303,48 @@ export default function MyMoney({
             </section>
           </div>
 
-          {/* (5) The profit card follows the period. Wiring 33 PROFIT VIEW: once at least one item sold in
-              the period has a cost, profit is worked out from the costs (N of M lines counted, an unknown
-              cost never zero); until then the cash-based Estimated profit card stays as it was. */}
-          {/* Combined money part 2: both profit cards, side by side on wide. Profit from items only when a
-              line is counted in an included shop; its line is not tappable (Profit details is one shop's). */}
-          {allShops && showCombinedProfit && (
-            <div data-all-shops-profit="" className={`grid min-w-0 ${w("order-5 col-span-2 grid-cols-2 items-stretch gap-6", "gap-2.5")}`}>
-              {shownCombined.itemProfit && (
-                <section data-card="profit-items" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-1")} ${card}`}>
+          {/* (5) The profit block follows the period: ONE two-card block for one shop and for All shops
+              (rules_global.blended_profit, build decision 1). "Profit from items (counted)" only when at
+              least one line is counted (N of M; an unknown cost never zero), then Estimated profit. On wide
+              the block is a row of two equal cards under the money cards; Estimated profit alone spans it.
+              One shop: the N of M line opens Profit details. All shops: it is not tappable (Profit details
+              is one shop's). */}
+          {profitBlock && (
+            <div data-all-shops-profit={allShops ? "" : undefined} data-profit-block="" className={`grid min-w-0 ${w(`order-5 col-span-2 items-stretch gap-6 ${items ? "grid-cols-2" : "grid-cols-1"}`, "gap-2.5")}`}>
+              {items && (
+                <section data-card={allShops ? "profit-items" : "profit"} data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-1")} ${card}`}>
                   <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitFromItems")}</p>
-                  <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={shownCombined.itemProfit.profitPesewas} /></p>
-                  {shownCombined.itemProfit.countedLines < shownCombined.itemProfit.totalLines ? (
-                    <>
-                      <p data-profit-counts="" className="text-[17px] font-name leading-snug text-[#0F172A]">{t("money.profitCounts", { counted: shownCombined.itemProfit.countedLines, total: shownCombined.itemProfit.totalLines })}</p>
-                      <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
-                    </>
+                  <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={items.profitPesewas} /></p>
+                  {allShops ? (
+                    <p data-profit-counts="" className="text-[17px] font-name leading-snug text-[#0F172A]">{countsText}</p>
                   ) : (
-                    <p data-profit-counts="" className="text-[17px] font-name leading-snug text-[#0F172A]">{shownCombined.itemProfit.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: shownCombined.itemProfit.totalLines })}</p>
+                    // Wiring 33 PROFIT DETAILS: the line opens the sheet (also when every line is counted).
+                    <ProfitCountsRow onOpen={() => setDetailsOpen(true)}>{countsText}</ProfitCountsRow>
+                  )}
+                  {items.countedLines < items.totalLines && (
+                    <>
+                      <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
+                      {/* Wiring 33 PROFIT COST BUTTON: one shop only, while a current item in the period has no cost. */}
+                      {!allShops && report.profitDetails?.canAddCosts && <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>}
+                    </>
                   )}
                 </section>
               )}
-              <section data-card="profit-estimated" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-0.5")} ${card}`}>
+              <section data-card={allShops ? "profit-estimated" : "profit"} data-profit-view="estimated" data-profit-method={estimated.method} className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-0.5")} ${card}`}>
                 <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
-                <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={summary.profit} /></p>
-                <p className={`break-words ${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{summary.corrected > 0
-                  ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
-                  : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
+                <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>
+                {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
+                {estimated.method === "cash" && (
+                  <p className={`break-words ${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{summary.corrected > 0
+                    ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
+                    : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
+                )}
+                {/* The four-week average (one shop, This week) is a cash-based figure: only beside one. */}
+                {!allShops && estimated.method === "cash" && report.averageProfitPesewas !== null && period === "week" && (
+                  <p className={`${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{amountText("money.averageFourWeeks", { amount: report.averageProfitPesewas }, hidden)}</p>
+                )}
               </section>
             </div>
-          )}
-
-          {!allShops && showProfit && report.itemProfit?.countedLines > 0 && (
-            <section data-card="profit" data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w(`order-2 justify-start gap-2 ${WIDE_HERO_CARD} p-6`, `gap-1 ${cardClass}`)}`}>
-              <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{isButtonPeriod ? t("money.profitTitle", { period: periodWords }) : t("money.profitForPeriod")}</p>
-              <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={report.itemProfit.profitPesewas} /></p>
-              {/* Wiring 33 PROFIT DETAILS: the line opens the sheet (also when every line is counted). */}
-              {report.itemProfit.countedLines < report.itemProfit.totalLines ? (
-                <>
-                  <ProfitCountsRow onOpen={() => setDetailsOpen(true)}>{t("money.profitCounts", { counted: report.itemProfit.countedLines, total: report.itemProfit.totalLines })}</ProfitCountsRow>
-                  <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
-                  {/* Wiring 33 PROFIT COST BUTTON: only while a current item in the period has no cost. */}
-                  {report.profitDetails?.canAddCosts && <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>}
-                </>
-              ) : (
-                <ProfitCountsRow onOpen={() => setDetailsOpen(true)}>{report.itemProfit.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: report.itemProfit.totalLines })}</ProfitCountsRow>
-              )}
-            </section>
           )}
           {!allShops && detailsOpen && showProfit && report.profitDetails && report.itemProfit?.countedLines > 0 && (
             <ProfitDetailsSheet
@@ -351,18 +356,6 @@ export default function MyMoney({
               onAddCost={(itemId) => { setDetailsOpen(false); onNavigate("EditItem", { itemId }); }}
               onClose={() => setDetailsOpen(false)}
             />
-          )}
-          {!allShops && showProfit && !(report.itemProfit?.countedLines > 0) && (
-            <section data-card="profit" className={`amount-fit-container flex flex-col ${w("order-2 justify-start gap-2", "gap-0.5")} ${card}`}>
-              <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
-              <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={summary.profit} /></p>
-              <p className={`break-words ${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{summary.corrected > 0
-                ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
-                : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
-              {report.averageProfitPesewas !== null && period === "week" && (
-                <p className={`${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{amountText("money.averageFourWeeks", { amount: report.averageProfitPesewas }, hidden)}</p>
-              )}
-            </section>
           )}
 
           {/* (6) Balances right now: they do not change with the period. Not in All shops (part 2): they,

@@ -160,13 +160,20 @@ test("(g) day, week and month all count the line at the current cost", async () 
   }
 });
 
-test("(h) the Estimated profit card is replaced once a sold item has a cost, by either rule, and comes back when it is removed", async () => {
+// rules_global.blended_profit (15 Dec 2026) supersedes the replacement: Estimated profit always shows; the
+// counted card is added beside it once N is at least 1, and the estimate turns blended with the coverage.
+test("(h) once a sold item has a cost the counted card shows beside Estimated profit, which turns blended; both go back when it is removed", async () => {
   await db.products.bulkPut([bread]);
   await db.transactions.put({ ...at("2026-11-18T10:00:00", { amountPesewas: 500, items: [line(bread, { unitPricePesewas: 500, cost: null })] }), id: "bread" });
-  // MyMoney.jsx shows the Estimated profit card while countedLines is 0.
-  assert.equal((await day()).itemProfit.countedLines, 0, "no cost: the Estimated profit card stays");
+  const before = await day();
+  assert.equal(before.itemProfit.countedLines, 0, "no cost: Estimated profit alone");
+  assert.deepEqual([before.estimatedProfit.method, before.estimatedProfit.amount], ["cash", before.summary.profit]);
   await setBreadCost(400);
-  assert.equal((await day()).itemProfit.countedLines, 1, "a current cost: the profit card replaces it");
+  const counted = await day();
+  assert.equal(counted.itemProfit.countedLines, 1, "a current cost: the counted card as well");
+  assert.deepEqual([counted.estimatedProfit.method, counted.estimatedProfit.amount], ["blended", 100], "all the sales money counted: the counted profit");
   await setBreadCost(null);
-  assert.equal((await day()).itemProfit.countedLines, 0, "the cost removed: the Estimated profit card again");
+  const removed = await day();
+  assert.equal(removed.itemProfit.countedLines, 0, "the cost removed: Estimated profit alone again");
+  assert.equal(removed.estimatedProfit.method, "cash");
 });

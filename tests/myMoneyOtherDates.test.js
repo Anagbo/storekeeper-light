@@ -76,7 +76,8 @@ test("a quick row closes the sheet at once, no button is highlighted, the chip a
     assert.equal(textOf(byData(view, "data-range-chip")), dates);
     const text = textOf(view.tree);
     assert.ok(text.includes(`Money left, ${dates}`), `${label}: hero header follows the range`);
-    assert.ok(text.includes("Profit for the period"), `${label}: profit header`);
+    // rules_global.blended_profit build decision 2: the item card's heading no longer follows the period.
+    assert.ok(text.includes("Profit from items (counted)"), `${label}: profit header`);
     assert.doesNotMatch(text, /Money left (today|this week|this month)|Profit (today|this week|this month)/, `${label}: no word today / this week / this month`);
     const x = byData(view, "data-clear-range");
     assert.match(x.props.className, /\bh-12\b/);
