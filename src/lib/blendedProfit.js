@@ -14,10 +14,10 @@ function toBig(value, name) {
   return BigInt(value);
 }
 
-function toSafeNumber(value) {
-  const number = Number(value);
-  if (!Number.isSafeInteger(number)) throw new RangeError("The estimated profit exceeds the safe integer range.");
-  return number;
+// A BigInt result back to whole pesewas, checked as safe first.
+function toSafeNumber(big) {
+  if (big > BigInt(Number.MAX_SAFE_INTEGER) || big < BigInt(Number.MIN_SAFE_INTEGER)) throw new RangeError("The estimated profit exceeds the safe integer range.");
+  return Number(big);
 }
 
 // floor(a / b) for b > 0 (BigInt division truncates toward zero).
@@ -39,7 +39,8 @@ export function blendedProfit({ sales, countedSales, countedProfit, otherCosts, 
   const other = toBig(otherCosts, "Other costs");
   const stock = toBig(stockBought, "Stock bought");
   const lowered = toBig(corrected ?? 0, "Corrected");
-  const coverage = S > 0n ? Number(Sc) / Number(S) : null;
+  // Shown nowhere: Sc / S for tests and the report, from the checked whole-pesewa inputs.
+  const coverage = sales > 0 ? (countedSales ?? 0) / sales : null;
   if (S > 0n && Sc > 0n && Sc * 2n >= S) {
     const scaleBy = Sc > S ? S : Sc;
     const amount = roundHalfUpDiv(Pc * S, scaleBy) - other - lowered;
