@@ -68,7 +68,7 @@ test("profit on a fractional quantity: the sale line less the cost, each by the 
   // 1.5 kg at GH₵3.33 (line GH₵5.00 after rounding), cost GH₵2.01 a kg (1.5 kg = 301.5, so 302).
   const line = saleLine({ productId: productIdFor(1), name: "Rice", quantityMilli: 1500, unit: "kg", unitPricePesewas: 333, cost: 201 }, { saved: true });
   const sale = { id: "s1", type: "sale", amountPesewas: line.total_amount, items_json: JSON.stringify([line]) };
-  assert.deepEqual(getItemProfit([sale]), { profitPesewas: 500 - 302, countedLines: 1, totalLines: 1 });
+  assert.deepEqual(getItemProfit([sale]), { profitPesewas: 500 - 302, countedSalesPesewas: 500, countedLines: 1, totalLines: 1 });
 });
 
 test("saleItems and itemProfit agree: revenue less cost, line by line, is the profit", () => {

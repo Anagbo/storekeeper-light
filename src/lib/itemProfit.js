@@ -58,6 +58,8 @@ export function getItemProfit(transactions = [], products = []) {
     .map((record) => record.reversalOfTransactionId)
     .filter(Boolean));
   let profitPesewas = 0;
+  // rules_global.blended_profit Sc: the sales money of the counted lines (the one line-total rule).
+  let countedSalesPesewas = 0;
   let countedLines = 0;
   let totalLines = 0;
   for (const sale of transactions) {
@@ -72,9 +74,10 @@ export function getItemProfit(transactions = [], products = []) {
       const profit = lineProfit(line, costs);
       if (profit === null) continue;
       profitPesewas += profit;
+      countedSalesPesewas += lineTotalPesewas(line.unitPricePesewas, line.quantityMilli);
       countedLines += 1;
     }
   }
-  if (!Number.isSafeInteger(profitPesewas)) throw new RangeError("The profit total is too large.");
-  return { profitPesewas, countedLines, totalLines };
+  if (!Number.isSafeInteger(profitPesewas) || !Number.isSafeInteger(countedSalesPesewas)) throw new RangeError("The profit total is too large.");
+  return { profitPesewas, countedSalesPesewas, countedLines, totalLines };
 }

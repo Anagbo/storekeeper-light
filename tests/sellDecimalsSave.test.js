@@ -40,7 +40,7 @@ test("a piece and 2.5 kg: line totals, exact stock, receipts and profit", async 
     assert.match(text, /Total: GH₵36\.13/);
   }
   // Sugar 2613 - 1753 (701 x 2.5 = 1752.5) = 860; Bread 1000 - 600 = 400.
-  assert.deepEqual(getItemProfit([sale]), { profitPesewas: 1260, countedLines: 2, totalLines: 2 });
+  assert.deepEqual(getItemProfit([sale]), { profitPesewas: 1260, countedSalesPesewas: 3613, countedLines: 2, totalLines: 2 });
 });
 
 test("one rounding of the whole sale is refused: the total is the sum of the rounded lines", async () => {
