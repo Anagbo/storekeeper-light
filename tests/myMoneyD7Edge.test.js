@@ -113,18 +113,27 @@ test("My money: the Where your money should be total equals the hero amount (Thi
   });
 });
 
-test("My money wide: the hero and Estimated profit labels sit on the same top at 1024 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+// rules_global.blended_profit build decision 1 (15 Dec 2026) replaced the hero and profit pairing of row 1:
+// Money left spans row 1, and the profit block comes under the money cards (here N 0: Estimated profit
+// alone, across the row).
+test("My money wide: Money left spans row 1 and Estimated profit alone spans the row under the money cards at 1024 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[1024, 768], [1280, 800]]) {
       await openMyMoney(app, width, height);
       const m = await app.evaluate(`(() => {
-        const top = (el) => el.getBoundingClientRect().top;
-        const hero = document.querySelector("[data-block=money-left]");
-        const profit = document.querySelector("[data-card=profit]");
-        return { hero: top(hero.querySelector("p")), profit: top(profit.querySelector("p")), hh: hero.offsetHeight, ph: profit.offsetHeight };
+        const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+        return {
+          hero: box(document.querySelector("[data-block=money-left]")),
+          moneyIn: box(document.querySelector("[data-card=money-in]")),
+          shouldHave: box(document.querySelector("[data-card=should-have-left]")),
+          profit: box(document.querySelector("[data-card=profit]"))
+        };
       })()`);
-      assert.ok(Math.abs(m.hero - m.profit) <= 1, `${width}px: labels at ${m.hero} and ${m.profit}`);
-      assert.ok(Math.abs(m.hh - m.ph) <= 1, `${width}px: equal card height`);
+      const at = `${width}px`;
+      assert.ok(Math.abs(m.hero.left - m.moneyIn.left) <= 1 && Math.abs(m.hero.right - m.shouldHave.right) <= 1, `${at}: Money left across row 1`);
+      assert.ok(m.moneyIn.top >= m.hero.bottom, `${at}: the money cards under Money left`);
+      assert.ok(m.profit.top >= m.shouldHave.bottom, `${at}: the profit card under the money cards`);
+      assert.ok(Math.abs(m.profit.left - m.moneyIn.left) <= 1 && Math.abs(m.profit.right - m.shouldHave.right) <= 1, `${at}: Estimated profit alone spans the row`);
     }
   });
 });
