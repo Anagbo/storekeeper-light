@@ -199,10 +199,11 @@ test("62 in the app (collect split Done): the header says Saved as on other scre
   await app.settle();
   assert.match(app.text(), /Saved/, "the header says Saved on other screens");
   await app.tap("Pay all");
-  await app.tap(/Split payment$/);
+  // one_path_select_first_collect (ITEM 33): MoMo, then Split payment and Next: 27 opens with MoMo for the
+  // whole amount (Customer sends, not confirmed yet).
   await app.tap(/^MoMo$/);
-  await app.tap(/^Save$/);
-  await app.tap(/^Customer sends to my number/);
+  await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
   assert.match(app.text(), /Saved/);

@@ -87,7 +87,9 @@ const FLOWS = {
     async reach(app) {
       await to25(app);
       await app.tap("Pay all");
+      // one_path_select_first_collect (ITEM 33): MoMo only selects; Next opens 61.
       await app.tap(/^MoMo$/);
+      await app.tap(/^Next$/);
       if (app.route === "MoMoChoice") await app.tap(/^Customer sends to my number/);
     },
     amount: `${screenMoney(1000)}`,

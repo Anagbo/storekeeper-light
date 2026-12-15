@@ -85,7 +85,9 @@ test("26 and 27 (collect split) keep the green home tile; it goes Home", async (
   assert.equal(app.route, "CollectPayPart");
   assertTile(app, "26");
   await app.keys(["4"]);
+  // one_path_select_first_collect (ITEM 33): Split payment only selects; Next opens 27.
   await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
   assertTile(app, "27");
   await tile(app).props.onClick();

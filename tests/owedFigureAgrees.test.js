@@ -177,7 +177,9 @@ test("(c) collect part of a debt on 25/26/27: 26 Left to pay, 27 Still owed line
   await app.tap(/^Pay part$/);
   await app.keys(["4"]); // 26 is typed on the keypad only (15 Nov 2026)
   assert.equal(amountAfter(app, /Still owed after this: ((?<!GH)₵[\d,]+\.\d{2})/, "26"), 600);
+  // one_path_select_first_collect (ITEM 33): Split payment only selects; Next opens 27 with Cash for the whole amount.
   await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
   const line27 = stillOwedLine(app);
   assert.ok(line27, "27 from 26: Still owed line");
@@ -186,7 +188,9 @@ test("(c) collect part of a debt on 25/26/27: 26 Left to pay, 27 Still owed line
   assert.match(line27.className, /bg-\[#F1F5F9\]/);
   assert.match(line27.className, /text-\[#0F172A\]/);
   assert.doesNotMatch(line27.className, /rose/);
-  await addPart(app, "Cash", "2.00", true);
+  await app.tap("Edit Cash amount");
+  await app.type("split-draft-amount", "2.00");
+  await app.tap(/^Save$/);
   await addPart(app, "MoMo", "2.00");
   await app.tap(/^Customer sends to my number/);
   assert.equal(stillOwedLine(app)?.pesewas, 600, "the line does not move while the parts change");
@@ -205,6 +209,7 @@ test("(d) a debt paid in full: no Still owed line on 27, 28 says GH₵0.00 and 4
   await go(app, "CollectPayment", { debtId: debt.id, customerName: debt.customerName });
   await app.tap("Pay all");
   await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
   assert.equal(stillOwedLine(app), null, "27: nothing left after this payment");
   await app.tap("Back");
