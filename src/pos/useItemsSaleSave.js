@@ -5,6 +5,7 @@ import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
 import { getSplitPaymentParams } from "./routes.js";
+import { splitSeedMethod, splitSeedPart } from "./paymentAmount.js";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
 // Review and pay (55): the payment choice and the save, shared by phone 55 and the wide D9 screen.
@@ -28,7 +29,8 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   // Cash by default. Safe to read back: the save refuses anything but Cash (part 4).
   const [paymentMethod, setPaymentMethod] = useState(() => (PAYMENT_CHOICES.includes(params.paymentChoice) ? params.paymentChoice : "cash"));
   // The single method that was selected before Split (ITEM 31): Cash opens 16 with Cash for the whole amount,
-  // as 19 does. Null when 55 opens already on Split (Back from 16): 16's own kept parts decide then.
+  // as 19 does. Null when 55 opens already on Split (Back from 16): 16's kept parts, else the method 16 was
+  // seeded with last time (splitSeedMethod in the kept draft), else Cash (ITEM 39).
   const methodBeforeSplit = useRef(paymentMethod === "split" ? null : paymentMethod);
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
@@ -65,15 +67,13 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   function openSplit() {
     // MOMO16: the parts kept from the last Back on 16 come back while the total is unchanged.
     const splitParams = getSplitPaymentParams(forward, totalPesewas, saleItems, forward);
-    if (methodBeforeSplit.current === "cash" && !splitParams.splitParts?.length && totalPesewas > 0) {
-      splitParams.splitParts = [{ paymentMethod: "cash", amountPesewas: totalPesewas }];
+    // rules_global.split_never_empty (ITEM 39): with no parts built, 16 opens with ONE part for the whole total.
+    // MoMo is Customer sends, not confirmed yet, as 19 does; 16 confirms it on 62 at Done before anything is saved.
+    if (!splitParams.splitParts?.length && totalPesewas > 0) {
+      const method = splitSeedMethod(methodBeforeSplit.current, params.splitDraft?.splitSeedMethod);
+      splitParams.splitParts = [splitSeedPart(method, totalPesewas)];
       splitParams.splitSeeded = true;
-    }
-    // MoMo selected: 16 opens with the MoMo part for the whole total, Customer sends, not confirmed yet, as 19 does.
-    // No verification: 16 confirms it on 62 at Done before anything is saved.
-    if (methodBeforeSplit.current === "momo" && !splitParams.splitParts?.length && totalPesewas > 0) {
-      splitParams.splitParts = [{ paymentMethod: "momo", amountPesewas: totalPesewas, momoMethod: "direct" }];
-      splitParams.splitSeeded = true;
+      splitParams.splitSeedMethod = method;
     }
     if (params.splitDraft) onUpdateParams?.({ splitDraft: undefined });
     onNavigate("SplitPayment", splitParams);

@@ -114,18 +114,19 @@ test("27 from 26: a changed amount clears the parts and 27 starts with the new a
   await app.tap("Delete last digit");
   await app.keys(["6"]);
   assert.equal(app.amountShown("Amount to collect"), `${screenMoney(600)}`);
-  // 26 came back on Split payment (no single method selected before it here), so 27 starts empty.
+  // 26 came back on Split payment (no single method selected before it here). The old parts are not reused;
+  // split_never_empty (ITEM 39): 27 opens with one Cash part for the new amount, never empty.
   await openSplit(app);
   assert.equal(app.route, "SplitPayment");
-  assert.deepEqual(partsOf(app), []);
+  assert.deepEqual(partsOf(app), [{ paymentMethod: "cash", amountPesewas: 600, verification: undefined }]);
   assert.match(app.text().replace(/\s+/g, " "), /(?<!GH)₵6\.00/);
   await app.tap("Back");
-  // Back to 4 again: the cleared parts do not come back.
+  // Back to 4 again: the cleared parts do not come back; one part for the amount as it is now.
   await app.tap("Delete last digit");
   await app.keys(["4"]);
   assert.equal(app.amountShown("Amount to collect"), `${screenMoney(400)}`);
   await openSplit(app);
-  assert.deepEqual(partsOf(app), []);
+  assert.deepEqual(partsOf(app), [{ paymentMethod: "cash", amountPesewas: 400, verification: undefined }]);
 });
 
 test("27 from 26: a received (locked) MoMo part kept on 26 stays locked and leaving 26 asks", async () => {

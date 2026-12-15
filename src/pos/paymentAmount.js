@@ -80,6 +80,23 @@ export function applyMomoPick(details = {}) {
   }];
 }
 
+// rules_global.split_never_empty (ITEM 39): the method of the one part Split opens with when no parts are
+// built: the method selected now (Cash or MoMo; Owe seeds no part), else the method the previous open of
+// Split in this sale or collection was seeded with, else Cash. A new selection always wins.
+const SPLIT_SEED_METHODS = ["cash", "momo"];
+export function splitSeedMethod(selectedNow, rememberedSeed) {
+  if (SPLIT_SEED_METHODS.includes(selectedNow)) return selectedNow;
+  if (SPLIT_SEED_METHODS.includes(rememberedSeed)) return rememberedSeed;
+  return "cash";
+}
+
+// That one part, for the whole amount: MoMo as Customer sends, not confirmed yet.
+export function splitSeedPart(method, amountPesewas) {
+  return method === "momo"
+    ? { paymentMethod: "momo", amountPesewas, momoMethod: "direct" }
+    : { paymentMethod: "cash", amountPesewas };
+}
+
 // The parts a split screen (16, 27, 26) opens with. Called while rendering, so it never throws: a
 // screen that cannot load loses the owner's draft. Parts with an invalid amount are dropped, parts
 // that add up to more than the total (kept from an earlier amount) are dropped, and a picked MoMo

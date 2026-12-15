@@ -419,9 +419,11 @@ function getCollectSplitDraft(params = {}) {
   const totalPesewas = toPesewas(params.amount ?? "");
   if (!Number.isSafeInteger(totalPesewas) || totalPesewas <= 0) return undefined;
   const splitParts = getInitialPaymentParts({ ...params, splitTotalPesewas: totalPesewas }, totalPesewas);
-  if (!splitParts.length) return undefined;
+  // ITEM 39 (split_never_empty): the method 27 was seeded with is remembered, so the next open looks the same.
+  const seedMethod = params.splitSeedMethod ? { seedMethod: params.splitSeedMethod } : {};
+  if (!splitParts.length) return params.splitSeedMethod ? { totalPesewas, splitParts, ...seedMethod } : undefined;
   // ITEM 33: parts 25 or 26 filled in by itself (splitSeeded) are marked, so they are not reused (ITEM 32).
-  return { totalPesewas, splitParts, ...(params.splitSeeded === true && { seeded: true }) };
+  return { totalPesewas, splitParts, ...(params.splitSeeded === true && { seeded: true }), ...seedMethod };
 }
 
 // draft_survives_trip_away (decided 12 Nov 2026): what each screen keeps in its route params while

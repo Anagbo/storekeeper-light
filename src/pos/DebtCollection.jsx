@@ -34,7 +34,7 @@ import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { isSaveOutcomeUnknown } from "../lib/saveAttempt.js";
 import SplitPayment from "./SplitPayment.jsx";
-import { getInitialPaymentParts, isZeroAmount } from "./paymentAmount.js";
+import { getInitialPaymentParts, isZeroAmount, splitSeedMethod, splitSeedPart } from "./paymentAmount.js";
 import { confirmDirectMomoParts, splitPartRows, isUnconfirmedDirectMomo } from "./splitTender.js";
 import { getMomoDisplayLabel } from "./momoMapping.js";
 import { secondsUntil } from "../lib/countdown.js";
@@ -178,12 +178,13 @@ function useCollectChoice(params = {}, onUpdateParams) {
 // one_path_select_first_collect 4: the parts 27 opens with. Parts the person built (kept after Back from 27)
 // come back while the amount is unchanged; otherwise the single method selected before Split holds the whole
 // amount (MoMo as Customer sends, not confirmed yet), as 55 and 19 do. That prefill is marked splitSeeded:
-// a suggestion, never kept across a change of the selected method (ITEM 32).
+// a suggestion, never kept across a change of the selected method (ITEM 32). split_never_empty (ITEM 39): with
+// no method selected (Back from 27) the method of the previous open is used, else Cash; 27 never opens empty.
 function collectSplitStart(kept, totalPesewas, methodBefore) {
   if (kept && !kept.seeded && kept.totalPesewas === totalPesewas && kept.splitParts?.length) return { splitParts: kept.splitParts };
-  if (methodBefore === "cash" && totalPesewas > 0) return { splitParts: [{ paymentMethod: "cash", amountPesewas: totalPesewas }], splitSeeded: true };
-  if (methodBefore === "momo" && totalPesewas > 0) return { splitParts: [{ paymentMethod: "momo", amountPesewas: totalPesewas, momoMethod: "direct" }], splitSeeded: true };
-  return { splitParts: [] };
+  if (totalPesewas <= 0) return { splitParts: [] };
+  const method = splitSeedMethod(methodBefore, kept?.seedMethod);
+  return { splitParts: [splitSeedPart(method, totalPesewas)], splitSeeded: true, splitSeedMethod: method };
 }
 
 // one_path_select_first_collect 2: “Received” (check icon) with Cash, “Next” with MoMo or Split payment.
