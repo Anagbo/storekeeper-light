@@ -20,7 +20,7 @@ const MOMO_SEEDS = { ...SEEDS, momo: `${SEEDS.base}
 // label's lines (default 1); seed: the seed (default base).
 const SCREENS = [
   { name: "18 When will they pay?", steps: ["sell:amount", "^5$", "^Next · ", "^Owe$", "^Next$", "^[AK]?Amoto", "^Next"], wideSteps: ["Owed|owe", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next"], title: "^When will", main: "^SaveOwes ", lines: 2 },
-  { name: "62 Customer sends", seed: "momo", steps: ["sell:amount", "^5$", "^Next · ", "^MoMo$", "^Next$", "Customer sends to my number"], wideSteps: ["Owed|owe", "^Collect( from|$)", "^Pay part$", "^5$", "^MoMo$", "Customer sends to my number"], title: "^Customer sends$", main: "^Received$" },
+  { name: "62 Customer sends", seed: "momo", steps: ["sell:amount", "^5$", "^Next · ", "^MoMo$", "^Next$", "Customer sends to my number"], wideSteps: ["Owed|owe", "^Collect( from|$)", "^Pay part$", "^5$", "^MoMo$", "^Next$", "Customer sends to my number"], title: "^Customer sends$", main: "^Received$" },
   { name: "55 Review and pay", steps: ["sell:amount", "^5$", "^Next · "], title: "Review and pay", main: "^Done$" },
   { name: "16 Split payment", steps: ["sell:amount", "^5$", "^Next · ", "^Split payment$", "^Next$"], title: "Split payment", main: "^Done$" },
   { name: "New person", steps: ["^Owed$", "Add debt$", "New person"], title: "New person", main: "^Next$" },

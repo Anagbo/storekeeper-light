@@ -69,12 +69,15 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       // Collect sheet: Due now and Cash are mint choices with a tick, the three of a row fit on one line.
       await app.open("base", width, 800);
       await app.steps(["^Owed$", "^Collect from Amoto"]);
-      await waitFor(() => app.evaluate(`!document.querySelector("[data-loading-tile]") && document.querySelectorAll('[data-chip=choice][data-selected=true]').length >= 2`), `${width}: the Collect choices`);
+      // one_path_select_first_collect (ITEM 33): Cash is the shared payment tile (as on 55), Due now a choice chip.
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-loading-tile]") && document.querySelectorAll('[data-chip=choice][data-selected=true]').length >= 1 && !!document.querySelector('[data-payment-tile][aria-pressed=true]')`), `${width}: the Collect choices`);
       await sleep(400);
       const collect = await app.evaluate(CHIPS);
       const mint = collect.filter((chip) => chip.selected && chip.kind === "choice");
-      assert.ok(mint.length >= 2, `${width}: Due now and Cash are selected choices`);
+      assert.ok(mint.length >= 1, `${width}: Due now is a selected choice`);
       for (const chip of mint) assert.ok(chip.tick && chip.bg === "rgb(209, 250, 229)", `${width} ${chip.text}: mint with a tick`);
+      const cash = await app.evaluate(`(() => { const b = document.querySelector('[data-payment-tile][aria-pressed=true]'); return { text: b.textContent.trim(), bg: getComputedStyle(b).backgroundColor, tick: !!b.querySelector("[data-tile-tick]") }; })()`);
+      assert.deepEqual(cash, { text: "Cash", bg: "rgb(209, 250, 229)", tick: true }, `${width}: Cash is the selected payment tile, mint with a tick`);
       for (const chip of collect) assert.equal(rows(collect, chip.top).length <= 3, true, `${width}: at most three per row`);
       assert.ok(collect.every((chip) => chip.left >= 0 && chip.right <= width), `${width}: chips inside the screen`);
       assert.ok((await app.evaluate(PAGE)).scroll, `${width}: Collect has no sideways scroll`);
