@@ -234,6 +234,7 @@ function sourceFiles(directory) {
 // Every Number( in src that is not the parser, with the reason it is not a typed amount.
 const NUMBER_ALLOWED = [
   ["config/plans.js", "Number(raw)", "price from the build environment, checked as digits first"],
+  ["db/receiptNumber.js", "Number(match[2])", "the running number of a restored receipt_no, digits checked by the pattern first"],
   ["db/debts.js", "Number(right.id === debtResult.id)", "a boolean in a sort"],
   ["lib/formatDate.js", "Number(match[", "digits of an ISO date"],
   ["lib/formatGhs.js", "Number(minorUnits)", "shows whole pesewas (minor units, 1G-2), nothing is parsed"],

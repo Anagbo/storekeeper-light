@@ -361,7 +361,7 @@ export function SettingsProfitTools({
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-14 min-w-[120px] max-w-[240px] shrink-0 items-center justify-center self-end rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
+            className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center self-end rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
           >
             {t("settings.save")}
           </button>
