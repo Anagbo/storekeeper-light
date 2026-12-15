@@ -420,7 +420,8 @@ function getCollectSplitDraft(params = {}) {
   if (!Number.isSafeInteger(totalPesewas) || totalPesewas <= 0) return undefined;
   const splitParts = getInitialPaymentParts({ ...params, splitTotalPesewas: totalPesewas }, totalPesewas);
   if (!splitParts.length) return undefined;
-  return { totalPesewas, splitParts };
+  // ITEM 33: parts 25 or 26 filled in by itself (splitSeeded) are marked, so they are not reused (ITEM 32).
+  return { totalPesewas, splitParts, ...(params.splitSeeded === true && { seeded: true }) };
 }
 
 // draft_survives_trip_away (decided 12 Nov 2026): what each screen keeps in its route params while

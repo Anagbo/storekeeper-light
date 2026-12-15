@@ -86,10 +86,11 @@ async function collectSplitWithDirect(app) {
   await app.settle();
   assert.equal(app.route, "CollectPayment");
   await app.tap("Pay all");
+  // one_path_select_first_collect (ITEM 33): Split payment only selects; Next opens 27 with Cash for the whole amount.
   await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
   assert.ok(app.params.debtId, "27 (collect)");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "6.00");
   await app.tap(/^Save$/);

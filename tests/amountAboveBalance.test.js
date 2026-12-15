@@ -116,7 +116,10 @@ test("26: correcting the amount to GH₵1.00 enables all four again; MoMo then o
   assert.equal(app.amountShown("Amount to collect"), `${screenMoney(100)}`);
   assert.ok(!app.text().includes(ERROR), "the error goes");
   for (const [name, label] of CONTROLS) assert.notEqual(hostButton(app, label).props.disabled, true, `${name} is enabled again`);
+  // one_path_select_first_collect (ITEM 33): MoMo only selects; Next opens 61.
   await app.tap(/^MoMo$/);
+  assert.equal(app.route, "CollectPayPart");
+  await app.tap(/^Next$/);
   assert.equal(app.route, "MoMoChoice");
   assert.equal(app.params.amountPesewas, 100);
 });
@@ -126,6 +129,7 @@ test("26: correcting the amount enables Split payment (27) and Received (28) aga
   await to26(app);
   await app.keys(["1", "5", "Delete last digit"]);
   await app.tap("Split payment");
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
   app = await open();
   await to26(app);
@@ -205,7 +209,10 @@ test("27: a total within the balance still offers Cash, MoMo and Done", async ()
   await to26(app);
   await app.keys(["4"]);
   await app.tap("Split payment");
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
   assert.ok(!app.text().includes(ERROR));
-  assert.ok(app.button(/^Cash$/) && app.button(/^MoMo$/) && app.button(/Done$/));
+  // ITEM 33: 27 opens with the selected Cash holding the whole amount; Done is ready.
+  assert.ok(app.button("Edit Cash amount"));
+  assert.equal(app.button(/Done$/).props.disabled, false);
 });

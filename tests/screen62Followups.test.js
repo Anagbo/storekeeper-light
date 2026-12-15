@@ -88,7 +88,8 @@ async function to25(app) {
 // On 27: Cash {cash}, MoMo {momo} > 61 Direct > back on 27 (MoMo not confirmed yet).
 async function cashAndMomo(app, cash, momo) {
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
+  // ITEM 33: 27 opened from 25 or 26 already holds the selected Cash for the whole amount.
+  if (!(app.params.splitParts ?? []).some((part) => part.paymentMethod === "cash")) await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", cash);
   await app.tap(/^Save$/);
@@ -100,11 +101,19 @@ async function cashAndMomo(app, cash, momo) {
   assert.equal(app.route, "SplitPayment");
 }
 
-// 25 Pay all (GH₵10.00) > Split payment (27) > Cash 4.00 > MoMo 6.00 > Direct.
+// one_path_select_first_collect (ITEM 33): on 25 and 26 Split payment only selects; Next opens 27.
+async function openSplit(app) {
+  await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
+}
+
+const CASH_1000 = [{ paymentMethod: "cash", amountPesewas: 1000, verification: undefined }];
+
+// 25 Pay all (GH₵10.00) > Split payment, Next (27) > Cash 4.00 > MoMo 6.00 > Direct.
 async function split27From25(app) {
   await to25(app);
   await app.tap("Pay all");
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   await cashAndMomo(app, "4.00", "6.00");
 }
 
@@ -144,7 +153,7 @@ test("62 from 27 opened from 26 (collection): MoMo part of a GH₵4.00 payment",
   await to25(app);
   await app.tap("Pay part");
   await app.keys(["4"]);
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   await cashAndMomo(app, "1.00", "3.00");
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
@@ -189,10 +198,10 @@ test("62 with the whole amount in MoMo (25 Pay all > 27 MoMo only): no split lin
   const app = await open();
   await to25(app);
   await app.tap("Pay all");
-  await app.tap(/Split payment$/);
+  // ITEM 33: MoMo selected, then Split payment: 27 opens with MoMo for the whole amount, not confirmed yet.
   await app.tap(/^MoMo$/);
-  await app.tap(/^Save$/);
-  await app.tap(/^Customer sends to my number/);
+  await openSplit(app);
+  assert.deepEqual(partsOf(app), [{ paymentMethod: "momo", amountPesewas: 1000, verification: undefined }]);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
   assert.doesNotMatch(shown(app), /MoMo part of/);
@@ -212,7 +221,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.deepEqual(sorted(partsOf(app)), EXPECTED_25);
     await back(app);
     assert.equal(app.route, "CollectPayment");
-    await app.tap(/Split payment$/);
+    await openSplit(app);
     assert.equal(app.route, "SplitPayment");
     assert.deepEqual(sorted(partsOf(app)), EXPECTED_25);
     assert.match(shown(app), /Status ?Not confirmed yet/);
@@ -230,19 +239,20 @@ test("27 from 25: a changed amount (Due now / Pay all) clears the parts and 27 s
   const app = await open();
   await to25(app);
   await app.tap("Pay all");
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   await cashAndMomo(app, "4.00", "6.00");
   await app.tap("Back");
   assert.equal(app.route, "CollectPayment");
   await app.tap("Due now");
-  await app.tap(/Split payment$/);
+  // 25 came back on Split payment (no single method selected before it here), so 27 starts empty.
+  await openSplit(app);
   assert.equal(app.route, "SplitPayment");
   assert.deepEqual(partsOf(app), []);
   assert.match(shown(app), /(?<!GH)₵4\.00/);
   await app.tap("Back");
   // Back to Pay all: the cleared parts do not come back.
   await app.tap("Pay all");
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   assert.deepEqual(partsOf(app), []);
 });
 
@@ -284,15 +294,15 @@ test("27 from 25 in the app: a locked MoMo part kept after Back keeps its lock; 
   assert.equal(app.route, "Home");
   await to25(app);
   await app.tap("Pay all");
-  await app.tap(/Split payment$/);
-  assert.deepEqual(partsOf(app), [], "Leave cleared the parts");
+  await openSplit(app);
+  assert.deepEqual(partsOf(app), CASH_1000, "Leave cleared the parts (27 opens with the selected Cash only)");
 });
 
 test("27 from 25: after Done a new collection starts with an empty 27", async () => {
   const app = await open();
   await split27From25(app);
   await app.tap("Back");
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
   await app.tap(/^Received$/);
@@ -301,8 +311,8 @@ test("27 from 25: after Done a new collection starts with an empty 27", async ()
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   await to25(app);
   await app.tap("Pay all");
-  await app.tap(/Split payment$/);
-  assert.deepEqual(partsOf(app), []);
+  await openSplit(app);
+  assert.deepEqual(partsOf(app), CASH_1000);
 });
 
 test("27 from 25: header Home and another tab clear the kept parts", async () => {
@@ -315,8 +325,8 @@ test("27 from 25: header Home and another tab clear the kept parts", async () =>
     assert.equal(app.route, "Home");
     await to25(app);
     await app.tap("Pay all");
-    await app.tap(/Split payment$/);
-    assert.deepEqual(partsOf(app), []);
+    await openSplit(app);
+    assert.deepEqual(partsOf(app), CASH_1000);
   }
 });
 

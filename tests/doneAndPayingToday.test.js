@@ -101,9 +101,10 @@ async function to27Collect(app, { split = true } = {}) {
   await app.settle();
   await app.tap("Pay all");
   if (!split) return;
+  // one_path_select_first_collect (ITEM 33): Split payment only selects; Next opens 27 with Cash for the whole amount.
   await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
 }
 
 const DRAFT_WORDS = /Paying today|Total today/;

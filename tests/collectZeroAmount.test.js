@@ -122,13 +122,16 @@ test("25 Pay part: at GH₵0.01 MoMo and Split payment are enabled and work", as
   assert.equal(app.amountShown("Amount to collect"), `${screenMoney(1)}`);
   assert.notEqual(hostButton(app, MOMO).props.disabled, true);
   assert.notEqual(hostButton(app, SPLIT).props.disabled, true);
+  // one_path_select_first_collect (ITEM 33): the tiles only select; Next opens 61 or 27.
   await app.tap(MOMO);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "MoMoChoice");
   assert.equal(app.params.amountPesewas, 1);
   app = await open();
   await to26(app);
   await app.keys([".", "0", "1"]);
   await app.tap(SPLIT);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
 });
 

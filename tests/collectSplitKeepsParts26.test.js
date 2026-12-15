@@ -60,12 +60,17 @@ async function to26(app) {
   assert.equal(app.route, "CollectPayPart");
 }
 
-// 26: amount 4 > Split payment (27) > Cash 1.00 > MoMo 3.00 > 61 Direct > back on 27.
+// one_path_select_first_collect (ITEM 33): Split payment only selects; Next opens 27.
+async function openSplit(app) {
+  await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
+}
+
+// 26: amount 4 > Split payment, Next (27 opens with Cash 4.00, Cash was selected) > Cash 1.00 > MoMo 3.00 > 61 Direct > back on 27.
 async function split27(app) {
   await app.keys(["4"]);
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "1.00");
   await app.tap(/^Save$/);
@@ -92,7 +97,8 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     await back(app);
     assert.equal(app.route, "CollectPayPart");
     assert.equal(app.amountShown("Amount to collect"), `${screenMoney(400)}`);
-    await app.tap(/Split payment$/);
+    assert.equal(app.button(/Split payment$/).props["aria-pressed"], true, "Split payment is still selected");
+    await openSplit(app);
     assert.equal(app.route, "SplitPayment");
     assert.deepEqual(sorted(partsOf(app)), EXPECTED);
     assert.match(app.text().replace(/\s+/g, " "), /Status ?Not confirmed yet/);
@@ -108,7 +114,8 @@ test("27 from 26: a changed amount clears the parts and 27 starts with the new a
   await app.tap("Delete last digit");
   await app.keys(["6"]);
   assert.equal(app.amountShown("Amount to collect"), `${screenMoney(600)}`);
-  await app.tap(/Split payment$/);
+  // 26 came back on Split payment (no single method selected before it here), so 27 starts empty.
+  await openSplit(app);
   assert.equal(app.route, "SplitPayment");
   assert.deepEqual(partsOf(app), []);
   assert.match(app.text().replace(/\s+/g, " "), /(?<!GH)₵6\.00/);
@@ -117,7 +124,7 @@ test("27 from 26: a changed amount clears the parts and 27 starts with the new a
   await app.tap("Delete last digit");
   await app.keys(["4"]);
   assert.equal(app.amountShown("Amount to collect"), `${screenMoney(400)}`);
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   assert.deepEqual(partsOf(app), []);
 });
 
@@ -167,7 +174,7 @@ test("27 from 26: after Done a new collection starts with an empty 27", async ()
   await to26(app);
   await split27(app);
   await app.tap("Back");
-  await app.tap(/Split payment$/);
+  await openSplit(app);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
   await app.tap(/^Received$/);
@@ -175,8 +182,9 @@ test("27 from 26: after Done a new collection starts with an empty 27", async ()
   await app.tap("Home");
   await to26(app);
   await app.keys(["4"]);
-  await app.tap(/Split payment$/);
-  assert.deepEqual(partsOf(app), []);
+  // A new collection: none of the old parts; 27 opens with the selected Cash for the whole amount (ITEM 33).
+  await openSplit(app);
+  assert.deepEqual(partsOf(app), [{ paymentMethod: "cash", amountPesewas: 400, verification: undefined }]);
 });
 
 test("27 from 26: header Home clears the kept parts", async () => {
@@ -189,6 +197,6 @@ test("27 from 26: header Home clears the kept parts", async () => {
   assert.equal(app.route, "Home");
   await to26(app);
   await app.keys(["4"]);
-  await app.tap(/Split payment$/);
-  assert.deepEqual(partsOf(app), []);
+  await openSplit(app);
+  assert.deepEqual(partsOf(app), [{ paymentMethod: "cash", amountPesewas: 400, verification: undefined }]);
 });

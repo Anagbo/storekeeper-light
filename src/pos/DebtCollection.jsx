@@ -27,7 +27,7 @@ import { NoteInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
-import { AddButton, ChoiceChip, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, PaymentTile, TickBadge, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -120,36 +120,76 @@ function useCollectionDebt(debtId, customerName) {
 // too (Cash may stay selected). One shared check for the sheet and the Pay part editor; 27 never reaches
 // the picker with 0, and the sale on 26 has its own rules. The check is isZeroAmount in paymentAmount.js.
 
-function PaymentMethodPicker({ value, onChange, onSplit, splitDisabled = false, disabled = false, zeroAmount = false }) {
+// rules_global.one_path_select_first_collect 1 (ITEM 33, 14 Dec 2026): Cash, MoMo and Split payment only SELECT
+// (the shared PaymentTile as on 55; Split keeps the dashed add look and adds the mint fill and the tick when
+// selected); nothing navigates and nothing is saved on the tap. The main button continues (collectButtonLabel).
+function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled = false, zeroAmount = false }) {
+  const splitOff = disabled || zeroAmount || splitDisabled;
+  const splitSelected = value === "split";
   return (
     <fieldset>
       <legend className="mb-2 text-lg font-name">{t("collect.howPaying")}</legend>
       <div className="grid grid-cols-3 gap-2">
-        {PAYMENT_METHODS.map(({ value: method, label, icon: Icon }) => {
+        {PAYMENT_METHODS.map(({ value: method, label, icon }) => {
           const off = disabled || (zeroAmount && method === "momo");
           return (
-          <ChoiceChip
+          <PaymentTile
             key={method}
+            icon={icon}
+            iconSize={20}
+            label={t(label)}
             selected={value === method}
             disabled={off}
             onClick={() => { if (!off) onChange(method); }}
-            className="min-h-14 overflow-hidden px-1 text-xs sm:min-h-16 sm:px-2 sm:text-base"
-          >
-            <Icon size={20} className="shrink-0 sm:h-[22px] sm:w-[22px]" aria-hidden="true" />
-            <span className="min-w-0 truncate text-center">{t(label)}</span>
-          </ChoiceChip>
+            className="min-h-14 px-1 text-xs! sm:min-h-16 sm:px-2 sm:text-base!"
+          />
           );
         })}
         {/* open_text_sweep (17 Nov 2026): "+ Split payment" adds a second way to pay, so it is the add look. */}
         {/* split_icons (20 Nov 2026): the tile keeps the joined Cash + MoMo icons (the plus signs between them),
             with no separate "+" before the label; Owe cannot be part of a collection split. */}
-        <AddButton plus={false} disabled={disabled || zeroAmount || splitDisabled} onClick={() => { if (!disabled && !zeroAmount && !splitDisabled) onSplit(); }} aria-label={t("collect.splitPayment")} data-split-tile="" className="min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-xs! sm:min-h-16 sm:gap-1! sm:px-2! sm:text-base!">
+        <AddButton plus={false} pressed={splitSelected} disabled={splitOff} onClick={() => { if (!splitOff) onChange("split"); }} aria-label={t("collect.splitPayment")} data-split-tile="" className={`relative min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-xs! sm:min-h-16 sm:gap-1! sm:px-2! sm:text-base! ${splitSelected ? "bg-[#D1FAE5]!" : ""}`}>
+          {splitSelected && !splitOff && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
           <SplitIcons size={16} />
           <span className="w-full min-w-0 truncate text-center">{t("collect.splitPayment")}</span>
         </AddButton>
       </div>
     </fieldset>
   );
+}
+
+const COLLECT_CHOICES = ["cash", "momo", "split"];
+
+// one_path_select_first_collect 3: the choice is kept in the route params (paymentChoice), so Back from the
+// MoMo screens or from 27 shows it again; Cash by default. methodBeforeSplit is the single method selected
+// before Split (null when the screen opens already on Split, after Back from 27), as on 55.
+function useCollectChoice(params = {}, onUpdateParams) {
+  const [choice, setChoice] = useState(() => (COLLECT_CHOICES.includes(params.paymentChoice) ? params.paymentChoice : "cash"));
+  const methodBeforeSplit = useRef(choice === "split" ? null : choice);
+  function choose(value) {
+    if (!COLLECT_CHOICES.includes(value)) return;
+    if (value !== "split") methodBeforeSplit.current = value;
+    setChoice(value);
+    onUpdateParams?.({ paymentChoice: value });
+  }
+  return { choice, choose, methodBeforeSplit };
+}
+
+// one_path_select_first_collect 4: the parts 27 opens with. Parts the person built (kept after Back from 27)
+// come back while the amount is unchanged; otherwise the single method selected before Split holds the whole
+// amount (MoMo as Customer sends, not confirmed yet), as 55 and 19 do. That prefill is marked splitSeeded:
+// a suggestion, never kept across a change of the selected method (ITEM 32).
+function collectSplitStart(kept, totalPesewas, methodBefore) {
+  if (kept && !kept.seeded && kept.totalPesewas === totalPesewas && kept.splitParts?.length) return { splitParts: kept.splitParts };
+  if (methodBefore === "cash" && totalPesewas > 0) return { splitParts: [{ paymentMethod: "cash", amountPesewas: totalPesewas }], splitSeeded: true };
+  if (methodBefore === "momo" && totalPesewas > 0) return { splitParts: [{ paymentMethod: "momo", amountPesewas: totalPesewas, momoMethod: "direct" }], splitSeeded: true };
+  return { splitParts: [] };
+}
+
+// one_path_select_first_collect 2: “Received” (check icon) with Cash, “Next” with MoMo or Split payment.
+function CollectButtonLabel({ choice, busy }) {
+  if (choice !== "cash") return t("credit.next");
+  return <><Check size={28} aria-hidden="true" /> {busy ? t("collect.saving") : t("collect.received")}</>;
 }
 
 function CollectionError({ children }) {
@@ -169,7 +209,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
   // Back show the same choice. Close (Home) drops it.
   const [mode, setMode] = useState(params.collectMode === "all" ? "all" : "due");
   const wideDialog = useWideDialogs();
-  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const { choice, choose, methodBeforeSplit } = useCollectChoice(params, onUpdateParams);
   const [busy, setBusy] = useState(false);
   useBackBlock(busy);
   const [error, setError] = useState("");
@@ -199,13 +239,14 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         ? t("collect.leftAfterThisOne")
         : t("collect.leftAfterThis", { left: paymentsLeftAfter });
 
+  // Received records Cash only: MoMo is recorded by the MoMo flow, a split by 27.
   async function receivePayment() {
-    if (busy || amountPesewas <= 0 || aboveBalance) return;
+    if (busy || amountPesewas <= 0 || aboveBalance || choice !== "cash") return;
     if (askSellerFirst(() => void receivePayment())) return;
     setBusy(true);
     setError("");
     try {
-      const parts = [{ paymentMethod, amountPesewas }];
+      const parts = [{ paymentMethod: "cash", amountPesewas }];
       await saveAttempt.run({ debtId: debt.id, parts }, (attemptId) => onRecordCollection(debt.id, parts, attemptId));
     } catch (recordError) {
       console.error("Could not record the debt collection.", recordError);
@@ -213,6 +254,28 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
     } finally {
       setBusy(false);
     }
+  }
+
+  function openSplit() {
+    // Wiring 27 (12 Nov 2026, as from 26): the parts kept after Back from 27 come back while the
+    // amount (Due now / Pay all) is unchanged; a changed amount clears them.
+    const kept = params.collectSplitDraft;
+    const start = collectSplitStart(kept, amountPesewas, methodBeforeSplit.current);
+    if (kept) onUpdateParams?.({ collectSplitDraft: undefined });
+    onNavigate("SplitPayment", {
+      debtId: debt.id,
+      customerName: debt.customerName,
+      amount: (amountPesewas / 100).toFixed(2),
+      ...start
+    });
+  }
+
+  // one_path_select_first_collect 2: the main button continues with the selected method.
+  function continueCollect() {
+    if (busy || amountPesewas <= 0 || aboveBalance) return;
+    if (choice === "cash") void receivePayment();
+    else if (choice === "momo") onNavigate("MoMoChoice", { debtId: debt.id, amountPesewas });
+    else if (choice === "split") openSplit();
   }
 
   // wide_layout.page_types.dialog: on wide the same content in the shared WideDialog (no sheet handle);
@@ -251,39 +314,21 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         {aboveBalance && <div className="mt-2"><CollectionError>{t("collect.amountTooHigh")}</CollectionError></div>}
         <div className="mt-4">
           <PaymentMethodPicker
-            value={paymentMethod}
+            value={choice}
             disabled={aboveBalance}
             zeroAmount={isZeroAmount(amountPesewas)}
             onChange={(method) => {
-              if (aboveBalance) return;
-              if (method === "momo") {
-                if (isZeroAmount(amountPesewas)) return;
-                onNavigate("MoMoChoice", { debtId: debt.id, amountPesewas });
-              } else {
-                setPaymentMethod(method);
-              }
+              if (aboveBalance || busy) return;
+              if (method !== "cash" && isZeroAmount(amountPesewas)) return;
+              choose(method);
             }}
             splitDisabled={busy || amountPesewas <= 0}
-            onSplit={() => {
-              if (aboveBalance) return;
-              // Wiring 27 (12 Nov 2026, as from 26): the parts kept after Back from 27 come back while
-              // the amount (Due now / Pay all) is unchanged; a changed amount clears them.
-              const kept = params.collectSplitDraft;
-              const keptParts = kept?.totalPesewas === amountPesewas ? kept.splitParts : [];
-              if (kept && !keptParts.length) onUpdateParams?.({ collectSplitDraft: undefined });
-              onNavigate("SplitPayment", {
-                debtId: debt.id,
-                customerName: debt.customerName,
-                amount: (amountPesewas / 100).toFixed(2),
-                splitParts: keptParts
-              });
-            }}
           />
         </div>
         <CollectionError>{error}</CollectionError>
         <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />
-        <PosPrimaryButton type="button" onClick={() => void receivePayment()} disabled={busy || amountPesewas <= 0 || aboveBalance} className="mt-4 h-[68px] min-h-0 rounded-[20px] text-2xl">
-          <Check size={28} aria-hidden="true" /> {busy ? t("collect.saving") : t("collect.received")}
+        <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} className="mt-4 h-[68px] min-h-0 rounded-[20px] text-2xl">
+          <CollectButtonLabel choice={choice} busy={busy} />
         </PosPrimaryButton>
         <PosSecondaryButton type="button" onClick={() => onNavigate("DebtorDetail", { debtId: debt.id, customerName: debt.customerName })} className="mt-2 w-full">
           {t("collect.seeDetails", { name: displayName(debt.customerName) })}
@@ -408,7 +453,8 @@ export function CollectSplitPayment({ params, onBack, onNavigate, onUpdateParams
       doneLabel={t("split.done")}
       busy={busy}
       error={error}
-      onPartsChange={(parts) => onUpdateParams?.({ splitParts: parts })}
+      // ITEM 33 (as 16 and 19, ITEM 32): a part the person edits, adds or removes is no longer a prefill.
+      onPartsChange={(parts) => onUpdateParams?.({ splitParts: parts, splitSeeded: undefined })}
       notice={<SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => lastPartsRef.current && void receive(lastPartsRef.current)} />}
       onBack={onBack}
       onDone={(parts) => void receive(parts)}
@@ -416,6 +462,7 @@ export function CollectSplitPayment({ params, onBack, onNavigate, onUpdateParams
         ...params,
         splitTotalPesewas: totalPesewas,
         splitParts: parts,
+        splitSeeded: undefined,
         pendingMomoAmountPesewas,
         ...extra,
         returnRoute: "SplitPayment",
@@ -431,9 +478,7 @@ export function CollectSplitPayment({ params, onBack, onNavigate, onUpdateParams
 function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRecordCollection }) {
   const debt = useCollectionDebt(params?.debtId, params?.customerName);
   const [amount, setAmount] = useState(() => params?.amount ?? "");
-  const [paymentMethod, setPaymentMethod] = useState(() => (
-    ["cash", "momo"].includes(params?.paymentMethod) ? params.paymentMethod : "cash"
-  ));
+  const { choice, choose, methodBeforeSplit } = useCollectChoice(params ?? {}, onUpdateParams);
   const [busy, setBusy] = useState(false);
   useBackBlock(busy);
   const [error, setError] = useState("");
@@ -444,19 +489,38 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
   // disabled and ignore taps; the keypad stays active so the amount can be corrected.
   const aboveBalance = Boolean(debt) && amountPesewas > debt.amountPesewas;
   const { wide } = useLayoutContext();
+  // one_path_select_first_collect 2: Received with Cash, Next with MoMo or Split payment.
   const receivedButton = (
-    <PosPrimaryButton type="button" disabled={!canReceive || busy} onClick={() => void receivePayment()} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
-      {busy ? t("collect.saving") : <><Check size={28} aria-hidden="true" /> {t("collect.received")}</>}
+    <PosPrimaryButton type="button" disabled={!canReceive || busy} onClick={continueCollect} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
+      {busy ? t("collect.saving") : <CollectButtonLabel choice={choice} busy={false} />}
     </PosPrimaryButton>
   );
 
-  async function receivePayment() {
+  function openSplit() {
+    // Wiring 27 (12 Nov 2026): the parts kept after Back from 27 come back while the amount
+    // is unchanged; a changed amount clears them and 27 starts with the new amount.
+    const kept = params?.collectSplitDraft;
+    const start = collectSplitStart(kept, amountPesewas, methodBeforeSplit.current);
+    if (kept) onUpdateParams({ collectSplitDraft: undefined });
+    onNavigate("SplitPayment", { ...params, amount, collectSplitDraft: undefined, splitSeeded: undefined, ...start });
+  }
+
+  // one_path_select_first_collect 2: the main button continues with the selected method.
+  function continueCollect() {
     if (busy || !canReceive) return;
+    if (choice === "cash") void receivePayment();
+    else if (choice === "momo") onNavigate("MoMoChoice", { ...params, amountPesewas });
+    else if (choice === "split") openSplit();
+  }
+
+  // Received records Cash only: MoMo is recorded by the MoMo flow, a split by 27.
+  async function receivePayment() {
+    if (busy || !canReceive || choice !== "cash") return;
     if (askSellerFirst(() => void receivePayment())) return;
     setBusy(true);
     setError("");
     try {
-      const parts = [{ paymentMethod, amountPesewas }];
+      const parts = [{ paymentMethod: "cash", amountPesewas }];
       await saveAttempt.run({ debtId: debt.id, parts }, (attemptId) => onRecordCollection(debt.id, parts, attemptId));
     } catch (recordError) {
       console.error("Could not record the partial debt collection.", recordError);
@@ -492,30 +556,17 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
             setError("");
           }} disabled={busy} />
           <PaymentMethodPicker
-            value={paymentMethod}
+            value={choice}
             disabled={aboveBalance}
             zeroAmount={isZeroAmount(amountPesewas)}
             onChange={(method) => {
-              if (aboveBalance) return;
-              if (method === "momo") {
-                if (isZeroAmount(amountPesewas)) return;
-                onNavigate("MoMoChoice", { ...params, amountPesewas });
-              } else {
-                setPaymentMethod(method);
-                onUpdateParams({ paymentMethod: method });
-                setError("");
-              }
+              if (aboveBalance || busy) return;
+              if (method === "momo" && isZeroAmount(amountPesewas)) return;
+              if (method === "split" && !canReceive) return;
+              choose(method);
+              setError("");
             }}
             splitDisabled={!canReceive || busy}
-            onSplit={() => {
-              if (!canReceive || busy) return;
-              // Wiring 27 (12 Nov 2026): the parts kept after Back from 27 come back while the amount
-              // is unchanged; a changed amount clears them and 27 starts with the new amount.
-              const kept = params?.collectSplitDraft;
-              const keptParts = kept?.totalPesewas === amountPesewas ? kept.splitParts : [];
-              if (kept && !keptParts.length) onUpdateParams({ collectSplitDraft: undefined });
-              onNavigate("SplitPayment", { ...params, amount, collectSplitDraft: undefined, splitParts: keptParts });
-            }}
           />
           <CollectionError>{error}</CollectionError>
           <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />

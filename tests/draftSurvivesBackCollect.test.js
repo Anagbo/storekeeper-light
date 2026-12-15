@@ -72,11 +72,14 @@ for (const [name, back] of [["on-screen Back", onScreenBack], ["phone back", (ap
     const app = await open();
     await to25(app);
     await app.tap("Pay all");
+    // one_path_select_first_collect (ITEM 33): MoMo only selects; Next opens 61. Back keeps MoMo selected.
     await app.tap(/^MoMo$/);
+    await app.tap(/^Next$/);
     assert.equal(app.route, "MoMoChoice");
     await back(app);
     assert.equal(app.route, "CollectPayment");
     assert.equal(app.button("Pay all").props["aria-pressed"], true);
+    assert.equal(app.button(/^MoMo$/).props["aria-pressed"], true);
   });
 
   test(`26: the amount typed survives Split payment (27) and ${name}, and MoMo (61) and ${name}`, async () => {
@@ -88,15 +91,19 @@ for (const [name, back] of [["on-screen Back", onScreenBack], ["phone back", (ap
     const typed = app.amountShown("Amount to collect");
     assert.ok(typed);
     await app.tap(/Split payment$/);
+    await app.tap(/^Next$/);
     assert.equal(app.route, "SplitPayment");
     await back(app);
     assert.equal(app.route, "CollectPayPart");
     assert.equal(app.amountShown("Amount to collect"), typed);
     await app.tap(/^MoMo$/);
+    await app.tap(/^Next$/);
     assert.equal(app.route, "MoMoChoice");
     await back(app);
     assert.equal(app.amountShown("Amount to collect"), typed);
-    assert.equal(app.button(/^Cash$/).props["aria-pressed"], true);
+    // ITEM 33: the selected method survives Back (it was Cash before select first).
+    assert.equal(app.button(/^MoMo$/).props["aria-pressed"], true);
+    assert.equal(app.button(/^Cash$/).props["aria-pressed"], false);
   });
 }
 
