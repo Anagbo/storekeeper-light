@@ -17,7 +17,8 @@ import { amountTextToPesewas, COUNT_KEYPAD, MONEY_KEYPAD, pressAmountKey, QUANTI
 import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import AmountKeypad from "./AmountKeypad.jsx";
-import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx";
+import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
+import { useLayoutContext } from "./layout.js";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
 
@@ -359,12 +360,24 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
     }
   }
 
+  // ITEM 36, rules_global.back_button.bottom_rule (screen 38): on the phone Back sits in the bottom row to the
+  // left of “Add {n}” (PosBottomRow, both 56px, pinned, the BOTTOM GAP of ITEM 35); wide and the dialog over D9
+  // keep Back beside the title.
+  const { wide } = useLayoutContext();
+  const bottomRow = !dialog && !wide;
+  const title = <h1 className="text-2xl font-title">{t(quantityTitleKey(product), { name: product?.name ?? "" })}</h1>;
+  const addButton = (
+    <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className={bottomRow ? "h-14 min-h-0" : `mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
+  );
+
   return (
-    <Page className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t(quantityTitleKey(product), { name: product?.name ?? "" })}</h1>
-      </div>
+    <Page className={`flex flex-col gap-3 ${bottomRow ? BOTTOM_ROW_PAGE : ""}`}>
+      {bottomRow ? title : (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          {title}
+        </div>
+      )}
       {product && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-lg font-amount">{decimals
@@ -388,7 +401,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
       )}
       <AmountKeypad decimalDisabled={!decimals} onKey={(key) => { pressCount(key); setError(""); }} />
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
-      <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className={`mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
+      {bottomRow ? <PosBottomRow onBack={onBack}>{addButton}</PosBottomRow> : addButton}
     </Page>
   );
 }
