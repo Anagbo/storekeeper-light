@@ -12,6 +12,7 @@ import { getShopState } from "../db/shopState.js";
 import { isParked, listShops } from "../db/shops.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { getItemProfit } from "../lib/itemProfit.js";
+import { estimatedProfitOf } from "../lib/blendedProfit.js";
 import { isSaleRecord } from "../lib/money.js";
 import { getAuthState, loadSessionShops } from "../sync/auth.js";
 import { ownerShopsFrom } from "../sync/ownerShops.js";
@@ -67,9 +68,12 @@ export const SUMMED_FIELDS = Object.freeze([
 // One shop's figures, as its own My money works them out.
 export function shopMoneyFigures(transactions, products = []) {
   const { summary, countable, skipped } = summarizeMyMoneyChecked(transactions);
+  const counted = getItemProfit(countable, products);
   return {
     summary,
-    itemProfit: withCorrections(getItemProfit(countable, products), summary.corrected),
+    itemProfit: withCorrections(counted, summary.corrected),
+    // rules_global.blended_profit: this shop's Estimated profit from ITS OWN S, Sc and Pc.
+    estimated: estimatedProfitOf(summary, counted),
     uncounted: {
       sales: skipped.filter((record) => isSaleRecord(record)).length,
       other: skipped.filter((record) => !isSaleRecord(record)).length
@@ -94,13 +98,17 @@ function addSafely(total, value) {
 /**
  * Pure. entries: [{ id, name, open, parked, failed, read }] where `read` is readShopMoney's answer (or
  * null: parked, or a session shop not on this phone). openCurrency: the open shop's currency.
- * Returns { rows, summary, itemProfit, estimatedProfit, uncounted, includedCount }. itemProfit is null
+ * Returns { rows, summary, itemProfit, estimatedProfit, estimated, uncounted, includedCount }. itemProfit is null
  * when no line is counted in any included shop (the card is never shown as 0.00 then).
  */
 export function combineShopMoney(entries, { openCurrency }) {
   const summary = Object.fromEntries(SUMMED_FIELDS.map((field) => [field, 0]));
   const lines = { profitPesewas: 0, countedLines: 0, totalLines: 0 };
   const uncounted = { sales: 0, other: 0 };
+  // Estimated profit: the sum of each included shop's own figure (blended or cash-based per shop), never
+  // an average margin across shops. "cash" only while every included shop's figure is cash-based (the
+  // sum line under the card is right only then).
+  const estimated = { amount: 0, method: "cash" };
   let includedCount = 0;
   const rows = entries.map((entry) => {
     const reason = reasonFor(entry, openCurrency);
@@ -115,6 +123,8 @@ export function combineShopMoney(entries, { openCurrency }) {
     if (reason) return row;
     const figures = shopMoneyFigures(entry.read.transactions, entry.read.products);
     for (const field of SUMMED_FIELDS) summary[field] = addSafely(summary[field], figures.summary[field]);
+    estimated.amount = addSafely(estimated.amount, figures.estimated.amount);
+    if (figures.estimated.method !== "cash") estimated.method = "blended";
     lines.profitPesewas = addSafely(lines.profitPesewas, figures.itemProfit.profitPesewas);
     lines.countedLines += figures.itemProfit.countedLines;
     lines.totalLines += figures.itemProfit.totalLines;
@@ -127,7 +137,8 @@ export function combineShopMoney(entries, { openCurrency }) {
     rows,
     summary,
     itemProfit: lines.countedLines >= 1 ? lines : null,
-    estimatedProfit: summary.profit,
+    estimatedProfit: estimated.amount,
+    estimated,
     uncounted,
     includedCount
   };

@@ -164,7 +164,7 @@ export default function MyMoney({
   const items = allShops ? shownCombined?.itemProfit ?? null : (report?.itemProfit?.countedLines > 0 ? report.itemProfit : null);
   // A report without the figure (loadMyMoneyReport always gives it) shows the cash-based summary.profit.
   const cashFigure = (figures) => (figures?.summary ? { amount: figures.summary.profit, method: "cash" } : null);
-  const estimated = allShops ? cashFigure(shownCombined) : report?.estimatedProfit ?? cashFigure(report);
+  const estimated = allShops ? shownCombined?.estimated ?? cashFigure(shownCombined) : report?.estimatedProfit ?? cashFigure(report);
   const profitBlock = (allShops ? showCombinedProfit : showProfit) && Boolean(estimated);
   const countsText = !items ? "" : items.countedLines < items.totalLines
     ? t("money.profitCounts", { counted: items.countedLines, total: items.totalLines })

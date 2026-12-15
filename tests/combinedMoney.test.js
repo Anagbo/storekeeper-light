@@ -133,7 +133,11 @@ test("All shops: every figure is the sum of the included shops' own My money fig
     assert.equal(combined.summary[field], own[0].summary[field] + own[1].summary[field], field);
     assert.ok(Number.isSafeInteger(combined.summary[field]), `${field} is integer pesewas`);
   }
-  assert.equal(combined.estimatedProfit, own[0].summary.profit + own[1].summary.profit, "Estimated profit = the sum of each shop's summary.profit");
+  // rules_global.blended_profit (15 Dec 2026): the sum of each shop's own Estimated profit (A: Sc 10.00 of
+  // S 20.00, exactly one half, blended; B: Sc 6.00 of 16.00, cash-based).
+  assert.deepEqual([own[0].estimatedProfit.method, own[1].estimatedProfit.method], ["blended", "cash"]);
+  assert.equal(combined.estimatedProfit, own[0].estimatedProfit.amount + own[1].estimatedProfit.amount, "Estimated profit = the sum of each shop's own figure");
+  assert.deepEqual(combined.estimated, { amount: combined.estimatedProfit, method: "blended" });
   assert.deepEqual(combined.itemProfit, {
     profitPesewas: own[0].itemProfit.profitPesewas + own[1].itemProfit.profitPesewas,
     countedLines: own[0].itemProfit.countedLines + own[1].itemProfit.countedLines,
@@ -178,6 +182,29 @@ test("All shops: the item-cost card is left out when no line is counted in any s
   ], { openCurrency: "GHS" });
   assert.equal(combined.itemProfit, null);
   assert.equal(combined.estimatedProfit, 1300);
+  assert.deepEqual(combined.estimated, { amount: 1300, method: "cash" }, "every shop cash-based: the sum line stays");
+});
+
+test("All shops, blended profit: two shops with different margins give the sum of their own figures, never an average margin; another currency stays out", () => {
+  const read = (transactions, products, currency = "GHS") => ({ found: true, currency, transactions, products, sync: { lastPullAt: null, pullPending: false } });
+  const cheap = product({ name: "Cheap", cost_price_pesewas: 900 });
+  const dear = product({ name: "Dear", cost_price_pesewas: 500 });
+  const combined = combineShopMoney([
+    // X: S 100.00 all counted at a 10% margin: 10.00.
+    { id: "x", name: "X", open: true, read: read([sale({ id: "x1", amountPesewas: 10000, items_json: JSON.stringify([line(cheap, { unitPricePesewas: 1000, quantity: 10 })]) })], [cheap]) },
+    // Y: S 100.00, Sc 50.00 at a 50% margin: 25.00 × 100 / 50 = 50.00.
+    { id: "y", name: "Y", read: read([
+      sale({ id: "y1", amountPesewas: 5000, items_json: JSON.stringify([line(dear, { unitPricePesewas: 1000, quantity: 5 })]) }),
+      sale({ id: "y2", amountPesewas: 5000 })
+    ], [dear]) },
+    // Z: another currency, a big figure that must not count.
+    { id: "z", name: "Z", read: read([sale({ id: "z1", amountPesewas: 900000 })], [], "NGN") }
+  ], { openCurrency: "GHS" });
+  assert.deepEqual(combined.rows.map((row) => row.figures?.estimated.amount ?? null), [1000, 5000, null]);
+  assert.equal(combined.estimatedProfit, 1000 + 5000);
+  // One margin across the shops (35.00 / 150.00 × 200.00 = 46.67) is never used.
+  assert.notEqual(combined.estimatedProfit, 4667);
+  assert.deepEqual(combined.estimated, { amount: 6000, method: "blended" });
 });
 
 test("who sees All shops: an owner with 2 or more shops here and manage_shops; one shop or a salesperson gets nothing", async () => {
