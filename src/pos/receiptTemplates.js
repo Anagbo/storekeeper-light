@@ -75,13 +75,13 @@ export function buildSaleReceipt({
   const paid = paymentParts(cashPesewas, momoPesewas);
   // ITEM 37 (owner, 15 Dec 2026): one line per sale line, every line, between two empty lines; a sale with no
   // lines (keypad amount only) has no block and no extra empty line.
-  const itemLines = items.map(({ name, quantityMilli, unit, amountPesewas }) => `${name} × ${formatQuantity(quantityMilli, unit)}: ${amount(amountPesewas)}`);
+  const itemLines = itemBlockLines(items);
   // “Now owes” only under Owed: the person’s balance after this sale, the figure Sale recorded shows.
   const nowOwes = owedPesewas > 0 && nowOwesPesewas !== undefined && nowOwesPesewas !== null ? [`Now owes: ${amount(nowOwesPesewas)}`] : [];
   return [
     `Receipt from ${shop}`,
     formatDateTime(timestamp),
-    ...(itemLines.length ? ["", ...itemLines, ""] : []),
+    ...itemBlock(itemLines),
     `Total: ${amount(totalPesewas)}`,
     ...(paid.length ? [`Paid: ${paid.join(", ")}`] : []),
     ...(owedPesewas > 0
@@ -186,6 +186,15 @@ export function buildDebtAddedReceipt({ shopName, customerName, timestamp = Date
 // The lines of a sale with a part owed: its cart lines (items, and the Other amount line, which carry a
 // productId, null for Other amount). A keypad-only credit sale is saved with one description line and no
 // productId (debts.js recordCreditSale): it is not a line of the sale, so the receipt has no item block.
+function itemBlockLines(items) {
+  return items.map(({ name, quantityMilli, unit, amountPesewas }) => `${name} × ${formatQuantity(quantityMilli, unit)}: ${amount(amountPesewas)}`);
+}
+
+// The item block: one empty line, the lines, one empty line; nothing when there are no lines.
+function itemBlock(itemLines) {
+  return itemLines.length ? ["", ...itemLines, ""] : [];
+}
+
 function owedSaleLines(transaction) {
   const raw = typeof transaction.items_json === "string" ? JSON.parse(transaction.items_json) : transaction.items_json ?? [];
   if (!Array.isArray(raw) || !raw.some((line) => line && Object.hasOwn(line, "productId"))) return [];
@@ -257,6 +266,12 @@ export function buildCreditSaleReceipt(result, shopName) {
   return [
     `Receipt from ${shop}`,
     formatDateTime(transaction.createdAt),
+    ...itemBlock(itemBlockLines(owedSaleLines(transaction).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
+      name,
+      quantityMilli,
+      unit,
+      amountPesewas: amountPesewas ?? total_amount
+    })))),
     `This sale: ${amount(result.amountPesewas)}`,
     ...(paidPesewas > 0
       ? [`Paid today: ${amount(paidPesewas)} (${paymentParts(cashPesewas, momoPesewas).join(", ")})`]
