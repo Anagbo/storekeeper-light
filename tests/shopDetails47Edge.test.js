@@ -56,3 +56,50 @@ test("Settings Shop card: address, phone and helper fit at 340, 360 and 393", { 
     }
   });
 });
+
+// rules_global.receipt_identity SAVED MESSAGE (ITEM 40): after Save, “Shop details saved.” is directly
+// under Save inside the Shop card and on screen at 340. No real phone keyboard exists in headless Edge:
+// the keyboard case is approximated by a 340×420 viewport (about half a 900 screen) with the field focused.
+const SAVED = `(() => {
+  const line = document.getElementById("settings-shop-saved");
+  const save = [...document.querySelectorAll("form button[type=submit]")].find((b) => b.textContent.trim() === "Save");
+  if (!line || !save) return null;
+  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+  const signOut = [...document.querySelectorAll("button")].find((b) => /^Sign out$/.test(b.textContent.trim()) && b.offsetParent);
+  return {
+    text: line.textContent, role: line.getAttribute("role"), line: box(line), save: box(save),
+    inCard: !!line.closest("section[aria-labelledby=settings-shop]") && line.closest("form") === save.closest("form"),
+    nextToSave: save.nextElementSibling === line, font: getComputedStyle(line).fontSize,
+    signOutTop: signOut ? signOut.getBoundingClientRect().top : null,
+    focused: document.activeElement?.id || "", ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth
+  };
+})()`;
+
+test("Settings Shop card: “Shop details saved.” under Save, inside the card, visible at 340 (also with a short, keyboard-sized screen)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const [height, field, text] of [[900, "settings-shop-phone", "7"], [420, "settings-shop-phone", "8"]]) {
+      await app.open("s", 340, 900);
+      await app.click("^Open menu$|^Menu$");
+      await app.click("^Settings$");
+      await waitFor(() => app.evaluate(`document.getElementById("settings-shop-address")?.value ? true : null`), "the Shop card");
+      await app.evaluate(`(() => { const el = document.getElementById(${JSON.stringify(field)}); el.scrollIntoView({ block: "center" }); el.focus(); el.setSelectionRange(el.value.length, el.value.length); return true; })()`);
+      if (height !== 900) await app.send("Emulation.setDeviceMetricsOverride", { width: 340, height, deviceScaleFactor: 2, mobile: true });
+      await app.type(text);
+      const typed = await app.evaluate(`(() => { const save = [...document.querySelectorAll("form button[type=submit]")].find((b) => b.textContent.trim() === "Save"); return document.getElementById(${JSON.stringify(field)}).value + " | focus " + document.activeElement?.id + " | save disabled " + save?.disabled; })()`);
+      assert.match(typed, /save disabled false$/, `${height}: the edit enables Save (${typed})`);
+      await app.click("^Save$");
+      await waitFor(() => app.evaluate(SAVED), `${height}: the saved line`);
+      await sleep(300);
+      const s = await app.evaluate(SAVED);
+      assert.equal(s.text, "Shop details saved.");
+      assert.equal(s.role, "status");
+      assert.ok(s.inCard && s.nextToSave, `${height}: inside the Shop card, right after Save (${JSON.stringify([s.inCard, s.nextToSave])})`);
+      assert.ok(s.line.top >= s.save.bottom, `${height}: below Save (${s.line.top} ≥ ${s.save.bottom})`);
+      assert.equal(s.font, "17px");
+      assert.ok(s.line.left >= 0 && s.line.right <= 340 && s.sw <= s.iw, `${height}: nothing overflows`);
+      assert.ok(s.line.top >= 0 && s.line.bottom <= s.ih, `${height}: on screen (${s.line.top}–${s.line.bottom} of ${s.ih})`);
+      if (s.signOutTop !== null) assert.ok(s.line.bottom <= s.signOutTop, `${height}: above Sign out`);
+      assert.equal(s.focused, field, `${height}: the field kept focus (keyboard stays open)`);
+    }
+  });
+});

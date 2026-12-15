@@ -426,7 +426,7 @@ const ENGLISH = Object.freeze({
   "backup.otherShop": "This backup belongs to a different shop and cannot be restored on this phone. Nothing was changed.",
   "backup.incomplete": "This backup file is incomplete, so it was not restored. Nothing on this phone was changed.",
   "settings.saveFailed": "The shop name could not be saved. Check device storage and try again.",
-  "settings.saved": "Shop name saved.",
+  "settings.shopDetailsSaved": "Shop details saved.",
   "menu.settings": "Settings",
   "menu.backHome": "Back to Home",
   "sell.backHome": "Back to Home",

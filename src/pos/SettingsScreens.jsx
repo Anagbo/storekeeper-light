@@ -221,6 +221,12 @@ export function SettingsProfitTools({
       .catch((loadError) => console.error("Could not load the shop details.", loadError));
     return () => { active = false; };
   }, []);
+  // rules_global.receipt_identity SAVED MESSAGE: the line under Save is brought into view when it
+  // appears, so the phone keyboard or the screen edge does not hide it.
+  const savedLine = useRef(null);
+  useEffect(() => {
+    if (saved) savedLine.current?.scrollIntoView?.({ block: "nearest" });
+  }, [saved]);
   function loadMomoSetUp(stillActive = () => true) {
     getMerchantMomoSettings()
       .then((settings) => { if (stillActive()) setMomoSetUp(Boolean(settings.number)); })
@@ -307,6 +313,11 @@ export function SettingsProfitTools({
       <p id="settings-shop-details-helper" data-shop-details-helper="" className="text-[15px] font-body text-[#475569]">{t("settings.shopDetailsHelper")}</p>
     </>
   );
+  // “Shop details saved.” directly under Save, inside the Shop card, after a save of name, address or
+  // phone; gone at the next edit of any of the three (rules_global.receipt_identity SAVED MESSAGE).
+  const shopSavedLine = saved && (
+    <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-emerald-900">{t("settings.shopDetailsSaved")}</p>
+  );
 
   // Without change_shop_settings (a salesperson): only sign-in and sign-out; no shop name, profit, MoMo,
   // plan or backup.
@@ -365,8 +376,8 @@ export function SettingsProfitTools({
           >
             {t("settings.save")}
           </button>
+          {shopSavedLine}
         </form>
-        {saved && <p role="status" className="text-[17px] font-button text-emerald-900">{t("settings.saved")}</p>}
         {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{shopNameErrors.message || error}</p>}
         <div className="border-t-2 border-[#E2E8F0] pt-2">
           <AccountRows wide onNavigate={onNavigate} />
@@ -423,10 +434,10 @@ export function SettingsProfitTools({
           >
             {t("settings.save")}
           </button>
+          {shopSavedLine}
         </form>
         <AccountRows onNavigate={onNavigate} />
       </SettingsGroup>
-      {saved && <p role="status" className="px-1 text-base font-button text-emerald-900">{t("settings.saved")}</p>}
 
       {(seesProfit || owner) && (
         <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>

@@ -83,13 +83,64 @@ for (const layoutMode of ["phone", "sidebar"]) {
     assert.equal(record.name, "Test Shop");
     assert.equal(record.address, "Madina Market, Accra");
     assert.equal(record.phone, "024 000 0000");
-    assert.match(textOf(view.tree), /Shop name saved\./, "the existing saved line");
+    assert.match(textOf(view.tree), /Shop details saved\./, "the saved line");
     assert.equal(saveButton(view.tree).props.disabled, true, "saved: grey again");
     const shopChanges = (await db.outbox.toArray()).filter((entry) => entry.table === "shop");
     assert.equal(shopChanges.length, 1, "one shop change, queued offline");
     assert.ok(shopChanges[0].fields.includes("address") && shopChanges[0].fields.includes("phone"));
   });
+
+  // rules_global.receipt_identity SAVED MESSAGE (ITEM 40): “Shop details saved.” directly under Save,
+  // inside the Shop card's form, for a name, address or phone change alike; gone at the next edit.
+  for (const [what, id, value] of [["only the address", "settings-shop-address", "Madina Market"], ["only the name", "name", "Ama Stores"], ["only the phone", "settings-shop-phone", "024 000 0000"]]) {
+    test(`47 (${layoutMode}): Save with ${what} changed shows “Shop details saved.” right under Save, inside the card`, async () => {
+      const view = await mountSettings({ layoutMode });
+      assert.equal(savedLine(view.tree), undefined, "no message before the first save");
+      if (id === "name") nameField(view.tree).props.onChange({ target: { value } });
+      else byId(view.tree, id).props.onChange({ target: { value } });
+      view.rerender();
+      await submit(view);
+      const line = savedLine(view.tree);
+      assert.ok(line, "the message shows");
+      assert.equal(line.props.role, "status");
+      assert.match(line.props.className, /text-\[17px\]/, "17px, never 16px");
+      const form = nodes(view.tree, (node) => node.type === "form")[0];
+      const kids = [form.props.children].flat(Infinity).filter((kid) => kid && typeof kid === "object");
+      assert.equal(kids.at(-1), line, "inside the Shop card's form, last");
+      assert.equal(kids.at(-2), saveButton(view.tree), "directly under Save");
+      assert.doesNotMatch(textOf(view.tree), /Shop name saved\./, "the old line is gone");
+    });
+  }
+
+  test(`47 (${layoutMode}): editing the name, address or phone removes “Shop details saved.”`, async () => {
+    const view = await mountSettings({ layoutMode });
+    let round = 0;
+    for (const edit of [
+      () => nameField(view.tree).props.onChange({ target: { value: "Ama Stores 2" } }),
+      () => byId(view.tree, "settings-shop-address").props.onChange({ target: { value: "Madina 2" } }),
+      () => byId(view.tree, "settings-shop-phone").props.onChange({ target: { value: "024 111 1111" } })
+    ]) {
+      await type(view, "settings-shop-address", `Madina Market ${++round}`);
+      await submit(view);
+      assert.ok(savedLine(view.tree), "shown after the save");
+      edit();
+      view.rerender();
+      assert.equal(savedLine(view.tree), undefined, "gone at the next edit");
+    }
+  });
 }
+
+const savedLine = (tree) => nodes(tree, (node) => node.type === "p" && textOf(node) === "Shop details saved.")[0];
+const nameField = (tree) => nodes(tree, (node) => node.type === "input" && node.props["data-field-type"] === "shopName")[0];
+
+test("47: “Shop details saved.” is not shown when Settings is opened again after a save", async () => {
+  const view = await mountSettings();
+  await type(view, "settings-shop-address", "Madina Market");
+  await submit(view);
+  assert.ok(savedLine(view.tree));
+  const again = await mountSettings();
+  assert.equal(savedLine(again.tree), undefined);
+});
 
 test("a save of the details, and reading the shop record again, set the open shop's details for its receipts", async () => {
   await saveShopName("Test Shop", { details: { address: "Madina Market, Accra", phone: "024 000 0000" } });

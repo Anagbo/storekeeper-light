@@ -58,7 +58,7 @@ test("implemented setup, split payment and settings screens have complete copy",
     "settings.subscriptionExpires", "settings.manageSubscription", "settings.subscribe",
     "settings.subscriptionTrial",
     "settings.backup",
-    "settings.saveFailed", "settings.saved"
+    "settings.saveFailed", "settings.shopDetailsSaved"
   ];
   for (const key of implementedKeys) assert.ok(posText(key), `missing string: ${key}`);
   assert.equal(posText("setup.priceTitle", { name: "Rice" }), "How much is Rice?");
