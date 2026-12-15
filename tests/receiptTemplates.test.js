@@ -64,8 +64,11 @@ test("sample 1: cash-only sale has no Owed line and no contact details", () => {
   assert.equal(receipt, [
     "Receipt from Ama's Shop",
     "02/11/2026, 09:30",
+    // ITEM 37 (owner, 15 Dec 2026): the item block has an empty line before and after it.
+    "",
     "Bread × 2: GH₵10.00",
     "Water × 1: GH₵3.00",
+    "",
     "Total: GH₵13.00",
     "Paid: Cash GH₵13.00",
     "Thank you!"

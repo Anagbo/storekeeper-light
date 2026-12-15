@@ -15,9 +15,11 @@ import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, 
 
 // The receipt details and text, or null when the record cannot give them. 30 opens only after the
 // sale is saved, so a bad record must not hide that: it is logged with the sale id instead.
-function readReceipt(transaction, shopName) {
+// nowOwesPesewas: the person’s balance after this sale (creditResult.totalDebtPesewas), the receipt’s Now owes.
+function readReceipt(transaction, shopName, nowOwesPesewas) {
   try {
-    return { details: getSaleReceiptDetails(transaction), receiptText: getSaleReceiptText(transaction, shopName) };
+    const options = Number.isSafeInteger(nowOwesPesewas) ? { nowOwesPesewas } : {};
+    return { details: getSaleReceiptDetails(transaction), receiptText: getSaleReceiptText(transaction, shopName, options) };
   } catch (error) {
     console.warn(`Sale ${transaction?.id ?? "(no id)"} was saved, but its receipt could not be built.`, error);
     return null;
@@ -48,7 +50,7 @@ function SaleSaved({ onDone }) {
 }
 
 export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale }) {
-  const receipt = useMemo(() => readReceipt(transaction, shopName), [transaction, shopName]);
+  const receipt = useMemo(() => readReceipt(transaction, shopName, creditResult?.totalDebtPesewas), [transaction, shopName, creditResult?.totalDebtPesewas]);
   // A customer with a valid saved number (a sale with a part owed) is messaged directly; else the share sheet.
   const actions = useReceiptActions(receipt?.receiptText ?? "", toInternationalPhone(creditResult?.phone ?? transaction?.customer_phone) ?? "");
   // Wide D11: the task column panel (PosApp). Enter is New sale (resultKeys.js says when it is not).

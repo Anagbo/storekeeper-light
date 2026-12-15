@@ -5,7 +5,7 @@ import { isUnit } from "../lib/units.js";
 // The receipt text leaves the app (WhatsApp, Copy receipt): amounts in the full form, GH₵.
 const shared = (pesewas) => formatGhs(pesewas, SHARED_MONEY);
 
-function readSaleItems(transaction, totalPesewas) {
+export function readSaleItems(transaction, totalPesewas) {
   let items;
   try {
     items = typeof transaction.items_json === "string"

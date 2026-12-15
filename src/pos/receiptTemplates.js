@@ -1,7 +1,7 @@
 import { displayName } from "../lib/displayName.js";
 import { FEATURE_FLAGS } from "../config/features.js";
 import { buildCollectionReceiptMessage } from "./collectionReceipt.js";
-import { buildSaleReceiptMessage, getSaleReceiptDetails } from "./saleReceipt.js";
+import { buildSaleReceiptMessage, getSaleReceiptDetails, readSaleItems } from "./saleReceipt.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs, SHARED_MONEY } from "../lib/formatGhs.js";
 import { formatQuantity } from "../lib/quantity.js";
@@ -57,7 +57,8 @@ export function buildSaleReceipt({
   cashPesewas = 0,
   momoPesewas = 0,
   owedPesewas = 0,
-  dueDate = ""
+  dueDate = "",
+  nowOwesPesewas
 }) {
   const shop = requireName(shopName, "A shop name is required for the receipt.");
   if (!Number.isSafeInteger(totalPesewas) || totalPesewas <= 0) {
@@ -72,15 +73,21 @@ export function buildSaleReceipt({
   }
 
   const paid = paymentParts(cashPesewas, momoPesewas);
+  // ITEM 37 (owner, 15 Dec 2026): one line per sale line, every line, between two empty lines; a sale with no
+  // lines (keypad amount only) has no block and no extra empty line.
+  const itemLines = items.map(({ name, quantityMilli, unit, amountPesewas }) => `${name} × ${formatQuantity(quantityMilli, unit)}: ${amount(amountPesewas)}`);
+  // “Now owes” only under Owed: the person’s balance after this sale, the figure Sale recorded shows.
+  const nowOwes = owedPesewas > 0 && nowOwesPesewas !== undefined && nowOwesPesewas !== null ? [`Now owes: ${amount(nowOwesPesewas)}`] : [];
   return [
     `Receipt from ${shop}`,
     formatDateTime(timestamp),
-    ...items.map(({ name, quantityMilli, unit, amountPesewas }) => `${name} × ${formatQuantity(quantityMilli, unit)}: ${amount(amountPesewas)}`),
+    ...(itemLines.length ? ["", ...itemLines, ""] : []),
     `Total: ${amount(totalPesewas)}`,
     ...(paid.length ? [`Paid: ${paid.join(", ")}`] : []),
     ...(owedPesewas > 0
       ? [`Owed: ${amount(owedPesewas)}${dueDate ? `, pay by ${formatDueDate(dueDate)}` : ""}`]
       : []),
+    ...nowOwes,
     "Thank you!"
   ].join("\n");
 }
@@ -176,8 +183,18 @@ export function buildDebtAddedReceipt({ shopName, customerName, timestamp = Date
   ].join("\n");
 }
 
-// A cash/MoMo sale, or a sale partly on credit. Item lines appear only when the shop sells with items.
-export function buildSaleReceiptFromTransaction(transaction, shopName, { items, dueDate = "" } = {}) {
+// The lines of a sale with a part owed: its cart lines (items, and the Other amount line, which carry a
+// productId, null for Other amount). A keypad-only credit sale is saved with one description line and no
+// productId (debts.js recordCreditSale): it is not a line of the sale, so the receipt has no item block.
+function owedSaleLines(transaction) {
+  const raw = typeof transaction.items_json === "string" ? JSON.parse(transaction.items_json) : transaction.items_json ?? [];
+  if (!Array.isArray(raw) || !raw.some((line) => line && Object.hasOwn(line, "productId"))) return [];
+  return readSaleItems(transaction, transaction.amountPesewas);
+}
+
+// A cash/MoMo sale, or a sale partly on credit. Item lines appear only when the sale has lines.
+// nowOwesPesewas: the person’s balance after this sale (Sale recorded’s Now owes), for a sale with a part owed.
+export function buildSaleReceiptFromTransaction(transaction, shopName, { items, dueDate = "", nowOwesPesewas } = {}) {
   const owedPesewas = transaction.creditExtendedPesewas ?? 0;
   if (transaction.paymentType !== "credit" && owedPesewas === 0) {
     const details = getSaleReceiptDetails(transaction);
@@ -193,7 +210,8 @@ export function buildSaleReceiptFromTransaction(transaction, shopName, { items, 
   return buildSaleReceipt({
     shopName,
     timestamp: transaction.createdAt,
-    items: (items ?? []).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
+    // ITEM 37: every line of the sale, the lines Sale recorded shows, also when part of it is owed.
+    items: (items ?? owedSaleLines(transaction)).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
       name,
       quantityMilli,
       unit,
@@ -203,7 +221,8 @@ export function buildSaleReceiptFromTransaction(transaction, shopName, { items, 
     cashPesewas: transaction.cashReceivedPesewas ?? 0,
     momoPesewas: transaction.momoReceivedPesewas ?? 0,
     owedPesewas,
-    dueDate: dueDate || transaction.dueDate || ""
+    dueDate: dueDate || transaction.dueDate || "",
+    nowOwesPesewas
   });
 }
 
