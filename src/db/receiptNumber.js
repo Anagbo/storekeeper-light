@@ -1,5 +1,6 @@
 import Dexie from "dexie";
 import { appDb } from "./appDb.js";
+import { RECEIPT_NO_PATTERN, isReceiptNo } from "../lib/receiptNo.js";
 import { META_KEY } from "./meta.js";
 
 // rules_global.receipt_identity: “Receipt no. {code}-{letter}-{number}” on a sale’s text receipt.
@@ -13,12 +14,7 @@ export const RECEIPT_COUNTER_KEY = "receiptCounter";
 
 const SHOP_CODE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
 const PHONE_LETTER = /^[A-Z]{1,2}$/;
-// The server rule for a transaction’s receipt_no (contract README, Receipt identity part 4).
-export const RECEIPT_NO_PATTERN = /^[A-Za-z0-9-]{1,24}$/;
-
-export function isReceiptNo(value) {
-  return typeof value === "string" && RECEIPT_NO_PATTERN.test(value);
-}
+export { RECEIPT_NO_PATTERN, isReceiptNo };
 
 // {code}-{letter}, or null unless both are valid.
 export function receiptPrefix(identity) {

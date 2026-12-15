@@ -6,6 +6,8 @@ import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs, SHARED_MONEY } from "../lib/formatGhs.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { receiptDueLines } from "./receiptDueLine.js";
+import { getShopState } from "../db/shopState.js";
+import { isReceiptNo } from "../lib/receiptNo.js";
 
 // Receipts are built only from these fields. Customer phone and Ghana Card numbers are never read.
 // A receipt leaves the app (WhatsApp, Copy receipt): amounts in the full form, GH₵.
@@ -36,6 +38,22 @@ function formatDueDate(dateString) {
   return formatDate(dateString);
 }
 
+// rules_global.receipt_identity: every receipt that starts “Receipt from” carries, in this order, the shop
+// name, the address (only when filled), the phone (only when filled) and, on a sale with a number only,
+// “Receipt no. {code}-{letter}-{number}”; then the date and time. The address and phone are the open
+// shop's (src/db/shopState.js) unless the caller gives shopDetails.
+function receiptHead(shop, { receiptNo, shopDetails } = {}) {
+  const details = shopDetails ?? getShopState();
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  return [
+    `Receipt from ${shop}`,
+    ...(text(details?.address) ? [text(details.address)] : []),
+    ...(text(details?.phone) ? [text(details.phone)] : []),
+    // A sale saved before this change, or on a phone with no letter or shop code yet, has none.
+    ...(isReceiptNo(receiptNo) ? [`Receipt no. ${receiptNo}`] : [])
+  ];
+}
+
 function requireName(name, message) {
   const trimmed = typeof name === "string" ? name.trim() : "";
   if (!trimmed) throw new TypeError(message);
@@ -58,7 +76,9 @@ export function buildSaleReceipt({
   momoPesewas = 0,
   owedPesewas = 0,
   dueDate = "",
-  nowOwesPesewas
+  nowOwesPesewas,
+  receiptNo,
+  shopDetails
 }) {
   const shop = requireName(shopName, "A shop name is required for the receipt.");
   if (!Number.isSafeInteger(totalPesewas) || totalPesewas <= 0) {
@@ -79,7 +99,7 @@ export function buildSaleReceipt({
   // “Now owes” only under Owed: the person’s balance after this sale, the figure Sale recorded shows.
   const nowOwes = owedPesewas > 0 && nowOwesPesewas !== undefined && nowOwesPesewas !== null ? [`Now owes: ${amount(nowOwesPesewas)}`] : [];
   return [
-    `Receipt from ${shop}`,
+    ...receiptHead(shop, { receiptNo, shopDetails }),
     formatDateTime(timestamp),
     ...itemBlock(itemLines),
     `Total: ${amount(totalPesewas)}`,
@@ -112,7 +132,8 @@ export function buildPaymentReceipt({
   momoPesewas = 0,
   remainingPesewas,
   personOwedPesewas = remainingPesewas,
-  plan = null
+  plan = null,
+  shopDetails
 }) {
   const shop = requireName(shopName, "A shop name is required for the receipt.");
   const customer = displayName(requireName(customerName, "A customer name is required for the receipt."));
@@ -127,7 +148,7 @@ export function buildPaymentReceipt({
     : cashPesewas > 0 ? "Cash" : "MoMo";
 
   return [
-    `Receipt from ${shop}`,
+    ...receiptHead(shop, { shopDetails }),
     `${formatDate(when)} ${formatTime(when)}`,
     `Received from ${customer}: ${amount(paidPesewas)} (${method})`,
     personOwedPesewas === 0 ? "Nothing owed now" : `Balance owed now: ${amount(personOwedPesewas)}`,
@@ -146,7 +167,8 @@ export function buildCustomerBalanceReceipt({
   installmentPesewas = 0,
   nextDueDate = "",
   paidThisPeriodPesewas = 0,
-  dueDate = ""
+  dueDate = "",
+  shopDetails
 }) {
   const shop = requireName(shopName, "A shop name is required for the receipt.");
   const customer = displayName(requireName(customerName, "A customer name is required for the receipt."));
@@ -158,7 +180,7 @@ export function buildCustomerBalanceReceipt({
     : { isInstallmentPlan: false, dueDate };
 
   return [
-    `Receipt from ${shop}`,
+    ...receiptHead(shop, { shopDetails }),
     formatDateTime(timestamp),
     `For: ${customer}`,
     `Balance owed as of ${formatDateTime(timestamp)}: ${amount(balancePesewas)}`,
@@ -168,12 +190,12 @@ export function buildCustomerBalanceReceipt({
 }
 
 // Add debt (a debt written down without a sale): who, how much was added, what they owe now.
-export function buildDebtAddedReceipt({ shopName, customerName, timestamp = Date.now(), addedPesewas, paidPesewas = 0, balancePesewas, reason = "" }) {
+export function buildDebtAddedReceipt({ shopName, customerName, timestamp = Date.now(), addedPesewas, paidPesewas = 0, balancePesewas, reason = "", shopDetails }) {
   const shop = requireName(shopName, "A shop name is required for the receipt.");
   const customer = displayName(requireName(customerName, "A customer name is required for the receipt."));
   const note = typeof reason === "string" ? reason.trim() : "";
   return [
-    `Receipt from ${shop}`,
+    ...receiptHead(shop, { shopDetails }),
     formatDateTime(timestamp),
     `For: ${customer}`,
     `Debt added: ${amount(addedPesewas)}${note ? ` (${note})` : ""}`,
@@ -203,12 +225,16 @@ function owedSaleLines(transaction) {
 
 // A cash/MoMo sale, or a sale partly on credit. Item lines appear only when the sale has lines.
 // nowOwesPesewas: the person’s balance after this sale (Sale recorded’s Now owes), for a sale with a part owed.
-export function buildSaleReceiptFromTransaction(transaction, shopName, { items, dueDate = "", nowOwesPesewas } = {}) {
+export function buildSaleReceiptFromTransaction(transaction, shopName, { items, dueDate = "", nowOwesPesewas, shopDetails } = {}) {
   const owedPesewas = transaction.creditExtendedPesewas ?? 0;
+  // The number saved with the sale, exactly as saved (a receipt sent again shows the same one).
+  const receiptNo = transaction.receipt_no;
   if (transaction.paymentType !== "credit" && owedPesewas === 0) {
     const details = getSaleReceiptDetails(transaction);
     return buildSaleReceipt({
       shopName,
+      receiptNo,
+      shopDetails,
       timestamp: details.timestamp,
       items: items ?? details.items,
       totalPesewas: details.amountPesewas,
@@ -218,6 +244,8 @@ export function buildSaleReceiptFromTransaction(transaction, shopName, { items, 
   }
   return buildSaleReceipt({
     shopName,
+    receiptNo,
+    shopDetails,
     timestamp: transaction.createdAt,
     // ITEM 37: every line of the sale, the lines Sale recorded shows, also when part of it is owed.
     items: (items ?? owedSaleLines(transaction)).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
@@ -235,7 +263,7 @@ export function buildSaleReceiptFromTransaction(transaction, shopName, { items, 
   });
 }
 
-export function buildCreditSaleReceipt(result, shopName) {
+export function buildCreditSaleReceipt(result, shopName, { shopDetails } = {}) {
   const transaction = result?.saleTransaction;
   const shop = requireName(shopName, "A shop name is required for the receipt.");
   if (!transaction || !Number.isSafeInteger(result.amountPesewas) || result.amountPesewas <= 0) {
@@ -264,7 +292,7 @@ export function buildCreditSaleReceipt(result, shopName) {
     ? result.debtAfter
     : { isInstallmentPlan: false, dueDate: result.installmentPlan ? "" : result.dueDate ?? "" };
   return [
-    `Receipt from ${shop}`,
+    ...receiptHead(shop, { receiptNo: transaction.receipt_no, shopDetails }),
     formatDateTime(transaction.createdAt),
     ...itemBlock(itemBlockLines(owedSaleLines(transaction).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
       name,

@@ -63,9 +63,15 @@ export function withShopEnvelope(record, deviceId) {
 }
 
 // The money and phone side of the open shop (formatGhs, the phone rule) follows its record.
+// rules_global.receipt_identity: the open shop's address and phone (text receipts) follow it too.
 function countryState(record) {
   const { country, currency, currencyExponent } = withShopCountryDefaults(record ?? {});
-  return { country, currency, currencyExponent };
+  return { country, currency, currencyExponent, ...shopDetailsState(record) };
+}
+
+function shopDetailsState(record) {
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  return { address: text(record?.address), phone: text(record?.phone) };
 }
 
 function withDevice(database, device) {
@@ -273,8 +279,11 @@ export async function getShopRecord(database = currentShopDatabase()) {
 }
 
 export async function loadShopName() {
-  const name = (await getShopRecord())?.name ?? "";
-  if (name !== getShopState().name) emit({ name });
+  const record = await getShopRecord();
+  const name = record?.name ?? "";
+  const details = shopDetailsState(record);
+  const state = getShopState();
+  if (name !== state.name || details.address !== state.address || details.phone !== state.phone) emit({ name, ...details });
   return name;
 }
 
@@ -313,7 +322,7 @@ export async function saveShopName(name, { now = Date.now(), database = currentS
   });
   await appDb.shops.update(shopId, { name: cleanName });
   // Another shop's database (Keep as another shop, 90) leaves the open shop's name alone.
-  if (database === currentShopDatabase()) emit({ name: cleanName });
+  if (database === currentShopDatabase()) emit({ name: cleanName, ...(details && shopDetailsState(details)) });
   return cleanName;
 }
 

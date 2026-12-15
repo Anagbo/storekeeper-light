@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
-import { getShopRecord } from "../src/db/shops.js";
+import { getShopState, updateShopState } from "../src/db/shopState.js";
+import { getShopRecord, loadShopName, saveShopName } from "../src/db/shops.js";
 import { readFileSync } from "node:fs";
 import { pulledThingFromWire, thingFromWire, thingToWire } from "../src/sync/wire.js";
 import { useTestShop } from "./helpers/backupShop.js";
@@ -89,6 +90,16 @@ for (const layoutMode of ["phone", "sidebar"]) {
     assert.ok(shopChanges[0].fields.includes("address") && shopChanges[0].fields.includes("phone"));
   });
 }
+
+test("a save of the details, and reading the shop record again, set the open shop's details for its receipts", async () => {
+  await saveShopName("Test Shop", { details: { address: "Madina Market, Accra", phone: "024 000 0000" } });
+  assert.deepEqual([getShopState().address, getShopState().phone], ["Madina Market, Accra", "024 000 0000"]);
+  updateShopState({ address: "", phone: "" });
+  await loadShopName();
+  assert.deepEqual([getShopState().address, getShopState().phone], ["Madina Market, Accra", "024 000 0000"], "as after a restart");
+  await saveShopName("Test Shop", { details: { address: null, phone: null } });
+  assert.deepEqual([getShopState().address, getShopState().phone], ["", ""]);
+});
 
 test("47: the details are cut to 80 and 20 characters (counted as characters), and a cleared one is saved as empty", async () => {
   const view = await mountSettings();
