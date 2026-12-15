@@ -292,8 +292,13 @@ export async function updateShopFields(changes, { now = Date.now(), database = c
   });
 }
 
-// Settings 34: the shop name is written to the shop record (and the device's list of shops).
-export async function saveShopName(name, { now = Date.now(), database = currentShopDatabase() } = {}) {
+// rules_global.receipt_identity: the shop's optional address and phone (server limits, in characters).
+export const SHOP_ADDRESS_MAX = 80;
+export const SHOP_PHONE_MAX = 20;
+
+// Settings 34: the shop name is written to the shop record (and the device's list of shops). `details`
+// (Settings 47: { address, phone }, each text or null) go in the same save and the same shop change.
+export async function saveShopName(name, { now = Date.now(), database = currentShopDatabase(), details } = {}) {
   assertCan("change_shop_settings");
   const cleanName = String(name ?? "").trim();
   let shopId;
@@ -303,8 +308,8 @@ export async function saveShopName(name, { now = Date.now(), database = currentS
     const stored = withShopEnvelope(withShopCountryDefaults(await database.shop.get(shopId)), deviceId);
     // An edit moves updatedAt only; v is the record schema version, as on other things.
     await putThing(database.shop, stored
-      ? { ...stored, name: cleanName, updatedAt: now }
-      : newShopRecord(shopId, cleanName, now, deviceId));
+      ? { ...stored, name: cleanName, ...details, updatedAt: now }
+      : { ...newShopRecord(shopId, cleanName, now, deviceId), ...details });
   });
   await appDb.shops.update(shopId, { name: cleanName });
   // Another shop's database (Keep as another shop, 90) leaves the open shop's name alone.

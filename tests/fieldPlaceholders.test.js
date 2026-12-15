@@ -7,7 +7,7 @@ import { createProduct } from "../src/db/products.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { FIELD_TYPES, FREE_TEXT_HINTS, SEARCH_THINGS, fieldPlaceholder } from "../src/pos/fieldPlaceholder.js";
-import { FIELD_EXEMPTIONS, SHARED_FIELD_FILES } from "../src/pos/fieldRules.js";
+import { FIELD_EXEMPTIONS, PLACEHOLDER_EXCEPTIONS, SHARED_FIELD_FILES } from "../src/pos/fieldRules.js";
 import { createRouteState } from "../src/pos/routes.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, walk } from "./helpers/renderJsx.js";
@@ -139,7 +139,9 @@ test("(c) the main screens: every text field declares its type and shows that ty
           assert.ok(FIELD_TYPES.includes(type), `${where}: declares its type (${type})`);
           const placeholder = field.props.placeholder;
           if (field.props["data-pin-box"] === undefined) {
-            assert.ok(typeof placeholder === "string" && placeholder.trim(), `${where}: a placeholder`);
+            // A listed exception with no text (textKey null, fieldRules.js; Settings 47's Shop address) has none.
+            const noText = PLACEHOLDER_EXCEPTIONS[field.props["data-placeholder-exception"]]?.textKey === null;
+            if (!noText) assert.ok(typeof placeholder === "string" && placeholder.trim(), `${where}: a placeholder`);
             // A field may declare a listed exception (PLACEHOLDER_EXCEPTIONS, fieldRules.js; Settings 47's Shop
             // name while no name was saved); fieldPlaceholder refuses one that is not listed for its type.
             assert.equal(placeholder, fieldPlaceholder(type, { thing: field.props["data-field-thing"], hint: field.props["data-field-hint"], exception: field.props["data-placeholder-exception"] }), `${where}: the ${type} placeholder`);

@@ -11,7 +11,7 @@ const PULLED_TEXT_FIELDS = {
   products: ["name", "category", "unit"],
   suppliers: ["name", "phone"],
   debts: ["customerName", "phone", "note"],
-  shop: ["name", "momoReceivingNumber", "paystackPayoutNumber"],
+  shop: ["name", "momoReceivingNumber", "paystackPayoutNumber", "address", "phone"],
   transactions: ["customer_name", "customer_phone", "customerName", "customerPhone", "note", "category", "expenseCategory", "reasonNote", "items_json"],
   payments: ["customer_name", "customerName", "note"],
   reminders: ["customerName"],

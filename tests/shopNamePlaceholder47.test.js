@@ -14,7 +14,8 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 
 test("the exception is listed once and served by the shared placeholder function", () => {
   // addShopName: Add a shop 86 names its own example (wiring 86, approved 2 Dec 2026).
-  assert.deepEqual(Object.keys(PLACEHOLDER_EXCEPTIONS), ["settingsShopName", "addShopName", "stockCount"]);
+  // shopAddress: Settings 47’s Shop address has no example (rules_global.receipt_identity, 15 Dec 2026).
+  assert.deepEqual(Object.keys(PLACEHOLDER_EXCEPTIONS), ["settingsShopName", "addShopName", "shopAddress", "stockCount"]);
   assert.equal(PLACEHOLDER_EXCEPTIONS.settingsShopName.type, "shopName");
   assert.equal(fieldPlaceholder("shopName", { exception: "settingsShopName" }), "My shop");
   assert.equal(fieldPlaceholder("shopName"), "For example: Ama’s Provisions", "every other shop name field keeps the example");

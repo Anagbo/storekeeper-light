@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
-import { saveShopName as saveShopRecordName, updateShopFields } from "../db/shops.js";
+import { getShopRecord, saveShopName as saveShopRecordName, SHOP_ADDRESS_MAX, SHOP_PHONE_MAX, updateShopFields } from "../db/shops.js";
 import { hasSellableProduct } from "../db/products.js";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRequireItems } from "./useRequireItems.js";
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
-import { TextInput } from "./fields.jsx";
+import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
@@ -24,6 +24,18 @@ import { MyPlan } from "./PlanScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
 import SwitchRow from "./SwitchRow.jsx";
 import { SETTINGS_CARD, SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
+
+// rules_global.receipt_identity: an optional shop detail, trimmed, at most `max` characters; empty is null
+// (as the server stores a blank one).
+function cleanShopDetail(value, max) {
+  const clean = Array.from(String(value ?? "").trim()).slice(0, max).join("").trim();
+  return clean || null;
+}
+
+function shopDetailsOf(record) {
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  return { address: text(record?.address), phone: text(record?.phone) };
+}
 
 function SettingsGroup({ id, title, children }) {
   return (
@@ -170,6 +182,13 @@ export function SettingsProfitTools({
   // 63, 64 or 71 and Back show it again with Save still green. Save, Home or a tab drop it.
   const [draft, setDraft] = useState(params.shopNameDraft ?? startingName);
   const shownStartingName = useRef(startingName);
+  // rules_global.receipt_identity: Shop address and Shop phone number (optional, owner only), saved with
+  // the name by the one Save; their drafts survive a trip away like the name's.
+  const [savedDetails, setSavedDetails] = useState({ address: "", phone: "" });
+  const [addressDraft, setAddressDraft] = useState(params.shopAddressDraft ?? null);
+  const [phoneDraft, setPhoneDraft] = useState(params.shopPhoneDraft ?? null);
+  const address = addressDraft ?? savedDetails.address;
+  const shopPhone = phoneDraft ?? savedDetails.phone;
   // One switch hides the Estimated profit card on My money (33). It is on by default.
   const [showProfit, setShowProfit] = useState(true);
   const [momoSetUp, setMomoSetUp] = useState(false);
@@ -197,6 +216,9 @@ export function SettingsProfitTools({
       .then((value) => { if (active) setShowProfit(value !== false); })
       .catch((loadError) => console.error("Could not load the profit setting.", loadError));
     loadMomoSetUp(() => active);
+    getShopRecord()
+      .then((record) => { if (active) setSavedDetails(shopDetailsOf(record)); })
+      .catch((loadError) => console.error("Could not load the shop details.", loadError));
     return () => { active = false; };
   }, []);
   function loadMomoSetUp(stillActive = () => true) {
@@ -222,13 +244,17 @@ export function SettingsProfitTools({
     const cleanName = draft.trim();
     setError("");
     if (!shopNameErrors.check()) return;
+    const details = { address: cleanShopDetail(address, SHOP_ADDRESS_MAX), phone: cleanShopDetail(shopPhone, SHOP_PHONE_MAX) };
     try {
-      // 1G-1: the shop record (src/db/shops.js), not localStorage.
-      await saveShopRecordName(cleanName);
+      // 1G-1: the shop record (src/db/shops.js), not localStorage. One save, one shop change.
+      await saveShopRecordName(cleanName, { details });
       onShopNameChange(cleanName);
       setSavedName(cleanName);
       setDraft(cleanName);
-      onUpdateParams?.({ shopNameDraft: undefined });
+      setSavedDetails(shopDetailsOf(details));
+      setAddressDraft(null);
+      setPhoneDraft(null);
+      onUpdateParams?.({ shopNameDraft: undefined, shopAddressDraft: undefined, shopPhoneDraft: undefined });
       setError("");
       setSaved(true);
     } catch (saveError) {
@@ -237,7 +263,10 @@ export function SettingsProfitTools({
     }
   }
 
-  const nameChanged = draft.trim() !== "" && draft.trim() !== savedName.trim();
+  const detailsChanged = address.trim() !== savedDetails.address || shopPhone.trim() !== savedDetails.phone;
+  // Save is grey only while nothing changed (as before). A cleared name with a changed detail can be
+  // pressed and shows the existing “Enter a shop name before saving.” (rules_global.form_errors).
+  const nameChanged = (draft.trim() !== "" && draft.trim() !== savedName.trim()) || detailsChanged;
   // Rule on 47 (field_placeholders exception): while no name was saved, the field's grey placeholder is
   // the default "My shop", never an example that contradicts the header.
   const shopNamePlaceholder = savedName.trim() ? undefined : "settingsShopName";
@@ -252,6 +281,32 @@ export function SettingsProfitTools({
     onUpdateParams?.({ shopNameDraft: value });
     setSaved(false);
   }
+  function changeAddress(value) {
+    setAddressDraft(value);
+    onUpdateParams?.({ shopAddressDraft: value });
+    setSaved(false);
+  }
+  function changeShopPhone(value) {
+    setPhoneDraft(value);
+    onUpdateParams?.({ shopPhoneDraft: value });
+    setSaved(false);
+  }
+  // The two optional fields and their helper, the same on phone and wide (labels and names kept).
+  const labelClass = wide ? "block text-[17px] font-name" : "mb-1 block text-base font-name";
+  const fieldClass = wide ? "h-14 w-full rounded-xl border-2 border-slate-500 px-3 text-lg" : "h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500";
+  const shopDetailFields = (
+    <>
+      <label className="block min-w-0">
+        <span className={labelClass}>{t("settings.shopAddress")}</span>
+        <TextInput fieldType="freeText" placeholderException="shopAddress" id="settings-shop-address" maxLength={SHOP_ADDRESS_MAX} value={address} onChange={(event) => changeAddress(event.target.value)} aria-describedby="settings-shop-details-helper" className={fieldClass} />
+      </label>
+      <label className="block min-w-0">
+        <span className={labelClass}>{t("settings.shopPhone")}</span>
+        <PhoneInput id="settings-shop-phone" maxLength={SHOP_PHONE_MAX} value={shopPhone} onChange={(event) => changeShopPhone(event.target.value)} aria-describedby="settings-shop-details-helper" className={`${fieldClass} placeholder:text-slate-500`} />
+      </label>
+      <p id="settings-shop-details-helper" data-shop-details-helper="" className="text-[15px] font-body text-[#475569]">{t("settings.shopDetailsHelper")}</p>
+    </>
+  );
 
   // Without change_shop_settings (a salesperson): only sign-in and sign-out; no shop name, profit, MoMo,
   // plan or backup.
@@ -299,18 +354,17 @@ export function SettingsProfitTools({
       <BackupRestore />
     ) : (
       <SettingsPane id="shop" grow title={t("settings.groupShop")}>
-        <form onSubmit={saveShopName} className="flex flex-col gap-1">
+        <form onSubmit={saveShopName} className="flex flex-col gap-2">
           <label htmlFor="settings-shop-name" className="block text-[17px] font-name">{t("settings.shopName")}</label>
-          <div className="flex items-center gap-3">
-            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
-            <button
-              type="submit"
-              disabled={!nameChanged}
-              className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
-            >
-              {t("settings.save")}
-            </button>
-          </div>
+          <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-14 w-full min-w-0 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+          {shopDetailFields}
+          <button
+            type="submit"
+            disabled={!nameChanged}
+            className={`flex min-h-14 min-w-[120px] max-w-[240px] shrink-0 items-center justify-center self-end rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
+          >
+            {t("settings.save")}
+          </button>
         </form>
         {saved && <p role="status" className="text-[17px] font-button text-emerald-900">{t("settings.saved")}</p>}
         {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{shopNameErrors.message || error}</p>}
@@ -354,16 +408,18 @@ export function SettingsProfitTools({
       </div>
 
       <SettingsGroup id="settings-shop" title={t("settings.groupShop")}>
-        <form onSubmit={saveShopName} className="flex items-end gap-2 px-4 py-3">
-          <label className="block min-w-0 flex-1">
+        <form onSubmit={saveShopName} className="flex flex-col gap-3 px-4 py-3">
+          <label className="block min-w-0">
             <span className="mb-1 block text-base font-name">{t("settings.shopName")}</span>
-            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => { setDraft(event.target.value); onUpdateParams?.({ shopNameDraft: event.target.value }); setSaved(false); }} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           </label>
-          {/* Grey while there is nothing to save, green (#03543F) with white bold text once the name changes. */}
+          {shopDetailFields}
+          {/* One Save for name, address and phone: grey while there is nothing to save, green (#03543F)
+              with white bold text once something changes. */}
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-12 shrink-0 items-center justify-center rounded-2xl border-2 px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
+            className={`flex min-h-12 shrink-0 items-center justify-center self-end rounded-2xl border-2 px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
           >
             {t("settings.save")}
           </button>
