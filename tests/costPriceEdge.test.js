@@ -170,7 +170,8 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       const at = `${width}px`;
       const m = await openMyMoney(app, "mixed", width, height);
       assert.ok(m.items, `${at}: the item-level card`);
-      assert.match(m.text, /^Profit today/, `${at}: the title follows the period`);
+      // rules_global.blended_profit build decision 2: the counted card's heading, as in All shops.
+      assert.match(m.text, /^Profit from items \(counted\)/, `${at}: the counted card's heading`);
       // Bread (5.00 - 3.00) x 2; Sugar has no cost and is not counted.
       assert.match(m.text, /(?<!GH)₵\s?4\.00/, `${at}: profit of the costed line only`);
       assert.match(m.text, /Profit counts 1 of 2 sales lines/, `${at}: N of M`);
@@ -182,7 +183,7 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
       assert.ok(m.button.l >= m.card.l && m.button.r <= m.card.r + 0.5, `${at}: the button is inside the card`);
 
       await app.click("^This week$");
-      await waitFor(() => app.evaluate(`document.querySelector("[data-card=profit]")?.innerText.startsWith("Profit this week")`), `${at}: Profit this week`);
+      await waitFor(() => app.evaluate(`document.querySelector("[data-block=money-left] p")?.textContent.trim() === "Money left this week" && !!document.querySelector("[data-card=profit][data-profit-view=items]")`), `${at}: This week with the counted card`);
       await app.click("^Hide amounts$");
       await waitFor(() => app.evaluate(`/${SCREEN_SYMBOL} ••••/.test(document.querySelector("[data-card=profit]").innerText)`), `${at}: hidden profit`);
       await app.click("^Show amounts$");
