@@ -313,14 +313,20 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
       {/* Wiring 40/41 COST PRICE: optional, under Price; on the wide pane half the pane width. */}
-      {seesCost && <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
+      {seesCost && (() => {
+        const costWarns = costNotBelowPrice(amountTextPesewas(cost), amountTextPesewas(price));
+        const hintId = `${costWarns ? "cost-warning" : "cost-helper"}${pane ? "-pane" : ""}`;
+        return <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
         {/* On the wide pane the field is half the pane, but its label line may use the whole pane width, so
             "(optional)" stays on the line with Inter when it fits and wraps only when it does not. */}
         <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
-        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, `cost-helper${pane ? "-pane" : ""}`)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
-        <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
-        {costNotBelowPrice(amountTextPesewas(cost), amountTextPesewas(price)) && <span data-cost-price-warning="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("stock.priceNotAboveCost")}</span>}
-      </label>}
+        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, hintId)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
+        {/* The warning REPLACES the helper line: one line under the field, never both (not in the DOM). */}
+        {costWarns
+          ? <span id={hintId} data-cost-price-warning="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("stock.priceNotAboveCost")}</span>
+          : <span id={hintId} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>}
+      </label>;
+      })()}
       <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} errorField={formErrors.field} errorId={errorId} />
       {(formErrors.message || error) && <p id={formErrors.message ? errorId : undefined} role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
     </>
