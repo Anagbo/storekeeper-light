@@ -143,10 +143,10 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       {/* Wiring 44: Paid with under Paid all now?, for Yes (Save). No asks it on 45 or at Pay on 46. */}
       <PaidWithChoice value={paidWith} onChange={(method) => { setPaidWith(method); onUpdateParams?.({ expensePaidWith: method }); }} />
       {(formErrors.message || error) && <p id={formErrors.message ? "expense-error" : undefined} role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
-      <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0}>
+      <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} aria-describedby={!saving && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) ? "expense-save-why" : undefined}>
         {saving ? t("expense.saving") : t("expense.save")}
       </PosPrimaryButton>
-      {(!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) && <p data-save-hint="" className="-mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
+      {(!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) && <p id="expense-save-why" data-save-hint="" className="-mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
     </PosPage>
   );
 }
@@ -324,9 +324,10 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
         </>
       )}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-credit-error" : undefined} role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
-      <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0 || !validPaidAmount}>
+      <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0 || !validPaidAmount} aria-describedby={saving ? undefined : !validPaidAmount ? "stock-paid-error" : (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) ? "stock-credit-why" : undefined}>
         {saving ? t("expense.saving") : t("expense.save")}
       </PosPrimaryButton>
+      {!saving && validPaidAmount && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) && <p id="stock-credit-why" data-save-hint="" className="-mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
     </PosPage>
   );
 }
@@ -427,10 +428,11 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
             <p className="font-amount">{t("supplier.balance", { amount: formatGhs(selectedSupplier.balancePesewas) })}</p>
             <AmountInput label={t("supplier.paymentAmount")} value={amount} onChange={setAmount} />
             <PaidWithChoice value={paidWith} onChange={setPaidWith} />
-            {toPesewas(amount) > selectedSupplier.balancePesewas && <FieldHint>{t("supplier.amountTooHigh")}</FieldHint>}
+            {toPesewas(amount) > selectedSupplier.balancePesewas && <FieldHint id="supplier-pay-why">{t("supplier.amountTooHigh")}</FieldHint>}
+            {!saving && !(toPesewas(amount) > selectedSupplier.balancePesewas) && (!Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) && <FieldHint id="supplier-pay-why">{t("expense.enterAmountHint")}</FieldHint>}
             {error &&<p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
             {/* 46 Pay sheet: Record payment (green) and Cancel (outlined) below it, both full width and 52px. */}
-            <button type="button" onClick={() => void submitPayment(selectedSupplier)} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={() => void submitPayment(selectedSupplier)} aria-describedby={!saving && (toPesewas(amount) > selectedSupplier.balancePesewas || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) ? "supplier-pay-why" : undefined} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
               {saving ? t("expense.saving") : t("supplier.recordPayment")}
             </button>
             <button type="button" onClick={() => setSelectedSupplier(null)} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-slate-600 bg-white px-4 text-lg font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t("expense.cancel")}</button>

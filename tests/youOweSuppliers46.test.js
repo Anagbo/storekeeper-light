@@ -198,7 +198,10 @@ test("46 Pay sheet: an amount above what is owed says why Record payment is off"
   assert.deepEqual(hints(), ["The amount is higher than what you owe this supplier."]);
   assert.equal(record().props.disabled, true);
   type("");
-  assert.deepEqual(hints(), [], "an empty amount shows itself");
+  // ITEM 46 (disabled reasons): an empty amount leaves Record payment off, so it says why (existing words).
+  assert.deepEqual(hints(), ["Enter an amount"], "an empty amount says what to do");
+  assert.equal(record().props.disabled, true);
+  assert.equal(record().props["aria-describedby"], "supplier-pay-why");
   type("100.00");
   assert.deepEqual(hints(), []);
   assert.equal(record().props.disabled, false);

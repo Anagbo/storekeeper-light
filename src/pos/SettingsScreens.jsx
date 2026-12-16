@@ -23,6 +23,7 @@ import { PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan } from "./PlanScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
 import SwitchRow from "./SwitchRow.jsx";
+import { FieldHint } from "./AuthForm.jsx";
 import { SETTINGS_CARD, SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
 
 // rules_global.receipt_identity: an optional shop detail, trimmed, at most `max` characters; empty is null
@@ -194,12 +195,20 @@ export function SettingsProfitTools({
   const [momoSetUp, setMomoSetUp] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const requireItemsRow = owner && <SwitchRow wide={wide} id="settings-require-items"
-    label={t("settings.requireItems")} helper={t(hasItems ? "settings.requireItemsHelp" : "settings.addItemsFirst")}
-    checked={requireItems} disabled={!hasItems} onChange={(event) => {
-      setError("");
-      return updateShopFields({ requireItems: event.target.checked }).catch(() => setError(t("settings.saveFailed")));
-    }} />;
+  // rules_global.disabled_control_reason: the helper line keeps saying what the switch does; with no item in
+  // the shop the reason “Add items first.” is its own line under the row, tied with aria-describedby.
+  const requireItemsRow = owner && (
+    <div>
+      <SwitchRow wide={wide} id="settings-require-items"
+        label={t("settings.requireItems")} helper={t("settings.requireItemsHelp")}
+        describedBy={hasItems ? undefined : "settings-require-items-why"}
+        checked={requireItems} disabled={!hasItems} onChange={(event) => {
+          setError("");
+          return updateShopFields({ requireItems: event.target.checked }).catch(() => setError(t("settings.saveFailed")));
+        }} />
+      {!hasItems && <div className={wide ? "pb-2" : "px-4 pb-3"}><FieldHint id="settings-require-items-why">{t("settings.addItemsFirst")}</FieldHint></div>}
+    </div>
+  );
   // rules_global.form_errors: shown after Save with an empty name, gone at the first letter.
   const shopNameErrors = useFormErrors([["shopName", draft.trim() ? "" : t("settings.shopNameRequired")]]);
 

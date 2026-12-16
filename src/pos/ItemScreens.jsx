@@ -580,9 +580,10 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
       )}
       <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
-      <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} onClick={() => void addSelected()} className="mt-auto">
+      <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={!saving && result !== undefined && selectedCount === 0 ? "starter-continue-why" : undefined} onClick={() => void addSelected()} className="mt-auto">
         {saving ? t("items.saving") : t("setup.continueCount", { count: selectedCount })}
       </PosPrimaryButton>
+      {!saving && result !== undefined && selectedCount === 0 && <p id="starter-continue-why" data-field-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("items.tickToAdd")}</p>}
       {params.setupFlow && (
         <LeaveButton disabled={saving} onClick={() => void finishSetup()}>
           {t("setup.finish")}

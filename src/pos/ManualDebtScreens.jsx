@@ -133,8 +133,11 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
   // (PosBottomRow); wide layouts keep Back beside the title.
   const title = <h1 className="min-w-0 text-2xl font-title">How much do they owe?</h1>;
+  // rules_global.disabled_control_reason: Next off for want of an amount says so, in the existing words.
+  const needsAmount = !saving && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0);
+  const amountReason = needsAmount ? <p id="manual-debt-next-why" data-field-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
   const nextButton = (
-    <PosPrimaryButton type="button" disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} onClick={continueFlow}>
+    <PosPrimaryButton type="button" disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} aria-describedby={needsAmount ? "manual-debt-next-why" : undefined} onClick={continueFlow}>
       Next
     </PosPrimaryButton>
   );
@@ -228,6 +231,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           <PosSecondaryButton
             type="button"
             disabled={!amountValid}
+            aria-describedby={!amountValid ? "manual-debt-change-why" : undefined}
             className="mt-3 w-full"
             onClick={() => {
               if (amountValid) onNavigate("WhenWillTheyPay", { ...params, amountPesewas, note, takenOn });
@@ -235,9 +239,10 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           >
             {t("manualDebt.change")}
           </PosSecondaryButton>
+          {!amountValid && <p id="manual-debt-change-why" data-field-reason="" className="mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
         </section>
       )}
-      {wide ? nextButton : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
+      {wide ? <>{nextButton}{amountReason}</> : <PosBottomRow onBack={onBack} reason={amountReason}>{nextButton}</PosBottomRow>}
     </PosPage>
   );
 }
