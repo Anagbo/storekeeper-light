@@ -145,17 +145,23 @@ export async function recordStockCount({ productId, countedQuantityMilli, reason
 
 // recordStockCount inside a transaction that is already open (products, stockEvents, transactions).
 // skipSame: a count equal to the on-hand writes nothing and returns null.
-export async function addStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now(), skipSame = false }, database = defaultDb) {
+// markOpening (the item form's first quantity only): when the item has no stock event yet and the count
+// is above zero, the event is the opening stock: opening true and, when this phone sees costs, the item cost.
+export async function addStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now(), skipSame = false, markOpening = false }, database = defaultDb) {
   assertCan("count_stock");
-  await trackedProduct(productId, database);
+  const product = await trackedProduct(productId, database);
   if (!Number.isSafeInteger(countedQuantityMilli) || countedQuantityMilli < 0) throw new TypeError(STOCK_PROBLEM);
   const onHandMilli = (await derivedOnHandFor([productId], database)).get(productId);
   if (skipSame && countedQuantityMilli === onHandMilli) return null;
+  const opening = markOpening && countedQuantityMilli > 0 && (await database.stockEvents.where("productId").equals(productId).count()) === 0;
+  const openingCost = opening ? itemCostForEvent(product) : null;
   return saveStockEvent({
     productId,
     kind: "count",
     countedQuantityMilli,
     signedQuantityMilli: countedQuantityMilli - onHandMilli,
+    ...(opening && { opening: true }),
+    ...(openingCost !== null && { unitCostPesewas: openingCost }),
     ...(reason !== null && { reason }),
     note: optionalText(note),
     createdAt: now

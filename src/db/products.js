@@ -103,7 +103,7 @@ async function saveStockOf(productId, stock) {
   }
   await recomputeOnHand([productId]);
   if (stock.countedQuantityMilli !== null) {
-    await addStockCount({ productId, countedQuantityMilli: stock.countedQuantityMilli, skipSame: true });
+    await addStockCount({ productId, countedQuantityMilli: stock.countedQuantityMilli, skipSame: true, markOpening: true });
   }
 }
 
