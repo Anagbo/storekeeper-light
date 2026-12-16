@@ -4,7 +4,7 @@ import { normalizeCostInput, normalizeProductInput } from "../db/products.js";
 import { recordStockArrived } from "../db/stock.js";
 import { arrivedAtOf, clampDay, dateLimits } from "../lib/arrivedOn.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
-import { amountTextPesewas } from "../utils/costNotBelowPrice.js";
+import { amountTextPesewas, costNotBelowPrice } from "../utils/costNotBelowPrice.js";
 import { QUANTITY_SCALE, cleanQuantityText, formatQuantity, parseQuantityMilli, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { unitAllowsFraction } from "../lib/units.js";
@@ -107,6 +107,9 @@ export function StockLine({ line, product, showCost, showPrice = false, busy, on
             textClassName="text-[17px] font-input"
           />
         </label>
+      )}
+      {showCost && costNotBelowPrice(amountTextPesewas(line.cost), (showPrice ? newPriceOf(line) : null) ?? currentPrice) && (
+        <p data-cost-price-warning="" className="text-[15px] font-body text-[#475569]">{t("stock.priceNotAboveCost")}</p>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import { getAllStarterItems, groupCoreItemsByCategory, mergeStarterItems, starte
 import { loadStarterCategories } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
+import { amountTextPesewas, costNotBelowPrice } from "../utils/costNotBelowPrice.js";
 import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
@@ -318,6 +319,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
         <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, `cost-helper${pane ? "-pane" : ""}`)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
         <span id={`cost-helper${pane ? "-pane" : ""}`} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>
+        {costNotBelowPrice(amountTextPesewas(cost), amountTextPesewas(price)) && <span data-cost-price-warning="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("stock.priceNotAboveCost")}</span>}
       </label>}
       <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} errorField={formErrors.field} errorId={errorId} />
       {(formErrors.message || error) && <p id={formErrors.message ? errorId : undefined} role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
