@@ -13,12 +13,19 @@ test("owner preference needs an active item, queues a field edit and follows a n
     assert.equal(row().props.checked, false);
     assert.equal(row().props.disabled, true);
     assert.match(app.text(), /Add items first\./);
+    // ITEM 46: the reason is its own line tied to the switch, and the helper line still says what it does.
+    assert.match(app.text(), /A salesperson cannot sell by amount only\. You still can\./);
+    const reasonLine = [...walk(app.view.tree)].find(n => n.props?.id === "settings-require-items-why");
+    assert.ok(reasonLine, "the reason line exists");
+    assert.match(String(row().props["aria-describedby"]), /settings-require-items-why/);
     await m.products.createProduct({ name: "Rice", pricePesewas: 400 });
     reloadQueries();
     await app.settle();
     assert.equal(row().props.disabled, false);
     assert.match(app.text(), /A salesperson cannot sell by amount only\. You still can\./);
     assert.doesNotMatch(app.text(), /Add items first\./);
+    assert.equal([...walk(app.view.tree)].find(n => n.props?.id === "settings-require-items-why"), undefined, "the reason is gone");
+    assert.doesNotMatch(String(row().props["aria-describedby"]), /settings-require-items-why/);
     await m.db.outbox.clear();
     await row().props.onChange({ target: { checked: true } });
     const shop = await m.shops.getShopRecord();

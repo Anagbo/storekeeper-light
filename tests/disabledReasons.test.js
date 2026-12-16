@@ -27,6 +27,21 @@ async function split(props) {
   return render({ type: SplitPayment, props: { totalPesewas: 500, totalLabel: "Sale total", doneLabel: "Done", onBack() {}, onDone() {}, initialParts: [], ...props } });
 }
 
+async function manualDebt(params) {
+  const { ManualDebtAmount } = await loadJsx("src/pos/ManualDebtScreens.jsx");
+  return render({ type: ManualDebtAmount, props: { params: { customer: { name: "Amoto" }, ...params }, onBack() {}, onNavigate() {}, onUpdateParams() {}, onSaveManualDebt: async () => ({}) } });
+}
+
+async function supplierScreen(name, props) {
+  const screens = await loadJsx("src/pos/SupplierScreens.jsx");
+  setLiveQuery(() => []);
+  try {
+    return render({ type: screens[name], props: { onBack() {}, onNavigate() {}, onUpdateParams() {}, onSave: async () => ({}), onSaveExpense: async () => ({}), ...props } });
+  } finally {
+    setLiveQuery(null);
+  }
+}
+
 async function plan19(params) {
   const { default: CreditScreens } = await loadJsx("src/pos/CreditScreens.jsx");
   return render({ type: CreditScreens, props: {
@@ -47,6 +62,39 @@ const CASES = [
     control: mainButton,
     reasonId: "items-next-why",
     words: "Add an item to continue."
+  },
+  {
+    // A salesperson with “Salespersons must add items” on: no switch, Next only once an item is in the sale.
+    name: "20 Sell with items (salesperson, requireItems on): Next with an empty sale",
+    off: () => sellWithItems({ itemsRequired: true, params: { saleItems: [] } }),
+    on: () => sellWithItems({ itemsRequired: true, params: { saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: 500 })] } }),
+    control: mainButton,
+    reasonId: "items-next-why",
+    words: "Add an item to continue."
+  },
+  {
+    name: "Manual debt amount: Next with no amount",
+    off: () => manualDebt({ debtAmountText: "" }),
+    on: () => manualDebt({ debtAmountText: "5" }),
+    control: mainButton,
+    reasonId: "manual-debt-next-why",
+    words: "Enter an amount"
+  },
+  {
+    name: "Spent money: Save with no amount",
+    off: () => supplierScreen("SpentMoney", { params: {} }),
+    on: () => supplierScreen("SpentMoney", { params: { expenseAmount: "5" } }),
+    control: mainButton,
+    reasonId: "expense-save-why",
+    words: "Enter an amount"
+  },
+  {
+    name: "Stock on credit: Save with no stock total",
+    off: () => supplierScreen("StockOnCredit", { params: {} }),
+    on: () => supplierScreen("StockOnCredit", { params: { amountPesewas: 500 } }),
+    control: mainButton,
+    reasonId: "stock-credit-why",
+    words: "Enter an amount"
   },
   {
     name: "16 Split payment: Done with the whole amount left to pay",
