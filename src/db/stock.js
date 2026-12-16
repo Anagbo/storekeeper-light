@@ -1,6 +1,7 @@
 import { db as defaultDb } from "./db.js";
 import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
+import { can } from "../sync/role.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { createId, isRecordId } from "../lib/ids.js";
 import { addSoldMilliByProduct, collectSaleReversals, deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
@@ -92,6 +93,13 @@ async function trackedProduct(productId, database) {
   return product;
 }
 
+// The item's own cost for a batch event: only on a phone that can see costs, and only a real cost
+// (0 is a real cost; no cost is never turned into 0).
+function itemCostForEvent(product) {
+  const cost = product.cost_price_pesewas;
+  return can("set_costs") && Number.isSafeInteger(cost) && cost >= 0 ? cost : null;
+}
+
 function optionalText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -167,12 +175,14 @@ export async function recordStockArrived({ lines, now = Date.now() }, database =
     const saved = [];
     for (const { productId, quantityMilli, unitCostPesewas = null } of lines) {
       const product = await trackedProduct(productId, database);
+      // A blank "Paid for one" means the price did not change: the delivery cost is the item's cost.
+      const eventCost = unitCostPesewas ?? itemCostForEvent(product);
       saved.push(await saveStockEvent({
         productId,
         kind: "in",
         signedQuantityMilli: quantityMilli,
         deliveryId,
-        ...(unitCostPesewas !== null && { unitCostPesewas }),
+        ...(eventCost !== null && { unitCostPesewas: eventCost }),
         note: "",
         createdAt: now
       }, database));
