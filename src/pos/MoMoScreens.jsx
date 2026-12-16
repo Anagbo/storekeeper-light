@@ -161,7 +161,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
     {/* Only "Still saving…" here: after a failure the text above says to tap Received again. */}
     {saveAttempt.checking && <div className={wide ? "contents" : "order-first col-span-2"}><SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void confirmReceived()} /></div>}
   </>;
-  const receivedButton = <PosPrimaryButton type="button" disabled={saving || !settings.number} onClick={() => void confirmReceived()} className={`${wide ? "h-[60px]" : "h-14"} min-h-0 rounded-[18px] text-[21px]`}><Banknote size={26} aria-hidden="true" />Received</PosPrimaryButton>;
+  const receivedButton = <PosPrimaryButton type="button" disabled={saving || !settings.number} aria-describedby={noNumber ? "momo-no-number-why" : undefined} onClick={() => void confirmReceived()} className={`${wide ? "h-[60px]" : "h-14"} min-h-0 rounded-[18px] text-[21px]`}><Banknote size={26} aria-hidden="true" />Received</PosPrimaryButton>;
   const recordedAs = <p className={`text-[15px] font-body text-slate-600 ${wide ? "" : "col-span-2 text-center"}`}>Will be recorded as MoMo · you confirmed.</p>;
   return <PosPage className={`flex flex-col gap-3 ${wide ? "!pb-40" : BOTTOM_ROW_PAGE}`}>
     {wide ? <div className="flex items-center gap-3"><PosBackButton onClick={onBack} />{title}</div> : title}
@@ -173,7 +173,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
     </section>
     {isSplitPart && <p className="-mt-1 text-base font-body text-slate-600">MoMo part of a {formatGhs(splitTotalPesewas)} {partOf}</p>}
     {noNumber ? <section data-card="no-momo-number" className="flex flex-col gap-3 rounded-[18px] border-2 border-amber-500 bg-amber-50 px-3.5 py-3">
-      <h2 className="text-lg font-name">Your MoMo number is not set up yet</h2>
+      <h2 id="momo-no-number-why" className="text-lg font-name">Your MoMo number is not set up yet</h2>
       {setsUp && <PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton>}
     </section> : <>
     <section className="flex flex-col gap-1.5 rounded-[18px] border-2 border-slate-300 bg-white px-3.5 py-3">
