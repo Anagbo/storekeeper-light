@@ -206,11 +206,23 @@ test("Arrived on: today writes no arrivedAt; a past date writes the start of tha
   assert.equal((await db.products.get(bread.id)).cost_price_pesewas, 300);
 });
 
-test("Arrived on: a date outside the limits is not written", async () => {
+// The field pulls a day outside the limits straight back (clampDay), so the row never shows a day Save will not write.
+test("Arrived on: a date outside the limits is clamped back in the field", async () => {
   const bread = await createProduct({ name: "Bread", price: "5", stock: on(1000) });
   const screen = await showReal([bread], [{ productId: bread.id, quantity: "1", cost: "" }]);
+  const field = () => screen.dateInput().props.value;
+  screen.pickDate(dayString(daysAgo(-1)));
+  assert.equal(field(), dayString(daysAgo(0)), "tomorrow becomes today");
+  screen.pickDate("2099-12-31");
+  assert.equal(field(), dayString(daysAgo(0)), "a far future day becomes today");
+  screen.pickDate("");
+  assert.equal(field(), dayString(daysAgo(0)), "an empty field returns to today");
   screen.pickDate(dayString(daysAgo(61)));
+  assert.equal(field(), dayString(daysAgo(60)), "61 days back becomes the minimum");
+  screen.pickDate(dayString(daysAgo(60)));
+  assert.equal(field(), dayString(daysAgo(60)), "exactly 60 days back stays");
+  screen.pickDate(dayString(daysAgo(-1)));
   await pressSave(screen, 1);
   assert.equal((await db.stockEvents.where("kind").equals("in").count()), 1);
-  assert.equal((await db.stockEvents.toArray()).some((event) => "arrivedAt" in event), false);
+  assert.equal((await db.stockEvents.toArray()).some((event) => "arrivedAt" in event), false, "clamped to today writes no arrivedAt");
 });

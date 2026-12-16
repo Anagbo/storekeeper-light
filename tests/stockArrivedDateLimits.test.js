@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { arrivedAtInLimits, arrivedAtOf, dateLimits } from "../src/lib/arrivedOn.js";
+import { arrivedAtInLimits, arrivedAtOf, clampDay, dateLimits } from "../src/lib/arrivedOn.js";
 import { freshShop } from "./helpers/roleApp.js";
 
 // Stock arrived, the delivery date: today at most, 60 days back at least, in the phone's local day.
@@ -19,6 +19,40 @@ const CLOCKS = [at(2026, 12, 16, 23, 59, 59), at(2026, 12, 17, 0, 0, 1), at(2026
 test("input limits follow the local day: max is today, min is 60 days back", () => {
   assert.deepEqual(dateLimits(CLOCKS[0]), { min: "2026-10-17", max: "2026-12-16" });
   assert.deepEqual(dateLimits(CLOCKS[1]), { min: "2026-10-18", max: "2026-12-17" });
+});
+
+test("limits are zero-padded yyyy-mm-dd of the local day, in any time zone", () => {
+  const saved = process.env.TZ;
+  try {
+    for (const zone of ["Pacific/Kiritimati", "Pacific/Pago_Pago", "UTC"]) {
+      process.env.TZ = zone;
+      for (const now of CLOCKS) {
+        const { min, max } = dateLimits(now);
+        assert.match(min, /^\d{4}-\d{2}-\d{2}$/);
+        assert.match(max, /^\d{4}-\d{2}-\d{2}$/);
+        const local = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        assert.equal(max, local(now), zone);
+        assert.equal(min, local(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 60)), zone);
+      }
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TZ; else process.env.TZ = saved;
+  }
+});
+
+test("a future, older, empty or invalid day is clamped back; today, yesterday and exactly 60 days back stay", () => {
+  for (const now of CLOCKS) {
+    const { min, max } = dateLimits(now);
+    const dayOf = (offset) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    assert.equal(clampDay(dayOf(1), now), max, "tomorrow");
+    assert.equal(clampDay("2099-12-31", now), max, "far future");
+    assert.equal(clampDay(dayOf(-61), now), min, "61 days back");
+    assert.equal(clampDay("", now), max, "empty");
+    assert.equal(clampDay("16/12/2026", now), max, "not yyyy-mm-dd");
+    assert.equal(clampDay(max, now), max);
+    assert.equal(clampDay(dayOf(-1), now), dayOf(-1));
+    assert.equal(clampDay(min, now), min);
+  }
 });
 
 test("typed day: tomorrow, 61 days back, today and empty write nothing; yesterday and exactly 60 days back are kept", () => {

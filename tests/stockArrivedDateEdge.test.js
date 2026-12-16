@@ -43,6 +43,8 @@ test("Stock arrived: the Arrived on row at 340 and 1280", { skip: !browser && "n
         return {
           type: input.type, height: rect.height, label: row.textContent.trim(),
           labelled: input.labels[0] === row, value: input.value, max: input.max, min: input.min,
+          pattern: /^\\d{4}-\\d{2}-\\d{2}$/.test(input.max) && /^\\d{4}-\\d{2}-\\d{2}$/.test(input.min),
+          overflow: (() => { const copy = document.createElement("input"); copy.type = "date"; copy.max = input.max; copy.min = input.min; copy.value = day(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)); return copy.validity.rangeOverflow; })(),
           today: day(now), back: day(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 60)),
           above: row.getBoundingClientRect().bottom <= save.getBoundingClientRect().top + 0.5,
           over: [...document.querySelectorAll("main *")].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && !el.closest(".sr-only") && (r.right > innerWidth + 1 || r.left < -1); }).length,
@@ -56,6 +58,8 @@ test("Stock arrived: the Arrived on row at 340 and 1280", { skip: !browser && "n
       assert.equal(found.value, found.today);
       assert.equal(found.max, found.today);
       assert.equal(found.min, found.back);
+      assert.equal(found.pattern, true, `${width}: max and min are yyyy-mm-dd`);
+      assert.equal(found.overflow, true, `${width}: tomorrow is past max`);
       assert.equal(found.above, true, `${width}: the row is above Save`);
       assert.equal(found.over, 0, `${width}: something is past the edge`);
       assert.ok(found.page <= 0, `${width}: the page is ${found.page}px too wide`);

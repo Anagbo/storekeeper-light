@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { normalizeCostInput } from "../db/products.js";
 import { recordStockArrived } from "../db/stock.js";
-import { arrivedAtOf, dateLimits } from "../lib/arrivedOn.js";
+import { arrivedAtOf, clampDay, dateLimits } from "../lib/arrivedOn.js";
 import { QUANTITY_SCALE, cleanQuantityText, formatQuantity, parseQuantityMilli, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { unitAllowsFraction } from "../lib/units.js";
@@ -180,7 +180,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
-          <input type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(event.target.value)} className="h-12 min-w-0 max-w-full rounded-2xl border-2 border-slate-500 bg-white px-3 text-[17px] font-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:opacity-40" />
+          <input type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border-2 border-slate-500 bg-white px-3 text-[17px] font-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:opacity-40" />
         </label>
       )}
       <PosPrimaryButton type="button" disabled={saving || !ready.length} onClick={() => void save()} className="mt-auto">
