@@ -27,7 +27,8 @@ test("save: one in event per line, on-hand updates; a cost only where one was ty
   const arrived = (await db.stockEvents.toArray()).filter((event) => event.kind === "in");
   assert.equal(arrived.length, 2);
   assert.equal(arrived.find((event) => event.productId === bread.id).unitCostPesewas, 380);
-  assert.equal("unitCostPesewas" in arrived.find((event) => event.productId === sugar.id), false);
+  // Blank "Paid for one" now copies the item's own cost (stock batches); the item's cost is untouched.
+  assert.equal(arrived.find((event) => event.productId === sugar.id).unitCostPesewas, 900);
   const [breadNow, sugarNow] = await db.products.bulkGet([bread.id, sugar.id]);
   assert.deepEqual([breadNow.onHandMilli, breadNow.cost_price_pesewas], [44000, 380]);
   assert.deepEqual([sugarNow.onHandMilli, sugarNow.cost_price_pesewas], [4000, 900]);
@@ -133,4 +134,83 @@ test("Back keeps the lines for the next time; a save clears them", () => {
   assert.equal(back.current, POS_ROUTES.MyItems);
   assert.deepEqual(navigateState(back, POS_ROUTES.StockArrived).params.stockLines, stockLines);
   assert.equal(navigateState(withoutStockDraft(back), POS_ROUTES.StockArrived).params.stockLines, undefined);
+});
+
+// Arrived on (stock batches): one date for the whole delivery.
+const pad2 = (number) => String(number).padStart(2, "0");
+const dayString = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+const daysAgo = (count) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - count);
+
+async function showReal(items, lines) {
+  const { default: StockArrived } = await loadJsx("src/pos/StockArrived.jsx");
+  setLiveQuery(() => ({ products: items, error: "" }));
+  const element = { type: StockArrived, props: { params: { stockLines: lines }, onBack() {}, onSaved() {}, onUpdateParams(patch) { element.props = { ...element.props, params: { ...element.props.params, ...patch } }; view.rerender(); } } };
+  const view = render(element);
+  const nodes = () => [...walk(view.tree)].filter((node) => node.props);
+  return {
+    dateInput: () => nodes().find((node) => node.type === "input" && node.props.type === "date"),
+    pickDate: (value) => { nodes().find((node) => node.type === "input" && node.props.type === "date").props.onChange({ target: { value } }); view.rerender(); },
+    save: () => nodes().find((node) => node.type === "button" && /^Save/.test(textOf(node))),
+    beforeAfter: () => textOf(nodes().find((node) => node.props["data-before-after"] !== undefined))
+  };
+}
+
+test("Arrived on: the row shows only with a line; default today; max today, min 60 days back", async () => {
+  const empty = await showReal(ITEMS, []);
+  assert.equal(empty.dateInput(), undefined);
+  const screen = await showReal(ITEMS, [{ productId: ITEMS[0].id, quantity: "2", cost: "" }]);
+  const input = screen.dateInput();
+  assert.equal(input.props.value, dayString(daysAgo(0)));
+  assert.equal(input.props.max, dayString(daysAgo(0)));
+  assert.equal(input.props.min, dayString(daysAgo(60)));
+});
+
+// Save runs in the background (void save()): wait until the events are there.
+async function pressSave(screen, expectedEvents) {
+  screen.save().props.onClick();
+  for (let tries = 0; tries < 100 && (await db.stockEvents.where("kind").equals("in").count()) < expectedEvents; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+test("Arrived on: today writes no arrivedAt; a past date writes the start of that day on every line; createdAt stays", async () => {
+  const bread = await createProduct({ name: "Bread", price: "5", cost: "3", stock: on(20000) });
+  const sugar = await createProduct({ name: "Sugar", price: "12", stock: on(2500, "kg") });
+  const items = [bread, sugar];
+  const lines = items.map((item) => ({ productId: item.id, quantity: "2", cost: "" }));
+  const before = Date.now();
+
+  const sameDay = await showReal(items, lines);
+  const disabledBefore = sameDay.save().props.disabled;
+  const textBefore = sameDay.beforeAfter();
+  await pressSave(sameDay, 2);
+  const today = (await db.stockEvents.toArray()).filter((event) => event.kind === "in");
+  assert.equal(today.length, 2);
+  assert.equal(today.some((event) => "arrivedAt" in event), false);
+
+  const dated = await showReal(items, lines);
+  const past = daysAgo(5);
+  dated.pickDate(dayString(past));
+  assert.equal(dated.save().props.disabled, disabledBefore, "the Save rule does not depend on the date");
+  assert.equal(dated.beforeAfter(), textBefore, "before → after does not depend on the date");
+  await pressSave(dated, 4);
+  const all = (await db.stockEvents.toArray()).filter((event) => event.kind === "in");
+  const withDate = all.filter((event) => "arrivedAt" in event);
+  assert.equal(withDate.length, 2);
+  for (const event of withDate) {
+    assert.equal(event.arrivedAt, past.getTime());
+    assert.ok(event.createdAt >= before, "createdAt is the save time");
+  }
+  assert.equal(withDate[0].deliveryId, withDate[1].deliveryId);
+  assert.equal((await db.products.get(bread.id)).onHandMilli, 20000 + 2000 * 2);
+  assert.equal((await db.products.get(bread.id)).cost_price_pesewas, 300);
+});
+
+test("Arrived on: a date outside the limits is not written", async () => {
+  const bread = await createProduct({ name: "Bread", price: "5", stock: on(1000) });
+  const screen = await showReal([bread], [{ productId: bread.id, quantity: "1", cost: "" }]);
+  screen.pickDate(dayString(daysAgo(61)));
+  await pressSave(screen, 1);
+  assert.equal((await db.stockEvents.where("kind").equals("in").count()), 1);
+  assert.equal((await db.stockEvents.toArray()).some((event) => "arrivedAt" in event), false);
 });
