@@ -23,7 +23,7 @@ export default function MoneyField({ label, boxClassName = "", textClassName = "
   const empty = text === "";
   // The input is as wide as its text, so the number sits right next to the symbol: field-sizing:
   // content where the browser has it (styles.css), else digits at 1ch and "." or "," at about 0.4ch.
-  const shown = empty ? fieldPlaceholder("money") : text;
+  const shown = empty ? fieldPlaceholder("money", { exception: inputProps.placeholderException, amount: inputProps.placeholderAmount }) : text;
   const chars = Math.max([...shown].reduce((sum, char) => sum + (/[.,]/.test(char) ? 0.4 : 1), 0), 1);
   return (
     <span data-money-field="" className={`flex min-w-0 items-center justify-end gap-1 ${boxClassName}`}>

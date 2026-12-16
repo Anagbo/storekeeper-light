@@ -4,6 +4,7 @@ import { assertCan } from "./ownerOnly.js";
 import { arrivedAtInLimits } from "../lib/arrivedOn.js";
 import { can } from "../sync/role.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
+import { updateProduct } from "./products.js";
 import { createId, isRecordId } from "../lib/ids.js";
 import { addSoldMilliByProduct, collectSaleReversals, deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
 
@@ -180,11 +181,13 @@ export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: a
   if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
   // A salesperson records what arrived, never what was paid for it.
   if (lines.some(({ unitCostPesewas = null }) => unitCostPesewas !== null)) assertCan("set_costs");
+  // A new selling price is an item edit (cost_price_check rule 1): it needs edit_items and a cost on the line.
+  if (lines.some(({ newPricePesewas = null }) => newPricePesewas !== null)) assertCan("edit_items", "set_costs");
   // One id per Save: it groups the lines of one delivery.
   const deliveryId = createId();
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     const saved = [];
-    for (const { productId, quantityMilli, unitCostPesewas = null } of lines) {
+    for (const { productId, quantityMilli, unitCostPesewas = null, newPricePesewas = null } of lines) {
       const product = await trackedProduct(productId, database);
       // A blank "Paid for one" means the price did not change: the delivery cost is the item's cost.
       const eventCost = unitCostPesewas ?? itemCostForEvent(product);
@@ -200,6 +203,12 @@ export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: a
       }, database));
       if (unitCostPesewas !== null && product.cost_price_pesewas !== unitCostPesewas) {
         await updateThing(database.products, productId, { cost_price_pesewas: unitCostPesewas });
+      }
+      // Empty or 0 keeps the price. A typed price goes through updateProduct, the code Edit item (40)
+      // saves with, inside this same transaction (a failure here undoes the events too).
+      if (newPricePesewas !== null && newPricePesewas !== 0) {
+        if (unitCostPesewas === null) throw new TypeError(STOCK_PROBLEM);
+        await updateProduct(productId, { name: product.name, pricePesewas: newPricePesewas });
       }
     }
     return saved;

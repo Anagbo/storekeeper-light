@@ -8,14 +8,14 @@ import { fieldPlaceholder } from "./fieldPlaceholder.js";
 // (className), ids, labels and handlers stay the screen's: these only add the type and placeholder.
 // The example text is grey (#64748B, styles.css data-example-placeholder).
 
-function typeProps(fieldType, { thing, hint, country, exception } = {}) {
+function typeProps(fieldType, { thing, hint, country, exception, amount } = {}) {
   return {
     "data-field-type": fieldType,
     "data-field-thing": thing,
     "data-field-hint": hint,
     "data-placeholder-exception": exception,
     "data-example-placeholder": "",
-    placeholder: fieldPlaceholder(fieldType, { thing, hint, country, exception })
+    placeholder: fieldPlaceholder(fieldType, { thing, hint, country, exception, amount })
   };
 }
 

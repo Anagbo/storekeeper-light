@@ -187,6 +187,8 @@ const ENGLISH = Object.freeze({
   "stock.nothingCounted": "You are not counting any items yet. Open an item in My items and turn on Count how many I have.",
   "stock.paidForOne": "Paid for one",
   "stock.arrivedOn": "Arrived on",
+  "stock.newPrice": "New selling price",
+  "stock.priceNotAboveCost": "Selling price is not above the cost.",
   "stock.paidHelper": "Leave “Paid for one” empty if the price did not change. We use it to work out your profit.",
   "stock.saveOne": "Save · 1 item",
   "stock.saveMany": "Save · {count} items",

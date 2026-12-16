@@ -27,10 +27,11 @@ function countryOf(country) {
 // type: one of FIELD_TYPES. options: country (default the open shop's), thing (search), hint
 // (freeText), exception (a name in PLACEHOLDER_EXCEPTIONS, src/pos/fieldRules.js, for that type). An
 // unknown type, thing, hint or exception is a programming error.
-export function fieldPlaceholder(type, { country, thing, hint, exception } = {}) {
+export function fieldPlaceholder(type, { country, thing, hint, exception, amount } = {}) {
   if (exception !== undefined) {
     const rule = PLACEHOLDER_EXCEPTIONS[exception];
     if (!rule || rule.type !== type) throw new TypeError(`No placeholder exception ${String(exception)} for a ${String(type)} field.`);
+    if (rule.amount) return formatMoneyAmount(Number.isSafeInteger(amount) ? amount : 0);
     return rule.textKey === null ? "" : t(rule.textKey);
   }
   const entry = countryOf(country);

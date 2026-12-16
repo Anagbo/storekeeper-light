@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
-import { normalizeCostInput } from "../db/products.js";
+import { normalizeCostInput, normalizeProductInput } from "../db/products.js";
 import { recordStockArrived } from "../db/stock.js";
 import { arrivedAtOf, clampDay, dateLimits } from "../lib/arrivedOn.js";
+import { itemPricePesewas } from "../lib/itemPrice.js";
+import { amountTextPesewas } from "../utils/costNotBelowPrice.js";
 import { QUANTITY_SCALE, cleanQuantityText, formatQuantity, parseQuantityMilli, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { unitAllowsFraction } from "../lib/units.js";
@@ -34,10 +36,28 @@ function costProblem(text) {
   }
 }
 
+// “New selling price” text: "" and 0 mean the price is not changed; otherwise the item form's own price check.
+function priceProblem(text) {
+  if (!text.trim() || amountTextPesewas(text) === 0) return "";
+  try {
+    normalizeProductInput({ name: "x", price: text });
+    return "";
+  } catch (error) {
+    return error.message;
+  }
+}
+
+// The new price of a line in pesewas, or null when it is not changed (empty, 0 or not valid).
+function newPriceOf(line) {
+  const pesewas = amountTextPesewas(line.price ?? "");
+  return pesewas !== null && pesewas > 0 && !priceProblem(line.price) ? pesewas : null;
+}
+
 // The delivery date: the browser's own date input, limits from src/lib/arrivedOn.js (Save checks them again).
 
 // errorField: the problem the form's error box is showing ("quantity" or "cost"), if any.
-export function StockLine({ line, product, showCost, busy, onChange, onRemove, errorField }) {
+export function StockLine({ line, product, showCost, showPrice = false, busy, onChange, onRemove, errorField }) {
+  const currentPrice = itemPricePesewas(product);
   const added = addedMilli(line, product);
   const before = onHandOf(product);
   const step = (by) => onChange({ quantity: quantityText(added + by * QUANTITY_SCALE) });
@@ -73,6 +93,21 @@ export function StockLine({ line, product, showCost, busy, onChange, onRemove, e
           <MoneyField label={`${t("stock.paidForOne")} ${product.name}`} value={line.cost} disabled={busy} onValue={(cost) => onChange({ cost })} {...fieldErrorProps(errorField === "cost" && Boolean(costProblem(line.cost)), "stock-arrived-error")} boxClassName="h-12 w-36 shrink-0 rounded-2xl border-2 border-slate-500 px-3" textClassName="text-[17px] font-input" />
         </label>
       )}
+      {showCost && showPrice && line.cost.trim() !== "" && (
+        <label data-line-price="" className="flex items-center justify-between gap-3">
+          <span className="min-w-0 text-[17px] font-name">{t("stock.newPrice")}</span>
+          <MoneyField
+            label={`${t("stock.newPrice")} ${product.name}`}
+            value={line.price ?? ""}
+            disabled={busy}
+            onValue={(price) => onChange({ price })}
+            {...(currentPrice !== null && { placeholderException: "currentPrice", placeholderAmount: currentPrice })}
+            {...fieldErrorProps(errorField === "price" && Boolean(priceProblem(line.price ?? "")), "stock-arrived-error")}
+            boxClassName="h-12 w-36 shrink-0 rounded-2xl border-2 border-slate-500 px-3"
+            textClassName="text-[17px] font-input"
+          />
+        </label>
+      )}
     </div>
   );
 }
@@ -81,6 +116,8 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
   const result = useSellableProducts();
   // What was paid for one is set_costs (the owner's).
   const showCost = useCan("set_costs");
+  // A new selling price is an item edit (cost_price_check rule 1): edit_items too.
+  const showPrice = useCan("edit_items");
   const wide = useLayoutContext().mode !== "phone";
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
@@ -92,6 +129,8 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
   const byId = new Map(counted.map((product) => [product.id, product]));
   // A line whose item was removed or is no longer counted is left out.
   const lines = (params.stockLines ?? []).filter((line) => byId.has(line.productId));
+  const priceShown = showCost && showPrice;
+  const hasCost = (line) => line.cost.trim() !== "";
   const normalizedQuery = query.trim().toLowerCase();
   const products = counted.filter((product) => product.name.toLowerCase().includes(normalizedQuery));
   const ready = lines.filter((line) => addedMilli(line, byId.get(line.productId)) > 0);
@@ -99,7 +138,8 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
 
   const formErrors = useFormErrors([
     ["quantity", lines.some((line) => Number.isNaN(milliOf(line, byId.get(line.productId)))) ? t("stock.invalidQuantity") : ""],
-    ["cost", showCost ? lines.map((line) => costProblem(line.cost)).find(Boolean) ?? "" : ""]
+    ["cost", showCost ? lines.map((line) => costProblem(line.cost)).find(Boolean) ?? "" : ""],
+    ["price", priceShown ? lines.filter(hasCost).map((line) => priceProblem(line.price ?? "")).find(Boolean) ?? "" : ""]
   ]);
 
   // With nothing to save, Save cannot be pressed to show the form error, so a typed number that adds
@@ -129,7 +169,8 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
         lines: ready.map((line) => ({
           productId: line.productId,
           quantityMilli: addedMilli(line, byId.get(line.productId)),
-          unitCostPesewas: showCost ? normalizeCostInput({ cost: line.cost }) : null
+          unitCostPesewas: showCost ? normalizeCostInput({ cost: line.cost }) : null,
+          newPricePesewas: priceShown && hasCost(line) ? newPriceOf(line) : null
         }))
       });
       onSaved();
@@ -166,6 +207,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
               line={line}
               product={byId.get(line.productId)}
               showCost={showCost}
+              showPrice={showPrice}
               busy={saving}
               errorField={formErrors.field}
               onChange={(patch) => change(line.productId, patch)}
