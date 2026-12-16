@@ -19,6 +19,9 @@ export const STOCK_ADJUST_REASONS = Object.freeze(["damaged", "lost", "expired",
 const SALE_TYPES = Object.freeze(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
 export const STOCK_SALE_TYPES = SALE_TYPES;
 
+// arrivedAt is never before 1 Jan 2020 (UTC).
+const ARRIVED_AT_FLOOR = Date.UTC(2020, 0, 1);
+
 function isQuantity(value, { positive = false } = {}) {
   return Number.isSafeInteger(value) && (positive ? value > 0 : value >= 0);
 }
@@ -32,6 +35,13 @@ export function stockEventProblem(record) {
   if (!Number.isSafeInteger(record.signedQuantityMilli)) return "invalid signedQuantityMilli";
   if (record.supplierId !== undefined && record.supplierId !== null && !isRecordId(record.supplierId)) return "invalid supplierId";
   if (record.unitCostPesewas !== undefined && record.unitCostPesewas !== null && !isQuantity(record.unitCostPesewas)) return "invalid unitCostPesewas";
+  // Stock batches (all optional): the delivery a line came with, opening stock, and the day it arrived.
+  if (record.deliveryId !== undefined && (typeof record.deliveryId !== "string" || !record.deliveryId)) return "invalid deliveryId";
+  if (record.opening !== undefined && record.opening !== true) return "invalid opening";
+  if (record.arrivedAt !== undefined) {
+    if (!Number.isSafeInteger(record.arrivedAt) || record.arrivedAt < ARRIVED_AT_FLOOR) return "invalid arrivedAt";
+    if (Number.isFinite(record.createdAt) && record.arrivedAt > record.createdAt) return "invalid arrivedAt";
+  }
   if (record.reversalOf !== undefined && record.reversalOf !== null) {
     if (!isRecordId(record.reversalOf)) return "invalid reversalOf";
     return "";
