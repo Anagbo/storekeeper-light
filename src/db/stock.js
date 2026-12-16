@@ -2,7 +2,7 @@ import { db as defaultDb } from "./db.js";
 import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
-import { isRecordId } from "../lib/ids.js";
+import { createId, isRecordId } from "../lib/ids.js";
 import { addSoldMilliByProduct, collectSaleReversals, deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
 
 // Data model 1F: stock events and the derived on-hand (target-data-model.md section 12). Only items
@@ -161,6 +161,8 @@ export async function recordStockArrived({ lines, now = Date.now() }, database =
   if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
   // A salesperson records what arrived, never what was paid for it.
   if (lines.some(({ unitCostPesewas = null }) => unitCostPesewas !== null)) assertCan("set_costs");
+  // One id per Save: it groups the lines of one delivery.
+  const deliveryId = createId();
   return runTransactionWithTimeout(database, stockTables(database), async () => {
     const saved = [];
     for (const { productId, quantityMilli, unitCostPesewas = null } of lines) {
@@ -169,6 +171,7 @@ export async function recordStockArrived({ lines, now = Date.now() }, database =
         productId,
         kind: "in",
         signedQuantityMilli: quantityMilli,
+        deliveryId,
         ...(unitCostPesewas !== null && { unitCostPesewas }),
         note: "",
         createdAt: now
