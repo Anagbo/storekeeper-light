@@ -194,7 +194,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
         <PosBackButton onClick={onBack} disabled={saving} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("stock.arrived")}</h1>
       </div>
-      <p className="text-[17px] font-body text-[#475569]">{t("stock.arrivedHint")}</p>
+      <p id="stock-arrived-why" className="text-[17px] font-body text-[#475569]">{t("stock.arrivedHint")}</p>
       {result !== undefined && !result.error && counted.length === 0 ? (
         <p data-nothing-counted="" className="text-[17px] font-body">{t("stock.nothingCounted")}</p>
       ) : (
@@ -222,14 +222,14 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       )}
       {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
-      {quantityReason && <FieldHint>{quantityReason}</FieldHint>}
+      {quantityReason && <FieldHint id="stock-arrived-qty-why">{quantityReason}</FieldHint>}
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
           <input type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border-2 border-slate-500 bg-white px-3 text-[17px] font-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:opacity-40" />
         </label>
       )}
-      <PosPrimaryButton type="button" disabled={saving || !ready.length} onClick={() => void save()} className="mt-auto">
+      <PosPrimaryButton type="button" disabled={saving || !ready.length} aria-describedby={!saving && !ready.length ? (quantityReason ? "stock-arrived-qty-why" : "stock-arrived-why") : undefined} onClick={() => void save()} className="mt-auto">
         {saving ? t("items.saving") : ready.length === 0 ? t("items.save") : t(ready.length === 1 ? "stock.saveOne" : "stock.saveMany", { count: ready.length })}
       </PosPrimaryButton>
     </PosPage>

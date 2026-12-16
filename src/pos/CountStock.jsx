@@ -132,7 +132,7 @@ export default function CountStock({ onBack, onSaved }) {
         <PosBackButton onClick={onBack} disabled={saving} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("stock.count")}</h1>
       </div>
-      <p className="text-[17px] font-body text-[#475569]">{t("stock.countHint")}</p>
+      <p id="count-stock-why" className="text-[17px] font-body text-[#475569]">{t("stock.countHint")}</p>
       {result === undefined ? (
         <p role="status">{t("items.loading")}</p>
       ) : result.error ? (
@@ -149,8 +149,8 @@ export default function CountStock({ onBack, onSaved }) {
         </>
       )}
       {(formErrors.message || error) && <p id={formErrors.message ? "count-stock-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
-      {offReason && <FieldHint>{offReason}</FieldHint>}
-      <PosPrimaryButton type="button" disabled={saving || !changes.length} onClick={() => void save()} className="mt-auto">
+      {offReason && <FieldHint id="count-stock-off-why">{offReason}</FieldHint>}
+      <PosPrimaryButton type="button" disabled={saving || !changes.length} aria-describedby={!saving && !changes.length ? (offReason ? "count-stock-off-why" : "count-stock-why") : undefined} onClick={() => void save()} className="mt-auto">
         {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}
       </PosPrimaryButton>
     </PosPage>
