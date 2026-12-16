@@ -17,6 +17,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
   const sale = useSellCart({ params, onNavigate, onUpdateParams });
   const { result, cart, total, error } = sale;
   const needsItem = itemsRequired && !hasItemLine(cart);
+  // Next shows its reason while it is off for an empty sale too (rules_global.disabled_control_reason).
+  const nextReason = needsItem || !cart.length;
   const [searching, setSearching] = useState(false);
   const count = saleLineCount(cart);
   const [sheetOpen, setSheetOpen] = useState(() => Boolean(params.saleSheetOpen));
@@ -94,8 +96,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onBa
             <ChevronUp size={24} aria-hidden="true" className="shrink-0" />
           </button>
         )}
-        <PosBottomRow inBar onBack={onBack} backRef={backRef} reason={needsItem ? <p id="items-next-why" className="text-[15px] text-[#475569]">{t("sellItems.addItemToContinue")}</p> : null}>
-          <PosPrimaryButton type="button" disabled={!cart.length || result === undefined || needsItem} aria-describedby={needsItem ? "items-next-why" : undefined} onClick={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}>
+        <PosBottomRow inBar onBack={onBack} backRef={backRef} reason={nextReason ? <p id="items-next-why" className="text-[15px] text-[#475569]">{t("sellItems.addItemToContinue")}</p> : null}>
+          <PosPrimaryButton type="button" disabled={!cart.length || result === undefined || needsItem} aria-describedby={nextReason ? "items-next-why" : undefined} onClick={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}>
             {t("sellItems.next", { amount: formatGhs(total) })}
           </PosPrimaryButton>
         </PosBottomRow>
