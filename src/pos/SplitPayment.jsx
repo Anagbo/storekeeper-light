@@ -104,8 +104,12 @@ export default function SplitPayment({
   // wide layouts keep Back beside the title.
   const { wide } = useLayoutContext();
   const title = <h1 className="text-2xl font-title">{t("split.title")}</h1>;
+  // rules_global.disabled_control_reason: Done off with money left (or no valid part) says so, in words the app already has.
+  const doneReason = !busy && (leftPesewas !== 0 || parts.length === 0 || !partsValid)
+    ? <p id="split-done-why" data-done-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("credit.paymentSplitRequired")}</p>
+    : null;
   const doneButton = (
-    <PosPrimaryButton type="button" aria-disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid ? "true" : undefined} disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid} onClick={() => onDone(parts)} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
+    <PosPrimaryButton type="button" aria-describedby={doneReason ? "split-done-why" : undefined} aria-disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid ? "true" : undefined} disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid} onClick={() => onDone(parts)} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
       {busy ? t("sell.saving") : <><Check size={28} aria-hidden="true" />{doneLabel}</>}
     </PosPrimaryButton>
   );
@@ -239,7 +243,7 @@ export default function SplitPayment({
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {notice}
       <div className="flex-1" />
-      {wide ? doneButton : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }}>{doneButton}</PosBottomRow>}
+      {wide ? <>{doneButton}{doneReason}</> : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }} reason={doneReason}>{doneButton}</PosBottomRow>}
       {largeAmount.dialog}
     </PosPage>
   );
