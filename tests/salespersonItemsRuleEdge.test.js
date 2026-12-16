@@ -17,7 +17,7 @@ const MEASURE = `(() => {
   const tile = document.querySelector("[data-owner-needs-items]");
   const why = [...document.querySelectorAll("main p")].find((p) => p.textContent.trim() === "Add an item to continue." && p.offsetParent);
   if (!tile || !why || !document.querySelector("[data-item-tile]")) return null;
-  const go = document.getElementById(why.id) && document.querySelector('[aria-describedby~="' + why.id + '"]');
+  const go = document.getElementById(why.id) && document.querySelector('[data-look="main"][aria-describedby~="' + why.id + '"]');
   const box = (el) => el.getBoundingClientRect();
   const fits = (el) => box(el).left >= 0 && box(el).right <= innerWidth + 0.5;
   const sugar = document.querySelector("[data-item-tile]");

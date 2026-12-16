@@ -57,10 +57,22 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
         await app.open(seed, visit.width, visit.height);
         await app.steps(visit.settings);
         const empty = seed.endsWith("Empty");
-        const helper = empty ? "Add items first." : "A salesperson cannot sell by amount only. You still can.";
+        // ITEM 46: the helper line always says what the switch does; with no item the reason “Add items first.”
+        // is its own line under the row, tied to the switch.
+        const helper = "A salesperson cannot sell by amount only. You still can.";
         // The item count loads after the row: wait for the helper this shop should show.
         const row = await waitFor(async () => { const r = await app.evaluate(ROW); return r?.help === helper && r; }, `${at}: the row with “${helper}”`);
         assert.equal(row.disabled, empty, `${at}: disabled only without items`);
+        const why = await app.evaluate(`(() => { const input = document.getElementById("settings-require-items"); const reason = document.getElementById("settings-require-items-why"); if (!reason) return null; const r = reason.getBoundingClientRect(); return { text: reason.innerText.trim(), tied: input.getAttribute("aria-describedby").includes("settings-require-items-why"), visible: Boolean(reason.offsetParent), left: r.left, right: r.right, below: r.top >= input.closest("label").getBoundingClientRect().bottom - 0.5, size: getComputedStyle(reason).fontSize }; })()`);
+        if (empty) {
+          assert.ok(why, `${at}: the reason line exists`);
+          assert.equal(why.text, "Add items first.", `${at}: the reason words`);
+          assert.ok(why.tied && why.visible && why.below, `${at}: tied, visible and under the row`);
+          assert.equal(why.size, "15px", `${at}: helper size`);
+          assert.ok(why.left >= 0 && why.right <= row.innerWidth, `${at}: inside the screen`);
+        } else {
+          assert.equal(why, null, `${at}: no reason line with an item`);
+        }
         assert.equal(row.checked, false, `${at}: off by default`);
         assert.equal(row.profit, seed.startsWith("pilot"), `${at}: the profit switch only on pilot`);
         // A divider only between the two switches (Free has one row, so no line above it).
