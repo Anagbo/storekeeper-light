@@ -170,7 +170,8 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
 
 // Stock arrived (80): one "in" event per line, all saved together or not at all. A line with a cost
 // (unitCostPesewas) also makes it the item's current cost; a line without one leaves the cost alone.
-export async function recordStockArrived({ lines, now = Date.now() }, database = defaultDb) {
+// arrivedAt (optional, the start of the chosen day, only when it is not today) goes on every line; createdAt stays the save time.
+export async function recordStockArrived({ lines, now = Date.now(), arrivedAt = null }, database = defaultDb) {
   assertCan("receive_stock");
   if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
   // A salesperson records what arrived, never what was paid for it.
@@ -188,6 +189,7 @@ export async function recordStockArrived({ lines, now = Date.now() }, database =
         kind: "in",
         signedQuantityMilli: quantityMilli,
         deliveryId,
+        ...(arrivedAt !== null && { arrivedAt }),
         ...(eventCost !== null && { unitCostPesewas: eventCost }),
         note: "",
         createdAt: now

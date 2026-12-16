@@ -33,6 +33,25 @@ function costProblem(text) {
   }
 }
 
+// The delivery date: the browser's own date input, today at most and 60 days back at least (local time).
+const DAYS_BACK = 60;
+const pad = (number) => String(number).padStart(2, "0");
+const dayText = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const startOfDay = (text) => {
+  const [year, month, day] = text.split("-").map(Number);
+  return new Date(year, month - 1, day).getTime();
+};
+function dateLimits(now = new Date()) {
+  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate() - DAYS_BACK);
+  return { min: dayText(first), max: dayText(now) };
+}
+// arrivedAt for a chosen day: nothing for today, an empty box or a day outside the limits.
+function arrivedAtOf(text) {
+  const { min, max } = dateLimits();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || text === max || text < min || text > max) return null;
+  return startOfDay(text);
+}
+
 // errorField: the problem the form's error box is showing ("quantity" or "cost"), if any.
 export function StockLine({ line, product, showCost, busy, onChange, onRemove, errorField }) {
   const added = addedMilli(line, product);
@@ -82,6 +101,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [arrivedOn, setArrivedOn] = useState(() => dateLimits().max);
   useBackBlock(saving);
 
   const counted = (result?.products ?? []).filter((product) => product.trackStock === true);
@@ -121,6 +141,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
     setError("");
     try {
       await recordStockArrived({
+        arrivedAt: arrivedAtOf(arrivedOn),
         lines: ready.map((line) => ({
           productId: line.productId,
           quantityMilli: addedMilli(line, byId.get(line.productId)),
@@ -172,6 +193,12 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
       {quantityReason && <FieldHint>{quantityReason}</FieldHint>}
+      {lines.length > 0 && (
+        <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
+          <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
+          <input type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(event.target.value)} className="h-12 min-w-0 max-w-full rounded-2xl border-2 border-slate-500 bg-white px-3 text-[17px] font-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:opacity-40" />
+        </label>
+      )}
       <PosPrimaryButton type="button" disabled={saving || !ready.length} onClick={() => void save()} className="mt-auto">
         {saving ? t("items.saving") : ready.length === 0 ? t("items.save") : t(ready.length === 1 ? "stock.saveOne" : "stock.saveMany", { count: ready.length })}
       </PosPrimaryButton>
