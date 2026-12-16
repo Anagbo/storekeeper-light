@@ -21,6 +21,7 @@ import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
 import { SOFT_TILE } from "./softTile.js";
+import CostPriceWarning from "./CostPriceWarning.jsx";
 import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
@@ -323,7 +324,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, hintId)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
         {/* The warning REPLACES the helper line: one line under the field, never both (not in the DOM). */}
         {costWarns
-          ? <span id={hintId} data-cost-price-warning="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("stock.priceNotAboveCost")}</span>
+          ? <CostPriceWarning id={hintId} className="mt-2" />
           : <span id={hintId} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>}
       </label>;
       })()}

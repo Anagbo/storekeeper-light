@@ -14,6 +14,7 @@ import { useBackBlock } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
+import CostPriceWarning from "./CostPriceWarning.jsx";
 import { useLayoutContext } from "./layout.js";
 import MoneyField from "./MoneyField.jsx";
 import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
@@ -109,7 +110,7 @@ export function StockLine({ line, product, showCost, showPrice = false, busy, on
         </label>
       )}
       {showCost && costNotBelowPrice(amountTextPesewas(line.cost), (showPrice ? newPriceOf(line) : null) ?? currentPrice) && (
-        <p data-cost-price-warning="" className="text-[15px] font-body text-[#475569]">{t("stock.priceNotAboveCost")}</p>
+        <CostPriceWarning />
       )}
     </div>
   );
