@@ -990,9 +990,9 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 setError("");
               }}
             />
-          <span id="today-payment-limit" className="mt-1 block text-sm font-body text-slate-700">
+          <span id="today-payment-limit" data-field-reason={recordedParts.length > 0 ? "" : undefined} className={recordedParts.length > 0 ? "mt-1 block text-[15px] font-body text-[#475569]" : "mt-1 block text-sm font-body text-slate-700"}>
             {recordedParts.length > 0
-              ? t("credit.paidTodayHint")
+              ? t("credit.alreadyPaidToday", { amount: formatGhs(getPaidPaymentPesewas(recordedParts)) })
               : t("credit.paymentTodayMaximum", { amount: formatGhs(maxCreditPesewas) })}
           </span>
           {todayAmountError && (
