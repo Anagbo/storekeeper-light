@@ -123,7 +123,7 @@ function useCollectionDebt(debtId, customerName) {
 // rules_global.one_path_select_first_collect 1 (ITEM 33, 14 Dec 2026): Cash, MoMo and Split payment only SELECT
 // (the shared PaymentTile as on 55; Split keeps the dashed add look and adds the mint fill and the tick when
 // selected); nothing navigates and nothing is saved on the tap. The main button continues (collectButtonLabel).
-function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled = false, zeroAmount = false }) {
+function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled = false, zeroAmount = false, reasonId }) {
   const splitOff = disabled || zeroAmount || splitDisabled;
   const splitSelected = value === "split";
   return (
@@ -140,6 +140,7 @@ function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled 
             label={t(label)}
             selected={value === method}
             disabled={off}
+            aria-describedby={off && reasonId ? reasonId : undefined}
             onClick={() => { if (!off) onChange(method); }}
             className="min-h-14 px-1 text-xs! sm:min-h-16 sm:px-2 sm:text-base!"
           />
@@ -148,7 +149,7 @@ function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled 
         {/* open_text_sweep (17 Nov 2026): "+ Split payment" adds a second way to pay, so it is the add look. */}
         {/* split_icons (20 Nov 2026): the tile keeps the joined Cash + MoMo icons (the plus signs between them),
             with no separate "+" before the label; Owe cannot be part of a collection split. */}
-        <AddButton plus={false} pressed={splitSelected} disabled={splitOff} onClick={() => { if (!splitOff) onChange("split"); }} aria-label={t("collect.splitPayment")} data-split-tile="" className={`relative min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-xs! sm:min-h-16 sm:gap-1! sm:px-2! sm:text-base! ${splitSelected ? "bg-[#D1FAE5]!" : ""}`}>
+        <AddButton plus={false} pressed={splitSelected} disabled={splitOff} aria-describedby={splitOff && reasonId ? reasonId : undefined} onClick={() => { if (!splitOff) onChange("split"); }} aria-label={t("collect.splitPayment")} data-split-tile="" className={`relative min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-xs! sm:min-h-16 sm:gap-1! sm:px-2! sm:text-base! ${splitSelected ? "bg-[#D1FAE5]!" : ""}`}>
           {splitSelected && !splitOff && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
           <SplitIcons size={16} />
           <span className="w-full min-w-0 truncate text-center">{t("collect.splitPayment")}</span>
@@ -193,8 +194,8 @@ function CollectButtonLabel({ choice, busy }) {
   return <><Check size={28} aria-hidden="true" /> {busy ? t("collect.saving") : t("collect.received")}</>;
 }
 
-function CollectionError({ children }) {
-  return children ? <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{children}</p> : null;
+function CollectionError({ children, id }) {
+  return children ? <p id={id} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{children}</p> : null;
 }
 
 function SheetAmount({ amountPesewas }) {
@@ -312,9 +313,10 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
 
         <div className="mt-3"><SheetAmount amountPesewas={amountPesewas} /></div>
         {dueNowLine && <p className="mt-2 text-sm font-body text-slate-700">{dueNowLine}</p>}
-        {aboveBalance && <div className="mt-2"><CollectionError>{t("collect.amountTooHigh")}</CollectionError></div>}
+        {aboveBalance && <div className="mt-2"><CollectionError id="collect-why">{t("collect.amountTooHigh")}</CollectionError></div>}
         <div className="mt-4">
           <PaymentMethodPicker
+            reasonId={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined}
             value={choice}
             disabled={aboveBalance}
             zeroAmount={isZeroAmount(amountPesewas)}
@@ -328,9 +330,10 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         </div>
         <CollectionError>{error}</CollectionError>
         <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />
-        <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} className="mt-4 h-[68px] min-h-0 rounded-[20px] text-2xl">
+        <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} aria-describedby={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined} className="mt-4 h-[68px] min-h-0 rounded-[20px] text-2xl">
           <CollectButtonLabel choice={choice} busy={busy} />
         </PosPrimaryButton>
+        {!busy && !aboveBalance && amountPesewas <= 0 && <p id="collect-why" data-field-reason="" className="mt-2 text-center text-[15px] font-body text-[#475569]">{t("collect.enterAmount")}</p>}
         <PosSecondaryButton type="button" onClick={() => onNavigate("DebtorDetail", { debtId: debt.id, customerName: debt.customerName })} className="mt-2 w-full">
           {t("collect.seeDetails", { name: displayName(debt.customerName) })}
         </PosSecondaryButton>
@@ -491,8 +494,12 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
   const aboveBalance = Boolean(debt) && amountPesewas > debt.amountPesewas;
   const { wide } = useLayoutContext();
   // one_path_select_first_collect 2: Received with Cash, Next with MoMo or Split payment.
+  // rules_global.disabled_control_reason: above the balance the error box is the reason; otherwise the amount line.
+  const enterReason = Boolean(debt) && !busy && !aboveBalance && !canReceive;
+  const receivedReasonId = !busy && Boolean(debt) && (aboveBalance || !canReceive) ? "collect-why" : undefined;
+  const enterReasonLine = enterReason ? <p id="collect-why" data-field-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("collect.enterAmount")}</p> : null;
   const receivedButton = (
-    <PosPrimaryButton type="button" disabled={!canReceive || busy} onClick={continueCollect} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
+    <PosPrimaryButton type="button" disabled={!canReceive || busy} aria-describedby={receivedReasonId} onClick={continueCollect} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
       {busy ? t("collect.saving") : <CollectButtonLabel choice={choice} busy={false} />}
     </PosPrimaryButton>
   );
@@ -549,7 +556,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
             <output aria-live="polite" aria-label={t("collect.amountToCollect")} className="amount-fit block font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
             <p className="text-lg font-amount text-[#0F172A]">{t("collect.leftToPay", { amount: formatGhs(Math.max(0, debt.amountPesewas - (amountPesewas ?? 0))) })}</p>
           </section>
-          {aboveBalance && <CollectionError>{t("collect.amountTooHigh")}</CollectionError>}
+          {aboveBalance && <CollectionError id="collect-why">{t("collect.amountTooHigh")}</CollectionError>}
           <AmountKeypad label={t("collect.enterAmount")} onKey={(digit) => {
             const next = pressAmountKey(amount, digit);
             setAmount(next);
@@ -557,6 +564,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
             setError("");
           }} disabled={busy} />
           <PaymentMethodPicker
+            reasonId={receivedReasonId}
             value={choice}
             disabled={aboveBalance}
             zeroAmount={isZeroAmount(amountPesewas)}
@@ -571,7 +579,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
           />
           <CollectionError>{error}</CollectionError>
           <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />
-          {wide ? receivedButton : <PosBottomRow onBack={onBack}>{receivedButton}</PosBottomRow>}
+          {wide ? <>{receivedButton}{enterReasonLine}</> : <PosBottomRow onBack={onBack} reason={enterReasonLine}>{receivedButton}</PosBottomRow>}
         </>
       )}
     </PosPage>
