@@ -1,6 +1,7 @@
 import { db as defaultDb } from "./db.js";
 import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
+import { arrivedAtInLimits } from "../lib/arrivedOn.js";
 import { can } from "../sync/role.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { createId, isRecordId } from "../lib/ids.js";
@@ -168,11 +169,14 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
   }, database);
 }
 
+// The delivery date is enforced in Save as well as in the date input: a day that is today, later or more
+// than 60 days back writes no arrivedAt (treated as today, silently).
 // Stock arrived (80): one "in" event per line, all saved together or not at all. A line with a cost
 // (unitCostPesewas) also makes it the item's current cost; a line without one leaves the cost alone.
 // arrivedAt (optional, the start of the chosen day, only when it is not today) goes on every line; createdAt stays the save time.
-export async function recordStockArrived({ lines, now = Date.now(), arrivedAt = null }, database = defaultDb) {
+export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: askedAt = null }, database = defaultDb) {
   assertCan("receive_stock");
+  const arrivedAt = arrivedAtInLimits(askedAt, now);
   if (!Array.isArray(lines) || !lines.length) throw new TypeError(STOCK_PROBLEM);
   // A salesperson records what arrived, never what was paid for it.
   if (lines.some(({ unitCostPesewas = null }) => unitCostPesewas !== null)) assertCan("set_costs");

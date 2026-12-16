@@ -14,6 +14,8 @@ beforeEach(async () => {
 });
 
 const on = (countedQuantityMilli, unit = "piece") => ({ trackStock: true, unit, lowStockAtMilli: null, countedQuantityMilli });
+// The start of the local day `count` days before `from`.
+const daysAgo = (count, from = new Date()) => new Date(from.getFullYear(), from.getMonth(), from.getDate() - count).getTime();
 const events = async (productId) => (await m.db.stockEvents.where("productId").equals(productId).toArray()).sort((a, b) => a.createdAt - b.createdAt);
 
 test("lines of one Save share one deliveryId; two Saves differ", async () => {
@@ -104,7 +106,7 @@ test("arrivedAt: given, it is on every line and createdAt stays the save time; a
   const bread = await m.products.createProduct({ name: "Bread", price: "5", stock: on(null) });
   const sugar = await m.products.createProduct({ name: "Sugar", price: "5", stock: on(null) });
   const now = Date.now();
-  const day = new Date(2026, 11, 1).getTime();
+  const day = daysAgo(3);
   const lines = [{ productId: bread.id, quantityMilli: 1000 }, { productId: sugar.id, quantityMilli: 1000 }];
   const dated = await m.stock.recordStockArrived({ lines, now, arrivedAt: day });
   assert.deepEqual(dated.map((event) => [event.arrivedAt, event.createdAt]), [[day, now], [day, now]]);
@@ -116,14 +118,14 @@ test("arrivedAt: given, it is on every line and createdAt stays the save time; a
 test("arrivedAt: a salesperson can set it too", async () => {
   const bread = await m.products.createProduct({ name: "Bread", price: "5", stock: on(null) });
   await becomeRole(m, shopId, "salesperson");
-  const day = new Date(2026, 11, 1).getTime();
+  const day = daysAgo(3);
   const [event] = await m.stock.recordStockArrived({ lines: [{ productId: bread.id, quantityMilli: 1000 }], arrivedAt: day });
   assert.equal(event.arrivedAt, day);
 });
 
 test("wire round trip keeps deliveryId, opening and arrivedAt", async () => {
   const bread = await m.products.createProduct({ name: "Bread", price: "5", cost: "3", stock: on(1000) });
-  const day = new Date(2026, 11, 1).getTime();
+  const day = daysAgo(3);
   await m.stock.recordStockArrived({ lines: [{ productId: bread.id, quantityMilli: 1000 }], arrivedAt: day });
   for (const stored of await events(bread.id)) {
     const wire = eventToWire("stockEvents", stored);

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { normalizeCostInput } from "../db/products.js";
 import { recordStockArrived } from "../db/stock.js";
+import { arrivedAtOf, dateLimits } from "../lib/arrivedOn.js";
 import { QUANTITY_SCALE, cleanQuantityText, formatQuantity, parseQuantityMilli, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { unitAllowsFraction } from "../lib/units.js";
@@ -33,24 +34,7 @@ function costProblem(text) {
   }
 }
 
-// The delivery date: the browser's own date input, today at most and 60 days back at least (local time).
-const DAYS_BACK = 60;
-const pad = (number) => String(number).padStart(2, "0");
-const dayText = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-const startOfDay = (text) => {
-  const [year, month, day] = text.split("-").map(Number);
-  return new Date(year, month - 1, day).getTime();
-};
-function dateLimits(now = new Date()) {
-  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate() - DAYS_BACK);
-  return { min: dayText(first), max: dayText(now) };
-}
-// arrivedAt for a chosen day: nothing for today, an empty box or a day outside the limits.
-function arrivedAtOf(text) {
-  const { min, max } = dateLimits();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || text === max || text < min || text > max) return null;
-  return startOfDay(text);
-}
+// The delivery date: the browser's own date input, limits from src/lib/arrivedOn.js (Save checks them again).
 
 // errorField: the problem the form's error box is showing ("quantity" or "cost"), if any.
 export function StockLine({ line, product, showCost, busy, onChange, onRemove, errorField }) {
