@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
+import { walk } from "./helpers/renderJsx.js";
 
 // rules_global.cost_price_check (decided 16 Dec 2026), the cases that need the full app: who sees the New selling
 // price field, Save never blocked by the warning on Stock arrived (80), Edit item (40) and New item (41).
@@ -97,4 +98,61 @@ for (const [route, params, label] of [["EditItem", () => ({ itemId: sugar.id }),
     assert.doesNotMatch(app.text(), /Selling price is not above the cost/);
     app.unmount();
   });
+
+  test(`${label}: the warning REPLACES the helper line, one line under the field, Save works in every state`, async () => {
+    const app = await openAs(m, shopId, "owner");
+    app.restoreConsole();
+    await goTo(app, route, params());
+    const marked = (attr) => [...walk(app.view.tree)].filter((node) => node.props?.[attr] !== undefined);
+    const costInput = () => [...walk(app.view.tree)].find((node) => node.type === "input" && /^What you paid for one/.test(node.props["aria-label"] ?? ""));
+    // Exactly one line under the field; aria-describedby points at the line that is in the tree.
+    const only = (kind, state) => {
+      const [helper, warning] = [marked("data-cost-helper"), marked("data-cost-price-warning")];
+      assert.deepEqual([helper.length, warning.length], kind === "helper" ? [1, 0] : [0, 1], `${state}: ${kind} only`);
+      const shown = (kind === "helper" ? helper : warning)[0];
+      assert.match(costInput().props["aria-describedby"], new RegExp(`(^| )${shown.props.id}( |$)`), `${state}: aria-describedby names the line shown`);
+      assert.doesNotMatch(app.text(), kind === "helper" ? /Selling price is not above the cost/ : /Only you see this/, `${state}: the other line's words are gone`);
+      assert.notEqual(app.button(/^Save/).props.disabled, true, `${state}: Save is enabled`);
+    };
+    await app.type("What you paid for one", "");
+    await app.type("Price", "8");
+    only("helper", "no cost");
+    await app.type("What you paid for one", "5");
+    only("helper", "cost below the price");
+    await app.type("What you paid for one", "8");
+    only("warning", "cost equal to the price");
+    await app.type("What you paid for one", "9");
+    only("warning", "cost above the price");
+    await app.type("Price", "10");
+    only("helper", "price raised above the cost");
+    await app.type("What you paid for one", "11");
+    only("warning", "cost above the raised price");
+    await app.type("What you paid for one", "");
+    only("helper", "cost cleared");
+    app.unmount();
+  });
 }
+
+test("the warning has the amber notice look on 80, 40 and 41: not red, 4.5:1, with the words", async () => {
+  const { AMBER_NOTICE, AMBER_NOTICE_TEXT } = await import("../src/pos/softTile.js");
+  const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const text = AMBER_NOTICE_TEXT.match(/#[0-9A-F]{6}/i)[0];
+  const fill = AMBER_NOTICE.match(/bg-\[(#[0-9A-F]{6})\]/i)[1];
+  const [hi, lo] = [luminance(text), luminance(fill)].sort((a, b) => b - a);
+  assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, "text on the amber fill is at least 4.5:1");
+  const seen = [];
+  for (const [route, params] of [["StockArrived", { stockLines: [{ productId: sugar.id, quantity: "2", cost: "13", price: "" }] }], ["EditItem", { itemId: sugar.id }], ["NewItem", undefined]]) {
+    const app = await openAs(m, shopId, "owner");
+    app.restoreConsole();
+    await goTo(app, route, params);
+    if (route !== "StockArrived") { await app.type("Price", "8"); await app.type("What you paid for one", "9"); }
+    const [warning] = [...walk(app.view.tree)].filter((node) => node.props?.["data-cost-price-warning"] !== undefined);
+    assert.ok(warning, `${route}: the warning shows`);
+    seen.push(warning.props.className.replace(/\bmt-\d+\b/, "").replace(/\s+/g, " ").trim()); // only the margin may differ
+    assert.match(warning.props.className, new RegExp(AMBER_NOTICE.replace(/[[\]]/g, "\\$&").split(" ")[2]), `${route}: the amber fill`);
+    assert.doesNotMatch(warning.props.className, /rose|red/, `${route}: never red`);
+    assert.match(app.text(), /Selling price is not above the cost\./, `${route}: the words carry the meaning`);
+    app.unmount();
+  }
+  assert.equal(new Set(seen).size, 1, "the same class on all three screens");
+});

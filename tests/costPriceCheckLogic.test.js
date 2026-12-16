@@ -109,7 +109,9 @@ test("warning on a Stock arrived line: cost below, equal and above the old price
   assert.equal(warns(await stockLine({ cost: "12" })), true);
   assert.equal(warns(await stockLine({ cost: "13" })), true);
   assert.equal(warns(await stockLine({ cost: "" })), false);
-  assert.equal(lineNodes(await stockLine({ cost: "12" }), "data-cost-price-warning")[0].props.children, WARNING);
+  // The warning is the icon plus the words (the amber notice look), so the wording is read from its text span.
+  const [warning] = lineNodes(await stockLine({ cost: "12" }), "data-cost-price-warning");
+  assert.ok([...walk(warning)].some((node) => node.props?.children === WARNING));
 });
 
 test("warning on a Stock arrived line: the typed new price wins over the old one", async () => {
