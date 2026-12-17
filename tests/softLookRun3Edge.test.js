@@ -21,7 +21,16 @@ const SEED = `
   await createProduct({ name: "Soap", pricePesewas: 400 });
   await recordCashSale({ amountPesewas: 500, saleItems: [{ productId: bread.id, name: "Bread", quantityMilli: 1000, unit: "piece", unitPricePesewas: 500 }] });
   await recordCreditSale({ name: "Amoto", amountPesewas: 2700 });`;
-const SEEDS = { shop: SEED };
+const SEEDS = { shop: SEED, owed: `${SEED}
+  await recordCreditSale({ name: "Kwabena Asamoah", phone: "0241234567", amountPesewas: 9000, dueDate: "2026-01-02", now: Date.now() - 86400000 * 30 });
+  await recordExpense({ amountPesewas: 12000, paidAmountPesewas: 2000, category: "stock", newSupplier: { name: "Kofi Wholesale" }, paidWith: "cash" });`, momo: `${SEED}
+  await setPreference("momoReceivingNumber", "0241234567");
+  await setPreference("momoReceivingNetwork", "MTN");` };
+
+// Kept on purpose (listed in the run 3 report): a switch track (its border is the off/on track), a radio dot and a
+// status tag (tags are not controls; their own rule later).
+const KEPT = (hit) => hit.data["data-radio-dot"] !== undefined || hit.data["data-status-tag"] !== undefined;
+const SWITCH = (hit) => hit.tag === "button" && hit.text === "Customer sends to my number";
 
 // The starter row's tick box keeps its 3px slate border: it is the unticked mark of a checkbox, not an outline.
 const TICK_BOX = (hit) => "data-tick-box" in hit.data;
@@ -95,6 +104,164 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-count-row]")`), "the count rows");
       assertNoHeavyBorders(await heavy(app), at("Count stock"));
       for (const row of await app.evaluate(looksOf("[data-count-row]"))) assertHairline(row, at(`count row ${row.text.slice(0, 12)}`));
+    }
+  });
+});
+
+// A progress bar keeps its 2px dark-green frame: it is a meter, its empty part is white and needs the frame.
+const METER = (hit) => hit.data["data-meter"] !== undefined;
+
+test("group 3, debts and suppliers: 32 Owed, 29 the debtor, 25 and 26 Collect, 17 and 18 Owe, Add debt, 45 and 46 suppliers have no 2px dark outline at rest (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of WIDTHS) {
+      const at = (what) => `${width} ${what}`;
+      const allowed = (hit) => KEPT(hit) || METER(hit);
+      // 32 Owed, then 29 Kwabena (late).
+      await app.open("owed", width, 800);
+      await app.steps(["^Owed$"]);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("article[role=listitem]").length >= 2`), "32 with its people");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("32 Owed"), allowed);
+      for (const card of await app.evaluate(looksOf("article[role=listitem]"))) assertHairline(card, at("32 a person card"));
+      await app.click("^Open Kwabena");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-row=debtor-header]")`), "29");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("29 the debtor"), allowed);
+      assertHairline(await app.evaluate(lookOf("[data-row=debtor-header]")), at("29 the header card"));
+      assertSecondaryTint(await app.evaluate(lookOf("[data-row=debtor-header] button")), at("29 Edit contact"));
+      const actions = await app.evaluate(looksOf("[data-row=debtor-actions] > *"));
+      assert.equal(actions[0].top.width, 2, at("29 Collect keeps its 2px frame (transparent)"));
+      assert.equal(actions[0].top.color, "rgba(0, 0, 0, 0)", at("29 Collect: no outline on the filled button"));
+      for (const action of actions.slice(1)) if (!/Call/.test(action.text) || action.bg !== "rgb(226, 232, 240)") assertSecondaryTint(action, at(`29 ${action.text}`));
+      for (const action of actions) assert.ok(action.height >= 48, at(`29 ${action.text} keeps 48px`));
+      // 25 Collect sheet, 26 Pay part.
+      await app.open("owed", width, 800);
+      await app.click("^Collect payment from Kwabena");
+      await waitFor(() => app.evaluate(`!!document.querySelector("section[role=dialog]")`), "25");
+      await sleep(400);
+      assertNoHeavyBorders(await heavy(app), at("25 Collect"), allowed);
+      const sheet = await app.evaluate(lookOf("section[role=dialog]"));
+      assert.equal(sheet.top.width, 1, at("25 the sheet edge is a 1px line"));
+      assertSecondaryTint(await app.evaluate(lookOf("section[role=dialog] button[aria-label^=Close]")), at("25 Close"));
+      const payPart = (await app.evaluate(looksOf("section[role=dialog] button"))).find((look) => /^Pay part$/.test(look.text));
+      assertSecondaryTint(payPart, at("25 Pay part"));
+      await app.click("^Pay part$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("output[aria-live]")`), "26");
+      assertNoHeavyBorders(await heavy(app), at("26 Pay part"), allowed);
+      assertHairline(await app.evaluate(lookOf("section:has(> output[aria-live])")), at("26 the amount box"));
+      // 17 Who owes you, 18 When will they pay.
+      await app.open("owed", width, 800);
+      await app.steps(["sell:amount", "^5$", "^Next · ", "^Owe$", "^Next$"]);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("main button[aria-pressed]").length >= 2`), "17");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("17 Who owes you"), allowed);
+      for (const row of await app.evaluate(looksOf('main button[aria-pressed="false"]:has(> span.rounded-full)'))) assertHairline(row, at(`17 ${row.text.slice(0, 12)}`));
+      await app.click("^[AK]?Amoto");
+      await sleep(250);
+      const chosenPerson = await app.evaluate(lookOf('main button[aria-pressed="true"]'));
+      assert.equal(chosenPerson.top.width, 2, at("17 the chosen person keeps a 2px dark-green border"));
+      assert.notEqual(chosenPerson.bg, "rgb(255, 255, 255)", at("17 the chosen person keeps its selected fill"));
+      await app.click("^Next");
+      await waitFor(() => app.evaluate(visible("/^A little at a time/")), "18");
+      assertNoHeavyBorders(await heavy(app), at("18 When will they pay"), allowed);
+      const little = (await app.evaluate(looksOf("main button"))).find((look) => /^A little at a time/.test(look.text));
+      assertSecondaryTint(little, at("18 A little at a time"));
+      // Add debt: the amount box and the Taken on toggle.
+      await app.open("owed", width, 800);
+      await app.steps(["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-debt-amount]")`), "Add debt amount");
+      assertNoHeavyBorders(await heavy(app), at("Add debt"), allowed);
+      assertHairline(await app.evaluate(lookOf("[data-debt-amount]")), at("Add debt the amount box"));
+      assertSecondaryTint(await app.evaluate(lookOf("main button[aria-expanded]")), at("Add debt the Taken on toggle"));
+      // 45 Who do you owe? (stock on credit), 46 the supplier Pay sheet.
+      await app.open("owed", width, 900);
+      await app.steps(["^Money spent", "type:10", "^Stock$", "^No$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[role=radiogroup] [role=radio]")`), "45");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("45 Who do you owe"), allowed);
+      for (const row of await app.evaluate(looksOf('[role=radiogroup] [role=radio][aria-checked="false"][data-supplier-id]:not([data-look])'))) assertHairline(row, at(`45 ${row.text}`));
+      await app.open("owed", width, 800);
+      await app.steps(["^Open menu$|^Menu$", "^My money", "You owe suppliers"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-supplier]")`), "46");
+      await app.click("^Pay");
+      await waitFor(() => app.evaluate(visible("/^Cancel$/")), "the Pay sheet");
+      await sleep(300);
+      assertNoHeavyBorders(await heavy(app), at("46 Pay sheet"), allowed);
+      const cancel = (await app.evaluate(looksOf("button"))).find((look) => look.text === "Cancel");
+      assertSecondaryTint(cancel, at("46 Cancel"));
+    }
+  });
+});
+
+test("group 2, MoMo and Split: the 61 tiles, 62 Copy and its card, the network buttons, Resend, the Split rows, amount chips, remove keys and Add the rest tiles have no 2px dark outline at rest (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of WIDTHS) {
+      const at = (what) => `${width} ${what}`;
+      const allowed = (hit) => KEPT(hit) || SWITCH(hit);
+      // 61 How will they pay, then 62 Customer sends.
+      await app.open("momo", width, 800);
+      await app.steps(["sell:amount", "^5$", "^Next · ", "^MoMo$", "^Next$"]);
+      await waitFor(() => app.evaluate(visible("/^Customer sends to my number/")), "61");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("61 How will they pay"), allowed);
+      const tiles = await app.evaluate(looksOf("main button:has(> svg + span > b)"));
+      assert.ok(tiles.length >= 2, at("the 61 tiles"));
+      assertSecondaryTint(tiles[0], at(`61 tile ${tiles[0].text.slice(0, 20)}`));
+      for (const tile of tiles) assert.ok(tile.height >= 92, at(`61 tile keeps 92px (${tile.height})`));
+      await app.steps(["Customer sends to my number"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector('button[aria-label="Copy number"]')`), "62");
+      assertNoHeavyBorders(await heavy(app), at("62 Customer sends"), allowed);
+      assertSecondaryTint(await app.evaluate(lookOf('button[aria-label="Copy number"]')), at("62 Copy"));
+      assertHairline(await app.evaluate(lookOf('section:has(> div > button[aria-label="Copy number"])')), at("62 the number card"));
+      // Settings, MoMo: the switch on, the three network buttons.
+      await app.open("momo", width, 800);
+      await app.steps(["^Open menu$|^Menu$", "^Settings$"]);
+      await sleep(300);
+      await app.click("^MoMo payments");
+      await waitFor(() => app.evaluate(`!!document.querySelector('button[role=switch][aria-label="Customer sends to my number"]')`), "the MoMo switch");
+      if (await app.evaluate(`document.querySelector('button[role=switch][aria-label="Customer sends to my number"]').getAttribute("aria-checked") !== "true"`)) {
+        await app.evaluate(`document.querySelector('button[role=switch][aria-label="Customer sends to my number"]').click()`);
+      }
+      await waitFor(() => app.evaluate(`!!document.querySelector("fieldset button[aria-pressed]")`), "the network buttons");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("Settings MoMo"), allowed);
+      const networks = await app.evaluate(`[...document.querySelectorAll("fieldset button[aria-pressed]")].map((b) => ({ pressed: b.getAttribute("aria-pressed") === "true", cut: b.scrollWidth > b.clientWidth + 0.5 }))`);
+      const networkLooks = await app.evaluate(looksOf("fieldset button[aria-pressed]"));
+      networkLooks.forEach((look, index) => {
+        if (networks[index].pressed) assertSelectedLook(look, at(`network ${look.text} chosen`));
+        else assertSecondaryTint(look, at(`network ${look.text}`));
+        assert.ok(look.height >= 56, at(`network ${look.text} keeps 56px`));
+        assert.equal(networks[index].cut, false, at(`network ${look.text} is whole`));
+      });
+      assert.ok(networks.some((network) => network.pressed), at("MTN is chosen"));
+      // MoMo setup (Phone request: set up): the payout network buttons.
+      if (await app.evaluate(`!!document.querySelector('button[aria-label="Phone request: set up"]')`)) {
+        await app.evaluate(`document.querySelector('button[aria-label="Phone request: set up"]').click()`);
+        await waitFor(() => app.evaluate(`!!document.querySelector('button[aria-label^="Payout "]')`), "the payout networks");
+        assertNoHeavyBorders(await heavy(app), at("MoMo setup"), allowed);
+        for (const look of await app.evaluate(looksOf('button[aria-label^="Payout "][aria-pressed="false"]'))) assertSecondaryTint(look, at(look.text));
+      }
+      // 16 Split: one part, then Cash 3 with the Add the rest tiles.
+      await app.open("momo", width, 800);
+      await app.steps(["sell:amount", "^8$", "^Split$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-split-row]")`), "16");
+      await app.steps(["^Edit Cash amount$", "type:3", "^Save$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[role=status][aria-live]") && /Left to pay/.test(document.body.innerText)`), "Left to pay");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("16 Split"), allowed);
+      for (const row of await app.evaluate(looksOf("[data-split-row]"))) assertHairline(row, at("16 a split row"));
+      assertSecondaryTint(await app.evaluate(lookOf('button[aria-label="Edit Cash amount"]')), at("16 the Cash amount chip"));
+      assert.equal(await app.evaluate(`getComputedStyle(document.querySelector('button[aria-label="Edit Cash amount"] span')).color`), "rgb(15, 23, 42)", at("16 the chip amount stays #0F172A"));
+      const removeKey = await app.evaluate(lookOf('button[aria-label^="Remove"]'));
+      if (removeKey) assertSecondaryTint(removeKey, at("16 the remove key"));
+      const addRest = await app.evaluate(looksOf("main .grid > button:has(> svg):not([data-look])"));
+      assert.ok(addRest.length >= 2, at("16 the Add the rest tiles"));
+      for (const tile of addRest) { assertSecondaryTint(tile, at(`16 Add the rest ${tile.text}`)); assert.equal(tile.height, 76, at(`16 ${tile.text} keeps 76px`)); }
+      await app.steps(["^MoMo$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("#split-draft-amount")`), "the MoMo amount editor");
+      assertNoHeavyBorders(await heavy(app), at("16 the amount editor"), allowed);
+      assertHairline(await app.evaluate(lookOf("section:has(#split-draft-amount)")), at("16 the amount editor panel"));
+      assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, at("16: nothing overflows"));
     }
   });
 });

@@ -87,9 +87,11 @@ test("22 and 32: the top row is one button named Open {Name}’s details, with a
 });
 
 test("22: Home's buttons are unchanged (Collect, icon-only WhatsApp and Call, or + Add contact)", async () => {
-  // The class strings and order as built before chunk C (PartyCard, 11-17 Nov 2026).
-  const COLLECT = "flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-emerald-950 bg-emerald-900 px-4 text-lg text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
-  const SQUARE = "grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+  // The class strings and order as built before chunk C (PartyCard, 11-17 Nov 2026), with the soft look of run 3
+  // (rules_global.visual_system points 1, 2 and 11): the same shapes and sizes; Collect is the filled button with no
+  // outline (its 2px frame is transparent), WhatsApp and Call are the tint (transparent 2px frame).
+  const COLLECT = "flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-transparent bg-emerald-900 px-4 text-lg text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+  const SQUARE = "grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-transparent bg-[#EEF5F0] text-[#064E3B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
   const withPhone = await renderHome({ debtId: "d1", customerName: "sera", amountPesewas: 2000, dueDate: realDay(-1), phone: "0244123456" });
   const row = all(withPhone.tree, (n) => n.props["data-urgent-debtor"] !== undefined && n.type === "div")[0];
   const controls = all(row, (n) => (n.type === "button" || n.type === "a") && n.props["data-person-open"] === undefined);
@@ -98,11 +100,11 @@ test("22: Home's buttons are unchanged (Collect, icon-only WhatsApp and Call, or
   // Type weights: the weight is the button role, checked apart from the shape classes.
   sameClasses(cls(controls[0]).split(/\s+/).filter((name) => weightRole(name) === null).join(" "), COLLECT);
   assert.equal(weightRole(controls[0]), "button", "Collect: the button weight role");
-  sameClasses(cls(controls[1]), `${SQUARE} border-emerald-900 text-emerald-900`);
+  sameClasses(cls(controls[1]), SQUARE);
   assert.equal(textOf(controls[1]), "", "WhatsApp is icon only");
   assert.equal(controls[2].type, "a");
   assert.equal(controls[2].props.href, "tel:0244123456");
-  sameClasses(cls(controls[2]), `${SQUARE} border-[#0F172A] text-[#0F172A]`);
+  sameClasses(cls(controls[2]), SQUARE);
   assert.equal(textOf(controls[2]), "", "Call is icon only");
   controls[0].props.onClick();
   assert.equal(withPhone.navigated.at(-1)[0], "CollectPayment");

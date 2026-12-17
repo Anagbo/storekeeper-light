@@ -54,7 +54,9 @@ test("32: person rows are white cards on the page, not inside a coloured panel",
   const nodes = [...walk(view.tree)];
   const rows = nodes.filter((node) => node.type === "article");
   assert.equal(rows.length, 2);
-  for (const row of rows) for (const want of ["bg-white", "border-2", "w-full"]) assert.ok(cls(row).split(/\s+/).includes(want), want);
+  // Soft look run 3 (rules_global.visual_system point 4): still a white card with its own edge, now the 1px
+  // #E2E8F0 hairline instead of the 2px light border.
+  for (const row of rows) for (const want of ["bg-white", "border", "border-[#E2E8F0]", "w-full"]) assert.ok(cls(row).split(/\s+/).includes(want), want);
   const list = nodes.find((node) => node.props?.role === "list");
   assert.ok(!/bg-/.test(cls(list)));
   const section = nodes.find((node) => node.type === "section" && node.props["aria-label"] === posText("owed.stillOwedNow"));

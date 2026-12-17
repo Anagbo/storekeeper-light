@@ -58,13 +58,15 @@ async function openOwed({ phone, width } = {}) {
 
 const callControl = (app) => [...walk(app.view.tree)].find((node) => (node.type === "a" || node.type === "button") && textOf(node).trim() === "Call");
 
-test("D1, 29 on the phone: with a valid number Call is white with a dark outline, not the grey fill", async () => {
+// Soft look run 3 (rules_global.visual_system point 2): a usable Call is the secondary tint (was white with a dark
+// outline); D1 still holds: it never looks like the disabled grey, and without a number it is the disabled grey.
+test("D1, 29 on the phone: with a valid number Call is the secondary tint, not the grey fill", async () => {
   const app = await openOwed({ phone: "0241234567" });
   await app.tap("Open Sera’s details");
   const call = callControl(app);
   assert.equal(call.type, "a");
-  assert.match(call.props.className, /border-\[#0F172A\] bg-white text-\[#0F172A\]/);
-  assert.doesNotMatch(call.props.className, /bg-slate-300|bg-slate-100/);
+  assert.match(call.props.className, /bg-\[#EEF5F0\] text-\[#064E3B\]/);
+  assert.doesNotMatch(call.props.className, /bg-slate-300|bg-slate-100|(?<!disabled:)bg-\[#E2E8F0\]/);
 });
 
 test("D1, 29 on the phone: without a number Call stays greyed and disabled", async () => {
@@ -73,7 +75,7 @@ test("D1, 29 on the phone: without a number Call stays greyed and disabled", asy
   const call = callControl(app);
   assert.equal(call.type, "button");
   assert.equal(call.props.disabled, true);
-  assert.match(call.props.className, /border-slate-300 bg-slate-100 text-slate-500/);
+  assert.match(call.props.className, /bg-\[#E2E8F0\] text-\[#64748B\]/);
 });
 
 test("D6, 32: the wide All, Late and Due soon chips are the shared view chips, as on the phone", async () => {
@@ -92,22 +94,27 @@ test("D6, 32: the wide All, Late and Due soon chips are the shared view chips, a
   }
 });
 
-test("D7: SearchField has a 2px border on phone and wide", async () => {
+// Soft look run 3 (rules_global.visual_system point 5): a field is 1px #64748B (was 2px); D7 still holds: the same
+// border on phone and wide, never 3px.
+test("D7: SearchField has the same 1px #64748B border on phone and wide", async () => {
   const { default: SearchField } = await loadJsx("src/pos/SearchField.jsx");
   for (const wide of [false, true]) {
     const { tree } = render({ type: SearchField, props: { value: "", onChange() {}, wide } });
     const field = [...walk(tree)].find((node) => node.type === "label");
-    assert.match(field.props.className, /\bborder-2 border-slate-500\b/, `wide ${wide}`);
+    assert.match(field.props.className, /\bborder border-slate-500\b/, `wide ${wide}`);
+    assert.doesNotMatch(field.props.className, /\bborder-2\b/, `wide ${wide}`);
     assert.doesNotMatch(field.props.className, /border-\[3px\]/, `wide ${wide}`);
   }
 });
 
-test("D2, 46: the supplier card has the same 2px #CBD5E1 border and 20px radius on phone and wide", async () => {
+// Soft look run 3 (rules_global.visual_system point 4): the card edge is the 1px #E2E8F0 hairline (was 2px #CBD5E1);
+// D2 still holds: the same edge and 20px radius on phone and wide.
+test("D2, 46: the supplier card has the same 1px #E2E8F0 hairline and 20px radius on phone and wide", async () => {
   const { PartyCard } = await loadJsx("src/pos/PartyCard.jsx");
   for (const cardWide of [false, true]) {
     const { tree } = render({ type: PartyCard, props: { name: "Kofi Wholesale", amountPesewas: 20000, action: { label: "Pay", onClick() {} }, cardWide } });
     const card = [...walk(tree)].find((node) => node.type === "section");
-    assert.match(card.props.className, /rounded-\[20px\] border-2 border-slate-300 bg-white p-4/, `cardWide ${cardWide}`);
+    assert.match(card.props.className, /rounded-\[20px\] border border-\[#E2E8F0\] bg-white p-4/, `cardWide ${cardWide}`);
     assert.doesNotMatch(card.props.className, /border-slate-600|rounded-2xl/, `cardWide ${cardWide}`);
   }
 });

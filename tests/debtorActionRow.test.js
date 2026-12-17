@@ -51,8 +51,9 @@ function assertCall(cell, phone, where) {
   } else {
     assert.equal(cell.type, "button", `${where}: Call without a phone is a button`);
     assert.equal(cell.props.disabled, true, `${where}: Call is disabled`);
-    assert.match(cell.props.className, /bg-slate-100/, `${where}: Call is greyed`);
-    assert.match(cell.props.className, /text-slate-500/);
+    // Soft look run 3: greyed is the one disabled grey (#E2E8F0, text #64748B; was slate-100 / slate-500).
+    assert.match(cell.props.className, /bg-\[#E2E8F0\]/, `${where}: Call is greyed`);
+    assert.match(cell.props.className, /text-\[#64748B\]/);
   }
 }
 

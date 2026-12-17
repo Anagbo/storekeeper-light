@@ -153,8 +153,11 @@ test("every pad: keys 1 to 9 and the same last row of four keys '. 0 00 Delete'"
     });
     const [, first] = rows[0];
     assert.deepEqual(first.map((key) => key.text || key.label), [".", "0", "00", posText("pad.delete")]);
-    assert.equal(new Set(first.map((key) => key.className.replace(/border-2 border-slate-500 bg-white|bg-slate-300/, ""))).size, 2, "Delete differs only in its grey fill");
-    assert.match(first[3].className, /bg-slate-300/, "Delete is grey");
+    // Soft look run 3 (rules_global.visual_system points 4 and 10): digit keys are white with the 1px #E2E8F0 hairline
+    // (was a 2px slate outline) and Delete is filled with the pale green tint (was grey: grey now means disabled).
+    // The rule kept: Delete differs from the other keys only in its fill.
+    assert.equal(new Set(first.map((key) => key.className.replace(/border border-\[#E2E8F0\] bg-white text-slate-950|bg-\[#EEF5F0\] text-\[#064E3B\]/, ""))).size, 2, "Delete differs only in its fill");
+    assert.match(first[3].className, /bg-\[#EEF5F0\]/, "Delete is the tint");
     for (const [name, row] of rows) assert.deepEqual(row, first, `${name}: the last row is identical`);
   } finally {
     setLiveQuery(null);

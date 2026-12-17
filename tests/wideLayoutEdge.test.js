@@ -151,8 +151,9 @@ test("rail: grey bar under the status dot, and Suppliers colours (1856, 1366, 76
       const s = await waitFor(async () => { const r = await app.evaluate(SUPPLIERS); return r.card ? r : null; }, "Suppliers at " + width);
       assert.equal(s.bg, "rgb(241, 245, 249)", `${width}: grey page`);
       assert.equal(s.card.bg, "rgb(255, 255, 255)", `${width}: white card`);
-      // Tailwind 4 writes slate-300 (#CBD5E1) as oklch(0.869 0.022 252.894).
-      assert.equal(s.card.border, "2px oklch(0.869 0.022 252.894)", `${width}: 2px #CBD5E1 border`);
+      // Soft look run 3 (rules_global.visual_system point 4): the white card keeps its own edge, now the 1px #E2E8F0
+      // hairline (was 2px #CBD5E1); still the same edge on every width.
+      assert.equal(s.card.border, "1px rgb(226, 232, 240)", `${width}: 1px #E2E8F0 hairline`);
       assert.equal(s.card.radius, "20px", `${width}: 20px radius`);
       assert.equal(s.summaryBg, "rgba(0, 0, 0, 0)", `${width}: total on the grey page, no card`);
       assert.equal(s.summaryBorder, "0px");

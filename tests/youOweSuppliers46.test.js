@@ -182,8 +182,10 @@ test("46 Pay sheet: Record payment (green) and Cancel (outlined) are both full w
     assert.ok(!c.some((x) => /^min-h-/.test(x)), `${textOf(button)} has no taller minimum`);
   }
   assert.match(cls(record), /bg-emerald-900/);
-  assert.match(cls(cancel), /bg-white/);
-  assert.match(cls(cancel), /border-2/);
+  // Soft look run 3 (rules_global.visual_system point 2): Cancel is a secondary button, the tint with no outline
+  // (was white with a 2px dark outline); still a real button, not plain text, and clearly not the green action.
+  assert.match(cls(cancel), /bg-\[#EEF5F0\]/);
+  assert.doesNotMatch(cls(cancel), /border-2|bg-emerald-900/);
 });
 
 test("46 Pay sheet: an amount above what is owed says why Record payment is off", async () => {
@@ -232,6 +234,8 @@ test("46 the due date sits under the tag as dd/mm/yyyy (Was due for late ones, n
   assert.equal(all(tree, (n) => n.props["data-supplier-grid"] !== undefined).length, 1);
 });
 
+// Soft look run 3 (rules_global.visual_system point 2): "outlined green" is now the secondary tint (no outline);
+// the rule kept: solid green only for Late and Due in 3 days or less, the lighter look otherwise.
 test("46 Pay is solid green only for Late and Due in 3 days or less, outlined green otherwise", async () => {
   const tree = (await mount([
     supplier({ name: "Late", nextDueDate: dayOffset(-1), dueStatus: "late" }),
@@ -243,9 +247,8 @@ test("46 Pay is solid green only for Late and Due in 3 days or less, outlined gr
   const pay = (name) => cls(all(tree, (n) => n.type === "button" && n.props["aria-label"] === `Pay ${name}`)[0]);
   for (const name of ["Late", "Today", "Three"]) assert.match(pay(name), /bg-emerald-900/, name);
   for (const name of ["Four", "Nodate"]) {
-    assert.match(pay(name), /bg-white/, name);
-    assert.match(pay(name), /border-\[#03543F\]/, name);
-    assert.match(pay(name), /text-\[#03543F\]/, name);
+    assert.match(pay(name), /bg-\[#EEF5F0\]/, name);
+    assert.match(pay(name), /text-\[#064E3B\]/, name);
     assert.ok(!/bg-emerald-900/.test(pay(name)), name);
   }
 });

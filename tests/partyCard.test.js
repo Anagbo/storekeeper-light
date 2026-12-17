@@ -80,7 +80,10 @@ test("PartyCard: Call only with a valid phone number, never a greyed disabled Ca
   assert.equal(valid[0].type, "a");
   assert.equal(valid[0].props.href, "tel:0241234567");
   assert.match(cls(valid[0]), /h-\[52px\]/);
-  assert.match(cls(valid[0]), /border-\[#0F172A\]/);
+  // Soft look run 3 (rules_global.visual_system point 2): Call is a secondary button, the tint (was the 2px dark
+  // outline); it is still a real, enabled 52px link.
+  assert.match(cls(valid[0]), /bg-\[#EEF5F0\]/);
+  assert.doesNotMatch(cls(valid[0]), /border-\[#0F172A\]/);
   for (const phone of ["", "12", undefined, "not a number"]) {
     const tree = card(phone);
     assert.equal(calls(tree).length, 0, `no Call for ${JSON.stringify(phone)}`);
