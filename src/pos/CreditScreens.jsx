@@ -15,7 +15,7 @@ import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, is
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
 import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
-import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
@@ -47,9 +47,10 @@ function CreditAmount({ amountPesewas, wide = false }) {
   // Wide D10 (19): the soft tile (rules_global.soft_tiles), label above a 40px bold neutral amount that
   // shrinks to fit a long figure instead of clipping. The phone (phone sweep, 24 Nov 2026): one soft tile
   // row, label left, amount right, neutral dark, no pink.
+  // 16b b: wide sits on the white summary card (fill only); the phone tile sits on the grey page (hairline).
   if (wide) {
     return (
-      <section data-owed-tile="" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-4 py-3`}>
+      <section data-owed-tile="" className={`amount-fit-container min-w-0 ${SOFT_TILE_FILL} px-4 py-3`}>
         <p className="text-[17px] font-name text-slate-600">{t("credit.owed")}</p>
         <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: "min(40px, 11cqi)" }}>{formatGhs(amountPesewas)}</p>
       </section>
@@ -556,8 +557,9 @@ const paidOnly = (parts) => parts.filter((part) => part.paymentMethod !== "owe")
 // Phone and wide D10 (soft tiles on phone 19, 24 Nov 2026): the soft tile (#F1F5F9, no border, white
 // rows, a #E2E8F0 divider) with the neutral Still owed row; on wide it is drawn in the summary column.
 function PayingTodayPanel({ wide, single = false, totalPesewas, stillOwedPesewas, customerName, children }) {
+  // 16b b: on wide the panel sits on the white summary card (fill only); on the phone, on the grey (hairline).
   const box = wide
-    ? `${SOFT_TILE} p-4`
+    ? `${SOFT_TILE_FILL} p-4`
     : `${single ? "mt-3 " : ""}${SOFT_TILE} p-3`;
   return (
     <div {...(single ? { "data-single-method-panel": "" } : {})} data-paying-today="" className={box} aria-live="polite">

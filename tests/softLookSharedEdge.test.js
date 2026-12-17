@@ -96,7 +96,9 @@ test("19 A little at a time: the Paying today panel and its white rows look exac
       assert.equal(panel.bg, READ_ONLY_TILE_BG, `${width}: the panel keeps the read-only soft tile fill`);
       assert.equal(panel.radius, "20px", `${width}: the panel keeps its 20px radius`);
       assert.deepEqual(panel.padding, ["12px", "12px", "12px", "12px"], `${width}: the panel keeps its padding`);
-      assert.equal(panel.top.width, 0, `${width}: no border on the panel`);
+      // 16b b (17 Dec 2026): on the grey page the soft tile gains the 1px #E2E8F0 hairline; nothing else changes.
+      assert.equal(panel.top.width, 1, `${width}: the 1px hairline on the panel`);
+      assert.equal(panel.top.color, "rgb(226, 232, 240)", `${width}: the #E2E8F0 hairline`);
       // The Cash row (the first row of the rows column) and the Still owed row.
       for (const selector of ["[data-paying-today] > div.flex-col > div", "[data-paying-today] [data-still-owed]"]) {
         const row = await app.evaluate(lookOf(selector));

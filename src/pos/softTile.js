@@ -1,9 +1,14 @@
 import { formatGhs } from "../lib/money.js";
 
-// The one soft tile look (rules_global.soft_tiles, 23 Nov 2026): fill #F1F5F9, no border, 20px radius.
+// The one soft tile look (rules_global.soft_tiles, 23 Nov 2026): fill #F1F5F9, 20px radius.
 // For blocks the owner only reads. Row dividers inside are #E2E8F0 and tags are white. Things the owner
 // presses keep a white fill and a border.
-export const SOFT_TILE = "rounded-[20px] bg-[#F1F5F9]";
+// 16b b (17 Dec 2026): the page is the same grey, so a soft tile on the page gains the 1px #E2E8F0 hairline
+// (the same edge as the read-only cards of point 15c, CARD_LOOK); its content and inside look are unchanged.
+// A soft tile that sits on a white card, sheet or dashed frame uses SOFT_TILE_FILL (no hairline).
+export const SOFT_TILE_EDGE = "border border-[#E2E8F0]";
+export const SOFT_TILE_FILL = "rounded-[20px] bg-[#F1F5F9]";
+export const SOFT_TILE = `${SOFT_TILE_FILL} ${SOFT_TILE_EDGE}`;
 export const SOFT_TILE_DIVIDERS = "[&>div]:border-[#E2E8F0]";
 export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
 // The secondary look (rules_global.visual_system 16b a, 17 Dec 2026, the owner chose white): the fill,
@@ -22,9 +27,9 @@ export const AVATAR_TINT = "bg-[#E3F4EA] text-[#064E3B]";
 // (rules_global.disabled_control_reason) stays beside it. No hairline when disabled (the grey as before).
 export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:border-transparent! disabled:bg-[#E2E8F0] disabled:text-[#64748B]";
 // The soft hero (rules_global.soft_tiles, Home hero, 24 Nov 2026): Money left today on Home (22) and
-// My money (33). Fill #F1F5F9, no border, 24px radius, dark text; label #334155; chips inside are white;
-// the eye button is white with a 2px #94A3B8 border.
-export const SOFT_HERO = "rounded-[24px] bg-[#F1F5F9] text-[#0F172A]";
+// My money (33). Fill #F1F5F9, 24px radius, dark text; label #334155; chips inside are white;
+// the eye button is white with a 2px #94A3B8 border. 16b b: on the grey page it has the 1px #E2E8F0 hairline.
+export const SOFT_HERO = `rounded-[24px] bg-[#F1F5F9] ${SOFT_TILE_EDGE} text-[#0F172A]`;
 export const SOFT_HERO_LABEL = "text-[#334155]";
 export const SOFT_HERO_EYE = "border-[#94A3B8] bg-white text-[#0F172A]";
 // The soft hero amount on the phone (Home 22, My money 33): the .amount-fit-hero size (14cqi, 44px at

@@ -288,7 +288,11 @@ test("3.11: only Money left is a soft tile on the phone (Where your money should
   assert.equal(cards.filter((node) => /bg-(emerald|green)-(8|9)00/.test(node.props.className)).length, 0, "no strong colour block");
   const soft = cards.filter((node) => /bg-\[#F1F5F9\]/.test(node.props.className));
   assert.deepEqual(soft.map((node) => node.props["data-block"] ?? node.props["data-card"]), ["money-left"]);
-  for (const node of soft) assert.doesNotMatch(node.props.className, /(^|\s)border|text-white/);
+  // 16b b (17 Dec 2026): the Money left hero on the grey page has the 1px #E2E8F0 hairline and no other border.
+  for (const node of soft) {
+    assert.match(node.props.className, /(^|\s)border border-\[#E2E8F0\](\s|$)/, "the hero's hairline");
+    assert.doesNotMatch(node.props.className.replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|text-white/);
+  }
   // Soft look run 3: the two debt tiles are buttons, so the secondary look; the read-only cards stay white.
   // 16b a: the secondary look is white too, told apart by its 1px #CBD5E1 hairline.
   for (const card of cards.filter((node) => !soft.includes(node))) {

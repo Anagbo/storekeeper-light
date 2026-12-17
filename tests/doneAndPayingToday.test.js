@@ -183,7 +183,10 @@ test("31 shows the payment taken today: Before, This sale, Paid today (the total
   // with #E2E8F0 dividers between the rows.
   const classes = new Set(String(box.props.className).split(/\s+/));
   assert.ok(classes.has("bg-[#F1F5F9]"), "soft tile fill");
-  assert.ok(![...classes].some((c) => /emerald|^border(-2)?$|^border-slate/.test(c)), `no border, no green (${box.props.className})`);
+  // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline ("border border-[#E2E8F0]"),
+  // never a 2px or slate border and no green.
+  assert.ok(classes.has("border") && classes.has("border-[#E2E8F0]"), `the 1px #E2E8F0 hairline (${box.props.className})`);
+  assert.ok(![...classes].some((c) => /emerald|^border-2$|^border-slate/.test(c)), `no heavy border, no green (${box.props.className})`);
   assert.ok(classes.has("[&>div]:border-[#E2E8F0]"), "#E2E8F0 row dividers");
 });
 

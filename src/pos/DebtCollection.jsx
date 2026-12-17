@@ -45,7 +45,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { useCan } from "../sync/role.js";
 import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
-import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
 
 // rules_global.visual_system (run 3): the action buttons keep their 2px frame, transparent, so every button keeps
 // its size. Collect is the one filled dark-green button (no outline); Reminder and Call are the tint; a disabled
@@ -365,15 +365,16 @@ export function CollectPayment({ params, onClose, onNavigate, onUpdateParams, on
 }
 
 // Loading debt details (25 and the other debt screens): a soft grey tile only (rules_global.soft_tiles), never a pink or mint fill.
-function CollectionLoading() {
-  return <p role="status" data-loading-tile="" className={`${SOFT_TILE} px-4 py-4 text-[17px] font-body text-slate-600`}>{t("collect.loading")}</p>;
+// 16b b: the hairline on the grey page; inside the white sheet (onWhite) the fill alone.
+function CollectionLoading({ onWhite = false }) {
+  return <p role="status" data-loading-tile="" className={`${onWhite ? SOFT_TILE_FILL : SOFT_TILE} px-4 py-4 text-[17px] font-body text-slate-600`}>{t("collect.loading")}</p>;
 }
 
 function CollectionSheetError({ loading, onClose }) {
   const wideDialog = useWideDialogs();
   const body = (
     <>
-        {loading ? <CollectionLoading /> : <p role="alert" className="font-name">{t("collect.notFound")}</p>}
+        {loading ? <CollectionLoading onWhite /> : <p role="alert" className="font-name">{t("collect.notFound")}</p>}
         <PosSecondaryButton type="button" onClick={onClose} className="mt-4">{t("collect.close")}</PosSecondaryButton>
     </>
   );
@@ -1027,7 +1028,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               </button>
             )}
           </section>}
-          <section data-balance-card="" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-4 py-3`}>
+          {/* 16b b: the hairline on the grey page only; in the white wide pane (embedded) the fill alone. */}
+          <section data-balance-card="" className={`amount-fit-container min-w-0 ${embedded ? SOFT_TILE_FILL : SOFT_TILE} px-4 py-3`}>
             <p className="text-[17px] font-name text-slate-600 [overflow-wrap:anywhere]">{t("collect.balanceOwed", { name: displayName(data.name) })}</p>
             <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: "40px" }}>{data.balancePesewas > 0 ? formatGhs(data.balancePesewas) : t("collect.nothingOwed")}</p>
             {dueLine
@@ -1116,7 +1118,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           ))}
           {!embedded && correctBalanceButton}
           {data.debt?.isInstallmentPlan && (
-            <section className={`flex flex-col gap-1.5 ${SOFT_TILE} px-3.5 py-2.5`}>
+            <section className={`flex flex-col gap-1.5 ${embedded ? SOFT_TILE_FILL : SOFT_TILE} px-3.5 py-2.5`}>
               <div className="flex items-center justify-between gap-2">
                 <strong className="text-lg font-name">{t("collect.installmentTitle")}</strong>
                 {/* The shared due tag colours: grey more than 3 days, amber 3 days or less or today, red late. */}
@@ -1205,6 +1207,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                   <EventRows
                     key={event.id}
                     event={event}
+                    onWhite={embedded}
                     creditTitle={event.type === "addon" ? t("collect.creditAdded") : t("collect.creditTaken")}
                     signatureAction={!event.signed && event.transactionId && event.signatureRequired ? (
                       <AddButton plus={false} onClick={() => onNavigate("CustomerSignature", { transactionId: event.transactionId })}>

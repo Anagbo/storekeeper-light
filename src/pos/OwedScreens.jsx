@@ -16,6 +16,7 @@ import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
 import { useReminderCheck } from "./ReminderCheck.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { useCan } from "../sync/role.js";
+import { SOFT_TILE } from "./softTile.js";
 
 // wide_layout.screens "32, 29, 43 Owed" (D3, list_with_detail): on wide layouts (layout.js, the one
 // decision) the list sits on the left and the selected person on the right. The selection lives in
@@ -277,7 +278,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         </section>
       ) : (
         <section className="box-border flex min-w-0 w-full flex-col gap-3" aria-label={owedTileName(filter, searching, totalPesewas)}>
-          <div data-owed-summary className="box-border min-w-0 w-full rounded-[20px] bg-[#F1F5F9] px-4 py-3">
+          <div data-owed-summary className={`box-border min-w-0 w-full ${SOFT_TILE} px-4 py-3`}>
             <OwedTileLabel filter={filter} searching={searching} Heading="h2" className="text-sm font-name text-slate-600" />
             <p data-owed-total className={`break-words text-[30px] font-amount-big leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>
               {formatGhs(totalPesewas)}
@@ -381,7 +382,8 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
             </section>
           ) : (
             <>
-              <div data-owed-summary="" className="box-border min-w-0 w-full rounded-[20px] bg-[#F1F5F9] px-4 py-3">
+              {/* 16b b: the soft tile on the grey page, with the 1px #E2E8F0 hairline (SOFT_TILE). */}
+              <div data-owed-summary="" className={`box-border min-w-0 w-full ${SOFT_TILE} px-4 py-3`}>
                 <OwedTileLabel filter={filter} searching={searching} Heading="h1" className="text-[17px] font-name text-slate-600" />
                 <p data-owed-total="" className={`whitespace-nowrap text-[30px] font-amount-big leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>{formatGhs(totalPesewas)}</p>
               </div>

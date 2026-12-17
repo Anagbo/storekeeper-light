@@ -197,8 +197,9 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
     if (result.page === "24") {
       for (const tile of result.tiles) {
         assert.equal(tile.bg, "rgb(241, 245, 249)", `${where} / ${tile.name}: soft tile`);
-        assert.equal(tile.left, "0px", `${where} / ${tile.name}: no left edge`);
-        assert.equal(tile.top, "0px", `${where} / ${tile.name}: no border`);
+        assert.equal(tile.left, tile.top, `${where} / ${tile.name}: no left edge (only the even hairline)`);
+        // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline all round (was no border).
+        assert.equal(tile.top, "1px", `${where} / ${tile.name}: the 1px hairline`);
         assert.equal(tile.amountOverflow, false, `${where} / ${tile.name}: GH₵12,345.00 is not clipped`);
         assert.ok(parseFloat(tile.amountFont) <= 22 && parseFloat(tile.amountFont) >= 17, `${where} / ${tile.name}: the amount is 22px at most (${tile.amountFont})`);
         assert.equal(tile.labelLines, 1, `${where} / ${tile.name}: the label is one line`);

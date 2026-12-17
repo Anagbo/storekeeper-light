@@ -267,8 +267,9 @@ test("Saved as credit after a payment today: one Paid today row, method in the l
       assert.ok(m.paidInCard, `${width}: it is inside the card`);
       assert.match(m.paidText, /^Paid today · Cash/, `${width}: a single method is named in the label (${m.paidText})`);
       assert.deepEqual(m.rows, ["before", "added", "paid-today", "now-owes"], `${width}: no per-method sub-rows`);
-      // saved_credit_layout "a soft card" (rules_global.soft_tiles): #F1F5F9, no border.
-      assert.deepEqual(m.soft, ["rgb(241, 245, 249)", "0px"], `${width}: the card is the soft tile`);
+      // saved_credit_layout "a soft card" (rules_global.soft_tiles): #F1F5F9; 16b b (17 Dec 2026): on the grey
+      // page it has the 1px #E2E8F0 hairline (was no border).
+      assert.deepEqual(m.soft, ["rgb(241, 245, 249)", "1px"], `${width}: the card is the soft tile with its hairline`);
       assert.ok(!/MoMo/.test(m.text), `${width}: no MoMo row`);
       assert.match(m.text, /Now owes/, `${width}: the Now owes row`);
       assert.ok(m.scroll, `${width}: no sideways scroll`);

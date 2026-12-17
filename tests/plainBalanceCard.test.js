@@ -27,8 +27,8 @@ test("29: the plain balance card holds a 40-character name and GH₵98,845.43 at
   await withEdgeApp({ seeds: { one: SEED }, env: ENV }, async (app) => {
     for (const width of [340, 360, 393]) {
       await app.open("one", width, 740);
-      await app.shows("^Collect");
-      await app.steps(["^Owed$"]);
+      // The app opens on Sell (layout_v2 point 2); the person list is the Owed tab.
+      await app.tab("Owed");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-person-open]").length === 1`), "owed row");
       await app.steps([NAME.slice(0, 10)]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-balance-card]")`), "detail");
@@ -37,7 +37,8 @@ test("29: the plain balance card holds a 40-character name and GH₵98,845.43 at
       const at = `${width}px`;
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
       assert.equal(m.bg, "rgb(241, 245, 249)", at);
-      assert.match(m.border, /^0px /, at);
+      // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline (was no border).
+      assert.equal(m.border, "1px rgb(226, 232, 240)", at);
       assert.equal(m.radius, "20px", at);
       assert.equal(m.amountColor, "rgb(15, 23, 42)", at);
       assert.equal(m.amountSize, "40px", at);

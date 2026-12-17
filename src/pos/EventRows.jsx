@@ -2,7 +2,7 @@ import { formatGhs } from "../lib/money.js";
 import { CREDIT_ROW_TYPES, correctionReason, paidPartLines, rowReason, rowTime } from "./historyRows.js";
 import { posText as t } from "./i18n.js";
 import SignedTag from "./SignedTag.jsx";
-import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+import { SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
 
 // Wiring "What happened cards" (final, 16 Nov 2026) on 29, 43 and 73: one card per event. A title row
 // (title left, amount right, never wrapped), then label-value rows like the card on 72: the label grey
@@ -12,12 +12,15 @@ import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 //   Took on credit (73) / Added to debt (29, 43): Time, Reason, Signature.
 //   Balance corrected: Was, New balance, Time, Reason.
 
-function Card({ kind, dashed = false, rowProps, children }) {
+// 16b b: on the grey page the card has the soft tile's 1px #E2E8F0 hairline; on a white card (the wide
+// detail pane, onWhite) and as the dashed corrected card it keeps only the fill.
+function Card({ kind, dashed = false, onWhite = false, rowProps, children }) {
+  const look = dashed ? `${SOFT_TILE_FILL} border-2 border-dashed border-[#CBD5E1]` : onWhite ? SOFT_TILE_FILL : SOFT_TILE;
   return (
     <li
       data-record-row={kind}
       {...rowProps}
-      className={`flex min-w-0 flex-col gap-1.5 ${SOFT_TILE} px-3.5 py-2.5 ${dashed ? "border-2 border-dashed border-[#CBD5E1]" : ""}`}
+      className={`flex min-w-0 flex-col gap-1.5 ${look} px-3.5 py-2.5`}
     >
       {children}
     </li>
@@ -70,10 +73,10 @@ function Details({ children }) {
 // own line below the last row of the card, never beside the tag; the Signature row shows only the
 // status tag, which is never tappable. None on 73.
 // The Paid amount has no "+" on any screen (decision (4), 16 Nov 2026: the title says Paid).
-export default function EventRows({ event, creditTitle, signatureAction = null }) {
+export default function EventRows({ event, creditTitle, signatureAction = null, onWhite = false }) {
   if (event.type === "payment") {
     return (
-      <Card kind="paid">
+      <Card kind="paid" onWhite={onWhite}>
         <TitleRow title={t("collect.paid")} amount={formatGhs(event.amountPesewas)} amountClass="text-[#0F172A]" />
         <Details>
           <EventDetail label={t("event.time")} name="time" valueProps={{ "data-when": "" }}>{rowTime(event)}</EventDetail>
@@ -99,7 +102,7 @@ export default function EventRows({ event, creditTitle, signatureAction = null }
   }
   if (CREDIT_ROW_TYPES.has(event.type)) {
     return (
-      <Card kind="credit" rowProps={{ "data-credit-row": "" }}>
+      <Card kind="credit" onWhite={onWhite} rowProps={{ "data-credit-row": "" }}>
         <TitleRow title={creditTitle} amount={formatGhs(event.amountPesewas)} amountClass="text-[#0F172A]" />
         <Details>
           <EventDetail label={t("event.time")} name="time" valueProps={{ "data-when": "" }}>{rowTime(event)}</EventDetail>

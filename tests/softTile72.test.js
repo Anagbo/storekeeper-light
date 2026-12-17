@@ -23,7 +23,9 @@ test("72: the balance block is the soft tile with a neutral amount", async () =>
   const tree = await signature();
   const card = find(tree, "data-sign-card").props.className;
   assert.match(card, /bg-\[#F1F5F9\]/);
-  assert.doesNotMatch(card, /FFE4E9|\bborder\b|rose/);
+  // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline and no other border.
+  assert.match(card, /(^|\s)border border-\[#E2E8F0\](\s|$)/);
+  assert.doesNotMatch(card.replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /FFE4E9|\bborder\b|rose/);
   const amount = find(tree, "data-sign-amount").props.className;
   assert.match(amount, /text-\[#0F172A\]/);
   assert.equal(weightRole(amount), "amountBig", "the 40px amount: amount-big weight (700)");
