@@ -66,7 +66,7 @@ test("Sell item tiles: hairline, 34px tinted avatar, nowrap stock chip, names ne
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("shop", width, 740);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length >= 6`), "the item tiles");
       await sleep(300);
       const tiles = await app.evaluate(TILE_PROBE);
@@ -96,7 +96,7 @@ test("Sell search field and Stock arrived date field: 1px #64748B border, one 2p
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("shop", width, 800);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("label input[data-field-type=search]")`), "the search field");
       const box = await app.evaluate(lookOf("label:has(> input[data-field-type=search])"));
       assertFieldBorder(box, `${width}: Sell search`);
@@ -171,7 +171,7 @@ test("no dashed buttons: + New item, Split payment and the other AddButtons are 
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("shop", width, 800);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-look=add]")`), "an add button");
       const adds = await app.evaluate(looksOf("[data-look=add]"));
       assert.ok(adds.length >= 1, `${width}: an add button`);

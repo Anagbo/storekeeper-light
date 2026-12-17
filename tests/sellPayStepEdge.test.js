@@ -43,7 +43,7 @@ const PAY_STEP = `(() => {
 test("the owner's path at 340px in Edge: Items, Bread, Amount, 2.00, Next · ₵7.00, Done saves both lines", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     await app.open("bread", 340, 640);
-    await app.click("^Sell$");
+    await app.toSell();
     await app.click("Bread");
     await sleep(200);
     // A second tap on 38 (How many) if the tile opened it.

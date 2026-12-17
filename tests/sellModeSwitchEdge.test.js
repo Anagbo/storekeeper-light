@@ -59,7 +59,7 @@ test("Items | Amount switch in Edge at 340, 768, 1024 and 1280: arrows, Space, f
     for (const width of [340, 768, 1024, 1280]) {
       const at = `${width}px`;
       await app.open("items", width, 900);
-      await app.click("^Sell$");
+      await app.toSell();
       const first = await waitFor(() => app.evaluate(SWITCH), `${at}: the switch on Items`);
       assert.equal(first.selected, "Sell with items", `${at}: opens on Items`);
       checkLayout(first, `${at} Items`);

@@ -38,7 +38,7 @@ test("salesperson must add items in Edge at 340, 768, 1024 and 1280: tile, disab
     for (const width of [340, 768, 1024, 1280]) {
       const at = `${width}px`;
       await app.open("rule", width, 900);
-      await app.click("^Sell$");
+      await app.toSell();
       const m = await waitFor(() => app.evaluate(MEASURE), `${at}: the tile and the reason`);
       assert.equal(m.switchShown, false, `${at}: no switch`);
       assert.equal(m.otherAmount, false, `${at}: no Other amount tile`);

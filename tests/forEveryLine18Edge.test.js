@@ -24,7 +24,7 @@ const FOR_ROW = `(() => {
 test("18 at 340 in Edge: the long For list wraps inside its column and never pushes the label", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     await app.open("shop", 340, 740);
-    await app.click("^Sell$");
+    await app.toSell();
     // A second tap on 38 (How many) if the tile opened it.
     const addOne = `(() => { const b = [...document.querySelectorAll("button")].find((el) => /^Add 1/.test(el.textContent.trim()) && el.offsetParent); if (b) b.click(); return true; })()`;
     for (const item of ["^Motorbike tyre", "^Bread"]) {

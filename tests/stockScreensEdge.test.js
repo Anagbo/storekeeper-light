@@ -137,7 +137,7 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await saveButton(`${width} 81`);
 
       await app.open("stock", width, 900);
-      await app.click("^Sell$");
+      await app.toSell();
       await app.click("(Add items|With items|items)");
       await until(`document.querySelector('[data-item-tile="Coffee"] [data-stock-chip]')`, "20");
       await check(`${width} 20`, 4);

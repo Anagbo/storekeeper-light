@@ -34,7 +34,8 @@ test("38 on the phone: Back to the left of Add {n} in the pinned bottom row", { 
     for (const [width, height] of SIZES) {
       const at = `38 at ${width}x${height}`;
       await app.open("base", width, height);
-      await app.steps(["^Sell$", "^Rice"]);
+      await app.toSell();
+      await app.steps(["^Rice"]);
       await waitFor(() => app.evaluate(TITLE), `${at}: How many Rice?`);
       // The longest realistic label: Add 1,000.
       await app.steps(["^1$", "^0$", "^0$", "^0$"]);
@@ -66,7 +67,8 @@ test("38 on the phone: Back to the left of Add {n} in the pinned bottom row", { 
 test("38 at 1280: the dialog over D9 keeps Back beside the title", { skip: SKIP, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("base", 1280, 800);
-    await app.steps(["^Sell$", "^Rice"]);
+    await app.toSell();
+    await app.steps(["^Rice"]);
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-wide-dialog]")`), "the 38 dialog");
     const s = await app.evaluate(`(() => {
       const dialog = document.querySelector("[data-wide-dialog]");

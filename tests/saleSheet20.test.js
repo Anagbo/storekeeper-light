@@ -254,7 +254,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
     for (const [width, height] of [[340, 640], [390, 844]]) {
       const at = `${width}x${height}`;
       await app.open("few", width, height);
-      await app.click("^Sell$");
+      await app.toSell();
       await until(`document.querySelectorAll("[data-item-tile]").length === 3`, `${at}: tiles`);
       await addNew("Bread");
       assert.equal(await text(ROW), "1 item in this sale", `${at}: singular`);
@@ -368,7 +368,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
 
     // Thirty lines: the sheet stays at most 70% high and scrolls inside; Next stays in view and works.
     await app.open("thirty", 390, 844);
-    await app.click("^Sell$");
+    await app.toSell();
     await until(`document.querySelectorAll("[data-item-tile]").length === 30`, "30 tiles");
     for (let n = 1; n <= 30; n += 1) await addNew(`Thing ${String(n).padStart(2, "0")}`);
     assert.equal(await text(ROW), "30 items in this sale");
@@ -386,7 +386,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
 
     // 200 items: the row and Next stay in view while the tiles scroll.
     await app.open("many", 340, 640);
-    await app.click("^Sell$");
+    await app.toSell();
     await until(`document.querySelectorAll("[data-item-tile]").length === 200`, "200 tiles");
     await addNew("Item 001");
     for (const share of [0.5, 1]) {
@@ -399,7 +399,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
 
     // Wide: nothing changes, the lines stay in the right pane and there is no row or sheet.
     await app.open("few", 1280, 900);
-    await app.click("^Sell$");
+    await app.toSell();
     await until(`document.querySelectorAll("[data-item-tile]").length === 3`, "wide tiles");
     await addNew("Bread");
     await until(`[...document.querySelectorAll("button")].some((b) => b.getAttribute("aria-label") === "Remove Bread" && b.offsetParent)`, "wide: the line in the pane");

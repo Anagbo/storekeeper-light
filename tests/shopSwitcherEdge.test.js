@@ -164,7 +164,7 @@ test("85 and 86 at 360, 800 and 1280: who sees the switcher, Add a shop, and the
 
       // The unsaved-input question: an amount typed on Sell; Stay keeps it, Switch opens the other shop.
       await app.open("ownerTwo", width, height);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await pressKeys(app, ["2", "5"], "frame");
       await sleep(200);
       await openSwitcher(app, width);

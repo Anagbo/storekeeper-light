@@ -15,7 +15,7 @@ test("15 Sell keeps a fast-typed amount at 360 and 768 (5 runs of each case)", {
     const failures = [];
     for (const [width, height] of [[360, 740], [768, 1024]]) {
       await app.open("base", width, height);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       failures.push(...await runFastCases({
         app,
         at: `${width}x${height}`,

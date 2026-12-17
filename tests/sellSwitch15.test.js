@@ -99,7 +99,7 @@ const SWITCH = `(() => {
 test("340px in Edge: two items in the sale, Amount: the switch and badge 2 show, no overflow, 48px targets; Items opens the items screen with the lines", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     await app.open("two", 340, 640);
-    await app.click("^Sell$");
+    await app.toSell();
     for (const tile of ["^Bread", "^Rice"]) {
       await app.click(tile);
       await sleep(200);
@@ -126,7 +126,7 @@ test("340px in Edge: two items in the sale, Amount: the switch and badge 2 show,
 test("340px in Edge: no item in the shop, the switch shows on 15 and Items opens the empty items screen", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     await app.open("none", 340, 640);
-    await app.click("^Sell$");
+    await app.toSell();
     const step = await waitFor(async () => {
       const s = await app.evaluate(SWITCH);
       return s.shown && s;

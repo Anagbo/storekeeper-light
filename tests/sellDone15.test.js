@@ -59,7 +59,7 @@ test("15: Next is not pinned; at the end of the scroll it ends above the bottom 
     for (const [width, height, scrolls] of SIZES) {
       const label = `${width}x${height}`;
       await app.open("base", width, height);
-      await app.click("^Sell$");
+      await app.toSell();
       await app.shows("Sell by amount");
       await sleep(300);
       const top = await app.evaluate(MEASURE);

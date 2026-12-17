@@ -54,7 +54,7 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       };
 
       await app.open("shop", width, height);
-      await app.click("^Sell$");
+      await app.toSell();
       await app.click("(Add items|With items|items)");
       await add("Sugar", ["2", ".", "5"], "Add 2.5 kg");
       await add("Rice", ["1", ".", "5"], "Add 1.5 kg");

@@ -72,7 +72,7 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
     for (const [width, height] of [[340, 640], [390, 844]]) {
       const at = `${width}x${height}`;
       await app.open("many", width, height);
-      await app.click("^Sell$");
+      await app.toSell();
       await until(`document.querySelectorAll("[data-item-tile]").length === 200`, `${at}: the 200 tiles`);
 
       // Next (disabled with an empty sale) is fully in view without scrolling, above any bottom navigation.
@@ -127,7 +127,7 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
     for (const [width, height] of [[340, 640], [390, 844]]) {
       const at = `${width}x${height} few`;
       await app.open("few", width, height);
-      await app.click("^Sell$");
+      await app.toSell();
       await until(`document.querySelectorAll("[data-item-tile]").length === 3`, `${at}: the tiles`);
       const row = await app.evaluate(`[...${BAR}.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top), r.height]; })`);
       assert.equal(row.length, 2, `${at}: Back and Next`);

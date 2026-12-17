@@ -183,7 +183,7 @@ test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is 
       const at = (what) => `${width} ${what}`;
       const linesCard = `(() => { const el = [...document.querySelectorAll("main section.rounded-2xl")].find((s) => s.offsetParent && /Bread ×/.test(s.textContent)); if (!el) return null; const cs = getComputedStyle(el); return { top: { width: parseFloat(cs.borderTopWidth), color: cs.borderTopColor }, padding: cs.paddingTop, text: el.textContent.slice(0, 30) }; })()`;
       await app.open("shop", width, 800);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
       await app.click("^Bread, ");
       await app.click("^Add \\d");
@@ -230,7 +230,7 @@ test("group 6, Home, Today's transactions and Sell with items: cards and rows ar
       for (const row of await app.evaluate(looksOf("article[role=listitem]"))) assertHairline(row, at(`transaction row ${row.text.slice(0, 16)}`));
       // 20 Sell with items, one line: the switch, the line controls and the lines panel.
       await app.open("shop", width, 800);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
       await app.click("^Bread, ");
       await app.click("^Add \\d");

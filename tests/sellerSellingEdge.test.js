@@ -108,7 +108,7 @@ test("shared phone with an empty seller list sells as the signed-in account at 3
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
       await app.open("emptyList", width, height);
-      await app.click("^Sell$").catch(async (error) => { throw new Error(`${width}px: ${error.message}. The page showed: ${(await text(app)).slice(0, 400)}`); });
+      await app.toSell().catch(async (error) => { throw new Error(`${width}px: ${error.message}. The page showed: ${(await text(app)).slice(0, 400)}`); });
       await shows(app, /Customer pays/, `${width}: 15`);
       await app.click("^1$");
       await app.click("^2$");
