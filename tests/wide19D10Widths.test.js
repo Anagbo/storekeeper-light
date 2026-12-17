@@ -63,7 +63,7 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
     for (const [width, height] of SIZES) {
       const at = `${width}x${height}`;
       await app.open("kofi", width, height);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       // Each digit must be on screen before the next is sent. Typed this fast, Sell used to roll the pad back
       // on its own params echo (12 then 3 showed GH₵13.00; once a cleared pad gave GH₵2,345.00 and Owed
       // GH₵990,045.00), so this also guards that fix.

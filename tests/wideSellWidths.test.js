@@ -42,7 +42,7 @@ test("wide Sell at 768, 1024, 1280 and 1440: fits, GH₵12,345.00 whole, labels 
     for (const [width, height] of SIZES) {
       const at = `${width}x${height}`;
       await app.open("sold", width, height);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-last-sale]")`), `${at}: the Last sale box`);
       for (const digit of "12345") { await key(digit, `Digit${digit}`); await sleep(60); }
       await sleep(300);

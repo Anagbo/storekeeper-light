@@ -58,7 +58,7 @@ test("wide task column at 768, 1024, 1280 and 1440: 30 with GH₵12,345.00 (D11)
     for (const [width, height] of SIZES) {
       const at = `${width}x${height}`;
       await app.open("base", width, height);
-      await app.steps(["^Sell$"]);
+      await app.toSell();
       await typeAmount("12345");
       await app.steps(["^Cash$", "^Done$", "^Yes, save"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-result-amount]")`), `${at}: 30 Sale recorded`);
