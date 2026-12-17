@@ -17,6 +17,7 @@ function stepLine(line, steps) {
 }
 import { SearchInput } from "./fields.jsx";
 import StockChip, { stockText } from "./StockChip.jsx";
+import { AVATAR_TINT } from "./softTile.js";
 import { overStockLine } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
 import { useCan } from "../sync/role.js";
@@ -142,7 +143,7 @@ export function OwnerNeedsItems() {
 // keyboard is open.
 export function ItemSearch({ query, onChange, onFocusChange }) {
   return (
-    <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+    <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
       <Search size={24} aria-hidden="true" />
       <span className="sr-only">{t("sellItems.find")}</span>
       <SearchInput thing="item" value={query} onChange={(event) => onChange(event.target.value)} onFocus={onFocusChange && (() => onFocusChange(true))} onBlur={onFocusChange && (() => onFocusChange(false))} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
@@ -181,21 +182,23 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       aria-label={left ? `${tileName}, ${left}` : tileName}
       disabled={off}
       onClick={() => onChoose(product)}
-      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[72px] flex-col justify-center gap-1 rounded-[18px] px-2.5 pb-2 pt-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? `border-[3px] ${SELECTED_TILE_COLOURS}` : "border-2 border-slate-500 bg-white"} ${className}`}
+      // Soft look (rules_global.visual_system point 7, 17 Dec 2026): a 1px #E2E8F0 hairline, about 62px high, a
+      // 34px tinted avatar. In the sale: the existing selected fill, a 2px dark-green border and the x-N badge.
+      // The padding is one px larger unselected so the 1px/2px border never changes the tile's size.
+      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-[#E2E8F0] bg-white px-[9px] py-[9px]"} text-left ${className}`}
     >
-      {/* Row 1 keeps the letter and name together, so row 2 can give the price its own line. */}
-      <span className="flex min-w-0 items-center gap-2.5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-900 text-lg font-button text-white">
-          {product.name.charAt(0).toUpperCase()}
-        </span>
-        <strong data-tile-name="" className="line-clamp-2 min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900">{product.name}</strong>
+      <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-base font-button ${AVATAR_TINT}`}>
+        {product.name.charAt(0).toUpperCase()}
       </span>
-      {left ? (
-        <span className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>
-          <StockChip product={product} compact />
-        </span>
-      ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-emerald-900">{priceText}</span>}
+      <span className={`flex min-w-0 flex-1 flex-col gap-0.5 ${inSaleLine ? "pr-3" : ""}`}>
+        <strong data-tile-name="" className="min-w-0 break-words text-base font-name leading-tight text-slate-900">{product.name}</strong>
+        {left ? (
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-[#064E3B]">{priceText}</span>
+            <StockChip product={product} compact />
+          </span>
+        ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-[#064E3B]">{priceText}</span>}
+      </span>
       {/* The badge hangs over the corner so it clears the name and price. The accessible name also says the count. */}
       {inSaleLine && (
         <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>

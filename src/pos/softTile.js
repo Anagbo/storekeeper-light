@@ -11,6 +11,9 @@ export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
 // light GREEN-white so a tappable control never reads as the grey read-only soft tile above (#F1F5F9).
 // Text #064E3B (8.77:1 on the tint), bold as before. No outline. The one place this colour is written.
 export const SECONDARY_TINT = "bg-[#EEF5F0] text-[#064E3B]";
+// The Sell item tile avatar (rules_global.visual_system point 7, 17 Dec 2026): a 34px circle in a light
+// green tint with the item's letter in #064E3B. The only colour added in run 2.
+export const AVATAR_TINT = "bg-[#E3F4EA] text-[#064E3B]";
 // A disabled tinted control: the disabled grey with its muted text, clearly not the tint. Its reason line
 // (rules_global.disabled_control_reason) stays beside it.
 export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B]";
