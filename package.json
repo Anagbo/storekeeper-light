@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test --test-concurrency=2",
+    "test": "node --test --test-concurrency=4",
     "test:fast": "node scripts/tier-lists.mjs fast",
     "test:slow": "node scripts/tier-lists.mjs slow",
     "test:reliability":"node --test \"tests/*.test.js\""

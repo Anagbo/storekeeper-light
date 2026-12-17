@@ -2,11 +2,12 @@
 //   slow: the full-app harness (posAppHarness), a payment sweep (paymentSweeps, screenSweep),
 //         or a real browser (withEdgeApp in edgeApp.js, and browserLayout.js that it launches with).
 //   fast: every other test file under tests/.
-// Usage: node scripts/tier-lists.mjs fast|slow [--list]
-//   (npm run test:fast / npm run test:slow). npm test and the delta check still run everything.
+// Usage: node scripts/tier-lists.mjs fast|slow|slow-node|edge [--list] [--edge-concurrency 2] [--concurrency 4] [--max-mem 85]
+//   (npm run test:fast / npm run test:slow). Runs through scripts/run-pool.mjs: one process per file,
+//   fast and plain-Node slow files 4 at a time, real-browser (edge) files 2 at a time, a memory guard.
+//   slow = slow-node, then edge. npm test and the delta check still run everything.
 // With no tier argument it does nothing: `node --test` with no file list also picks this file up
 // (it matches test-*.mjs), and it must pass there as an empty file.
-import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,15 +72,48 @@ export function tiers() {
   return result;
 }
 
+// Inside the slow tier: "edge" when the file reaches a real browser (edgeApp.js or browserLayout.js).
+const EDGE_HELPERS = SLOW_HELPERS.filter((file) => file.endsWith("edgeApp.js") || file.endsWith("browserLayout.js"));
+export function isEdge(repoPath) {
+  const seen = new Set();
+  const stack = [join(root, repoPath)];
+  while (stack.length) {
+    const file = stack.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (EDGE_HELPERS.includes(file)) return true;
+    try {
+      stack.push(...localImports(file));
+    } catch { /* not a readable file */ }
+  }
+  return false;
+}
+
+// Concurrency per part (test-speed-report 17/12/2026): plain Node files 4 (memory 80-82%), real browser 2
+// (each file as fast as alone); --edge-concurrency N changes the browser part only.
+export const CONCURRENCY = { node: 4, edge: 2 };
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const tier = process.argv[2];
-  if (tier === "fast" || tier === "slow") {
-    const files = tiers()[tier];
+  if (["fast", "slow", "slow-node", "edge"].includes(tier)) {
+    const { runPool, parseOptions } = await import("./run-pool.mjs");
+    const { options } = parseOptions(process.argv.slice(3).filter((arg) => arg !== "--list"));
+    const { fast, slow } = tiers();
+    const parts = {
+      fast: [["fast", fast, CONCURRENCY.node]],
+      slow: [["slow-node", slow.filter((file) => !isEdge(file)), CONCURRENCY.node], ["edge", slow.filter(isEdge), options.edgeConcurrency ?? CONCURRENCY.edge]],
+      "slow-node": [["slow-node", slow.filter((file) => !isEdge(file)), CONCURRENCY.node]],
+      edge: [["edge", slow.filter(isEdge), options.edgeConcurrency ?? CONCURRENCY.edge]]
+    }[tier];
     if (process.argv.includes("--list")) {
-      console.log(files.join("\n"));
+      console.log(parts.flatMap(([, files]) => files).join("\n"));
     } else {
-      const run = spawnSync(process.execPath, ["--test", "--test-concurrency=2", ...files], { cwd: root, stdio: "inherit" });
-      process.exit(run.status ?? 1);
+      let ok = true;
+      for (const [label, files, concurrency] of parts) {
+        const result = await runPool(files, { ...options, label, concurrency: label === "edge" ? concurrency : options.concurrency ?? concurrency });
+        ok &&= result.ok;
+      }
+      process.exit(ok ? 0 : 1);
     }
   }
 }
