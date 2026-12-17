@@ -39,6 +39,8 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { screenAllowed } from "./ownerRoutes.js";
+import { useSaleDraft } from "./saleDraft.js";
+import { absorbSaleDraft, dropSaleDraft, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
 import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
@@ -171,7 +173,9 @@ const CONFIRM_RETURNS = {
 export default function PosApp() {
   // A remount after sign-in opened a joined shop starts on the screen the flow asked for (signInFlow.js).
   // After a reload in the middle of a PIN change (78): Sign in, over Home.
-  const [routeState, setRouteState] = useState(() => {
+  const [storedRouteState, setRouteState] = useState(() => {
+    // A new app (a reload, another shop, a sign-in) starts with no sale in progress (layout_v2 point 6).
+    dropSaleDraft();
     const start = takeStartRoute();
     if (!start && pinChangeInterrupted()) return signInAgainState(createRouteState(POS_ROUTES.Home), { notice: "temporaryPin" });
     // Add a shop (86) hands over { route, params }: the new shop opens on Home.
@@ -182,13 +186,18 @@ export default function PosApp() {
   // as it did when it came back from 61, so it shows the new part.
   const [pickRemount, setPickRemount] = useState(0);
   // The in-app stack, read synchronously by the phone's back button (two quick presses in a row).
-  const routeRef = useRef(routeState);
+  const routeRef = useRef(storedRouteState);
   const browserBackRef = useRef(null);
+  // layout_v2 point 6: the sale in progress is in the sale-draft store, not in the route params. The
+  // screens are drawn with its values as their params; the route functions work on params as before.
+  const saleDraft = useSaleDraft();
+  const routeState = useMemo(() => withSaleDraft(storedRouteState), [storedRouteState, saleDraft]);
 
   // Every route change goes through here so the browser history stays in step (browserBack.js).
   function commit(update) {
-    let next = typeof update === "function" ? update(routeRef.current) : update;
+    let next = typeof update === "function" ? update(withStoredKept(routeRef.current)) : update;
     if (!screenAllowed(next, can)) next = createRouteState(POS_ROUTES.Home);
+    next = absorbSaleDraft(next);
     if (next === routeRef.current) return;
     routeRef.current = next;
     setRouteState(next);
@@ -377,6 +386,8 @@ export default function PosApp() {
     const leaveTo = getLeaveOnBackRoute(routeRef.current);
     if (leaveTo) {
       leaveDraft(() => {
+        // Leave drops the whole draft (wiring 16), the sale-draft store with it.
+        dropSaleDraft();
         if (leaveTo === POS_ROUTES.Sell) return openSell();
         commit(createRouteState(leaveTo));
         setNotice("");
@@ -413,7 +424,7 @@ export default function PosApp() {
     }
     // Home (Cancel sale on 59, the Menu drawer's Home) leaves the draft.
     if (route === POS_ROUTES.Home) {
-      leaveDraft(() => { commit((current) => navigateState(current, route, params)); setNotice(""); });
+      leaveDraft(() => { dropSaleDraft(); commit((current) => navigateState(current, route, params)); setNotice(""); });
       return;
     }
     // A MoMo pick from 16, 27 or 19 that needs no question (saved "Always: customer sends", or Phone

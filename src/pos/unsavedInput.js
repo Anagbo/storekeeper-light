@@ -1,4 +1,5 @@
 import { guardAsks } from "./leaveGuard.js";
+import { saleDraftProgress } from "./saleDraft.js";
 import { getReceivedMomoInDraft, POS_ROUTES } from "./routes.js";
 
 // Wiring 85: switching shop remounts the app on Home, so whatever the open screens hold and have not
@@ -22,6 +23,8 @@ function draftHasInput(params = {}) {
 export function hasUnsavedInput(state, guardEntry = null) {
   if (guardAsks(guardEntry)) return true;
   if (!state) return false;
+  // The sale in progress is in the sale-draft store (layout_v2 point 6), not in the route params.
+  if (saleDraftProgress()) return true;
   if (getReceivedMomoInDraft(state) > 0) return true;
   const entries = [...(state.history ?? []), { current: state.current, params: state.params }];
   return entries.some((entry) => DRAFT_ROUTES.has(entry.current) && draftHasInput(entry.params));

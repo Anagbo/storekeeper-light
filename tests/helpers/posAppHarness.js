@@ -144,7 +144,14 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     },
     get state() { return view.instances.get("root>PosApp").hooks[0].value; },
     get route() { return app.state.current; },
-    get params() { return app.state.params; },
+    // The current screen's params as it is drawn: its route params and, on 15, 20 and 55, its values in the
+    // sale-draft store (layout_v2 point 6: the sale in progress is no longer in the route params).
+    get params() {
+      const { current, params } = app.state;
+      return { ...params, ...(globalThis.__posSaleDraft?.get()[current] ?? {}) };
+    },
+    // The sale-draft store as it is now (keypad, cart, payment choice, kept drafts).
+    get saleDraft() { return globalThis.__posSaleDraft?.get() ?? {}; },
     text() { return textOf(view.tree); },
     // The innermost button whose visible text (or accessible name) matches.
     button(label) {

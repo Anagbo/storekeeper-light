@@ -1,0 +1,151 @@
+import { useSyncExternalStore } from "react";
+import { currentShopId } from "../db/shops.js";
+import { getAuthState, subscribeAuth } from "../sync/auth.js";
+import { saleLineCount } from "../lib/saleItems.js";
+
+// rules_global.layout_v2 point 6: the SALE-DRAFT STORE. The sale in progress lives here, not in the route
+// params, so it survives a tab switch, Back, Settings, the account sheet and every other trip away.
+// Memory only: a reload starts empty (a persisted draft is later work).
+//
+// It holds, per screen as the route params held them (15 and 20 each have their own amount and cart; 20
+// rewrites its amountPesewas with the cart total, so the two never share a key):
+// - Sell (15): amountText and amountPesewas (the keypad as typed; the echo queue is gone because the store
+//   answers at once), saleItems, creditReason, splitDraft;
+// - SellWithItems (20): the cart (saleItems and its total), creditReason, splitDraft;
+// - ReviewAndPay (55): paymentChoice, splitDraft, creditReason;
+// - keptDrafts: what each screen leaves behind on Back (draft_survives_trip_away, routes.js KEPT_ON_BACK:
+//   the credit reason and plan drafts, the received MoMo parts kept on 19, 25, 26 and 27, the Owe customer).
+// The seller choice stays where it is (src/sync/sellingAs.js).
+//
+// Lifetime: cleared when the sale is saved (PosApp, a result screen opens), when Leave drops a draft that held
+// received MoMo, on sign-out and on a shop switch (the draft belongs to the shop and the person it was
+// started for: another one finds it empty), and on a reload. Emptying the cart with the existing controls
+// leaves an empty cart: nothing is held then.
+export const SALE_DRAFT_KEYS = Object.freeze({
+  Sell: Object.freeze(["amountText", "amountPesewas", "saleItems", "creditReason", "splitDraft"]),
+  SellWithItems: Object.freeze(["amountPesewas", "saleItems", "creditReason", "splitDraft"]),
+  // Review and pay (55) gets its cart and total from its own params (what Next sent); only these are the draft's there.
+  ReviewAndPay: Object.freeze(["paymentChoice", "splitDraft", "creditReason"])
+});
+
+const EMPTY = Object.freeze({});
+let draft = EMPTY;
+let ownerKey = null;
+const listeners = new Set();
+
+function currentOwnerKey() {
+  const auth = getAuthState();
+  return `${currentShopId() ?? ""}|${auth.state === "signedIn" ? auth.userId ?? "" : ""}`;
+}
+
+// The draft of another shop or person is never shown: it is dropped when the key moves.
+function sync() {
+  const key = currentOwnerKey();
+  if (ownerKey === null) ownerKey = key;
+  if (key !== ownerKey) {
+    ownerKey = key;
+    if (draft !== EMPTY) draft = EMPTY;
+  }
+}
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+export function getSaleDraft() {
+  sync();
+  return draft;
+}
+
+function withPatch(section = EMPTY, patch) {
+  let next = section;
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) {
+      if (!(key in next)) continue;
+      const { [key]: _removed, ...rest } = next;
+      next = rest;
+    } else if (next[key] !== value) {
+      next = { ...next, [key]: value };
+    }
+  }
+  return next === section ? section : next;
+}
+
+function store(next) {
+  if (next === draft) return;
+  const clean = Object.fromEntries(Object.entries(next).filter(([, section]) => Object.keys(section).length));
+  draft = Object.keys(clean).length ? clean : EMPTY;
+  emit();
+}
+
+// Merges `patch` into one screen's values; a key set to undefined is removed.
+export function patchSaleDraft(route, patch = {}) {
+  sync();
+  const section = withPatch(draft[route], patch);
+  if (section === draft[route]) return;
+  store({ ...draft, [route]: section });
+}
+
+// What each screen left behind on Back: the whole map is replaced.
+export function setKeptDrafts(kept) {
+  sync();
+  const next = kept && typeof kept === "object" ? kept : EMPTY;
+  if (next === draft.keptDrafts || (Object.keys(next).length === 0 && !draft.keptDrafts)) return;
+  store({ ...draft, keptDrafts: next });
+}
+
+export function keptDraftsOf() {
+  return getSaleDraft().keptDrafts ?? EMPTY;
+}
+
+// The values a screen reads as its params, besides the route's own.
+export function saleDraftFor(route) {
+  return getSaleDraft()[route] ?? EMPTY;
+}
+
+export function clearSaleDraft() {
+  sync();
+  if (draft === EMPTY) return;
+  draft = EMPTY;
+  emit();
+}
+
+export function subscribeSaleDraft(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// The draft as the screens read it; the Sell tab badge follows it.
+export function useSaleDraft() {
+  useSyncExternalStore(subscribeSaleDraft, getSaleDraft);
+  useSyncExternalStore(subscribeAuth, currentOwnerKey);
+  return getSaleDraft();
+}
+
+// The item lines the person added (not the Other amount line that follows the keypad).
+function itemLines(saleItems) {
+  return Array.isArray(saleItems) ? saleItems.filter((line) => line?.productId !== null && line?.productId !== undefined) : [];
+}
+
+// A sale in progress: item lines in the cart (kept for 20 while 15 shows the keypad, or on 20 itself), or a
+// keypad amount. null when nothing is held. The Sell tab badge is this.
+export function saleDraftProgress(source = getSaleDraft()) {
+  const cart = [source.SellWithItems?.saleItems, source.Sell?.saleItems, source.keptDrafts?.SellWithItems?.draft?.saleItems]
+    .map(itemLines).find((lines) => lines.length) ?? [];
+  if (cart.length) return { kind: "items", count: saleLineCount(cart) };
+  const keypad = source.Sell ?? EMPTY;
+  const typed = typeof keypad.amountText === "string" && /[1-9]/.test(keypad.amountText);
+  if (typed || (Number.isSafeInteger(keypad.amountPesewas) && keypad.amountPesewas > 0)) return { kind: "amount", count: 0 };
+  return null;
+}
+
+// Read by the test harness (tests/helpers/posAppHarness.js), which loads the app as its own bundle, as it reads
+// __posBrowserBack: the draft a screen is drawn with.
+globalThis.__posSaleDraft = { get: getSaleDraft };
+
+// For tests: the owner key is read again, and the draft is empty.
+export function resetSaleDraft() {
+  draft = EMPTY;
+  ownerKey = null;
+  emit();
+}

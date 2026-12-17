@@ -1,0 +1,81 @@
+import { clearSaleDraft, getSaleDraft, keptDraftsOf, patchSaleDraft, saleDraftFor, SALE_DRAFT_KEYS, setKeptDrafts } from "./saleDraft.js";
+import { POS_ROUTES } from "./routes.js";
+
+// The seam between the route state (routes.js, the stack of screens) and the sale-draft store (saleDraft.js).
+// The route functions keep working on params as before; PosApp puts the draft in before a change is computed
+// (kept drafts) and takes it out after it (every draft value in a params object goes to the store), so no
+// draft value stays in the route state, and a screen is drawn with the store's values as its params.
+
+// A saved sale (cash, MoMo, split without Owe) or a saved credit sale: the draft ends here.
+const SALE_RESULT_ROUTES = new Set([POS_ROUTES.SaleRecorded, POS_ROUTES.CreditSaved]);
+
+function without(params, keys) {
+  const rest = { ...params };
+  for (const key of keys) delete rest[key];
+  return rest;
+}
+
+// The route functions read the draft in the params of the screens (backRoute, keepDraftOnBack,
+// withKeptDraft, amountFromItems): every screen of the stack that has draft values, and the kept drafts,
+// are put back in its params for the length of one change. absorbSaleDraft takes them out again.
+export function withStoredKept(state) {
+  const kept = keptDraftsOf();
+  const hasKept = Object.keys(kept).length > 0;
+  function put(entry) {
+    const values = saleDraftFor(entry.current);
+    if (!Object.keys(values).length) return entry;
+    return { ...entry, params: { ...entry.params, ...values } };
+  }
+  const history = state.history.map(put);
+  const current = put({ current: state.current, params: state.params });
+  const params = hasKept ? { ...current.params, keptDrafts: kept } : current.params;
+  return { current: state.current, params, history };
+}
+
+// Takes every draft value out of the route state into the store. A saved sale ends the draft.
+export function absorbSaleDraft(state) {
+  if (SALE_RESULT_ROUTES.has(state.current)) clearSaleDraft();
+  let changed = false;
+  let kept;
+  function strip(entry) {
+    const original = entry.params ?? {};
+    let params = original;
+    const keys = SALE_DRAFT_KEYS[entry.current];
+    if (keys) {
+      const patch = {};
+      for (const key of keys) if (key in params) patch[key] = params[key];
+      if (Object.keys(patch).length) {
+        patchSaleDraft(entry.current, patch);
+        params = without(params, Object.keys(patch));
+      }
+    }
+    if ("keptDrafts" in params) {
+      kept = params.keptDrafts;
+      params = without(params, ["keptDrafts"]);
+    }
+    if (params === original) return entry;
+    changed = true;
+    return { ...entry, params };
+  }
+  const history = state.history.map(strip);
+  const current = strip({ current: state.current, params: state.params });
+  if (kept !== undefined) setKeptDrafts(kept);
+  if (!changed) return state;
+  return { current: state.current, params: current.params, history };
+}
+
+// The screen is drawn with its draft values as part of its params.
+export function withSaleDraft(state) {
+  if (!SALE_DRAFT_KEYS[state.current]) return state;
+  const kept = keptDraftsOf();
+  const values = { ...saleDraftFor(state.current), ...(Object.keys(kept).length && { keptDrafts: kept }) };
+  if (!Object.keys(values).length) return state;
+  return { ...state, params: { ...state.params, ...values } };
+}
+
+// A sale that is gone (Leave on a draft that held received MoMo, Cancel sale).
+export function dropSaleDraft() {
+  clearSaleDraft();
+}
+
+export { getSaleDraft };

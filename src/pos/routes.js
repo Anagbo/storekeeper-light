@@ -533,7 +533,8 @@ function keepDraftOnBack(state, previousParams = {}) {
     if (Object.keys(draft).length) kept[state.current] = { key: taskKeyFor(state.current, leaving), draft };
     else delete kept[state.current];
   }
-  if (!Object.keys(kept).length) return previousParams;
+  // Emptied: said out loud when something was kept before, so the sale-draft store drops it too.
+  if (!Object.keys(kept).length) return (previousParams.keptDrafts || leaving.keptDrafts) ? { ...previousParams, keptDrafts: {} } : previousParams;
   return { ...previousParams, keptDrafts: kept };
 }
 
