@@ -214,13 +214,30 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
         for (const char of text) await send("Input.insertText", { text: char });
       },
       measure: () => evaluate(MEASURE_BUTTONS),
+      // Navigation helpers (tests reach screens through these, so a change of shell changes only them).
+      // Sell from wherever the app is. Today: click "^Sell$"; already on Sell (the Sell by amount segment is shown) nothing is clicked.
+      async toSell() {
+        const onSell = await evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.offsetParent)`);
+        if (!onSell) await app.click("^Sell$");
+      },
+      // The screen that shows Home's content. Today: Menu > Home.
+      async toHome() { await app.menuRow("Home"); },
+      // The Menu drawer: click "Open menu".
+      async openMenu() { await app.click("^Open menu$"); },
+      // A row in the Menu drawer (opens the drawer first).
+      async menuRow(label) {
+        await app.openMenu();
+        await app.click(`^${label}`);
+      },
+      // A bottom-bar item ("Home", "Sell", "Owed").
+      async tab(name) { await app.click(`^${name}$`); },
       // rules_global.sell_items_first: Sell opens on Items when the shop has an active item. A check written
       // for the keypad (15) opens Sell and then the Amount segment, as a person would; with no item Sell
       // opens the keypad already. Waits for the selected Amount segment (15 has it selected, the items screen does not).
       async sellByAmount() {
         const keypad = `[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.getAttribute("aria-checked") === "true" && b.offsetParent)`;
         const amount = `document.querySelector('[role="radio"][aria-label="Sell by amount"]')`;
-        await app.click("^Sell$");
+        await app.toSell();
         await waitFor(() => evaluate(`!!${amount} || ${keypad}`), "Sell (the items screen or the keypad)");
         await evaluate(`(() => { const radio = ${amount}; if (radio && radio.getAttribute("aria-checked") !== "true") radio.click(); return true; })()`);
         await waitFor(() => evaluate(keypad), "the keypad (15)");

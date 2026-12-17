@@ -2,6 +2,7 @@
 // and save handlers, the real writers on fake-indexeddb, the phone back controller on a fake
 // window.history. Screens mount and unmount as in the app (render with { unmount: true }) and
 // effects run only when their deps change (flushEffects tracked), as React runs them.
+import assert from "node:assert/strict";
 import { after } from "node:test";
 import { flushEffects, loadJsx, render, textOf, walk } from "./renderJsx.js";
 
@@ -182,7 +183,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     // for the keypad (15) opens Sell and then the Amount segment, as a person would; with no item in the
     // shop Sell already opens the keypad and nothing more is tapped.
     async sellByAmount() {
-      await app.tap(/^Sell$/);
+      await app.toSell();
       if (app.route === "SellWithItems") await app.tap("Sell by amount");
       if (app.route !== "Sell") throw new Error(`Sell by amount ended on ${app.route}, not the keypad`);
     },
@@ -236,6 +237,32 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       if (!row) throw new Error(`No sidebar row "${route}" on ${app.route}`);
       await row.props.onClick();
       return app.settle();
+    },
+    // Navigation helpers (tests reach screens through these, so a change of shell changes only them).
+    // The Sell screen from wherever the app is. Today: tap "Sell" (Home); on Sell (15 or 20) or on a
+    // screen reached from it, nothing is tapped.
+    async toSell() {
+      if (["Sell", "SellWithItems", "ReviewAndPay"].includes(app.route)) return app;
+      return app.tap(/^Sell$/);
+    },
+    // The screen that shows Home's content. Today: Home.
+    async toHome() { return app.goHome(); },
+    // The Menu drawer: tap "Open menu".
+    async openMenu() {
+      await app.tap("Open menu");
+      return app;
+    },
+    // A row in the Menu drawer (opens the drawer first).
+    async menuRow(label) { return app.menu(label); },
+    // A bottom-bar item ("Home", "Sell", "Owed").
+    async tab(name) { return app.tap(name); },
+    // The app is on its start screen. Today: Home (21 for a first-run owner).
+    expectAtStart() {
+      assert.ok(["Home", "HowDoYouWantToSell"].includes(app.route), `the start screen (Home, or 21 on a first run), not ${app.route}`);
+    },
+    // The screen that shows Home's content is shown. Today: Home.
+    expectAtHome() {
+      assert.equal(app.route, "Home", `Home's content is shown, not ${app.route}`);
     },
     // Home from any screen, as the owner can: Menu > Home where the header has the Menu button; the
     // header Home tile where the header has it instead (26, 27 for a collection, 28, 29, 72, 73); the
