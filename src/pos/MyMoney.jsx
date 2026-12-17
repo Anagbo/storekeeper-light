@@ -21,7 +21,7 @@ import { loadStaffNames as defaultLoadStaffNames } from "./staffNames.js";
 import { sellerBreakdown } from "./myMoneyBreakdowns.js";
 import { formatDayMonthRange } from "../lib/formatDate.js";
 import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
-import { phoneHeroSize, wideHeroSize, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
+import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED } from "./combinedMoney.js";
 import { ShopRows, ShopSelector, shopLabel } from "./MyMoneyShops.jsx";
 import { currentShopName } from "../db/shops.js";
@@ -34,9 +34,11 @@ import { startCombinedRefresh } from "../sync/combinedRefresh.js";
 export const MY_MONEY_PERIODS = [["day", "money.today"], ["week", "money.thisWeek"], ["month", "money.thisMonth"]];
 const PERIOD_WORDS = { day: "money.periodToday", week: "money.periodThisWeek", month: "money.periodThisMonth" };
 const capitalize = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
-const cardClass = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-3.5 py-3";
-// Wide (D7): one inner padding (24px) and 8px-grid gaps for every card; neutral dark amounts at 700.
-const WIDE_CARD = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white p-6";
+// Soft look run 3 (rules_global.visual_system point 15c): the cards change only their outline, to the 1px
+// #E2E8F0 hairline; 1px more padding keeps every line inside exactly where it was.
+const cardClass = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white px-[15px] py-[13px]";
+// Wide (D7): one inner padding (24px inside the old 2px edge) and 8px-grid gaps for every card; neutral dark amounts at 700.
+const WIDE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white p-[25px]";
 const WIDE_AMOUNT = "whitespace-nowrap text-[40px] font-amount-big leading-tight text-[#0F172A]";
 // Wide hero (D7): white card, 2px #CBD5E1 border, 20px radius, as on Home. Every wide card label is dark, name weight, 17px or more.
 const WIDE_HERO_CARD = "rounded-[20px] border-2 border-[#CBD5E1] bg-white text-[#0F172A]";
@@ -184,7 +186,7 @@ export default function MyMoney({
       <div data-title-row="" className="flex items-center gap-3">
         {!layout.wide && <PosBackButton onClick={onBack} aria-label={t("money.back")} />}
         <h1 id={shopsInfo.combine ? "my-money-title" : undefined} className={layout.wide ? "min-w-0 text-[30px] font-title leading-tight" : "min-w-0 text-xl font-title sm:text-2xl"}>{t("money.title")}</h1>
-        <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-[#0F172A] bg-white text-[#0F172A] ${w("ml-0", "ml-auto")}`} />
+        <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT} ${w("ml-0", "ml-auto")}`} />
       </div>
   );
   // Wiring 33 SALES BY SELLER: owners only (a salesperson has no view_reports and never reaches 33);
@@ -367,15 +369,15 @@ export default function MyMoney({
               ["YouOweSuppliers", "money.supplierBalances", report.supplierBalancePesewas, "money.seeList"]
             ].map(([route, label, pesewas, link]) => wide ? (
               // Wide (D7): a white card with the label, the amount and a full-width 52px outlined button; the whole card opens the screen too.
-              <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border-2 border-slate-300 bg-white p-6 text-slate-950">
+              <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border border-[#E2E8F0] bg-white p-[25px] text-slate-950">
                 <span className={WIDE_LABEL}>{t(label)}</span>
                 <span className={`block ${WIDE_AMOUNT}`}><Amount hidden={hidden} pesewas={pesewas} /></span>
-                <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className="h-[52px] w-full rounded-[14px] border-2 border-slate-500 bg-white text-[17px] font-button text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t(link)}</button>
+                <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className={`h-[52px] w-full rounded-[14px] ${SECONDARY_TINT} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>{t(link)}</button>
               </div>
             ) : (
               // Wiring 33 BACK FROM OWED AND SUPPLIERS: on the phone, Back from 32 or 46 returns here (routes.js
               // VIA_SIDEBAR). The rail also draws these tiles and is wide, so it is unchanged.
-              <button key={route} type="button" onClick={() => (layout.wide ? onNavigate(route) : onNavigate(route, { [VIA_SIDEBAR]: true }))} className={`amount-fit-container min-w-0 rounded-[16px] border-2 border-slate-300 bg-white text-left text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 px-2.5 py-2 sm:px-3`}>
+              <button key={route} type="button" onClick={() => (layout.wide ? onNavigate(route) : onNavigate(route, { [VIA_SIDEBAR]: true }))} className={`amount-fit-container min-w-0 rounded-[16px] border-2 border-transparent ${SECONDARY_TINT} text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 px-2.5 py-2 sm:px-3`}>
                 <span className="min-w-0">
                   <span className="block text-[15px] font-name leading-snug sm:text-[17px]">{t(label)}</span>
                   <span className="amount-fit block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>

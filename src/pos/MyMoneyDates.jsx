@@ -4,6 +4,7 @@ import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
 import { customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
 import { CHIP_FRAME, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { SECONDARY_TINT } from "./softTile.js";
 
 // Wiring 33 CUSTOM DATE RANGE (7 Dec 2026): the quiet "Other dates" row under the three period buttons,
 // the sheet it opens (bottom sheet on the phone, small dialog on wide) and the chip with the dates and
@@ -80,7 +81,9 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
 
   // From can be no later than To (or today); To no earlier than From and no later than today.
   const fromMax = to && parseLocalDay(to) && to < today ? to : today;
-  const rowClass = `flex min-h-14 w-full items-center justify-between gap-2 rounded-[14px] border-2 border-slate-300 bg-white px-4 text-left text-[18px] font-name text-[#0F172A] ${FOCUS_RING}`;
+  // Soft look run 3 (rules_global.visual_system point 2): the quick-range rows are tappable, so the tint (a
+  // transparent 2px frame keeps their size); the sheet's edge is the 1px #E2E8F0 hairline.
+  const rowClass = `flex min-h-14 w-full items-center justify-between gap-2 rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} px-4 text-left text-[18px] font-name ${FOCUS_RING}`;
   const fieldClass = "h-12 w-full rounded-2xl border border-slate-500 px-3 text-lg font-input";
 
   return (
@@ -90,7 +93,7 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
         aria-modal="true"
         aria-labelledby="other-dates-title"
         onKeyDown={handleKeyDown}
-        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border-[3px] border-slate-950" : "rounded-t-[28px] border-t-[3px] border-slate-950"}`}
+        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border border-[#E2E8F0]" : "rounded-t-[28px] border-t border-[#E2E8F0]"}`}
       >
         <div className="flex items-center justify-between gap-2">
           <h2 id="other-dates-title" className="text-[22px] font-title leading-tight text-slate-950">{t("money.otherDatesTitle")}</h2>

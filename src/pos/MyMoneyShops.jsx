@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { freshnessOf, freshTime, NOT_IN_TOTAL } from "./combinedMoney.js";
+import { SECONDARY_TINT } from "./softTile.js";
 
 // rules_global.combined_money (33): the All shops | this shop selector and the row per shop, for an
 // owner with 2 or more shops only. Words: part 9, the owner's.
@@ -22,7 +23,7 @@ export function ShopSelector({ view, openName, onChoose, labelledBy, className =
         return (
           <button key={value} type="button" role="radio" aria-checked={selected} data-segment={value} data-selected={selected ? "true" : "false"}
             onClick={() => { if (!selected) onChoose(value); }}
-            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 text-[17px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-[#03543F] bg-[#D1FAE5] text-[#03543F]" : "border-slate-400 bg-white text-[#0F172A]"}`}>
+            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 text-[17px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-[#03543F] bg-[#D1FAE5] text-[#03543F]" : `border-transparent ${SECONDARY_TINT}`}`}>
             {selected && <Check size={18} aria-hidden="true" className="shrink-0" />}
             <span className="min-w-0 truncate">{label}</span>
           </button>
@@ -71,7 +72,9 @@ export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoo
             <span data-row-line="" className="block text-[15px] leading-snug text-[#475569]">{rowLine(row, refresh[row.id], now)}</span>
           </>
         );
-        const frame = "flex min-h-12 w-full min-w-0 flex-col justify-center gap-0.5 rounded-[16px] border-2 border-slate-300 bg-white px-3.5 py-2 text-left";
+        // Soft look run 3 (rules_global.visual_system point 4): a shop row is the 1px #E2E8F0 hairline; 1px more
+        // padding keeps the inside where it was.
+        const frame = "flex min-h-12 w-full min-w-0 flex-col justify-center gap-0.5 rounded-[16px] border border-[#E2E8F0] bg-white px-[15px] py-[9px] text-left";
         return (
           <li key={row.id} data-shop-row={row.id} data-reason={row.reason ?? ""} className="min-w-0">
             {tappable ? (

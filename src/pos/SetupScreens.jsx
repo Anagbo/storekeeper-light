@@ -10,7 +10,7 @@ import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, formatQuantity, isQuantityMilli, isTooSmallToSell, quantityMilliFromPad, quantityText } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import StockChip from "./StockChip.jsx";
-import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT } from "./softTile.js";
 import { isOverStock, useStockOf } from "./useStockOf.js";
 import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction, unitLabel } from "../lib/units.js";
 import { amountTextToPesewas, COUNT_KEYPAD, MONEY_KEYPAD, pressAmountKey, QUANTITY_KEYPAD } from "./amountKeypad.js";
@@ -21,6 +21,13 @@ import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondar
 import { useLayoutContext } from "./layout.js";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
+
+// Soft look run 3 (rules_global.visual_system points 2 and 3): a sell-mode tile is the tint at rest; chosen it
+// keeps its green fill with the 2px dark-green border and a tick. A 2px frame and 1px more padding keep the inside
+// where it was with the old 3px border.
+const MODE_TILE = "flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-2 px-[17px] py-[13px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
+const MODE_CHOSEN = "border-emerald-900 bg-green-200";
+const MODE_REST = `border-transparent ${SECONDARY_TINT}`;
 
 export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
   const [sellMode, setSellMode] = useState(null);
@@ -70,26 +77,28 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
         aria-pressed={sellMode === "numbers"}
         disabled={saving || loading || Boolean(error)}
         onClick={() => setSellMode("numbers")}
-        className={`flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-[3px] px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${sellMode === "numbers" ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
+        className={`${MODE_TILE} ${sellMode === "numbers" ? MODE_CHOSEN : MODE_REST}`}
       >
         <Calculator size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
-        <span>
+        <span className="min-w-0 flex-1">
           <strong className="block text-[22px] font-button">{t("setup.amountMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.amountModeHint")}</span>
         </span>
+        {sellMode === "numbers" && <TickBadge data-mode-tick="" />}
       </button>
       <button
         type="button"
         aria-pressed={sellMode === "items"}
         disabled={saving || loading || Boolean(error)}
         onClick={() => setSellMode("items")}
-        className={`flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-[3px] px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${sellMode === "items" ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
+        className={`${MODE_TILE} ${sellMode === "items" ? MODE_CHOSEN : MODE_REST}`}
       >
         <List size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
-        <span>
+        <span className="min-w-0 flex-1">
           <strong className="block text-[22px] font-button">{t("setup.itemsMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.itemsModeHint")}</span>
         </span>
+        {sellMode === "items" && <TickBadge data-mode-tick="" />}
       </button>
       <p className="text-[17px] text-slate-800">{t("setup.laterHint")}</p>
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
@@ -116,9 +125,9 @@ function CategoryTile({ category, checked, disabled, onToggle }) {
       aria-pressed={checked}
       disabled={disabled}
       onClick={() => onToggle(category.id)}
-      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-[3px] px-3 text-left text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${checked ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
+      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${checked ? "border-emerald-900 bg-green-200" : `border-transparent ${SECONDARY_TINT}`}`}
     >
-      <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500"}`}>
+      <span data-tick-box="" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500"}`}>
         {checked && <Check size={19} aria-hidden="true" />}
       </span>
       {category.name}
@@ -213,7 +222,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
               const checked = selected.includes(id);
               return (
                 <button key={id} type="button" aria-pressed={checked} onClick={() => onSelectedChange(toggleId(selected, id))}
-                  className={`min-h-12 rounded-full border-2 px-4 text-base font-button ${checked ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>
+                  className={`min-h-12 rounded-full border-2 px-4 text-base font-button ${checked ? "border-emerald-900 bg-green-200" : `border-transparent ${SECONDARY_TINT}`}`}>
                   {checked && <TickBadge className="mr-1.5 inline-grid align-middle" />}{name}
                 </button>
               );

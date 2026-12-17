@@ -76,7 +76,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       aria-labelledby={`settings-row-${id}-title`}
       aria-describedby={`settings-row-${id}-detail`}
       onClick={onClick}
-      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-[3px] border-emerald-900 bg-green-50" : "border-2 border-slate-300 bg-white hover:bg-slate-50"}`}
+      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-emerald-900 bg-green-50" : "border border-[#E2E8F0] bg-white hover:bg-slate-50"}`}
     >
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-[#03543F]" />
       <span className="min-w-0 flex-1">
@@ -145,6 +145,10 @@ function AccountRows({ onNavigate, wide = false }) {
 }
 
 const SECTIONS = ["shop", "momo", "plan", "backup"];
+// Save (63, 71): green with no outline once something changes; the one disabled grey (#E2E8F0, text #64748B)
+// while there is nothing to save (rules_global.visual_system, soft look run 3).
+const SAVE_ON = "bg-[#03543F] text-white";
+const SAVE_OFF = "cursor-not-allowed bg-[#E2E8F0] text-[#64748B]";
 
 export function SettingsProfitTools({
   shopName,
@@ -363,7 +367,7 @@ export function SettingsProfitTools({
     const rows = {
       shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit || owner ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
-      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-[15px] font-button text-emerald-950">{t("settings.planActiveTag")}</span> },
+      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-[15px] font-button text-emerald-950">{t("settings.planActiveTag")}</span> },
       backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") }
     };
     const pane = section === "momo" ? (
@@ -381,7 +385,7 @@ export function SettingsProfitTools({
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center self-end rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
+            className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? SAVE_ON : SAVE_OFF}`}
           >
             {t("settings.save")}
           </button>
@@ -439,7 +443,7 @@ export function SettingsProfitTools({
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-12 shrink-0 items-center justify-center self-end rounded-2xl border-2 px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? "border-[#03543F] bg-[#03543F] text-white" : "cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500"}`}
+            className={`flex min-h-12 shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? SAVE_ON : SAVE_OFF}`}
           >
             {t("settings.save")}
           </button>
@@ -464,7 +468,7 @@ export function SettingsProfitTools({
             icon={CreditCard}
             title={t("settings.myPlan")}
             detail={planDetail}
-            tag={hasActiveSubscription ? <span className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-sm font-button text-emerald-950">{t("settings.planActiveTag")}</span> : null}
+            tag={hasActiveSubscription ? <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-sm font-button text-emerald-950">{t("settings.planActiveTag")}</span> : null}
             onClick={onOpenPlan}
           />
         )}

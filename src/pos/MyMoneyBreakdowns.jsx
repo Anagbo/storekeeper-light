@@ -10,8 +10,9 @@ import { TEXT_ROW } from "./MyMoneyDates.jsx";
 // Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards. White cards with the same
 // thin border as Money in and Money spent; the Total row is the figure already on the screen.
 
-const PHONE_CARD = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-3.5 py-3";
-const WIDE_CARD = "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white p-6";
+// Soft look run 3: the 1px #E2E8F0 hairline, 1px more padding so the inside stays where it was.
+const PHONE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white px-[15px] py-[13px]";
+const WIDE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white p-[25px]";
 const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
 
 function Heading({ children, wide, order = true }) {
