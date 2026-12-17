@@ -29,6 +29,7 @@ const MEASURE = `(() => {
     rows: [...document.querySelectorAll("[data-settings-row]")].map((el) => ({ id: el.dataset.settingsRow, ...box(el) })),
     details: [...document.querySelectorAll("[data-settings-row-detail]")].map((el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth + 0.5 })),
     pane: pane && { id: pane.dataset.settingsPane, ...box(pane) },
+    detail: (() => { const d = document.querySelector("[data-settings-detail]"); return d && { ...box(d), clientH: d.clientHeight, scrollH: d.scrollHeight }; })(),
     footer: footer && box(footer),
     save: footer && box(footer.querySelector("button")),
     icons: [...(pane?.querySelectorAll("svg[data-icon]") ?? [])].map((el) => ({ name: el.dataset.icon, ...box(el) })),
@@ -65,7 +66,16 @@ test("D13 at 768 and 1280: list and pane visible, no sideways scroll, Save in th
         assert.deepEqual(m.rows.map((row) => row.id), ["shop", "momo", "plan", "backup"], `${at} ${id}: no section lost`);
         for (const row of m.rows) assert.ok(row.t >= 0 && row.b <= m.innerHeight && row.h >= 60, `${at} ${id}: row ${row.id} visible and 60px+ (${row.h})`);
         for (const detail of m.details) assert.ok(!detail.cut, `${at}: "${detail.text}" on one line, not cut`);
-        assert.ok(m.pane.l >= m.list.r && m.pane.t >= 0 && m.pane.b <= m.innerHeight, `${at} ${id}: the pane beside the list, inside the window`);
+        assert.ok(m.pane.l >= m.list.r && m.pane.t >= 0, `${at} ${id}: the pane beside the list, not above the window`);
+        // The Shop card (address and phone since 15 Dec 2026) grows with its content and the column scrolls, not the
+        // card (SettingsPane grow): at 1280x800 it is taller than the window. Then the scrolling column must sit inside the
+        // window, hold the whole card, and the end of the card must come inside the window when scrolled to the end.
+        if (m.pane.b > m.innerHeight) {
+          assert.equal(id, "shop", `${at} ${id}: only the Shop card (grow) may be taller than the window`);
+          assert.ok(m.detail && m.detail.b <= m.innerHeight && m.detail.scrollH >= m.pane.h, `${at} shop: the column that scrolls is inside the window and holds the whole card ${JSON.stringify(m.detail)}`);
+          const end = await app.evaluate(`(() => { const d = document.querySelector("[data-settings-detail]"); d.scrollTop = d.scrollHeight; const r = document.querySelector("[data-settings-pane]").getBoundingClientRect(); const out = { b: r.bottom, innerHeight }; d.scrollTop = 0; return out; })()`);
+          assert.ok(end.b <= end.innerHeight, `${at} shop: scrolled to the end, the card ends inside the window (${end.b} > ${end.innerHeight})`);
+        }
         assert.ok(m.sizes[0] >= 15 && !m.sizes.includes(16), `${at} ${id}: text 15px+ and never 16px (${m.sizes.join(", ")})`);
         if (id === "momo") {
           assert.ok(m.save && m.save.b <= m.pane.b && m.footer.b <= m.pane.b && m.pane.b - m.footer.b <= 4, `${at}: Save in the footer at the bottom of the pane`);
