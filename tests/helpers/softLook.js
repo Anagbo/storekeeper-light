@@ -155,6 +155,53 @@ export function assertSoftTile(tile, label) {
   }
 }
 
+// ---- Run 3 (17 Dec 2026): every inline outline ----
+
+// Evaluates in the page: every visible element inside `rootSelector` (default: main and open dialogs) with a
+// DARK border of 2px or more AT REST. Colours are read through a canvas (Tailwind gives oklch), dark = relative
+// luminance under 0.25. Left out, because the rule keeps them: red (danger, errors) and amber (warnings), and a
+// SELECTED control (itself or inside one: aria-pressed, aria-checked, data-selected, aria-current, an item tile
+// with its ×N badge), whose 2px
+// dark-green border is the selected look. Each hit carries its tag, text, border and data attributes.
+export const HEAVY_BORDERS = (rootSelector = "main, [role=dialog], [role=alertdialog]") => `(() => {
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgb = (color) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = "#000"; ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3]]; };
+  const lum = ([r, g, b]) => [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const warm = ([r, g, b]) => r > g + 30 && r > b + 30;
+  const selected = (el) => Boolean(el.closest('[aria-pressed="true"], [aria-checked="true"], [data-selected="true"], [aria-current]') || el.closest("[data-item-tile]")?.querySelector("[data-count-badge]"));
+  const roots = [...document.querySelectorAll(${JSON.stringify(rootSelector)})];
+  const hits = [];
+  for (const el of new Set(roots.flatMap((root) => [root, ...root.querySelectorAll("*")]))) {
+    if (!el.getClientRects().length) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden") continue;
+    for (const side of ["Top", "Right", "Bottom", "Left"]) {
+      const width = parseFloat(cs["border" + side + "Width"]);
+      if (width < 2 || cs["border" + side + "Style"] === "none") continue;
+      const c = rgb(cs["border" + side + "Color"]);
+      if (c[3] === 0 || lum(c) >= 0.25 || warm(c) || selected(el)) continue;
+      const data = Object.fromEntries([...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => [a.name, a.value]));
+      hits.push({ tag: el.tagName.toLowerCase(), text: (el.getAttribute("aria-label") || el.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 50), side, width, color: "rgb(" + c.slice(0, 3).join(", ") + ")", data });
+      break;
+    }
+  }
+  return hits;
+})()`;
+
+// No dark 2px border at rest on the screen, except the hits `allowed(hit)` names (each allowance is a listed
+// exception of the report, for example the tick box of a starter row).
+export function assertNoHeavyBorders(hits, label, allowed = () => false) {
+  const left = hits.filter((hit) => !allowed(hit));
+  assert.deepEqual(left, [], `${label}: no 2px dark border at rest (${left.length} found)`);
+}
+
+// A card, row or panel: a 1px #E2E8F0 hairline.
+export function assertHairline(look, label) {
+  assert.ok(look, `${label}: on the page`);
+  assert.equal(look.top.width, 1, `${label}: a 1px border (${look.top.width}px)`);
+  assert.equal(look.top.color, HAIRLINE, `${label}: the #E2E8F0 hairline (${look.top.color})`);
+}
+
 // A field box: a 1px #64748B border (4.76:1 on white), never 2px or 3px.
 export function assertFieldBorder(look, label) {
   assert.ok(look, `${label}: the field is on the page`);
