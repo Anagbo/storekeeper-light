@@ -75,14 +75,14 @@ function assert34Filled(app) {
 }
 
 async function addDebt34(app) {
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/Add debt/);
   assert.equal(app.route, "WhoOwesYou");
   await app.tap(/New person/);
   assert.equal(app.route, "NewPerson");
 }
 async function sale34(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   assert.equal(app.route, "WhoOwesYou");

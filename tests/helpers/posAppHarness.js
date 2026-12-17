@@ -255,14 +255,14 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     // A row in the Menu drawer (opens the drawer first).
     async menuRow(label) { return app.menu(label); },
     // A bottom-bar item ("Home", "Sell", "Owed").
-    async tab(name) { return app.tap(name); },
-    // The app is on its start screen. Today: Home (21 for a first-run owner).
-    expectAtStart() {
-      assert.ok(["Home", "HowDoYouWantToSell"].includes(app.route), `the start screen (Home, or 21 on a first run), not ${app.route}`);
+    async tab(name) { return app.tap(new RegExp(`^${name}$`)); },
+    // The app is on its start screen. Today: Home (21 for a first-run owner). The test's own message, when it had one, goes in `message`.
+    expectAtStart(message) {
+      assert.ok(["Home", "HowDoYouWantToSell"].includes(app.route), message ?? `the start screen (Home, or 21 on a first run), not ${app.route}`);
     },
     // The screen that shows Home's content is shown. Today: Home.
-    expectAtHome() {
-      assert.equal(app.route, "Home", `Home's content is shown, not ${app.route}`);
+    expectAtHome(message) {
+      assert.equal(app.route, "Home", message);
     },
     // Home from any screen, as the owner can: Menu > Home where the header has the Menu button; the
     // header Home tile where the header has it instead (26, 27 for a collection, 28, 29, 72, 73); the

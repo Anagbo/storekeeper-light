@@ -42,7 +42,7 @@ const PENDING = ["pendingMomoAmountPesewas", "momoRowAmountPesewas", "momoMethod
 
 // Sell 8.00 > Split > Cash 4.00 > MoMo 2.00 Direct (back on 16, not confirmed yet). Left GH₵2.00.
 async function cash4Momo2(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: Split opens with one Cash part for the whole 8.00 (no Cash tile); change it, then MoMo takes the rest.
@@ -104,7 +104,7 @@ test("16: the amount on 15 changed: Split payment clears the parts and Left to p
 test("16: an Owe part (Juju) is kept too, and Done after coming back saves once with it", async () => {
   await recordCreditSale({ name: "Juju", amountPesewas: 500, now: Date.now() - 86_400_000 });
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   await app.tap("Edit Cash amount");
@@ -135,9 +135,9 @@ test("16: header Home and another tab still clear the kept parts", async () => {
   await app.tap("Back");
   assert.equal(app.route, "ReviewAndPay");
   assert.ok(app.params.splitDraft, "55 keeps the parts");
-  await app.menu("Home");
-  assert.equal(app.route, "Home");
-  await app.tap(/^Sell$/);
+  await app.menuRow("Home");
+  app.expectAtHome();
+  await app.toSell();
   assert.equal(app.params.splitDraft, undefined);
   await app.keys(["8"]);
   await app.tap("Split payment");
@@ -155,7 +155,7 @@ test("16: header Home and another tab still clear the kept parts", async () => {
 
 test("16: Done clears the draft: the next sale's 16 starts empty", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   await app.tap("Back");

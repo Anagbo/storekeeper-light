@@ -44,7 +44,7 @@ const latestCredit = async (name) => (await db.transactions.toArray())
   .sort((left, right) => right.createdAt - left.createdAt)[0];
 
 async function to18(app, customer = /^JJuju/) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(customer);
@@ -115,7 +115,7 @@ test("keypad sale on a plan: Save plan on 19 saves the reason", async () => {
 
 test("split: the reason is held in the draft through 18, 19, 17 and 16, and saved on Done on 16", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
@@ -183,7 +183,7 @@ test("chips: the last three distinct reasons; a tap fills the field; hidden when
 
 test("53: no field on 18; a read-only For row with what was typed, or no row", async () => {
   const app = await open();
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/Add debt/);
   await app.tap(/^JJuju/);
   await app.tap(/^Next/);

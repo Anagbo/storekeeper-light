@@ -9,7 +9,7 @@ import { backTo, db, nodes, onSplit, open, splitScreenEndings } from "./helpers/
 
 test("sweep 15 and 16: amount changed before and after, split, Cash and MoMo parts, Back and phone back", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   let opened = 0;
   const split = (ending) => async (app) => { await app.tap(/Split payment$/); if (app.route === "SplitPayment") opened += 1; await onSplit(app, ending); };

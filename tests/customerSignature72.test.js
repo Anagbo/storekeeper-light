@@ -51,7 +51,7 @@ const creditRows = async () => (await db.transactions.toArray()).filter((row) =>
 const newest = async () => (await creditRows()).sort((a, b) => b.createdAt - a.createdAt)[0];
 
 async function sell(app, keys) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(keys.split(""));
 }
 
@@ -131,7 +131,7 @@ for (const [name, leave] of [
     const unpaid = (await db.debts.toArray()).filter((debt) => debt.status === "unpaid");
     assert.equal(unpaid.reduce((sum, debt) => sum + debt.amountPesewas, 0), 7000, "the credit stays saved");
     await app.phoneBack();
-    assert.equal(app.route, "Home", "the phone back from 31 goes Home, never back to 72");
+    app.expectAtHome("the phone back from 31 goes Home, never back to 72");
   });
 }
 
@@ -224,7 +224,7 @@ const byPlaceholder = (app, placeholder) => [...walk(app.view.tree)].find((node)
 
 test("Add debt 53 > 18: 72 shows the amount added and the reason, then ManualDebtSaved", async () => {
   const app = await open();
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/Add debt/);
   await app.tap(/^JJuju/);
   await app.tap(/^Next/);
@@ -254,7 +254,7 @@ test("53 inherited-terms save: the same signature step", async () => {
   const debt = (await db.debts.toArray())[0];
   await db.debts.update(debt.id, { dueDate: "2099-01-01" });
   const app = await open();
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/Add debt/);
   await app.tap(/^JJuju/);
   await app.tap(/^Next/);

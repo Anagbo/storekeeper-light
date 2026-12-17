@@ -68,7 +68,7 @@ const named = (rows, pattern) => rows.filter((row) => pattern.test(row.label));
 const show = (rows) => JSON.stringify(rows);
 
 async function to19(app, paidToday) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);
@@ -113,7 +113,7 @@ test("31: one Paid today row holds the sum of Cash and MoMo, the GH₵5.00 owed 
 
 test("30: Cash and MoMo are separate rows and the GH₵3.00 owed is its own row after them", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   await splitPart(app, "Cash", "3.00");

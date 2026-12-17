@@ -75,7 +75,7 @@ async function cashAndMomo(app, cash, momo) {
 const FLOWS = {
   "a MoMo sale (15)": {
     async reach(app) {
-      await app.tap(/^Sell$/);
+      await app.toSell();
       await app.keys(["1", "3"]);
       await app.tap("MoMo");
       await app.tap(/^Customer sends to my number/);
@@ -97,7 +97,7 @@ const FLOWS = {
   },
   "a split MoMo part (16 Done)": {
     async reach(app) {
-      await app.tap(/^Sell$/);
+      await app.toSell();
       await app.keys(["8"]);
       await app.tap("Split payment");
       await cashAndMomo(app, "3.00", "5.00");
@@ -109,7 +109,7 @@ const FLOWS = {
   },
   "Save plan (19)": {
     async reach(app) {
-      await app.tap(/^Sell$/);
+      await app.toSell();
       await app.keys(["8"]);
       await app.tap("Owe");
       await app.tap(/^JJuju/);

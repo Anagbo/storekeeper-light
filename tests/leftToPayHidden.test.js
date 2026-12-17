@@ -23,7 +23,7 @@ const shown = (app) => app.text().replace(/\s+/g, " ");
 async function open16() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   return app;

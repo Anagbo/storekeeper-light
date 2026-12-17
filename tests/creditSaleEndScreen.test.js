@@ -69,7 +69,7 @@ function assertNoScreenError(app) {
 }
 
 async function sell(app, digits) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(digits.split(""));
 }
 
@@ -163,7 +163,7 @@ test("15 > Owe > 19 with a payment today (Today, GH₵60.00 cash): ends on 31, s
 
 async function phoneBackLandsHome(app) {
   await app.phoneBack();
-  assert.equal(app.route, "Home", "phone back after the result screen goes Home");
+  app.expectAtHome("phone back after the result screen goes Home");
   assert.deepEqual(app.state.history, []);
   assert.doesNotMatch(app.text(), /Split payment/);
 }

@@ -51,7 +51,7 @@ async function submit34(app) {
 
 // 15 GH₵8.00 > Owe > 17 > New person (34), name and phone typed.
 async function to34(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   assert.equal(app.route, "WhoOwesYou");
@@ -139,7 +139,7 @@ test("34: no Amount owed field; the sale's amount is kept through Next > 18 > Ba
 
 test("34: the error box shows only after Next with a problem, and not on return", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/New person/);
@@ -230,7 +230,7 @@ test("Save plan ends the task: a new credit sale starts with empty 34 and 19", a
   await app.tap("Save plan");
   assert.equal(app.route, "CreditSaved");
   await app.tap(/^Done$/);
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["5"]);
   await app.tap("Owe");
   await app.tap(/New person/);
@@ -249,9 +249,9 @@ test("header Home clears everything: a new credit sale starts empty", async () =
   await split27(app);
   await app.tap("Back");
   await app.goHome(); // header Home: Menu > Home on the phone (the hidden side menu is gone)
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   assert.equal(app.state.history.length, 0);
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/New person/);

@@ -219,18 +219,26 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
       async toSell() {
         const onSell = await evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.offsetParent)`);
         if (!onSell) await app.click("^Sell$");
+        await sleep(150);
       },
       // The screen that shows Home's content. Today: Menu > Home.
       async toHome() { await app.menuRow("Home"); },
-      // The Menu drawer: click "Open menu".
-      async openMenu() { await app.click("^Open menu$"); },
-      // A row in the Menu drawer (opens the drawer first).
-      async menuRow(label) {
-        await app.openMenu();
+      // The Menu drawer: click "Open menu" (a test that also accepts a "Menu" button passes its own source).
+      async openMenu(source = "^Open menu$") {
+        await app.click(source);
+        await sleep(150);
+      },
+      // A row in the Menu drawer (opens the drawer first). The row is a regex source: "My money" is "^My money".
+      async menuRow(label, { menu } = {}) {
+        await app.openMenu(menu);
         await app.click(`^${label}`);
+        await sleep(150);
       },
       // A bottom-bar item ("Home", "Sell", "Owed").
-      async tab(name) { await app.click(`^${name}$`); },
+      async tab(name) {
+        await app.click(`^${name}$`);
+        await sleep(150);
+      },
       // rules_global.sell_items_first: Sell opens on Items when the shop has an active item. A check written
       // for the keypad (15) opens Sell and then the Amount segment, as a person would; with no item Sell
       // opens the keypad already. Waits for the selected Amount segment (15 has it selected, the items screen does not).

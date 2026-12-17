@@ -52,7 +52,7 @@ const noCrash = (app, where) => assert.equal(crashesOn(app), null, `no error scr
 
 // Sell GH₵8.00 > Owe > new customer > 18 > A little at a time (19).
 async function newCustomerTo19(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/New person/);

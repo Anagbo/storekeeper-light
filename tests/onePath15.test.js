@@ -44,7 +44,7 @@ const buttonNames = (app) => [...walk(app.view.tree)].filter((node) => node.type
 
 async function keypad5ToReview(app, width) {
   if (width >= 768) await app.side("Sell");
-  else await app.tap(/^Sell$/);
+  else await app.toSell();
   assert.equal(app.route, "Sell", "no item in the shop: Sell opens the keypad");
   for (const name of ["Cash", "MoMo", "Owe", "Split payment", "Done"]) assert.ok(!buttonNames(app).includes(name), `no ${name} on 15`);
   await app.keys(["5"]);

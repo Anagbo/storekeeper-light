@@ -105,7 +105,7 @@ async function nextSaleIsEmpty(app) {
 
 test("the owner's path: Items, Bread, Amount, 2.00, Next · ₵7.00, Review, Done saves both lines", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await addBread(app);
   await app.tap("Sell by amount");
   assertPayStep(app, 500, false);
@@ -156,7 +156,7 @@ test("Amount, 2, Items, Bread, Next, Done (unchanged): both lines", async () => 
 
 test("Items, Bread, Amount with nothing typed: Next · ₵5.00 saves Bread alone", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await addBread(app);
   await app.tap("Sell by amount");
   await nextThenDone(app, 500);
@@ -168,7 +168,7 @@ test("Items, Bread, Amount with nothing typed: Next · ₵5.00 saves Bread alone
 for (const [tile, route] of [["MoMo", "MoMoChoice"], ["Owe", "WhoOwesYou"], ["Split", "SplitPayment"]]) {
   test(`Items, Bread, Amount, 2, ${tile}: ${route} gets the whole cart (₵7.00, both lines)`, async () => {
     const app = await open();
-    await app.tap(/^Sell$/);
+    await app.toSell();
     await addBread(app);
     await app.tap("Sell by amount");
     await app.keys(["2"]);

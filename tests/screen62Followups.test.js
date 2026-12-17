@@ -137,7 +137,7 @@ test("62: with no stored MoMo account name, no bold name line and no 'The custom
 
 test("62 from a sale split (16): MoMo part of a GH₵8.00 sale", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   await cashAndMomo(app, "3.00", "5.00");
@@ -173,7 +173,7 @@ test("62 from 27 opened from 25 (collection): MoMo part of a GH₵10.00 payment"
 
 test("62 from 27 opened from 19 (plan payment): MoMo part of a GH₵3.00 payment (the payment today)", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);
@@ -292,7 +292,7 @@ test("27 from 25 in the app: a locked MoMo part kept after Back keeps its lock; 
   await headerHome(app);
   assert.equal(dialogs(app.view.tree).length, 1, "header Home asks");
   await app.tap("Leave");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   await to25(app);
   await app.tap("Pay all");
   await openSplit(app);
@@ -317,13 +317,13 @@ test("27 from 25: after Done a new collection starts with an empty 27", async ()
 });
 
 test("27 from 25: header Home and another tab clear the kept parts", async () => {
-  for (const leave of [headerHome, async (app) => { await app.tap(/^Sell$/); await app.tap(/^Home$/); }]) {
+  for (const leave of [headerHome, async (app) => { await app.toSell(); await app.tap(/^Home$/); }]) {
     const app = await open();
     await split27From25(app);
     await app.tap("Back");
     assert.ok(app.params.collectSplitDraft);
     await leave(app);
-    assert.equal(app.route, "Home");
+    app.expectAtHome();
     await to25(app);
     await app.tap("Pay all");
     await openSplit(app);
@@ -335,7 +335,7 @@ test("27 from 25: header Home and another tab clear the kept parts", async () =>
 
 test("62 (single MoMo sale): a failed Received shows the new text, stays on 62, and Received again saves once", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["1", "3"]);
   await app.tap("MoMo");
   await app.tap(/^Customer sends to my number/);

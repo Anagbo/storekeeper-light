@@ -32,7 +32,7 @@ async function open() {
 const SEARCH = "Search by name or phone";
 
 async function to17(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   assert.equal(app.route, "WhoOwesYou");

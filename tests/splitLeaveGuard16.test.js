@@ -45,7 +45,7 @@ const splitEntries = (app) => [...app.state.history, app.state].filter((entry) =
 // Sell 8.00 > Split > Cash 4.00 > MoMo 4.00 Direct (back on 16) > Done > 62 > Received with the
 // commit failing: the draft is back on 16 with GH₵4.00 MoMo received (locked).
 async function lockedOn16(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: Split opens with one Cash part for the whole 8.00; change it, then the MoMo tile takes the rest.
@@ -77,7 +77,7 @@ async function lockedOn16(app) {
 
 // Not confirmed yet: Sell 8.00 > Split > MoMo 8.00 Direct (back on 16), nothing received.
 async function unconfirmedOn16(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: remove the seeded Cash part so MoMo takes the whole 8.00.
@@ -134,7 +134,7 @@ test("16 with received MoMo, wide: Home from the sidebar asks first (the header 
   assert.equal(app.route, "SplitPayment");
   assert.equal(textOf(dialogs(app.view.tree)[0]).includes(QUESTION), true);
   await app.tap("Leave");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   assert.deepEqual(splitEntries(app), []);
 });
 

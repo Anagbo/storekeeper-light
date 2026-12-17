@@ -69,7 +69,7 @@ async function failingWrites(run) {
 }
 
 async function to19PayingToday(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);

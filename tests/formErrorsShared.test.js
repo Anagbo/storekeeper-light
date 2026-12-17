@@ -236,7 +236,7 @@ async function openApp() {
 test("19 A little at a time: Split with no amount names it once (under the field, not again in the box), and it goes once typed", async () => {
   await recordCreditSale({ name: "juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   const app = await openApp();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);

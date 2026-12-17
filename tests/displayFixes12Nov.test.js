@@ -54,7 +54,7 @@ const panel = (app) => nodes(app.view.tree).find((node) => node.props["data-sing
 
 // Juju owes GH₵10.00; a GH₵8.00 sale on credit with a plan: 19 shows Owed GH₵18.00.
 async function to19(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);

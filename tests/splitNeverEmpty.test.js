@@ -58,7 +58,7 @@ async function open() {
 }
 
 async function to55(app, extra = {}) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   const sell = nodes(app.view.tree).find((node) => node.type?.name === "Sell");
   sell.props.onNavigate("ReviewAndPay", { saleItems: ITEMS, ...extra });
   await app.settle();

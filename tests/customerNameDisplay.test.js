@@ -75,12 +75,12 @@ test("Home, 32 Owed, 17, 18, 31, the contact sheet and 43 show Juju and Junior; 
   assert.match(shown(app), /Juju/, "Home urgent card");
   assertNoLowercaseNames(app, "Home");
 
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   assert.match(shown(app), /Juju/);
   assert.match(shown(app), /Junior/);
   assertNoLowercaseNames(app, "32");
 
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   assert.equal(app.route, "WhoOwesYou");

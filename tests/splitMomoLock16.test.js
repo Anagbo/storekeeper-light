@@ -49,7 +49,7 @@ const pencilsIn = (node) => [...walk(node)].filter((child) => child.props?.["dat
 // MOMO16: the draft returns to 16 with the MoMo part received, so it is locked.
 async function splitWithReceivedMomo(app) {
   await recordCreditSale({ name: "Juju", amountPesewas: 500, now: Date.now() - 86_400_000 });
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");

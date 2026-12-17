@@ -66,10 +66,10 @@ test("a customer stored as KOFI MENSAH shows Kofi Mensah on 32 and 17; the datab
   await recordCreditSale({ name: "KOFI MENSAH", amountPesewas: 600, now: Date.now() - 86_400_000 });
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   assert.match(app.text(), /Kofi Mensah/);
   assert.doesNotMatch(app.text(), /KOFI MENSAH|Kofi mensah/);
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   assert.match(app.text(), /KKofi Mensah/);

@@ -91,7 +91,7 @@ test("customer KOFI MENSAH: Home 22, 32, 43, 25, 26, 27, 28 and 24 show Kofi Men
   check(app, "Home 22 card");
   assert.match(everythingShown(app), /WhatsApp Kofi Mensah|Call Kofi Mensah|Collect.*Kofi Mensah/, "Home card buttons");
 
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   check(app, "32 list");
   assert.match(everythingShown(app), /Collect from Kofi Mensah/);
 
@@ -130,7 +130,7 @@ test("customer KOFI MENSAH: Home 22, 32, 43, 25, 26, 27, 28 and 24 show Kofi Men
 test("customer KOFI MENSAH: 17, 18, 19, 16 Owe row, 31 and its contact sheet show Kofi Mensah", async () => {
   const before = await storedNames();
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   check(app, "17 list");
@@ -166,7 +166,7 @@ test("customer KOFI MENSAH: 17, 18, 19, 16 Owe row, 31 and its contact sheet sho
 
   // 16: the Owe row of a split sale.
   await app.goHome();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: remove the seeded Cash part so the Owe tile shows (the whole 8.00 is owed).

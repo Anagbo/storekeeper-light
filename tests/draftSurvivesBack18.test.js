@@ -31,7 +31,7 @@ async function open() {
 for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phone back", (app) => app.phoneBack()]]) {
   test(`18: In 2 weeks survives 19 and ${name}, and ${name} to 17 and Next again`, async () => {
     const app = await open();
-    await app.tap(/^Sell$/);
+    await app.toSell();
     await app.keys(["8"]);
     await app.tap("Owe");
     await app.tap(/^JJuju/);

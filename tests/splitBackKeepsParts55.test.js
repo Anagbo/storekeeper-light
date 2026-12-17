@@ -31,7 +31,7 @@ const ITEMS = [saleLine({ productId: productIdFor(1), name: "Rice", unitPricePes
 async function open55() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.toSell();
   const sell = [...walk(app.view.tree)].find((node) => node.type?.name === "Sell");
   sell.props.onNavigate("ReviewAndPay", { saleItems: ITEMS });
   await app.settle();

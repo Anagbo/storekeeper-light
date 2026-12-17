@@ -35,7 +35,7 @@ async function open(options) {
 }
 
 async function toMomoEditor(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: remove the seeded Cash part so the MoMo tile takes the whole 8.00.

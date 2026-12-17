@@ -98,7 +98,7 @@ for (const [name, back] of backs) {
 
   test(`56 and 60 in a sale: 60's fields survive 56 and ${name}; 56's survive 58 and ${name}, and 60 and forward again`, async () => {
     const app = await open();
-    await app.tap(/^Sell$/);
+    await app.toSell();
     await app.keys(["8"]);
     await app.tap(/^MoMo$/);
     assert.equal(app.route, "MoMoChoice");

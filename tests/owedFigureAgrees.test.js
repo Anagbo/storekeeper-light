@@ -81,7 +81,7 @@ async function balanceScreens(app) {
   liveResults = new Map();
   await app.settle();
   const home = flat(app).match(/Collect first ?Kofi.*?((?<!GH)₵[\d,]+\.\d{2})/);
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   // 32 draws Home's person row (chunk C): the due tag sits between the name and the amount in text order.
   const list = flat(app).match(/Kofi.*?((?<!GH)₵[\d,]+\.\d{2})/);
   await go(app, "DebtorDetail", { debtId: debt.id, customerName: kofi.name });
@@ -93,7 +93,7 @@ async function balanceScreens(app) {
 }
 
 async function to19(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^KKofi/);
@@ -149,7 +149,7 @@ for (const how of ["cash", "momo", "split"]) {
 // to pay, 30's "still owes" and 24's chip are the owed part of this sale (5.00) by the wiring.
 test("(b) split from 16 with an Owe part: 18, Home 22, 32 and 43 say GH₵15.00; 16, 30 and 24 the sale's part GH₵5.00", async () => {
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   await addPart(app, "Cash", "3.00", true);

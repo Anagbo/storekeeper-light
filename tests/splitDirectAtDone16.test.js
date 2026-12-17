@@ -43,7 +43,7 @@ const momoPart = (app) => app.params.splitParts.find((part) => part.paymentMetho
 
 // Sell {total} > Split payment > Cash (one tap) > Edit Cash to {cash} > MoMo tile > editor {momo} > Save > 61.
 async function toMomoChoice(app, { total = "8", cash = "4.00", momo = "4.00" } = {}) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(total.split(""));
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
@@ -105,7 +105,7 @@ test("16: Done opens 62; Received saves the sale once and lands on 30, never bac
 test("16: MoMo + Owe: Done > 62 > Received saves once and lands on 30", async () => {
   await recordCreditSale({ name: "Juju", amountPesewas: 500, now: Date.now() - 86_400_000 });
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: remove the seeded Cash part so the MoMo 3.00 and Owe 5.00 are the only parts.
@@ -215,7 +215,7 @@ test("16: a large MoMo part asks once at the editor, not on 62; Done asks once a
   // The dialog's focus code checks `instanceof HTMLElement`; the harness has no DOM classes.
   globalThis.HTMLElement ??= class {};
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys("1500".split(""));
   await app.tap("Split payment");
   await app.tap("Edit Cash amount");
@@ -245,7 +245,7 @@ test("16: a large MoMo part asks once at the editor, not on 62; Done asks once a
 test("16: with \"Always: customer sends to my number\" (63), the MoMo tile still returns to 16 not confirmed; 62 comes at Done", async () => {
   await setPreference("momoDefault", "direct");
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: remove the seeded Cash part so the MoMo tile takes the whole 8.00.
