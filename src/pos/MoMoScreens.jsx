@@ -310,7 +310,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   const tapOptions = [["ask", "Ask me each time"], ["direct", "Always: customer sends to my number"], ...(PHONE_REQUEST_ENABLED ? [["phone", "Always: phone request"]] : [])];
   // Settings panes (decided 2 Dec 2026): flat rows separated by thin dividers, no bordered cards.
   const feedback = <>
-    {confirming && !wideDialog && <PosCard className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
+    {confirming && !wideDialog && <PosCard readOnly className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
     {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p id={numberErrors.message ? "momo-number-error" : undefined} role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
   </>;
   const customerSendsRow = <div data-row="customer-sends" className={boxed ? "px-[14px] py-[14px]" : "pb-4"}>

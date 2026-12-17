@@ -92,7 +92,7 @@ export function MyPlan({
     {paying && <PlanPayMethod dialog onBack={() => setPaying(false)} onNavigate={onNavigate} />}
   </SettingsPane>;
   const content = <>
-    <PosCard className="flex flex-col gap-2">
+    <PosCard readOnly className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-name">Shop plan</h2><PosStatusTag tone={status.tone}>{status.label}</PosStatusTag></div>
       <p className="flex items-baseline gap-2"><span className="text-4xl font-amount-big">{formatGhs(PLAN_CONFIG.amountPesewas)}</span><span className="text-base font-body">a month</span></p>
       {/* Late or ended, and Due today, keep their existing wording (rule on 64). */}
@@ -103,7 +103,7 @@ export function MyPlan({
       <PosPrimaryButton type="button" onClick={() => onNavigate("PlanPayMethod")} className="mt-1 h-14 min-h-0">Pay now</PosPrimaryButton>
     </PosCard>
     <h2 className="text-lg font-name">Payments</h2>
-    <PosCard className="p-0">
+    <PosCard readOnly className="p-0">
       {payments.length === 0
         ? <p className="p-4">No payments yet.</p>
         : <div className="divide-y divide-slate-200">{payments.map((payment) => <div key={payment.id} data-row="payment" className="flex items-center justify-between gap-3 px-4 py-3">
@@ -172,7 +172,7 @@ function useSavePlanPayment(onNavigate) {
 export function PlanPayCash({ onBack, onNavigate }) {
   const [reference] = useState(() => `plan-${createPlanCashCode()}`);
   const { saving, save, errorMessage } = useSavePlanPayment(onNavigate);
-  return <PosPage className="flex flex-col gap-3"><BackTitle title="Pay cash" onBack={onBack} /><p className="text-xl font-amount">Give {formatGhs(PLAN_CONFIG.amountPesewas)} to a StoreKeeper agent.</p><PosCard><p className="font-name">Show this code to the agent</p><p className="text-4xl font-amount-big">{reference.slice(-6).replace(/(.{3})/, "$1 ")}</p></PosCard><p className="font-body">The agent enters the code. Your plan starts when they confirm.</p>{errorMessage}<PosPrimaryButton type="button" disabled={saving} onClick={() => void save({ method: "cash", reference })}>I gave the cash</PosPrimaryButton></PosPage>;
+  return <PosPage className="flex flex-col gap-3"><BackTitle title="Pay cash" onBack={onBack} /><p className="text-xl font-amount">Give {formatGhs(PLAN_CONFIG.amountPesewas)} to a StoreKeeper agent.</p><PosCard readOnly><p className="font-name">Show this code to the agent</p><p className="text-4xl font-amount-big">{reference.slice(-6).replace(/(.{3})/, "$1 ")}</p></PosCard><p className="font-body">The agent enters the code. Your plan starts when they confirm.</p>{errorMessage}<PosPrimaryButton type="button" disabled={saving} onClick={() => void save({ method: "cash", reference })}>I gave the cash</PosPrimaryButton></PosPage>;
 }
 
 export function PlanPayMoMo({ onBack, onNavigate }) {
@@ -180,7 +180,7 @@ export function PlanPayMoMo({ onBack, onNavigate }) {
   const [code, setCode] = useState("");
   const { saving, save, errorMessage } = useSavePlanPayment(onNavigate);
   useEffect(() => { getPlanPaymentConfiguration().then(setConfig).catch((error) => console.error("Could not load plan payment configuration.", error)); }, []);
-  return <PosPage className="flex flex-col gap-3"><BackTitle title="Send to StoreKeeper" onBack={onBack} /><p className="text-lg font-amount">Send {formatGhs(PLAN_CONFIG.amountPesewas)} by MoMo to</p><PosCard><p className="text-3xl font-amount-big">{formatPhoneForDisplay(config.receivingNumber) || "Receiving number not configured"}</p><p className="text-lg font-name">{PLAN_CONFIG.receivingName}</p></PosCard><p className="font-name">Reference: write your shop phone</p><input data-field-exempt="readOnly" value="" readOnly className="h-14 rounded-xl border-2 border-slate-700 px-3 text-xl font-input" /><label className="font-name">Code from the MoMo message<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 h-14 w-full rounded-xl border-2 border-slate-700 px-3 text-xl" /></label>{errorMessage}<PosPrimaryButton type="button" disabled={!code.trim() || saving} onClick={() => void save({ method: "momo_direct", reference: code })}>I sent it</PosPrimaryButton><p className="text-sm">We check it and confirm your plan.</p></PosPage>;
+  return <PosPage className="flex flex-col gap-3"><BackTitle title="Send to StoreKeeper" onBack={onBack} /><p className="text-lg font-amount">Send {formatGhs(PLAN_CONFIG.amountPesewas)} by MoMo to</p><PosCard readOnly><p className="text-3xl font-amount-big">{formatPhoneForDisplay(config.receivingNumber) || "Receiving number not configured"}</p><p className="text-lg font-name">{PLAN_CONFIG.receivingName}</p></PosCard><p className="font-name">Reference: write your shop phone</p><input data-field-exempt="readOnly" value="" readOnly className="h-14 rounded-xl border-2 border-slate-700 px-3 text-xl font-input" /><label className="font-name">Code from the MoMo message<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 h-14 w-full rounded-xl border-2 border-slate-700 px-3 text-xl" /></label>{errorMessage}<PosPrimaryButton type="button" disabled={!code.trim() || saving} onClick={() => void save({ method: "momo_direct", reference: code })}>I sent it</PosPrimaryButton><p className="text-sm">We check it and confirm your plan.</p></PosPage>;
 }
 
 // What Send request on 68 saves as the plan payment, and what its You pay row shows: the plan price (the
@@ -198,5 +198,5 @@ export function PlanPayPhone({ onBack, onNavigate }) {
 
 export function PlanPaymentResult({ params = {}, onNavigate }) {
   const waiting = params.state === "waiting";
-  return <PosPage className="flex flex-col gap-3"><h1 className="text-2xl font-title">{waiting ? planStatusLabel("waiting") : "Plan paid"}</h1><PosCard>{waiting ? <><h2 className="text-xl font-name">We have your payment details</h2><p>Waiting for confirmation. Your plan starts when we confirm. You can keep selling.</p></> : <><h2 className="text-2xl font-amount text-emerald-900">✓ {formatGhs(params.payment?.amountPesewas ?? PLAN_CONFIG.amountPesewas)} received</h2>{planPaymentRows(params.payment).length > 0 && <KeyValueRows name="plan-paid">{planPaymentRows(params.payment).map((row) => <EventDetail key={row.name} label={row.label} name={row.name}>{row.value}</EventDetail>)}</KeyValueRows>}</>}</PosCard><PosPrimaryButton type="button" onClick={() => onNavigate("MyPlan")}> <Check size={24} aria-hidden="true" />Done</PosPrimaryButton></PosPage>;
+  return <PosPage className="flex flex-col gap-3"><h1 className="text-2xl font-title">{waiting ? planStatusLabel("waiting") : "Plan paid"}</h1><PosCard readOnly>{waiting ? <><h2 className="text-xl font-name">We have your payment details</h2><p>Waiting for confirmation. Your plan starts when we confirm. You can keep selling.</p></> : <><h2 className="text-2xl font-amount text-emerald-900">✓ {formatGhs(params.payment?.amountPesewas ?? PLAN_CONFIG.amountPesewas)} received</h2>{planPaymentRows(params.payment).length > 0 && <KeyValueRows name="plan-paid">{planPaymentRows(params.payment).map((row) => <EventDetail key={row.name} label={row.label} name={row.name}>{row.value}</EventDetail>)}</KeyValueRows>}</>}</PosCard><PosPrimaryButton type="button" onClick={() => onNavigate("MyPlan")}> <Check size={24} aria-hidden="true" />Done</PosPrimaryButton></PosPage>;
 }

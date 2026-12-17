@@ -6,6 +6,14 @@ import { formatGhs } from "../lib/money.js";
 export const SOFT_TILE = "rounded-[20px] bg-[#F1F5F9]";
 export const SOFT_TILE_DIVIDERS = "[&>div]:border-[#E2E8F0]";
 export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
+// The secondary tint (rules_global.visual_system, 17 Dec 2026): the fill and text of every tappable
+// secondary control (secondary and Back buttons, Menu, unselected chips and payment tiles). #EEF5F0 is a
+// light GREEN-white so a tappable control never reads as the grey read-only soft tile above (#F1F5F9).
+// Text #064E3B (8.77:1 on the tint), bold as before. No outline. The one place this colour is written.
+export const SECONDARY_TINT = "bg-[#EEF5F0] text-[#064E3B]";
+// A disabled tinted control: the disabled grey with its muted text, clearly not the tint. Its reason line
+// (rules_global.disabled_control_reason) stays beside it.
+export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B]";
 // The soft hero (rules_global.soft_tiles, Home hero, 24 Nov 2026): Money left today on Home (22) and
 // My money (33). Fill #F1F5F9, no border, 24px radius, dark text; label #334155; chips inside are white;
 // the eye button is white with a 2px #94A3B8 border.

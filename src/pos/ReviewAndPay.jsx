@@ -45,7 +45,7 @@ export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdate
         </div>
       ) : title}
 
-      <PosCard className="space-y-2">
+      <PosCard readOnly className="space-y-2">
         {saleItems.map((item) => (
           <div key={item.productId === null ? "other-amount" : item.productId} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">

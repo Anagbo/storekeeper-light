@@ -99,7 +99,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         <p className="text-lg text-slate-700">{dateLabel} · {time}</p>
       </section>
 
-      <PosCard className="space-y-2">
+      <PosCard readOnly className="space-y-2">
         {details.items.length ? details.items.map((item, index) => (
           <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">

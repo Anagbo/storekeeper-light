@@ -9,6 +9,7 @@ import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { getAuthState } from "../sync/auth.js";
 import { displayName } from "../lib/displayName.js";
 import MenuAccount from "./MenuAccount.jsx";
+import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
 
@@ -83,7 +84,10 @@ export function useTaskColumn() {
   return useContext(TaskColumnContext);
 }
 // The phone page's own width, margin, padding and overflow classes are the panel's business on wide.
-const PHONE_PAGE_BOX = /^(?:[a-z]+:)*!?(?:p[xytrbl]?|m[xy]?|max-w|overflow(?:-[xy])?)-\S+$/;
+// The one card look (rules_global.visual_system point 4): a 1px #E2E8F0 hairline on white, no 2px outline.
+// The task column panel and PosCard both use it.
+const CARD_LOOK = "border border-[#E2E8F0] bg-white";
+const PHONE_PAGE_BOX =/^(?:[a-z]+:)*!?(?:p[xytrbl]?|m[xy]?|max-w|overflow(?:-[xy])?)-\S+$/;
 function TaskColumnPage({ mode, className, style, width = TASK_COLUMN_WIDTH_PX, children }) {
   const kept = className.split(/\s+/).filter((token) => token && !PHONE_PAGE_BOX.test(token)).join(" ");
   return (
@@ -91,7 +95,7 @@ function TaskColumnPage({ mode, className, style, width = TASK_COLUMN_WIDTH_PX, 
       <div
         data-task-column=""
         style={{ ...style, maxWidth: width, padding: "26px 28px" }}
-        className={`mx-auto box-border flex w-full min-w-0 flex-col rounded-[24px] border-2 border-slate-300 bg-white ${kept}`}
+        className={`mx-auto box-border flex w-full min-w-0 flex-col rounded-[24px] ${CARD_LOOK} ${kept}`}
       >
         {children}
       </div>
@@ -137,7 +141,7 @@ export function PosHeader({ shopName, statusLabel, onHome, onMenu, menuOpen = fa
           </button>
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 shrink-0 items-center gap-1 rounded-[14px] border-2 border-slate-900 bg-white ${narrow ? "px-2" : "px-3"} text-base font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 shrink-0 items-center gap-1 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-2" : "px-3"} text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" /> {t("nav.menu")}
           </button>
         )}
@@ -347,17 +351,21 @@ function SideConnectionStatus({ rail = false, sync = null }) {
 
 // Primary actions fill their container by default, including bounded form columns on wide screens.
 export function PosPrimaryButton({ children, className = "", ...props }) {
-  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
+  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
 }
 
 // The "other" look (rules_global.button_system.other and .secondary_component): 2px #0F172A border,
 // dark bold 18px text, white fill, 52px or taller. A long label wraps (at most two lines; padding, never
 // a shorter label, keeps it there).
-const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-2 bg-white px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
-export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} border-[#0F172A] text-[#0F172A]`;
+// Soft look (rules_global.visual_system, 17 Dec 2026): the "other" button is the secondary tint with
+// dark-green bold text and no outline. Disabled is the disabled grey (never the tint), its reason line beside it.
+// The danger tone keeps its red outline (red means danger).
+const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
+const DANGER_BUTTON_CLASS = `${OTHER_SHAPE} border-2 border-rose-900 bg-white text-rose-900 disabled:cursor-not-allowed disabled:opacity-50`;
 // tone="danger" (rules_global.button_system.danger, 17 Nov 2026): the same shape with a red border and
 // red bold text, only for actions that remove or reverse something (Delete on 40, Undo on 28).
-const SECONDARY_TONES = { other: OTHER_BUTTON_CLASS, danger: `${OTHER_SHAPE} border-rose-900 text-rose-900` };
+const SECONDARY_TONES = { other: OTHER_BUTTON_CLASS, danger: DANGER_BUTTON_CLASS };
 
 // Outlined actions stretch in a column and can keep their intrinsic width beside other row content.
 export function PosSecondaryButton({ children, tone = "other", className = "", ...props }) {
@@ -416,7 +424,7 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
     ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
     : selected
       ? "border-[#03543F] bg-[#D1FAE5] text-[#03543F]"
-      : "border-[#64748B] bg-white text-[#0F172A]";
+      : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button
       type="button"
@@ -440,12 +448,12 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
 // text, white fill, full width and 52px. Skip for now, Not now: lower priority than the main action but a
 // real button.
 export function LeaveButton({ children, className = "", ...props }) {
-  return <button type="button" data-look="leave" {...props} className={`flex min-h-[52px] w-full items-center justify-center rounded-[14px] border-2 border-[#64748B] bg-white px-4 py-1.5 text-center text-[18px] font-button leading-tight text-[#334155] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
+  return <button type="button" data-look="leave" {...props} className={`flex min-h-[52px] w-full items-center justify-center rounded-[14px] ${SECONDARY_TINT} px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
 }
 
 // Back stays compact in screen headers to leave room for the title (wiring rules_global.back_button).
 export function PosBackButton({ className = "", ...props }) {
-  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[18px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
+  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] ${SECONDARY_TINT} px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
 }
 
 // rules_global.back_button.bottom_rule (14 Dec 2026): the ONE bottom row with Back (56px) to the left of
@@ -492,7 +500,7 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
       ? (kind === "view" ? VIEW_SELECTED_LOOK : "border-[#03543F] bg-[#D1FAE5] text-[#0F172A]")
       : dimmed
         ? "border-[#CBD5E1] bg-white text-[#64748B]"
-        : "border-[#64748B] bg-white text-[#0F172A]";
+        : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button
       type="button"
@@ -513,8 +521,11 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
   );
 }
 
-export function PosCard({ children, className = "", ...rest }) {
-  return <section {...rest} className={`rounded-2xl border-2 border-slate-600 bg-white p-4 ${className}`}>{children}</section>;
+// readOnly: a card that only shows lines (the sale lines on 55 and Sale recorded, the plan summary
+// and its key-value rows, an amber confirm panel). Owner decision, 17 Dec 2026: the read-only detail and
+// summary lines look exactly as before, so these keep the old 2px border; every other card is the one soft look.
+export function PosCard({ children, className = "", readOnly = false, ...rest }) {
+  return <section {...rest} className={`rounded-2xl ${readOnly ? "border-2 border-slate-600 bg-white" : CARD_LOOK} p-4 ${className}`}>{children}</section>;
 }
 
 export function SplitIcons({ withOwe = false, size = 20, className = "" }) {
