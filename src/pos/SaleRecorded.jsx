@@ -196,11 +196,15 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
           <ReceiptOfflineLine online={actions.online} />
         </div>
       )}
-      {receiptsOn && <CopyReceiptButton look="other" onClick={() => void actions.copy()} copied={actions.copied} />}
+      {/* Soft look (rules_global.visual_system point 8, 17 Dec 2026): Copy receipt and Done side by side in one row
+          of two equal columns, 56px; Done alone fills the row when receipts are off. */}
+      <div data-sale-actions-row="" className={`grid gap-2 ${receiptsOn ? "grid-cols-2" : "grid-cols-1"}`}>
+        {receiptsOn && <CopyReceiptButton look="other" className="h-14!" onClick={() => void actions.copy()} copied={actions.copied} />}
+        <PosSecondaryButton type="button" className="h-14! w-full" onClick={onDone}>
+          {t("saleRecorded.done")}
+        </PosSecondaryButton>
+      </div>
       {receiptsOn && <ReceiptFailedLine failed={actions.failed} />}
-      <PosSecondaryButton type="button" className="w-full" onClick={onDone}>
-        {t("saleRecorded.done")}
-      </PosSecondaryButton>
       <PosPrimaryButton type="button" onClick={onNewSale} className="mt-auto h-[68px] text-2xl">
         <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
       </PosPrimaryButton>

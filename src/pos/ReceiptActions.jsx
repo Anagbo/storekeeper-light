@@ -3,6 +3,7 @@ import { posText as t } from "./i18n.js";
 import { useOnline } from "./useOnline.js";
 import { copyReceiptText, sendReceipt } from "./receiptShare.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
+import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
 const COPIED_MS = 2000;
 
@@ -70,7 +71,7 @@ export function SendReceiptButton({ onClick, disabled = false, label = t("saleRe
     );
   }
   return (
-    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-white px-3 text-center text-[17px] font-button text-slate-900 disabled:border-slate-400 disabled:bg-slate-100 disabled:text-slate-600 ${className}`}>
+    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl ${SECONDARY_TINT} px-3 text-center text-[17px] font-button ${SECONDARY_DISABLED} ${className}`}>
       <WhatsAppIcon size={26} />
       <span>{label}</span>
     </button>
@@ -86,7 +87,7 @@ export function CopyReceiptButton({ onClick, copied, disabled = false, label = t
     );
   }
   return (
-    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 w-full items-center justify-center rounded-2xl border-2 border-slate-900 bg-white px-3 text-[17px] font-button text-slate-900 disabled:border-slate-400 disabled:text-slate-600 ${className}`}>
+    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 w-full items-center justify-center rounded-2xl ${SECONDARY_TINT} px-3 text-[17px] font-button ${SECONDARY_DISABLED} ${className}`}>
       <span aria-live="polite">{copied ? t("receipt.copied") : label}</span>
     </button>
   );
