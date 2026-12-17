@@ -15,6 +15,7 @@ import {
   amountFromItems,
   createRouteState,
   getReceivedMomoInDraft,
+  getReceivedMomoOnScreen,
   isCollectSplit,
   getLeaveOnBackRoute,
   isSaleSplitHub,
@@ -488,10 +489,20 @@ export default function PosApp() {
       void openSell();
       return;
     }
-    // layout_v2 points 5 and 6: a tab opens its root with a fresh stack and NEVER asks: the sale in progress
-    // is in the sale-draft store, so it is not lost (the tabs show on roots only, where nothing is received).
-    commit(createRouteState(route));
-    setNotice("");
+    const openRoot = () => {
+      commit(createRouteState(route));
+      setNotice("");
+    };
+    // layout_v2 point 6 (the 25 case): on 25 a kept received MoMo part (collectSplitDraft, in the route
+    // params) asks the same Leave question as Back from 25; Leave drops the parts with the route state.
+    const here = routeRef.current;
+    if (here.current === POS_ROUTES.CollectPayment && getReceivedMomoOnScreen(here) > 0) {
+      leaveDraft(openRoot);
+      return;
+    }
+    // layout_v2 points 5 and 6: every other tab opens its root with a fresh stack and NEVER asks: the sale
+    // in progress is in the sale-draft store, so it is not lost.
+    openRoot();
   }
 
   // Back to the start, Sell (layout_v2 point 12): Done on 30, 31 and 28, the Collect close, the end of setup.
