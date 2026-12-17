@@ -168,14 +168,14 @@ test("27 collect: Leave with received MoMo discards the draft (Home, nothing beh
   await collectSplitWithDirect(app);
   await headerHome(app);
   assert.equal(dialogs(app.view.tree).length, 0, "not confirmed yet: no question");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 
   await collectSplitWithDirect(app);
   await app.tap(/^Done$/);
   await failingWrites(() => app.tap(/^Received$/));
   await app.tap("Back");
   await app.tap("Leave");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   assert.equal(app.state.history.length, 0);
 });
 

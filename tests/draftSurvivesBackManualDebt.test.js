@@ -51,7 +51,7 @@ async function submit34(app) {
 
 // Owed > Add debt > 17 > New person (Kofi) > Next > 53: GH₵25.00, "Rice".
 async function to53(app) {
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/Add debt/);
   assert.equal(app.route, "WhoOwesYou");
   await app.tap(/New person/);

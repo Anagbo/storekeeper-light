@@ -69,7 +69,7 @@ test("stock and debt: every owner-only screen goes Home for a salesperson; the o
   for (const [route, params] of [...OWNER_ONLY_ROUTES.stockAndDebt.map((name) => [name, {}]), ["WhoOwesYou", { manualDebt: true }], ["NewPerson", { manualDebt: true }]]) {
     await goTo(app, "MyItems");
     await goTo(app, route, params);
-    assert.equal(app.route, "Home", route);
+    app.expectAtHome(route);
   }
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");

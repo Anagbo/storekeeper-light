@@ -211,7 +211,7 @@ test("The header Home (Menu > Home) clears the kept cart", async () => {
   await cartOfTwo(app);
   await app.tap("Back");
   await app.goHome();
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   await to15(app);
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.deepEqual(shown20(app).lines, []);
@@ -222,7 +222,7 @@ test("Another bottom-bar tab (Owed) clears the kept cart", async () => {
   await to15(app);
   await cartOfTwo(app);
   await app.tap("Back");
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   assert.equal(app.route, "PeopleWhoOweYou");
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);

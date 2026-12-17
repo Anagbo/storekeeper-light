@@ -61,7 +61,7 @@ function owedAtTop(app) {
 
 // Sell GH₵8.00 on credit to a new customer typed "KOFI MENSAH", then 19 with an amount each time.
 async function newCustomerTo19(app) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/New person/);
@@ -156,7 +156,7 @@ test("Next cycle shows no Paying today panel and no pink row", async () => {
 test("split from 16 with an existing debt: the pink row is the balance after the sale (= Owed at the top of 19)", async () => {
   await recordCreditSale({ name: "juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   const app = await open();
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   await app.tap("Edit Cash amount");

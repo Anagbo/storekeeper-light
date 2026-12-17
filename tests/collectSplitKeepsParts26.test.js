@@ -195,7 +195,7 @@ test("27 from 26: header Home clears the kept parts", async () => {
   await app.tap("Back");
   assert.ok(app.params.collectSplitDraft);
   await app.goHome();
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   await to26(app);
   await app.keys(["4"]);
   await openSplit(app);

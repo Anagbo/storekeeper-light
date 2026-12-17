@@ -51,7 +51,7 @@ async function openOwed({ phone, width } = {}) {
   const app = await openPosApp(width === undefined ? {} : { width });
   after(() => app.restoreConsole());
   if (app.sideNav()) await app.side("PeopleWhoOweYou");
-  else await app.tap("Owed");
+  else await app.tab("Owed");
   assert.equal(app.route, "PeopleWhoOweYou");
   return app;
 }

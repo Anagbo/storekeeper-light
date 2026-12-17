@@ -93,7 +93,7 @@ test("renaming the person: Home, Owed (32), the person’s page (43) and Collect
   await updateCustomerProfile({ customerId, name: "Ama Owusu" });
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  assert.equal(app.route, "Home");
+  app.expectAtStart();
   assert.match(app.text(), /Ama Owusu/, "Home Collect first");
   assert.doesNotMatch(app.text(), /Mensah/);
   const home = () => [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
@@ -109,7 +109,7 @@ test("renaming the person: Home, Owed (32), the person’s page (43) and Collect
   assert.match(app.text(), /Ama Owusu/, "25");
   assert.doesNotMatch(app.text(), /Mensah/);
   await app.goHome();
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   assert.match(app.text(), /Ama Owusu/, "32");
   assert.doesNotMatch(app.text(), /Mensah/);
 });

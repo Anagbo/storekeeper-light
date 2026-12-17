@@ -35,7 +35,7 @@ const nodes = (tree) => [...walk(tree)].filter((node) => node.props);
 
 // Sell GH₵8.00, split into cash / MoMo / owe (GH₵ strings, "0" = left out), and stop on 19.
 async function to19(app, { cash, momo, owe }) {
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Split payment");
   // ITEM 39: Split opens with one Cash part for the whole 8.00. Change it, or remove it when the test has no Cash.
@@ -130,7 +130,7 @@ for (const [cash, momo, owe] of [["4.00", "3.00", 100], ["5.00", "", 300], ["", 
 test("plain credit flow, Cash 1.00 + MoMo 2.00 today: the pink row is Juju's balance after today (10.00 + 8.00 - 3.00)", async () => {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/^JJuju/);

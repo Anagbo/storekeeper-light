@@ -52,7 +52,7 @@ beforeEach(async () => {
 async function openKofi() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/^Kofi/);
   assert.equal(app.route, "DebtorDetail");
   return app;

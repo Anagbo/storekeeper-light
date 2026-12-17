@@ -29,7 +29,7 @@ async function shopWithItem(role = "owner", width) {
 async function sell(width) {
   reloadQueries();
   if (width >= 768) await app.side("Sell");
-  else await app.tap("Sell");
+  else await app.toSell();
   reloadQueries();
   await app.settle();
 }
@@ -84,10 +84,10 @@ test("shared phone: Sell asks Who is selling? first, then opens on Items; Close 
 
   await sell(340);
   assert.equal(asking(), true, "87 asks first");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   m.sellingAs.closeWhoIsSelling();
   await app.settle();
-  assert.equal(app.route, "Home", "Close: nothing opened");
+  app.expectAtHome("Close: nothing opened");
 
   await sell(340);
   assert.equal(asking(), true);

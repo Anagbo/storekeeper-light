@@ -42,7 +42,7 @@ async function refresh() {
 
 async function sell(width) {
   if (width >= 768) await app.side("Sell");
-  else await app.tap("Sell");
+  else await app.toSell();
   await refresh();
 }
 

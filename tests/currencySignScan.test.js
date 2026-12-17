@@ -158,11 +158,11 @@ test("28, 24 and 33: a collection, today's transactions and My money show every 
   assert.equal(app.route, "PaymentReceived");
   assertSigned(app, "28");
   await app.goHome();
-  await app.menu("Today");
+  await app.menuRow("Today");
   assert.equal(app.route, "TodaysTransactions");
   assertSigned(app, "24");
   await app.goHome();
-  await app.menu("My money");
+  await app.menuRow("My money");
   assert.equal(app.route, "MyMoney");
   liveResults = new Map();
   await app.settle();

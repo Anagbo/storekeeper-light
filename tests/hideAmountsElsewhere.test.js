@@ -96,7 +96,7 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43, 24 and 79 still show ev
   await recordCreditSale({ name: "Kojo Soon", amountPesewas: 3100, now: Date.now() - DAY, dueDate: new Date(Date.now() + 10 * DAY).toISOString().slice(0, 10) });
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  assert.equal(app.route, "Home");
+  app.expectAtStart();
   assert.ok(hiddenCount(app.view.tree) > 0, "Home is hidden");
   const home = () => [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
 
@@ -117,17 +117,17 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43, 24 and 79 still show ev
       window.history.back();
       await app.settle();
     }
-    assert.equal(app.route, "Home");
+    app.expectAtHome();
   }
 
-  await app.tap(/^Sell$/);
+  await app.toSell();
   assert.equal(app.route, "Sell");
   await app.keys(["8"]);
   assert.equal(hiddenCount(app.view.tree), 0, "15: nothing hidden");
   assert.ok(showsMoney(app.text()), "15: the keypad amount is shown");
   await app.goHome();
 
-  await app.menu("Today");
+  await app.menuRow("Today");
   assert.equal(app.route, "TodaysTransactions");
   assert.equal(hiddenCount(app.view.tree), 0, "24: nothing hidden");
   assert.ok(showsMoney(app.text()), "24: amounts shown");

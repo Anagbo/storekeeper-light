@@ -72,7 +72,7 @@ test("wide Items: device Back with a changed edit asks; Stay keeps it; Leave goe
   assert.ok(leaveQuestion(app), "asks again");
   await app.tap("Leave");
   assert.equal(leaveQuestion(app), null);
-  assert.equal(app.route, "Home", "Leave goes back");
+  app.expectAtHome("Leave goes back");
   assert.equal((await db.products.toArray()).some((item) => item.name === "Brown bread"), false, "the edit is dropped");
 });
 
@@ -82,7 +82,7 @@ test("wide Items: device Back with an unchanged edit goes back without a questio
   await typeName(app, "Bread");
   await app.phoneBack();
   assert.equal(leaveQuestion(app), null);
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 test("wide Items: every exit asks (sidebar Home through leaveDraft, once; another sidebar page)", async () => {
@@ -99,7 +99,7 @@ test("wide Items: every exit asks (sidebar Home through leaveDraft, once; anothe
   await app.side("Home");
   await app.tap("Leave");
   assert.equal(leaveQuestion(app), null, "one question, not two");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 test("useLeaveGuard: the dirty flag is cleared when the screen unmounts (it never traps the owner)", async () => {
@@ -107,9 +107,9 @@ test("useLeaveGuard: the dirty flag is cleared when the screen unmounts (it neve
   await typeName(app, "Brown bread");
   await app.resize(390);
   assert.equal(app.route, "MyItems", "the phone list: the wide pane is gone");
-  await app.menu("Home");
+  await app.menuRow("Home");
   assert.equal(leaveQuestion(app), null, "nothing left to ask about");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 test("wide Items: device Back with the question open means Stay (the dialog and the page stay)", async () => {
@@ -147,7 +147,7 @@ function assertAsks(app, route, thing) {
   assert.match(textOf(question), new RegExp(`Your changes to this ${thing} are not saved\. Leave without saving\?`));
 }
 async function to40(app) {
-  await app.menu("Items");
+  await app.menuRow("Items");
   await app.tap(/^Sugar/);
   assert.equal(app.route, "EditItem");
 }
@@ -158,7 +158,7 @@ test("40 Edit item (phone): changed values ask on Back, device Back, Menu Home a
   const app = await openPhone();
   await to40(app);
   await typeName(app, "Sugar cubes");
-  for (const [name, exit] of [["Back", (a) => a.tap("Back")], ["device Back", (a) => a.phoneBack()], ["Menu Home", (a) => a.menu("Home")], ["Menu row", (a) => a.menu("Settings")]]) {
+  for (const [name, exit] of [["Back", (a) => a.tap("Back")], ["device Back", (a) => a.phoneBack()], ["Menu Home", (a) => a.menuRow("Home")], ["Menu row", (a) => a.menuRow("Settings")]]) {
     await exit(app);
     assertAsks(app, "EditItem", "item");
     await app.tap("Stay");
@@ -193,7 +193,7 @@ test("40 Edit item (phone): unchanged goes back without a question; Save leaves 
 
 test("41 New item (phone): typed values ask on Back; nothing typed just goes back", async () => {
   const app = await openPhone();
-  await app.menu("Items");
+  await app.menuRow("Items");
   await app.tap(/New item$/);
   assert.equal(app.route, "NewItem");
   await app.tap("Back");
@@ -224,18 +224,18 @@ test("45 Stock on credit: never asks (the draft is kept in the route); Back and 
   assert.equal(app.route, "SpentMoney");
   await app.tap("No");
   assert.equal(labelled(app, "Supplier name").props.value, "Kofi wholesale", "the draft comes back");
-  await app.menu("Settings");
+  await app.menuRow("Settings");
   assert.equal(leaveQuestion(app), null);
   await app.tap("Back");
   assert.equal(app.route, "StockOnCredit");
   assert.equal(labelled(app, "Supplier name").props.value, "Kofi wholesale");
-  await app.menu("Home");
+  await app.menuRow("Home");
   assert.equal(leaveQuestion(app), null, "Menu Home does not ask");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 async function to53(app) {
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/Add debt/);
   await app.tap(/New person/);
   await change(app, byPlaceholder(app, "For example: Ama"), "Kofi");
@@ -278,7 +278,7 @@ test("credit flow: Back inside 15 > 55 > 17 > 34 keeps the draft and never asks"
 
 test("Settings and Money spent (44) never ask", async () => {
   const app = await openPhone();
-  await app.menu("Settings");
+  await app.menuRow("Settings");
   assert.equal(app.route, "SettingsProfitTools");
   await change(app, inputs(app)[0], "Ama Stores");
   await app.tap("Back");
@@ -289,5 +289,5 @@ test("Settings and Money spent (44) never ask", async () => {
   await change(app, inputs(app)[0], "50.00");
   await app.phoneBack();
   assert.equal(leaveQuestion(app), null, "44 does not ask");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });

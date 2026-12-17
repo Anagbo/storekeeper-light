@@ -39,7 +39,7 @@ async function typeInto(app, input, value) {
 async function to19() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/New person/);
@@ -65,7 +65,7 @@ async function pickMoMo19(app) {
 async function open55() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Sell$/);
+  await app.toSell();
   const sell = [...walk(app.view.tree)].find((node) => node.type?.name === "Sell");
   sell.props.onNavigate("ReviewAndPay", { saleItems: ITEMS });
   await app.settle();

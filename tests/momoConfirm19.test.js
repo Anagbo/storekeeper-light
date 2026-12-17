@@ -167,7 +167,7 @@ test("19 MoMo: Leave with received MoMo goes to an empty 15 with nothing behind;
   assert.equal(app.route, "WhenWillTheyPay");
   await headerHome(app);
   assert.equal(dialogs(app.view.tree).length, 0);
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 
   await to19PayingToday(app);
   await app.tap("MoMo");

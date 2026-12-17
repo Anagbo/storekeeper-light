@@ -34,7 +34,7 @@ test("settings: every owner-only screen goes Home for a salesperson; the owner o
   for (const route of OWNER_ONLY_ROUTES.settings) {
     await goTo(app, "MyItems");
     await goTo(app, route, {});
-    assert.equal(app.route, "Home", route);
+    app.expectAtHome(route);
   }
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");
@@ -59,7 +59,7 @@ test("settings: a MoMo sale offers the salesperson no set-up", async () => {
 test("settings: a salesperson on an empty shop starts on Home, not the first-run setup", async () => {
   await m.db.shop.clear();
   const app = await openAs(m, shopId, "salesperson");
-  assert.equal(app.route, "Home");
+  app.expectAtStart();
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");
   assert.equal(owner.route, "HowDoYouWantToSell");

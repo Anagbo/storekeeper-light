@@ -50,7 +50,7 @@ async function open(width) {
 // Sell GH₵8.00 on credit to a new customer "KOFI MENSAH", then 19 with GH₵2.00 each time.
 async function to19(app, width) {
   if (width >= 768) await app.side("Sell");
-  else await app.tap(/^Sell$/);
+  else await app.toSell();
   await app.keys(["8"]);
   await app.tap("Owe");
   await app.tap(/New person/);
@@ -180,7 +180,7 @@ test("D10 with parts recorded on 27: one panel, in the summary; Next cycle and f
   for (const width of [393, 1280]) {
     const app = await open(width);
     if (width >= 768) await app.side("Sell");
-    else await app.tap(/^Sell$/);
+    else await app.toSell();
     await app.keys(["8"]);
     await app.tap("Split payment");
     // Cash is the selected method on 55, so 16 opens with Cash for the whole amount (ITEM 31).

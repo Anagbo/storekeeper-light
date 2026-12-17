@@ -88,12 +88,12 @@ test("25 on wide: Escape and a click on the scrim are Close (Home)", async () =>
   await open25(app);
   pressKey("Escape");
   await app.settle();
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   assert.equal(sheet(app, "collect-title"), null);
   await open25(app);
   scrimClick(app);
   await app.settle();
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 test("54 Correct balance on wide is a WideDialog with the phone content; Escape and the scrim are Cancel", async () => {

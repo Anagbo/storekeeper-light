@@ -117,7 +117,7 @@ test("45: Save ends the task; Money spent starts empty again", async () => {
   await app.tap("No");
   await change(app, labelled(app, "Supplier name"), "Kofi wholesale");
   await app.tap(/^Save$/);
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   assert.equal((await db.transactions.toArray()).length, 1);
   await app.tap(/Money spent/);
   assert.equal(inputs(app)[0].props.value, "");

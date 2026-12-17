@@ -21,7 +21,7 @@ test("the switch keeps the amount and the payment choice both ways; with items A
     setLiveQuery((deps, query) => String(query).includes("db.products.toArray") ? { products: [item] } : undefined);
     const app = await openPosApp({ width });
     try {
-      await app.tap("Sell");
+      await app.toSell();
       assert.equal(app.route, "SellWithItems", `${width}: opens on Items`);
       await app.tap("Sell by amount");
       await app.keys(["5"]);

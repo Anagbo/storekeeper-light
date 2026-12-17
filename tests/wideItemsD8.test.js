@@ -67,7 +67,7 @@ test("D8 first opening (768, 1280): the pane shows only the choose text; no item
 test("D8 phone is unchanged: 39 is its own page with the rows and no pane", async () => {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.menu("Items");
+  await app.menuRow("Items");
   assert.equal(app.route, "MyItems");
   assert.equal(find(app, "data-items-detail"), null);
   await app.tap(/Add from starter list$/);
@@ -133,14 +133,14 @@ test("D8 unsaved changes: an unchanged pane just switches; changed values ask th
   assert.equal(app.route, "MyItems", "the sidebar asks first");
   assert.ok(leaveQuestion(app));
   await app.tap("Leave");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 test("D8 unchanged pane: the sidebar just goes", async () => {
   const app = await openItems(768);
   await app.tap(/^Bread/);
   await app.side("Home");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 test("D8 Save: the saved row stays selected with the new price, and the pane shows the quiet Saved line", async () => {

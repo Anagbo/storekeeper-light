@@ -112,7 +112,7 @@ test("25: closing the sheet and opening it again starts on Due now", async () =>
   await to25(app);
   await app.tap("Pay all");
   await app.tap("Close");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   await to25(app);
   assert.equal(app.button("Due now").props["aria-pressed"], true);
 });

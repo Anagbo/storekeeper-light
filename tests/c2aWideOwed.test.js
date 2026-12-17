@@ -47,7 +47,7 @@ async function openOwed(width) {
   const app = await openPosApp({ width });
   after(() => app.restoreConsole());
   if (app.sideNav()) await app.side("PeopleWhoOweYou");
-  else await app.tap("Owed");
+  else await app.tab("Owed");
   return app;
 }
 
