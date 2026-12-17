@@ -65,7 +65,7 @@ test("20 + New item: full width with an even tile count (0, 2, 4, search with no
     assert.equal(tiles.length, expected[result.page], `${at}: item tile count`);
     assert.equal(result.pageOverflow, false, `${at}: no horizontal scroll`);
     assert.ok(button.right <= result.width && button.left >= 0, `${at}: + New item inside the screen`);
-    assert.equal(button.borderStyle, "dashed", `${at}: dashed border kept`);
+    assert.equal(button.borderStyle, "solid", `${at}: never dashed (point 13)`);
     assert.equal(button.borderWidth, 2, `${at}: 2px border (the add look, 17 Nov 2026)`);
     const rowWidth = grid.width - grid.paddingLeft - grid.paddingRight;
     if (tiles.length % 2 === 0) {

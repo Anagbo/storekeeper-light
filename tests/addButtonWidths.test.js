@@ -67,23 +67,25 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
           const c = m.controls.find((control) => control.look === "add" && control.text === expected.text);
           assert.ok(c, `${label}: "${expected.text}" is an add button (${m.controls.filter((x) => x.look === "add").map((x) => x.text).join(", ")})`);
           const what = `${label}: "${expected.text}"`;
-          assert.match(c.border, /^dashed 2px /, `${what}: dashed 2px border`);
+          // Point 13 (17 Dec 2026): never dashed. Protected: every add button has one consistent frame (a 2px frame,
+          // transparent at rest so the size never changes) and the same corners and height.
+          assert.match(c.border, /^solid 2px /, `${what}: a solid 2px frame, never dashed`);
           if (expected.disabled) {
-            assert.equal(c.border.replace(/^dashed 2px /, ""), "rgb(203, 213, 225)", `${what}: disabled, light dashed border`);
-            assert.equal(c.color, "rgb(148, 163, 184)", `${what}: disabled, grey label`);
+            assert.equal(c.background, "rgb(226, 232, 240)", `${what}: disabled is the grey #E2E8F0`);
+            assert.equal(c.color, "rgb(100, 116, 139)", `${what}: disabled, #64748B label`);
             const off = await app.evaluate(`[...document.querySelectorAll('[data-look="add"]')].filter((b) => b.textContent.trim() === ${JSON.stringify(expected.text)}).map((b) => b.disabled && b.getAttribute("aria-disabled") === "true")`);
             assert.deepEqual(off, [true], `${what}: disabled and aria-disabled`);
           } else {
-            assert.match(c.border.replace(/^dashed 2px /, ""), GREEN, `${what}: dark-green border`);
+            assert.equal(c.border.replace(/^solid 2px /, ""), "rgba(0, 0, 0, 0)", `${what}: the border is clear at rest`);
           }
           assert.equal(c.radius, expected.radius ?? "14px", `${what}: ${expected.radius ?? "14px"} corners`);
           if (expected.sameRadiusAs) {
             const sibling = m.controls.find((control) => control.text === expected.sameRadiusAs);
             assert.ok(sibling && sibling.radius === c.radius, `${what}: the same corners as "${expected.sameRadiusAs}" (${sibling?.radius})`);
           }
-          if (!expected.disabled) assert.match(c.color, GREEN, `${what}: dark-green text`);
+          if (!expected.disabled) assert.equal(c.color, "rgb(6, 78, 59)", `${what}: dark-green #064E3B text`);
           assert.equal(Number(c.fontWeight), roleWeight("button"), `${what}: the button weight (600)`);
-          assert.equal(c.background, expected.white ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", `${what}: ${expected.white ? "white" : "no fill"}`);
+          if (!expected.disabled) assert.equal(c.background, "rgb(238, 245, 240)", `${what}: the secondary tint #EEF5F0`);
           assert.ok(!c.underline, `${what}: not underlined`);
           assert.equal(c.lines, expected.lines ?? 1, `${what}: ${expected.lines ?? 1} line(s): the words on one line`);
           assert.ok(!c.overflow, `${what}: no overflow`);

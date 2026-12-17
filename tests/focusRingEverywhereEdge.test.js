@@ -29,8 +29,9 @@ async function tabThrough(app, label, count, seen) {
     if (process.env.SHOW_RING) console.log(label, JSON.stringify(f));
     assert.equal(f.visible, true, `${label} ${f.name}: keyboard focus`);
     assert.equal(f.style, "solid", `${label} ${f.kind} "${f.name}": style`);
-    assert.equal(f.width, "3px", `${label} ${f.kind} "${f.name}": width`);
-    assert.equal(f.color, "rgb(15, 23, 42)", `${label} ${f.kind} "${f.name}": colour`);
+    // Point 5 (17 Dec 2026): fields 2px dark green, every other control the 3px #0F172A ring.
+    assert.equal(f.width, f.field ? "2px" : "3px", `${label} ${f.kind} "${f.name}": width`);
+    assert.ok(f.field ? /^(rgb\(6, 78, 59\)|oklch\(0\.378 0\.077 168\.94\))$/.test(f.color) : f.color === "rgb(15, 23, 42)", `${label} ${f.kind} "${f.name}": colour (${f.color})`);
     assert.equal(f.offset, f.field ? "0px" : "2px", `${label} ${f.kind} "${f.name}": offset`);
     seen.add(f.kind);
   }
@@ -87,8 +88,9 @@ async function tabTo(app, re, label, max = 60) {
 function assertRing(f, label) {
   assert.equal(f.visible, true, `${label}: keyboard focus`);
   assert.equal(f.style, "solid", `${label}: style`);
-  assert.equal(f.width, "3px", `${label}: width`);
-  assert.equal(f.color, "rgb(15, 23, 42)", `${label}: colour`);
+  // Point 5 (17 Dec 2026): a text field's focus ring is 2px dark green #064E3B (was 3px #0F172A); buttons keep the 3px #0F172A ring. Protected: a field always shows one visible, solid, rounded ring.
+  assert.equal(f.width, f.field ? "2px" : "3px", `${label}: width`);
+  assert.ok(f.field ? /^(rgb\(6, 78, 59\)|oklch\(0\.378 0\.077 168\.94\))$/.test(f.color) : f.color === "rgb(15, 23, 42)", `${label}: colour (${f.color})`);
   assert.equal(f.offset, f.field ? "0px" : "2px", `${label}: offset`);
 }
 

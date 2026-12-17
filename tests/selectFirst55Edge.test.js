@@ -34,9 +34,9 @@ function check(m, label, chosen) {
   assert.ok(tile.tick && tile.tickInside, `${label}: the tick is inside the top-right corner`);
   assert.equal(Math.round(tile.tickSize), 16, `${label}: the tick is 16px`);
   const split = m.tiles.find((item) => item.name === "Split payment");
-  assert.equal(split.borderStyle, "dashed", `${label}: Split stays dashed`);
+  assert.equal(split.borderStyle, "solid", `${label}: Split is never dashed (point 13)`);
   // Split keeps its own add-look border (the dark green of button_system.add_variants), selected or not.
-  if (chosen === "Split payment") assert.equal(split.borderWidth, "2px", `${label}: Split keeps its 2px dashed border`);
+  if (chosen === "Split payment") assert.equal(split.borderWidth, "2px", `${label}: Split keeps its 2px border`);
   else {
     assert.equal(tile.border, DARK_GREEN, `${label}: #03543F border`);
     assert.equal(tile.borderWidth, "2px", `${label}: 2px border`);

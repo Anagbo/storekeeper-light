@@ -5,7 +5,7 @@ import { ENV, SEEDS } from "./helpers/lookChecks.js";
 
 // ITEM 33, rules_global.one_path_select_first_collect, in real Edge: the Collect sheet (25) and Pay part (26)
 // at 340, 360 and 393px, and the 25 dialog from the Owed pane at 1280px. A tile tap only selects (the screen
-// stays, aria-pressed, Split payment dashed with the mint fill and the tick), the main button reads Received
+// stays, aria-pressed, Split payment mint with the 2px border and the tick), the main button reads Received
 // with Cash and Next with MoMo or Split payment, Next with Split payment opens 27 with the MoMo part when MoMo
 // was selected, Back returns with Split payment selected. Every tile and the main button inside the screen,
 // 48px or taller, label not cut; no sideways scroll.
@@ -63,7 +63,7 @@ async function selectFirst(app, where, width) {
   s = await state(app, (s) => s.split?.pressed === "true", `${where}: Split payment selected`);
   assert.equal(s.main.text, "Next", `${where}: Next with Split payment`);
   assert.equal(s.split.bg, MINT, `${where}: Split payment selected has the mint fill`);
-  assert.equal(s.split.borderStyle, "dashed", `${where}: Split payment stays dashed`);
+  assert.equal(s.split.borderStyle, "solid", `${where}: Split payment is never dashed (point 13)`);
   assert.equal(s.split.tick, true, `${where}: the tick shows`);
   assert.equal(s.momo.pressed, "false");
   checkLayout(s, `${where} (Split payment selected)`, width);

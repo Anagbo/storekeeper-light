@@ -51,7 +51,8 @@ test("39 phone title row: Back, My items and the 48px New item button on one row
         for (const part of ["back", "title", "add"]) assert.ok(!row[part].cut && row[part].left >= 0 && row[part].right <= row.width + 0.5, `${at}: ${part} is whole (${JSON.stringify(row[part])})`);
         assert.ok(Math.abs(row.add.height - 48) < 0.5, `${at}: 48px (${row.add.height})`);
         assert.equal(row.text, width < 400 ? "+ New" : "+ New item", at);
-        assert.equal(row.background, "rgb(255, 255, 255)", `${at}: white`);
+        // Point 13 (17 Dec 2026): the add button is the secondary tint (was white with a dashed border).
+        assert.equal(row.background, "rgb(238, 245, 240)", `${at}: the secondary tint`);
         assert.equal(row.count, 1, `${at}: one New item button`);
         assert.ok(row.page <= 0, `${at}: no sideways scroll`);
         await app.click("^New item$");
@@ -71,7 +72,7 @@ test("39 phone, no items: one full-width New item button under Find item, none i
         const r = add[0].getBoundingClientRect();
         return { count: add.length, inTitle: document.querySelectorAll("[data-screen-header] button").length - 1, text: add[0].textContent.trim(), border: getComputedStyle(add[0]).borderTopStyle, under: r.top - search.bottom, full: r.width - search.width, height: r.height, page: document.documentElement.scrollWidth - innerWidth };
       })()`);
-      assert.deepEqual([found.count, found.inTitle, found.text, found.border], [1, 0, "+ New item", "dashed"], `${width}px`);
+      assert.deepEqual([found.count, found.inTitle, found.text, found.border], [1, 0, "+ New item", "solid"], `${width}px (never dashed)`);
       assert.ok(found.under >= 0 && found.under <= 16, `${width}px: directly under Find item (${found.under})`);
       assert.ok(Math.abs(found.full) < 0.5 && found.height >= 51.5 && found.page <= 0, `${width}px: full width (${JSON.stringify(found)})`);
       await app.click("^New item$|New item$");

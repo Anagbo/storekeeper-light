@@ -108,7 +108,9 @@ test("My money Other dates: row, date fields and range chip fit, with full-width
         assert.equal(chip[key], today[key], `${at}: the chip ${key} is the selected Today button’s`);
       }
       assert.ok(Math.abs(chip.height - today.height) <= 0.5, `${at}: the chip is ${chip.height}px high, Today ${today.height}px`);
-      assert.equal(chip.xColor, "rgb(255, 255, 255)", `${at}: the X is white`);
+      // Point 14 (17 Dec 2026): the chip is mint now, so the X is dark (white on mint would vanish) and the tick shows.
+      assert.equal(chip.xColor, "rgb(15, 23, 42)", `${at}: the X is dark #0F172A, readable on the mint`);
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-range-chip] [data-range-tick]")`), true, `${at}: the chip has the tick`);
       assert.equal(await app.evaluate(`document.querySelectorAll('[data-periods] button[aria-pressed="true"]').length`), 0, `${at}: the three buttons stay unhighlighted`);
       await app.click("^Clear dates");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-range-chip]") && document.querySelector("[data-block=money-left] p").textContent.trim() === "Money left today"`), `${at}: X returns to Today`);

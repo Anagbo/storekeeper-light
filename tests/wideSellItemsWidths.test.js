@@ -48,7 +48,7 @@ const MEASURE = `(() => {
 
 const DIALOG = `(() => { const d = document.querySelector("[role=dialog][aria-modal=true]"); if (!d) return null; const r = d.getBoundingClientRect(); return { w: r.width, l: r.left, r: r.right, t: r.top, b: r.bottom, innerWidth, innerHeight, behind: !!document.querySelector("[inert] [data-sell-items-wide]") }; })()`;
 
-const FOCUS = `(() => [...document.querySelectorAll("main button, main input")].filter((el) => el.getClientRects().length && !el.disabled).map((el) => { el.focus(); const target = el.matches("input") ? el.closest("label") : el; const cs = getComputedStyle(target); return { label: el.getAttribute("aria-label") || el.placeholder || el.textContent.trim(), visible: el.matches(":focus-visible"), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) }; }))()`;
+const FOCUS = `(() => [...document.querySelectorAll("main button, main input")].filter((el) => el.getClientRects().length && !el.disabled).map((el) => { el.focus(); const target = el.matches("input") ? el.closest("label") : el; const cs = getComputedStyle(target); return { label: el.getAttribute("aria-label") || el.placeholder || el.textContent.trim(), isField: el.matches("input"), visible: el.matches(":focus-visible"), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) }; }))()`;
 
 const SIZES = [[768, 1024], [1024, 768], [1280, 800], [1440, 900]];
 
@@ -97,7 +97,8 @@ test("wide Sell with items (D9) at 768, 1024, 1280 and 1440: fits, amounts whole
       assert.deepEqual(m.small, [], `${at}: text 17px or larger (tags 15px)`);
       await key("Tab", "Tab", 9);
       const rings = await app.evaluate(FOCUS);
-      for (const r of rings) assert.ok(r.visible && r.style === "solid" && r.width === 3, `${at}: focus ring on "${r.label}" (${r.style} ${r.width})`);
+      for (const r of rings) // Point 5: buttons 3px, text fields 2px dark green.
+      for (const r of rings) assert.ok(r.visible && r.style === "solid" && r.width === (r.isField ? 2 : 3), `${at}: focus ring on "${r.label}" (${r.style} ${r.width})`);
       console.log(`${at}: total ${m.total.size}, ${m.controls.length} controls`);
     }
   });

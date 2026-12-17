@@ -19,7 +19,7 @@ const TILES = `(() => {
   const look = (b) => {
     if (!b) return null;
     const cs = getComputedStyle(b);
-    return { pressed: b.getAttribute("aria-pressed"), dashed: cs.borderTopStyle === "dashed", bg: cs.backgroundColor, tick: !!b.querySelector("span.rounded-full svg"), height: b.getBoundingClientRect().height };
+    return { pressed: b.getAttribute("aria-pressed"), dashed: cs.borderTopStyle === "dashed", solid: cs.borderTopStyle === "solid" && parseFloat(cs.borderTopWidth) === 2, bg: cs.backgroundColor, tick: !!b.querySelector("span.rounded-full svg"), height: b.getBoundingClientRect().height };
   };
   const panel = document.querySelector("[data-paying-today]") ?? [...document.querySelectorAll("main *")].find((n) => n.children.length < 12 && /^Paying today/.test(n.textContent.trim()) && n.offsetParent);
   const amount = document.querySelector('input[aria-label^="Amount paid today"]');
@@ -77,10 +77,10 @@ test("19 Split: parts and the three tiles come back after Done and Back; Cash dr
       assert.ok(done.cash && done.momo && done.split, `${at}: Cash, MoMo and Split payment all show`);
       assert.notEqual(done.cash.pressed, "true", `${at}: Cash is not selected`);
       assert.notEqual(done.momo.pressed, "true", `${at}: MoMo is not selected`);
-      assert.ok(done.split.dashed, `${at}: Split keeps its dashed border`);
+      assert.ok(done.split.solid && !done.split.dashed, `${at}: Split keeps its 2px border and is never dashed (point 13)`);
       assert.ok(done.split.tick, `${at}: Split shows the tick`);
       assert.equal(done.split.bg, "rgb(209, 250, 229)", `${at}: Split has the mint #D1FAE5 fill`);
-      assert.ok(!before.split.tick && before.split.dashed && before.split.bg === "rgba(0, 0, 0, 0)", `${at}: Split not selected is dashed, clear, no tick`);
+      assert.ok(!before.split.tick && !before.split.dashed && before.split.bg === "rgb(238, 245, 240)", `${at}: Split not selected is the tint, never dashed, no tick`);
       assert.ok(done.panel && /Paying today/.test(done.panel), `${at}: the Paying today panel shows`);
       assert.equal(done.amountDisabled, true, `${at}: Amount paid today is disabled while parts exist`);
       const reason = await app.evaluate(`document.querySelector('input[aria-label^="Amount paid today"]')?.getAttribute("aria-describedby") ?? null`);

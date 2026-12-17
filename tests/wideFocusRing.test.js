@@ -26,8 +26,10 @@ test("wide layout: a button and the search field show the same keyboard focus ri
     assert.equal(r.button.color, "rgb(15, 23, 42)");
     assert.equal(r.button.style, "solid");
     assert.equal(r.button.offset, "2px");
-    assert.equal(r.field.width, r.button.width, "same width");
-    assert.equal(r.field.color, r.button.color, "same colour");
+    // Point 5 (17 Dec 2026): a text field's focus ring is 2px dark green #064E3B (was 3px #0F172A); buttons keep the 3px #0F172A ring. Protected: a field always shows one visible, solid, rounded ring.
+    assert.equal(r.field.width, "2px", "the field ring is 2px");
+    assert.match(r.field.color, /^(rgb\(6, 78, 59\)|oklch\(0\.378 0\.077 168\.94\))$/, "the field ring is dark green");
+    assert.equal(r.field.style, r.button.style, "same style");
     assert.equal(r.field.offset, "0px", "no offset on the field");
   });
 });

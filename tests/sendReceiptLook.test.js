@@ -33,9 +33,10 @@ function checkLook(m, label, shared) {
     assertTintFlat({ bg: m.send.bg, color: m.send.color, border: m.send.borderColor, borderWidth: m.send.borderWidth }, `${label}: Send receipt`);
     assertTintFlat({ bg: m.copy.bg, color: m.copy.color, border: m.copy.borderColor, borderWidth: m.copy.borderWidth }, `${label}: Copy receipt`);
   } else {
-    // 31 and 28 build their own outlined pair (ReceiptActions, inline): a later run moves them to the tint.
-    assert.equal(m.send.borderWidth, "2px", `${label}: 2px border (still inline, not in the shared run)`);
-    assert.equal(m.send.borderStyle, "solid", `${label}: solid border`);
+    // Run 2 (17 Dec 2026): 31 and 28 build the pair inline (ReceiptActions) and now use the same tint, so the
+    // "Send looks like Copy" rule still holds there (the pair check above compares every key).
+    assertTintFlat({ bg: m.send.bg, color: m.send.color, border: m.send.borderColor, borderWidth: m.send.borderWidth }, `${label}: Send receipt (inline)`);
+    assertTintFlat({ bg: m.copy.bg, color: m.copy.color, border: m.copy.borderColor, borderWidth: m.copy.borderWidth }, `${label}: Copy receipt (inline)`);
   }
   assert.ok(m.send.height >= 47.5, `${label}: 48px target (${m.send.height})`);
   assert.ok(m.copy.height >= 47.5, `${label}: Copy receipt 48px target (${m.copy.height})`);
@@ -70,8 +71,8 @@ test("Send receipt is outlined dark like Copy receipt on 31, 28 and 30 (340/360/
         }
         if (visit.add) {
           assert.ok(m.add, `${label}: + Add phone number is shown`);
-          assert.equal(m.add.borderStyle, "dashed", `${label}: + Add phone number stays dashed`);
-          assert.notEqual(m.add.borderColor, m.send.borderColor, `${label}: the dashed add button keeps its green, not Send receipt's colour`);
+          // Point 13: the add button is never dashed; it is the same tint as the buttons beside it.
+          assert.notEqual(m.add.borderStyle, "dashed", `${label}: + Add phone number is never dashed`);
         }
         assert.ok(m.done, `${label}: Done is shown`);
         if (visit.add) assert.notEqual(m.done.borderColor, m.send.borderColor, `${label}: Done keeps its own look`);

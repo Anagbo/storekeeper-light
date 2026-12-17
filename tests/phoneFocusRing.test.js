@@ -74,8 +74,9 @@ function assertFieldRings(fields, where) {
     const at = `${where} "${f.name}"`;
     assert.equal(f.visible, true, `${at}: focused`);
     assert.equal(f.input.style, "solid", `${at}: ring on the input`);
-    assert.equal(f.input.width, "3px", `${at}: ring width`);
-    assert.equal(f.input.color, "rgb(15, 23, 42)", `${at}: ring colour`);
+    // Point 5 (17 Dec 2026): a text field's focus ring is 2px dark green #064E3B (was 3px #0F172A); buttons keep the 3px #0F172A ring. Protected: a field always shows one visible, solid, rounded ring.
+    assert.equal(f.input.width, "2px", `${at}: ring width`);
+    assert.match(f.input.color, /^(rgb\(6, 78, 59\)|oklch\(0\.378 0\.077 168\.94\))$/, `${at}: ring colour`);
     assert.equal(f.input.offset, "0px", `${at}: no offset`);
     assert.notEqual(f.input.radius, "0px", `${at}: the ring follows a rounded border`);
     const off = (r) => !r || r.style === "none" || r.width === "0px";

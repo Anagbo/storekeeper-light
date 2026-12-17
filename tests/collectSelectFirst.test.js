@@ -89,15 +89,16 @@ for (const [screen, to, route, amount] of [["25", to25, "CollectPayment", 1000],
     assert.deepEqual(await recorded(), [], "nothing is recorded by a tap on a tile");
   });
 
-  test(`${screen}: the selected Split payment tile is dashed with the mint fill and the tick`, async () => {
+  test(`${screen}: the selected Split payment tile is mint with a 2px dark-green border and the tick (never dashed)`, async () => {
     const app = await open();
     await to(app);
     const split = () => app.button(SPLIT);
     assert.doesNotMatch(String(split().props.className), /bg-\[#D1FAE5\]/);
     await app.tap(SPLIT);
-    assert.match(String(split().props.className), /border-dashed/);
+    assert.doesNotMatch(String(split().props.className), /border-dashed/);
+    assert.match(String(split().props.className), /border-\[#03543F\]/);
     assert.match(String(split().props.className), /bg-\[#D1FAE5\]/);
-    assert.ok(nodes(split()).some((node) => node.props["data-tile-tick"] !== undefined), "the tick shows");
+    assert.ok(nodes(split()).some((node) => node.props["data-add-tick"] !== undefined), "the tick shows");
   });
 
   test(`${screen}: Next with MoMo opens 61 with the amount; Back returns with MoMo still selected and the same amount`, async () => {

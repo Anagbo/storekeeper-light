@@ -83,6 +83,10 @@ async function assertAllBlocked(app, where) {
     if (CHIPS.has(name)) {
       const classes = new Set(String(button.props.className).split(/\s+/));
       assert.ok(classes.has("border-[#CBD5E1]") && classes.has("text-[#94A3B8]") && !classes.has("bg-[#D1FAE5]"), `${where}: ${name} has the disabled chip look`);
+    } else if (name === "Split payment") {
+      // Point 13 / button system (17 Dec 2026): Split payment is an add button, so disabled is the grey #E2E8F0 with a #64748B label (never dashed, never faded); Received keeps its faded look.
+      assert.match(String(button.props.className), /disabled:bg-\[#E2E8F0\]/, `${where}: ${name} is the disabled grey`);
+      assert.doesNotMatch(String(button.props.className), /border-dashed/, `${where}: ${name} is never dashed`);
     } else {
       assert.match(String(button.props.className), /disabled:opacity-50/, `${where}: ${name} is faded when disabled`);
     }
@@ -165,7 +169,7 @@ test("26 in the real app at 340, 360 and 393px with an amount above the balance"
     for (const [name, b] of Object.entries(pick)) {
       const r = b.getBoundingClientRect();
       const cs = getComputedStyle(b);
-      out[name] = { disabled: b.disabled, opacity: cs.opacity, border: cs.borderTopColor, color: cs.color, left: r.left, right: r.right };
+      out[name] = { disabled: b.disabled, bg: cs.backgroundColor, opacity: cs.opacity, border: cs.borderTopColor, color: cs.color, left: r.left, right: r.right };
     }
     out.text = document.body.innerText;
     return out;
@@ -187,6 +191,8 @@ test("26 in the real app at 340, 360 and 393px with an amount above the balance"
         assert.equal(s[name].disabled, true, `${where}: ${name} disabled`);
         if (name === "cash" || name === "momo") {
           assert.deepEqual([s[name].border, s[name].color, s[name].opacity], ["rgb(203, 213, 225)", "rgb(148, 163, 184)", "1"], `${where}: ${name} has the disabled chip look`);
+        } else if (name === "split") {
+          assert.deepEqual([s[name].bg, s[name].color, s[name].opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], `${where}: split is the disabled grey`);
         } else {
           assert.equal(s[name].opacity, "0.5", `${where}: ${name} faded`);
         }

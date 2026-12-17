@@ -55,7 +55,8 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
         assertTintFlat(chip, `${width} ${chip.text}: unselected chip`);
         assert.ok(!chip.tick, `${width} ${chip.text}: no tick`);
       }
-      // My money periods are a view switch: navy.
+      // My money periods are a view switch: since point 14 (17 Dec 2026) the selected one is mint with the 2px dark-green
+      // border, never the dark navy fill. (No tick on this row: it does not fit at 340px; reported to the owner.)
       await app.open("base", width, 800);
       await app.steps(["^Open menu$", "^My money"]);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-chip=view]").length === 3`), `${width}: the period buttons`);
@@ -64,8 +65,9 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       assert.equal(views.length, 3, `${width}: three period buttons`);
       const navy = views.filter((chip) => chip.selected);
       assert.equal(navy.length, 1, `${width}: one period is selected`);
-      assert.equal(navy[0].bg, "rgb(15, 23, 42)", `${width}: navy`);
-      assert.ok(!navy[0].tick, `${width}: a view switch has no tick`);
+      assert.notEqual(navy[0].bg, "rgb(15, 23, 42)", `${width}: never the dark fill`);
+      assert.equal(navy[0].bg, "rgb(209, 250, 229)", `${width}: mint`);
+      assert.equal(navy[0].borderWidth, "2px", `${width}: the 2px border`);
       // Collect sheet: Due now and Cash are mint choices with a tick, the three of a row fit on one line.
       await app.open("base", width, 800);
       await app.steps(["^Owed$", "^Collect from Amoto"]);
@@ -100,7 +102,7 @@ test("Payment received: the helper does not touch the dashed button; countdown i
       })()`);
       assert.ok(m.helper && m.add, `${width}: helper and add-phone button are there`);
       assert.ok(m.helper.size >= 15, `${width}: helper is 15px or more`);
-      assert.equal(m.add.dashed, "dashed", `${width}: the add-phone button is dashed`);
+      assert.notEqual(m.add.dashed, "dashed", `${width}: the add-phone button is never dashed (point 13)`);
       assert.ok(m.add.top - m.helper.bottom >= 8, `${width}: the helper does not touch the dashed button (${m.add.top - m.helper.bottom}px)`);
       assert.ok(m.buttons.some((text) => /^Undo · \d+s$/.test(text)), `${width}: the countdown is inside Undo (${m.buttons})`);
       assert.ok(m.buttons.some((text) => /^WhatsApp · \d+s$/.test(text)), `${width}: and inside the WhatsApp button`);

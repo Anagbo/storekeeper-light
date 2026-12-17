@@ -89,12 +89,15 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
   assert.match(textOf(rice), /(?<!GH)₵5\.00/, "price with the cedi sign");
   assert.equal(rice.props["aria-label"], `Rice, ${screenMoney(500)}`);
   assert.equal(nodes(rice).some((node) => node.props["data-count-badge"] !== undefined), false, "not in the sale: no badge");
-  assert.doesNotMatch(String(rice.props.className), /border-\[3px\]/);
+  // Point 7 (17 Dec 2026): an unselected tile is a 1px #E2E8F0 hairline, never a 2px or 3px dark border.
+  assert.doesNotMatch(String(rice.props.className), /border-\[3px\]|border-2|border-emerald-900/);
+  assert.match(String(rice.props.className), /border-\[#E2E8F0\]/);
 
   let bread = tile(view.tree, "Bread");
   assert.equal(bread.props["aria-label"], `Bread, ${screenMoney(200)}, 1 in the sale`);
   assert.equal(bread.props["aria-pressed"], undefined, "the state is in the name, not a toggle");
-  assert.match(String(bread.props.className), /border-\[3px\]/);
+  // A selected tile keeps its fill and gets the 2px dark-green border (was 3px) plus the x-N badge.
+  assert.match(String(bread.props.className), /\bborder-2\b/);
   assert.match(String(bread.props.className), /border-emerald-900/);
   assert.match(String(bread.props.className), /bg-green-100/);
   const badge = () => nodes(tile(view.tree, "Bread")).find((node) => node.props["data-count-badge"] !== undefined);
@@ -157,14 +160,17 @@ test("20 new item: a newly created item appears as a tile and selects like any o
 // one tile wide beside the last tile. Same 72px height and the add look either way (rules_global.button_system.add,
 // 17 Nov 2026: the shared AddButton, dashed 2px dark-green border, 14px corners, data-look="add").
 const classes = (node) => node.props.className.split(/\s+/);
-const SAME_LOOK = ["min-h-[72px]", "border-2", "border-dashed", "border-emerald-900", "rounded-[14px]"];
+// Point 13 (17 Dec 2026): the add look is the secondary tint, never dashed; same 72px height, 2px (clear) frame and corners.
+const SAME_LOOK = ["min-h-[72px]", "border-2", "border-transparent", "bg-[#EEF5F0]", "text-[#064E3B]", "rounded-[14px]"];
+const notDashed = (node) => assert.ok(!classes(node).includes("border-dashed"), "never dashed");
 const SUGAR = product({ id: productIdFor(3), name: "Sugar", defaultPricePesewas: 500 });
 const OIL = product({ id: productIdFor(4), name: "Oil", defaultPricePesewas: 3000 });
 
-test("20 even tile count (0, 2, 4, search with no match): + New item spans the full grid width, same height and dashed border", async () => {
+test("20 even tile count (0, 2, 4, search with no match): + New item spans the full grid width, same height and the tint look (never dashed)", async () => {
   for (const [products, query] of [[[]], [[BREAD, RICE]], [[BREAD, RICE, SUGAR, OIL]], [[BREAD, RICE, SUGAR], "zzz"]]) {
     const { view } = await show({ products, query });
     const button = newItemButton(view.tree);
+    notDashed(button);
     for (const cls of [...SAME_LOOK, "col-span-full"]) assert.ok(classes(button).includes(cls), `${products.length} items${query ? ` + "${query}"` : ""}: class ${cls}`);
     setLiveQuery(null);
   }
@@ -174,6 +180,7 @@ test("20 odd tile count (1, 3): + New item stays the last grid tile, one column 
   for (const products of [[BREAD], [BREAD, RICE, SUGAR]]) {
     const { view } = await show({ products });
     const button = newItemButton(view.tree);
+    notDashed(button);
     for (const cls of SAME_LOOK) assert.ok(classes(button).includes(cls), `class ${cls}`);
     assert.ok(!classes(button).some((cls) => /col-span/.test(cls)), "not stretched across the row");
     // The tile grid (the Items | Amount switch above it is a two-column grid too).
