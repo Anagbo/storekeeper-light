@@ -270,7 +270,10 @@ test("the resend strip fits above the page and leaves Sell tappable at 340, 768 
           document.querySelector("[data-syncing]")?.textContent === "Syncing…";
       })()`), "running resend and its neutral chip");
       await app.evaluate(`Object.defineProperty(navigator, "onLine", { value: false, configurable: true }); window.dispatchEvent(new Event("offline"))`);
-      const layout = await waitFor(() => app.evaluate(`(() => {
+      // Measured until two readings 100 ms apart are equal: the chip and the strip may still be settling at 340px.
+      let previous = null;
+      const layout = await waitFor(async () => {
+        const reading = await app.evaluate(`(() => {
         const line = document.querySelector('[data-resend-progress="paused"]');
         const chip = document.querySelector('[data-sync-chip="waiting"]');
         if (!line?.textContent.includes("It continues when you are online.") || !chip) return null;
@@ -291,7 +294,13 @@ test("the resend strip fits above the page and leaves Sell tappable at 340, 768 
           lines: Math.round(text.clientHeight / parseFloat(getComputedStyle(text).lineHeight)),
           clear: strip.bottom <= button.top && document.elementFromPoint(x, y)?.closest("[data-home-sell]") === sell
         };
-      })()`), "paused strip, waiting chip and Sell content");
+      })()`);
+        const same = reading && previous && JSON.stringify(reading) === previous;
+        previous = reading ? JSON.stringify(reading) : null;
+        if (same) return reading;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return null;
+      }, "paused strip, waiting chip and Sell content");
       assert.match(layout.chip, /^Waiting to sync \(\d+\)$/);
       assert.ok(layout.underHeader && layout.fullWidth && layout.fits && layout.clear, `${width}px: ${JSON.stringify(layout)}`);
       assert.ok(layout.lines <= 2, `${width}px strip wraps to ${layout.lines} lines`);
