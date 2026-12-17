@@ -108,6 +108,75 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
   });
 });
 
+const SETUP_SEEDS = { ...SEEDS, firstRun: `await openFreshShop(); await setPreference("posSetupCompleted", false);` };
+
+test("group 4, My money, Settings and setup: cards are the hairline, the period chips have no tick, tiles, rows, the eye and the chips are the tint, Save off is the disabled grey (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SETUP_SEEDS, env: ENV }, async (app) => {
+    for (const width of WIDTHS) {
+      const at = (what) => `${width} ${what}`;
+      // 33 My money.
+      await app.open("owed", width, 800);
+      await app.steps(["^Open menu$|^Menu$", "^My money"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-tiles] > button")`), "33");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("33 My money"), KEPT);
+      assertSecondaryTint(await app.evaluate(lookOf("[data-hide-amounts]")), at("33 the eye button"));
+      const cards = await app.evaluate(looksOf("main .rounded-\\[18px\\].bg-white"));
+      assert.ok(cards.length >= 2, at("33 the white cards"));
+      for (const card of cards) assertHairline(card, at(`33 card ${card.text.slice(0, 16)}`));
+      for (const tile of await app.evaluate(looksOf("[data-tiles] > button"))) {
+        assertSecondaryTint(tile, at(`33 ${tile.text.slice(0, 16)}`));
+        assert.ok(tile.height >= 48, at(`33 ${tile.text.slice(0, 16)} keeps 48px`));
+      }
+      // Point 15a: the period chips show the chosen one by the mint fill and the 2px border, no tick.
+      const periods = await app.evaluate(`[...document.querySelectorAll("main button")].filter((b) => /^(Today|This week|This month)$/.test(b.textContent.trim())).map((b) => ({ text: b.textContent.trim(), selected: b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true" || b.dataset.selected === "true", tick: Boolean(b.querySelector("svg, [data-chip-tick]")), border: parseFloat(getComputedStyle(b).borderTopWidth), color: getComputedStyle(b).borderTopColor }))`);
+      assert.equal(periods.length, 3, at("33 the three period chips"));
+      for (const chip of periods) assert.equal(chip.tick, false, at(`33 ${chip.text}: no tick`));
+      const chosen = periods.find((chip) => chip.selected);
+      assert.ok(chosen && chosen.border === 2 && chosen.color === "rgb(3, 84, 63)", at("33 the chosen period: 2px dark-green border"));
+      // The Other dates sheet: quick rows are the tint, the sheet edge the hairline.
+      await app.click("^Other dates$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-other-dates-sheet] [role=dialog]")`), "the Other dates sheet");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("33 Other dates"));
+      const sheet = await app.evaluate(lookOf("[data-other-dates-sheet] [role=dialog]"));
+      assert.equal(sheet.top.width, 1, at("the sheet edge is 1px"));
+      assert.equal(sheet.top.color, "rgb(226, 232, 240)", at("the sheet edge is the hairline"));
+      const quick = await app.evaluate(looksOf("[data-other-dates-sheet] [role=dialog] button.min-h-14"));
+      assert.ok(quick.length >= 3, at("the quick-range rows"));
+      for (const row of quick) assertSecondaryTint(row, at(`quick row ${row.text}`));
+      // 47 Settings, then 63 Shop with nothing changed: Save is the disabled grey.
+      await app.open("shop", width, 800);
+      await app.steps(["^Open menu$|^Menu$", "^Settings$"]);
+      // On the phone the shop name and its Save are on 47 itself.
+      await waitFor(() => app.evaluate(`!!document.querySelector("#settings-shop main button[type=submit], [aria-labelledby=settings-shop] button[type=submit], main form button[type=submit]")`), "47 with the shop name");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("47 Settings"), KEPT);
+      const save = await app.evaluate(`(() => { const b = [...document.querySelectorAll("main button[type=submit]")].find((el) => el.textContent.trim() === "Save"); const cs = getComputedStyle(b); return { bg: cs.backgroundColor, color: cs.color, disabled: b.disabled, border: cs.borderTopColor }; })()`);
+      assert.equal(save.disabled, true, at("63 Save is off with nothing changed"));
+      assert.deepEqual([save.bg, save.color], ["rgb(226, 232, 240)", "rgb(100, 116, 139)"], at("63 Save off is the disabled grey"));
+      assert.equal(save.border, "rgba(0, 0, 0, 0)", at("63 Save has no outline"));
+      // 21 How do you want to sell: the chosen tile keeps fill + 2px border + tick, the other is the tint.
+      await app.open("firstRun", width, 800);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("main button[aria-pressed]").length === 2 && !document.querySelector("main button[aria-pressed]").disabled`), "21");
+      await sleep(250);
+      assertNoHeavyBorders(await heavy(app), at("21"));
+      const modes = await app.evaluate(`[...document.querySelectorAll("main button[aria-pressed]")].map((b) => ({ pressed: b.getAttribute("aria-pressed") === "true", tick: Boolean(b.querySelector("[data-mode-tick]")), height: b.getBoundingClientRect().height }))`);
+      const modeLooks = await app.evaluate(looksOf("main button[aria-pressed]"));
+      modeLooks.forEach((look, index) => {
+        assert.ok(modes[index].height >= 110, at(`21 ${look.text.slice(0, 14)} keeps 110px`));
+        if (modes[index].pressed) {
+          assertSelectedLook({ ...look, top: { ...look.top, color: look.top.color === "oklch(0.378 0.077 168.94)" ? "rgb(3, 84, 63)" : look.top.color } }, at(`21 ${look.text.slice(0, 14)} chosen`));
+          assert.equal(modes[index].tick, true, at("21 the chosen tile has a tick"));
+        } else {
+          assertSecondaryTint(look, at(`21 ${look.text.slice(0, 14)}`));
+        }
+      });
+      assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, at("21: nothing overflows"));
+    }
+  });
+});
+
 // A progress bar keeps its 2px dark-green frame: it is a meter, its empty part is white and needs the frame.
 const METER = (hit) => hit.data["data-meter"] !== undefined;
 

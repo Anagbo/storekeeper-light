@@ -271,11 +271,15 @@ test("3.11: the two debt tiles are white pressed buttons with a border, no colou
   owed.props.onClick();
   findButton(view.tree, "See list", { substring: true }).props.onClick();
   assert.deepEqual(navigations.map((entry) => entry[0]), ["PeopleWhoOweYou", "YouOweSuppliers"]);
-  assert.match(owed.props.className, /bg-white/);
-  assert.match(owed.props.className, /border-2 border-slate-300/);
+  // Soft look run 3 (rules_global.visual_system point 2): a tappable tile is the secondary tint with no outline
+  // (was white with a 2px slate-300 border); still a real pressed button, no coloured edge, neutral amounts.
+  assert.match(owed.props.className, /bg-\[#EEF5F0\]/);
+  assert.match(owed.props.className, /border-2 border-transparent/);
   assert.doesNotMatch(owed.props.className, /border-l-/, "no coloured left edge (24 Nov 2026)");
   for (const node of [...walk(owed)].filter((child) => typeof child.props?.className === "string")) assert.doesNotMatch(node.props.className, /text-(rose|amber)-/, "neutral amount");
 });
+
+const isDebtTile = (node) => node.type === "button" && /rounded-\[16px\]/.test(node.props.className ?? "");
 
 test("3.11: only Money left is a soft tile on the phone (Where your money should be is white); the other cards are white with a thin border", async () => {
   const { view } = await mountMyMoney(reportFor());
@@ -284,8 +288,9 @@ test("3.11: only Money left is a soft tile on the phone (Where your money should
   const soft = cards.filter((node) => /bg-\[#F1F5F9\]/.test(node.props.className));
   assert.deepEqual(soft.map((node) => node.props["data-block"] ?? node.props["data-card"]), ["money-left"]);
   for (const node of soft) assert.doesNotMatch(node.props.className, /(^|\s)border|text-white/);
+  // Soft look run 3: the two debt tiles are buttons, so the secondary tint (not white); the read-only cards stay white.
   for (const card of cards.filter((node) => !soft.includes(node))) {
-    assert.match(card.props.className, /bg-white/, `card is white: ${textOf(card).slice(0, 30)}`);
+    assert.match(card.props.className, isDebtTile(card) ? /bg-\[#EEF5F0\]/ : /bg-white/, `card is white (tile: the tint): ${textOf(card).slice(0, 30)}`);
     assert.doesNotMatch(card.props.className, /bg-(rose|amber|green|emerald)-\d+/);
   }
 });

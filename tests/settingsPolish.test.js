@@ -33,12 +33,16 @@ const row = (tree, title) => nodes(tree, (node) => node.type === "button" && tex
 
 // ---- Save colour states ------------------------------------------------------------------------
 
+// Soft look run 3 (rules_global.visual_system, point 15b): "grey" is the one disabled grey, #E2E8F0 with #64748B
+// text (was slate-200 / slate-500). The rule kept: grey and disabled until the name changes, green after.
+const SAVE_GREY = /bg-\[#E2E8F0\]/;
+
 test("47 Save: grey and disabled while the name is unchanged", async () => {
   const { view } = await mountSettings({ shopName: "Ama Stores", savedShopName: "Ama Stores" });
   const save = saveButton(view.tree);
   assert.equal(save.props.disabled, true);
-  assert.match(save.props.className, /bg-slate-200/);
-  assert.match(save.props.className, /text-slate-500/);
+  assert.match(save.props.className, SAVE_GREY);
+  assert.match(save.props.className, /text-\[#64748B\]/);
   assert.doesNotMatch(save.props.className, /03543F|text-white/);
   type(view, "Ama Stores");
   assert.equal(saveButton(view.tree).props.disabled, true, "typing the same name changes nothing");
@@ -52,7 +56,7 @@ test("47 Save: grey and disabled while the name is empty", async () => {
     type(view, empty);
     const save = saveButton(view.tree);
     assert.equal(save.props.disabled, true);
-    assert.match(save.props.className, /bg-slate-200/);
+    assert.match(save.props.className, SAVE_GREY);
   }
 });
 
@@ -63,7 +67,7 @@ test("47 Save: green (#03543F) with white bold text and tappable as soon as the 
   assert.equal(save.props.disabled, false);
   assert.match(save.props.className, /bg-\[#03543F\]/);
   assert.match(save.props.className, /text-white/);
-  assert.doesNotMatch(save.props.className, /bg-slate-200|text-slate-500/);
+  assert.doesNotMatch(save.props.className, /bg-\[#E2E8F0\]|text-\[#64748B\]/);
   assert.equal(weightRole(save), "button", "the button weight (600) from the class, no global rule overrides it");
   assert.equal(save.props.style, undefined);
 });
@@ -75,7 +79,7 @@ test("47 Save: grey again after saving, green again on the next change", async (
   view.rerender();
   assert.deepEqual(saved, ["Ama Stores 2"]);
   assert.equal(saveButton(view.tree).props.disabled, true, "disabled after saving");
-  assert.match(saveButton(view.tree).props.className, /bg-slate-200/);
+  assert.match(saveButton(view.tree).props.className, SAVE_GREY);
   assert.equal(shopInput(view.tree).props.value, "Ama Stores 2", "the field keeps the saved name");
   type(view, "Third name");
   assert.match(saveButton(view.tree).props.className, /bg-\[#03543F\]/);
