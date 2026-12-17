@@ -45,16 +45,16 @@ test("21 is the root: the phone's back on 21 does not loop, open another screen 
   assert.equal(await getPreference("posSetupCompleted", false), false, "setup is not skipped by a back press");
 });
 
-test("after setup (21 Continue -> 22) Home is the root: the phone's back on Home never returns to 21", async () => {
+test("after setup (21 Continue) Sell is the root: the phone's back on Sell never returns to 21 and leaves the app", async () => {
   const app = await freshStart();
   await app.tap(/^Continue/);
-  assert.equal(app.route, "Home");
-  assert.deepEqual(app.state.history, [], "the stack was reset to Home");
+  assert.equal(app.route, "Sell", "no item yet: 15");
+  assert.deepEqual(app.state.history, [], "the stack was reset to Sell");
   assert.equal(await getPreference("posSetupCompleted", false), true);
   for (let press = 0; press < 3; press += 1) {
     await app.phoneBack();
-    assert.equal(app.route, "Home", `press ${press + 1}: still Home, never 21`);
+    assert.equal(app.route, "Sell", `press ${press + 1}: still Sell, never 21`);
     assert.ok(!app.text().includes("How do you want to sell?"));
   }
-  assert.equal(window.history.index, 0, "back on Home leaves the app");
+  assert.equal(window.history.index, 0, "back on Sell leaves the app");
 });

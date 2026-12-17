@@ -24,7 +24,7 @@ export async function addShopAndOpen({ shopId, name }, {
   const shopName = String(name ?? "").trim();
   await add({ shopId, shopName, country });
   if (!(await isListed(shopId))) await create(shopName, { id: shopId, country });
-  await switchTo(shopId, { startRoute: { route: "Home", params: { newShop: true } } });
+  await switchTo(shopId, { startRoute: { route: "Sell", params: { newShop: true } } });
   await markSetupDone();
   return shopId;
 }

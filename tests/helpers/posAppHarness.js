@@ -263,9 +263,10 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     async menuRow(label) { return app.menu(label); },
     // A bottom-bar item ("Home", "Sell", "Owed").
     async tab(name) { return app.tap(new RegExp(`^${name}$`)); },
-    // The app is on its start screen. Today: Home (21 for a first-run owner). The test's own message, when it had one, goes in `message`.
+    // The app is on its start screen: Sell (20 when the shop has an item, else 15; layout_v2 point 2), or 21 for
+    // a first-run owner. The test's own message, when it had one, goes in `message`.
     expectAtStart(message) {
-      assert.ok(["Home", "HowDoYouWantToSell"].includes(app.route), message ?? `the start screen (Home, or 21 on a first run), not ${app.route}`);
+      assert.ok(["Sell", "SellWithItems", "HowDoYouWantToSell"].includes(app.route), message ?? `the start screen (Sell, or 21 on a first run), not ${app.route}`);
     },
     // The screen that shows Home's content is shown. Today: Home.
     expectAtHome(message) {

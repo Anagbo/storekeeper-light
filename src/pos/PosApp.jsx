@@ -33,6 +33,8 @@ import {
   combinedSaleOn20,
   updateCombinedSaleParams,
   AUTH_FLOW_ROUTES,
+  START_ROOT,
+  startRouteState,
   leaveAuthFlowState,
   signInAgainState,
   backToSignInState,
@@ -172,15 +174,16 @@ const CONFIRM_RETURNS = {
 
 export default function PosApp() {
   // A remount after sign-in opened a joined shop starts on the screen the flow asked for (signInFlow.js).
-  // After a reload in the middle of a PIN change (78): Sign in, over Home.
+  // After a reload in the middle of a PIN change (78): Sign in, over Sell.
   const [storedRouteState, setRouteState] = useState(() => {
     // A new app (a reload, another shop, a sign-in) starts with no sale in progress (layout_v2 point 6).
     dropSaleDraft();
     const start = takeStartRoute();
-    if (!start && pinChangeInterrupted()) return signInAgainState(createRouteState(POS_ROUTES.Home), { notice: "temporaryPin" });
-    // Add a shop (86) hands over { route, params }: the new shop opens on Home.
-    if (start && typeof start === "object") return createRouteState(start.route, start.params);
-    return createRouteState(start ?? POS_ROUTES.Home);
+    if (!start && pinChangeInterrupted()) return signInAgainState(startRouteState(), { notice: "temporaryPin" });
+    // Add a shop (86) hands over { route, params }: the new shop opens on Sell (no first-run setup).
+    // The app opens on Sell (layout_v2 point 2); a start on Home (older callers) is the same.
+    if (start && typeof start === "object") return start.route === POS_ROUTES.Home || start.route === POS_ROUTES.Sell ? startRouteState(start.params) : createRouteState(start.route, start.params);
+    return !start || start === POS_ROUTES.Home || start === POS_ROUTES.Sell ? startRouteState() : createRouteState(start);
   });
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
   // as it did when it came back from 61, so it shows the new part.
@@ -196,7 +199,8 @@ export default function PosApp() {
   // Every route change goes through here so the browser history stays in step (browserBack.js).
   function commit(update) {
     let next = typeof update === "function" ? update(withStoredKept(routeRef.current)) : update;
-    if (!screenAllowed(next, can)) next = createRouteState(POS_ROUTES.Home);
+    // A screen the person may not open: the start (Sell), as Home was before layout_v2 point 12.
+    if (!screenAllowed(next, can)) next = startRouteState();
     next = absorbSaleDraft(next);
     if (next === routeRef.current) return;
     routeRef.current = next;
@@ -207,7 +211,26 @@ export default function PosApp() {
   // A screen whose capability the person no longer has when it is already showing (a sign-in on it, the
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
   const blocked = !screenAllowed(routeState, useCanCheck());
-  useEffect(() => { if (blocked) commit(createRouteState(POS_ROUTES.Home)); }, [blocked]);
+  useEffect(() => { if (blocked) commit(startRouteState()); }, [blocked]);
+  // layout_v2 point 2: a start on Sell (startRoot) becomes 20 when the shop has a sellable item, else 15.
+  // 'Who is selling' stays where it is: entering Sell with items asks first on a shared phone.
+  useEffect(() => {
+    if (storedRouteState.current !== POS_ROUTES.Sell || storedRouteState.params[START_ROOT] !== true) return undefined;
+    let active = true;
+    const origin = storedRouteState;
+    const { [START_ROOT]: _start, ...params } = origin.params;
+    function enter(withItems) {
+      if (!active || routeRef.current !== origin) return;
+      commit({ ...origin, current: withItems ? POS_ROUTES.SellWithItems : POS_ROUTES.Sell, params });
+      setNotice("");
+    }
+    hasSellableProduct().then((withItems) => {
+      if (!active || routeRef.current !== origin) return;
+      if (withItems && askSellerFirst(() => enter(true))) return;
+      enter(withItems);
+    }, () => enter(false));
+    return () => { active = false; };
+  }, [storedRouteState]);
   // Every module a save loads on demand is requested once the shop opens, so no save, sale or
   // payment starts the first network request for its writer.
   useEffect(() => {
@@ -260,9 +283,9 @@ export default function PosApp() {
   useEffect(() => {
     let active = true;
     // Started on a sign-in screen (76 after a PIN recovery on a new phone): no first-run setup check.
-    // Setting up the shop is the owner's: a salesperson starts on Home.
-    // A shop just added (86) opens empty on Home, without the first-run setup.
-    if (routeRef.current.current !== POS_ROUTES.Home || !can("edit_items") || routeRef.current.params?.newShop) {
+    // Setting up the shop is the owner's: a salesperson starts on Sell.
+    // A shop just added (86) opens empty on Sell, without the first-run setup.
+    if (routeRef.current.current !== POS_ROUTES.Sell || !can("edit_items") || routeRef.current.params?.newShop) {
       setSetupReady(true);
       return () => { active = false; };
     }
@@ -422,7 +445,12 @@ export default function PosApp() {
     if (!Object.values(POS_ROUTES).includes(route)) {
       throw new Error(`Unknown POS route: ${route}`);
     }
-    // Home (Cancel sale on 59, the Menu drawer's Home) leaves the draft.
+    // Cancel sale on 59 leaves the draft and goes to the start, Sell (layout_v2 point 12).
+    if (route === POS_ROUTES.Home && params.toStart) {
+      leaveDraft(() => { dropSaleDraft(); goToStart(); });
+      return;
+    }
+    // Home (the Money tab root) leaves the draft as before.
     if (route === POS_ROUTES.Home) {
       leaveDraft(() => { dropSaleDraft(); commit((current) => navigateState(current, route, params)); setNotice(""); });
       return;
@@ -457,11 +485,19 @@ export default function PosApp() {
     // Wiring 15: the Sell tab pressed on 15 itself is not a different tab; the draft stays.
     if (route === POS_ROUTES.Sell) {
       if ([POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.ReviewAndPay].includes(routeRef.current.current)) return;
-      leaveDraft(() => openSell());
+      void openSell();
       return;
     }
-    // Header Home and the tabs leave the draft (wiring 16: ask first when MoMo was received).
-    leaveDraft(() => { commit(createRouteState(route)); setNotice(""); });
+    // layout_v2 points 5 and 6: a tab opens its root with a fresh stack and NEVER asks: the sale in progress
+    // is in the sale-draft store, so it is not lost (the tabs show on roots only, where nothing is received).
+    commit(createRouteState(route));
+    setNotice("");
+  }
+
+  // Back to the start, Sell (layout_v2 point 12): Done on 30, 31 and 28, the Collect close, the end of setup.
+  function goToStart() {
+    commit(startRouteState());
+    setNotice("");
   }
 
   function navigateBack() {
@@ -541,7 +577,7 @@ export default function PosApp() {
   async function completePosSetup({ starterCategories } = {}) {
     if (Array.isArray(starterCategories) && starterCategories.length) await saveStarterCategories(starterCategories);
     await setPreference("posSetupCompleted", true);
-    switchTab(POS_ROUTES.Home);
+    goToStart();
   }
 
   // Wiring 23: the Menu drawer opens over the current page. It is not navigation: the route state
@@ -794,7 +830,10 @@ export default function PosApp() {
       />
     );
   }
-  const content = route === POS_ROUTES.Home ? (
+  const content = route === POS_ROUTES.Sell && routeState.params[START_ROOT] ? (
+    // The start is being read (20 or 15): nothing of Sell is drawn until the shop is known.
+    <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>
+  ) : route === POS_ROUTES.Home ? (
     <Home
       onNavigate={navigate}
       notice={notice}
@@ -927,7 +966,7 @@ export default function PosApp() {
     <ReconnectShop
       owner={routeState.params.owner}
       onBack={() => { commit((current) => backToSignInState(current, { phone: routeState.params.owner.ownerPhone })); setNotice(""); }}
-      onReconnected={() => { commit(createRouteState(POS_ROUTES.Home)); setNotice(""); }}
+      onReconnected={goToStart}
     />
   ) : route === POS_ROUTES.ForgotPin ? (
     <ForgotPin params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
@@ -940,7 +979,7 @@ export default function PosApp() {
       ? <RecoveryCode notSignedIn onDone={() => { commit((current) => backToSignInState(current, { phone: routeState.params.phone })); setNotice(""); }} />
       : <RecoveryCode onDone={leaveAuthFlow} />
   ) : route === POS_ROUTES.NotSent ? (
-    <NotSent onBack={navigateBack} onHome={() => navigate(POS_ROUTES.Home)} />
+    <NotSent onBack={navigateBack} onHome={goToStart} />
   ) : route === POS_ROUTES.StaffAndDevices ? (
     <StaffAndDevices params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.AddSalesperson ? (
@@ -983,7 +1022,7 @@ export default function PosApp() {
       creditResult={routeState.params.creditResult}
       transaction={routeState.params.transaction}
       shopName={shopName}
-      onDone={() => switchTab(POS_ROUTES.Home)}
+      onDone={goToStart}
       onNewSale={() => switchTab(POS_ROUTES.Sell)}
     />
   ) : route === POS_ROUTES.MyMoney ? (
@@ -995,7 +1034,7 @@ export default function PosApp() {
       <Home onNavigate={navigate} notice={notice} shopName={shopName} layout={layout} topNote={<LocalRecordsNote wide={layout.wide} />} />
       <CollectPayment
         params={routeState.params}
-        onClose={() => switchTab(POS_ROUTES.Home)}
+        onClose={goToStart}
         onNavigate={navigate}
         onUpdateParams={updateCurrentParams}
         onRecordCollection={saveDebtCollection}
@@ -1012,7 +1051,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.PaymentReceived ? (
     <PaymentReceived
       params={routeState.params}
-      onHome={() => switchTab(POS_ROUTES.Home)}
+      onHome={goToStart}
       onNavigate={navigate}
       onSaveCustomerContact={saveCustomerContact}
       shopName={shopName}
@@ -1028,7 +1067,7 @@ export default function PosApp() {
     />
   ) : route === POS_ROUTES.PeopleWhoOweYou ? (
     <PeopleWhoOweYou
-      onBack={backGoesHome(routeState) ? () => switchTab(POS_ROUTES.Home) : navigateBack}
+      onBack={backGoesHome(routeState) ? goToStart : navigateBack}
       onNavigate={navigate}
       shopName={shopName}
       onCollect={(debt) => navigate(POS_ROUTES.CollectPayment, { debtId: debt.id, customerName: debt.customerName })}
@@ -1115,7 +1154,7 @@ export default function PosApp() {
       onReturnToSplit={(details) => returnTo(POS_ROUTES.SplitPayment, details, isSaleSplitHub)}
       onSaveCredit={saveCreditSale}
       onSaveCustomerContact={saveCustomerContact}
-      onHome={() => switchTab(POS_ROUTES.Home)}
+      onHome={goToStart}
       shopName={shopName}
     />
   ) : (

@@ -64,7 +64,7 @@ export async function continueInNewShop({ refreshSession = refresh, join = joinS
   await refreshSession();
   if (!getAuthState().shopIds?.includes(lost.toShopId)) throw new ApiError(403, "not_in_session");
   if (!(await appDb.shops.get(lost.toShopId))) await join(lost.toShopId, { open: false });
-  await switchTo(lost.toShopId, { startRoute: { route: "Home", params: {} } });
+  await switchTo(lost.toShopId, { startRoute: { route: "Sell", params: {} } });
   await clearAccessLost();
   return true;
 }

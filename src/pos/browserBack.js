@@ -57,9 +57,10 @@ export function resetBrowserBack() {
 
 const GUARD = { posGuard: true };
 
-// The roots of the in-app stack: Home, and 21 "How do you want to sell?" on a fresh start (the
-// root of the setup flow). With nothing behind a root, the phone back leaves the app.
-const ROOT_ROUTES = new Set(["Home", "HowDoYouWantToSell"]);
+// The roots of the in-app stack: Sell (20, or 15 when the shop has no item), and 21 "How do you want to
+// sell?" on a fresh start (the root of the setup flow). With nothing behind a root, the phone back leaves
+// the app (layout_v2 point 2). The other tab roots go Back to Sell.
+const ROOT_ROUTES = new Set(["Sell", "SellWithItems", "HowDoYouWantToSell"]);
 
 export function isAtRoot(state) {
   return ROOT_ROUTES.has(state.current) && state.history.length === 0;

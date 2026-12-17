@@ -313,21 +313,21 @@ export function leaveAuthFlowState(state) {
   for (let index = all.length - 1; index >= 0; index -= 1) {
     if (!AUTH_FLOW_ROUTES.has(all[index].current)) return { ...all[index], history: state.history.slice(0, index) };
   }
-  return createRouteState(POS_ROUTES.Home);
+  return startRouteState();
 }
 
-// 78 without a usable temporary PIN: Sign in takes its place (the Sign in behind it is reused). Home
+// 78 without a usable temporary PIN: Sign in takes its place (the Sign in behind it is reused). Sell
 // stays underneath when nothing else is, so Back leads to selling.
 export function signInAgainState(state, params = {}) {
   const previous = state.history.at(-1);
   if (previous?.current === POS_ROUTES.SignIn) return { current: POS_ROUTES.SignIn, params: { ...previous.params, ...params }, history: state.history.slice(0, -1) };
-  const history = state.history.length ? state.history : [{ current: POS_ROUTES.Home, params: {} }];
+  const history = state.history.length ? state.history : [{ current: POS_ROUTES.Sell, params: { [START_ROOT]: true } }];
   return { current: POS_ROUTES.SignIn, params, history };
 }
 
 // A6: 76 after a refused recovery (not signed in): Done goes back to the Sign in that led to 77 (its
 // screens above it closed), or, without one, to a new Sign in over what was there before the sign-in
-// screens (Home when nothing was).
+// screens (Sell when nothing was).
 export function backToSignInState(state, params = {}) {
   const at = state.history.findLastIndex((entry) => entry.current === POS_ROUTES.SignIn);
   if (at >= 0) return { current: POS_ROUTES.SignIn, params: { ...state.history[at].params, ...params }, history: state.history.slice(0, at) };
@@ -337,6 +337,15 @@ export function backToSignInState(state, params = {}) {
 
 export function createRouteState(route = POS_ROUTES.Home, params = {}) {
   return { current: route, params, history: [] };
+}
+
+// layout_v2 point 2: the app opens on Sell, and every place that went "to the start" goes there: 20 when
+// the shop has a sellable item, otherwise 15. Which one is not known here (it is a database read), so the
+// start is Sell with startRoot: PosApp reads the shop and replaces it with 20 or 15 (resolveStart).
+export const START_ROOT = "startRoot";
+
+export function startRouteState(params = {}) {
+  return createRouteState(POS_ROUTES.Sell, { ...params, [START_ROOT]: true });
 }
 
 export function pushRoute(state, route, params = {}) {
@@ -356,9 +365,10 @@ export function showsBottomBar(route) {
   return BOTTOM_BAR_ROUTES.includes(route);
 }
 
-export function backRoute(state, fallback = POS_ROUTES.Home) {
+// With nothing behind the screen (a tab root, or the first screen after a reload) Back goes to Sell.
+export function backRoute(state, fallback = null) {
   const previous = state.history.at(-1);
-  if (!previous) return createRouteState(fallback);
+  if (!previous) return fallback ? createRouteState(fallback) : startRouteState();
   // Wiring 16 (11 Nov 2026): Back from 16 to 55 (15 before one_path_select_first, 14 Dec 2026) keeps the split
   // draft (parts, and the Owe customer and terms) in 55's route params, so Split payment can reopen it. Received MoMo never gets here:
   // Back with a locked row asks first and Leave goes to an empty 15 (PosApp backFromScreen).
@@ -727,8 +737,9 @@ export function updateCombinedSaleParams(state, patch = {}) {
   return { ...next, history: [...state.history.slice(0, -1), synced] };
 }
 
-// Screens whose on-screen Back (or Close) goes to Home rather than one step back. Today's
-// transactions is not one: opened from the Menu drawer, Back returns to the page it was opened on.
+// Screens whose on-screen Back (or Close) goes to the start (Sell, layout_v2 point 12) rather than one step
+// back: Owed (32) and the Collect sheet (25). Today's transactions is not one: Back returns to the page it
+// was opened on.
 const BACK_TO_HOME = new Set([POS_ROUTES.CollectPayment, POS_ROUTES.PeopleWhoOweYou]);
 
 // wide_layout (21 Nov 2026): a sidebar tap pushes its destination over the page it was opened on (the
@@ -742,9 +753,9 @@ export function backGoesHome(state) {
 }
 
 // The phone's back button: exactly what the screen's own Back does (the BACK rule). Nothing behind
-// a screen other than Home means Home.
+// a screen other than Sell means Sell.
 export function phoneBackState(state) {
-  if (backGoesHome(state)) return createRouteState(POS_ROUTES.Home);
+  if (backGoesHome(state)) return startRouteState();
   // 72: the phone back is Skip for now (SIGNED).
   if (state.current === POS_ROUTES.CustomerSignature) return signedState(state);
   return backRoute(state);

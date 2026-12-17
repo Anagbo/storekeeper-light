@@ -7,7 +7,7 @@ import { POS_ROUTES } from "../../src/pos/routes.js";
 // pos.routes.test.js that claimed 63 and 52 were implemented when they were not.)
 export function builtRoutes() {
   const app = readFileSync(new URL("../../src/pos/PosApp.jsx", import.meta.url), "utf8");
-  const start = app.indexOf("const content = route === POS_ROUTES.Home");
+  const start = app.indexOf("const content = ");
   const end = app.indexOf("<PlannedScreen route={route}", start);
   assert.ok(start >= 0 && end > start, "found the render chain in PosApp.jsx");
   const chain = app.slice(start, end);
