@@ -5,6 +5,7 @@ import { formatPesewasText, parseAmountToPesewas } from "../lib/parsePesewas.js"
 import { posText as t } from "./i18n.js";
 import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
+import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import StillOwedRow from "./StillOwedRow.jsx";
 import { addRemainingToPart, isLockedMomoRow, removePart, setPartAmount } from "./splitTender.js";
@@ -136,14 +137,19 @@ export default function SplitPayment({
         // 16 and 27: the amount is a chip (grey, 2px border, bold 21px, 48px tall). An editable row's
         // chip has a green pencil and opens the editor; Owe shows the chip with no pencil. A locked
         // MoMo row (money received) shows a plain amount, a green "received ✓" line, and no buttons.
-        const chipClass = "flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-slate-400 bg-slate-100 px-2 text-[21px] font-amount text-[#0F172A]";
+        const chipShape = "flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 px-2 text-[21px] font-amount";
+        const chipClass = `${chipShape} border-slate-400 bg-slate-100 text-[#0F172A]`;
+        // Soft look (run 3): the editable chip is a button, so it is the tint (a transparent frame keeps its size);
+        // its amount stays the neutral dark #0F172A (rules_global.neutral_amounts). The Owe chip only shows the
+        // amount (not a control) and keeps the grey chip.
+        const editChipClass = `${chipShape} border-transparent ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
         const nameClass = `grow shrink-0 whitespace-nowrap text-left text-lg font-name${busy ? " opacity-50" : ""}`;
         return (
           // Wiring "Row layout on 16 and 27" (12 Nov 2026), the same at every width: line 1 = icon,
           // short name, chip and x; line 2 = the status across the full card width (at most 2 lines).
           // The name never breaks ("MoMo" stays whole). Only an amount too long for the phone
           // (GH₵12,345.00 at 360px) moves the chip and x under the name, so neither is clipped.
-          <div key={part.paymentMethod} data-split-row={part.paymentMethod} className="flex min-h-16 min-w-0 flex-col justify-center gap-1 rounded-2xl border-2 border-slate-500 bg-white px-2 py-2">
+          <div key={part.paymentMethod} data-split-row={part.paymentMethod} className="flex min-h-16 min-w-0 flex-col justify-center gap-1 rounded-2xl border border-[#E2E8F0] bg-white px-2 py-2">
             <div data-row-line="" className="flex min-w-0 flex-wrap items-center gap-1.5">
               <Icon size={22} className="shrink-0 text-emerald-900" aria-hidden="true" />
               {/* rules_global.button_system.open_text_sweep (17 Nov 2026): the method name is plain text,
@@ -153,8 +159,8 @@ export default function SplitPayment({
                 {locked ? (
                   <strong data-row-amount="" className="shrink-0 whitespace-nowrap text-[21px] font-amount text-[#0F172A]">{formatGhs(part.amountPesewas)}</strong>
                 ) : editable ? (
-                  <button type="button" disabled={busy} aria-label={t("split.editAmount", { method: name })} onClick={() => startEdit(part)} className={`${chipClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50`}>
-                    {formatGhs(part.amountPesewas)}
+                  <button type="button" disabled={busy} aria-label={t("split.editAmount", { method: name })} onClick={() => startEdit(part)} className={`${editChipClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+                    <span className={busy ? "" : "text-[#0F172A]"}>{formatGhs(part.amountPesewas)}</span>
                     <Pencil data-pencil="" size={16} className="shrink-0 text-emerald-900" aria-hidden="true" />
                   </button>
                 ) : (
@@ -165,7 +171,7 @@ export default function SplitPayment({
                   disabled={busy}
                   aria-label={t("split.remove", { method: name })}
                   onClick={() => { const next = removePart(parts, part); if (next) commitParts(next); }}
-                  className="grid h-12 w-11 shrink-0 place-items-center rounded-xl bg-slate-300 text-slate-950 disabled:opacity-50"
+                  className={`grid h-12 w-11 shrink-0 place-items-center rounded-xl ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}
                 >
                   <X size={22} aria-hidden="true" />
                 </button>}
@@ -211,7 +217,7 @@ export default function SplitPayment({
                     } else if (method === "momo" && onMoMo) startMomoAdd();
                     else commitParts(addRemainingToPart(parts, method, totalPesewas));
                   }}
-                  className="flex h-[76px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-[3px] border-slate-500 bg-white px-2 text-[17px] font-button text-slate-950 disabled:opacity-50"
+                  className={`flex h-[76px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-[3px] border-transparent ${SECONDARY_TINT} px-2 text-[17px] font-button ${SECONDARY_DISABLED}`}
                 >
                   <Icon size={28} aria-hidden="true" />{t(`sell.${method}`)}
                 </button>
@@ -221,7 +227,7 @@ export default function SplitPayment({
         </>
       )}
       {draft && (
-        <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border-[3px] border-emerald-900 p-3">
+        <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border border-[#E2E8F0] p-3">
           <label className="block text-lg font-name" htmlFor="split-draft-amount">{t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}</label>
           <MoneyField
             label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}

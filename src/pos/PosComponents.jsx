@@ -570,5 +570,5 @@ export function PosStatusTag({ children, tone = "neutral", compact = false, larg
     amber: "border-amber-800 bg-amber-100 text-amber-950",
     red: "border-rose-900 bg-rose-100 text-rose-950"
   };
-  return <span className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 ${large ? "text-[15px]" : "text-sm"} font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
+  return <span data-status-tag={tone} className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 ${large ? "text-[15px]" : "text-sm"} font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
 }

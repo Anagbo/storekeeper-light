@@ -6,8 +6,13 @@ import { secondsUntil } from "../lib/countdown.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, recordMomoLastUsed, saveReceivingNumber } from "./momoConfig.js";
 import { getMomoAmountPesewas } from "./paymentAmount.js";
-import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, useTaskColumn } from "./PosComponents.jsx";
-import { SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
+import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, VIEW_SELECTED_LOOK, useTaskColumn } from "./PosComponents.jsx";
+import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
+
+// rules_global.visual_system points 2 and 4 (run 3): a network button is the tint when not chosen; chosen it is
+// the selected fill with the 2px dark-green border. No tick: these buttons never had one, and at 340px three of
+// them share a row (AirtelTigo would not fit beside a tick). Same 3px-to-2px frame in both states.
+const networkLook = (chosen) => `border-2 ${chosen ? VIEW_SELECTED_LOOK : `border-transparent ${SECONDARY_TINT}`}`;
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
@@ -37,7 +42,10 @@ function BackTitle({ title, onBack }) {
 
 // The tiles on 61 open the next screen; they are links, not toggles (E10: no aria-pressed).
 function ChoiceTile({ icon: Icon, title, detail, disabled = false, highlighted = false, onClick, children }) {
-  return <button type="button" disabled={disabled} onClick={onClick} className={`flex min-h-[92px] items-center gap-3 rounded-[20px] border-[3px] p-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${highlighted ? "border-emerald-900 bg-green-200" : "border-slate-900 bg-white"}`}>
+  // Soft look (run 3): a tile is a secondary button, the tint with no outline; the last used one keeps its
+  // "Last used" tag (highlighted no longer changes the frame: a dark-green frame means selected). Disabled is the grey.
+  void highlighted;
+  return <button type="button" disabled={disabled} onClick={onClick} className={`flex min-h-[92px] items-center gap-3 rounded-[20px] border-[3px] border-transparent p-3 text-left ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}>
     <Icon size={30} className="shrink-0 text-emerald-900" aria-hidden="true" />
     <span className="min-w-0 flex-1"><b className="block text-xl font-name">{title}</b><span className="text-base text-slate-800">{detail}</span>{children}</span>
   </button>;
@@ -176,10 +184,10 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       <h2 id="momo-no-number-why" className="text-lg font-name">Your MoMo number is not set up yet</h2>
       {setsUp && <PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton>}
     </section> : <>
-    <section className="flex flex-col gap-1.5 rounded-[18px] border-2 border-slate-300 bg-white px-3.5 py-3">
+    <section className="flex flex-col gap-1.5 rounded-[18px] border border-[#E2E8F0] bg-white px-3.5 py-3">
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 text-[17px] font-name text-slate-600">Send to my number</span>
-        <button type="button" aria-label="Copy number" disabled={!settings.number} onClick={() => void copyNumber()} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border-2 border-slate-900 bg-white px-3.5 text-[17px] font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50">
+        <button type="button" aria-label="Copy number" disabled={!settings.number} onClick={() => void copyNumber()} className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl ${SECONDARY_TINT} px-3.5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`}>
           {copied ? <Check size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}{copied ? "Copied" : "Copy"}
         </button>
       </div>
@@ -326,7 +334,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         {boxed && numberErrors.message && <p id="momo-number-error" role="alert" className="mt-2 text-base font-name text-rose-900">{numberErrors.message}</p>}
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-name">Network</legend>
-          <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl border-[3px] px-1 text-sm font-button ${settings.network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>
+          <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl px-1 text-sm font-button ${networkLook(settings.network === item)}`}>{item}</button>)}</div>
         </fieldset>
         {maskedLine && <p className="mt-2 text-base font-body text-emerald-900">{maskedLine}</p>}
       </>}
@@ -349,7 +357,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
           const chosen = settings.defaultMethod === value;
           const blocked = value === "phone" && !settings.phoneRequestAvailable;
           return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex ${boxed ? "min-h-12 rounded-none" : "min-h-20 rounded-[14px]"} w-full items-center gap-3 px-4 py-3 text-left text-lg font-button ${boxed && value !== tapOptions[0][0] ? "border-t border-[#E2E8F0]" : ""} ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-green-100 text-slate-950" : "bg-white text-slate-950"}`}>
-            <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${chosen ? "border-emerald-900 bg-emerald-900" : "border-slate-500 bg-white"}`}>{chosen && <span className="h-2 w-2 rounded-full bg-white" />}</span>
+            <span aria-hidden="true" data-radio-dot="" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${chosen ? "border-emerald-900 bg-emerald-900" : "border-slate-500 bg-white"}`}>{chosen && <span className="h-2 w-2 rounded-full bg-white" />}</span>
             <span className="min-w-0"><span className="block">{label}</span>{blocked && <span className="block text-sm font-body">Set up phone request first</span>}</span>
           </button>;
         })}
@@ -394,7 +402,7 @@ export function MoMoSetup({ params = {}, onBack, onNavigate, onUpdateParams, sho
     <label className="font-name">Business name<input data-field-exempt="readOnly" value={shopName} readOnly className="mt-1 h-14 w-full rounded-2xl border border-slate-500 bg-white px-3 text-xl" /></label>
     <fieldset>
       <legend className="mb-2 text-lg font-name">Payout network</legend>
-      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Payout ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ payoutNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-2xl border-[3px] px-2 font-button ${network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Payout ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ payoutNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-2xl px-2 font-button ${networkLook(network === item)}`}>{item}</button>)}</div>
     </fieldset>
     <label className="font-name">Payout MoMo number<PhoneInput value={number} onChange={(event) => { setNumber(event.target.value); onUpdateParams?.({ payoutNumber: event.target.value }); }} className="mt-1 h-14 w-full rounded-2xl border border-slate-500 px-3 text-xl" /></label>
     <p className="text-base text-slate-800">Payouts come on Paystack’s schedule, not the moment a customer pays.</p>
@@ -433,7 +441,7 @@ export function MoMoPayment({ params = {}, onBack, onNavigate, onUpdateParams })
     </section>
     <fieldset>
       <legend className="mb-2 text-lg font-name">Customer’s network</legend>
-      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Network ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ requestNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-xl border-[3px] px-2 font-button ${network === item ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}>{item}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Network ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ requestNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-xl px-2 font-button ${networkLook(network === item)}`}>{item}</button>)}</div>
     </fieldset>
     <label className="font-name">Customer’s MoMo number<PhoneInput aria-label="Customer’s MoMo number" value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ requestPhone: event.target.value }); }} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>
     <PosPrimaryButton type="button" disabled={!PHONE_REQUEST_ENABLED} onClick={() => onNavigate(network === "Telecel" ? "MoMoCode" : "MoMoWaiting", { ...params, network, phone })}><Smartphone size={24} aria-hidden="true" />Send request</PosPrimaryButton>
@@ -473,7 +481,7 @@ export function MoMoWaiting({ params = {}, onCancel }) {
     <div className="grid grid-cols-2 gap-2">
       {/* E11: looks disabled only while disabled. Restarting the wait is all it can do until a
           backend sends the request again; it stays disabled while Phone request is off. */}
-      <button type="button" disabled={secondsRemaining > 0 || !PHONE_REQUEST_ENABLED} onClick={() => { setExpiresAt(Date.now() + MOMO_WAIT_SECONDS * 1000); setNow(Date.now()); }} className="min-h-14 rounded-2xl border-2 border-emerald-900 bg-white px-2 font-button text-emerald-900 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-500">Resend request</button>
+      <button type="button" disabled={secondsRemaining > 0 || !PHONE_REQUEST_ENABLED} onClick={() => { setExpiresAt(Date.now() + MOMO_WAIT_SECONDS * 1000); setNow(Date.now()); }} className={`min-h-14 rounded-2xl ${SECONDARY_TINT} px-2 font-button ${SECONDARY_DISABLED}`}>Resend request</button>
       <button type="button" onClick={onCancel} className="min-h-14 rounded-2xl border-2 border-rose-900 bg-white px-2 font-button text-rose-900">Cancel request</button>
     </div>
     <p className="text-center text-base text-slate-700">Nothing is recorded until Paystack confirms the payment.</p>
