@@ -172,7 +172,7 @@ const backupFile = () => new File([JSON.stringify({
   data: { transactions: [], customers: [], debts: [], products: [], payments: [], suppliers: [] }
 })], "backup.json", { type: "application/json" });
 
-test("D13d Backup pane: two flat sections with the phone's arrows, green Download backup, outlined Choose backup file, Restore asks in a WideDialog", async () => {
+test("D13d Backup pane: two flat sections with the phone's arrows, green Download backup, Choose backup file the tint, Restore asks in a WideDialog", async () => {
   for (const width of [768, 1280]) {
     const app = await open(width);
     await app.side("SettingsProfitTools");
@@ -186,7 +186,11 @@ test("D13d Backup pane: two flat sections with the phone's arrows, green Downloa
     assert.equal(textOf(download), "Download backup");
     assert.match(download.props.className, /bg-\[#03543F\]/);
     assert.equal(textOf(choose), "Choose backup file");
-    assert.match(choose.props.className, /border-\[#0F172A\] bg-white/);
+    // rules_global.visual_system point 2 (soft look run 3): Choose backup file is the secondary button, so the
+    // tint (#EEF5F0, #064E3B text) with no dark 2px outline at rest; the rule kept: it is never the green primary.
+    const chooseClasses = choose.props.className.split(/\s+/);
+    assert.ok(chooseClasses.includes("bg-[#EEF5F0]") && chooseClasses.includes("text-[#064E3B]"), `${width}: Choose backup file is the tint`);
+    assert.ok(!chooseClasses.includes("border-[#0F172A]") && !chooseClasses.includes("bg-[#03543F]"), `${width}: Choose backup file has no dark outline and is not the green primary`);
     for (const button of [download, choose]) assert.match(button.props.className, /max-w-\[240px\]/);
 
     const input = nodes(app.view.tree).find((node) => node.type === "input" && node.props.type === "file");

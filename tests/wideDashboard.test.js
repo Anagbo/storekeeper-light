@@ -117,15 +117,29 @@ test("rail only (768 to 1279): page side padding 20px and table card padding 12p
     app.restoreConsole();
     return { page, card };
   };
+  // rules_global.visual_system point 15c (run 3): the card is the 1px #E2E8F0 hairline (was a 2px outline)
+  // with 1px more padding, so its inside is unchanged. What the 12px / 20px rule protects is where the table
+  // sits: border + side padding stays 2 + 12 = 14px on the rail and 2 + 20 = 22px at 1280 and up, so the
+  // table keeps its width in the same card.
+  const px = { "px-3": 12, "px-5": 20 };
+  const inset = (card) => {
+    const border = card.includes("border-2") ? 2 : card.includes("border-[3px]") ? 3 : card.includes("border") ? 1 : 0;
+    const sides = card.map((cls) => px[cls] ?? Number(cls.match(/^px-\[(\d+)px\]$/)?.[1] ?? NaN)).filter((n) => !Number.isNaN(n));
+    assert.equal(sides.length, 1, `one side padding on the table card: ${card.join(" ")}`);
+    return border + sides[0];
+  };
+  const hairline = (card, width) => assert.ok(card.includes("border") && card.includes("border-[#E2E8F0]") && !card.includes("border-2"), `${width}: table card is the 1px #E2E8F0 hairline`);
   for (const width of [768, 1024, 1279]) {
     const { page, card } = await classesAt(width);
     assert.ok(page.includes("px-5") && !page.includes("px-8"), `${width}: page 20px`);
-    assert.ok(card.includes("px-3") && !card.includes("px-5"), `${width}: table card 12px`);
+    hairline(card, width);
+    assert.equal(inset(card), 2 + 12, `${width}: table inset as with 12px padding (inside unchanged)`);
   }
   for (const width of [1280, 1440]) {
     const { page, card } = await classesAt(width);
     assert.ok(page.includes("px-8") && !page.includes("px-5"), `${width}: page 32px`);
-    assert.ok(card.includes("px-5") && !card.includes("px-3"), `${width}: table card 20px`);
+    hairline(card, width);
+    assert.equal(inset(card), 2 + 20, `${width}: table inset as with 20px padding (inside unchanged)`);
   }
   const phone = await classesAt(undefined);
   for (const cls of ["px-4", "sm:px-6", "pb-28", "pt-5"]) assert.ok(phone.page.includes(cls), `phone page keeps ${cls}`);
