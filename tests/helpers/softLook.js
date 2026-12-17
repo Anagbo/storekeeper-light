@@ -61,6 +61,13 @@ export function assertSecondaryTint(look, label) {
   assertNoDarkBorderAtRest(look, label);
 }
 
+// For tests that read one flat record ({ bg, color, border: borderTopColor, borderWidth: borderTopWidth }):
+// the same rule as assertSecondaryTint, without the four-side look.
+export function assertTintFlat(flat, label) {
+  const side = { width: parseFloat(flat.borderWidth), style: "solid", color: flat.border };
+  assertSecondaryTint({ bg: flat.bg, color: flat.color, top: side, right: side, bottom: side, left: side }, label);
+}
+
 // A secondary control that is disabled is the disabled grey, clearly not the tint.
 export function assertDisabledGrey(look, label) {
   assert.ok(look, `${label}: the control is on the page`);
@@ -84,15 +91,23 @@ export function assertSelectedLook(look, label) {
   assert.equal(look.top.color, "rgb(3, 84, 63)", `${label}: the dark-green border`);
 }
 
-// Focus ring: focuses the element the way the keyboard does, then reads its outline.
+// Focus ring: reaches the element with real Tab key presses (so :focus-visible applies, as for a keyboard
+// user), then reads its outline.
 export async function readFocusRing(app, selector) {
-  return app.evaluate(`(() => {
-    const el = document.querySelector(${JSON.stringify(selector)});
-    if (!el) return null;
-    el.focus({ focusVisible: true });
-    const cs = getComputedStyle(el);
-    return { width: parseFloat(cs.outlineWidth), style: cs.outlineStyle, color: cs.outlineColor, focused: document.activeElement === el };
-  })()`);
+  const target = JSON.stringify(selector);
+  await app.evaluate(`(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); return true; })()`);
+  for (let press = 0; press < 80; press += 1) {
+    await app.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+    await app.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+    const ring = await app.evaluate(`(() => {
+      const el = document.querySelector(${target});
+      if (!el || document.activeElement !== el) return null;
+      const cs = getComputedStyle(el);
+      return { width: parseFloat(cs.outlineWidth), style: cs.outlineStyle, color: cs.outlineColor, focused: true };
+    })()`);
+    if (ring) return ring;
+  }
+  return { focused: false };
 }
 
 export function assertFocusRing(ring, label) {
