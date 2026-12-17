@@ -190,8 +190,8 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-base font-button ${AVATAR_TINT}`}>
         {product.name.charAt(0).toUpperCase()}
       </span>
-      <span className={`flex min-w-0 flex-1 flex-col gap-0.5 ${inSaleLine ? "pr-3" : ""}`}>
-        <strong data-tile-name="" className="min-w-0 break-words text-base font-name leading-tight text-slate-900">{product.name}</strong>
+      <span className={`flex min-w-0 flex-1 flex-col gap-0.5 `}>
+        <strong data-tile-name="" className={`min-w-0 break-words text-base font-name leading-tight text-slate-900 ${inSaleLine ? "mr-7" : ""}`}>{product.name}</strong>
         {left ? (
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-[#064E3B]">{priceText}</span>
