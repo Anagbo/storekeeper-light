@@ -104,7 +104,10 @@ test("the range chip is shown as selected exactly like the selected Today button
   assert.ok(chipClasses.has("sm:min-h-[52px]"), "52px from sm, like Today");
   assert.ok(!chipClasses.has("bg-white"), "no longer the plain outlined chip");
   const x = byData(view, "data-clear-range");
-  assert.match(x.props.className, /\btext-white\b/, "the X is white");
+  // Point 14 (17 Dec 2026): the selected chip is mint, not dark, so the X is dark (and the chip has a tick).
+  assert.match(x.props.className, /text-\[#0F172A\]/, "the X is dark on the mint chip");
+  assert.doesNotMatch(x.props.className, /\btext-white\b/, "the X is not white any more");
+  assert.ok([...walk(chip)].some((node) => node.props?.["data-range-tick"] !== undefined), "the chip has the tick (never colour alone)");
   assert.match(x.props.className, /\bh-12\b/);
   assert.match(x.props.className, /\bw-12\b/);
   assert.deepEqual(pressed(view), [false, false, false], "the three buttons stay unhighlighted");

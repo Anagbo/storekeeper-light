@@ -20,7 +20,7 @@ const radios = (tree) => all(tree, (n) => n.type === "button" && n.props.role ==
 const radio = (tree, id) => radios(tree).find((n) => n.props["data-supplier-id"] === id);
 const newFields = (tree) => all(tree, (n) => n.props["data-new-supplier-fields"] !== undefined)[0];
 
-test("45 picker: one card headed \"Who do you owe?\", radio rows 60px, names in bold and wrapping, + New supplier last and dashed", async () => {
+test("45 picker: one card headed \"Who do you owe?\", radio rows 60px, names in bold and wrapping, + New supplier last, in the tint look", async () => {
   const long = "nana Akosua Frimpomaa-Boateng Wholesale Distributors and Sons";
   const view = await mount([supplier("s1", "kofi wholesale"), supplier("s2", long)]);
   const card = all(view.tree, (n) => n.props["data-card"] === "supplier")[0];
@@ -39,8 +39,10 @@ test("45 picker: one card headed \"Who do you owe?\", radio rows 60px, names in 
   assert.match(cls(name), /\[overflow-wrap:anywhere\]/);
   assert.match(cls(name), /min-w-0/);
   assert.equal(textOf(rows[0]), "Kofi Wholesale");
-  assert.match(cls(rows[2]), /border-dashed/);
-  assert.match(cls(rows[2]), /text-emerald-900/);
+  // Point 13 (17 Dec 2026): not dashed any more; the secondary tint with dark-green text.
+  assert.doesNotMatch(cls(rows[2]), /border-dashed/);
+  assert.match(cls(rows[2]), /bg-\[#EEF5F0\]/);
+  assert.match(cls(rows[2]), /text-\[#064E3B\]/);
   // rules_global.button_system.add_variants (17 Nov 2026): the AddButton radio variant, "+" then the word.
   assert.equal(textOf(rows[2]), "+ New supplier");
   assert.equal(rows[2].props["data-look"], "add");
@@ -76,8 +78,10 @@ test("45 picker: + New supplier shows the name and phone fields in the same card
   view.rerender();
   const newRow = radio(view.tree, "new");
   assert.equal(newRow.props["aria-checked"], true);
-  assert.match(cls(newRow), /border-dashed/); // selected_states: + New supplier stays dashed green, never mint
-  assert.doesNotMatch(cls(newRow), /bg-emerald-50|bg-\[#D1FAE5\]/);
+  // Point 13 supersedes "dashed green, never mint": chosen it is the selected look of the rows beside it (mint, 2px dark green, tick).
+  assert.doesNotMatch(cls(newRow), /border-dashed/);
+  assert.match(cls(newRow), /bg-\[#D1FAE5\]/);
+  assert.match(cls(newRow), /border-\[#03543F\]/);
   const card = all(view.tree, (n) => n.props["data-card"] === "supplier")[0];
   const fields = newFields(card);
   assert.ok(fields, "fields inside the supplier card");

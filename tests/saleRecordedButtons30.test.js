@@ -55,8 +55,12 @@ test("30, receipts on, offline: Send receipt, offline line, Copy receipt, Done, 
   }
   const send = buttons(view.tree).find((node) => textOf(node).trim() === "Send receipt");
   assert.ok([...walk(send)].some((node) => node.type === "svg"), "Send receipt keeps the WhatsApp icon");
-  // Never two side by side: no grid with two columns holds any of the buttons.
-  assert.equal(all.filter((node) => /grid-cols-2/.test(cls(node))).length, 0);
+  // Soft look (point 8, 17 Dec 2026): ONE row of two equal columns holds Copy receipt and Done (56px each);
+  // Send receipt and New sale stay full width alone. Nothing else is side by side.
+  const rows = all.filter((node) => /grid-cols-2/.test(cls(node)));
+  assert.equal(rows.length, 1, "one two-column row");
+  assert.deepEqual(buttons(rows[0]).map((node) => textOf(node).trim()), ["Copy receipt", "Done"]);
+  for (const button of buttons(rows[0])) assert.match(cls(button), /h-14!/, `${textOf(button).trim()}: 56px`);
 });
 
 test("30: the check circle is 80px (h-20 w-20) on the receipt and on the Sale saved fallback", async () => {

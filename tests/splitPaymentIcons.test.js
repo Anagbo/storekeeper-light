@@ -66,7 +66,8 @@ test("every Split payment control is the add look (AddButton), never the other l
   }
 });
 
-test("AddButton draws the dashed look, also when pressed (19 chosen) and when disabled", async () => {
+// Point 13 (17 Dec 2026): no dashed buttons. This protected "every state of the add button is one consistent look".
+test("AddButton is the secondary tint (never dashed); pressed (19 chosen) is mint with a 2px border and a tick; disabled is the disabled grey", async () => {
   const { AddButton } = await loadJsx("src/pos/PosComponents.jsx");
   const plain = AddButton({ plus: false, children: "Split payment" });
   const pressed = AddButton({ plus: false, pressed: true, children: "Split payment" });
@@ -74,16 +75,20 @@ test("AddButton draws the dashed look, also when pressed (19 chosen) and when di
   const disabled = AddButton({ plus: false, disabled: true, children: "Split payment" });
   for (const [name, element] of [["plain", plain], ["pressed", pressed], ["not pressed", notPressed], ["disabled", disabled]]) {
     const classes = element.props.className.split(/\s+/);
-    assert.ok(classes.includes("border-dashed"), `${name}: dashed`);
-    assert.ok(classes.includes("border-2") && classes.includes("border-emerald-900"), `${name}: 2px dark green`);
+    assert.ok(!classes.includes("border-dashed"), `${name}: never dashed`);
+    assert.ok(classes.includes("border-2"), `${name}: keeps its 2px frame (transparent unless chosen, so the size never changes)`);
     assert.equal(element.props["data-look"], "add", `${name}: data-look add`);
   }
   assert.ok(pressed.props.className.split(/\s+/).includes("bg-[#D1FAE5]"), "pressed: the mint #D1FAE5 fill of the tiles beside it");
+  assert.ok(pressed.props.className.split(/\s+/).includes("border-[#03543F]"), "pressed: the 2px dark-green border");
+  assert.ok(JSON.stringify(pressed.props.children).includes("data-add-tick"), "pressed: the tick (never colour alone)");
+  for (const [name, element] of [["plain", plain], ["not pressed", notPressed]]) {
+    assert.ok(element.props.className.includes("bg-[#EEF5F0]") && element.props.className.includes("text-[#064E3B]"), `${name}: the secondary tint`);
+  }
   assert.equal(pressed.props["aria-pressed"], true);
   assert.equal(notPressed.props["aria-pressed"], false);
-  assert.ok(notPressed.props.className.split(/\s+/).includes("bg-transparent"), "not pressed: no fill");
   assert.equal(plain.props["aria-pressed"], undefined, "no aria-pressed when the button is not a choice");
-  assert.ok(disabled.props.disabled && disabled.props.className.includes("disabled:opacity-50"), "disabled: faded, still dashed");
+  assert.ok(disabled.props.disabled && disabled.props.className.includes("disabled:bg-[#E2E8F0]") && disabled.props.className.includes("disabled:text-[#64748B]"), "disabled: the disabled grey, never faded white");
 });
 
 test("the shared SplitIcons puts the plus signs between the icons, not before the first", async () => {
