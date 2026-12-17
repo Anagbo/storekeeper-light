@@ -30,7 +30,7 @@ function openShopAttempt(attempt) {
 // The shop could not be opened (another tab holds an older version of the database, storage refused).
 export function StartProblem({ onTryAgain }) {
   return (
-    <main role="alert" data-start-problem="" className="flex min-h-screen flex-col gap-4 bg-white p-6 text-[#0F172A]">
+    <main role="alert" data-start-problem="" className="pos-app flex min-h-screen flex-col gap-4 p-6 text-[#0F172A]">
       <h1 className="text-[22px] font-title">{t("start.failedHeading")}</h1>
       <p className="text-[17px]">{t("start.failedLine")}</p>
       <PosPrimaryButton type="button" onClick={onTryAgain}>{t("start.tryAgain")}</PosPrimaryButton>

@@ -130,11 +130,8 @@ function getSavedShopName() {
 // The screens before anyone has signed in (74, 77, 78): wide shows no navigation rows on them.
 const SIGN_IN_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin]);
 
-// wide_layout.page_types.dashboard: Home (22, also behind the Collect sheet 25) and My money (33) sit on
-// the grey page background with white cards (D1, D7). Other screens keep theirs until their wide step.
-// Owed (D3) also sits on the grey page: its white cards are directly on it (wiring 32, Layout).
-const DASHBOARD_ROUTES = new Set([POS_ROUTES.Home, POS_ROUTES.CollectPayment, POS_ROUTES.MyMoney, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.YouOweSuppliers]);
-const DASHBOARD_BACKGROUND = "#F1F5F9";
+// visual_system point 16: every screen, phone and wide, sits on the one grey page background (theme.css
+// paints the token on .pos-app); the dashboard screens no longer set their own grey.
 // wide_layout.page_types.task_column: every sale, collect, plan, MoMo, supplier, spent-money,
 // manual-debt, backup and plan-payment screen not given its own wide page type (15 is D2, 20/55 D9,
 // 46 D14, the Items and Settings screens D8 and D13, Owed and 29/43 D3). One 640px white panel on the
@@ -1190,7 +1187,7 @@ export default function PosApp() {
     <LayoutContext.Provider value={layout}>
     <LeaveGuardContext.Provider value={leaveGuardContext}>
     <>
-    <div className="pos-app flex max-w-full flex-col overflow-x-clip bg-white text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
+    <div className="pos-app flex max-w-full flex-col overflow-x-clip text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
       {!layout.wide && !hidePhoneHeader && (
         <PosHeader
           shopName={shopName}
@@ -1219,7 +1216,7 @@ export default function PosApp() {
             onSignOut={askSignOut}
           />
         )}
-        <div data-page-area="" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={layout.wide ? { scrollbarGutter: "stable", ...(DASHBOARD_ROUTES.has(route) || taskColumn ? { backgroundColor: DASHBOARD_BACKGROUND } : {}) } : undefined}>
+        <div data-page-area="" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={layout.wide ? { scrollbarGutter: "stable" } : undefined}>
           <ResendProgressLine progress={headerSync.resend} visible={showResend} />
           {/* Wiring 22: the one place of the signed-in line. No height of its own and stuck to the top, so
               it lies over any screen, scrolled or not, and nothing moves. */}

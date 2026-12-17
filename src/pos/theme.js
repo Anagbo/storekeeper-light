@@ -1,5 +1,8 @@
 const colors = Object.freeze({
   background: "#ffffff",
+  // visual_system point 16: the page behind every screen. Written here once; theme.css paints it on the
+  // page shell (.pos-app) and nowhere else. Cards, tiles, fields, the header, the bars and sheets are white.
+  pageBg: "#F1F5F9",
   ink: "#0f172a",
   muted: "#334155",
   green: "#03543f",
@@ -22,6 +25,7 @@ export const POS_THEME = Object.freeze({
   border: "2px",
   cssVariables: Object.freeze({
     "--pos-background": colors.background,
+    "--pos-page-bg": colors.pageBg,
     "--pos-ink": colors.ink,
     "--pos-muted": colors.muted,
     "--pos-green": colors.green,

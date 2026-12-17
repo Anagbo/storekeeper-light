@@ -8,7 +8,7 @@ export default function PendingRecordsQuestion() {
   return (
     <StandaloneLayout>
       {(layout) => (
-        <main className="pos-app min-h-screen bg-white text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode}>
+        <main className="pos-app min-h-screen text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode}>
           <LocalRecordsQuestion />
         </main>
       )}

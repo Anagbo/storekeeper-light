@@ -153,7 +153,7 @@ export function AccessLostScreen({ lost, onSignIn = nothing, tryAgain = tryAgain
             data-access-lost={lost.reason}
             data-layout={layout.mode}
             aria-labelledby="access-lost-title"
-            className="pos-app fixed inset-0 z-[70] overflow-y-auto bg-white text-[#0F172A]"
+            className="pos-app fixed inset-0 z-[70] overflow-y-auto text-[#0F172A]"
             style={POS_THEME.cssVariables}
           >
             <div className={`safe-bottom mx-auto flex min-h-full w-full flex-col gap-4 ${wide ? "max-w-[560px] justify-center px-8 py-12" : "max-w-md px-6 py-10"}`}>
