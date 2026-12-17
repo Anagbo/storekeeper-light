@@ -220,14 +220,14 @@ test("group 6, Home, Today's transactions and Sell with items: cards and rows ar
       const at = (what) => `${width} ${what}`;
       // 22 Home: the Owed card and the transactions card.
       await app.open("owed", width, 800);
+      await app.toHome(); // Home's content is the Money tab root since the V2-1 shell opens on Sell.
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-card]")`), "22");
       await sleep(250);
       assertHairline(await app.evaluate(lookOf("[data-owed-card]")), at("22 the Owed card"));
       const homeTransactions = await app.evaluate(lookOf("[data-home-transactions]"));
       if (homeTransactions) assertHairline(homeTransactions, at("22 the transactions card"));
       // Today's transactions: every row is the hairline.
-      await app.openMenu();
-      await app.steps(["Today.s transactions"]);
+      await app.menuRow("Today’s transactions");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-owed-card]") && document.querySelectorAll("article[role=listitem]").length >= 1`), "the transaction rows");
       await sleep(250);
       // The menu drawer (its Close menu button) is the stacked header and menu, not in this run: main only.
@@ -299,6 +299,7 @@ test("group 3, debts and suppliers: 32 Owed, 29 the debtor, 25 and 26 Collect, 1
       for (const action of actions) assert.ok(action.height >= 48, at(`29 ${action.text} keeps 48px`));
       // 25 Collect sheet, 26 Pay part.
       await app.open("owed", width, 800);
+      await app.toHome();
       await app.click("^Collect payment from Kwabena");
       await waitFor(() => app.evaluate(`!!document.querySelector("section[role=dialog]")`), "25");
       await sleep(400);
@@ -338,7 +339,7 @@ test("group 3, debts and suppliers: 32 Owed, 29 the debtor, 25 and 26 Collect, 1
       assertSecondaryTint(await app.evaluate(lookOf("main button[aria-expanded]")), at("Add debt the Taken on toggle"));
       // 45 Who do you owe? (stock on credit), 46 the supplier Pay sheet.
       await app.open("owed", width, 900);
-      await app.steps(["^Money spent", "type:10", "^Stock$", "^No$"]);
+      await app.steps(["tab:Money", "^Money spent", "type:10", "^Stock$", "^No$"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[role=radiogroup] [role=radio]")`), "45");
       await sleep(250);
       assertNoHeavyBorders(await heavy(app), at("45 Who do you owe"), allowed);

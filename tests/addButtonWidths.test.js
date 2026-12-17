@@ -22,9 +22,9 @@ const VISITS = [
   { name: "17 Who owes you", seed: "base", steps: ["sell:amount", "^5$", "^Owe$"], add: [{ text: "+ New person", height: 52, full: true }] },
   { name: "17 Who owes you (Add debt)", seed: "base", steps: ["^Owed$", "Add debt$"], add: [{ text: "+ New person", height: 52, full: true }] },
   // 45: "+ New supplier" is the add radio variant (60px like the rows), "Show all 5 suppliers" is other.
-  { name: "45 Stock on credit", seed: "suppliers", steps: ["^Money spent", "type:10", "^Stock$", "^No$"], add: [{ text: "+ New supplier", height: 60, sameWidthAs: "Kofi Wholesale" }], other: ["Show all 5 suppliers"] },
+  { name: "45 Stock on credit", seed: "suppliers", steps: ["tab:Money", "^Money spent", "type:10", "^Stock$", "^No$"], add: [{ text: "+ New supplier", height: 60, sameWidthAs: "Kofi Wholesale" }], other: ["Show all 5 suppliers"] },
   // 39: both actions add (no solid green button on 39, accepted 17 Nov 2026).
-  { name: "39 My items", seed: "base", steps: ["^Menu", "^Items"], add: [{ text: "+ New", height: 48, white: true }, { text: "+ Add from starter list", height: 52, full: true }] },
+  { name: "39 My items", seed: "base", steps: ["tab:Items"], add: [{ text: "+ New", height: 48, white: true }, { text: "+ Add from starter list", height: 52, full: true }] },
   // 28 (receipts on, no phone saved): "+ Add phone number".
   { name: "28 Payment received", seed: "base", steps: ["^Owed$", "^Collect from Amoto", "^Received$"], add: [{ text: "+ Add phone number", height: 52, full: true }] },
   // 29: "+ Add to debt" on its own line under What happened; GH₵27 is under the signature threshold.
@@ -32,7 +32,7 @@ const VISITS = [
   // 43 (late): GH₵90 unsigned is at or above the threshold, so its card offers Get signature (no "+").
   { name: "43 Debtor detail (late)", seed: "base", steps: ["^Owed$", "^Kwabena"], add: [{ text: "+ Add to debt", height: 52, full: true }, { text: "Get signature", height: 52 }], other: ["Correct balance", "Show Kwabena Asamoah-Boateng the record"] },
   // 22 Home: "+ Add contact" beside Collect (the late person has no phone); Collect still fits on one line.
-  { name: "22 Home", seed: "base", steps: [], add: [{ text: "+ Add contact", height: 52 }], fit: ["Collect"] },
+  { name: "22 Home", seed: "base", steps: ["tab:Money"], add: [{ text: "+ Add contact", height: 52 }], fit: ["Collect"] },
   // 25: Split payment is a dashed tile in the row of payment tiles: the joined Cash + MoMo icons above the words (the measured text "+Split payment" is the plus between the icons, so 2 text lines: icons row and label; the label is truncate, never wrapped).
   { name: "25 Collect", seed: "base", steps: ["^Owed$", "^Collect from Amoto"], add: [{ text: "+Split payment", height: 56, atLeast: true, lines: 2, label: "Split payment" }] },
   // split_payment_look (21 Nov 2026): 15, 55 and 19 are the add look too. 15: "Split" under the joined

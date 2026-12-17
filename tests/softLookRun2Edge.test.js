@@ -108,8 +108,8 @@ test("Sell search field and Stock arrived date field: 1px #64748B border, one 2p
     }
     // Stock arrived (80): Arrived on.
     await app.open("shop", 340, 900);
-    await app.openMenu("^Open menu$|^Menu$");
-    await app.click("^Items");
+    // Items is a tab of the shell (layout_v2 point 5); the account sheet no longer lists it.
+    await app.tab("Items");
     await waitFor(() => app.evaluate(`!![...document.querySelectorAll("button")].find((b) => /^Stock arrived$/.test(b.textContent.trim()) && b.offsetParent)`), "Stock arrived");
     await app.click("^Stock arrived$");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "the tiles");

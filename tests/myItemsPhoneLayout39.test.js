@@ -15,8 +15,7 @@ const skip = !browser && "no browser";
 
 const openItems = async (app, seed, width, height = 800) => {
   await app.open(seed, width, height);
-  await app.click("^Menu");
-  await app.click("^Items");
+  await app.tab("Items"); // Items is a tab of the shell (layout_v2 point 5).
   await waitFor(() => app.evaluate(`Boolean(document.querySelector("main h1")) && !document.querySelector('main [role="status"]') && [...document.querySelectorAll("main button")].some((b) => /New( item)?$/.test(b.textContent.trim()))`), "39");
 };
 
@@ -52,7 +51,7 @@ test("39 phone title row: Back, My items and the 48px New item button on one row
         assert.ok(Math.abs(row.add.height - 48) < 0.5, `${at}: 48px (${row.add.height})`);
         assert.equal(row.text, width < 400 ? "+ New" : "+ New item", at);
         // Point 13 (17 Dec 2026): the add button is the secondary tint (was white with a dashed border).
-        assert.equal(row.background, "rgb(238, 245, 240)", `${at}: the secondary tint`);
+        assert.equal(row.background, "rgb(255, 255, 255)", `${at}: the secondary white (16b a, was the tint #EEF5F0)`);
         assert.equal(row.count, 1, `${at}: one New item button`);
         assert.ok(row.page <= 0, `${at}: no sideways scroll`);
         await app.click("^New item$");

@@ -39,6 +39,7 @@ test("22: Hide amounts masks customer amounts; Money spent is the outlined dark 
     for (const [width, height] of [[340, 740], [360, 740], [393, 851], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("hidden", width, height);
+      await app.toHome(); // Home's content is the Money tab root (the app opens on Sell).
       await app.shows("^Collect");
       await sleep(300);
       const m = await app.evaluate(MEASURE);
@@ -47,13 +48,15 @@ test("22: Hide amounts masks customer amounts; Money spent is the outlined dark 
       assert.deepEqual(m.labelAmounts, [], `${at}: no amount in an accessible name while hidden`);
       assert.ok(m.masked >= 3, `${at}: masked figures (${m.masked})`);
       assert.equal(m.spent.lines, 1, `${at}: Money spent on one line`);
-      assert.equal(parseFloat(m.spent.border), 0, `${at}: no outline (soft look)`);
-      assert.equal(m.spent.bg, TINT_BG, `${at}: the secondary tint fill`);
+      // 16b a: the secondary look is white with a 1px #CBD5E1 hairline, never a dark outline.
+      assert.equal(parseFloat(m.spent.border), 1, `${at}: the 1px hairline, no dark outline`);
+      assert.equal(m.spent.bg, TINT_BG, `${at}: the secondary white fill`);
       assert.equal(m.spent.color, TINT_TEXT, `${at}: dark-green text`);
       assert.match(m.spent.label, /Money spent/, `${at}: label unchanged`);
       assert.notEqual(m.sell, m.spent.bg, `${at}: Sell is the solid one`);
 
       await app.open("shown", width, height);
+      await app.toHome();
       await app.shows("^Collect");
       await sleep(300);
       const s = await app.evaluate(MEASURE);

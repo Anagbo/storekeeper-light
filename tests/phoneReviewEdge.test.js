@@ -30,7 +30,7 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
     for (const width of WIDTHS) {
       // Money spent: no amount yet, so Save is disabled and says why; then an amount.
       await app.open("base", width, 800);
-      await app.steps(["^Money spent"]);
+      await app.steps(["tab:Money", "^Money spent"]);
       await sleep(300);
       let page = await app.evaluate(PAGE);
       assert.ok(page.small.some((item) => item.text === "Enter an amount"), `${width}: Enter an amount under the disabled Save`);
@@ -282,7 +282,7 @@ test("Stock on credit, New supplier: grey example placeholders on Supplier name 
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("suppliers", width, 900);
-      await app.steps(["^Money spent", "type:10", "^Stock$", "^No$", "New supplier$"]);
+      await app.steps(["tab:Money", "^Money spent", "type:10", "^Stock$", "^No$", "New supplier$"]);
       await sleep(400);
       const m = await app.evaluate(`(() => {
         const inputs = [...document.querySelectorAll("input[data-example-placeholder]")];

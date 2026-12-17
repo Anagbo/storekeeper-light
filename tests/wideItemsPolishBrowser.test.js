@@ -81,7 +81,7 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
       assert.ok(d2.inner >= 1, `${at}: the list scrolls by itself`);
     }
     await app.open("items", 390, 844);
-    await app.steps(["^Menu", "^Items"]);
+    await app.tab("Items"); // Items is a tab of the shell (layout_v2 point 5).
     await waitFor(() => app.evaluate(`document.body.innerText.includes("My items")`), "phone title My items");
   });
 });
