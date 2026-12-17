@@ -242,9 +242,10 @@ test("33 BACK FROM OWED AND SUPPLIERS: on the phone, Back after See who or See l
     assert.equal(backGoesHome(opened), false, `${route}: the screen's own Back is not Home`);
     assert.equal(backRoute(opened).current, "MyMoney", `${route}: one step back`);
   }
-  // From Home, and from the Menu opened over My money, Owed's Back is Home as before.
+  // From Home, and from the account sheet opened over My money, Owed's Back is the start, Sell (layout_v2 point 12;
+  // it was Home before).
   for (const from of [home, myMoney]) {
-    assert.equal(phoneBackState(navigateState(from, POS_ROUTES.PeopleWhoOweYou)).current, "Home");
+    assert.equal(phoneBackState(navigateState(from, POS_ROUTES.PeopleWhoOweYou)).current, "Sell");
   }
 });
 

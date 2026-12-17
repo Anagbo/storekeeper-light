@@ -81,7 +81,7 @@ test("a salesperson phone and a signed-out phone open on Sell too", async () => 
   const { m, shopId } = await freshShop();
   const app = await openAs(m, shopId, "salesperson");
   app.expectAtStart();
-  assert.notEqual(app.route, "Home");
+  assert.throws(() => app.expectAtHome(), "Home is not the start");
   app.restoreConsole();
 });
 
@@ -196,7 +196,7 @@ test("the Money tab is Home's content; the owner has one My money button, a Free
   await m.sales.recordCashSale({ amountPesewas: 5000 });
   const owner = await openAs(m, shopId, "owner");
   await owner.toHome();
-  assert.equal(owner.route, "Home");
+  owner.expectAtHome();
   assert.equal([...walk(owner.view.tree)].filter((node) => node.type === "button" && /^My money/.test(textOf(node).trim())).length, 1);
   assert.match(owner.text(), /Today’s transactions/);
   owner.restoreConsole();

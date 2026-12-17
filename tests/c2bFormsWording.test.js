@@ -32,7 +32,7 @@ test("2: Refund is a Money spent category, after Utilities and before Other", as
 });
 
 test("3: no Town field and no town shown", () => {
-  for (const path of ["src/pos/AddShop.jsx", "src/pos/ShopSwitcher.jsx", "src/pos/MenuDrawer.jsx", "src/pos/PosComponents.jsx", "src/pos/StaffScreens.jsx", "src/sync/ownerShops.js"]) {
+  for (const path of ["src/pos/AddShop.jsx", "src/pos/ShopSwitcher.jsx", "src/pos/AccountSheet.jsx", "src/pos/PosComponents.jsx", "src/pos/StaffScreens.jsx", "src/sync/ownerShops.js"]) {
     assert.doesNotMatch(source(path), /shop\.town|shopTown|row\.town|shops\.town/, path);
   }
 });

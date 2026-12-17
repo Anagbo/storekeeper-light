@@ -143,7 +143,7 @@ test("opening and closing many times adds no in-app entry and no browser entry",
   assert.ok(browserEntries() <= entries + 1, "at most one browser entry (the guard that lets the phone's Back close the sheet)");
 });
 
-for (const [how, back] of [["Back", (app) => app.tap(/^‹ Back$|^Back$/)], ["the phone's Back", (app) => app.phoneBack()]]) {
+for (const [how, back] of [["Back", (app) => app.tap(/Back$/)], ["the phone's Back", (app) => app.phoneBack()]]) {
   test(`15 > account sheet > Settings > ${how} returns to 15 with its sale draft (not to the sheet)`, async () => {
     const app = await open();
     await sellDraft(app);

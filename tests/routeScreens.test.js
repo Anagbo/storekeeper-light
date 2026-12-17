@@ -104,7 +104,10 @@ test("every route a screen navigates to, or keeps in its params, has a built scr
 // phone, drawn by PosApp.
 // Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state over the app, drawn by PosApp.
 const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
-const overlayBuilt = (component) => {
+// layout_v2 point 4: the account sheet replaces the Menu drawer 23 (the wiring still names the component MenuDrawer).
+const OVERLAY_FILE = { MenuDrawer: "AccountSheet" };
+const overlayBuilt = (wired) => {
+  const component = OVERLAY_FILE[wired] ?? wired;
   try {
     read(`${component}.jsx`);
   } catch {

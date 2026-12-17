@@ -312,7 +312,7 @@ test("78: Sign in takes its place, reusing the Sign in behind it; Home stays und
   const reused = app.signInAgainState(behind, notice);
   assert.deepEqual([reused.current, reused.params, reused.history.map((entry) => entry.current)], ["SignIn", { phone: "1", ...notice }, ["Home"]]);
   const lone = app.signInAgainState(app.createRouteState("ChoosePin"), notice);
-  assert.deepEqual([lone.current, lone.history.map((entry) => entry.current)], ["SignIn", ["Home"]]);
+  assert.deepEqual([lone.current, lone.history.map((entry) => entry.current)], ["SignIn", ["Sell"]], "layout_v2 point 12: the start (Sell) is under it, not Home");
 });
 
 test("77: the recovery code is grouped and forgiving; Set new PIN recovers and holds the new code for 76", async () => {

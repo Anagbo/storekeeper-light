@@ -19,6 +19,8 @@ const source = posSources.map((entry) => entry.contents).join("\n");
 const routeNames = new Set(Object.values(POS_ROUTES));
 const specialDestinations = new Set(Object.keys(wiring.special_destinations));
 const componentAliases = new Map([
+  // layout_v2 point 4: the account sheet replaces the Menu drawer 23 (the wiring still names the component MenuDrawer).
+  ["MenuDrawer", "AccountSheet"],
   ["SavedAsCredit", "CreditSaved"],
   ["ItemPrice", "HowMuchIsItem"],
   ["ItemQuantity", "HowManyItem"],
@@ -33,7 +35,7 @@ const componentAliases = new Map([
 // Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note on Home, not a route.
 // Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide), not routes.
 // Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state drawn by PosApp, not a route.
-const overlays = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
+const overlays = new Set(["AccountSheet","ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
 test("every wiring screen has an implemented component and a route", () => {
   for (const [id, screen] of Object.entries(wiring.screens)) {
     if (NOT_BUILT_YET.screens.includes(id)) continue;

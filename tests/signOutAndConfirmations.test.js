@@ -171,14 +171,16 @@ test("47: Stay signed in changes nothing", async () => {
 
 // The three places of the Menu block; `seen` collects what its row does.
 const MENUS = {
-  drawer: (seen) => ({ type: app.MenuDrawer, props: { current: "Home", shopName: "Shop", onClose() {}, onChoose: (route) => seen.push(route), onSignOut: () => seen.push("ask") } }),
+  drawer: (seen) => ({ type: app.AccountSheet, props: { current: "Sell", shopName: "Shop", onClose() {}, onChoose: (route) => seen.push(route), onSignOut: () => seen.push("ask") } }),
   sidebar: (seen) => ({ type: app.PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate: (route) => seen.push(route), onSignOut: () => seen.push("ask") } }),
   rail: (seen) => ({ type: app.PosSideNav, props: { mode: "rail", current: "Home", onNavigate: (route) => seen.push(route), onSignOut: () => seen.push("ask") } })
 };
 const accountOf = (view) => {
   const nodes = [...walk(view.tree)];
   const marked = (name) => nodes.find((node) => node.props?.[name] !== undefined && typeof node.type === "string");
-  return { name: marked("data-menu-account-name"), role: marked("data-menu-account-role"), action: marked("data-menu-account-action") };
+  // The account sheet (layout_v2 point 4) marks its person, role and the Sign out or Sign in row its own way.
+  const row = nodes.find((node) => node.type === "button" && ["sign-out", "sign-in"].includes(node.props?.["data-account-row"]));
+  return { name: marked("data-menu-account-name") ?? marked("data-account-person"), role: marked("data-menu-account-role") ?? marked("data-account-role"), action: marked("data-menu-account-action") ?? row };
 };
 
 for (const [place, menu] of Object.entries(MENUS)) {

@@ -228,12 +228,12 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
               onClick={() => onNavigate(route)}
               aria-current={active ? "page" : undefined}
               aria-label={badgeWords ? `${t(label)}, ${badgeWords}` : undefined}
-              className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5 border-t-[3px] text-[17px] leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${active ? "border-emerald-900 bg-green-100 font-bold text-emerald-900" : "border-transparent font-button text-slate-800"}`}
+              className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5 border-t-[3px] text-[17px] leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${active ? "border-emerald-900 bg-green-100 font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
             >
               <span className="relative">
                 <Icon size={24} aria-hidden="true" />
                 {showBadge && (
-                  <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute -right-3 -top-2 grid place-items-center rounded-full bg-emerald-900 text-[15px] font-bold leading-none text-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
+                  <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute -right-3 -top-2 grid place-items-center rounded-full bg-emerald-900 text-[15px] font-button leading-none text-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
                     {badge.kind === "items" ? badge.count : ""}
                   </span>
                 )}

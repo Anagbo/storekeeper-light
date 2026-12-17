@@ -87,8 +87,8 @@ test("47: offline and not shared; the switch on with nobody on the list is not s
 });
 
 // The three places of the Menu block.
+const SHEET = () => ({ type: app.AccountSheet, props: { current: "Sell", shopName: "Shop", onClose() {}, onChoose() {}, onSignOut() {} } });
 const MENUS = {
-  drawer: () => ({ type: app.MenuDrawer, props: { current: "Home", shopName: "Shop", onClose() {}, onChoose() {}, onSignOut() {} } }),
   sidebar: () => ({ type: app.PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate() {}, onSignOut() {} } }),
   rail: () => ({ type: app.PosSideNav, props: { mode: "rail", current: "Home", onNavigate() {}, onSignOut() {} } })
 };
@@ -120,9 +120,42 @@ for (const [place, menu] of Object.entries(MENUS)) {
   });
 }
 
-test("23: shared and signed out, the Sign in row as on any phone", async () => {
+// The account sheet (layout_v2 point 4) is the phone's place for the same block.
+const sheetOf = (view) => {
+  const marked = (name) => nodes(view).filter((node) => node.props?.[name] !== undefined && typeof node.type === "string");
+  return { person: marked("data-account-person")[0], role: marked("data-account-role")[0], rows: marked("data-account-row").map((node) => node.props["data-account-row"]), notes: marked("data-account-note") };
+};
+
+test("23 account sheet: shared, the account's name, the Switch row and the grey line, no Sign out", async () => {
+  await signedIn();
   await share();
-  const { action, notes } = accountOf(render(MENUS.drawer()));
+  const { person, rows, notes } = sheetOf(render(SHEET()));
+  assert.equal(textOf(person), "Ama Mensah");
+  assert.deepEqual(notes.map(textOf), ["Sign out is in Settings."]);
+  assert.equal(rows.includes("sign-out"), false);
+  assert.equal(rows.includes("switch"), true, "Switch is for a shared phone only");
+});
+
+test("23 account sheet: not shared, name, role, no Switch, and the Sign out row", async () => {
+  await signedIn();
+  const { person, role, rows, notes } = sheetOf(render(SHEET()));
+  assert.equal(textOf(person), "Ama Mensah");
+  assert.equal(textOf(role), "Salesperson");
+  assert.equal(rows.includes("sign-out"), true);
+  assert.equal(rows.includes("switch"), false);
+  assert.deepEqual(notes, []);
+});
+
+test("23 account sheet: shared and signed out, the Sign in row as on any phone", async () => {
+  await share();
+  const { rows, notes } = sheetOf(render(SHEET()));
+  assert.equal(rows.includes("sign-in"), true);
+  assert.deepEqual(notes, []);
+});
+
+test("23: shared and signed out, the sidebar's Sign in row as on any phone", async () => {
+  await share();
+  const { action, notes } = accountOf(render(MENUS.sidebar()));
   assert.equal(action.props["data-menu-account-action"], "sign-in");
   assert.deepEqual(notes, []);
 });

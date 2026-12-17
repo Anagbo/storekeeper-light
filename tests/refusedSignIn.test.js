@@ -162,7 +162,7 @@ test("76 not signed in: Done goes to the Sign in behind 77, or to a new Sign in 
   const back = app.backToSignInState(flow, params);
   assert.deepEqual([back.current, back.params, back.history.map((entry) => entry.current)], ["SignIn", params, ["Home"]]);
   const lone = app.backToSignInState(app.pushRoute(app.createRouteState("ForgotPin"), "RecoveryCode", {}), params);
-  assert.deepEqual([lone.current, lone.params, lone.history.map((entry) => entry.current)], ["SignIn", params, ["Home"]]);
+  assert.deepEqual([lone.current, lone.params, lone.history.map((entry) => entry.current)], ["SignIn", params, ["Sell"]], "layout_v2 point 12: the start (Sell) is under it, not Home");
 });
 
 const PIN_SAVED = "Your new PIN is saved. This phone is already used by another person, so you’re not signed in here. Sign in on your own phone with your new PIN.";

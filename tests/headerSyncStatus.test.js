@@ -76,7 +76,12 @@ test("phone header: today’s two wordings stay (grey dot Saved on this device, 
   assert.match(textOf(device.tree.tree), /Saved on this device/);
   assert.ok([...walk(device.tree.tree)].some((node) => node.props?.["data-status-dot"] === "device"));
   const saved = header({ kind: "saved", count: 0 });
-  assert.match(textOf(saved.tree.tree), /Saved ✓/);
+  // layout_v2 point 3: all fine is the dot alone; "Saved ✓" is its accessible name, never colour alone for a reader.
+  const dot = [...walk(saved.tree.tree)].find((node) => node.props?.["data-sync-dot"] === "saved");
+  assert.ok(dot, "the dot");
+  assert.equal(textOf(dot), "");
+  assert.match(dot.props["aria-label"], /Online/);
+  assert.doesNotMatch(textOf(saved.tree.tree), /Saved ✓/);
   const syncing = header({ kind: "syncing", count: 0 });
   const line = [...walk(syncing.tree.tree)].find((node) => node.props?.["data-syncing"] !== undefined);
   assert.equal(textOf(line), "Syncing…");

@@ -208,7 +208,7 @@ test("36: from My items the button reads Add N items; in setup Continue · N ite
 });
 
 test("23: the close button is named Close menu", async () => {
-  const { default: MenuDrawer } = await loadJsx("src/pos/MenuDrawer.jsx");
+  const { default: MenuDrawer } = await loadJsx("src/pos/AccountSheet.jsx");
   const view = render({ type: MenuDrawer, props: { current: "Home", shopName: "Shop", onClose() {}, onChoose() {} } });
   assert.ok(findByLabel(view.tree, "Close menu"));
 });

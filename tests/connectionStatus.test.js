@@ -42,7 +42,9 @@ test("online: a bright green dot with a soft ring, then Saved ✓, named Online.
   const { tree } = await showHeader();
   const button = statusButton(tree);
   assert.equal(button.props["aria-label"], ONLINE_NAME);
-  assert.equal(textOf(button), "Saved ✓");
+  // layout_v2 point 3: when all is fine the status is the dot alone; its words are the button's name.
+  assert.equal(textOf(button), "");
+  assert.equal(button.props["data-sync-dot"], "saved");
   const dot = shapes(button).find((node) => node.type === "span" && /#22C55E/i.test(JSON.stringify(node.props.style ?? {})));
   assert.ok(dot, "the green dot");
   assert.match(JSON.stringify(dot.props.style), /box-?shadow|boxShadow/);
@@ -111,15 +113,15 @@ test("header fit: the shop name still shrinks and truncates; the status never wr
   setOnline(false);
   const { tree } = await showHeader({ shopName: "Nana Akosua Boateng Wholesale and Provisions Shop" });
   const name = shapes(tree).find((node) => node.type === "p" && textOf(node).startsWith("Nana Akosua"));
-  assert.match(name.props.className, /min-w-0/);
+  assert.match(name.props.className, /min-w-12/, "layout_v2 point 3: the name keeps at least 48px, then truncates");
   assert.match(name.props.className, /truncate/);
   assert.match(name.props.className, /flex-1/);
   // Measured in a real render with a 45-character shop name (Segoe UI): the name is 70, 90 and 123px at
   // 340, 360 and 393 (it was 68, 88 and 121 with "Saved"), because the row gap is 8px, not 12px.
   // With Inter (Stage 3, 10 Dec 2026) the row gap is 4px so "Saved on this device" stays inside the
   // header at 340px (it ran 5.8px past with 8px).
-  const row = shapes(tree).find((node) => node.type === "div" && /min-h-16/.test(node.props.className ?? ""));
-  assert.match(row.props.className, / gap-1 /);
+  const row = shapes(tree).find((node) => node.type === "div" && /h-\[55px\]/.test(node.props.className ?? ""));
+  assert.match(row.props.className, / gap-1( |$)/);
   assert.doesNotMatch(row.props.className, /gap-[23]/);
   const button = statusButton(tree);
   assert.match(button.props.className, /shrink-0/);

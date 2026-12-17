@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { createBrowserBack, hasOpenSheet, holdBack, registerBackHandler, resetBrowserBack, backIsHeld } from "../src/pos/browserBack.js";
-import { createRouteState, navigateState, phoneBackState, backRoute } from "../src/pos/routes.js";
+import { createRouteState, navigateState, phoneBackState, backRoute, startRouteState } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
 
@@ -36,7 +36,9 @@ function fakeHistory() {
   return history;
 }
 
-function app(start = createRouteState("Home")) {
+// layout_v2 point 2: the app opens on Sell and Sell is the root the phone back leaves from; Home is the Money tab root,
+// whose Back goes to Sell (backRoute fallback).
+function app(start = startRouteState()) {
   const history = fakeHistory();
   const sim = { state: start, history };
   sim.commit = (update) => {
@@ -84,7 +86,7 @@ for (const [name, steps] of Object.entries(paths)) {
     const expected = name === "Split" ? { ...SELL_DRAFT, splitDraft: { amountPesewas: 12500 } } : SELL_DRAFT;
     assert.deepEqual(sim.state.params, expected, "the draft is kept, as with the on-screen Back");
     sim.pressBack();
-    assert.equal(sim.state.current, "Home");
+    assert.equal(sim.state.current, "Sell");
     assert.equal(sim.history.left, false);
     sim.pressBack();
     assert.equal(sim.history.left, true);
@@ -123,7 +125,7 @@ test("the phone back with the drawer open closes it; the page, its draft and its
   }
   assert.ok(sim.history.entries.length <= 2, `at most one browser guard entry (${sim.history.entries.length} entries)`);
   sim.pressBack();
-  assert.equal(sim.state.current, "Home", "the next back is the page's own back");
+  assert.equal(sim.state.current, "Sell", "the next back is the page's own back");
 });
 
 test("drawer open on Home with nothing behind: back closes it instead of leaving; the next back leaves", () => {
@@ -132,7 +134,7 @@ test("drawer open on Home with nothing behind: back closes it instead of leaving
   sim.pressBack();
   assert.equal(drawer.open, false);
   assert.equal(sim.history.left, false);
-  assert.equal(sim.state.current, "Home");
+  assert.equal(sim.state.current, "Sell");
   assert.deepEqual(sim.state.history, []);
   sim.pressBack();
   assert.equal(sim.history.left, true, "one press leaves the app, no stale entry to press through");
@@ -167,7 +169,7 @@ test("on-screen Back and phone back mixed stay in step", () => {
   sim.pressBack();
   assert.equal(sim.state.current, "Sell");
   sim.pressBack();
-  assert.equal(sim.state.current, "Home");
+  assert.equal(sim.state.current, "Sell");
   sim.pressBack();
   assert.equal(sim.history.left, true);
 });
@@ -183,7 +185,7 @@ test("an open sheet or dialog closes first; the screen and its draft stay", () =
   assert.deepEqual(sim.state.params, SELL_DRAFT);
   assert.equal(sim.history.index, 1, "the guard is back in place");
   sim.pressBack();
-  assert.equal(sim.state.current, "Home");
+  assert.equal(sim.state.current, "Sell");
 });
 
 test("a dialog open on Home with nothing behind also closes first instead of leaving", () => {
@@ -220,7 +222,7 @@ test("a non-Home screen with nothing behind (a tab opened first) goes to Home", 
   const sim = app();
   sim.commit(createRouteState("PeopleWhoOweYou"));
   sim.pressBack();
-  assert.equal(sim.state.current, "Home");
+  assert.equal(sim.state.current, "Sell");
   sim.pressBack();
   assert.equal(sim.history.left, true);
 });
@@ -229,7 +231,7 @@ test("header Home / tab switch after a deep trip leaves no stale entry: one pres
   const sim = app();
   sim.go("Sell", SELL_DRAFT);
   sim.go("WhoOwesYou");
-  sim.commit(createRouteState("Home"));
+  sim.commit(createRouteState("Sell")); // the Sell tab: a fresh stack
   sim.pressBack();
   assert.equal(sim.history.left, true);
 });
@@ -242,7 +244,7 @@ test("after a saved sale, back does not return to the finished sale screen", () 
     sim.go(result, { transaction: { id: "t1" } });
     assert.deepEqual(sim.state.history, [], `${result}: the finished sale is not in the stack`);
     sim.pressBack();
-    assert.equal(sim.state.current, "Home", result);
+    assert.equal(sim.state.current, "Sell", result);
   }
 });
 
@@ -271,7 +273,7 @@ test("the collect sheet closes on back as its Close does (Home behind it)", () =
   const sim = app();
   sim.go("CollectPayment", { debtId: "d1", customerName: "Ama" });
   sim.pressBack();
-  assert.equal(sim.state.current, "Home");
+  assert.equal(sim.state.current, "Sell");
   assert.deepEqual(sim.state.history, []);
 });
 
@@ -279,9 +281,9 @@ test("browser Forward into the guard entry does nothing", () => {
   const sim = app();
   sim.go("Sell", SELL_DRAFT);
   sim.pressBack();
-  assert.equal(sim.state.current, "Home");
+  assert.equal(sim.state.current, "Sell");
   sim.history.forward();
-  assert.equal(sim.state.current, "Home");
+  assert.equal(sim.state.current, "Sell");
 });
 
 // ---- the real screens ------------------------------------------------------------------------------
