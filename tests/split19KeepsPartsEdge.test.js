@@ -80,7 +80,7 @@ test("19 Split: parts and the three tiles come back after Done and Back; Cash dr
       assert.ok(done.split.solid && !done.split.dashed, `${at}: Split keeps its 2px border and is never dashed (point 13)`);
       assert.ok(done.split.tick, `${at}: Split shows the tick`);
       assert.equal(done.split.bg, "rgb(209, 250, 229)", `${at}: Split has the mint #D1FAE5 fill`);
-      assert.ok(!before.split.tick && !before.split.dashed && before.split.bg === "rgb(238, 245, 240)", `${at}: Split not selected is the tint, never dashed, no tick`);
+      assert.ok(!before.split.tick && !before.split.dashed && before.split.bg === "rgb(255, 255, 255)", `${at}: Split not selected is the secondary white (16b a), never dashed, no tick`);
       assert.ok(done.panel && /Paying today/.test(done.panel), `${at}: the Paying today panel shows`);
       assert.equal(done.amountDisabled, true, `${at}: Amount paid today is disabled while parts exist`);
       const reason = await app.evaluate(`document.querySelector('input[aria-label^="Amount paid today"]')?.getAttribute("aria-describedby") ?? null`);

@@ -3,13 +3,13 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 import {
-  READ_ONLY_TILE_BG, TINT_BG, assertFocusRing, assertNoDarkBorderAtRest, assertSecondaryTint, assertSelectedLook,
+  READ_ONLY_TILE_BG, SECONDARY_LINE, TINT_BG, TINT_TEXT, assertFocusRing, assertNoDarkBorderAtRest, assertSecondaryTint, assertSelectedLook,
   assertTintIsNotReadOnlyTile, looksOf, lookOf, readFocusRing
 } from "./helpers/softLook.js";
 
 // The soft look in the SHARED components (rules_global.visual_system, 17 Dec 2026), real Edge, computed style:
-// secondary controls (Menu, Back, unselected chips and payment tiles) are the secondary tint #EEF5F0 with
-// #064E3B text and no dark 2px border at rest; the one primary button is filled with no outline; a selected
+// secondary controls (Menu, Back, unselected chips and payment tiles) are white with a 1px #CBD5E1 hairline
+// and #064E3B text (16b a; was the tint #EEF5F0) and no dark 2px border at rest; the one primary button is filled with no outline; a selected
 // chip or tile keeps its 2px dark-green border and its tick; every one shows a focus ring; and the read-only
 // "Paying today" panel on 19 (soft tile, white rows) is exactly as before.
 const SKIP = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
@@ -28,7 +28,9 @@ test("tint buttons, chips and tiles: tint, no dark outline at rest, focus ring; 
       assertSecondaryTint(menu, at("Menu"));
       assert.ok(menu.height >= 48, at("Menu stays 48px"));
       assertFocusRing(await readFocusRing(app, "header button[aria-haspopup=dialog]"), at("Menu"));
-      // Money spent is the shared PosSecondaryButton (the "other" look).
+      // Money spent is the shared PosSecondaryButton (the "other" look), on the Money tab root (Home's content
+      // since the V2-1 shell opens on Sell).
+      await app.toHome();
       await waitFor(() => app.evaluate(lookOf("[data-home-spent]")), "Money spent");
       const spent = await app.evaluate(lookOf("[data-home-spent]"));
       assertSecondaryTint(spent, at("Money spent (PosSecondaryButton)"));
@@ -74,7 +76,10 @@ test("tint buttons, chips and tiles: tint, no dark outline at rest, focus ring; 
       assertSelectedLook(week[0], at("the selected chip"));
       assert.equal(await app.evaluate(`!!document.querySelector("[data-chip=choice][data-selected=true] [data-chip-tick]")`), true, at("the selected chip keeps its tick"));
       const today = chips.find((chip) => chip.text === "Today");
-      assert.notEqual(today.bg, TINT_BG, at("a disabled chip is not the tint"));
+      // 16b a: the unselected chip is now white too, so the disabled chip differs by its muted text and 2px frame.
+      assert.notEqual(today.color, TINT_TEXT, at("a disabled chip is not the secondary look (muted text)"));
+      assert.equal(today.color, "rgb(148, 163, 184)", at("the disabled chip keeps its #94A3B8 label"));
+      assert.equal(today.top.width, 2, at("the disabled chip keeps its 2px frame"));
       assert.equal(today.top.color, "rgb(203, 213, 225)", at("the disabled chip keeps its disabled look"));
     }
   });
@@ -101,8 +106,9 @@ test("19 A little at a time: the Paying today panel and its white rows look exac
         assert.deepEqual(row.padding, ["8px", "12px", "8px", "12px"], `${width}: ${selector} keeps its padding`);
         assert.equal(row.top.width, 0, `${width}: ${selector} has no border`);
       }
-      const tinted = await app.evaluate(`[...document.querySelectorAll("[data-paying-today], [data-paying-today] *")].filter((el) => getComputedStyle(el).backgroundColor === ${JSON.stringify(TINT_BG)}).length`);
-      assert.equal(tinted, 0, `${width}: nothing inside the read-only panel is tinted`);
+      // Nothing inside the read-only panel has the secondary (tappable) look: white with the 1px #CBD5E1 line.
+      const tinted = await app.evaluate(`[...document.querySelectorAll("[data-paying-today], [data-paying-today] *")].filter((el) => { const cs = getComputedStyle(el); return cs.backgroundColor === ${JSON.stringify(TINT_BG)} && cs.borderTopWidth === "1px" && cs.borderTopColor === ${JSON.stringify(SECONDARY_LINE)}; }).length`);
+      assert.equal(tinted, 0, `${width}: nothing inside the read-only panel has the secondary look`);
     }
   });
 });

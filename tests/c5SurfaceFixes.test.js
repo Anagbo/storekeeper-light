@@ -65,7 +65,7 @@ test("D1, 29 on the phone: with a valid number Call is the secondary tint, not t
   await app.tap("Open Sera’s details");
   const call = callControl(app);
   assert.equal(call.type, "a");
-  assert.match(call.props.className, /bg-\[#EEF5F0\] text-\[#064E3B\]/);
+  assert.match(call.props.className, /border-\[#CBD5E1\]! bg-white text-\[#064E3B\]/); // 16b a: white with the hairline
   assert.doesNotMatch(call.props.className, /bg-slate-300|bg-slate-100|(?<!disabled:)bg-\[#E2E8F0\]/);
 });
 

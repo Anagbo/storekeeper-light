@@ -108,9 +108,10 @@ test("What happened cards on 29, 43 and 73 at 340, 360 and 393px: title row, the
       assert.ok(action, `${where}: Get signature is shown`);
       assert.equal(action.text, "Get signature", `${where}: the label is exactly Get signature, no "+"`);
       assert.equal(action.look, "add", `${where}: the add look`);
-      // Point 13: never dashed; the secondary tint with a clear 2px frame.
-      assert.equal(action.border, "solid 2px", `${where}: a solid 2px frame, never dashed`);
-      assert.equal(action.background, "rgb(238, 245, 240)", `${where}: the secondary tint #EEF5F0`);
+      // Point 13: never dashed. 16b a (17 Dec 2026): the secondary white with the 1px #CBD5E1 hairline
+      // (was the tint #EEF5F0 with a clear 2px frame).
+      assert.equal(action.border, "solid 1px", `${where}: a solid 1px hairline, never dashed`);
+      assert.equal(action.background, "rgb(255, 255, 255)", `${where}: the secondary white`);
       assert.ok(action.top >= action.lastRowBottom - 0.5, `${where}: below the last row (${action.top} vs ${action.lastRowBottom})`);
       assert.ok(Math.abs(action.left - longCredit.cardLeft) < 0.5 && Math.abs(action.right - longCredit.cardRight) < 0.5, `${where}: full width of the card`);
       assert.ok(Math.abs(action.height - 52) < 0.5, `${where}: 52px (${action.height})`);

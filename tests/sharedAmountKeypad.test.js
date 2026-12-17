@@ -154,10 +154,11 @@ test("every pad: keys 1 to 9 and the same last row of four keys '. 0 00 Delete'"
     const [, first] = rows[0];
     assert.deepEqual(first.map((key) => key.text || key.label), [".", "0", "00", posText("pad.delete")]);
     // Soft look run 3 (rules_global.visual_system points 4 and 10): digit keys are white with the 1px #E2E8F0 hairline
-    // (was a 2px slate outline) and Delete is filled with the pale green tint (was grey: grey now means disabled).
-    // The rule kept: Delete differs from the other keys only in its fill.
-    assert.equal(new Set(first.map((key) => key.className.replace(/border border-\[#E2E8F0\] bg-white text-slate-950|bg-\[#EEF5F0\] text-\[#064E3B\]/, ""))).size, 2, "Delete differs only in its fill");
-    assert.match(first[3].className, /bg-\[#EEF5F0\]/, "Delete is the tint");
+    // (was a 2px slate outline) and Delete is the secondary look (16b a: white with the #CBD5E1 hairline; it was the
+    // pale green tint, and grey before that: grey now means disabled).
+    // The rule kept: Delete differs from the other keys only in its fill and line.
+    assert.equal(new Set(first.map((key) => key.className.replace(/border border-\[#E2E8F0\] bg-white text-slate-950|border! border-\[#CBD5E1\]! bg-white text-\[#064E3B\]/, ""))).size, 2, "Delete differs only in its fill and line");
+    assert.match(first[3].className, /border-\[#CBD5E1\]! bg-white/, "Delete is the secondary look (16b a: white, #CBD5E1 hairline)");
     for (const [name, row] of rows) assert.deepEqual(row, first, `${name}: the last row is identical`);
   } finally {
     setLiveQuery(null);
@@ -191,7 +192,8 @@ test("every pad at 340, 360 and 393px: the last row is four equal keys on one li
       const row = doc.querySelector('[data-keypad-last-row]');
       const keys = [...row.querySelectorAll('button')].map((key) => {
         const box = key.getBoundingClientRect();
-        return { text: key.textContent || key.getAttribute('aria-label'), left: box.left, right: box.right, top: Math.round(box.top), width: box.width, height: box.height, clipped: key.scrollWidth > key.clientWidth + 1, bg: getComputedStyle(key).backgroundColor };
+        const cs = getComputedStyle(key);
+        return { text: key.textContent || key.getAttribute('aria-label'), left: box.left, right: box.right, top: Math.round(box.top), width: box.width, height: box.height, clipped: key.scrollWidth > key.clientWidth + 1, bg: cs.backgroundColor, line: cs.borderTopColor, color: cs.color };
       });
       const digit = doc.querySelector('[data-amount-keypad] button').getBoundingClientRect();
       return { keys, digitHeight: digit.height, viewport: win.innerWidth, pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth };
@@ -211,7 +213,12 @@ test("every pad at 340, 360 and 393px: the last row is four equal keys on one li
       assert.ok(key.height >= 44, `${where}: ${key.text} is at least 44px tall`);
       assert.equal(key.height, result.digitHeight, `${where}: ${key.text} is as tall as the digit keys`);
     }
-    assert.notEqual(keys[3].bg, keys[0].bg, `${where}: Delete is grey`);
+    // 16b a (17 Dec 2026): Delete is the secondary look, white like the digit keys; it still differs from them by
+    // its #CBD5E1 line (digits #E2E8F0) and its dark-green icon (digits #0F172A text).
+    assert.equal(keys[3].bg, "rgb(255, 255, 255)", `${where}: Delete is the secondary white`);
+    assert.equal(keys[3].line, "rgb(203, 213, 225)", `${where}: Delete has the #CBD5E1 line`);
+    assert.notEqual(keys[3].line, keys[0].line, `${where}: Delete's line differs from a digit key's`);
+    assert.notEqual(keys[3].color, keys[0].color, `${where}: Delete's colour differs from a digit key's`);
   }
 });
 

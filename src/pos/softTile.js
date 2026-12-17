@@ -6,17 +6,21 @@ import { formatGhs } from "../lib/money.js";
 export const SOFT_TILE = "rounded-[20px] bg-[#F1F5F9]";
 export const SOFT_TILE_DIVIDERS = "[&>div]:border-[#E2E8F0]";
 export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
-// The secondary tint (rules_global.visual_system, 17 Dec 2026): the fill and text of every tappable
-// secondary control (secondary and Back buttons, Menu, unselected chips and payment tiles). #EEF5F0 is a
-// light GREEN-white so a tappable control never reads as the grey read-only soft tile above (#F1F5F9).
-// Text #064E3B (8.77:1 on the tint), bold as before. No outline. The one place this colour is written.
-export const SECONDARY_TINT = "bg-[#EEF5F0] text-[#064E3B]";
+// The secondary look (rules_global.visual_system 16b a, 17 Dec 2026, the owner chose white): the fill,
+// line and text of every tappable secondary control (secondary and Back buttons, Menu, unselected chips and
+// payment tiles). White #FFFFFF with a 1px #CBD5E1 hairline, so it shows on the grey page and on a white
+// card alike; text #064E3B, bold as before. No dark outline. The one place this look is written.
+// The hairline is important (!) on purpose: many controls keep a 2px or 3px transparent frame so the
+// selected state (2px dark-green border) does not move them; at rest the 1px line wins over that frame
+// without each call site restructuring its widths. With border-box the outer size is unchanged.
+export const SECONDARY_FILL = "border! border-[#CBD5E1]! bg-white";
+export const SECONDARY_TINT = `${SECONDARY_FILL} text-[#064E3B]`;
 // The Sell item tile avatar (rules_global.visual_system point 7, 17 Dec 2026): a 34px circle in a light
 // green tint with the item's letter in #064E3B. The only colour added in run 2.
 export const AVATAR_TINT = "bg-[#E3F4EA] text-[#064E3B]";
 // A disabled tinted control: the disabled grey with its muted text, clearly not the tint. Its reason line
-// (rules_global.disabled_control_reason) stays beside it.
-export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B]";
+// (rules_global.disabled_control_reason) stays beside it. No hairline when disabled (the grey as before).
+export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:border-transparent! disabled:bg-[#E2E8F0] disabled:text-[#64748B]";
 // The soft hero (rules_global.soft_tiles, Home hero, 24 Nov 2026): Money left today on Home (22) and
 // My money (33). Fill #F1F5F9, no border, 24px radius, dark text; label #334155; chips inside are white;
 // the eye button is white with a 2px #94A3B8 border.

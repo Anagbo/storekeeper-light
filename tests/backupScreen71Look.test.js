@@ -71,7 +71,8 @@ test("71 look: both buttons are 56px, bold 800 18px, with the right colours and 
   assert.match(cls(download), /text-white/);
   // Soft look run 3 (rules_global.visual_system point 2): Choose backup file is a secondary button, the tint with no
   // outline (was white with a 2px #0F172A border); still clearly not the green action.
-  assert.match(cls(choose), /bg-\[#EEF5F0\]/);
+  assert.match(cls(choose), /bg-white text-\[#064E3B\]/); // 16b a: the secondary look is white
+  assert.match(cls(choose), /border-\[#CBD5E1\]!/);
   assert.match(cls(choose), /text-\[#064E3B\]/);
   assert.match(cls(choose), /border-transparent/);
   assert.doesNotMatch(cls(choose), /bg-\[#03543F\]|(bg|border|text)-emerald/);

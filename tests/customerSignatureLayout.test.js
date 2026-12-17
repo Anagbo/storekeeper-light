@@ -86,8 +86,8 @@ test("72 at 340, 360 and 393px: Back and title on top, Done above Clear, both fu
     assert.ok(Math.abs(skipLink.left - content.left) < 1 && Math.abs(skipLink.right - content.right) < 1, `${where}: Skip for now is full width`);
     assert.deepEqual(
       { borderWidth: skipLink.borderWidth, color: skipLink.color, fill: skipLink.fill, weight: skipLink.weight },
-      { borderWidth: "0px", color: TINT_TEXT, fill: TINT_BG, weight: String(roleWeight("button")) },
-      `${where}: Skip for now is the secondary tint button, no outline`
+      { borderWidth: "1px", color: TINT_TEXT, fill: TINT_BG, weight: String(roleWeight("button")) },
+      `${where}: Skip for now is the secondary button (16b a: white, 1px hairline), no dark outline`
     );
     assert.equal(result.amountLines, 1, `${where}: the amount is one line`);
     for (const button of result.buttons) {

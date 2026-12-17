@@ -3,12 +3,16 @@ import assert from "node:assert/strict";
 // The soft look (rules_global.visual_system, 17 Dec 2026), asserted through computed style in real Edge:
 //   1. no 2px dark border at rest on a control (a transparent border is fine: it keeps the size when the
 //      control is selected and gets its 2px dark-green border);
-//   2. a secondary control is the secondary tint #EEF5F0 with #064E3B text;
+//   2. a secondary control is white with a 1px #CBD5E1 hairline and #064E3B text (16b a, 17 Dec 2026: the
+//      owner chose white over the earlier pale green tint #EEF5F0, which is no longer used for any control);
 //   3. a focus ring is present on focus.
 // Tests that used to assert "border-2 border-[#0F172A]" on a button, chip or tile call these instead.
+// The names keep "tint" (TINT_BG, assertSecondaryTint): they mean "the secondary look", now white.
 
-export const TINT_BG = "rgb(238, 245, 240)";
+export const TINT_BG = "rgb(255, 255, 255)";
 export const TINT_TEXT = "rgb(6, 78, 59)";
+export const SECONDARY_LINE = "rgb(203, 213, 225)";
+export const OLD_TINT_BG = "rgb(238, 245, 240)";
 export const READ_ONLY_TILE_BG = "rgb(241, 245, 249)";
 export const DISABLED_BG = "rgb(226, 232, 240)";
 export const DISABLED_TEXT = "rgb(100, 116, 139)";
@@ -56,15 +60,20 @@ export function assertNoDarkBorderAtRest(look, label) {
 
 export function assertSecondaryTint(look, label) {
   assert.ok(look, `${label}: the control is on the page`);
-  assert.equal(look.bg, TINT_BG, `${label}: the secondary tint fill`);
-  assert.equal(look.color, TINT_TEXT, `${label}: dark-green text on the tint`);
+  assert.equal(look.bg, TINT_BG, `${label}: the secondary fill is white`);
+  assert.equal(look.color, TINT_TEXT, `${label}: dark-green text`);
+  for (const s of SIDES) {
+    const side = look[s.toLowerCase()];
+    assert.equal(side.width, 1, `${label}: a 1px hairline (${s} ${side.width}px)`);
+    assert.equal(side.color, SECONDARY_LINE, `${label}: the #CBD5E1 hairline (${s} ${side.color})`);
+  }
   assertNoDarkBorderAtRest(look, label);
 }
 
 // For tests that read one flat record ({ bg, color, border: borderTopColor, borderWidth: borderTopWidth }):
 // the same rule as assertSecondaryTint, without the four-side look.
 export function assertTintFlat(flat, label) {
-  const side = { width: parseFloat(flat.borderWidth), style: "solid", color: flat.border };
+  const side = { width: parseFloat(flat.borderWidth), style: flat.borderStyle ?? "solid", color: flat.border };
   assertSecondaryTint({ bg: flat.bg, color: flat.color, top: side, right: side, bottom: side, left: side }, label);
 }
 
@@ -76,11 +85,11 @@ export function assertDisabledGrey(look, label) {
   assert.equal(look.color, DISABLED_TEXT, `${label}: the disabled muted text`);
 }
 
-// The tint must not be the read-only soft tile colour (#F1F5F9).
+// The secondary fill must not be the read-only soft tile colour (#F1F5F9), and the old pale tint is gone.
 export function assertTintIsNotReadOnlyTile() {
   assert.notEqual(TINT_BG, READ_ONLY_TILE_BG);
-  const [a, b] = [channels(TINT_BG), channels(READ_ONLY_TILE_BG)];
-  assert.ok(a[1] - a[0] >= 6 && a[1] - a[2] >= 4, "the tint stays visibly green");
+  assert.notEqual(TINT_BG, OLD_TINT_BG);
+  const b = channels(READ_ONLY_TILE_BG);
   assert.ok(b[2] > b[1] && b[1] > b[0], "the read-only tile stays grey-blue");
 }
 
