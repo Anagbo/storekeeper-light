@@ -247,11 +247,11 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
             {[1, 2, 3].map((filterButton) => <div key={filterButton} className="h-14 animate-pulse rounded-2xl bg-slate-200" />)}
           </div>
           <div className="flex flex-col gap-3">
-            <div className="rounded-[20px] border-2 border-[#CBD5E1] bg-white px-4 py-3">
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white px-4 py-3">
               <div className="mb-2 h-4 w-40 animate-pulse rounded bg-slate-200" />
               <div className="h-8 w-40 animate-pulse rounded bg-slate-200" />
             </div>
-            {[1, 2].map((customer) => <div key={customer} className="h-24 animate-pulse rounded-3xl border-2 border-slate-200 bg-white" />)}
+            {[1, 2].map((customer) => <div key={customer} className="h-24 animate-pulse rounded-3xl border border-[#E2E8F0] bg-white" />)}
           </div>
         </section>
       ) : hasFailed ? (
@@ -292,7 +292,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
               ? buildWhatsAppReminderText(customer.customerName, customer.balancePesewas, shopName)
               : null;
             return (
-              <article key={customer.id} role="listitem" className="min-w-0 w-full rounded-3xl border-2 border-slate-200 bg-white p-4">
+              <article key={customer.id} role="listitem" className="min-w-0 w-full rounded-3xl border border-[#E2E8F0] bg-white p-4">
                 <PersonRow
                   name={customer.customerName}
                   amountPesewas={customer.balancePesewas}
@@ -357,11 +357,11 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
           </div>
           {isLoading ? (
             <section role="status" aria-label="Loading outstanding balances" className="flex flex-col gap-3">
-              <div className="rounded-[20px] border-2 border-[#CBD5E1] bg-white px-4 py-3">
+              <div className="rounded-[20px] border border-[#E2E8F0] bg-white px-4 py-3">
                 <div className="mb-2 h-4 w-40 animate-pulse rounded bg-slate-200" />
                 <div className="h-8 w-40 animate-pulse rounded bg-slate-200" />
               </div>
-              {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-3xl border-2 border-slate-200 bg-white" />)}
+              {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-3xl border border-[#E2E8F0] bg-white" />)}
             </section>
           ) : hasFailed ? (
             <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
@@ -401,7 +401,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
                         aria-label={posText("person.openDetails", { name: shown })}
                         aria-current={current ? "true" : undefined}
                         onClick={() => onSelect(customer)}
-                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-3xl border-2 p-4 text-left ${current ? "border-emerald-900 bg-green-50 shadow-[inset_0_0_0_2px_#064E3B]" : "border-slate-200 bg-white hover:border-slate-400"}`}
+                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-3xl p-4 text-left ${current ? "border-2 border-emerald-900 bg-green-50 shadow-[inset_0_0_0_2px_#064E3B]" : "border border-[#E2E8F0] bg-white hover:border-slate-400"}`}
                       >
                         <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-name leading-tight">{shown}</span>
                         <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-amount leading-tight`}>{formatGhs(customer.balancePesewas)}</span>
@@ -415,7 +415,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
             </>
           )}
         </section>
-        <section data-owed-detail="" aria-label={selected ? displayName(selected.customerName) : "Selected person"} className="min-w-0 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-5">
+        <section data-owed-detail="" aria-label={selected ? displayName(selected.customerName) : "Selected person"} className="min-w-0 rounded-[20px] border border-[#E2E8F0] bg-white p-5">
           {selected ? renderDetail({ customerId: selected.customerId, customerName: selected.customerName, debtId: selected.representativeDebtId })
             : !isLoading && !hasFailed && <p data-owed-pick="" className="text-[15px] font-body text-[#475569]">{posText("owed.pickPerson")}</p>}
         </section>

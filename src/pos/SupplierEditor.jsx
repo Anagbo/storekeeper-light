@@ -71,7 +71,7 @@ export default function SupplierEditor({ supplier, onClose, onSave }) {
   }
   return (
     <section role="dialog" aria-modal="true" aria-labelledby="supplier-editor-title" className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 p-3 sm:items-center">
-      <div className="max-h-[92dvh] w-full min-w-0 max-w-md overflow-y-auto rounded-2xl border-2 border-slate-900 bg-white p-4">{form}</div>
+      <div className="max-h-[92dvh] w-full min-w-0 max-w-md overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white p-4">{form}</div>
     </section>
   );
 }

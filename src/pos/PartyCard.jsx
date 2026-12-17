@@ -5,6 +5,7 @@ import { localDateString } from "../utils/installments.js";
 import { hasUsablePhone } from "../lib/phoneNumber.js";
 import { posText as t } from "./i18n.js";
 import { AddButton, PosStatusTag } from "./PosComponents.jsx";
+import { SECONDARY_TINT } from "./softTile.js";
 
 // The one card for a person or supplier with money to settle: 22 (Collect first) and 32 (Owed list)
 // through PersonRow below (rules_global.person_row), 46 (You owe suppliers) directly.
@@ -60,7 +61,10 @@ export function WhatsAppIcon({ size = 27 }) {
 }
 
 const AMOUNT_SIZES = { 22: "text-[22px]", 24: "text-[24px]", 26: "text-[26px]", 28: "text-[28px]" };
-const SQUARE = "grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+// Soft look (rules_global.visual_system, run 3): WhatsApp and Call are secondary buttons (the tint, a transparent
+// 2px frame keeps their 52px), the green action is the one filled button with no outline, an outlined Pay (46, not
+// urgent) is the tint, and a framed card is the 1px #E2E8F0 hairline.
+const SQUARE = `grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`;
 
 // Top row: the name (bold 19px, up to 2 lines, capital first letter) and the amount (bold, never
 // shrunk or clipped) on the right; the due tag under the name. Bottom row: the green action (52px,
@@ -134,20 +138,20 @@ export function PartyCard({
   );
   const Frame = framed ? "section" : "div";
   return (
-    <Frame {...rest} className={`flex min-w-0 ${wide ? "flex-row items-center gap-4" : "flex-col gap-3"} ${framed ? "rounded-[20px] border-2 border-slate-300 bg-white p-4" : ""}`}>
+    <Frame {...rest} className={`flex min-w-0 ${wide ? "flex-row items-center gap-4" : "flex-col gap-3"} ${framed ? "rounded-[20px] border border-[#E2E8F0] bg-white p-4" : ""}`}>
       {wide ? <div className="min-w-0 flex-1">{top}</div> : top}
       <div className={`flex min-w-0 ${wide ? "shrink-0 gap-3" : "gap-2"} ${cardWide ? "mt-auto justify-end" : ""}`}>
-        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-[14px] border-2 px-4 text-lg font-button ${action.outlined ? "border-[#03543F] bg-white text-[#03543F]" : "border-emerald-950 bg-emerald-900 text-white"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-[14px] border-2 border-transparent px-4 text-lg font-button ${action.outlined ? SECONDARY_TINT : "bg-emerald-900 text-white"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
           {ActionIcon && <ActionIcon size={22} aria-hidden="true" />}{action.label}
         </button>
         {/* rules_global.whatsapp_links: a button that calls the shared opener (src/lib/openWhatsApp.js). */}
         {whatsapp?.onClick && (
-          <button type="button" onClick={whatsapp.onClick} aria-label={whatsapp.label} className={`${SQUARE}${wide ? " h-12! w-12!" : ""} border-emerald-900 text-emerald-900`}>
+          <button type="button" onClick={whatsapp.onClick} aria-label={whatsapp.label} className={`${SQUARE}${wide ? " h-12! w-12!" : ""}`}>
             {whatsapp.icon}
           </button>
         )}
         {callHref && (
-          <a href={callHref} aria-label={callLabel} className={`${SQUARE}${wide ? " h-12! w-12!" : ""} border-[#0F172A] text-[#0F172A]`}>
+          <a href={callHref} aria-label={callLabel} className={`${SQUARE}${wide ? " h-12! w-12!" : ""}`}>
             <Phone size={22} aria-hidden="true" />
           </a>
         )}

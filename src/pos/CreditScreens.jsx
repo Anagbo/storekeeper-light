@@ -15,7 +15,7 @@ import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, is
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
 import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
-import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
@@ -91,7 +91,9 @@ function CustomerChoice({ customer, selected, onSelect }) {
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl border-[3px] px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${selected ? "border-emerald-900 bg-green-200" : "border-slate-500 bg-white"}`}
+      // rules_global.visual_system point 4 (run 3): a person row is a card, the 1px #E2E8F0 hairline; chosen it keeps
+      // its selected fill with the 2px dark-green border.
+      className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${selected ? "border-2 border-emerald-900 bg-green-200" : "border border-[#E2E8F0] bg-white"}`}
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-900 text-lg font-button text-white">
         {displayName(customer.name).charAt(0)}
@@ -448,7 +450,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
             maxLength={CREDIT_REASON_MAX}
             value={reason}
             onChange={(event) => changeReason(event.target.value)}
-            className="h-[52px] w-full min-w-0 rounded-[14px] border-2 border-slate-500 px-3 text-lg"
+            className="h-[52px] w-full min-w-0 rounded-[14px] border border-slate-500 px-3 text-lg"
           />
           {recentReasons.length > 0 && (
             <div role="group" aria-label={t("credit.recentReasons")} data-recent-reasons="" className="flex flex-wrap gap-x-2 gap-y-1.5">
@@ -466,7 +468,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
           {choice.label}
         </ChoiceChip>
       ))}
-      <button type="button" onClick={() => onNavigate("ALittleAtATime", { ...params, ...reasonParams, creditDueChoice: dueChoice })} className="flex min-h-14 shrink-0 flex-col items-center justify-center rounded-2xl border-[3px] border-slate-500 px-4 text-lg font-button leading-tight">
+      <button type="button" onClick={() => onNavigate("ALittleAtATime", { ...params, ...reasonParams, creditDueChoice: dueChoice })} className={`flex min-h-14 shrink-0 flex-col items-center justify-center rounded-2xl border-[3px] border-transparent ${SECONDARY_TINT} px-4 text-lg font-button leading-tight`}>
         {t("credit.aLittleAtATime")}
         <span className="text-sm font-body text-slate-700">{t("credit.installmentSubtitle")}</span>
       </button>

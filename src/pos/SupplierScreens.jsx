@@ -17,7 +17,7 @@ import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import { useLayoutContext } from "./layout.js";
-import { SOFT_TILE } from "./softTile.js";
+import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import { findDuplicatePerson, suppliersWithBalances } from "./duplicatePerson.js";
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
 import SupplierEditor from "./SupplierEditor.jsx";
@@ -59,7 +59,7 @@ export function PaidWithChoice({ value, onChange }) {
 // No word in the box (C2b): only the grey 0.00. `label` is the field's accessible name.
 function AmountInput({ label, value, onChange, ...fieldProps }) {
   return (
-    <label data-field-box="" className="block rounded-[18px] border-2 border-slate-600 bg-white px-3 py-2">
+    <label data-field-box="" className="block rounded-[18px] border border-slate-500 bg-white px-3 py-2">
       <MoneyField {...fieldProps} label={label} value={value} onValue={onChange} textClassName="text-3xl font-input" />
     </label>
   );
@@ -153,9 +153,11 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
 
 // 45: a supplier row in the "Who do you owe?" picker (role radio, 60px, circle on the left).
 function SupplierRadio({ checked, onSelect, children, ...rest }) {
-  const tone = checked ? "border-emerald-900 bg-emerald-50" : "border-slate-300 bg-white";
+  // Soft look (run 3): a supplier row is a card row, the 1px #E2E8F0 hairline; chosen it keeps its fill and the
+  // 2px dark-green border with the filled radio.
+  const tone = checked ? "border-2 border-emerald-900 bg-emerald-50" : "border border-[#E2E8F0] bg-white";
   return (
-    <button type="button" role="radio" aria-checked={checked} onClick={onSelect} {...rest} className={`flex min-h-[60px] w-full min-w-0 items-center gap-3 rounded-[14px] border-2 border-solid px-3.5 py-2 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${tone}`}>
+    <button type="button" role="radio" aria-checked={checked} onClick={onSelect} {...rest} className={`flex min-h-[60px] w-full min-w-0 items-center gap-3 rounded-[14px] border-solid px-3.5 py-2 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${tone}`}>
       {children}
     </button>
   );
@@ -260,7 +262,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
 
   // form_fields: flat fields on the page, no bordered card around each question; the totals are the soft tile.
   const card = "";
-  const field = "h-[52px] w-full min-w-0 rounded-[14px] border-2 border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
+  const field = "h-[52px] w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
   return (
     <PosPage className="flex max-w-2xl flex-col gap-3">
       <div className="flex items-center gap-3">
@@ -292,7 +294,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
                 const checked = !isNew && supplierId === supplier.id;
                 return (
                   <SupplierRadio key={supplier.id} data-supplier-id={supplier.id} checked={checked} onSelect={() => chooseSupplier(supplier.id)}>
-                    <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${checked ? "border-emerald-900" : "border-slate-500"}`}>
+                    <span aria-hidden="true" data-radio-dot="" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${checked ? "border-emerald-900" : "border-slate-500"}`}>
                       {checked && <span data-dot="" className="h-3 w-3 rounded-full bg-emerald-900" />}
                     </span>
                     <b className="min-w-0 flex-1 text-lg font-name [overflow-wrap:anywhere]">{displayName(supplier.name)}</b>
@@ -432,10 +434,10 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
             {!saving && !(toPesewas(amount) > selectedSupplier.balancePesewas) && (!Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) && <FieldHint id="supplier-pay-why">{t("expense.enterAmountHint")}</FieldHint>}
             {error &&<p role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
             {/* 46 Pay sheet: Record payment (green) and Cancel (outlined) below it, both full width and 52px. */}
-            <button type="button" onClick={() => void submitPayment(selectedSupplier)} aria-describedby={!saving && (toPesewas(amount) > selectedSupplier.balancePesewas || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) ? "supplier-pay-why" : undefined} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-emerald-950 bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={() => void submitPayment(selectedSupplier)} aria-describedby={!saving && (toPesewas(amount) > selectedSupplier.balancePesewas || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) ? "supplier-pay-why" : undefined} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className={`flex h-[52px] w-full items-center justify-center rounded-2xl bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`}>
               {saving ? t("expense.saving") : t("supplier.recordPayment")}
             </button>
-            <button type="button" onClick={() => setSelectedSupplier(null)} className="flex h-[52px] w-full items-center justify-center rounded-2xl border-2 border-slate-600 bg-white px-4 text-lg font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{t("expense.cancel")}</button>
+            <button type="button" onClick={() => setSelectedSupplier(null)} className={`flex h-[52px] w-full items-center justify-center rounded-2xl ${SECONDARY_TINT} px-4 text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>{t("expense.cancel")}</button>
           </>
         );
         // wide_layout.page_types.dialog: on wide the shared WideDialog; Escape and a scrim click are
@@ -449,7 +451,7 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
         }
         return (
           <section role="dialog" aria-modal="true" aria-labelledby="supplier-payment-title" className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 p-3 sm:items-center">
-            <div className="w-full min-w-0 max-w-md space-y-3 rounded-2xl border-2 border-slate-900 bg-white p-4">{payBody}</div>
+            <div className="w-full min-w-0 max-w-md space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4">{payBody}</div>
           </section>
         );
       })()}

@@ -2,20 +2,23 @@ import { Delete } from "lucide-react";
 import { AMOUNT_KEYPAD_DIGIT_KEYS, AMOUNT_KEYPAD_LAST_ROW } from "./amountKeypad.js";
 import { posText as t } from "./i18n.js";
 import { TYPE_WEIGHTS } from "./theme.js";
+import { SECONDARY_TINT } from "./softTile.js";
 
 const keyShape = "min-w-0 rounded-2xl disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 const keyClass = `h-[var(--key-h,62px)] ${keyShape} lg:h-[76px]`;
 // fill (wide 15, D2/D15): the keys share the height the pad is given, never under 56px.
 const fillKeyClass = `min-h-14 h-[var(--key-max,100%)] ${keyShape} hover:brightness-95`;
+// rules_global.visual_system points 4 and 10 (run 3): a digit key is white with the 1px #E2E8F0 hairline (no 2px
+// outline); Delete keeps its fill, in the pale green tint (not grey: grey means disabled). Same sizes.
 const looks = (base) => ({
-  digit: `${base} border-2 border-slate-500 bg-white text-slate-950`,
-  delete: `${base} flex items-center justify-center bg-slate-300 text-slate-950`
+  digit: `${base} border border-[#E2E8F0] bg-white text-slate-950`,
+  delete: `${base} flex items-center justify-center ${SECONDARY_TINT}`
 });
 const KEY_LOOKS = looks(keyClass);
 const FILL_KEY_LOOKS = looks(fillKeyClass);
 
 // The one amount keypad (wiring rules_global.amount_entry): 1 to 9 in three columns, then one last
-// row of four equal keys ". 0 00 Delete" with Delete in grey. Every pad in the app is this component;
+// row of four equal keys ". 0 00 Delete" with Delete filled (the pale green tint since run 3). Every pad in the app is this component;
 // the screens only decide what a key does (pressAmountKey in amountKeypad.js).
 // keyHeight: an optional CSS height for the keys below lg (15 passes a clamp that shortens them on short
 // screens, never under 48px), through --key-h; without it the keys are 62px, as everywhere else. lg keeps 76px.

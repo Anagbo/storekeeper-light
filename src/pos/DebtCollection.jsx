@@ -45,7 +45,14 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { useCan } from "../sync/role.js";
 import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
-import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+
+// rules_global.visual_system (run 3): the action buttons keep their 2px frame, transparent, so every button keeps
+// its size. Collect is the one filled dark-green button (no outline); Reminder and Call are the tint; a disabled
+// action is the disabled grey. HAIRLINE is the 1px #E2E8F0 card edge.
+const ACTION_PRIMARY = `border-transparent bg-emerald-900 text-white ${SECONDARY_DISABLED}`;
+const ACTION_SECONDARY = `border-transparent ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
+const HAIRLINE = "border border-[#E2E8F0]";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
@@ -200,7 +207,7 @@ function CollectionError({ children, id }) {
 
 function SheetAmount({ amountPesewas }) {
   return (
-    <div className="amount-fit-container amount-fit-row flex min-h-16 items-center justify-end gap-2 rounded-2xl border-[3px] border-slate-500 px-4">
+    <div className={`amount-fit-container amount-fit-row flex min-h-16 items-center justify-end gap-2 rounded-2xl ${HAIRLINE} px-4`}>
       <span data-sheet-amount="" className="amount-fit text-right font-amount-big">{formatGhs(amountPesewas)}</span>
     </div>
   );
@@ -292,7 +299,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
               {getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate)}
             </PosStatusTag></div>
           </div>
-          <button type="button" disabled={busy} onClick={onClose} aria-label={t("collect.close")} className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-slate-900 text-slate-900 disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={onClose} aria-label={t("collect.close")} className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}>
             <X size={25} aria-hidden="true" />
           </button>
         </div>
@@ -306,7 +313,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
               {t(label)}
             </ChoiceChip>
           ))}
-          <button type="button" disabled={busy} onClick={() => onNavigate("CollectPayPart", { debtId: debt.id })} className="min-h-12 rounded-xl border-2 border-slate-500 bg-white px-2 text-sm font-button text-slate-950 disabled:opacity-50 sm:text-base">
+          <button type="button" disabled={busy} onClick={() => onNavigate("CollectPayPart", { debtId: debt.id })} className={`min-h-12 rounded-xl border-2 border-transparent ${SECONDARY_TINT} px-2 text-sm font-button ${SECONDARY_DISABLED} sm:text-base`}>
             {t("collect.payPart")}
           </button>
         </div>
@@ -342,7 +349,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
   if (wideDialog) return <WideDialog labelledBy="collect-title" onClose={() => { if (!busy) onClose(); }}>{body}</WideDialog>;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="collect-title" className="safe-bottom max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t-[3px] border-slate-950 bg-white p-4 shadow-2xl sm:rounded-[28px] sm:border-2">
+      <section role="dialog" aria-modal="true" aria-labelledby="collect-title" className="safe-bottom max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t border-[#E2E8F0] bg-white p-4 shadow-2xl sm:rounded-[28px] sm:border">
         <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-500" aria-hidden="true" />
         {body}
       </section>
@@ -550,7 +557,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
               <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>
             </div>
           ) : <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>}
-          <section className="amount-fit-container rounded-[20px] border-2 border-slate-500 bg-white px-4 py-2 text-right">
+          <section className={`amount-fit-container rounded-[20px] ${HAIRLINE} bg-white px-4 py-2 text-right`}>
             <p className="text-[17px] font-name text-slate-800">{t("collect.namePays", { name: displayName(debt.customerName) })}</p>
             {/* Decided 15 Nov 2026: the amount is shown like every other pad (GH₵8.00), typed only on the keypad. */}
             <output aria-live="polite" aria-label={t("collect.amountToCollect")} className="amount-fit block font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
@@ -679,7 +686,9 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         <p className="text-lg text-slate-800">{t("collect.fromLower", { name: displayName(result.customerName) })}</p>
       </section>
 
-      <section className="flex flex-col gap-2 rounded-[18px] border-2 border-slate-500 bg-white px-4 py-3 text-lg">
+      {/* visual_system point 15 c: a card of read-only lines changes only its outline (2px to the 1px hairline);
+          one more pixel of padding keeps every line inside exactly where it was. */}
+      <section className={`flex flex-col gap-2 rounded-[18px] ${HAIRLINE} bg-white px-[17px] py-[13px] text-lg`}>
         {totalCash > 0 && <div className="flex justify-between"><span>{t("collect.cash")}</span><strong className="font-amount">{formatGhs(totalCash)}</strong></div>}
         {totalMomo > 0 && <div className="flex justify-between"><span>{result.momoVerification ? getMomoDisplayLabel(result) : t("collect.momo")}</span><strong className="font-amount">{formatGhs(totalMomo)}</strong></div>}
         <div className="border-t-2 border-dashed border-slate-400 pt-2">
@@ -1006,14 +1015,14 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               place on 32 or 22 is kept) is its own plain row above the contact card, left aligned. The card is
               unchanged from before Back was added. D3: no Back (nothing was left). */}
           {!embedded && <PosBackButton onClick={onBack} className="self-start" />}
-          {!embedded && <section data-row="debtor-header" className="flex items-center gap-3 rounded-[20px] border-2 border-slate-500 bg-white px-3 py-3">
+          {!embedded && <section data-row="debtor-header" className={`flex items-center gap-3 rounded-[20px] ${HAIRLINE} bg-white px-3 py-3`}>
             <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-emerald-900 text-2xl font-button text-white">{displayName(data.name).slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
               <strong className="line-clamp-2 break-words text-[22px] font-name leading-tight">{displayName(data.name)}</strong>
               {data.ghanaCardNumber && <span className="text-base text-slate-800">{t("collect.customerId", { number: maskGhanaCard(data.ghanaCardNumber) })}</span>}
             </span>
             {!embedded && (
-              <button type="button" onClick={() => setContactEditorOpen(true)} className="shrink-0 rounded-xl border-2 border-emerald-900 px-2 py-2 text-sm font-button text-emerald-900">
+              <button type="button" onClick={() => setContactEditorOpen(true)} className={`shrink-0 rounded-xl border-2 border-transparent ${SECONDARY_TINT} px-2 py-2 text-sm font-button`}>
                 <UserRoundPen size={20} className="mx-auto" aria-hidden="true" />{t("collect.editContact")}
               </button>
             )}
@@ -1030,7 +1039,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             <div className="flex flex-col gap-1">
               {reminderControl({
                 label: t("collect.remindOnWhatsApp"),
-                className: `flex h-16 w-full items-center justify-center rounded-[18px] border-[3px] border-emerald-900 bg-white font-button text-emerald-900 ${embedded ? "gap-2 px-1.5 text-base whitespace-nowrap" : "gap-2.5 px-3 text-lg"}`,
+                className: `flex h-16 w-full items-center justify-center rounded-[18px] border-[3px] border-transparent ${SECONDARY_TINT} font-button ${embedded ? "gap-2 px-1.5 text-base whitespace-nowrap" : "gap-2.5 px-3 text-lg"}`,
                 children: <><WhatsAppIcon /> {t("collect.remindOnWhatsApp")}</>
               })}
               {lastReminderLine}
@@ -1041,20 +1050,20 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               and disabled without a valid phone. Add contact is not here (Edit contact in the header). */}
           {/* D3: Call only with a valid number (no greyed Call in the pane). Columns: embeddedActionColumns. */}
           <div data-row="debtor-actions" className={`grid gap-2 sm:gap-3 ${embedded ? embeddedActionColumns(isLate, Boolean(phone), stacked) : isLate ? "grid-cols-2" : "grid-cols-3"}`}>
-            <button type="button" disabled={data.balancePesewas <= 0 || !data.debt?.id} onClick={() => onCollect({ ...data.debt, customerName: data.name })} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} border-emerald-900 bg-emerald-900 text-white disabled:opacity-50`}>
+            <button type="button" disabled={data.balancePesewas <= 0 || !data.debt?.id} onClick={() => onCollect({ ...data.debt, customerName: data.name })} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} ${ACTION_PRIMARY}`}>
               <Banknote size={26} aria-hidden="true" /><span>{t("collect.collect")}</span>
             </button>
             {!isLate && reminderControl({
               label: "Reminder",
               ariaLabel: `WhatsApp reminder for ${displayName(data.name)}`,
-              className: `${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} border-emerald-900 bg-white text-emerald-900 disabled:opacity-50`,
+              className: `${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} ${ACTION_SECONDARY}`,
               children: <><WhatsAppIcon size={26} /><span>Reminder</span></>
             })}
             {phone
-              ? <a href={`tel:${phone}`} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} border-[#0F172A] bg-white text-[#0F172A]`}>
+              ? <a href={`tel:${phone}`} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} ${ACTION_SECONDARY}`}>
                   <Phone size={26} aria-hidden="true" /><span>{t("collect.call")}</span>
                 </a>
-              : !embedded && <button type="button" disabled aria-disabled="true" className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} cursor-not-allowed border-slate-300 bg-slate-100 text-slate-500`}>
+              : !embedded && <button type="button" disabled aria-disabled="true" className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} cursor-not-allowed border-transparent bg-[#E2E8F0] text-[#64748B]`}>
                   <Phone size={26} aria-hidden="true" /><span>{t("collect.call")}</span>
                 </button>}
           </div>
@@ -1122,6 +1131,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(installmentProgress)}
+                data-meter=""
                 className="h-3.5 w-full overflow-hidden rounded-md border-2 border-emerald-900 bg-white"
               >
                 <span className="block h-full bg-emerald-900" style={{ width: `${installmentProgress}%` }} />
@@ -1141,7 +1151,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {data.unpaidDebtCount > 0 && (data.unpaidDebtCount > 1 || !singleDebtMatchesTotal) && (
             <section className="mt-2">
               <h2 className="mb-2 text-[22px] font-name leading-tight">Open debt entries</h2>
-              <ul className="overflow-hidden rounded-[18px] border-2 border-slate-500 bg-white">
+              <ul className={`overflow-hidden rounded-[18px] ${HAIRLINE} bg-white`}>
                 {data.unpaidDebts.map((debt) => {
                   const amountPesewas = debt.amountPesewas ?? 0;
                   // Each entry shows its own reason, generated words hidden, or "No reason written".
@@ -1241,7 +1251,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                   <EventDetail amount label={t("kv.nowOwed")} name="now-owed">{formatGhs(correctionCurrentBalancePesewas)}</EventDetail>
                 </KeyValueRows>
               </div>
-              <button type="button" onClick={() => setCorrectionOpen(false)} aria-label="Close balance correction" className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900">
+              <button type="button" onClick={() => setCorrectionOpen(false)} aria-label="Close balance correction" className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] ${SECONDARY_TINT}`}>
                 <X size={18} aria-hidden="true" />
               </button>
             </div>

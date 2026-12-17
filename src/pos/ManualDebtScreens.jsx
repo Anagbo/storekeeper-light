@@ -22,7 +22,7 @@ import SavedCreditSummary from "./SavedCreditSummary.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { isSaveOutcomeUnknown } from "../lib/saveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
-import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+import { SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 
 export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, onSaveManualDebt }) {
   // The typed amount and note are kept in the route params (as the split parts on 16 are), so
@@ -153,7 +153,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-900 font-button text-white">{displayName(params.customer?.name).slice(0, 1)}</span>
         <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
       </div>
-      <div data-debt-amount="" className="rounded-2xl border-2 border-slate-500 bg-white px-4 py-2 text-right">
+      <div data-debt-amount="" className="rounded-2xl border border-[#E2E8F0] bg-white px-4 py-2 text-right">
         <span className="sr-only">Amount owed</span>
         <strong className={`block text-4xl font-amount-big sm:text-5xl ${amountPesewas > 0 ? "text-[#0F172A]" : "text-[#64748B]"}`}>{formatGhs(amountPesewas)}</strong>
       </div>
@@ -162,7 +162,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
         <span className="sr-only">What for (optional)</span>
         <TextInput fieldType="freeText" hint="whatFor" onFocus={noteFocus} onBlur={noteBlur} value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ note: event.target.value }); }} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
       </label>
-      <button type="button" aria-expanded={pickingDate} onClick={() => setPickingDate((open) => !open)} className="flex h-14 w-full items-center justify-between rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg font-button">
+      <button type="button" aria-expanded={pickingDate} onClick={() => setPickingDate((open) => !open)} className={`flex h-14 w-full items-center justify-between rounded-2xl ${SECONDARY_TINT} px-3 text-lg font-button`}>
         <span>{t("manualDebt.takenOn", { date: takenOn === today ? t("manualDebt.today") : formatDate(takenOn) })}</span>
         <CalendarDays size={24} aria-hidden="true" />
       </button>
@@ -196,7 +196,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
               <>
                 <EventDetail amount label={t("kv.payment")} name="payment">{t(`kv.paymentEvery.${frequencyKey}`, { amount: formatGhs(debt.installmentAmount) })}</EventDetail>
                 <EventDetail label={planDueTag.startsWith(t("kv.due")) ? "" : t("kv.due")} name="due">
-                  <span className="inline-flex min-h-8 items-center rounded-xl border-2 border-emerald-900 bg-white px-2 font-button text-emerald-950">
+                  <span data-status-tag="plan-due" className="inline-flex min-h-8 items-center rounded-xl border-2 border-emerald-900 bg-white px-2 font-button text-emerald-950">
                     {planDueTag}
                   </span>
                 </EventDetail>
@@ -212,6 +212,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
                 aria-valuemin={0}
                 aria-valuemax={debt.installmentAmount}
                 aria-valuenow={existingInstallmentCarry}
+                data-meter=""
                 className="my-2 h-4 overflow-hidden rounded-full border-2 border-emerald-900 bg-white"
               >
                 <div className="h-full bg-emerald-900" style={{ width: `${cycleProgress}%` }} />
