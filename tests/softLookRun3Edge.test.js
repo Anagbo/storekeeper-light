@@ -210,6 +210,60 @@ test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is 
   });
 });
 
+test("group 6, Home, Today's transactions and Sell with items: cards and rows are the hairline, the mode switch, − + keys, the bin and the quantity button are the tint (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of WIDTHS) {
+      const at = (what) => `${width} ${what}`;
+      // 22 Home: the Owed card and the transactions card.
+      await app.open("owed", width, 800);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-card]")`), "22");
+      await sleep(250);
+      assertHairline(await app.evaluate(lookOf("[data-owed-card]")), at("22 the Owed card"));
+      const homeTransactions = await app.evaluate(lookOf("[data-home-transactions]"));
+      if (homeTransactions) assertHairline(homeTransactions, at("22 the transactions card"));
+      // Today's transactions: every row is the hairline.
+      await app.steps(["^Open menu$", "Today.s transactions"]);
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-owed-card]") && document.querySelectorAll("article[role=listitem]").length >= 1`), "the transaction rows");
+      await sleep(250);
+      // The menu drawer (its Close menu button) is the stacked header and menu, not in this run: main only.
+      assertNoHeavyBorders(await app.evaluate(HEAVY_BORDERS("main")), at("Today’s transactions"), KEPT);
+      for (const row of await app.evaluate(looksOf("article[role=listitem]"))) assertHairline(row, at(`transaction row ${row.text.slice(0, 16)}`));
+      // 20 Sell with items, one line: the switch, the line controls and the lines panel.
+      await app.open("shop", width, 800);
+      await app.steps(["^Sell$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
+      await app.click("^Bread, ");
+      await app.click("^Add \\d");
+      await sleep(300);
+      // Kept: "Show this sale" looks like a tile in the sale (owner decision ROW LOOK, 14 Dec 2026, saleSheet20).
+      const SALE_ROW = (hit) => "data-sale-summary" in hit.data;
+      assertNoHeavyBorders(await heavy(app), at("20 Sell with items"), (hit) => KEPT(hit) || SALE_ROW(hit));
+      assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, at("20: nothing overflows"));
+      // The sale sheet: Less, Quantity, More and Remove are the tint (Remove keeps its red icon), 48px.
+      await app.click("^Show this sale$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("button[aria-label='Quantity Bread']")`), "the sale sheet");
+      await sleep(300);
+      for (const label of ["Less Bread", "Quantity Bread", "More Bread"]) {
+        const look = await app.evaluate(lookOf(`button[aria-label='${label}']`));
+        assertSecondaryTint(look, at(label));
+        assert.ok(look.height >= 48, at(`${label} keeps 48px`));
+      }
+      const bin = await app.evaluate(lookOf("button[aria-label='Remove Bread']"));
+      assert.equal(bin.bg, "rgb(238, 245, 240)", at("Remove: the tint"));
+      assert.equal(bin.top.width, 0, at("Remove: no outline"));
+      assertNoHeavyBorders(await heavy(app), at("20 the sale sheet"), (hit) => KEPT(hit) || SALE_ROW(hit));
+      // 15 Sell by amount: the Items | Amount switch, the unselected side is the tint.
+      await app.open("shop", width, 800);
+      await app.sellByAmount();
+      await sleep(250);
+      const switchRadios = await app.evaluate(looksOf("[role=radiogroup] > button[role=radio][aria-checked=false]"));
+      assert.ok(switchRadios.length >= 1, at("15 the unselected mode"));
+      for (const radio of switchRadios) assertSecondaryTint(radio, at(`15 mode ${radio.text}`));
+      assertNoHeavyBorders(await heavy(app), at("15 Sell by amount"), KEPT);
+    }
+  });
+});
+
 // A progress bar keeps its 2px dark-green frame: it is a meter, its empty part is white and needs the frame.
 const METER = (hit) => hit.data["data-meter"] !== undefined;
 

@@ -235,8 +235,9 @@ test("71: two cards, Save a backup (green Download backup) and Restore from a ba
   const download = button(view.tree, "Download backup");
   const choose = button(view.tree, "Choose backup file");
   assert.match(download.props.className, /bg-\[#03543F\]/, "green");
-  assert.match(choose.props.className, /bg-white/, "outlined");
-  assert.match(choose.props.className, /border-2/);
+  // Soft look run 3: "outlined" became the secondary tint (point 2); still the secondary, not the green.
+  assert.match(choose.props.className, /bg-\[#EEF5F0\]/, "the secondary tint");
+  assert.doesNotMatch(choose.props.className, /bg-\[#03543F\]/);
   nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Back")[0].props.onClick();
   assert.equal(calls.back, 1);
 });

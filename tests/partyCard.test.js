@@ -118,7 +118,8 @@ test("22 Owed card: white card, 2px grey border, no coloured left edge; the top 
   const { tree, navigated } = await renderHome({ urgentDebt: urgent(), owed: { people: 5, late: 1 } });
   const card = all(tree, (n) => n.props["data-owed-card"] !== undefined)[0];
   assert.ok(card);
-  for (const want of ["bg-white", "border-2", "border-slate-300"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
+  // Soft look run 3 (point 4): the card edge is the 1px #E2E8F0 hairline (was 2px slate-300); still a white card.
+  for (const want of ["bg-white", "border", "border-[#E2E8F0]"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
   assert.ok(!/(^|\s)border-l-/.test(cls(card)), "no coloured left edge");
   const seeAll = all(card, (n) => n.props["data-owed-see-all"] !== undefined)[0];
   assert.match(cls(seeAll), /(^|\s)min-h-12(\s|$)/, "See all is at least 48px high");

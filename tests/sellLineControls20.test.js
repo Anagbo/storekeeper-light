@@ -133,11 +133,14 @@ test("20 Less is disabled at quantity 1 and enabled above; the bin removes the w
   assert.deepEqual(updates.at(-1).saleItems.map((line) => line.name), ["Bread", LONG]);
 });
 
-test("20 the bin is the Lucide trash-2 at 22px, stroke 2.2, crimson on a grey border", async () => {
+// Soft look run 3 (point 2): the bin sits on the secondary tint with no outline (was white with a grey border);
+// the icon is still the crimson trash-2.
+test("20 the bin is the Lucide trash-2 at 22px, stroke 2.2, crimson on the tint", async () => {
   const tree = await show();
   for (const name of ["Other amount", "Bread", LONG]) {
     const bin = byLabel(tree, `Remove ${name}`);
-    for (const cls of ["border-slate-500", "bg-white", "text-rose-900"]) assert.ok(classes(bin).includes(cls));
+    for (const cls of ["bg-[#EEF5F0]", "text-rose-900"]) assert.ok(classes(bin).includes(cls), cls);
+    assert.ok(!classes(bin).includes("border-slate-500"), "no grey outline");
     const icon = kids(bin)[0];
     assert.equal(icon.props.size, 22);
     assert.equal(icon.props.strokeWidth, 2.2);
