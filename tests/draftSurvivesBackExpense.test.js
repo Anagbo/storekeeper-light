@@ -53,6 +53,7 @@ async function change(app, input, value) {
 
 // Home > Money spent (44): 50.00, Stock, a note.
 async function to44(app) {
+  await app.toHome();
   await app.tap(/Money spent/);
   assert.equal(app.route, "SpentMoney");
   await change(app, inputs(app)[0], "50.00");

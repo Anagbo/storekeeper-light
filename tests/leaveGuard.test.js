@@ -72,7 +72,7 @@ test("wide Items: device Back with a changed edit asks; Stay keeps it; Leave goe
   assert.ok(leaveQuestion(app), "asks again");
   await app.tap("Leave");
   assert.equal(leaveQuestion(app), null);
-  app.expectAtHome("Leave goes back");
+  app.expectAtStart("Leave goes back (to the start, Sell: layout_v2 point 12)");
   assert.equal((await db.products.toArray()).some((item) => item.name === "Brown bread"), false, "the edit is dropped");
 });
 
@@ -82,7 +82,7 @@ test("wide Items: device Back with an unchanged edit goes back without a questio
   await typeName(app, "Bread");
   await app.phoneBack();
   assert.equal(leaveQuestion(app), null);
-  app.expectAtHome();
+  app.expectAtStart("device Back with nothing behind goes to the start (layout_v2 point 12)");
 });
 
 test("wide Items: every exit asks (sidebar Home through leaveDraft, once; another sidebar page)", async () => {
@@ -158,7 +158,7 @@ test("40 Edit item (phone): changed values ask on Back, device Back, Menu Home a
   const app = await openPhone();
   await to40(app);
   await typeName(app, "Sugar cubes");
-  for (const [name, exit] of [["Back", (a) => a.tap("Back")], ["device Back", (a) => a.phoneBack()], ["Menu Home", (a) => a.menuRow("Home")], ["Menu row", (a) => a.menuRow("Settings")]]) {
+  for (const [name, exit] of [["Back", (a) => a.tap("Back")], ["device Back", (a) => a.phoneBack()], ["Menu row", (a) => a.menuRow("Settings")]]) {
     await exit(app);
     assertAsks(app, "EditItem", "item");
     await app.tap("Stay");
@@ -208,6 +208,7 @@ test("41 New item (phone): typed values ask on Back; nothing typed just goes bac
 });
 
 async function to45(app) {
+  await app.toHome();
   await app.tap(/Money spent/);
   await change(app, inputs(app)[0], "50.00");
   await app.tap("Stock");

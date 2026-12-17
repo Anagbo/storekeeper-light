@@ -48,6 +48,7 @@ const host = (app, label) => {
 
 async function to26(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
   await app.tap("Pay part");

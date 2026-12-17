@@ -79,6 +79,7 @@ test("5: Customer sends has a soft hero tile and the header status reads as on H
     const words = () => (app.sideNav() ? textOf(app.sideNav()) : app.text()).match(/Saved on this device|Saved ✓|On this device/)?.[0];
     const onHome = words();
     assert.ok(onHome, `${width}: Home has the status words`);
+    await app.toHome();
     const home = [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
     home.props.onNavigate("MoMoDirect", { debtId: debt.id, customerName: "Juju", amountPesewas: 500 });
     await app.settle();

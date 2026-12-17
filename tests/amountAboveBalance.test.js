@@ -64,6 +64,7 @@ const CHIPS = new Set(["Cash", "MoMo"]);
 // 22 > the Collect sheet (25) > Pay part (26).
 async function to26(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
@@ -149,6 +150,7 @@ test("26: correcting the amount enables Split payment (27) and Received (28) aga
 test("27: a split total above the balance shows the error and offers no Cash, MoMo or Done to tap", async () => {
   const app = await open();
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("SplitPayment", { debtId: debt.id, customerName: "Juju", amount: "15.00", splitParts: [] });
   await app.settle();

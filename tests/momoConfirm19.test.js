@@ -74,7 +74,8 @@ async function failingWrites(run) {
 }
 
 // Home as the owner reaches it now: Menu > Home (the header Home tile is gone, wiring 23).
-const headerHome = (app) => app.goHome();
+// layout_v2 point 3: the header Home is gone. The phone back is the exit that asks on 19 now.
+const headerHome = (app) => app.phoneBack();
 
 const momoOf = (parts = []) => parts.find((part) => part.paymentMethod === "momo");
 
@@ -145,7 +146,7 @@ test("19 MoMo: a failed save after Received stays on 19 with nothing saved and t
   assert.match(shown(app), /Received/);
   assert.match(shown(app), /(?<!GH)₵3\.00/);
 
-  for (const leave of [(a) => a.tap("Back"), (a) => a.phoneBack(), headerHome]) {
+  for (const leave of [(a) => a.tap("Back"), (a) => a.phoneBack()]) {
     await leave(app);
     assert.equal(dialogs(app.view.tree).length, 1);
     assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION(`${screenMoney(300)}`)));
@@ -165,7 +166,7 @@ test("19 MoMo: Leave with received MoMo goes to an empty 15 with nothing behind;
   await app.tap("Back");
   assert.equal(dialogs(app.view.tree).length, 0, "not confirmed yet: no question");
   assert.equal(app.route, "WhenWillTheyPay");
-  await headerHome(app);
+  await app.goHome();
   assert.equal(dialogs(app.view.tree).length, 0);
   app.expectAtHome();
 

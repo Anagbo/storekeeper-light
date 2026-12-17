@@ -52,6 +52,7 @@ const nodes = (tree) => [...walk(tree)].filter((node) => node.props);
 
 async function to25(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
@@ -217,6 +218,7 @@ test("62 with no number: a number typed on 63 and left with Back is not saved; 6
 
 test("63 opened from Settings (not from 62) with no number: the switch stays off and nothing is focused", async () => {
   const app = await open();
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("PaymentSettings", {});
   await app.settle();

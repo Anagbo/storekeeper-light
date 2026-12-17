@@ -50,6 +50,7 @@ const scrimClick = (app) => nodes(app.view.tree).find((node) => node.props["data
 
 async function open25(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Ama" });
   await app.settle();
   assert.equal(app.route, "CollectPayment");
@@ -57,6 +58,7 @@ async function open25(app) {
 
 async function open54(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate("DebtorDetail", { debtId: debt.id, customerName: "Ama" });
   await app.settle();
   await app.tap("Correct balance");
@@ -88,12 +90,12 @@ test("25 on wide: Escape and a click on the scrim are Close (Home)", async () =>
   await open25(app);
   pressKey("Escape");
   await app.settle();
-  app.expectAtHome();
+  app.expectAtStart("Close on 25 goes to the start (layout_v2 point 12)");
   assert.equal(sheet(app, "collect-title"), null);
   await open25(app);
   scrimClick(app);
   await app.settle();
-  app.expectAtHome();
+  app.expectAtStart("Close on 25 goes to the start (layout_v2 point 12)");
 });
 
 test("54 Correct balance on wide is a WideDialog with the phone content; Escape and the scrim are Cancel", async () => {

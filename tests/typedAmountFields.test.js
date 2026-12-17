@@ -186,6 +186,7 @@ test("Correct balance (29/43): replace, no third decimal, one \".\", GH₵ on th
   });
   const app = await openPosApp();
   after(() => app.restoreConsole());
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate("DebtorDetail", { debtId: debt.id, customerName: "juju" });
   await app.settle();
   await app.tap("Correct balance");

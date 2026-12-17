@@ -116,6 +116,7 @@ test("19 Next cycle or nothing paid today: no Paying today panel", async () => {
 
 async function to26(app, amount) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();

@@ -50,6 +50,7 @@ const question = (app) => nodes(app.view.tree).find((node) => node.props.role ==
 const nameField = (app) => nodes(app.view.tree).find((node) => node.type === "input" && node.props.maxLength === "80");
 
 async function toEditSugar(app, wide = false) {
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate("MyItems");
   await app.settle();
   await app.tap(/^Sugar/);

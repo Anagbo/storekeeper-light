@@ -97,12 +97,14 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43, 24 and 79 still show ev
   const app = await openPosApp();
   after(() => app.restoreConsole());
   app.expectAtStart();
+  await app.toHome();
   assert.ok(hiddenCount(app.view.tree) > 0, "Home is hidden");
   const home = () => [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
 
   for (const name of ["Ama Late", "Kojo Soon"]) {
     const person = (await db.customers.toArray()).find((row) => row.name === name);
     const debt = (await db.debts.toArray()).find((row) => row.customerId === person.id);
+    await app.toHome();
     home().props.onNavigate("DebtorDetail", { debtId: debt.id, customerName: name });
     await app.settle();
     assert.equal(app.route, "DebtorDetail", name);
@@ -113,11 +115,11 @@ test("hide_amounts: with amounts hidden, 15, 25, 29, 43, 24 and 79 still show ev
     assert.equal(hiddenOutsideHome(app.view.tree), 0, "25: nothing hidden on the sheet");
     assert.ok(showsMoney(app.text()), "25: amounts shown");
     // The phone's Back closes the sheet, then leaves the debtor page.
-    for (let step = 0; step < 4 && app.route !== "Home"; step += 1) {
+    for (let step = 0; step < 4 && !["Sell", "SellWithItems"].includes(app.route); step += 1) {
       window.history.back();
       await app.settle();
     }
-    app.expectAtHome();
+    app.expectAtStart();
   }
 
   await app.toSell();

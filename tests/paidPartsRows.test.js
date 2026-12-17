@@ -143,6 +143,7 @@ test("30: Cash and MoMo are separate rows and the GH₵3.00 owed is its own row 
 test("28: Cash and MoMo are separate rows and what Juju still owes is its own row after them", async () => {
   const app = await open();
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();

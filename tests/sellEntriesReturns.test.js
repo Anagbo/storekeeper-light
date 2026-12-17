@@ -26,8 +26,10 @@ async function shopWithItem(role = "owner", width) {
   return app;
 }
 
+// The app opens on Sell (layout_v2 point 2), so each entry here goes away first and comes back, as the Sell tab does.
 async function sell(width) {
   reloadQueries();
+  await app.toHome();
   if (width >= 768) await app.side("Sell");
   else await app.toSell();
   reloadQueries();

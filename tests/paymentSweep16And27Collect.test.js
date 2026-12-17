@@ -56,6 +56,7 @@ const collectSplit = (onOpen) => (ending) => async (app) => {
 
 async function toCollect(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
   assert.equal(app.route, "CollectPayment");

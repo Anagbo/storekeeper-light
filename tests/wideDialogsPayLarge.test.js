@@ -50,6 +50,7 @@ const names = (root) => [...walk(root)].filter((node) => node.type === "button")
 const pressKey = (key) => { for (const listener of [...(window.__listeners.keydown ?? [])]) listener({ key, target: null, preventDefault() {}, stopPropagation() {} }); };
 const scrimClick = (app) => nodes(app.view.tree).find((node) => node.props["data-wide-dialog-scrim"] !== undefined).props.onMouseDown({ target: "scrim", currentTarget: "scrim" });
 const go = async (app, route) => {
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate(route);
   await app.settle();
   assert.equal(app.route, route);

@@ -148,6 +148,7 @@ test("28, 24 and 33: a collection, today's transactions and My money show every 
   const app = await openPosApp();
   after(() => app.restoreConsole());
   const debt = (await db.debts.toArray())[0];
+  await app.toHome();
   [...walk(app.view.tree)].find((node) => node.type?.name === "Home").props.onNavigate("DebtorDetail", { debtId: debt.id, customerName: "juju" });
   await app.settle();
   await app.tap(/^Collect$/);
@@ -176,6 +177,7 @@ test("29/43 history: a correction card shows both balances with ₵ (Was ₵10.0
   await correctDebtBalance({ debtId: debt.id, expectedUpdatedAt: debt.updatedAt, newBalancePesewas: 800, reasonCode: "wrong_amount", reasonNote: "" });
   const app = await openPosApp();
   after(() => app.restoreConsole());
+  await app.toHome();
   [...walk(app.view.tree)].find((node) => node.type?.name === "Home").props.onNavigate("DebtorDetail", { debtId: debt.id, customerName: "juju" });
   await app.settle();
   assert.equal(app.route, "DebtorDetail");

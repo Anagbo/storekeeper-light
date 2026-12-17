@@ -73,6 +73,7 @@ const plan = (balance, installment) => ({
 const money = async () => summarizePosMoney(await db.transactions.toArray());
 
 async function openDetail(app, debtId, customerName) {
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home")?.props.onNavigate("DebtorDetail", { debtId, customerName });
   await app.settle();
 }
@@ -117,6 +118,7 @@ test("54 single debt with a plan and a reminder, corrected to 0: settled exactly
 
   const app = await openPosApp();
   after(() => app.restoreConsole());
+  await app.toHome();
   assert.match(app.text(), /Still owed to you now/, "Home: Ama owes before");
   await openDetail(app, amaDebt, "Ama");
   await correctToZeroOnSheet(app);

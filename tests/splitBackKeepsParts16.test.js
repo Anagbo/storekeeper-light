@@ -129,28 +129,28 @@ test("16: an Owe part (Juju) is kept too, and Done after coming back saves once 
   assert.ok((await db.transactions.toArray()).length > before);
 });
 
-test("16: header Home and another tab still clear the kept parts", async () => {
+// layout_v2 point 6 (17 Dec 2026): the sale is in the sale-draft store, so a tab switch no longer clears the kept
+// parts (it ended "the header Home and another tab clear the kept parts"). Nothing is asked.
+test("16: a tab switch keeps the kept parts and the amount; the Owed tab too", async () => {
   const app = await open();
   await cash4Momo2(app);
   await app.tap("Back");
   assert.equal(app.route, "ReviewAndPay");
   assert.ok(app.params.splitDraft, "55 keeps the parts");
-  await app.menuRow("Home");
+  await app.tap("Back"); // 55 has no bottom bar; the tabs are on 15 below it
+  assert.equal(app.route, "Sell");
+  const before = JSON.stringify(app.saleDraft);
+  assert.match(before, /splitDraft|saleItems|amountPesewas/, "the draft is in the store");
+  await app.tab("Money");
   app.expectAtHome();
   await app.toSell();
-  assert.equal(app.params.splitDraft, undefined);
-  await app.keys(["8"]);
-  await app.tap("Split payment");
-  // ITEM 39: a new draft opens with ONE Cash part for the whole 8.00, not the kept Cash 4.00 + MoMo 2.00.
-  assert.deepEqual(partsOf(app), [["cash", 800, null, null]]);
-
-  await app.tap("Back");
-  await app.tap("Back"); // 55 has no bottom bar; the Owed tab is on 15 below it
-  const owed = [...walk(app.view.tree)].find((node) => node.type === "button" && textOf(node).trim() === "Owed" && node.props?.["aria-label"] === undefined);
-  await owed.props.onClick();
-  await app.settle();
+  assert.equal(JSON.stringify(app.saleDraft), before, "the tab switch kept the draft exactly");
+  assert.match(shown(app), /(?<!GH)₵8\.00|8/, "the amount is still there");
+  await app.tab("Owed");
   assert.equal(app.route, "PeopleWhoOweYou");
   assert.equal(app.state.history.length, 0);
+  await app.toSell();
+  assert.equal(JSON.stringify(app.saleDraft), before, "and so did the Owed tab");
 });
 
 test("16: Done clears the draft: the next sale's 16 starts empty", async () => {

@@ -53,6 +53,7 @@ const partsOf = (app) => (app.params.splitParts ?? []).map(({ paymentMethod, amo
 
 async function to26(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
@@ -180,7 +181,7 @@ test("27 from 26: after Done a new collection starts with an empty 27", async ()
   assert.equal(app.route, "MoMoDirect");
   await app.tap(/^Received$/);
   assert.equal(app.route, "PaymentReceived");
-  await app.tap("Home");
+  await app.tap(/^Done$/); // layout_v2: there is no Home tile; Done goes to the start and the next collection is new
   await to26(app);
   await app.keys(["4"]);
   // A new collection: none of the old parts; 27 opens with the selected Cash for the whole amount (ITEM 33).

@@ -44,6 +44,7 @@ async function screenText(route) {
   const app = await openPosApp();
   try {
     await app.settle();
+    await app.toHome();
     [...walk(app.view.tree)].find((node) => node.type?.name === "Home").props.onNavigate(route);
     await app.settle();
     assert.equal(app.route, route);

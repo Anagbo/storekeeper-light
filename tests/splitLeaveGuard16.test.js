@@ -90,7 +90,9 @@ async function unconfirmedOn16(app) {
 }
 
 // Home as the owner reaches it now: Menu > Home (the header Home tile is gone, wiring 23).
-const headerHome = (app) => app.goHome();
+// layout_v2 point 3: the header Home is gone. The phone back is the exit that asks on 16 now; it stands for it where
+// the test only needs a way to leave 16 that asks.
+const headerHome = (app) => app.phoneBack();
 
 // 59's Cancel sale calls onNavigate("Home") with PosApp's navigate (Phone request is off, so 59
 // cannot be reached through the screens); 16 is given the same navigate.
@@ -105,7 +107,6 @@ async function cancelSaleLike59(app) {
 // screens and a tap there pushes like the Menu: the draft is not left, so nothing is asked (tested below).
 const LEAVES = [
   ["Cancel sale (59)", cancelSaleLike59, "Home"],
-  ["header Home", headerHome, "Home"],
   ["on-screen Back", (app) => app.tap("Back"), "Sell"],
   ["phone back", (app) => app.phoneBack(), "Sell"]
 ];
@@ -215,7 +216,7 @@ test("16 with no received MoMo: Back and the phone back do not ask", async () =>
 test("59 Cancel sale uses PosApp's navigate to Home, the path the question guards", () => {
   const screens = readFileSync("src/pos/MoMoScreens.jsx", "utf8");
   const app = readFileSync("src/pos/PosApp.jsx", "utf8");
-  assert.match(screens, /onClick=\{\(\) => onNavigate\("Home"\)\}>Cancel sale</);
+  assert.match(screens, /onClick=\{\(\) => onNavigate\("Home", \{ toStart: true \}\)\}>Cancel sale</);
   assert.match(app, /<MoMoNotCompleted params=\{routeState\.params\} onPayAnotherWay=\{returnToOrigin\} onBack=\{navigateBack\} onNavigate=\{navigate\} \/>/);
 });
 

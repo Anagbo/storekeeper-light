@@ -79,6 +79,7 @@ const headerHome = (app) => app.goHome();
 
 async function to25(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
@@ -289,9 +290,10 @@ test("27 from 25 in the app: a locked MoMo part kept after Back keeps its lock; 
   const on25 = backRoute(app.state);
   assert.equal(on25.current, "CollectPayment");
   assert.equal(on25.params.collectSplitDraft.splitParts.find((part) => part.paymentMethod === "momo").verification, "merchant_confirmed");
-  await headerHome(app);
-  assert.equal(dialogs(app.view.tree).length, 1, "header Home asks");
+  await app.phoneBack();
+  assert.equal(dialogs(app.view.tree).length, 1, "the phone back from 27 asks");
   await app.tap("Leave");
+  await app.toHome();
   app.expectAtHome();
   await to25(app);
   await app.tap("Pay all");
@@ -308,7 +310,7 @@ test("27 from 25: after Done a new collection starts with an empty 27", async ()
   assert.equal(app.route, "MoMoDirect");
   await app.tap(/^Received$/);
   assert.equal(app.route, "PaymentReceived");
-  await app.tap("Home");
+  await app.tap(/^Done$/);
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   await to25(app);
   await app.tap("Pay all");
@@ -317,7 +319,7 @@ test("27 from 25: after Done a new collection starts with an empty 27", async ()
 });
 
 test("27 from 25: header Home and another tab clear the kept parts", async () => {
-  for (const leave of [headerHome, async (app) => { await app.toSell(); await app.tap(/^Home$/); }]) {
+  for (const leave of [headerHome, async (app) => { await app.toSell(); await app.toHome(); }]) {
     const app = await open();
     await split27From25(app);
     await app.tap("Back");

@@ -45,7 +45,7 @@ test("items: every owner-only screen goes Home for a salesperson; the owner open
   for (const route of OWNER_ONLY_ROUTES.items) {
     await goTo(app, "MyItems");
     await goTo(app, route, { itemId: sugar.id, product: sugar, saleItems: [] });
-    app.expectAtHome(route);
+    app.expectAtStart(route);
   }
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");
@@ -54,7 +54,7 @@ test("items: every owner-only screen goes Home for a salesperson; the owner open
   // Became a salesperson while the screen was open.
   await becomeRole(m, shopId, "salesperson");
   await owner.settle();
-  owner.expectAtHome();
+  owner.expectAtStart("blocked: the start");
   owner.restoreConsole();
 });
 

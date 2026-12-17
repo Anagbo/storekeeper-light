@@ -56,6 +56,7 @@ async function correctToZero(debt) {
 async function open() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
+  await app.toHome(); // the Owed card is on the Money tab root (layout_v2 point 10); the app opens on Sell
   return app;
 }
 
@@ -63,6 +64,7 @@ const owedCard = (app) => [...walk(app.view.tree)].find((node) => node.type === 
 const shown = (node) => textOf(node).replace(/\s+/g, " ");
 
 async function goToOwedList(app) {
+  await app.toHome();
   const home = [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
   home.props.onNavigate("PeopleWhoOweYou");
   await app.settle();

@@ -40,6 +40,7 @@ test("16 with an Owe part and a kg item: the open debt entry on 29/43 shows Suga
   const { customerId } = await recordCreditSale({ name: "Juju", amountPesewas: 500, now: Date.now() - 86_400_000 });
   const app = await openPosApp();
   after(() => app.restoreConsole());
+  await app.toHome();
   const home = [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
   const sugar = { productId: productIdFor(7), name: "Sugar", quantityMilli: 2500, unit: "kg", unitPricePesewas: 600 };
   home.props.onNavigate("SplitPayment", { amountPesewas: 1500, saleItems: [sugar] });

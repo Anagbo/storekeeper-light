@@ -256,6 +256,7 @@ test("Correct balance: \"Add a note\" for Other goes as soon as a note is typed"
   await recordCreditSale({ name: "juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   const debt = (await db.debts.toArray())[0];
   const app = await openApp();
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("DebtorDetail", { debtId: debt.id, customerName: "juju" });
   await app.settle();

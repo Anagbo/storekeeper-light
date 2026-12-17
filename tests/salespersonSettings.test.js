@@ -34,7 +34,7 @@ test("settings: every owner-only screen goes Home for a salesperson; the owner o
   for (const route of OWNER_ONLY_ROUTES.settings) {
     await goTo(app, "MyItems");
     await goTo(app, route, {});
-    app.expectAtHome(route);
+    app.expectAtStart(route);
   }
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");

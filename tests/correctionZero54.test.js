@@ -59,6 +59,7 @@ async function openSheet({ several = false } = {}) {
   const first = await seed({ several });
   const app = await openPosApp();
   after(() => app.restoreConsole());
+  await app.toHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate("DebtorDetail", { debtId: first.id, customerName: "Ama" });
   await app.settle();
   if (several) {

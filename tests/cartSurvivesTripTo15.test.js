@@ -205,7 +205,9 @@ test("A sale saved from 15's pay step with a kept cart behind it: the next sale'
   assert.deepEqual(shown20(app).lines, []);
 });
 
-test("The header Home (Menu > Home) clears the kept cart", async () => {
+// layout_v2 point 6 (17 Dec 2026): the sale is in the sale-draft store, so a tab switch (the Money tab was the
+// header Home) keeps the cart and never asks. This ended the old rule "Home and the Owed tab clear the kept cart".
+test("The Money tab keeps the kept cart", async () => {
   const app = await open();
   await to15(app);
   await cartOfTwo(app);
@@ -214,10 +216,10 @@ test("The header Home (Menu > Home) clears the kept cart", async () => {
   app.expectAtHome();
   await to15(app);
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
-  assert.deepEqual(shown20(app).lines, []);
+  assert.deepEqual(shown20(app).lines, [["Cabbage", 1], ["Carrots", 1]]);
 });
 
-test("Another bottom-bar tab (Owed) clears the kept cart", async () => {
+test("Another bottom-bar tab (Owed) keeps the kept cart", async () => {
   const app = await open();
   await to15(app);
   await cartOfTwo(app);
@@ -226,5 +228,5 @@ test("Another bottom-bar tab (Owed) clears the kept cart", async () => {
   assert.equal(app.route, "PeopleWhoOweYou");
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
-  assert.deepEqual(shown20(app).lines, []);
+  assert.deepEqual(shown20(app).lines, [["Cabbage", 1], ["Carrots", 1]]);
 });

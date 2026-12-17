@@ -48,6 +48,7 @@ beforeEach(async () => {
 async function open() {
   const app = await openPosApp();
   after(() => app.restoreConsole());
+  await app.toHome(); // Home 22's cards are on the Money tab root (layout_v2 point 10); the app opens on Sell
   return app;
 }
 
@@ -71,6 +72,7 @@ function check(app, where, expected = /Kofi Mensah/) {
 }
 
 async function go(app, route, params = {}) {
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   if (!home) await app.goHome();
   nodes(app.view.tree).find((node) => node.type?.name === "Home").props.onNavigate(route, params);

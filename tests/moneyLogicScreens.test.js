@@ -125,7 +125,7 @@ for (const width of [undefined, 1280]) {
     await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", ...FREE }, { replace: true });
     await app.settle();
     await goTo(app, "MyMoney");
-    app.expectAtHome();
+    app.expectAtStart("a Free owner has no My money: the start");
     assert.equal(has(app, /My money/), false);
     await goTo(app, "TodaysTransactions");
     assert.ok(textOf(summary("spent")).endsWith(screenMoney(100)));

@@ -47,6 +47,7 @@ async function open() {
 
 async function to25(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
@@ -112,7 +113,7 @@ test("25: closing the sheet and opening it again starts on Due now", async () =>
   await to25(app);
   await app.tap("Pay all");
   await app.tap("Close");
-  app.expectAtHome();
+  app.expectAtStart("Close on 25 goes to the start (layout_v2 point 12)");
   await to25(app);
   assert.equal(app.button("Due now").props["aria-pressed"], true);
 });

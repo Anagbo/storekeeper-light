@@ -81,6 +81,7 @@ const headerHome = (app) => app.goHome();
 // for a debt that is due soon or late).
 async function collectSplitWithDirect(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
@@ -149,8 +150,8 @@ test("27 collect: a save that fails after Received stays on 27 with the MoMo par
   assert.match(shown(app), /MoMo(?<!GH)₵4.00Status ?Received ✓/);
   assert.equal((await collectionsSaved()).count, 0);
 
-  // The leave question: on-screen Back, phone back, header Home. Stay keeps 27.
-  for (const leave of [(a) => a.tap("Back"), (a) => a.phoneBack(), headerHome]) {
+  // The leave question: on-screen Back and phone back (the header Home is gone: layout_v2 point 3). Stay keeps 27.
+  for (const leave of [(a) => a.tap("Back"), (a) => a.phoneBack()]) {
     await leave(app);
     assert.equal(dialogs(app.view.tree).length, 1);
     assert.ok(textOf(dialogs(app.view.tree)[0]).includes(QUESTION(`${screenMoney(400)}`)));

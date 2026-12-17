@@ -60,6 +60,7 @@ const click = (button) => button.props.onClick?.({ preventDefault() {}, stopProp
 
 async function to26(app) {
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
@@ -153,6 +154,7 @@ test("25 Pay part: above the balance MoMo and Split payment stay disabled", asyn
 test("25 sheet: Due now and Pay all are never zero, so MoMo and Split payment are enabled", async () => {
   const app = await open();
   const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
+  await app.toHome();
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();

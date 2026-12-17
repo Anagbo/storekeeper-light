@@ -37,7 +37,7 @@ test("staff routes: a salesperson goes Home from each staff screen; the owner op
   for (const route of OWNER_ONLY_ROUTES.staff) {
     await goTo(app, "MyItems");
     await goTo(app, route, { staffMember: member });
-    app.expectAtHome(route);
+    app.expectAtStart(route);
   }
   app.restoreConsole();
   for (const route of OWNER_ONLY_ROUTES.staff) {
