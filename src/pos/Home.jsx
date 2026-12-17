@@ -301,6 +301,7 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
 export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null }) {
   const seesToday = useCan("view_today");
   const seesSpent = useCan("view_today_spent");
+  const seesReports = useCan("view_reports");
   // The Money spent button opens Spent money (record_expenses).
   const recordsSpent = useCan("record_expenses");
   const wide = layout.wide;
@@ -390,6 +391,13 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
             <PosSecondaryButton type="button" onClick={() => onNavigate("TodaysTransactions")} className="w-full">
               {t("home.transactionsLink")}
             </PosSecondaryButton>
+            {/* layout_v2 point 10 (V2-1, interim): this is the Money tab root. The Menu no longer lists My money,
+                so a role with view_reports gets one secondary button to it, with today's word. */}
+            {seesReports && (
+              <PosSecondaryButton type="button" onClick={() => onNavigate("MyMoney")} className="w-full">
+                {t("menu.myMoney")}
+              </PosSecondaryButton>
+            )}
             {/* Last in the Home stack (wiring, 1 and 2 Dec 2026). */}
             {showConnect && <ConnectNotice onNavigate={onNavigate} />}
           </>
