@@ -129,6 +129,8 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // (the Not sent chip opens 79).
 // The account button: the three-lines icon and the signed-in person's name; with nobody signed in only the
 // icon, named Menu. 48px or more. It opens the account sheet (AccountSheet.jsx), which replaces the drawer 23.
+// Its side padding is 1px less than 8/12px because the secondary look's 1px hairline (16b a) sits inside the
+// width: the button stays exactly as wide as before, so the shop name keeps every pixel.
 export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
   const online = useOnline();
   const unreachable = useServerUnreachable();
@@ -184,7 +186,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
           </button>
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-2" : "px-3"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" />
             {accountLabel && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{accountLabel}</span>}
           </button>
