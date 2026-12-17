@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, UserRound, UsersRound, WifiOff } from "lucide-react";
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
@@ -6,9 +6,9 @@ import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { useCanCheck, useIsOwner } from "../sync/role.js";
-import { getAuthState } from "../sync/auth.js";
+import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { displayName } from "../lib/displayName.js";
-import MenuAccount from "./MenuAccount.jsx";
+import MenuAccount, { accountName } from "./MenuAccount.jsx";
 import { AVATAR_TINT, SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
@@ -23,15 +23,16 @@ function OnlineDot() {
   return <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: ONLINE_GREEN, boxShadow: "0 0 0 3px rgba(34, 197, 94, 0.25)" }} />;
 }
 
-// Browser online but the server did not answer: the same dot shape and size, in the amber of the chips.
+// Browser online but the server did not answer: a triangle, in the amber of the chips (layout_v2 point 3: a
+// state that needs attention changes the shape, never the colour alone).
 function AmberDot() {
-  return <span aria-hidden="true" data-status-dot="unreachable" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: AMBER, boxShadow: "0 0 0 3px rgba(245, 158, 11, 0.25)" }} />;
+  return <AlertTriangle data-status-dot="unreachable" size={16} aria-hidden="true" className="shrink-0" style={{ color: AMBER }} />;
 }
 
-// rules_global.sync_status: no account or never connected, a grey dot with "Saved on this device".
+// rules_global.sync_status: no account or never connected, a grey square with "Saved on this device".
 const DEVICE_GREY = "#94A3B8";
 function DeviceDot() {
-  return <span aria-hidden="true" data-status-dot="device" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: DEVICE_GREY }} />;
+  return <span aria-hidden="true" data-status-dot="device" className="inline-block h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: DEVICE_GREY }} />;
 }
 
 // The amber notice chip (rules_global.sync_status): 40px tall inside a 48px tap target. It shrinks
@@ -119,9 +120,19 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // Menu drawer over the page. Phone layout only: on wide screens (layout.js) PosApp shows the sidebar instead.
 // sync (rules_global.sync_status, from syncStatusView.js): when given, the status follows the account
 // and sync state; a chip that opens a screen calls onSyncChip(kind). Without it, as before.
-export function PosHeader({ shopName, statusLabel, onHome, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
+// layout_v2 point 3 (SLIM HEADER): ONE row of 56px or less, sticky. The shop name on the left (one line,
+// ellipsis); on the right the sync indicator and the ACCOUNT BUTTON (point 4). No Menu word, no Home tile.
+// SYNC: a dot when all is fine; when something needs attention (offline, not synced for a while, not sent)
+// today's sync words appear next to it, and it is an icon or another shape, never colour alone; the status is
+// always in words for a screen reader; a tap opens the full status as before (the Not sent chip opens 79).
+// The account button: the three-lines icon and the signed-in person's name; with nobody signed in only the
+// icon, named Menu. 48px or more. It opens the account sheet (AccountSheet.jsx), which replaces the drawer 23.
+export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
   const online = useOnline();
   const unreachable = useServerUnreachable();
+  const auth = useSyncExternalStore(subscribeAuth, getAuthState);
+  const owner = useIsOwner();
+  const accountLabel = accountName(auth, owner);
   // Below 400px (layout.js narrow) the grey and amber waiting chips use their short wording.
   const { narrow } = useLayoutContext();
   const [explained, setExplained] = useState(false);
@@ -133,19 +144,11 @@ export function PosHeader({ shopName, statusLabel, onHome, onMenu, menuOpen = fa
   return (
     // rules_global.chrome_rules: a 1px #E2E8F0 line under the header; the 2px the old 3px bar took is
     // padding, so the header keeps its height and nothing moves.
-    <header className="sticky top-0 z-30 flex-none border-b border-[#E2E8F0] bg-white px-4 pb-[2px] pt-[max(0.5rem,env(safe-area-inset-top))]">
-      <div className="mx-auto flex min-h-16 min-w-0 max-w-6xl items-center gap-1 py-2">
-        {hideMenu && (
-          <button type="button" onClick={onHome} aria-label={t("nav.home")} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-900 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-            <HomeIcon size={28} aria-hidden="true" />
-          </button>
-        )}
-        {!hideMenu && (
-          <button ref={menuButtonRef} type="button" onClick={onMenu} aria-label={t("home.openMenu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 shrink-0 items-center gap-1 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-2" : "px-3"} text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
-            <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" /> {t("nav.menu")}
-          </button>
-        )}
-        <p data-header-shop="" className={`${sync ? "min-w-12" : "min-w-0"} ${!hideMenu && !narrow ? "ml-1.5" : ""} flex-1 truncate text-lg font-button text-slate-900`}>{shopName}</p>
+    // The 1px line under it is part of the 56px (box-border): 55px of row. The status message opens over the
+    // page under the header, so the header never grows.
+    <header data-pos-header="" className="sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-[#E2E8F0] bg-white px-4 pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-[55px] min-w-0 max-w-6xl items-center gap-1">
+        <p data-header-shop="" className="min-w-12 flex-1 truncate text-lg font-button text-slate-900">{shopName}</p>
         {sync && !statusLabel && CHIP_KINDS.has(sync.kind) ? (
           <SyncChip sync={sync} narrow={narrow} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
         ) : sync?.kind === "syncing" && !statusLabel ? (
@@ -162,17 +165,26 @@ export function PosHeader({ shopName, statusLabel, onHome, onMenu, menuOpen = fa
           </button>
         ) : statusLabel ? (
           <p className="flex shrink-0 items-center gap-1 text-sm font-button text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
+        ) : online ? (
+          // All is fine: the dot alone. Its words are the button's name, for a screen reader (and shown on a tap).
+          <button type="button" data-sync-dot="saved" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+            <OnlineDot />
+          </button>
         ) : (
-          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={online ? t("status.nameOnline") : t("status.nameOffline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-            {online ? <OnlineDot /> : <OfflineIcon />}
-            {online
-              ? <span className="text-emerald-900">{t("status.savedCheck")}</span>
-              : <span style={{ color: OFFLINE_BROWN }}>{t("status.offlineWord")}</span>}
+          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOffline")} className="flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+            <OfflineIcon />
+            <span style={{ color: OFFLINE_BROWN }}>{t("status.offlineWord")}</span>
+          </button>
+        )}
+        {!hideMenu && (
+          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-2" : "px-3"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+            <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" />
+            {accountLabel && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{accountLabel}</span>}
           </button>
         )}
       </div>
       {explained && !statusLabel && (
-        <p role="status" className="mx-auto max-w-6xl pb-2 text-sm font-body text-slate-800" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
+        <p role="status" className="absolute inset-x-0 top-full z-30 border-b border-[#E2E8F0] bg-white px-4 py-2 text-[17px] font-body text-slate-800 shadow-sm" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
           {sync?.kind === "waiting" ? t("status.messageWaiting") : !online ? t("status.messageOffline") : sync?.kind === "saved" ? t("status.messageSynced") : t("status.messageOnline")}
         </p>
       )}

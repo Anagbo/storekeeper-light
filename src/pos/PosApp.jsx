@@ -63,7 +63,7 @@ import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
 import Home from "./Home.jsx";
-import MenuDrawer from "./MenuDrawer.jsx";
+import AccountSheet from "./AccountSheet.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
 import WhatsAppOfflineSheet from "./WhatsAppOfflineSheet.jsx";
 import MyMoney from "./MyMoney.jsx";
@@ -580,8 +580,9 @@ export default function PosApp() {
     goToStart();
   }
 
-  // Wiring 23: the Menu drawer opens over the current page. It is not navigation: the route state
-  // (history and every draft in it) is not touched, so closing it shows the page exactly as it was.
+  // layout_v2 point 4: the account sheet (AccountSheet.jsx, it replaces the Menu drawer 23) opens over the
+  // current page. It is not navigation: the route state (history) and the sale draft are not touched, so
+  // closing it shows the page exactly as it was.
   function openMenu() {
     setMenuOpen(true);
   }
@@ -591,15 +592,14 @@ export default function PosApp() {
     setMenuOpen(false);
   }
 
-  // A row closes the drawer and goes to that screen, pushed on the page the drawer was opened from,
-  // so Back from it returns there. Home is the header Home rule (it leaves the draft). The row for
-  // the page already showing only closes the drawer.
+  // A row (Settings, Sign in) closes the sheet and goes to that screen, pushed on the page the sheet was
+  // opened from, so Back from it returns there with the sale draft in the store. The row for the page
+  // already showing only closes the sheet.
   // A screen with unsaved values in its own state (Edit item, New item) asks first, as the sidebar does.
   function chooseFromMenu(target) {
     setMenuOpen(false);
     if (target === routeRef.current.current) return;
-    if (target === POS_ROUTES.Home) navigate(target);
-    else askLeaveGuard(() => navigate(target));
+    askLeaveGuard(() => navigate(target));
   }
 
   // wide_layout (decided 21 Nov 2026): a sidebar or rail tap is a Menu choice, not a bottom-bar tab. It
@@ -1185,7 +1185,6 @@ export default function PosApp() {
           shopName={shopName}
           sync={headerSync}
           onSyncChip={openSyncChip}
-          onHome={() => switchTab(POS_ROUTES.Home)}
           onMenu={openMenu}
           menuOpen={menuOpen}
           menuButtonRef={menuButtonRef}
@@ -1226,7 +1225,7 @@ export default function PosApp() {
         </div>
       </div>
       {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} />}
-      {!layout.wide && menuOpen && <MenuDrawer current={route} shopName={shopName} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {shopsOpen && ownerShops.canSwitch && (
         <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />

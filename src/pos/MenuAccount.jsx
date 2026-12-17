@@ -7,6 +7,13 @@ import { useIsOwner } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { useSellerList } from "./sellingAsHooks.js";
 
+// The person the phone is signed in as: as on Settings, an owner without a kept name is known by the number, a
+// salesperson by the role alone ("" then). "" when nobody is signed in. Used by the account button and sheet.
+export function accountName(auth, owner) {
+  if (auth.state !== "signedIn") return "";
+  return displayName(auth.name ?? "") || (owner && auth.phone ? formatPhoneForDisplay(auth.phone) : "");
+}
+
 // Wiring 23 "Account block in the Menu" (7 Dec 2026): at the bottom of the drawer, the sidebar and the
 // rail. Signed in: the name, the role in grey and Sign out (which asks first, SignOutDialog). Nobody
 // signed in: Sign in (74). It names the account signed in on the phone. On the rail the words are the

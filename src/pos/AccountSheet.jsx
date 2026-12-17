@@ -1,0 +1,140 @@
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { LogIn, LogOut, Settings, UserRound, Users, X } from "lucide-react";
+import { posText as t } from "./i18n.js";
+import { rowsFor } from "./ownerRoutes.js";
+import { getAuthState, subscribeAuth } from "../sync/auth.js";
+import { switchSeller } from "../sync/sellingAs.js";
+import { useCanCheck, useIsOwner } from "../sync/role.js";
+import { ShopChevron } from "./PosComponents.jsx";
+import { accountName } from "./MenuAccount.jsx";
+import { useSellerList } from "./sellingAsHooks.js";
+
+// layout_v2 point 4: the ACCOUNT SHEET replaces the Menu drawer (wiring 23). It opens over the current page from the
+// account button in the header: no history entry, the sale draft kept, Back or the phone back button closes it
+// (PosApp registers Back). Rows, each 56px or more and each only when can() allows, in this order: the person
+// and the shop (Your shops for an owner with two or more shops), Settings, Switch (a shared phone only: the
+// same as the Switch chip on 15), Sign out or Sign in (SignOutDialog as today). It never lists Home,
+// Today's transactions, My money or Items: those are tabs, or live inside a tab.
+export const ACCOUNT_ROWS = Object.freeze([
+  { route: "SettingsProfitTools", label: "menu.settings", icon: Settings }
+]);
+
+const ROW = "flex min-h-14 w-full items-center gap-3.5 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800";
+
+// The buttons Tab moves between inside the sheet (the focus stays in it).
+function focusables(root) {
+  return root ? [...root.querySelectorAll("button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])")] : [];
+}
+
+// onOpenShops (wiring 85, an owner with two or more shops only): the person and shop row opens Your shops.
+// covered: Your shops or the sign-out question is open over the sheet, which then leaves Escape and Tab to it.
+export default function AccountSheet({ current, shopName, onOpenShops = null, covered = false, onClose, onChoose, onSignOut }) {
+  const allowed = useCanCheck();
+  const owner = useIsOwner();
+  const auth = useSyncExternalStore(subscribeAuth, getAuthState);
+  const { shared } = useSellerList();
+  const signedIn = auth.state === "signedIn";
+  const name = accountName(auth, owner);
+  const role = signedIn ? (owner ? t("menu.roleOwner") : t("menu.roleSalesperson")) : "";
+  const panelRef = useRef(null);
+  const closeRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const coveredRef = useRef(covered);
+  coveredRef.current = covered;
+
+  // Focus moves into the sheet; Escape closes it; Tab and Shift+Tab stay inside it.
+  useEffect(() => {
+    closeRef.current?.focus?.();
+    if (typeof document === "undefined") return undefined;
+    function onKeyDown(event) {
+      if (coveredRef.current) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables(panelRef.current);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items.at(-1);
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !panelRef.current.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !panelRef.current.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const personAndShop = (
+    <>
+      <UserRound size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        {(name || role) && <span data-account-person="" className="block truncate text-[19px] font-button leading-tight">{name || role}</span>}
+        {name && role && <span data-account-role="" className="block text-[15px] font-body text-[#475569]">{role}</span>}
+        <span data-account-shop="" className="block truncate text-[17px] font-name text-slate-900">{shopName}</span>
+      </span>
+    </>
+  );
+  const sharedNote = signedIn && shared;
+
+  return (
+    <div className="fixed inset-0 z-40" data-account-sheet="">
+      <div aria-hidden="true" onClick={onClose} className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
+      <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("app.menu")}
+        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[85%] w-full max-w-[480px] flex-col rounded-t-[20px] bg-white text-slate-900"
+        style={{ boxShadow: "0 -6px 24px rgba(15, 23, 42, 0.35)" }}
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] py-2 pl-4 pr-3">
+          <p className="text-[19px] font-button">{t("app.menu")}</p>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+            <X size={24} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </div>
+        <nav aria-label={t("app.menu")} className="flex-1 overflow-y-auto py-1">
+          {onOpenShops ? (
+            // Wiring 85: an owner with two or more shops opens Your shops from here.
+            <button type="button" data-account-row="shop" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className={ROW}>
+              {personAndShop}
+              <ShopChevron />
+            </button>
+          ) : (
+            <div data-account-row="shop" className={ROW}>{personAndShop}</div>
+          )}
+          {rowsFor(ACCOUNT_ROWS, allowed).map(({ route, label, icon: Icon }) => (
+            <button key={route} type="button" data-account-row={route} onClick={() => onChoose(route)} aria-current={route === current ? "page" : undefined} className={`${ROW} text-[19px] font-button`}>
+              <Icon size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{t(label)}</span>
+            </button>
+          ))}
+          {shared && (
+            <button type="button" data-account-row="switch" onClick={() => { onClose(); switchSeller(); }} className={`${ROW} text-[19px] font-button`}>
+              <Users size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{t("sell.switchSeller")}</span>
+            </button>
+          )}
+          {sharedNote ? (
+            // A shared phone has no Sign out here (it would end the session for every seller; Settings keeps it).
+            <p data-account-note="" className="px-4 py-2 text-[15px] font-body text-[#475569]">{t("menu.signOutInSettings")}</p>
+          ) : (
+            <button type="button" data-account-row={signedIn ? "sign-out" : "sign-in"} aria-haspopup={signedIn ? "dialog" : undefined} onClick={signedIn ? onSignOut : () => onChoose("SignIn")} className={`${ROW} text-[19px] font-button`}>
+              {signedIn ? <LogOut size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" /> : <LogIn size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />}
+              <span className="min-w-0 flex-1">{signedIn ? t("settings.signOut") : t("auth.signIn")}</span>
+            </button>
+          )}
+        </nav>
+        <div aria-hidden="true" className="h-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0" />
+      </aside>
+    </div>
+  );
+}
