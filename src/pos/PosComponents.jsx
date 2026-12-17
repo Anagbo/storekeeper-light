@@ -122,9 +122,11 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // and sync state; a chip that opens a screen calls onSyncChip(kind). Without it, as before.
 // layout_v2 point 3 (SLIM HEADER): ONE row of 56px or less, sticky. The shop name on the left (one line,
 // ellipsis); on the right the sync indicator and the ACCOUNT BUTTON (point 4). No Menu word, no Home tile.
-// SYNC: a dot when all is fine; when something needs attention (offline, not synced for a while, not sent)
-// today's sync words appear next to it, and it is an icon or another shape, never colour alone; the status is
-// always in words for a screen reader; a tap opens the full status as before (the Not sent chip opens 79).
+// SYNC: a dot when all is fine; when something needs attention (offline, not synced for a while, not sent,
+// signed out) today's sync words appear on a thin strip under the header, and the header mark is an icon or
+// another shape, never colour alone. The calm states (all fine, syncing, On this device) get no strip, only
+// the header shape. The status is always in words for a screen reader; a tap opens the full status as before
+// (the Not sent chip opens 79).
 // The account button: the three-lines icon and the signed-in person's name; with nobody signed in only the
 // icon, named Menu. 48px or more. It opens the account sheet (AccountSheet.jsx), which replaces the drawer 23.
 export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
@@ -141,15 +143,17 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
     const timer = setTimeout(() => setExplained(false), STATUS_MESSAGE_MS);
     return () => clearTimeout(timer);
   }, [explained]);
-  // layout_v2 point 3: what needs attention (the states that show words). Syncing is not one of them: it
-  // shows as a spinner in the header. `shape` is the header's mark, `words` the strip's one line.
+  // layout_v2 point 3: what needs attention (the states that show words on the strip): offline, not synced
+  // for a while, not sent, signed out. The calm states get NO strip: all fine (the dot), syncing (the spinner)
+  // and On this device (a shop that is not connected, which is normal): they show only the header shape,
+  // whose accessible name holds the words. `shape` is the header's mark, `words` the strip's one line.
   const toggleExplained = () => setExplained((open) => !open);
   const attention = statusLabel || sync?.kind === "syncing" ? null
     : sync && CHIP_KINDS.has(sync.kind) ? { key: sync.kind, shape: <AlertTriangle size={20} aria-hidden="true" style={{ color: OFFLINE_BROWN }} />, words: syncChipShownLabel(sync, narrow), label: syncChipLabel(sync), amber: true, chip: sync.kind, onOpen: () => (sync.kind === "waiting" ? toggleExplained() : onSyncChip?.(sync.kind)) }
     : unreachable && online ? { key: "unreachable", shape: <AmberDot />, words: t("status.serverUnreachable"), label: t("status.serverUnreachable"), amber: true, onOpen: toggleExplained }
-    : sync?.kind === "device" && online ? { key: "device", shape: <DeviceDot />, words: t(narrow ? "status.savedOnDeviceShort" : "status.savedOnDevice"), label: t("status.nameOnline"), amber: false, onOpen: toggleExplained }
     : !online ? { key: "offline", shape: <OfflineIcon />, words: t("status.offlineWord"), label: t("status.nameOffline"), amber: true, onOpen: toggleExplained }
     : null;
+  const deviceOnly = !attention && !statusLabel && sync?.kind === "device" && online;
   return (
     // rules_global.chrome_rules: a 1px #E2E8F0 line under the header; the 2px the old 3px bar took is
     // padding, so the header keeps its height and nothing moves.
@@ -167,6 +171,12 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
           // Something needs attention: the header keeps only the shape (never colour alone); the words are
           // on the strip under the header, which is the control (layout_v2 point 3).
           <span data-sync-shape={attention.key} aria-hidden="true" className="grid h-12 w-6 shrink-0 place-items-center">{attention.shape}</span>
+        ) : deviceOnly ? (
+          // On this device (calm, no strip): the square grey shape alone; its words are the button's name, for a
+          // screen reader (and the full status shows on a tap, as for the dot).
+          <button type="button" data-sync-dot="device" onClick={toggleExplained} aria-label={t("status.savedOnDevice")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+            <DeviceDot />
+          </button>
         ) : (
           // All is fine: the dot alone. Its words are the button's name, for a screen reader (and shown on a tap).
           <button type="button" data-sync-dot="saved" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">

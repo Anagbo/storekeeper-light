@@ -74,9 +74,14 @@ test("phone header: Not sent opens 79 and Sign in to sync opens 74; Waiting show
 });
 
 test("phone header: today’s two wordings stay (grey dot Saved on this device, green Saved ✓) and Syncing… is neutral", () => {
+  // layout_v2 point 3 (17 Dec 2026): On this device is a calm state, so no strip; the grey square shape is a button
+  // whose accessible name holds the words, and a tap shows the full status.
   const device = header({ kind: "device", count: 0 });
-  assert.match(textOf(device.tree.tree), /Saved on this device/);
-  assert.ok([...walk(device.tree.tree)].some((node) => node.props?.["data-status-dot"] === "device"));
+  const deviceDot = [...walk(device.tree.tree)].find((node) => node.props?.["data-sync-dot"] === "device");
+  assert.ok(deviceDot, "the device shape is a button");
+  assert.equal(deviceDot.props["aria-label"], "Saved on this device");
+  assert.ok([...walk(deviceDot)].some((node) => node.props?.["data-status-dot"] === "device"), "the grey square shape");
+  assert.equal(textOf(deviceDot), "", "no visible words beside the shape");
   const saved = header({ kind: "saved", count: 0 });
   // layout_v2 point 3: all fine is the dot alone; "Saved ✓" is its accessible name, never colour alone for a reader.
   const dot = [...walk(saved.tree.tree)].find((node) => node.props?.["data-sync-dot"] === "saved");
@@ -88,6 +93,29 @@ test("phone header: today’s two wordings stay (grey dot Saved on this device, 
   const line = [...walk(syncing.tree.tree)].find((node) => node.props?.["data-syncing"] !== undefined);
   assert.equal(textOf(line), "Syncing…");
   assert.match(line.props.className, /text-slate-700/);
+});
+
+// layout_v2 point 3 (17 Dec 2026): the calm states get NO strip: all fine, syncing and On this device show only
+// the header shape, whose accessible name holds the words. The attention states keep the strip.
+const stripOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-sync-strip"] !== undefined);
+const nameOf = (node) => node.props?.["aria-label"] || textOf(node);
+test("phone header: the calm states (all fine, syncing, On this device) have no strip, a shape and its words as the name", () => {
+  const calm = [
+    [{ kind: "saved", count: 0 }, (node) => node.props?.["data-sync-dot"] === "saved", /Online/],
+    [{ kind: "syncing", count: 0 }, (node) => node.props?.["data-syncing"] !== undefined, /Syncing…/],
+    [{ kind: "device", count: 0 }, (node) => node.props?.["data-sync-dot"] === "device", /Saved on this device/]
+  ];
+  for (const [sync, isShape, words] of calm) {
+    const { tree } = header(sync);
+    assert.equal(stripOf(tree), undefined, `${sync.kind}: no strip`);
+    const shape = [...walk(tree.tree)].find(isShape);
+    assert.ok(shape, `${sync.kind}: the header shape`);
+    assert.match(nameOf(shape), words, `${sync.kind}: the accessible name holds the words`);
+    assert.ok(![...walk(shopOf(tree))].some((node) => words.test(textOf(node))), `${sync.kind}: nothing beside the shop name`);
+  }
+  for (const sync of [{ kind: "notSent", count: 1 }, { kind: "waiting", count: 2 }, { kind: "signIn", count: 0 }]) {
+    assert.ok(stripOf(header(sync).tree), `${sync.kind}: needs attention, so the strip shows`);
+  }
 });
 
 test("sidebar and rail: the chip sits in the status spot; the rail keeps its words as the name", () => {

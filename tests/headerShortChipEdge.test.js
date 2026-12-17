@@ -5,9 +5,9 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // The sync strip (layout_v2 point 3, V2-1c), real Edge. When something needs attention the words are on a thin
 // strip directly under the header: 28px or less, one line, full width. The header keeps a shape only, so a
 // 20-character shop name is shown whole at 340 and 360 next to every state. Below 400px (layout.js narrow) the
-// grey words read "On this device" and the waiting words "Waiting (N)"; the Not sent and Sign in words keep
-// theirs; from 400px the full wording. The account button is still 48px tall, the accessible name keeps the
-// full wording, and when all is fine there is no strip, only the dot.
+// waiting words read "Waiting (N)"; the Not sent and Sign in words keep theirs; from 400px the full wording.
+// The account button is still 48px tall, the accessible name keeps the full wording. The calm states (all fine,
+// On this device) have no strip, only the header shape (V2-1d, layout_v2 point 3).
 
 const SHOP = "Nana Akua Groceries!";
 const COMMON = `
@@ -39,10 +39,11 @@ const SEEDS = {
   signIn: `${COMMON}${CONNECTED}`
 };
 
-// What each state shows on the strip: [narrow words, full words, accessible name]; null = no strip.
+// What each state shows on the strip: [narrow words, full words, accessible name]. A calm state (layout_v2 point 3,
+// 17 Dec 2026: all fine and On this device) has no strip: { dot: the header shape, name: its accessible name }.
 const STATES = {
-  grey: [/^On this device$/, /^Saved on this device$/, /^Online\. Saved on this phone\.$/],
-  green: null,
+  grey: { dot: "device", name: /^Saved on this device$/ },
+  green: { dot: "saved", name: /^Online\. Saved on this phone\.$/ },
   waiting: [/^Waiting \(\d+\)$/, /^Waiting to sync \(\d+\)$/, /^Waiting to sync \(\d+\)$/],
   notSent: [/^Not sent \(2\)$/, /^Not sent \(2\)$/, /^Not sent \(2\)$/],
   signIn: [/^Sign in to sync$/, /^Sign in to sync$/, /^Sign in to sync$/]
@@ -71,7 +72,9 @@ const MEASURE = `(() => {
     shopWhole: shop.scrollWidth <= shop.clientWidth + 0.5,
     shopNeeds: shop.scrollWidth,
     shopText: shop.textContent.trim(),
-    dot: !!row.querySelector("[data-sync-dot]"),
+    dot: row.querySelector("[data-sync-dot]")?.getAttribute("data-sync-dot") ?? null,
+    dotName: row.querySelector("[data-sync-dot]")?.getAttribute("aria-label") ?? null,
+    dotHeight: row.querySelector("[data-sync-dot]")?.getBoundingClientRect().height ?? 0,
     shape: !!row.querySelector("[data-sync-shape], [data-sync-dot]"),
     strip: strip ? { ...box(strip), words: strip.textContent.replace(/\\s+/g, " ").trim(), name: strip.getAttribute("aria-label"), oneLine, cut: words.scrollWidth > words.clientWidth + 0.5, sticky: getComputedStyle(strip).position } : null
   };
@@ -86,7 +89,7 @@ test("sync strip: the words sit under the header, the 20-character shop name sta
         const m = await waitFor(async () => {
           const value = await app.evaluate(MEASURE);
           if (!value) return null;
-          if (!spec) return value.dot && !value.strip ? value : null;
+          if (!Array.isArray(spec)) return value.dot === spec.dot && !value.strip ? value : null;
           const [narrowWords, fullWords, name] = spec;
           return value.strip && (width < 400 ? narrowWords : fullWords).test(value.strip.words) && name.test(value.strip.name) ? value : null;
         }, `${at}: the strip`, 30_000);
@@ -94,9 +97,16 @@ test("sync strip: the words sit under the header, the 20-character shop name sta
         assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
         assert.ok(m.header.h <= 56, `${at}: the header is 56px or less`);
         assert.equal(m.shopText, SHOP, at);
-        if (!spec) {
-          // All fine: the 48px dot target is the header's, as before (a signed-in 340 phone has 166px for the name).
-          assert.equal(m.strip, null, `${at}: all fine, no strip, only the dot`);
+        if (!Array.isArray(spec)) {
+          // A calm state: no strip, only the header shape (a 48px target) whose accessible name holds the words, and
+          // the shop name stays whole (a device-only shop never loses 28px on every screen).
+          assert.equal(m.strip, null, `${at}: a calm state, no strip`);
+          assert.equal(m.dot, spec.dot, `${at}: the header shape`);
+          assert.match(m.dotName, spec.name, `${at}: the accessible name holds the words`);
+          assert.equal(m.dotHeight, 48, `${at}: the shape is a 48px target`);
+          // On this device (no account name beside it) keeps the whole name. All fine with a signed-in name at 340 is
+          // not checked here, as before this change (166px for the name; the 48px dot target is the header's).
+          if (spec.dot === "device") assert.ok(m.shopWhole, `${at}: the shop name is shown whole`);
           continue;
         }
         assert.ok(m.shopWhole, `${at}: the shop name is shown whole (${m.shop.w}px of ${m.shopNeeds}px, account ${m.account.w}px)`);
