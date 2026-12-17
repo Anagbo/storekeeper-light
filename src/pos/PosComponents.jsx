@@ -350,8 +350,9 @@ function SideConnectionStatus({ rail = false, sync = null }) {
 }
 
 // Primary actions fill their container by default, including bounded form columns on wide screens.
+// Disabled (point 15b, run 3): the one disabled grey (#E2E8F0, text #64748B), never a faded green.
 export function PosPrimaryButton({ children, className = "", ...props }) {
-  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>{children}</button>;
+  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
 }
 
 // The "other" look (rules_global.button_system.other and .secondary_component): 2px #0F172A border,
@@ -491,8 +492,8 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
 // border, dark text and a 16px tick on the left (so it is never colour only). Unselected is white with a
 // 2px #64748B border. Solid green stays only on the one action of a screen.
 // Disabled: the payment tiles' disabled look (#CBD5E1 border, #94A3B8 label, white), not a half fade.
-// dimmed (39, 2 Dec 2026): a filter with nothing in it has a lighter border and text; it stays tappable, and
-// once selected it looks like any selected chip.
+// dimmed (39, 2 Dec 2026): a filter with nothing in it; it stays tappable (data-dimmed marks it). Since run 3
+// (17 Dec 2026) it is the secondary tint like any unselected chip, and once selected it looks like any selected chip.
 // The selected look of a view chip and the chip frame, shared with the My money range chip (wiring 33
 // CUSTOM DATE RANGE: shown as selected exactly like a selected period button).
 // rules_global.visual_system point 14 (17 Dec 2026): the dark filled selected chip is removed; a selected view
@@ -508,9 +509,7 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
     ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
     : selected
       ? VIEW_SELECTED_LOOK
-      : dimmed
-        ? "border-[#CBD5E1] bg-white text-[#64748B]"
-        : `border-transparent ${SECONDARY_TINT}`;
+      : `border-transparent ${SECONDARY_TINT}`; // dimmed too (run 3): the tint like any unselected chip; data-dimmed stays
   return (
     <button
       type="button"
@@ -533,9 +532,10 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
 
 // readOnly: a card that only shows lines (the sale lines on 55 and Sale recorded, the plan summary
 // and its key-value rows, an amber confirm panel). Owner decision, 17 Dec 2026: the read-only detail and
-// summary lines look exactly as before, so these keep the old 2px border; every other card is the one soft look.
+// summary lines look exactly as before. Point 15c (run 3): only their outline changes, to the 1px #E2E8F0
+// hairline; 1px more padding (17px) keeps every line inside exactly where it was with the old 2px border.
 export function PosCard({ children, className = "", readOnly = false, ...rest }) {
-  return <section {...rest} className={`rounded-2xl ${readOnly ? "border-2 border-slate-600 bg-white" : CARD_LOOK} p-4 ${className}`}>{children}</section>;
+  return <section {...rest} className={`rounded-2xl ${readOnly ? `${CARD_LOOK} p-[17px]` : `${CARD_LOOK} p-4`} ${className}`}>{children}</section>;
 }
 
 export function SplitIcons({ withOwe = false, size = 20, className = "" }) {
