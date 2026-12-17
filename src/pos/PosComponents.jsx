@@ -141,39 +141,36 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
     const timer = setTimeout(() => setExplained(false), STATUS_MESSAGE_MS);
     return () => clearTimeout(timer);
   }, [explained]);
+  // layout_v2 point 3: what needs attention (the states that show words). Syncing is not one of them: it
+  // shows as a spinner in the header. `shape` is the header's mark, `words` the strip's one line.
+  const toggleExplained = () => setExplained((open) => !open);
+  const attention = statusLabel || sync?.kind === "syncing" ? null
+    : sync && CHIP_KINDS.has(sync.kind) ? { key: sync.kind, shape: <AlertTriangle size={20} aria-hidden="true" style={{ color: OFFLINE_BROWN }} />, words: syncChipShownLabel(sync, narrow), label: syncChipLabel(sync), amber: true, chip: sync.kind, onOpen: () => (sync.kind === "waiting" ? toggleExplained() : onSyncChip?.(sync.kind)) }
+    : unreachable && online ? { key: "unreachable", shape: <AmberDot />, words: t("status.serverUnreachable"), label: t("status.serverUnreachable"), amber: true, onOpen: toggleExplained }
+    : sync?.kind === "device" && online ? { key: "device", shape: <DeviceDot />, words: t(narrow ? "status.savedOnDeviceShort" : "status.savedOnDevice"), label: t("status.nameOnline"), amber: false, onOpen: toggleExplained }
+    : !online ? { key: "offline", shape: <OfflineIcon />, words: t("status.offlineWord"), label: t("status.nameOffline"), amber: true, onOpen: toggleExplained }
+    : null;
   return (
     // rules_global.chrome_rules: a 1px #E2E8F0 line under the header; the 2px the old 3px bar took is
     // padding, so the header keeps its height and nothing moves.
     // The 1px line under it is part of the 56px (box-border): 55px of row. The status message opens over the
     // page under the header, so the header never grows.
+    <>
     <header data-pos-header="" className="sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-[#E2E8F0] bg-white px-4 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-[55px] min-w-0 max-w-6xl items-center gap-1">
         <p data-header-shop="" className="min-w-12 flex-1 truncate text-lg font-button text-slate-900">{shopName}</p>
-        {sync && !statusLabel && CHIP_KINDS.has(sync.kind) ? (
-          <SyncChip sync={sync} narrow={narrow} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
-        ) : sync?.kind === "syncing" && !statusLabel ? (
-          <SyncingLine resend={sync.resend?.phase === "running"} />
-        ) : unreachable && online && !statusLabel ? (
-          <button type="button" data-server-unreachable="" onClick={() => setExplained((open) => !open)} aria-label={t("status.serverUnreachable")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-            <AmberDot />
-            <span style={{ color: OFFLINE_BROWN }}>{t("status.serverUnreachable")}</span>
-          </button>
-        ) : sync?.kind === "device" && online && !statusLabel ? (
-          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-sm font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-            <DeviceDot />
-            <span className="text-slate-700">{t(narrow ? "status.savedOnDeviceShort" : "status.savedOnDevice")}</span>
-          </button>
-        ) : statusLabel ? (
+        {statusLabel ? (
           <p className="flex shrink-0 items-center gap-1 text-sm font-button text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
-        ) : online ? (
+        ) : sync?.kind === "syncing" ? (
+          <SyncingLine resend={sync.resend?.phase === "running"} iconOnly />
+        ) : attention ? (
+          // Something needs attention: the header keeps only the shape (never colour alone); the words are
+          // on the strip under the header, which is the control (layout_v2 point 3).
+          <span data-sync-shape={attention.key} aria-hidden="true" className="grid h-12 w-6 shrink-0 place-items-center">{attention.shape}</span>
+        ) : (
           // All is fine: the dot alone. Its words are the button's name, for a screen reader (and shown on a tap).
           <button type="button" data-sync-dot="saved" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <OnlineDot />
-          </button>
-        ) : (
-          <button type="button" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOffline")} className="flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-            <OfflineIcon />
-            <span style={{ color: OFFLINE_BROWN }}>{t("status.offlineWord")}</span>
           </button>
         )}
         {!hideMenu && (
@@ -189,6 +186,23 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         </p>
       )}
     </header>
+    {attention && (
+      // layout_v2 point 3: the sync words on a thin strip directly under the header: 28px, one line, ellipsis,
+      // full width; a tap opens the full status as the dot did (the Not sent chip opens 79). It sits in the
+      // page column between the sticky header and the page area, so it scrolls with nothing and pushes the
+      // content down only while it shows. Not colour alone: the header carries the shape, the strip the words.
+      <button
+        type="button"
+        data-sync-strip={attention.key}
+        data-sync-chip={attention.chip}
+        onClick={attention.onOpen}
+        aria-label={attention.label}
+        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${attention.amber ? "border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]" : "border-[#E2E8F0] bg-white text-slate-700"}`}
+      >
+        <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
+      </button>
+    )}
+    </>
   );
 }
 
@@ -212,6 +226,8 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
   const onSellTab = TABS[0].covers.includes(current);
   return (
     // The bar is 56px high plus the safe area (the same on every phone width); a 1px #E2E8F0 line above it.
+    // Inside (layout_v2 point 5): the 3px active bar, 8px, the 20px icon, 2px, the 12px label (14px line), 8px,
+    // so the label never touches the bottom edge; the safe area is added under that.
     // In the page column under the page area (flex-none), not over it: the page area, and the Next bar that
     // sticks to its bottom on 20, end above the tab bar.
     <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-[#E2E8F0] bg-white px-2 pb-[env(safe-area-inset-bottom)]">
@@ -228,10 +244,10 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
               onClick={() => onNavigate(route)}
               aria-current={active ? "page" : undefined}
               aria-label={badgeWords ? `${t(label)}, ${badgeWords}` : undefined}
-              className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5 border-t-[3px] text-[17px] leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${active ? "border-emerald-900 bg-green-100 font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
+              className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${active ? "border-emerald-900 bg-green-100 font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
             >
               <span className="relative">
-                <Icon size={24} aria-hidden="true" />
+                <Icon size={20} aria-hidden="true" />
                 {showBadge && (
                   <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute -right-3 -top-2 grid place-items-center rounded-full bg-emerald-900 text-[15px] font-button leading-none text-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
                     {badge.kind === "items" ? badge.count : ""}
