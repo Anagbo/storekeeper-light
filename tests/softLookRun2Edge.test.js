@@ -108,7 +108,7 @@ test("Sell search field and Stock arrived date field: 1px #64748B border, one 2p
     }
     // Stock arrived (80): Arrived on.
     await app.open("shop", 340, 900);
-    await app.click("^Open menu$|^Menu$");
+    await app.openMenu("^Open menu$|^Menu$");
     await app.click("^Items");
     await waitFor(() => app.evaluate(`!![...document.querySelectorAll("button")].find((b) => /^Stock arrived$/.test(b.textContent.trim()) && b.offsetParent)`), "Stock arrived");
     await app.click("^Stock arrived$");
@@ -201,16 +201,16 @@ test("chip rows: view chips are the tint when unselected, mint with a 2px border
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("shop", width, 740);
-      await app.steps(["^Open menu$|^Menu$", "^Today"]);
+      await app.menuRow("Today", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(`!!document.querySelector("[role=group][aria-label] button[data-chip=view]")`), "the transaction chips");
       await checkChipRow(app, "[role=group]:has(> button[data-chip=view])", `${width} Today's transactions`, { minHeight: 52 });
       await app.open("shop", width, 740);
-      await app.steps(["^Open menu$|^Menu$", "^Items"]);
+      await app.menuRow("Items", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-filter]")`), "the item filters");
       await app.evaluate(`document.querySelector("[data-item-filter]").parentElement.setAttribute("data-probe-row", ""); true`);
       await checkChipRow(app, "[data-probe-row]", `${width} Items filters`);
       await app.open("shop", width, 740);
-      await app.steps(["^Open menu$|^Menu$", "^My money"]);
+      await app.menuRow("My money", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-periods]")`), "the period chips");
       // My money's three equal period chips have no tick at 340 (it does not fit beside "This month"): reported.
       await checkChipRow(app, "[data-periods]", `${width} My money periods`, { tick: false });

@@ -38,7 +38,8 @@ const MEASURE = `(() => {
 test("24 at 340px in Edge: the salesperson's row shows Sold by Kofi Mensah on one line, the owner's none", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     await app.open("owner", 340, 740);
-    await app.steps(["^Open menu$", "Today.s transactions"]);
+    await app.openMenu();
+    await app.steps(["Today.s transactions"]);
     const m = await waitFor(async () => {
       const measured = await app.evaluate(MEASURE);
       return measured?.rows.some((row) => row.tag) && measured;

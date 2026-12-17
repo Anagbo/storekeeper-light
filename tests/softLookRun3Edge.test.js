@@ -43,7 +43,7 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
       const at = (what) => `${width} ${what}`;
       // 39 Items.
       await app.open("shop", width, 800);
-      await app.steps(["^Open menu$|^Menu$", "^Items"]);
+      await app.menuRow("Items", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(visible("/^Bread/")), "the item rows");
       await sleep(250);
       assertNoHeavyBorders(await heavy(app), at("Items"));
@@ -63,7 +63,8 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
       assertHairline(await app.evaluate(lookOf("[data-delete-item-block]")), at("the Delete item block"));
       // 36 Add from starter list: category chips and the rows.
       await app.open("shop", width, 800);
-      await app.steps(["^Open menu$|^Menu$", "^Items", "Add from starter list"]);
+      await app.menuRow("Items", { menu: "^Open menu$|^Menu$" });
+      await app.steps(["Add from starter list"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[role=group] button[aria-pressed]")`), "the starter chips");
       await sleep(250);
       assertNoHeavyBorders(await heavy(app), at("starter list"), TICK_BOX);
@@ -86,7 +87,8 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
       assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, at("starter list: nothing overflows"));
       // 80 Stock arrived with one line: the lines panel and the − + keys.
       await app.open("shop", width, 900);
-      await app.steps(["^Open menu$|^Menu$", "^Items", "^Stock arrived$"]);
+      await app.menuRow("Items", { menu: "^Open menu$|^Menu$" });
+      await app.steps(["^Stock arrived$"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "the tiles");
       await app.click("^Bread, ");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-arrived-on]")`), "the line");
@@ -100,7 +102,8 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
       assertHairline(await app.evaluate(lookOf("main section:has(button[aria-label])")), at("the Stock arrived lines panel"));
       // 81 Count stock.
       await app.open("shop", width, 800);
-      await app.steps(["^Open menu$|^Menu$", "^Items", "^Count stock$"]);
+      await app.menuRow("Items", { menu: "^Open menu$|^Menu$" });
+      await app.steps(["^Count stock$"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-count-row]")`), "the count rows");
       assertNoHeavyBorders(await heavy(app), at("Count stock"));
       for (const row of await app.evaluate(looksOf("[data-count-row]"))) assertHairline(row, at(`count row ${row.text.slice(0, 12)}`));
@@ -116,7 +119,7 @@ test("group 4, My money, Settings and setup: cards are the hairline, the period 
       const at = (what) => `${width} ${what}`;
       // 33 My money.
       await app.open("owed", width, 800);
-      await app.steps(["^Open menu$|^Menu$", "^My money"]);
+      await app.menuRow("My money", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-tiles] > button")`), "33");
       await sleep(250);
       assertNoHeavyBorders(await heavy(app), at("33 My money"), KEPT);
@@ -147,7 +150,8 @@ test("group 4, My money, Settings and setup: cards are the hairline, the period 
       for (const row of quick) assertSecondaryTint(row, at(`quick row ${row.text}`));
       // 47 Settings, then 63 Shop with nothing changed: Save is the disabled grey.
       await app.open("shop", width, 800);
-      await app.steps(["^Open menu$|^Menu$", "^Settings$"]);
+      await app.openMenu("^Open menu$|^Menu$");
+      await app.steps(["^Settings$"]);
       // On the phone the shop name and its Save are on 47 itself.
       await waitFor(() => app.evaluate(`!!document.querySelector("#settings-shop main button[type=submit], [aria-labelledby=settings-shop] button[type=submit], main form button[type=submit]")`), "47 with the shop name");
       await sleep(250);
@@ -222,7 +226,8 @@ test("group 6, Home, Today's transactions and Sell with items: cards and rows ar
       const homeTransactions = await app.evaluate(lookOf("[data-home-transactions]"));
       if (homeTransactions) assertHairline(homeTransactions, at("22 the transactions card"));
       // Today's transactions: every row is the hairline.
-      await app.steps(["^Open menu$", "Today.s transactions"]);
+      await app.openMenu();
+      await app.steps(["Today.s transactions"]);
       await waitFor(() => app.evaluate(`!document.querySelector("[data-owed-card]") && document.querySelectorAll("article[role=listitem]").length >= 1`), "the transaction rows");
       await sleep(250);
       // The menu drawer (its Close menu button) is the stacked header and menu, not in this run: main only.
@@ -337,7 +342,8 @@ test("group 3, debts and suppliers: 32 Owed, 29 the debtor, 25 and 26 Collect, 1
       assertNoHeavyBorders(await heavy(app), at("45 Who do you owe"), allowed);
       for (const row of await app.evaluate(looksOf('[role=radiogroup] [role=radio][aria-checked="false"][data-supplier-id]:not([data-look])'))) assertHairline(row, at(`45 ${row.text}`));
       await app.open("owed", width, 800);
-      await app.steps(["^Open menu$|^Menu$", "^My money", "You owe suppliers"]);
+      await app.menuRow("My money", { menu: "^Open menu$|^Menu$" });
+      await app.steps(["You owe suppliers"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-supplier]")`), "46");
       await app.click("^Pay");
       await waitFor(() => app.evaluate(visible("/^Cancel$/")), "the Pay sheet");
@@ -371,7 +377,8 @@ test("group 2, MoMo and Split: the 61 tiles, 62 Copy and its card, the network b
       assertHairline(await app.evaluate(lookOf('section:has(> div > button[aria-label="Copy number"])')), at("62 the number card"));
       // Settings, MoMo: the switch on, the three network buttons.
       await app.open("momo", width, 800);
-      await app.steps(["^Open menu$|^Menu$", "^Settings$"]);
+      await app.openMenu("^Open menu$|^Menu$");
+      await app.steps(["^Settings$"]);
       await sleep(300);
       await app.click("^MoMo payments");
       await waitFor(() => app.evaluate(`!!document.querySelector('button[role=switch][aria-label="Customer sends to my number"]')`), "the MoMo switch");

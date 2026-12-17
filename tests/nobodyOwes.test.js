@@ -70,7 +70,7 @@ async function goToOwedList(app) {
 }
 
 function assertNoCard(app, where) {
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   assert.equal(owedCard(app), undefined, `${where}: no Owed to you card`);
   const text = shown(app.view.tree);
   assert.doesNotMatch(text, /Still owed to you now|Collect first|(?<!GH)₵0\.00 ?See all|Nobody owes you right now/, `${where}: nothing about owing on Home`);
