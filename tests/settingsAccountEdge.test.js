@@ -22,7 +22,7 @@ const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER
 
 const openSettings = async (app, width, height) => {
   await app.open("signedIn", width, height);
-  if (width < 768) await app.click("^Open menu$|^Menu$");
+  if (width < 768) await app.openMenu("^Open menu$|^Menu$");
   await app.click("^Settings$");
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-settings-account] button")`), "the account buttons");
   await sleep(200);

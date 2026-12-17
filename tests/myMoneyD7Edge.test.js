@@ -43,7 +43,7 @@ const MEASURE = `(() => {
 
 const openMyMoney = async (app, width, height) => {
   await app.open("money", width, height);
-  await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+  await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-card=money-in]") && !!document.querySelector("[data-row=on-credit]")`), "My money with its rows");
   await sleep(300);
 };

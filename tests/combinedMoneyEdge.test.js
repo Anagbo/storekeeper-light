@@ -42,7 +42,7 @@ test("combined money at 340, 393 and 1280: selector, one hero, rows that fit", {
     for (const [width, height] of [[340, 740], [393, 852], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("twoShops", width, height);
-      await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+      await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-segment]").length === 2 && !!document.querySelector("[data-card=money-in]")`), `${at}: My money with the selector`);
       let m = await app.evaluate(MEASURE);
       assert.deepEqual(m.segments.map((segment) => segment.selected), [false, true], `${at}: the open shop is selected by default`);

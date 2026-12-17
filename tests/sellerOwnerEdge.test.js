@@ -105,7 +105,7 @@ test("shared phone, owner: 82 to 89 and a seller PIN at 360 and 1280", { skip: b
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
       await app.open("owner", width, height);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await app.click("^Staff and devices");
       await title(app, "Staff and devices");
@@ -193,7 +193,7 @@ test("shared phone, long line: 82 and 89 wrap it whole at 340, 360, 393 and 1280
   await withEdgeApp({ seeds: LONG }, async (app) => {
     for (const [width, height] of [[340, 740], [360, 740], [393, 851], [1280, 800]]) {
       await app.open("owner", width, height);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await app.click("^Staff and devices");
       await title(app, "Staff and devices");
@@ -217,7 +217,7 @@ test("remove this phone, owner: at the bottom of 89, asks first, then 82 says Ph
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[360, 740], [768, 1024], [1280, 800]]) {
       await app.open("owner", width, height);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await app.click("^Staff and devices");
       await title(app, "Staff and devices");

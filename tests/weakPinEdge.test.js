@@ -34,7 +34,7 @@ const MEASURE = `(() => {
 test("75 at 340px in Edge: the weak PIN line under the PIN boxes, nothing overflows", { skip: !browser, timeout: 180_000 }, async () => {
   await withEdgeApp({ seeds: { fresh: SEED } }, async (app) => {
     await app.open("fresh", 340, 640);
-    await app.click("^Open menu$|^Menu$");
+    await app.openMenu("^Open menu$|^Menu$");
     await app.click("^Settings$");
     await app.click("^Connect my shop$");
     await typeInto(app, "[data-auth-column] input[autocapitalize=words]", "Ama");

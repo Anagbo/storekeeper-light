@@ -201,7 +201,7 @@ test("75, 77 and 78 main buttons fill their form columns at 340, 393, 768, 1024 
   await withEdgeApp({ seeds: { fresh: FRESH_SEED, temporaryPin: TEMP_PIN_SEED } }, async (app) => {
     for (const [width, height] of VIEWPORTS) {
       await app.open("fresh", width, height);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await app.click("^Connect my shop$");
       await checkFormLayout(app, { screen: 75, title: "Connect my shop", action: "Connect my shop", content: "Your shop is only on this phone.", width });

@@ -50,7 +50,7 @@ test("83 Move to another shop at 360 and 1280: opens, moves, and the shop block 
       const shows = (pattern, what) => waitFor(async () => pattern.test(await app.evaluate("document.body.innerText")), `${width}: ${what}`);
       const openMenu = async () => {
         if (!phone) return;
-        await app.click("^Menu$|^Open menu$");
+        await app.openMenu("^Menu$|^Open menu$");
         await waitFor(() => app.evaluate(`!!document.querySelector("[data-menu-drawer]")`), `${width}: the Menu`);
       };
       const openStaff = async () => {

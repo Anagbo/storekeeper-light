@@ -92,7 +92,7 @@ test("Sold each day: phone order and wide row, nothing overflows at 340, 768 and
     for (const [width, height] of [[340, 740], [768, 1024], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("money", width, height);
-      await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+      await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-card=sold-each-day]") && !!document.querySelector("[data-card=sales-by-seller]")`), `${at}: My money 2 cards`);
 
       // Today: no chart, only the link.

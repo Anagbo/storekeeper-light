@@ -58,7 +58,7 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       // My money periods are a view switch: since point 14 (17 Dec 2026) the selected one is mint with the 2px dark-green
       // border, never the dark navy fill. (No tick on this row: it does not fit at 340px; reported to the owner.)
       await app.open("base", width, 800);
-      await app.steps(["^Open menu$", "^My money"]);
+      await app.menuRow("My money");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-chip=view]").length === 3`), `${width}: the period buttons`);
       await sleep(400);
       const views = (await app.evaluate(CHIPS)).filter((chip) => chip.kind === "view");
@@ -169,7 +169,7 @@ test("Suppliers: Pay is full width when no supplier has a phone (340, 390px)", {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("suppliers", width, 900);
-      await app.steps(["^Open menu$", "^My money"]);
+      await app.menuRow("My money");
       await app.click("You owe suppliers");
       await app.shows("^Pay");
       await sleep(400);

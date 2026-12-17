@@ -54,7 +54,7 @@ const MEASURE = `(() => {
 
 async function openSheet(app, width, height) {
   await app.open("details", width, height);
-  await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+  await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-profit-counts]")`), `${width}px: the Profit counts line`);
   await app.click(OPEN);
   return waitFor(() => app.evaluate(MEASURE), `${width}px: Profit details rows and Close action`);
@@ -64,7 +64,7 @@ test("Profit details in Edge: the Settings switch hides the card line and the sh
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 740], [1280, 800]]) {
       const at = `${width}px`;
-      const goTo = (page) => app.steps(width < 768 ? ["^Open menu$", `^${page}`] : [`^${page}$`]);
+      const goTo = (page) => (width < 768 ? app.menuRow(page) : app.steps([`^${page}$`]));
       const toggle = async (on) => {
         await goTo("Settings");
         await waitFor(() => app.evaluate(`document.getElementById("settings-profit")?.checked === ${!on}`), `${at}: the switch`);

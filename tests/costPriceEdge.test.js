@@ -158,7 +158,7 @@ const overlaps = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5
 
 async function openMyMoney(app, caseName, width, height) {
   await app.open(caseName, width, height);
-  await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+  await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
   await waitFor(() => app.evaluate(PROFIT), `${width}px: the profit card`);
   await sleep(300);
   return app.evaluate(PROFIT);
@@ -202,13 +202,14 @@ test("profit view in Edge at 340, 768 and 1280: N of M, all counted, button, no 
     assert.equal(fresh.items, false, "no cost yet: the old card");
     assert.match(fresh.text, /^Estimated profit/, "no cost yet: Estimated profit");
     await app.click("^Back$");
-    await app.steps(["^Open menu$", "^Items", "^Bread"]);
+    await app.menuRow("Items");
+    await app.steps(["^Bread"]);
     await typeCost(app, "3");
     await app.click("^Save$");
     await waitFor(() => app.evaluate(rowText("Bread")), "back on the list");
     assert.equal(await app.evaluate("window.__sellBread()"), true);
     await app.click("^Back$");
-    await app.steps(["^Open menu$", "^My money"]);
+    await app.menuRow("My money");
     await waitFor(() => app.evaluate(`/Profit counts all 2 sales lines/.test(document.querySelector("[data-card=profit]")?.innerText || "")`), "the item-level card after the second sale");
   });
 });

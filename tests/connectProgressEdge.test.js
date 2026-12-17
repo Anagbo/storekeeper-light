@@ -38,7 +38,7 @@ async function typeInto(app, selector, text) {
 test("75 at 340px: the progress line and spinner while a slow server answers, no overflow, 48px targets", { skip: !browser, timeout: 180_000 }, async () => {
   await withEdgeApp({ seeds: { slow: SLOW_SEED } }, async (app) => {
     await app.open("slow", 340, 740);
-    await app.click("^Open menu$|^Menu$");
+    await app.openMenu("^Open menu$|^Menu$");
     await app.click("^Settings$");
     await app.click("^Connect my shop$");
     await typeInto(app, "[data-auth-column] input[autocapitalize=words]", "Ama Mensah");

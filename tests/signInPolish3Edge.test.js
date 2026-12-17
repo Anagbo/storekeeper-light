@@ -86,7 +86,7 @@ test("sign-in polish 3 in Edge at 340 and 390", { skip: browser ? false : "no Ch
       await waitFor(() => app.evaluate(`document.querySelector("h1")?.textContent === "Forgot your PIN"`), `${at}: 77 opens`);
       const f77 = await app.evaluate(MEASURE_FIELDS);
       await app.open("signIn", width, height);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await app.click("^Sign in$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-auth-column]")`), `${at}: 74 from Settings`);
@@ -98,7 +98,7 @@ test("sign-in polish 3 in Edge at 340 and 390", { skip: browser ? false : "no Ch
 
       // Settings 47: the PIN label lines up with Signed in as; the buttons keep one width rule.
       await app.open("signedIn", width, height);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await app.click("^New recovery code$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-new-code-ask]")`), `${at}: the PIN step`);

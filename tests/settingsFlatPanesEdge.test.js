@@ -20,7 +20,7 @@ const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER
 const SHOTS = process.env.FLAT_SHOTS_DIR;
 
 async function toPane(app, width, row) {
-  if (width < 768) await app.click("^Open menu$|^Menu$");
+  if (width < 768) await app.openMenu("^Open menu$|^Menu$");
   await app.click("^Settings$");
   await sleep(300);
   if (row) await app.click(`^${row}`);

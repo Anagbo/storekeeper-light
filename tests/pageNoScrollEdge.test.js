@@ -52,7 +52,7 @@ async function checkPage(app, at) {
 }
 
 async function go(app, width, screen) {
-  await app.steps(width < 768 ? ["^Open menu$", `^${screen}`] : [`^${screen}$`]);
+  await (width < 768 ? app.menuRow(screen) : app.steps([`^${screen}$`]));
 }
 
 test("The page never scrolls: My money with Sold each day, Home, Items and Settings at 360, 768, 1280 and 1900", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {

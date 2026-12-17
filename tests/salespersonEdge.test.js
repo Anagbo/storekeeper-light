@@ -28,7 +28,7 @@ test("salesperson in the browser: the Menu and Home", { skip: !browser && "no br
       assert.ok(measured.scrollWidth <= measured.innerWidth, `${width}: no sideways scroll`);
       assert.deepEqual(measured.controls.filter((control) => control.overflow).map((control) => control.text || control.label), [], `${width}: nothing cut off`);
       if (width < 768) {
-        await app.click("Open menu");
+        await app.openMenu("Open menu");
         await waitFor(() => app.evaluate("!!document.querySelector('[data-menu-drawer] nav button')"), "the Menu");
         assert.deepEqual(await rows(app, "[data-menu-drawer] nav button"), ["Home", "Today’s transactions", "Items", "Settings"]);
       } else {

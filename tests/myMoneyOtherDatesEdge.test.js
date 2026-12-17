@@ -68,7 +68,7 @@ test("My money Other dates: row, date fields and range chip fit, with full-width
     for (const [width, height] of [[340, 740], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("money", width, height);
-      await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+      await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-other-dates]") && !!document.querySelector("[data-card=money-in]")`), `${at}: My money`);
       await sleep(300);
       const row = await app.evaluate(`(() => { const r = document.querySelector("[data-other-dates]").getBoundingClientRect(); return { height: r.height, right: r.right, border: getComputedStyle(document.querySelector("[data-other-dates]")).borderTopWidth }; })()`);
@@ -123,7 +123,7 @@ test("My money 2 cards: Where the money went and Sales by seller fit at 340, two
     for (const [width, height] of [[340, 740], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("money", width, height);
-      await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+      await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-card=where-money-went] [data-spent-row]") && !!document.querySelector("[data-card=sales-by-seller]")`), `${at}: both cards`);
       await sleep(300);
       const m = await app.evaluate(`(() => {

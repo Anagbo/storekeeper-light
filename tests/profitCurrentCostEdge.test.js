@@ -27,7 +27,7 @@ const PAGE = `(() => ({
 test("Edge 340px: Add cost on Bread from Profit details counts the earlier Bread sale (1.50, 2 of 9)", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("owner", 340, 740);
-    await app.steps(["^Open menu$", "^My money"]);
+    await app.menuRow("My money");
     const before = await waitFor(async () => {
       const page = await app.evaluate(PAGE);
       return page.counts && page;
@@ -45,7 +45,7 @@ test("Edge 340px: Add cost on Bread from Profit details counts the earlier Bread
     await app.click("^Save");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-profit-counts]") || [...document.querySelectorAll("button")].some((b) => /^Back$/.test(b.textContent.trim()) && b.offsetParent)`), "saved");
     // Back to My money if Save left us on the item list.
-    if (!(await app.evaluate(`!!document.querySelector("[data-profit-counts]")`))) await app.steps(["^Open menu$", "^My money"]);
+    if (!(await app.evaluate(`!!document.querySelector("[data-profit-counts]")`))) await app.menuRow("My money");
 
     const after = await waitFor(async () => {
       const page = await app.evaluate(PAGE);

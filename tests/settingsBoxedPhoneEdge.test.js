@@ -20,7 +20,7 @@ const SHOTS = process.env.BOXED_SHOTS_DIR;
 // The Settings list card on the main Settings screen (Preferences group): the look the boxes must equal.
 const LIST_CARD = `(() => { const el = document.querySelector("[aria-labelledby=settings-preferences] > div"); if (!el) return null; const c = getComputedStyle(el); return { width: c.borderTopWidth, color: c.borderTopColor, radius: c.borderTopLeftRadius }; })()`;
 async function toPane(app, width, row, listCard) {
-  if (width < 768) await app.click("^Open menu$|^Menu$");
+  if (width < 768) await app.openMenu("^Open menu$|^Menu$");
   await app.click("^Settings$");
   await sleep(300);
   if (listCard && width < 768) listCard.value = await waitFor(() => app.evaluate(LIST_CARD), "the Settings list card");
@@ -59,7 +59,7 @@ test("Backup and restore: the privacy line is visible above Download backup at 3
   const privacy = "This file has your customers’ names, phone numbers and what they owe. Keep it private.";
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     await app.open("s", 340, 900);
-    await app.click("^Open menu$|^Menu$");
+    await app.openMenu("^Open menu$|^Menu$");
     await app.click("^Settings$");
     await app.click("^Backup and restore");
     const layout = await waitFor(() => app.evaluate(`(() => {

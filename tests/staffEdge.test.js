@@ -64,7 +64,7 @@ const addDisabled = (app) => app.evaluate(`[...document.querySelectorAll("main b
 
 async function openStaff(app, caseName, width, height) {
   await app.open(caseName, width, height);
-  if (width < 768) await app.click("^Open menu$|^Menu$");
+  if (width < 768) await app.openMenu("^Open menu$|^Menu$");
   await app.click("^Settings$");
   await app.click("^Staff and devices");
   await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Staff and devices"`), "82");
@@ -131,7 +131,7 @@ test("staff in the browser: a salesperson has no row and the route goes Home; of
     for (const [width, height] of WIDTHS) {
       await app.open("salesperson", width, height);
       await waitFor(() => app.evaluate(`!!document.querySelector("main") && document.querySelector("main h1")?.textContent !== "Staff and devices" && /Money in today/i.test(document.querySelector("main").innerText)`), `${width}: Home`);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await shows(app, /Sign out/, `${width}: salesperson Settings`);
       assert.doesNotMatch(await app.evaluate("document.body.innerText"), /Staff and devices/, `${width}: no row`);

@@ -142,7 +142,7 @@ test("74, 75, 76 and the header chips at 340, 390, 768 and 1280", { skip: browse
 
       // 75 from Settings, then 76 after a real Connect my shop against the stub.
       await app.open("fresh", width, height);
-      if (width < 768) await app.click("^Open menu$|^Menu$");
+      if (width < 768) await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await app.click("^Connect my shop$");
       await waitFor(() => app.evaluate(`document.querySelector("h1")?.textContent === "Connect my shop"`), `${width}: 75 opens`);

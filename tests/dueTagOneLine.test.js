@@ -88,7 +88,8 @@ test("22, 32 and 46: the due tag is one line beside a long name and a large amou
       await sleep(300);
       check(await app.evaluate(MEASURE), `32 ${width}px`, { open: true, expectedRows: PEOPLE.length });
       await app.open("suppliers", width, 740);
-      await app.steps(["^Open menu$", "^My money", "You owe suppliers"]);
+      await app.menuRow("My money");
+      await app.steps(["You owe suppliers"]);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-supplier]").length === 3`), "46 with its cards");
       await sleep(300);
       check(await app.evaluate(MEASURE), `46 ${width}px`, { open: false, expectedRows: 3 });

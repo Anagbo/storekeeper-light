@@ -44,7 +44,7 @@ test("Blended profit: the two-card block fits at 340, 360, 393, 1024 and 1280", 
     for (const [width, height] of [[340, 740], [360, 780], [393, 852], [1024, 768], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("blended", width, height);
-      await app.steps(width < 768 ? ["^Open menu$", "^My money"] : ["^My money$"]);
+      await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
       // The content measured: both cards with their amounts.
       await waitFor(() => app.evaluate(`(() => {
         const est = document.querySelector("[data-card=profit][data-profit-view=estimated]");

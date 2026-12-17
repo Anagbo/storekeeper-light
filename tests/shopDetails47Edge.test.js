@@ -37,7 +37,7 @@ test("Settings Shop card: address, phone and helper fit at 340, 360 and 393", { 
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const width of [340, 360, 393]) {
       await app.open("s", width, 900);
-      await app.click("^Open menu$|^Menu$");
+      await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await sleep(300);
       const m = await waitFor(() => app.evaluate(CARD).then((v) => (v?.addressValue ? v : null)), `${width}px: the Shop card`);
@@ -79,7 +79,7 @@ test("Settings Shop card: “Shop details saved.” under Save, inside the card,
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const [height, field, text] of [[900, "settings-shop-phone", "7"], [420, "settings-shop-phone", "8"]]) {
       await app.open("s", 340, 900);
-      await app.click("^Open menu$|^Menu$");
+      await app.openMenu("^Open menu$|^Menu$");
       await app.click("^Settings$");
       await waitFor(() => app.evaluate(`document.getElementById("settings-shop-address")?.value ? true : null`), "the Shop card");
       await app.evaluate(`(() => { const el = document.getElementById(${JSON.stringify(field)}); el.scrollIntoView({ block: "center" }); el.focus(); el.setSelectionRange(el.value.length, el.value.length); return true; })()`);
