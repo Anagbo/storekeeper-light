@@ -175,6 +175,8 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
         break;
       } catch (error) {
         if (attempt >= 2) throw error;
+        // Visible in the log, so a run can count start-up retries (LoadEnclaveImageW under load).
+        console.warn(`the browser did not start (${error.message}); trying once more`);
       }
     }
     await session.send("Page.enable");
