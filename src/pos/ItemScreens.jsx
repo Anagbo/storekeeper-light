@@ -14,13 +14,13 @@ import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
-import { AddButton, ChoiceChip, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
-import { SOFT_TILE } from "./softTile.js";
+import { SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
 import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
@@ -169,7 +169,8 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
       ) : filteredItems.length ? (
         <div className="flex flex-col gap-2">
           {filteredItems.map((item) => (
-            <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className="flex min-h-[60px] items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left">
+            // rules_global.visual_system point 4 (run 3): an Items row is a card, a 1px #E2E8F0 hairline (no 2px outline).
+            <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-3 text-left">
               <span className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate text-lg font-name">{item.name}</strong>
                 {seesCost && hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
@@ -429,7 +430,7 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={itemName} onBack={onBack} />
-      <section role="alertdialog" aria-modal="true" aria-labelledby="delete-item-title" data-delete-item-block="" className="mt-auto flex flex-col gap-4 rounded-3xl border-[3px] border-slate-900 bg-white p-5 text-center">
+      <section role="alertdialog" aria-modal="true" aria-labelledby="delete-item-title" data-delete-item-block="" className="mt-auto flex flex-col gap-4 rounded-3xl border border-[#E2E8F0] bg-white p-5 text-center">
         {body}
       </section>
     </PosPage>
@@ -479,8 +480,8 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
   function renderItem({ name }) {
     const checked = selected.has(name.toLowerCase());
     return (
-      <button key={name} type="button" aria-pressed={checked} onClick={() => toggle(name)} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left text-lg font-name">
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
+      <button key={name} type="button" aria-pressed={checked} onClick={() => toggle(name)} className={`flex min-h-14 items-center gap-3 rounded-2xl ${STARTER_ROW} px-3 text-left text-lg font-name`}>
+        <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
           {checked && <Check size={21} aria-hidden="true" />}
         </span>{name}
       </button>
@@ -605,7 +606,12 @@ function useSetupCategories() {
   }, ["starterCategories"], undefined);
 }
 
-const chipClass = (pressed) => `min-h-11 rounded-full border-2 px-4 text-base font-button ${pressed ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white text-slate-900"}`;
+// rules_global.visual_system points 2 and 14 (run 3): the starter category chips are chips like every other:
+// the secondary tint when not chosen; chosen = the selected fill, the 2px dark-green border and the tick (the
+// dark-green filled chip is gone: a filled dark-green button means the one primary action).
+const chipClass = (pressed) => `inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 text-base font-button ${pressed ? VIEW_SELECTED_LOOK : `border-transparent ${SECONDARY_TINT}`}`;
+// A starter list row (a tappable choice with its tick box): the secondary tint, no outline (point 2).
+const STARTER_ROW = SECONDARY_TINT;
 
 // 36 opened from My items 39, the second mode of the starter list (decided 20 Nov 2026; setup 35/36/51/52
 // unchanged): "Add from starter list", nothing ticked, category chips (All, the setup categories or the
@@ -671,7 +677,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
   const needsTick = result !== undefined && selectedCount === 0;
 
   const chipButton = ({ id, name }) => (
-    <button key={id} type="button" aria-pressed={chip === id} onClick={() => pickChip(id)} className={chipClass(chip === id)}>{name}</button>
+    <button key={id} type="button" aria-pressed={chip === id} onClick={() => pickChip(id)} className={chipClass(chip === id)}>{chip === id && <TickBadge data-chip-tick="" />}{name}</button>
   );
 
   const body = (
@@ -682,7 +688,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
           <div role="group" aria-label={t("items.starterCategories")} className="flex flex-wrap gap-2">
             {chipButton({ id: "all", name: t("items.starterAll") })}
             {chips.chosen.map(chipButton)}
-            <button type="button" aria-pressed={chip === "more"} aria-expanded={moreOpen} onClick={() => pickChip("more")} className={chipClass(chip === "more")}>{t("setup.moreCategories")}</button>
+            <button type="button" aria-pressed={chip === "more"} aria-expanded={moreOpen} onClick={() => pickChip("more")} className={chipClass(chip === "more")}>{chip === "more" && <TickBadge data-chip-tick="" />}{t("setup.moreCategories")}</button>
           </div>
           {moreOpen && (
             <div role="group" aria-label={t("setup.moreCategories")} className="flex flex-wrap gap-2">
@@ -698,7 +704,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
             if (isAdded(item)) {
               return (
                 // Not a control: already in My items, so it cannot be ticked again.
-                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-300 bg-slate-50 px-3 text-lg font-name text-slate-700">
+                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-slate-50 px-3 text-lg font-name text-slate-700">
                   <span className="min-w-0 flex-1 break-words">{item.name}</span>
                   <span className="shrink-0 rounded-full bg-slate-200 px-3 py-0.5 text-base font-button text-slate-800">{t("items.added")}</span>
                 </div>
@@ -706,8 +712,8 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
             }
             const checked = selected.has(item.name.toLowerCase());
             return (
-              <button key={item.name} type="button" aria-pressed={checked} onClick={() => toggle(item)} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-500 bg-white px-3 text-left text-lg font-name">
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
+              <button key={item.name} type="button" aria-pressed={checked} onClick={() => toggle(item)} className={`flex min-h-14 items-center gap-3 rounded-2xl ${STARTER_ROW} px-3 text-left text-lg font-name`}>
+                <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
                   {checked && <Check size={21} aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1 break-words">{item.name}</span>

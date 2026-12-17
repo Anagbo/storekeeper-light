@@ -34,7 +34,7 @@ function CountRow({ product, entry, busy, onChange, errorShown }) {
   const { difference, invalid } = readEntry(product, entry);
   const lower = difference < 0;
   return (
-    <div data-count-row={product.name} className="flex flex-col gap-2 rounded-2xl border-2 border-slate-300 bg-white p-3">
+    <div data-count-row={product.name} className="flex flex-col gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="min-w-0 flex-1 basis-28">
           <strong className="block break-words text-lg font-name leading-tight">{product.name}</strong>

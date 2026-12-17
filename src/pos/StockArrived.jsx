@@ -18,11 +18,14 @@ import CostPriceWarning from "./CostPriceWarning.jsx";
 import { useLayoutContext } from "./layout.js";
 import MoneyField from "./MoneyField.jsx";
 import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { ItemSearch, ItemTiles, useSellableProducts } from "./SellItemsParts.jsx";
 
 // Wiring 80 Stock arrived: tap what came, like Sell. Only counted items. The lines are in the route's
 // params (stockLines, texts as typed), so Back keeps them by the same kept-draft rule as Sell's cart.
-const STEP = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-40";
+// rules_global.visual_system point 2 (run 3): the − + and remove keys are secondary buttons, the tint with no
+// outline; disabled is the disabled grey (never a faded key).
+const STEP = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`;
 
 const milliOf =(line, product) => parseQuantityMilli(line.quantity, product?.unit);
 // What a line adds; 0 while its number is empty or not valid.
@@ -80,7 +83,7 @@ export function StockLine({ line, product, showCost, showPrice = false, busy, on
             value={line.quantity}
             onChange={(event) => onChange({ quantity: cleanQuantityText(event.target.value, product.unit) })}
             {...fieldErrorProps(errorField === "quantity" && Number.isNaN(milliOf(line, product)), "stock-arrived-error")}
-            className="h-12 w-16 min-w-0 border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-center text-lg font-input tabular-nums outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
+            className="h-12 w-16 min-w-0 rounded-[12px] border border-slate-500 bg-transparent px-1 text-center text-lg font-input tabular-nums outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
           />
           <button type="button" aria-label={t("sellItems.more", { name: product.name })} disabled={busy} onClick={() => step(1)} className={STEP}>+</button>
         </div>
@@ -204,7 +207,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
         </>
       )}
       {lines.length > 0 && (
-        <section className="space-y-3 rounded-[18px] border-2 border-slate-500 bg-white p-3">
+        <section className="space-y-3 rounded-[18px] border border-[#E2E8F0] bg-white p-3">
           {lines.map((line) => (
             <StockLine
               key={line.productId}
