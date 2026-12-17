@@ -208,7 +208,7 @@ async function split27From19(app) {
   await app.tap(/Split payment$/);
   assert.equal(app.route, "SplitPayment");
   assert.equal(app.params.installmentSplit, true);
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the 3.00 paid today; change it, then the MoMo tile takes the rest.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "1.00");
   await app.tap(/^Save$/);

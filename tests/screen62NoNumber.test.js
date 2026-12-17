@@ -60,7 +60,7 @@ async function to25(app) {
 
 async function cashAndMomo(app, cash, momo) {
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the whole amount (no Cash tile); change it, then MoMo takes the rest.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", cash);
   await app.tap(/^Save$/);

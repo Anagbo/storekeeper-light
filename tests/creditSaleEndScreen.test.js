@@ -173,6 +173,8 @@ test("split, all owed, plan with Next cycle: Save plan returns to 16, Done ends 
   const app = await open();
   await sell(app, "8");
   await app.tap("Split payment");
+  // ITEM 39: remove the seeded Cash part so the whole 8.00 is owed (the Owe tile shows while money is left).
+  await app.tap("Remove Cash");
   await app.tap(/^Owe$/);
   await chooseCustomer(app, "Juju");
   await plan(app, { each: "60" });
@@ -206,6 +208,7 @@ test("split, all owed, no plan (18 Save): 16, then Done ends on 31, saved once",
   const app = await open();
   await sell(app, "8");
   await app.tap("Split payment");
+  await app.tap("Remove Cash");
   await app.tap(/^Owe$/);
   await chooseCustomer(app, "Juju");
   await app.tap(/^Save · Juju owes/);
@@ -225,7 +228,6 @@ test("split, GH₵3.00 cash + GH₵5.00 owed with a plan: 30 shows Cash GH₵3.0
   const app = await open();
   await sell(app, "8");
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "3.00");
   await app.tap(/^Save$/);
@@ -255,7 +257,8 @@ test("split, MoMo GH₵3.00 + GH₵5.00 owed: ends on 30 with MoMo and the GH₵
   await sell(app, "8");
   await app.tap("Split payment");
   // The MoMo tile asks how much first (prefilled with Left to pay), then 61; Direct returns to 16
-  // not confirmed yet, and 62 comes after Done (MOMO16).
+  // not confirmed yet, and 62 comes after Done (MOMO16). ITEM 39: remove the seeded Cash part first.
+  await app.tap("Remove Cash");
   await app.tap(/^MoMo$/);
   await app.type("split-draft-amount", "3.00");
   await app.tap(/^Save$/);
@@ -289,6 +292,7 @@ for (const flow of ["plain", "split"]) {
     await sell(app, "8");
     if (flow === "split") {
       await app.tap("Split payment");
+      await app.tap("Remove Cash");
       await app.tap(/^Owe$/);
     } else {
       await app.tap("Owe");

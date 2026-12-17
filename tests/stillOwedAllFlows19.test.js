@@ -83,7 +83,7 @@ async function payTodaySplit(app, cash, momo) {
   await app.type("Amount paid today", ((cedis(cash) + cedis(momo)) / 100).toFixed(2));
   await app.tap(/Split payment$/);
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the amount paid today; change it, then the MoMo tile takes the rest.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", cash);
   await app.tap(/^Save$/);
@@ -124,7 +124,6 @@ test("today's payment by cash only also shows the pink row (8.00 sale, 3.00 cash
   await app.tap("Today");
   await app.type("Amount paid today", "3");
   await app.tap(/Split payment$/);
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "3.00");
   await app.tap(/^Save$/);
@@ -160,7 +159,6 @@ test("split from 16 with an existing debt: the pink row is the balance after the
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "4.00");
   await app.tap(/^Save$/);

@@ -174,6 +174,8 @@ test("split: 18 in flow=split does not open 72; Done on 16 saves, then 72, then 
   const app = await open();
   await sell(app, "50");
   await app.tap("Split payment");
+  // ITEM 39: remove the seeded Cash part so the whole 50.00 is owed.
+  await app.tap("Remove Cash");
   await app.tap(/^Owe$/);
   await chooseJuju(app);
   await app.tap(/^Save · Juju owes/);
@@ -190,7 +192,6 @@ test("split with cash: the Owe part counts, not the sale: GH₵10.00 cash + GH�
   const app = await open();
   await sell(app, "60");
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "10.00");
   await app.tap(/^Save$/);
@@ -209,7 +210,6 @@ test("split with cash below the threshold: GH₵20.00 cash + GH₵40.00 owed goe
   const app = await open();
   await sell(app, "60");
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "20.00");
   await app.tap(/^Save$/);

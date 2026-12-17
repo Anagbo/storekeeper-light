@@ -45,7 +45,7 @@ async function cash4Momo2(app) {
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the whole 8.00 (no Cash tile); change it, then MoMo takes the rest.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "4.00");
   await app.tap(/^Save$/);
@@ -89,14 +89,16 @@ test("16: the amount on 15 changed: Split payment clears the parts and Left to p
   assert.match(shown(app), /(?<!GH)₵9\.00/);
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
-  assert.deepEqual(rows(app), []);
-  assert.deepEqual(app.params.splitParts ?? [], []);
-  assert.match(shown(app), /Left to pay(?<!GH)₵9\.00/);
-  // And Back again keeps nothing stale: 55 then 16 with 9.00 stays empty.
+  // ITEM 39: the old Cash 4.00 + MoMo 2.00 are gone; 16 opens with ONE Cash part for the new 9.00, nothing left to pay.
+  assert.deepEqual(partsOf(app), [["cash", 900, null, null]]);
+  assert.deepEqual(rows(app), ["cash"]);
+  assert.doesNotMatch(shown(app), /Left to pay/);
+  // And Back again keeps nothing stale: 55 then 16 with 9.00 has the same one Cash part.
   await app.tap("Back");
   await app.tap("Next");
-  assert.deepEqual(rows(app), []);
-  assert.match(shown(app), /Left to pay(?<!GH)₵9\.00/);
+  assert.deepEqual(partsOf(app), [["cash", 900, null, null]]);
+  assert.deepEqual(rows(app), ["cash"]);
+  assert.doesNotMatch(shown(app), /Left to pay/);
 });
 
 test("16: an Owe part (Juju) is kept too, and Done after coming back saves once with it", async () => {
@@ -105,7 +107,6 @@ test("16: an Owe part (Juju) is kept too, and Done after coming back saves once 
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "3.00");
   await app.tap(/^Save$/);
@@ -140,7 +141,8 @@ test("16: header Home and another tab still clear the kept parts", async () => {
   assert.equal(app.params.splitDraft, undefined);
   await app.keys(["8"]);
   await app.tap("Split payment");
-  assert.deepEqual(rows(app), []);
+  // ITEM 39: a new draft opens with ONE Cash part for the whole 8.00, not the kept Cash 4.00 + MoMo 2.00.
+  assert.deepEqual(partsOf(app), [["cash", 800, null, null]]);
 
   await app.tap("Back");
   await app.tap("Back"); // 55 has no bottom bar; the Owed tab is on 15 below it
@@ -156,7 +158,6 @@ test("16: Done clears the draft: the next sale's 16 starts empty", async () => {
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   await app.tap("Back");
   await app.tap("Next");
   assert.deepEqual(rows(app), ["cash"]);
@@ -167,5 +168,6 @@ test("16: Done clears the draft: the next sale's 16 starts empty", async () => {
   assert.equal(app.params.splitDraft, undefined);
   await app.keys(["8"]);
   await app.tap("Split payment");
-  assert.deepEqual(rows(app), []);
+  // ITEM 39: the next sale's 16 starts with its own single Cash part for 8.00, not the finished sale's draft.
+  assert.deepEqual(partsOf(app), [["cash", 800, null, null]]);
 });

@@ -76,8 +76,8 @@ function controlNames(node) {
 async function openSplit(width) {
   const app = await openWhoOwesYou(width);
   await app.keys("800");
+  // ITEM 39: Split opens with one Cash part for the whole amount (no Cash tile to tap).
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   return app;
 }
 
@@ -96,8 +96,14 @@ test("D5: 16 Split payment on wide has the phone's rows and controls, in the sam
       assert.equal(app.route, "SplitPayment");
       const panel = panelOf(app);
       assert.ok(panel, `${width}px: 16 in the task column`);
-      assert.equal(textOf(panel), phoneText, `${width}px: the same rows and wording`);
-      assert.deepEqual(controlNames(panel), phoneControls, `${width}px: the same controls in the same order`);
+      // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back sits in the bottom row beside Done;
+      // on wide Back stays beside the title. Everything else is the same rows, wording and order.
+      assert.match(textOf(panel), /^BackSplit payment/, `${width}px: Back stays beside the title on wide`);
+      assert.match(phoneText, /BackDone$/, "phone: Back is in the bottom row beside Done");
+      assert.equal(textOf(panel).replace(/^Back/, ""), phoneText.replace(/Back(?=Done$)/, ""), `${width}px: the same rows and wording`);
+      const wideControls = controlNames(panel);
+      assert.equal(wideControls[0], "Back", `${width}px: Back first on wide`);
+      assert.deepEqual(wideControls.slice(1), phoneControls.filter((name) => name !== "Back"), `${width}px: the same controls in the same order`);
     } finally {
       app.restoreConsole();
     }

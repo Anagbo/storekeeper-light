@@ -47,7 +47,7 @@ async function toMomoChoice(app, { total = "8", cash = "4.00", momo = "4.00" } =
   await app.keys(total.split(""));
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the whole amount (no Cash tile); change it, then the MoMo tile takes the rest.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", cash);
   await app.tap(/^Save$/);
@@ -108,6 +108,8 @@ test("16: MoMo + Owe: Done > 62 > Received saves once and lands on 30", async ()
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
+  // ITEM 39: remove the seeded Cash part so the MoMo 3.00 and Owe 5.00 are the only parts.
+  await app.tap("Remove Cash");
   await app.tap(/^MoMo$/);
   await app.type("split-draft-amount", "3.00");
   await app.tap(/^Save$/);
@@ -216,7 +218,6 @@ test("16: a large MoMo part asks once at the editor, not on 62; Done asks once a
   await app.tap(/^Sell$/);
   await app.keys("1500".split(""));
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "300.00");
   await app.tap(/^Save$/);
@@ -247,6 +248,8 @@ test("16: with \"Always: customer sends to my number\" (63), the MoMo tile still
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
+  // ITEM 39: remove the seeded Cash part so the MoMo tile takes the whole 8.00.
+  await app.tap("Remove Cash");
   await app.tap(/^MoMo$/);
   await app.tap(/^Save$/);
   assert.equal(app.route, "SplitPayment", "61 is skipped and 62 is not opened");

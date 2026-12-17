@@ -244,16 +244,17 @@ test("27 from 25: a changed amount (Due now / Pay all) clears the parts and 27 s
   await app.tap("Back");
   assert.equal(app.route, "CollectPayment");
   await app.tap("Due now");
-  // 25 came back on Split payment (no single method selected before it here), so 27 starts empty.
+  // 25 came back on Split payment (no single method selected before it here). ITEM 39: 27 opens with ONE
+  // Cash part for the new amount (4.00), not the old Cash 4.00 + MoMo 6.00.
   await openSplit(app);
   assert.equal(app.route, "SplitPayment");
-  assert.deepEqual(partsOf(app), []);
+  assert.deepEqual(partsOf(app), [{ paymentMethod: "cash", amountPesewas: 400, verification: undefined }]);
   assert.match(shown(app), /(?<!GH)₵4\.00/);
   await app.tap("Back");
-  // Back to Pay all: the cleared parts do not come back.
+  // Back to Pay all: the cleared parts do not come back; the one seeded Cash part is for the new 10.00.
   await app.tap("Pay all");
   await openSplit(app);
-  assert.deepEqual(partsOf(app), []);
+  assert.deepEqual(partsOf(app), [{ paymentMethod: "cash", amountPesewas: 1000, verification: undefined }]);
 });
 
 test("27 from 25: a received (locked) MoMo part kept on 25 stays locked and leaving 25 asks", async () => {

@@ -48,7 +48,7 @@ async function lockedOn16(app) {
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the whole 8.00; change it, then the MoMo tile takes the rest.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "4.00");
   await app.tap(/^Save$/);
@@ -80,6 +80,8 @@ async function unconfirmedOn16(app) {
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
+  // ITEM 39: remove the seeded Cash part so MoMo takes the whole 8.00.
+  await app.tap("Remove Cash");
   await app.tap(/^MoMo$/);
   await app.tap(/^Save$/);
   await app.tap(/^Customer sends to my number/);

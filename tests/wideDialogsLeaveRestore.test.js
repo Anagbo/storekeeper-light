@@ -51,7 +51,7 @@ async function lockedOn16(app) {
   await go(app, "Sell");
   await app.keys(["8"]);
   await app.tap("Split payment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the whole amount (no Cash tile).
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "4.00");
   await app.tap(/^Save$/);

@@ -53,7 +53,7 @@ async function splitWithReceivedMomo(app) {
   await app.keys(["8"]);
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the whole 8.00, so there is no Cash tile; change that part.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "4.00");
   await app.tap(/^Save$/);

@@ -119,6 +119,8 @@ test("split: the reason is held in the draft through 18, 19, 17 and 16, and save
   await app.keys(["8"]);
   await app.tap("Split payment");
   assert.equal(app.route, "SplitPayment");
+  // ITEM 39: remove the seeded Cash part so the Owe tile shows (the whole 8.00 is owed).
+  await app.tap("Remove Cash");
   await app.tap(/^Owe$/);
   await app.tap(/^JJuju/);
   await app.tap(/^Next/);

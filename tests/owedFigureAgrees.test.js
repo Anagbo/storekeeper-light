@@ -105,8 +105,9 @@ async function to19(app) {
 }
 
 async function addPart(app, method, amount, firstCash = false) {
-  await app.tap(new RegExp(`^${method}$`));
+  // ITEM 39: Split opens with one Cash part already there (no Cash tile), so the first Cash is an edit.
   if (firstCash) await app.tap("Edit Cash amount");
+  else await app.tap(new RegExp(`^${method}$`));
   await app.type("split-draft-amount", amount);
   await app.tap(/^Save$/);
 }
@@ -156,7 +157,7 @@ test("(b) split from 16 with an Owe part: 18, Home 22, 32 and 43 say GH₵15.00;
   await app.tap(/^Owe$/);
   await app.tap(/^KKofi/);
   await app.tap(/^Next/);
-  assert.equal(amountAfter(app, /Kofi owes ((?<!GH)₵[\d,]+\.\d{2})/, "18 Save button"), 1500);
+  assert.equal(amountAfter(app, /Save ?Owes ((?<!GH)₵[\d,]+\.\d{2})/, "18 Save button (two lines since the Back at the bottom rule: Save, Owes {amount})"), 1500);
   await app.tap(/^Save/);
   assert.equal(app.route, "SplitPayment");
   assert.equal(amountAfter(app, /Owe ?((?<!GH)₵[\d,]+\.\d{2})/, "16 Owe row"), 500);

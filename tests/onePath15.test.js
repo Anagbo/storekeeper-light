@@ -127,7 +127,7 @@ test("keypad sale, Split: 55 > 16 Done saves the split sale with no lines, once"
   assert.equal(app.route, "ReviewAndPay");
   await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
-  await app.tap(/^Cash$/);
+  // ITEM 39: 16 already holds one Cash part for the whole amount (no Cash tile to tap).
   await app.tap(/^Done$/);
   assert.equal(app.route, "SaleRecorded");
   const rows = await newRows(before);

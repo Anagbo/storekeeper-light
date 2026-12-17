@@ -38,11 +38,13 @@ async function to19(app, { cash, momo, owe }) {
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
+  // ITEM 39: Split opens with one Cash part for the whole 8.00. Change it, or remove it when the test has no Cash.
   if (cash) {
-    await app.tap(/^Cash$/);
     await app.tap("Edit Cash amount");
     await app.type("split-draft-amount", cash);
     await app.tap(/^Save$/);
+  } else {
+    await app.tap("Remove Cash");
   }
   if (momo) {
     await app.tap(/^MoMo$/);
@@ -138,7 +140,7 @@ test("plain credit flow, Cash 1.00 + MoMo 2.00 today: the pink row is Juju's bal
   await app.tap("Today");
   await app.type("Amount paid today", "3");
   await app.tap(/Split payment$/);
-  await app.tap(/^Cash$/);
+  // ITEM 39: Split opens with one Cash part for the 3.00 paid today; change it, then the MoMo tile takes the rest.
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "1.00");
   await app.tap(/^Save$/);
