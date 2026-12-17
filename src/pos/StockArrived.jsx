@@ -226,7 +226,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
-          <input type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border-2 border-slate-500 bg-white px-3 text-[17px] font-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:opacity-40" />
+          <input data-field-exempt="arrivedOn" type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border-2 border-slate-500 bg-white px-3 text-[17px] font-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:opacity-40" />
         </label>
       )}
       <PosPrimaryButton type="button" disabled={saving || !ready.length} aria-describedby={!saving && !ready.length ? (quantityReason ? "stock-arrived-qty-why" : "stock-arrived-why") : undefined} onClick={() => void save()} className="mt-auto">

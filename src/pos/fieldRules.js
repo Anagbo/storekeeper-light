@@ -35,5 +35,6 @@ export const FIELD_EXEMPTIONS = Object.freeze({
   chip: "a chip choice",
   keypad: "the numeric keypad display",
   file: "a hidden file picker (Backup restore)",
+  arrivedOn: "Stock arrived 80, Arrived on: a date box that is never empty (clampDay turns an empty or invalid day into today), so DateField’s empty-date look has nothing to show and its wrapper would change the row",
   readOnly: "a read-only display nobody types into"
 });
