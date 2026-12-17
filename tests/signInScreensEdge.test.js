@@ -122,8 +122,10 @@ test("74, 75, 76 and the header chips at 340, 390, 768 and 1280", { skip: browse
           assert.ok(m.chip.h >= 48 - 0.5, `${at}: 48px tap target (${m.chip.h})`);
         }
       }
-      // The Home 22 notice after the first sale: under Sell, and Sell stays on the first screen.
+      // The Home 22 notice after the first sale: under Sell, and Sell stays on the first screen. The app opens on Sell
+      // (layout_v2 point 2); Home's content, with the notice, is the Money tab root.
       await app.open("notice", width, height);
+      await app.toHome();
       const home = await waitFor(() => app.evaluate(`(() => {
         const sell = document.querySelector("[data-home-sell]");
         const notice = document.querySelector("[data-connect-notice]");

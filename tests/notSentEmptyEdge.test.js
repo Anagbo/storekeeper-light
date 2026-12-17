@@ -5,7 +5,8 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // Wiring 79, the empty list in real Edge at 360, 768 and 1280: the confirmation, Go to Home 48px or
 // taller, no sideways scroll, and the Not sent chip gone. The list is emptied with Got it (no server
 // needed): nothing was sent, so "Nothing is waiting" with no tick, and the screen stays. On wide, Got it
-// and Go to Home are 160 to 240px; on the phone Go to Home fills the column.
+// and Go to Home are 160 to 240px; on the phone Go to Home fills the column. Go to Home goes to the app's start,
+// Sell since the V2-1 shell.
 
 const SEEDS = {
   conflict: `
@@ -61,8 +62,10 @@ test("79: the empty list at 360, 768 and 1280", { skip: browser ? false : "no Ch
       else assert.ok(isWideButton(m.button.width), `${width}: Go to Home is 160 to 240px (${m.button.width})`);
       assert.ok(m.button.left >= -0.5 && m.button.right <= m.innerWidth + 0.5, `${width}: inside the window`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${width}: no sideways scroll`);
+      // Go to Home takes the app to its start (layout_v2 point 2: the start is Sell, no longer Home). Sell is known by
+      // its Items | Amount segment, as the edgeApp toSell helper knows it.
       await app.click("^Go to Home$");
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-sell]")`), `${width}: Home`);
+      await waitFor(() => app.evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.offsetParent)`), `${width}: the start (Sell)`);
     }
   });
 });

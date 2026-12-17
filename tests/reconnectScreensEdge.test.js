@@ -221,7 +221,7 @@ test("75, 77 and 78 main buttons fill their form columns at 340, 393, 768, 1024 
   });
 });
 
-test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the restore is in flight", edge, async () => {
+test("93 fits phone, rail and wide, returns to Sign in, and opens the start (Sell) while the restore is in flight", edge, async () => {
   await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
     for (const [width, height] of VIEWPORTS) {
       await wrongSignIn(app, width, height);
@@ -255,7 +255,8 @@ test("93 fits phone, rail and wide, returns to Sign in, and opens Home while the
     await typeInto(app, "[data-pin-field] input", PIN);
     await app.click("^Sign in$");
     await submitReconnect(app);
-    await waitFor(() => app.evaluate(`Boolean(document.querySelector("[data-home-sell]")) && window.__restoreStarted`), "Home and the restore push");
+    // Reconnect returns to the app's start (layout_v2 point 2: Sell, no longer Home) without waiting for the push.
+    await waitFor(() => app.evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.offsetParent) && window.__restoreStarted`), "the start (Sell) and the restore push");
     assert.equal(await app.evaluate(`document.body.textContent.includes("Signed in as")`), false);
   });
 });
@@ -270,6 +271,8 @@ test("the resend strip fits above the page and leaves Sell tappable at 340, 768 
         return line?.textContent.includes("Sending your records, 0 of ") &&
           document.querySelector("[data-syncing]")?.textContent === "Syncing…";
       })()`), "running resend and its neutral chip");
+      // Reconnect lands on the start (Sell); Home's content, with its big Sell button, is the Money tab root.
+      await app.toHome();
       await app.evaluate(`Object.defineProperty(navigator, "onLine", { value: false, configurable: true }); window.dispatchEvent(new Event("offline"))`);
       // Measured until two readings 100 ms apart are equal: the chip and the strip may still be settling at 340px.
       let previous = null;
