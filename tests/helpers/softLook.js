@@ -93,7 +93,7 @@ export function assertSelectedLook(look, label) {
 
 // Focus ring: reaches the element with real Tab key presses (so :focus-visible applies, as for a keyboard
 // user), then reads its outline.
-export async function readFocusRing(app, selector) {
+export async function readFocusRing(app, selector, { onParent = false } = {}) {
   const target = JSON.stringify(selector);
   await app.evaluate(`(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); return true; })()`);
   for (let press = 0; press < 80; press += 1) {
@@ -102,8 +102,8 @@ export async function readFocusRing(app, selector) {
     const ring = await app.evaluate(`(() => {
       const el = document.querySelector(${target});
       if (!el || document.activeElement !== el) return null;
-      const cs = getComputedStyle(el);
-      return { width: parseFloat(cs.outlineWidth), style: cs.outlineStyle, color: cs.outlineColor, focused: true };
+      const cs = getComputedStyle(${onParent} ? el.parentElement : el);
+      return { width: parseFloat(cs.outlineWidth), style: cs.outlineStyle, color: cs.outlineColor, shadow: cs.boxShadow, focused: true };
     })()`);
     if (ring) return ring;
   }
@@ -113,4 +113,52 @@ export async function readFocusRing(app, selector) {
 export function assertFocusRing(ring, label) {
   assert.ok(ring && ring.focused, `${label}: the control took focus`);
   assert.ok(ring.width >= 2 && ring.style !== "none", `${label}: a focus ring of 2px or more is present (${ring.width}px ${ring.style})`);
+}
+
+// ---- Run 2 (17 Dec 2026): item tiles, fields, chips ----
+
+export const AVATAR_BG = "rgb(227, 244, 234)";
+export const HAIRLINE = "rgb(226, 232, 240)";
+export const FIELD_BORDER = "rgb(100, 116, 139)";
+
+// An item tile read in the page (data-item-tile): its box, border, avatar, price, name lines and stock chip.
+export const TILE_PROBE = `[...document.querySelectorAll("[data-item-tile]")].filter((t) => t.offsetParent).map((t) => {
+  const cs = getComputedStyle(t); const r = t.getBoundingClientRect();
+  const av = t.querySelector("[data-tile-avatar]"); const avs = getComputedStyle(av); const avr = av.getBoundingClientRect();
+  const name = t.querySelector("[data-tile-name]"); const chip = t.querySelector("[data-stock-chip]"); const price = t.querySelector("[data-tile-price]");
+  return { name: t.dataset.itemTile, left: Math.round(r.left), top: r.top, bottom: r.bottom, height: r.height, width: r.width,
+    borderWidth: parseFloat(cs.borderTopWidth), borderColor: cs.borderTopColor, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
+    avatar: { w: avr.width, h: avr.height, radius: avs.borderTopLeftRadius, bg: avs.backgroundColor, color: avs.color },
+    priceColor: getComputedStyle(price).color,
+    nameCut: name.scrollHeight > name.clientHeight + 1, nameOverflow: name.scrollWidth > name.clientWidth + 0.5,
+    chip: chip ? { h: chip.getBoundingClientRect().height, whiteSpace: getComputedStyle(chip).whiteSpace, lineH: parseFloat(getComputedStyle(chip).lineHeight), cut: chip.scrollWidth > chip.clientWidth + 0.5 } : null,
+    badge: Boolean(t.querySelector("[data-count-badge]")), overflowX: t.scrollWidth > t.clientWidth + 0.5 };
+})`;
+
+// An unselected tile: a 1px #E2E8F0 hairline (never a 2px dark border), the 34px tinted avatar, the price in
+// dark green, a stock chip that never wraps, nothing cut, at least 48px high (62px or more by design).
+export function assertSoftTile(tile, label) {
+  assert.equal(tile.borderWidth, 1, `${label}: a 1px border`);
+  assert.equal(tile.borderColor, HAIRLINE, `${label}: the #E2E8F0 hairline`);
+  assert.deepEqual([tile.avatar.w, tile.avatar.h], [34, 34], `${label}: the avatar is 34px`);
+  assert.equal(tile.avatar.bg, AVATAR_BG, `${label}: the avatar tint #E3F4EA`);
+  assert.equal(tile.avatar.color, TINT_TEXT, `${label}: the letter is #064E3B`);
+  assert.ok(parseFloat(tile.avatar.radius) >= 17, `${label}: the avatar is a circle`);
+  assert.equal(tile.priceColor, TINT_TEXT, `${label}: the price is dark green`);
+  assert.ok(tile.height >= 62, `${label}: at least 62px high (${tile.height})`);
+  assert.equal(tile.nameCut, false, `${label}: the name is never cut`);
+  assert.equal(tile.overflowX, false, `${label}: nothing past the tile`);
+  if (tile.chip) {
+    assert.equal(tile.chip.whiteSpace, "nowrap", `${label}: the stock chip never wraps`);
+    assert.ok(tile.chip.h < tile.chip.lineH * 1.6 + 8, `${label}: the stock chip is one line (${tile.chip.h}px)`);
+    assert.equal(tile.chip.cut, false, `${label}: the stock chip is whole`);
+  }
+}
+
+// A field box: a 1px #64748B border (4.76:1 on white), never 2px or 3px.
+export function assertFieldBorder(look, label) {
+  assert.ok(look, `${label}: the field is on the page`);
+  assert.equal(look.top.width, 1, `${label}: a 1px border (${look.top.width}px)`);
+  // slate-500 (#64748B) is computed as oklch(0.554 0.046 257.4) by Tailwind; the hex form is accepted too.
+  assert.ok(look.top.color === FIELD_BORDER || /^oklch\(0\.554 0\.046 257/.test(look.top.color), `${label}: the #64748B border (${look.top.color})`);
 }
