@@ -218,25 +218,51 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
       // Sell from wherever the app is. Today: click "^Sell$"; already on Sell (the Sell by amount segment is shown) nothing is clicked.
       async toSell() {
         const onSell = await evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.offsetParent)`);
-        if (!onSell) await app.click("^Sell$");
+        if (!onSell) await app.tab("Sell");
         await sleep(150);
       },
-      // The screen that shows Home's content. Today: Menu > Home.
-      async toHome() { await app.menuRow("Home"); },
-      // The Menu drawer: click "Open menu" (a test that also accepts a "Menu" button passes its own source).
-      async openMenu(source = "^Open menu$") {
-        await app.click(source);
+      // The screen that shows Home's content: the Money tab root (layout_v2 point 10).
+      async toHome() { await app.tab("Money"); },
+      // The account sheet (layout_v2 point 4): click the account button in the header. `source` is kept for the
+      // tests that passed their own text for the old Menu button; the button is found by what it is.
+      async openMenu(_source) {
+        await waitFor(() => evaluate(`(() => { const b = document.querySelector("[data-account-button]"); if (!b || !b.offsetParent) return false; b.click(); return true; })()`), "the account button");
         await sleep(150);
       },
-      // A row in the Menu drawer (opens the drawer first). The row is a regex source: "My money" is "^My money".
+      // A row of the account sheet (opens it first): Settings, Switch, Sign out, Sign in; the row is a regex source:
+      // "Settings" is "^Settings". The rows the old Menu drawer had besides these are tabs now, or live in a tab:
+      // Home and Money are the Money tab, Items the Items tab, My money and Today’s transactions are on the Money
+      // tab root; they are reached there, as a person does.
       async menuRow(label, { menu } = {}) {
+        if (label === "Home") return app.tab("Money");
+        if (label === "Items") return app.tab("Items");
+        if (label === "My money" || /^Today/.test(label)) {
+          await app.tab("Money");
+          await app.click(`^${label}`);
+          await sleep(150);
+          return undefined;
+        }
         await app.openMenu(menu);
         await app.click(`^${label}`);
         await sleep(150);
+        return undefined;
       },
-      // A bottom-bar item ("Home", "Sell", "Owed").
+      // A tab of the bottom bar: Sell, Items, Owed, Money ("Home" is the Money tab root).
       async tab(name) {
-        await app.click(`^${name}$`);
+        // Wide screens have no tab bar (layout_v2 point 13): the sidebar or rail row has the same word as before.
+        if (!(await evaluate(`!!document.querySelector("[data-tab-bar]")`))) {
+          await app.click(`^${name === "Money" ? "Home" : name}$`);
+          await sleep(150);
+          return;
+        }
+        const word = name === "Home" ? "Money" : name;
+        const route = { Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "Home" }[word];
+        await waitFor(() => evaluate(`(() => {
+          const tab = [...document.querySelectorAll("[data-tab-bar] button")].find((b) => b.getAttribute("data-tab") === ${JSON.stringify(route)} && b.offsetParent);
+          if (!tab) return false;
+          tab.click();
+          return true;
+        })()`), `the ${word} tab`);
         await sleep(150);
       },
       // rules_global.sell_items_first: Sell opens on Items when the shop has an active item. A check written
@@ -257,10 +283,13 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
     const OLD_SELL_TILES = { "^Done": ["^Cash$", "^Done$"], "^Done$": ["^Cash$", "^Done$"], "^Owe$": ["^Owe$", "^Next$"], "^MoMo$": ["^MoMo$", "^Next$"], "^Split$": ["^Split payment$", "^Next$"], "^Split": ["^Split payment$", "^Next$"], "^Cash$": ["^Cash$"], "^Split payment$": ["^Split payment$", "^Next$"] };
     const onKeypad = () => evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.getAttribute("aria-checked") === "true" && b.offsetParent)`);
     // Steps: a regex source clicks that control; "type:<text>" focuses the first visible text field on
-    // the page and types the text there; "sell:amount" opens Sell on the keypad (app.sellByAmount).
+    // the page and types the text there; "sell:amount" opens Sell on the keypad (app.sellByAmount); "menu:open"
+    // opens the account sheet (the account button, whatever its name).
     app.steps = async (steps) => {
       for (const step of steps) {
         if (step === "sell:amount") await app.sellByAmount();
+        else if (step === "menu:open") await app.openMenu();
+        else if (step.startsWith("tab:")) await app.tab(step.slice(4));
         else if (OLD_SELL_TILES[step] && await onKeypad()) {
           await app.click("^Next · ");
           await sleep(150);

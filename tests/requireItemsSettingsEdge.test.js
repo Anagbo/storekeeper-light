@@ -44,7 +44,7 @@ const ROW = `(() => {
 })()`;
 
 const VISITS = [
-  { width: 340, height: 760, settings: ["^Open menu$", "^Settings"] },
+  { width: 340, height: 760, settings: ["menu:open", "^Settings"] },
   { width: 768, height: 1024, settings: ["^Settings$"] },
   { width: 1280, height: 800, settings: ["^Settings$"] }
 ];

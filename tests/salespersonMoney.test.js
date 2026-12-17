@@ -18,16 +18,22 @@ beforeEach(async () => {
   await m.suppliers.recordExpense({ amountPesewas: 1234, paidAmountPesewas: 1234, category: "transport", paidWith: "cash" });
 });
 
-test("money: the Menu", async () => {
+test("money: the account sheet has no money rows; My money is a button on the owner's Money tab only", async () => {
   const app = await openAs(m, shopId, "salesperson");
-  await app.tap("Open menu");
-  assert.equal(menuRows(app).some((row) => row.startsWith("My money")), false);
-  assert.equal(menuRows(app).length, 4);
+  await app.openMenu();
+  assert.equal(menuRows(app).some((row) => /^(My money|Home|Items|Today)/.test(row)), false);
+  assert.deepEqual(menuRows(app).filter((row) => /^Settings/.test(row)).length, 1);
+  await app.menuRow("Settings");
+  await app.phoneBack();
+  await app.toHome();
+  assert.equal(has(app, /^My money/), false);
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");
-  await owner.tap("Open menu");
-  assert.equal(menuRows(owner).some((row) => row.startsWith("My money")), true);
-  assert.equal(menuRows(owner).length, 5);
+  await owner.openMenu();
+  assert.equal(menuRows(owner).some((row) => /^(My money|Home|Items|Today)/.test(row)), false);
+  await owner.phoneBack();
+  await owner.toHome();
+  assert.equal(has(owner, /^My money/), true);
   owner.restoreConsole();
 });
 
@@ -45,14 +51,16 @@ for (const width of [undefined, 800, 1280]) {
   for (const screen of ["Home", "TodaysTransactions"]) {
     test(`money, ${where}: ${screen} shows what came in, and nothing about money spent`, async () => {
       const app = await openAs(m, shopId, "salesperson", { width });
-      if (screen !== "Home") await goTo(app, screen);
+      if (screen === "Home") await app.toHome();
+      else await goTo(app, screen);
       const text = app.text();
       assert.match(text, /50\.00/);
       for (const secret of [/12\.34/, /37\.66/, /Spent/i, /Money left/, /transport/i, /profit/i]) assert.doesNotMatch(text, secret);
       assert.equal(has(app, /Spent/i), false);
       app.restoreConsole();
       const owner = await openAs(m, shopId, "owner", { width });
-      if (screen !== "Home") await goTo(owner, screen);
+      if (screen === "Home") await owner.toHome();
+      else await goTo(owner, screen);
       assert.match(owner.text(), /12\.34/);
       assert.match(owner.text(), /Spent/);
       if (screen === "Home") {
@@ -64,13 +72,13 @@ for (const width of [undefined, 800, 1280]) {
   }
 }
 
-test("money: every owner-only screen goes Home for a salesperson; the owner opens them", async () => {
+test("money: every owner-only screen goes to the start (Sell) for a salesperson; the owner opens them", async () => {
   const params = { amountPesewas: 1000, category: "stock", note: "" };
   const app = await openAs(m, shopId, "salesperson");
   for (const route of OWNER_ONLY_ROUTES.money) {
     await goTo(app, "MyItems");
     await goTo(app, route, params);
-    assert.equal(app.route, "Home", route);
+    app.expectAtStart(route);
   }
   app.restoreConsole();
   for (const route of OWNER_ONLY_ROUTES.money) {

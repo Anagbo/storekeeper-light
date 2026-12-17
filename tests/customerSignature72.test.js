@@ -131,7 +131,7 @@ for (const [name, leave] of [
     const unpaid = (await db.debts.toArray()).filter((debt) => debt.status === "unpaid");
     assert.equal(unpaid.reduce((sum, debt) => sum + debt.amountPesewas, 0), 7000, "the credit stays saved");
     await app.phoneBack();
-    app.expectAtHome("the phone back from 31 goes Home, never back to 72");
+    app.expectAtStart("the phone back from 31 goes to the start (Sell), never back to 72");
   });
 }
 

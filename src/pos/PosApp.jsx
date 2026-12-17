@@ -1188,7 +1188,7 @@ export default function PosApp() {
           onMenu={openMenu}
           menuOpen={menuOpen}
           menuButtonRef={menuButtonRef}
-          hideMenu={isFocusedCollectionScreen || isSetupFlow || isCustomerScreen || AUTH_FLOW_ROUTES.has(route) || route === POS_ROUTES.PeopleWhoOweYou}
+          hideMenu={isFocusedCollectionScreen || isSetupFlow || isCustomerScreen || AUTH_FLOW_ROUTES.has(route)}
         />
       )}
       <div className="flex min-h-0 flex-1">

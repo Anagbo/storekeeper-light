@@ -86,13 +86,15 @@ async function neverOwnerScreens(app) {
     const node = nodes(app.view.tree).find((entry) => typeof entry.props?.onNavigate === "function" && !/Nav$|^SideRow$/.test(entry.type?.name ?? ""));
     node.props.onNavigate(route, {});
     await app.settle();
-    assert.equal(app.route, "Home", `${route}: sent Home`);
+    app.expectAtStart(`${route}: sent to the start`);
   }
-  await app.tap("Open menu");
+  await app.openMenu();
   const rows = nodes(app.drawer()).filter((node) => node.type === "button").map((node) => textOf(node));
-  assert.equal(rows.some((row) => /^My money/.test(row)), false, "no My money in the Menu");
-  assert.equal(rows.some((row) => /Money spent/.test(row)), false, "no Money spent in the Menu");
+  assert.equal(rows.some((row) => /^My money/.test(row)), false, "no My money in the account sheet");
+  assert.equal(rows.some((row) => /Money spent/.test(row)), false, "no Money spent in the account sheet");
   await app.tap("Close menu");
+  await app.toHome();
+  assert.equal(app.text().includes("My money"), false, "no My money on the Money tab");
 }
 
 test("3: fresh phone, sign-in straight from 21: the empty local shop is gone, the salesperson starts on Home", async () => {
@@ -101,7 +103,9 @@ test("3: fresh phone, sign-in straight from 21: the empty local shop is gone, th
   assert.equal(result.replaced, localId, "the untouched local shop is removed silently");
   assert.deepEqual((await m.shops.listShops()).map((shop) => shop.id), [serverId], "no local shop is left on the phone");
   const app = await openAs(m, serverId, "salesperson");
-  assert.equal(app.route, "Home", "no first-run setup");
+  app.expectAtStart("no first-run setup");
+  assert.notEqual(app.route, "HowDoYouWantToSell", "no first-run setup");
+  await app.toHome();
   assert.equal(byData(app.view.tree, "data-local-records-note"), null, "nothing parked, no note");
   await neverOwnerScreens(app);
   app.restoreConsole();
@@ -115,7 +119,8 @@ test("3: Continue tapped earlier and a sale made: the shop is parked with its re
   assert.equal(kept.parked, true);
   assert.deepEqual(kept.beforeNote, { items: 0, sales: 1 }, "the sale is counted for the note");
   const app = await openAs(m, serverId, "salesperson");
-  assert.equal(app.route, "Home");
+  app.expectAtStart();
+  await app.toHome();
   assert.ok(byData(app.view.tree, "data-local-records-note"), "the note (91) says records stay on the phone");
   await neverOwnerScreens(app);
   assert.equal(m.shops.currentShopId(), serverId, "the parked shop is never opened");
@@ -206,10 +211,10 @@ test("5: not on the rate-limited, phone-used-by-other or no-answer lines", async
 
 const WEEKDAY_DATE = /(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d\d\/\d\d\/\d{4}/;
 
+// The person-and-shop row of the account sheet (layout_v2 point 4); it has no date.
 async function menuBlock(app) {
-  await app.tap("Open menu");
-  const header = nodes(app.drawer()).find((node) => node.type === "div" && /border-b/.test(node.props?.className ?? ""));
-  return header;
+  await app.openMenu();
+  return nodes(app.drawer()).find((node) => node.props?.["data-account-row"] === "shop");
 }
 
 test("7: a signed-in salesperson's Menu shows the shop name and their name, no date", async () => {
@@ -221,7 +226,8 @@ test("7: a signed-in salesperson's Menu shows the shop name and their name, no d
   const app = await openAs(m, shopId, "salesperson");
   const block = await menuBlock(app);
   assert.match(textOf(block), /Adum Stores/);
-  assert.equal(textOf(byData(block, "data-menu-person")), "Ama Owusu", "the name the session brought");
+  assert.equal(textOf(byData(block, "data-account-person")), "Ama Owusu", "the name the session brought");
+  assert.match(textOf(app.accountButton()), /Ama Owusu/, "the account button in the header shows the same name");
   assert.doesNotMatch(textOf(block), WEEKDAY_DATE, "no date");
   app.restoreConsole();
 });
@@ -230,13 +236,13 @@ test("7: a salesperson with no name in the session sees no date either; the owne
   const { m, shopId } = await freshShop();
   let app = await openAs(m, shopId, "salesperson");
   let block = await menuBlock(app);
-  assert.equal(byData(block, "data-menu-person"), null);
+  assert.equal(byData(block, "data-account-role") , null, "no name: the role alone is the person line");
   assert.doesNotMatch(textOf(block), WEEKDAY_DATE);
   app.restoreConsole();
   app = await openAs(m, shopId, "owner");
   block = await menuBlock(app);
-  assert.match(textOf(block), WEEKDAY_DATE, "the owner's Menu is unchanged");
-  assert.equal(byData(block, "data-menu-person"), null);
+  assert.doesNotMatch(textOf(block), WEEKDAY_DATE, "the account sheet shows no date for anyone");
+  assert.equal(byData(block, "data-account-person"), null, "nobody signed in: the shop alone");
   app.restoreConsole();
 });
 

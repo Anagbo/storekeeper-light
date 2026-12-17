@@ -163,7 +163,7 @@ test("15 > Owe > 19 with a payment today (Today, GH₵60.00 cash): ends on 31, s
 
 async function phoneBackLandsHome(app) {
   await app.phoneBack();
-  app.expectAtHome("phone back after the result screen goes Home");
+  app.expectAtStart("phone back after the result screen goes to the start (Sell)");
   assert.deepEqual(app.state.history, []);
   assert.doesNotMatch(app.text(), /Split payment/);
 }

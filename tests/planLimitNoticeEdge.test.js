@@ -60,7 +60,7 @@ async function check(app, width, line) {
 test("plan limit notice on 86 and 84 in Edge at 360 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
-      const settings = width < 768 ? ["^Open menu$", "^Settings$"] : ["^Settings$"];
+      const settings = width < 768 ? ["menu:open", "^Settings$"] : ["^Settings$"];
       await app.open("full", width, height);
       await app.steps([...settings, "Add a shop"]);
       await check(app, width, "Your plan allows 1 shop. Contact StoreKeeper to add more.");

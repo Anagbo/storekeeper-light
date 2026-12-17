@@ -199,7 +199,7 @@ test("82 in the browser with the server stopped: the unreachable tile and Try ag
   await withEdgeApp({ seeds }, async (page) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
       await page.open("down", width, height);
-      if (width < 768) await page.click("^Open menu$|^Menu$");
+      if (width < 768) await page.openMenu();
       await page.click("^Settings$");
       await page.click("^Staff and devices");
       await waitFor(() => page.evaluate(`/Can’t reach StoreKeeper right now\\. Try again in a moment\\./.test(document.querySelector("main")?.innerText ?? "")`), `${width}: unreachable tile`);

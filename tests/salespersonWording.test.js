@@ -28,15 +28,19 @@ for (const width of [undefined, 1280]) {
   });
 }
 
-test("menu: a salesperson's Today’s transactions does not say spent", async () => {
+// layout_v2 point 4: the account sheet no longer lists Today’s transactions; its button is on the Money tab. The
+// line under it (salespersonDetail) went with the Menu row, so what stays to check is the sheet and the button.
+test("a salesperson's Money tab and account sheet do not say spent", async () => {
   const app = await openAs(m, shopId, "salesperson");
-  await app.tap("Open menu");
-  assert.match(textOf(app.drawer()), /Today’s transactionsMoney in and owed/);
-  assert.doesNotMatch(textOf(app.drawer()), /spent/);
+  await app.toHome();
+  assert.match(app.text(), /Today’s transactions/);
+  assert.doesNotMatch(app.text(), /spent/i);
+  await app.openMenu();
+  assert.doesNotMatch(textOf(app.drawer()), /spent|Today’s transactions/i);
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");
-  await owner.tap("Open menu");
-  assert.match(textOf(owner.drawer()), /Money in, spent, owed/);
+  await owner.toHome();
+  assert.match(owner.text(), /Spent/);
   owner.restoreConsole();
 });
 

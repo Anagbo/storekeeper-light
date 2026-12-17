@@ -90,15 +90,17 @@ test("tab('Owed') ends on 32 and tab('Sell') leaves Home", async () => {
   assert.notEqual(app.route, "PeopleWhoOweYou");
 });
 
-test("toHome returns to Home from another screen; expectAtHome and expectAtStart agree", async () => {
+test("toHome is the Money tab root; expectAtStart is Sell; they differ now (layout_v2)", async () => {
   const app = await open();
   app.expectAtStart();
-  app.expectAtHome();
+  assert.throws(() => app.expectAtHome(), /Home|Sell/);
   await app.menuRow("Settings");
   assert.throws(() => app.expectAtHome(), /Home/);
   assert.throws(() => app.expectAtStart(), /start screen/);
   await app.toHome();
   assert.equal(app.route, "Home");
   app.expectAtHome();
+  assert.throws(() => app.expectAtStart(), /start screen/);
+  await app.toSell();
   app.expectAtStart();
 });

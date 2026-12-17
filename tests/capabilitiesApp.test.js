@@ -13,6 +13,7 @@ let m;
 let shopId;
 
 const menuRows = (app) => [...walk(app.drawer())].filter((node) => node.type === "button" && !node.props["aria-label"]).map(textOf);
+const tabNames = (app) => [...walk(app.tabBar())].filter((node) => node.type === "button").map((node) => textOf(node).trim());
 const sideRows = (app) => [...walk(app.sideNav())].filter((node) => node.type === "button" && node.props["data-side-row"]).map((node) => node.props["data-side-row"]);
 
 beforeEach(async () => {
@@ -30,13 +31,16 @@ async function openOnPlan(capabilities, options) {
   return app;
 }
 
-test("plan without view_reports: no My money row (Menu and sidebar), the screen goes Home", async () => {
+test("plan without view_reports: no My money button (Money tab) or row (sidebar), the screen goes to the start", async () => {
   const app = await openOnPlan(allBut("view_reports"));
-  await app.tap("Open menu");
-  assert.equal(menuRows(app).some((row) => row.startsWith("My money")), false);
-  assert.equal(menuRows(app).some((row) => row.startsWith("Items")), true);
+  await app.toHome();
+  assert.equal(has(app, /^My money/), false);
+  assert.equal(has(app, "Money") || tabNames(app).includes("Money"), true, "the Money tab itself is always there");
+  assert.equal(tabNames(app).includes("Items"), true);
+  await app.openMenu();
+  assert.equal(menuRows(app).some((row) => /^(My money|Items|Home)/.test(row)), false, "the account sheet never lists them");
   await goTo(app, "MyMoney");
-  assert.equal(app.route, "Home");
+  app.expectAtStart();
   const wide = await openOnPlan(allBut("view_reports"), { width: 1280 });
   assert.equal(sideRows(wide).includes("MyMoney"), false);
   assert.equal(sideRows(wide).includes("MyItems"), true);
@@ -44,10 +48,11 @@ test("plan without view_reports: no My money row (Menu and sidebar), the screen 
 
 test("plan without record_expenses: no Money spent button, Spent money goes Home, the save is refused", async () => {
   const app = await openOnPlan(allBut("record_expenses"));
+  await app.toHome();
   assert.equal(has(app, /Spent/i), false);
   assert.match(app.text(), /Money left today/, "the figures stay (view_today_spent)");
   await goTo(app, "SpentMoney", { amountPesewas: 1000, category: "stock", note: "" });
-  assert.equal(app.route, "Home");
+  app.expectAtStart();
   await refusesSave(m, () => m.suppliers.recordExpense({ amountPesewas: 100, paidAmountPesewas: 100, category: "rent", paidWith: "cash" }), "spent");
 });
 
@@ -65,7 +70,7 @@ test("plan without edit_items: items are view only and the item saves are refuse
   assert.equal(has(app, /New item/), false);
   assert.match(app.text(), /You can look at items here/);
   await goTo(app, "NewItem");
-  assert.equal(app.route, "Home");
+  app.expectAtStart();
   await refusesSave(m, () => m.products.createProduct({ name: "Sugar", pricePesewas: 1000 }), "new item");
 });
 

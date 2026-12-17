@@ -52,11 +52,14 @@ for (const width of [undefined, 1280]) {
     const app = await openOnPlan(FREE, { width });
     if (width) assert.equal(sideRows(app).includes("MyMoney"), false);
     else {
-      await app.tap("Open menu");
+      await app.toHome();
+      assert.equal(app.text().includes("My money"), false, "no My money button on the Money tab");
+      await app.openMenu();
       assert.equal(menuRows(app).some((text) => /My money/.test(text)), false);
+      await app.phoneBack();
     }
     await goTo(app, "MyMoney");
-    assert.equal(app.route, "Home");
+    app.expectAtStart();
     await goTo(app, "MyItems");
     assert.match(app.text(), /Rice/);
     for (const route of [["MyItems"], ["EditItem", { itemId: sugar.id }], ["NewItem"], ["StockArrived", { stockLines: [{ productId: sugar.id, quantity: "2", cost: "" }] }], ["SettingsProfitTools"]]) {
@@ -74,8 +77,8 @@ for (const width of [undefined, 1280]) {
     const app = await openOnPlan(PILOT, { width });
     if (width) assert.equal(sideRows(app).includes("MyMoney"), true);
     else {
-      await app.tap("Open menu");
-      assert.equal(menuRows(app).some((text) => /My money/.test(text)), true);
+      await app.toHome();
+      assert.equal(app.text().includes("My money"), true, "My money is a button on the Money tab");
     }
     await goTo(app, "MyItems");
     assert.match(app.text(), /Cost not set/, "Rice has no cost");

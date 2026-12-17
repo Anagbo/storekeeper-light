@@ -221,14 +221,21 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     drawer() {
       return [...walk(view.tree)].find((node) => node.type === "aside" && node.props?.role === "dialog" && node.props?.["aria-label"] === "Menu") ?? null;
     },
-    // Header Menu button, then a row in the drawer (Home, Today’s transactions, My money, Items, Settings).
-    // Menu > Home is the old header Home: it leaves the draft (asks first when MoMo was received).
+    // The account button in the header (layout_v2 point 4), or null where the header has none (wide screens,
+    // 74, 93 and the screens that hide it).
+    accountButton() {
+      return [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["data-account-button"] !== undefined) ?? null;
+    },
+    // The account button, then a row of the sheet (Settings, Switch, Sign out, Sign in). The rows the old Menu
+    // drawer had besides these are tabs now, or live in a tab: Home is the Money tab, Items the Items tab,
+    // My money and Today’s transactions are on the Money tab root (menuRow below maps them).
     async menu(row) {
-      await app.tap("Open menu");
-      const drawer = app.drawer();
-      if (!drawer) throw new Error(`The Menu drawer did not open on ${app.route}`);
-      const button = [...walk(drawer)].find((node) => node.type === "button" && textOf(node).startsWith(row));
-      if (!button) throw new Error(`No row "${row}" in the Menu drawer`);
+      if (!app.accountButton()) throw new Error(`No account button on ${app.route}`);
+      await app.openMenu();
+      const sheet = app.drawer();
+      if (!sheet) throw new Error(`The account sheet did not open on ${app.route}`);
+      const button = [...walk(sheet)].find((node) => node.type === "button" && textOf(node).startsWith(row));
+      if (!button) throw new Error(`No row "${row}" in the account sheet`);
       await button.props.onClick();
       return app.settle();
     },
@@ -246,44 +253,67 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       return app.settle();
     },
     // Navigation helpers (tests reach screens through these, so a change of shell changes only them).
-    // The Sell screen from wherever the app is. Today: tap "Sell" (Home); on Sell (15 or 20) or on a
-    // screen reached from it, nothing is tapped.
+    // The Sell screen from wherever the app is. The app opens on Sell (layout_v2 point 2), so at the start it is
+    // a no-op; on Sell (15 or 20) or on a screen reached from it nothing is tapped; elsewhere the Sell tab.
     async toSell() {
       if (["Sell", "SellWithItems", "ReviewAndPay"].includes(app.route)) return app;
-      return app.tap(/^Sell$/);
+      return app.tab("Sell");
     },
-    // The screen that shows Home's content. Today: Home.
+    // The screen that shows Home's content: the Money tab root.
     async toHome() { return app.goHome(); },
-    // The Menu drawer: tap "Open menu".
+    // The account sheet: tap the account button in the header.
     async openMenu() {
-      await app.tap("Open menu");
-      return app;
+      const button = app.accountButton();
+      if (!button) throw new Error(`No account button on ${app.route}`);
+      await button.props.onClick({ preventDefault() {}, stopPropagation() {} });
+      return app.settle();
     },
-    // A row in the Menu drawer (opens the drawer first).
-    async menuRow(label) { return app.menu(label); },
-    // A bottom-bar item ("Home", "Sell", "Owed").
-    async tab(name) { return app.tap(new RegExp(`^${name}$`)); },
+    // A row of the account sheet (opens it first). Former Menu rows that are tabs now go to their tab, as a person
+    // does: Home is the Money tab root, Items the Items tab, My money and Today’s transactions are buttons on the
+    // Money tab root.
+    async menuRow(label) {
+      if (label === "Home") return app.goHome();
+      if (label === "Items") return app.tab("Items");
+      if (label === "My money" || /^Today/.test(label)) {
+        await app.goHome();
+        return app.tap(new RegExp(`^${label}`));
+      }
+      return app.menu(label);
+    },
+    // A tab of the bottom bar: Sell, Items, Owed or Money ("Home" is the Money tab root). On wide screens (no
+    // bar) the sidebar row for the same place.
+    async tab(name) {
+      const word = name === "Home" ? "Money" : name;
+      const route = { Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "Home" }[word];
+      if (!route) throw new Error(`No tab "${name}"`);
+      if (app.sideNav()) return app.side(route);
+      const bar = [...walk(view.tree)].find((node) => node.type === "nav" && node.props?.["data-tab-bar"] !== undefined);
+      const button = bar && [...walk(bar)].find((node) => node.type === "button" && node.props?.["data-tab"] === route);
+      if (!button) throw new Error(`No ${word} tab on ${app.route}: ${app.text().slice(0, 200)}`);
+      await button.props.onClick({ preventDefault() {}, stopPropagation() {} });
+      return app.settle();
+    },
+    // The tab bar, or null where it is hidden (layout_v2 point 5).
+    tabBar() {
+      return [...walk(view.tree)].find((node) => node.type === "nav" && node.props?.["data-tab-bar"] !== undefined) ?? null;
+    },
     // The app is on its start screen: Sell (20 when the shop has an item, else 15; layout_v2 point 2), or 21 for
     // a first-run owner. The test's own message, when it had one, goes in `message`.
     expectAtStart(message) {
       assert.ok(["Sell", "SellWithItems", "HowDoYouWantToSell"].includes(app.route), message ?? `the start screen (Sell, or 21 on a first run), not ${app.route}`);
     },
-    // The screen that shows Home's content is shown. Today: Home.
+    // The screen that shows Home's content is shown: the Money tab root (route Home).
     expectAtHome(message) {
       assert.equal(app.route, "Home", message);
     },
-    // Home from any screen, as the owner can: Menu > Home where the header has the Menu button; the
-    // header Home tile where the header has it instead (26, 27 for a collection, 28, 29, 72, 73); the
-    // sidebar's Home on wide screens.
+    // The Money tab root from any screen: the sidebar's Home on wide screens; where the tab bar shows, its Money
+    // tab; from a screen without the bar (a form, a result, the sale flow) the phone Back is pressed until it does,
+    // as a person would, then the Money tab. A question that Back asks (Leave) is the test's to answer.
     async goHome() {
-      const hasMenu = [...walk(view.tree)].some((node) => node.type === "button" && node.props?.["aria-label"] === "Open menu");
-      if (hasMenu) return app.menu("Home");
       if (app.sideNav()) return app.side("Home");
-      const header = [...walk(view.tree)].find((node) => node.type === "header");
-      const home = header && [...walk(header)].find((node) => node.type === "button" && node.props?.["aria-label"] === "Home");
-      if (!home) throw new Error(`No way Home on ${app.route}`);
-      await home.props.onClick();
-      return app.settle();
+      for (let presses = 0; !app.tabBar() && presses < 12; presses += 1) await app.phoneBack();
+      if (!app.tabBar()) throw new Error(`No way to the Money tab from ${app.route}`);
+      return app.tab("Money");
     },
     // The window resized across a layout breakpoint (layout.js matchMedia listeners).
     async resize(width) {

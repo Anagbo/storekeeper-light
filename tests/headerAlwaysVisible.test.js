@@ -105,8 +105,8 @@ test("the header has no ancestor that clips or scrolls (Home, Sell, Owed list, P
   const app = await open();
   const themeCss = readFileSync(join(root, "src/pos/theme.css"), "utf8");
   for (const route of ["Home", "Sell", "PeopleWhoOweYou"]) {
-    if (route === "Sell") await app.tap("Sell");
-    else if (route !== "Home") { await app.goHome(); await goTo(app, route); }
+    if (route === "Sell") await app.toSell();
+    else { await app.goHome(); if (route !== "Home") await goTo(app, route); }
     const trail = pathToHeader(app.view.tree);
     assert.ok(trail, `${route}: a header is rendered`);
     const header = trail.at(-1);
@@ -115,7 +115,7 @@ test("the header has no ancestor that clips or scrolls (Home, Sell, Owed list, P
     assert.match(header.props.className, /(^|\s)z-30(\s|$)/, `${route}: above content (z-30), below the drawer (z-40) and dialogs (z-50+)`);
     // rules_global.chrome_rules: a 1px #E2E8F0 line (the 3px dark bar is gone; its 2px became padding).
     const classes = new Set(header.props.className.split(/\s+/));
-    for (const name of ["border-b", "border-[#E2E8F0]", "pb-[2px]"]) assert.ok(classes.has(name), `${route}: header has ${name}`);
+    for (const name of ["border-b", "border-[#E2E8F0]", "box-border"]) assert.ok(classes.has(name), `${route}: header has ${name}`);
     assert.match(header.props.className, /env\(safe-area-inset-top\)/, `${route}: safe-area inset`);
     for (const ancestor of trail.slice(0, -1)) {
       const className = ancestor.props?.className ?? "";
@@ -131,8 +131,8 @@ test("the header has no ancestor that clips or scrolls (Home, Sell, Owed list, P
   assert.doesNotMatch(styles, /(html|body|#root)\s*\{[^}]*overflow/, "html, body and #root do not set overflow");
 });
 
-test("the drawer and dialogs sit above the header", () => {
-  const drawer = readFileSync(join(root, "src/pos/MenuDrawer.jsx"), "utf8");
+test("the account sheet and dialogs sit above the header", () => {
+  const drawer = readFileSync(join(root, "src/pos/AccountSheet.jsx"), "utf8");
   assert.match(drawer, /fixed inset-0 z-40/);
   const dialog = readFileSync(join(root, "src/pos/LeaveDraftDialog.jsx"), "utf8");
   assert.match(dialog, /fixed inset-0 z-50/);
@@ -225,7 +225,7 @@ function measuringPage(pages, css) {
         const r = header.getBoundingClientRect();
         positions.push({ scrollY: Math.round(scroller.scrollTop), docScrollY: win.scrollY, docHeight: doc.documentElement.scrollHeight, top: r.top, bottom: r.bottom });
       }
-      const menu = doc.querySelector('header button[aria-label="Open menu"], header button[aria-label="Home"], nav[data-side-nav] [data-side-row="Home"]');
+      const menu = doc.querySelector('header button[data-account-button], nav[data-side-nav] [data-side-row="Home"]');
       scroller.scrollTop = scroller.scrollHeight;
       const m = menu ? menu.getBoundingClientRect() : null;
       return { page: frame.dataset.page, width: Number(frame.dataset.width), innerWidth: win.innerWidth, isHeader: header.tagName === "HEADER", hasHeader: Boolean(doc.querySelector("header")), headerHeight: before.height, position: win.getComputedStyle(header).position, scrollable, positions, menuTopAtBottom: m && m.top, menuBottomAtBottom: m && m.bottom, ancestors };
@@ -258,6 +258,7 @@ async function renderPages(width, frameWidths) {
   resetBrowserBack();
   const app = await openPosApp(width === undefined ? {} : { width });
   after(() => app.restoreConsole());
+  await app.toHome();
   const pages = [{ name: "Home", tree: toHtml(app.view.tree) }];
   await goTo(app, "PeopleWhoOweYou");
   pages.push({ name: "Owed", tree: toHtml(app.view.tree) });

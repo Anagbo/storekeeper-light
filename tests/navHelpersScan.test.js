@@ -15,18 +15,16 @@ const RAW = [
   { name: 'a raw Home route assertion', use: "app.expectAtStart() or app.expectAtHome()", re: /\.route,\s*"Home"|\.route\s*===\s*"Home"/ }
 ];
 
-// Files that are ABOUT the Menu, the bottom bar, Home or the start screen (class S of the test-prep report):
-// they keep the raw taps and are rewritten together with the new shell.
-const ABOUT_THE_SHELL = [
-  "menuNavigation", "wideShell", "headerHomeTile", "headerAlwaysVisible", "shellHeight", "bottomGap35", "setupRootBack",
-  "capabilitiesApp", "freePlan", "freshPhoneStaffPath", "salespersonMoney", "salespersonWording", "customerRecord73"
-];
-// Files whose own driver cannot call the helper (their own browser page, a local click wrapper that adds
-// a message, or a table of Menu steps); the taps stay as they were.
-const OWN_DRIVER = [
-  "reasonOn18Layout", "serverUnreachable", "sellerPathsEdge", "sellerSellingEdge", "freePlanEdge", "requireItemsSettingsEdge", "planLimitNoticeEdge"
-];
-export const ALLOWED = new Set([...ABOUT_THE_SHELL, ...OWN_DRIVER].map((name) => `${name}.test.js`));
+// V2-1 (17 Dec 2026): the shell tests were rewritten with the new shell and now use the helpers, so the
+// ABOUT_THE_SHELL list is empty. What stays cannot call the helpers: each has its own browser page driver with
+// a local click wrapper, and taps "^Sell$" there (the Sell tab). Each entry says why.
+const OWN_DRIVER = {
+  shellHeight: "its own CDP page and click wrapper; taps the Sell tab by text",
+  reasonOn18Layout: "its own CDP page and click wrapper; taps the Sell tab by text",
+  sellerPathsEdge: "a local click wrapper that adds a message; taps the Sell tab by text",
+  sellerSellingEdge: "a local click wrapper that adds a message; taps the Sell tab by text"
+};
+export const ALLOWED = new Set(Object.keys(OWN_DRIVER).map((name) => `${name}.test.js`));
 
 export function rawNavigation(text) {
   const found = [];

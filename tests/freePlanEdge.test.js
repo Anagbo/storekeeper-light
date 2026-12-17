@@ -36,8 +36,8 @@ const FORM_STEPS = `(() => {
 })()`;
 
 const VISITS = [
-  { width: 360, height: 760, items: ["^Open menu$", "^Items"], settings: ["^Open menu$", "^Settings"] },
-  { width: 1280, height: 800, items: ["^Items$"], settings: ["^Settings$"] }
+  { width: 360, height: 760, items: ["tab:Items"], settings: ["menu:open", "^Settings"] },
+  { width: 1280, height: 800, items: ["tab:Items"], settings: ["^Settings$"] }
 ];
 
 test("Free plan in Edge at 360 and 1280: no cost or profit, no gap where the cost field was", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {

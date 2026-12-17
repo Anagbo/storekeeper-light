@@ -12,7 +12,18 @@ import { createRouteState, phoneBackState, POS_ROUTES, pushRoute, VIA_SIDEBAR } 
 import { getLayout, getLayoutMode, LAYOUT_BREAKPOINTS, readLayout, WIDE_CONTENT_MAX_PX } from "../src/pos/layout.js";
 import { formatWeekdayDate } from "../src/lib/formatDate.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
-import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+
+// The Money tab root (Home's content) has to load for its buttons (Today’s transactions, My money) to show.
+let liveResults = new Map();
+setLiveQuery((deps, query) => {
+  const key = `${String(query)}|${JSON.stringify(deps)}`;
+  if (!liveResults.has(key)) {
+    liveResults.set(key, undefined);
+    Promise.resolve().then(query).then((value) => liveResults.set(key, value), () => liveResults.set(key, null));
+  }
+  return liveResults.get(key);
+});
 import { weightRole } from "./helpers/weights.js";
 
 // rules_global.wide_layout breakpoints, shell and layout_mode_function (decided 21 Nov 2026):
@@ -51,7 +62,8 @@ async function open(width) {
 
 const has = (app, predicate) => [...walk(app.view.tree)].some(predicate);
 const hasHeader = (app) => has(app, (node) => node.type === "header");
-const hasMenuButton = (app) => has(app, (node) => node.type === "button" && node.props?.["aria-label"] === "Open menu");
+// The account button (layout_v2 point 4): named Menu when nobody is signed in.
+const hasMenuButton = (app) => has(app, (node) => node.type === "button" && node.props?.["data-account-button"] !== undefined);
 const hasBottomBar = (app) => has(app, (node) => node.type === "nav" && node.props?.["aria-label"] === "Main navigation" && !node.props?.["data-side-nav"]);
 
 // ---- the one decision ---------------------------------------------------------------------------------
@@ -122,7 +134,7 @@ test("the shell has no CSS breakpoint of its own (header, bottom bar, sidebar, d
   for (const name of ["PosHeader", "PosBottomNav", "PosSideNav", "SideRow", "SideConnectionStatus"]) {
     assert.doesNotMatch(functionBody(components, name), /\b(md|lg|xl|2xl):/, `${name}`);
   }
-  assert.doesNotMatch(read("src/pos/MenuDrawer.jsx"), /\b(md|lg|xl|2xl):/);
+  assert.doesNotMatch(read("src/pos/AccountSheet.jsx"), /\b(md|lg|xl|2xl):/);
   assert.doesNotMatch(read("src/pos/PosApp.jsx"), /\b(md|lg|xl|2xl):/);
 });
 
@@ -138,15 +150,9 @@ const DESTINATIONS = [
   { menu: "Settings", route: "SettingsProfitTools" }
 ];
 
-test("the sidebar holds every Menu drawer row, in the shell order", async () => {
-  const { MENU_ROWS } = await loadJsx("src/pos/MenuDrawer.jsx");
+test("the sidebar holds every destination, in the shell order (the wide rail is not in V2-1)", async () => {
   const { SIDEBAR_ROWS } = await loadJsx("src/pos/PosComponents.jsx");
   assert.deepEqual(SIDEBAR_ROWS.map((row) => row.route), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MyItems", "SettingsProfitTools"]);
-  for (const row of MENU_ROWS) {
-    const side = SIDEBAR_ROWS.find((item) => item.route === row.route);
-    assert.ok(side, `${row.route} is in the sidebar`);
-    assert.equal(side.label, row.label, `${row.route}: same label as the Menu`);
-  }
   assert.equal(SIDEBAR_ROWS.at(-1).route, "SettingsProfitTools", "Settings at the bottom");
   assert.equal(SIDEBAR_ROWS.at(-1).bottom, true);
 });
@@ -157,17 +163,13 @@ for (const width of WIDTHS) {
     for (const { menu, route } of DESTINATIONS) {
       resetBrowserBack();
       const app = await open(width);
-      assert.equal(app.route, "Home");
+      app.expectAtStart();
       if (mode === "phone") {
-        assert.equal(hasMenuButton(app), true, "the phone keeps the Menu button");
+        assert.equal(hasMenuButton(app), true, "the phone keeps the account button");
         assert.equal(hasHeader(app), true);
         assert.equal(app.sideNav(), null, "no sidebar on the phone");
-        if (route === "Home") {
-          await app.menu("My money");
-          await app.menu("Home");
-        } else {
-          await app.menu(menu);
-        }
+        // The helper reaches each destination the V2-1 way: the Money tab and its buttons, the account sheet's Settings.
+        await app.menuRow(menu);
       } else {
         assert.equal(hasMenuButton(app), false, "no Menu button from 768px");
         assert.equal(hasHeader(app), false, "no header: the sidebar replaces it");
@@ -230,7 +232,8 @@ test("wide: a sidebar tap keeps the Sell draft; Back returns to it", async () =>
 
 test("Owed: Back goes Home on the phone; from the sidebar it returns to the page Owed was opened on", () => {
   const fromSell = pushRoute(createRouteState(POS_ROUTES.Sell, { amountPesewas: 12500 }), POS_ROUTES.PeopleWhoOweYou, {});
-  assert.equal(phoneBackState(fromSell).current, "Home", "phone: Owed's Back is Home, as before");
+  assert.equal(phoneBackState(fromSell).current, "Sell", "phone: Owed's Back is the start (Sell), Home is no longer a root");
+  assert.equal(phoneBackState(fromSell).params.startRoot, true);
   const viaSidebar = pushRoute(createRouteState(POS_ROUTES.Sell, { amountPesewas: 12500 }), POS_ROUTES.PeopleWhoOweYou, { [VIA_SIDEBAR]: true });
   const back = phoneBackState(viaSidebar);
   assert.equal(back.current, "Sell");
@@ -252,7 +255,7 @@ test("wide: Home from the sidebar leaves the draft (the header Home rule)", asyn
   await app.side("Sell");
   await app.keys(["1", "2", "5"]);
   await app.side("Home");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
   assert.equal(app.state.history.length, 0, "a fresh stack, as the header Home");
 });
 
