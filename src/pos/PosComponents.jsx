@@ -192,22 +192,56 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
   );
 }
 
-export function PosBottomNav({ current, onNavigate }) {
+// layout_v2 point 5 (FOUR TABS): Sell | Items | Owed | Money, an icon and its word always. A tab opens its root
+// with a fresh stack (PosApp switchTab); the active one has aria-current, the selected fill, the dark-green bold
+// label and a 3px dark-green bar (never colour alone). A tab shows only if can() allows its root: Items needs
+// view_items, Owed needs view_owed; Sell and Money are always there. `roots` are the screens the tab covers
+// (Money also covers Today's transactions 24 and the Collect sheet 25 behind it).
+export const TABS = Object.freeze([
+  { route: "Sell", label: "nav.sell", icon: ShoppingCart, covers: ["Sell", "SellWithItems", "ReviewAndPay"] },
+  { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems"] },
+  { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound, covers: ["PeopleWhoOweYou"] },
+  { route: "Home", label: "nav.money", icon: Banknote, covers: ["Home", "TodaysTransactions", "CollectPayment"] }
+]);
+
+// badge: the sale in progress (saleDraft.js saleDraftProgress), shown on the Sell tab while the person is on
+// another tab: the number of items, or a dot for a keypad amount (no text).
+export function PosBottomNav({ current, onNavigate, badge = null }) {
+  const allowed = useCanCheck();
+  const tabs = rowsFor(TABS, allowed);
+  const onSellTab = TABS[0].covers.includes(current);
   return (
-    // rules_global.chrome_rules: a 1px #E2E8F0 line above the bar, 6px padding (was 3px bar + 4px), same height.
-    <nav aria-label={t("nav.main")} className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-2 pt-[6px]">
-      <div className="mx-auto grid min-h-[76px] max-w-3xl grid-cols-3 items-center">
-        <button type="button" onClick={() => onNavigate("Home")} aria-current={current === "Home" ? "page" : undefined} className={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[15px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${current === "Home" ? "text-emerald-900" : "text-slate-800"}`}>
-          <HomeIcon size={22} aria-hidden="true" /> {t("nav.home")}
-        </button>
-        <button type="button" onClick={() => onNavigate("Sell")} aria-label={t("nav.sell")} aria-current={current === "Sell" ? "page" : undefined} className="mx-auto -mt-[30px] grid h-[68px] w-[68px] place-items-center rounded-full border-4 border-white bg-emerald-900 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-          <span>
-            <ShoppingCart size={30} aria-hidden="true" />
-          </span>
-        </button>
-        <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-current={current === "PeopleWhoOweYou" ? "page" : undefined} className={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[15px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${current === "PeopleWhoOweYou" ? "text-emerald-900" : "text-slate-800"}`}>
-          <UsersRound size={22} aria-hidden="true" /> {t("nav.owed")}
-        </button>
+    // The bar is 56px high plus the safe area (the same on every phone width); a 1px #E2E8F0 line above it.
+    // In the page column under the page area (flex-none), not over it: the page area, and the Next bar that
+    // sticks to its bottom on 20, end above the tab bar.
+    <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-[#E2E8F0] bg-white px-2 pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex h-[55px] max-w-3xl items-stretch">
+        {tabs.map(({ route, label, icon: Icon, covers }) => {
+          const active = covers.includes(current);
+          const showBadge = route === "Sell" && badge && !onSellTab;
+          const badgeWords = showBadge && badge.kind === "items" ? t(badge.count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count: badge.count }) : "";
+          return (
+            <button
+              key={route}
+              type="button"
+              data-tab={route}
+              onClick={() => onNavigate(route)}
+              aria-current={active ? "page" : undefined}
+              aria-label={badgeWords ? `${t(label)}, ${badgeWords}` : undefined}
+              className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5 border-t-[3px] text-[17px] leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${active ? "border-emerald-900 bg-green-100 font-bold text-emerald-900" : "border-transparent font-button text-slate-800"}`}
+            >
+              <span className="relative">
+                <Icon size={24} aria-hidden="true" />
+                {showBadge && (
+                  <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute -right-3 -top-2 grid place-items-center rounded-full bg-emerald-900 text-[15px] font-bold leading-none text-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
+                    {badge.kind === "items" ? badge.count : ""}
+                  </span>
+                )}
+              </span>
+              <span>{t(label)}</span>
+            </button>
+          );
+        })}
       </div>
     </nav>
   );

@@ -45,6 +45,8 @@ const ENGLISH = Object.freeze({
   "nav.home": "Home",
   "nav.sell": "Sell",
   "nav.owed": "Owed",
+  // layout_v2 point 5: the one new word of V2-1, the fourth tab (decided by the owner, 17 Dec 2026).
+  "nav.money": "Money",
   "nav.menu": "Menu",
   "home.onCreditLine": "{amount} on credit",
   "nav.collapseMenu": "Collapse menu",

@@ -41,7 +41,7 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { screenAllowed } from "./ownerRoutes.js";
-import { useSaleDraft } from "./saleDraft.js";
+import { saleDraftProgress, useSaleDraft } from "./saleDraft.js";
 import { absorbSaleDraft, dropSaleDraft, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
 import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
@@ -1224,7 +1224,7 @@ export default function PosApp() {
           ) : page}
         </div>
       </div>
-      {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} />}
+      {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
       {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {shopsOpen && ownerShops.canSwitch && (

@@ -187,7 +187,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
     // 1px line + 6px + 76px + its safe-bottom padding, and the raised Sell circle 22px higher, so 103px)
     // with 8px to spare. Nothing floats over the content. The removed payment row (64px and its 12px gap)
     // gives Next 76px of room back; the button keeps 60px.
-    <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 pb-[calc(111px+max(0px,env(safe-area-inset-bottom)-1rem))]! lg:max-w-5xl lg:justify-center lg:pb-10!">
+    <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 pb-6! lg:max-w-5xl lg:justify-center lg:pb-10!">
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-3">
           {modeSwitch}

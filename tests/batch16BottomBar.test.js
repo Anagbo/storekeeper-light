@@ -26,6 +26,8 @@ const routeOfComponent = (component) => ({
 // Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note on Home, not a route.
 // Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide), not routes.
 // Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state drawn by PosApp, not a route.
+// rules_global.layout_v2 point 5: the screens that got the tab bar besides the flagged ones (20, 39, 24).
+const V2_TAB_SCREENS = new Set(["20", "39", "24"]);
 const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
 
 test("the bar is shown on exactly the screens whose wiring says bottom_bar", () => {
@@ -40,17 +42,24 @@ test("the bar is shown on exactly the screens whose wiring says bottom_bar", () 
     if (NOT_BUILT_YET.screens.includes(id)) continue;
     const route = routeOfComponent(screen.component);
     assert.ok(POS_ROUTES[route], `screen ${id} (${screen.component}) has a route`);
-    assert.equal(showsBottomBar(POS_ROUTES[route]), screen.bottom_bar, `screen ${id} ${screen.name}: bar should be ${screen.bottom_bar}`);
-    if (byRoute.has(route)) assert.equal(byRoute.get(route), screen.bottom_bar, `${route} is used by screens that disagree about the bar`);
-    byRoute.set(route, screen.bottom_bar);
+    // layout_v2 point 5 adds the bar on 20, 39 and 24; the per-screen flags still say false there (the
+    // architect has not changed them): the rule wins, as the contract says it does from the stage that builds it.
+    const bar = screen.bottom_bar || V2_TAB_SCREENS.has(id);
+    assert.equal(showsBottomBar(POS_ROUTES[route]), bar, `screen ${id} ${screen.name}: bar should be ${bar}`);
+    if (byRoute.has(route)) assert.equal(byRoute.get(route), bar, `${route} is used by screens that disagree about the bar`);
+    byRoute.set(route, bar);
   }
   const withBar = Object.entries(wiring.screens).filter(([, screen]) => screen.bottom_bar).map(([id]) => id).sort();
-  assert.deepEqual(withBar, ["15", "22", "25", "32"], "the contract lists the bar on 15, 22, 25 and 32 only");
+  assert.deepEqual(withBar, ["15", "22", "25", "32"], "the contract's per-screen flags list the bar on 15, 22, 25 and 32");
 });
 
 test("no other route shows the bar, including the flow, setup and planned screens", () => {
   const shown = Object.values(POS_ROUTES).filter((route) => showsBottomBar(route)).sort();
-  assert.deepEqual(shown, [POS_ROUTES.CollectPayment, POS_ROUTES.Home, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.Sell].sort());
+  // layout_v2 point 5: the four roots (Sell 20 and 15, Items 39, Owed 32, Money 22), 24 and 25.
+  assert.deepEqual(shown, [
+    POS_ROUTES.CollectPayment, POS_ROUTES.Home, POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.Sell,
+    POS_ROUTES.SellWithItems, POS_ROUTES.TodaysTransactions
+  ].sort());
 });
 
 test("the app draws the bar from that same rule, and keeps the header and the side menu", () => {
@@ -58,9 +67,9 @@ test("the app draws the bar from that same rule, and keeps the header and the si
   assert.match(app, /showsBottomBar\(route\)/);
   assert.doesNotMatch(app, /!isFocusedCollectionScreen && !isSetupFlow && <PosBottomNav/);
   assert.match(app, /<PosBottomNav/);
-  // Wiring 22/23 (14 Nov 2026): screens with the Menu button lose the green home tile; every screen
-  // without one (hideMenu) keeps the tile as the header Home (onHome).
-  assert.match(app, /<PosHeader[\s\S]*?onHome=\{\(\) => switchTab\(POS_ROUTES\.Home\)\}[\s\S]*?onMenu=\{openMenu\}/);
+  // layout_v2 point 3 (17 Dec 2026): the header has no Home tile; the account button opens the sheet.
+  assert.doesNotMatch(app, /<PosHeader[\s\S]*?onHome=/);
+  assert.match(app, /<PosHeader[\s\S]*?onMenu=\{openMenu\}/);
   // wide_layout (21 Nov 2026): the phone layout (below 768px, layout.js) draws the header and the bar;
   // Wide screens draw the rail or sidebar instead. Full-screen auth routes can hide navigation.
   assert.match(app, /\{!layout\.wide && [^\n]*\(\s*<PosHeader/);
@@ -116,7 +125,8 @@ test("the screens whose exit is only in the code really have it", () => {
   }
 });
 
-test("Back with no history goes to Home, so a screen with Back can never trap the merchant", () => {
+test("Back with no history goes to Sell (layout_v2 point 12), so a screen with Back can never trap the merchant", () => {
   const empty = createRouteState(POS_ROUTES.HowManyItem);
-  assert.equal(backRoute(empty).current, POS_ROUTES.Home);
+  assert.equal(backRoute(empty).current, POS_ROUTES.Sell);
+  assert.equal(backRoute(empty).params.startRoot, true, "the start is resolved to 20 or 15 by the app");
 });

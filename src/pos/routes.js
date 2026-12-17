@@ -356,10 +356,15 @@ export function replaceRoute(state, route, params = {}) {
   return { ...state, current: route, params };
 }
 
-// The bottom bar shows only on 15 (Sell), 22 (Home), 25 (Home behind the Collect sheet) and 32
-// (Owed), as the wiring file's bottom_bar flags say. Every other screen hides it so a tap on
-// Home or Owed cannot lose a draft mid-flow. The side menu stays on wide screens.
-export const BOTTOM_BAR_ROUTES = [POS_ROUTES.Home, POS_ROUTES.Sell, POS_ROUTES.CollectPayment, POS_ROUTES.PeopleWhoOweYou];
+// layout_v2 point 5: the tab bar shows on the four roots (Sell 20 and 15, Items 39, Owed 32, the Money tab
+// root 22), on 24 (Today's transactions, opened from Money) and on 25 (the Collect sheet over Money); as the
+// wiring file's bottom_bar flags say. Every other screen hides it (sale flow, forms, results, auth, setup,
+// Settings, everything with a pinned bottom row). The sale in progress is in the sale-draft store, so a tab
+// tap no longer has a draft to protect. There is no bar on wide screens (the sidebar).
+export const BOTTOM_BAR_ROUTES = [
+  POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.Home,
+  POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment
+];
 
 export function showsBottomBar(route) {
   return BOTTOM_BAR_ROUTES.includes(route);
