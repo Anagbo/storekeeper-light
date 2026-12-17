@@ -14,8 +14,13 @@ test("PosBackButton: arrow-left icon plus the word Back, looks like the prototyp
   assert.equal(textOf(button).trim(), "Back", "the word stays, no \u2039");
   assert.equal(button.props["aria-label"], "Back", "the name stays Back");
   assert.equal(button.props.type, "button");
-  for (const cls of ["h-[52px]", "text-[18px]", "border-2", "border-[#0F172A]", "text-[#0F172A]", "bg-white", "rounded-[14px]", "gap-1.5"]) {
+  // Soft look (17 Dec 2026): same size, radius, type and gap; the fill is the secondary tint and there is
+  // no outline (a 2px dark border class would fail here: it protected "Back looks like the other button").
+  for (const cls of ["h-[52px]", "text-[18px]", "bg-[#EEF5F0]", "text-[#064E3B]", "rounded-[14px]", "gap-1.5"]) {
     assert.ok(button.props.className.split(/\s+/).includes(cls), `class ${cls}`);
+  }
+  for (const cls of ["border-2", "border-[#0F172A]", "bg-white"]) {
+    assert.ok(!button.props.className.split(/\s+/).includes(cls), `no ${cls} at rest`);
   }
   assert.equal(weightRole(button), "button", "type weights: the button role (600)");
   const svg = [...walk(button)].find((node) => node.type === "svg");

@@ -165,10 +165,13 @@ test("47 Done: the button weight from the shared primary button; Back is the sha
   assert.equal(weightRole(back), "button", "Back: the button role");
   const components = read("src/pos/PosComponents.jsx");
   // rules_global.button_system.secondary_component: the exact "other" look (its weight is the button role, checked on the render).
-  assert.match(components, /OTHER_SHAPE = "[^"]*min-h-\[52px\][^"]*border-2 bg-white[^"]*text-\[18px\]/);
-  assert.match(components, /OTHER_BUTTON_CLASS = `\$\{OTHER_SHAPE\} border-\[#0F172A\] text-\[#0F172A\]`/);
-  // rules_global.button_system.danger: the same shape, red border and text.
-  assert.match(components, /danger: `\$\{OTHER_SHAPE\} border-rose-900 text-rose-900`/);
+  // Soft look (17 Dec 2026): same size and type; the fill is the one shared tint, never an outline.
+  assert.match(components, /OTHER_SHAPE = "[^"]*min-h-\[52px\][^"]*text-\[18px\]/);
+  assert.doesNotMatch(components.match(/OTHER_SHAPE = "[^"]*"/)[0], /border-2|bg-white/);
+  assert.match(components, /OTHER_BUTTON_CLASS = `\$\{OTHER_SHAPE\} \$\{SECONDARY_TINT\} \$\{SECONDARY_DISABLED\}`/);
+  // rules_global.button_system.danger: the same shape, red border and text (red still means danger).
+  assert.match(components, /DANGER_BUTTON_CLASS = `\$\{OTHER_SHAPE\} border-2 border-rose-900 bg-white text-rose-900/);
+  assert.match(components, /danger: DANGER_BUTTON_CLASS/);
   assert.match(components, /export function PosSecondaryButton[\s\S]*?OTHER_BUTTON_CLASS/);
   assert.match(components, /export function PosBackButton/);
   assert.match(components, /export function PosPrimaryButton[\s\S]*?text-lg font-\S+ text-white/);
