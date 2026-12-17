@@ -107,10 +107,12 @@ test("customer KOFI MENSAH: Home 22, 32, 43, 25, 26, 27, 28 and 24 show Kofi Men
   assert.equal(app.route, "CollectPayPart");
   check(app, "26");
   await app.keys(["4"]); // 26 is typed on the keypad only (15 Nov 2026)
+  // ITEM 33 (one_path_select_first_collect): Split payment only selects on 26; Next opens 27.
   await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
   assert.equal(app.route, "SplitPayment");
   check(app, "27 (collect)");
-  await app.tap(/^Cash$/);
+  // ITEM 39: 27 opens with one Cash part for the whole amount (no Cash tile).
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "4.00");
   await app.tap(/^Save$/);
@@ -145,7 +147,6 @@ test("customer KOFI MENSAH: 17, 18, 19, 16 Owe row, 31 and its contact sheet sho
   await app.tap(/Split payment$/);
   // 27 opened from 19 names nobody; only check that no raw name appears.
   assert.doesNotMatch(everythingShown(app), RAW, "27 (from 19)");
-  await app.tap(/^Cash$/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "2.00");
   await app.tap(/^Save$/);
@@ -168,6 +169,8 @@ test("customer KOFI MENSAH: 17, 18, 19, 16 Owe row, 31 and its contact sheet sho
   await app.tap(/^Sell$/);
   await app.keys(["8"]);
   await app.tap("Split payment");
+  // ITEM 39: remove the seeded Cash part so the Owe tile shows (the whole 8.00 is owed).
+  await app.tap("Remove Cash");
   await app.tap(/^Owe$/);
   await app.tap(/^KKofi Mensah/);
   await app.tap(/^Next/);

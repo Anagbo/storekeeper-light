@@ -80,8 +80,9 @@ async function to19(app, paidToday) {
 }
 
 async function splitPart(app, method, amount) {
-  await app.tap(new RegExp(`^${method}$`));
+  // ITEM 39: Split opens with one Cash part for the whole amount (no Cash tile), so Cash is an edit.
   if (method === "Cash") await app.tap("Edit Cash amount");
+  else await app.tap(new RegExp(`^${method}$`));
   await app.type("split-draft-amount", amount);
   await app.tap(/^Save$/);
 }
@@ -148,7 +149,10 @@ test("28: Cash and MoMo are separate rows and what Juju still owes is its own ro
   await app.tap(/^Pay part$/);
   assert.equal(app.route, "CollectPayPart");
   await app.keys(["7"]); // 26 is typed on the keypad only (15 Nov 2026)
+  // ITEM 33 (one_path_select_first_collect): Split payment only selects on 26; Next opens 27.
   await app.tap(/Split payment$/);
+  await app.tap(/^Next$/);
+  assert.equal(app.route, "SplitPayment");
   await splitPart(app, "Cash", "4.00");
   await splitPart(app, "MoMo", "3.00");
   await app.tap(/^Customer sends to my number/);
