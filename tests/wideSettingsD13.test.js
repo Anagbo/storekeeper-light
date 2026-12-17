@@ -75,7 +75,7 @@ test("D13 without the subscription flag: no My plan row", async () => {
 
 test("phone: 47 keeps its groups, Back and Done; 63, 64 and 71 stay screens of their own", async () => {
   const app = await open(undefined);
-  await app.menu("Settings");
+  await app.menuRow("Settings");
   assert.equal(app.route, "SettingsProfitTools");
   assert.equal(rows(app).length, 0);
   assert.equal(pane(app), null);
@@ -90,7 +90,7 @@ test("phone: 47 keeps its groups, Back and Done; 63, 64 and 71 stay screens of t
 
 test("a 63, 64 or 71 opened from Settings on the phone becomes that pane when the window grows", async () => {
   const app = await open(undefined);
-  await app.menu("Settings");
+  await app.menuRow("Settings");
   await app.tap(/^Backup and restore/);
   assert.equal(app.route, "BackupRestore");
   await app.resize(1280);

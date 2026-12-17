@@ -38,7 +38,7 @@ const pageArea = (app) => find(app, "data-page-area");
 async function openWhoOwesYou(width) {
   const app = await openPosApp({ width });
   if (width >= 768) await app.side("Sell");
-  else await app.tap("Sell");
+  else await app.toSell();
   return app;
 }
 

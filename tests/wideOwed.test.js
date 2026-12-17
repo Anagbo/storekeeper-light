@@ -69,7 +69,7 @@ async function open(width) {
 async function openOwed(width) {
   const app = await open(width);
   if (app.sideNav()) await app.side("PeopleWhoOweYou");
-  else await app.tap("Owed");
+  else await app.tab("Owed");
   assert.equal(app.route, "PeopleWhoOweYou");
   return app;
 }
