@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { roleWeight } from "./helpers/weights.js";
 import { build } from "esbuild";
-import { appCss, browser } from "./helpers/browserLayout.js";
+import { appCss, browser, exitedWithin } from "./helpers/browserLayout.js";
 import { screenMoney } from "./helpers/money.js";
 
 // Wiring 18 "Reason on 18" (16 Nov 2026), real browser: the real PosApp (header and all) in headless
@@ -119,7 +119,7 @@ async function launch(dir) {
   const close = async () => {
     try { socket.close(); } catch { /* already closed */ }
     child.kill();
-    await Promise.race([exited, sleep(5000)]);
+    await exitedWithin(exited);
   };
   return { send, evaluate, close };
 }

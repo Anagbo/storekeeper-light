@@ -30,6 +30,18 @@ const STARTUP_FAILURE = "LoadEnclaveImageW failed";
 const measured = (result) => /<pre id="out">[\s\S]*?<\/pre>/.test(result.stdout ?? "");
 export const isStartupFailure = (result) => !measured(result) && String(result.stderr ?? "").includes(STARTUP_FAILURE);
 
+// Waits until a killed browser has exited (`exited` resolves on its "exit" event), at most `ms`. The timer
+// is cleared as soon as the browser exits: an uncleared 5s timer kept every Edge test file alive ~4.9s
+// after its last test. A browser that does not exit in time was still killed; the caller goes on.
+export async function exitedWithin(exited, ms = 5000) {
+  let timer;
+  try {
+    await Promise.race([exited, new Promise((resolve) => { timer = setTimeout(resolve, ms); })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Opens `file` headless and returns the spawnSync result of --dump-dom (`dir` holds the profiles).
 export function dumpDom(file, dir, { run = spawnSync, wait = 2000 } = {}) {
   const launch = (profile) => run(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${join(dir, profile)}`, "--window-size=1400,900", "--virtual-time-budget=8000", "--dump-dom", pathToFileURL(file).href], { encoding: "utf8", timeout: 90_000, maxBuffer: 64 * 1024 * 1024 });

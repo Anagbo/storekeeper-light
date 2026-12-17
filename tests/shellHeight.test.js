@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { build } from "esbuild";
-import { appCss, browser } from "./helpers/browserLayout.js";
+import { appCss, browser, exitedWithin } from "./helpers/browserLayout.js";
 
 // rules_global.shell_height (16 Nov 2026): the shell is a column exactly the visible screen high
 // (100dvh): header flex-none, page area flex-1 with min-height 0 that scrolls by itself. Nothing
@@ -106,7 +106,7 @@ async function launch(dir) {
   const close = async () => {
     try { socket.close(); } catch { /* already closed */ }
     child.kill();
-    await Promise.race([exited, sleep(5000)]);
+    await exitedWithin(exited);
   };
   return { send, evaluate, close };
 }

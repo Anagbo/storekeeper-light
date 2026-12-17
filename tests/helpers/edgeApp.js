@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { appCss, browser } from "./browserLayout.js";
+import { appCss, browser, exitedWithin } from "./browserLayout.js";
 
 export { browser };
 
@@ -136,13 +136,13 @@ async function launch(dir, attempt = 1) {
     const close = async () => {
       try { socket.close(); } catch { /* already closed */ }
       child.kill();
-      await Promise.race([exited, sleep(5000)]);
+      await exitedWithin(exited);
     };
     return { send, evaluate, close };
   } catch (error) {
     // A failed start: stop the browser and remove its profile so the retry starts clean.
     child.kill();
-    await Promise.race([exited, sleep(5000)]);
+    await exitedWithin(exited);
     try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { /* removed with the temp folder later */ }
     throw error;
   }
