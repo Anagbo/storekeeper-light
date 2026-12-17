@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import { AddButton, PosStatusTag } from "./PosComponents.jsx";
+import { SECONDARY_TINT } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 85 Your shops (approved 2 Dec 2026): a bottom sheet over the Menu on phone; on the rail and the
@@ -21,9 +22,9 @@ function ShopRow({ shop, selected, onChoose }) {
       aria-checked={selected}
       data-shop-row={shop.id}
       onClick={() => onChoose(shop.id)}
-      className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-emerald-900 bg-emerald-50" : "border-slate-300 bg-white"}`}
+      className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-2 border-emerald-900 bg-emerald-50" : "border border-[#E2E8F0] bg-white"}`}
     >
-      <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-emerald-900" : "border-slate-500"}`}>
+      <span aria-hidden="true" data-radio-dot="" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-emerald-900" : "border-slate-500"}`}>
         {selected && <span className="h-3 w-3 rounded-full bg-emerald-900" />}
       </span>
       <span className="min-w-0 flex-1">
@@ -74,7 +75,7 @@ export default function ShopSwitcher({ shops, currentId, onChoose, onAdd, onClos
     <div data-shop-switcher="" className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-3">
         <h2 id="shop-switcher-title" className="min-w-0 flex-1 text-[22px] font-title text-slate-950">{t("shops.title")}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("shops.close")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("shops.close")} className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${SECONDARY_TINT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
           <X size={24} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>

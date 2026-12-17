@@ -26,7 +26,7 @@ export default function LastSaleBox({ load = loadLastSaleToday }) {
   }, []);
   if (!sale) return null;
   return (
-    <section aria-label={t("sell.lastSale")} data-last-sale="" className="rounded-[20px] border-2 border-slate-300 bg-slate-50 px-4 py-3">
+    <section aria-label={t("sell.lastSale")} data-last-sale="" className="rounded-[20px] border border-[#E2E8F0] bg-slate-50 px-[17px] py-[13px]">
       <p className="text-[17px] font-name text-slate-600">{t("sell.lastSale")}</p>
       <p className="mt-0.5 flex flex-wrap text-[17px] items-baseline justify-between gap-x-3">
         <b className="text-[19px] font-amount text-slate-900 tabular-nums">{formatGhs(sale.amountPesewas)} · {t(METHOD_LABELS[sale.method] ?? "sell.cash")}</b>

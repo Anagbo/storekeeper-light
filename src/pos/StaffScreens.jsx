@@ -63,7 +63,7 @@ function Row({ title, line, note, tag, onClick, label, chevron = true }) {
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {title && <span className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{title}</span>}
-          {tag && <span data-staff-tag="" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-2 text-[15px] font-button text-emerald-950">{tag}</span>}
+          {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-2 text-[15px] font-button text-emerald-950">{tag}</span>}
         </span>
         {line && <span className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{line}</span>}
         {note && <span data-staff-row-note="" className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{note}</span>}
@@ -404,7 +404,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       <h2 id="staff-move-title" className="text-xl font-title text-[#0F172A]">{t("staff.moveTitle", { name })}</h2>
       <div className="flex flex-col gap-2">
         {otherShops.map((shop) => (
-          <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-slate-300 bg-white px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-[17px] py-[9px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <span className="min-w-0 flex-1">
               <span className="block break-words text-[17px] font-name text-[#0F172A]">{shopLabel(shop)}</span>            </span>
             <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
@@ -451,7 +451,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
           <div className="flex flex-col gap-3">{moveSheet}</div>
         </WideDialog>
       ) : (
-        <section role="dialog" aria-labelledby="staff-move-title" data-staff-move-sheet="" className="flex flex-col gap-3 rounded-[18px] border-[3px] border-slate-900 bg-white p-4">{moveSheet}</section>
+        <section role="dialog" aria-labelledby="staff-move-title" data-staff-move-sheet="" className="flex flex-col gap-3 rounded-[18px] border border-[#E2E8F0] bg-white p-4">{moveSheet}</section>
       ))}
       {offline && <StaffLine>{t("staff.removeOffline", { name })}</StaffLine>}
       {failure === "failed" && <AuthErrorLine id="staff-remove-failed">{t("staff.removeFailed", { name })}</AuthErrorLine>}
@@ -465,7 +465,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
           <div className="flex flex-col gap-3">{ask}</div>
         </WideDialog>
       ) : (
-        <section role="alertdialog" aria-labelledby="staff-remove-title" className="flex flex-col gap-3 rounded-[18px] border-[3px] border-slate-900 bg-white p-4">{ask}</section>
+        <section role="alertdialog" aria-labelledby="staff-remove-title" className="flex flex-col gap-3 rounded-[18px] border border-[#E2E8F0] bg-white p-4">{ask}</section>
       ))}
     </StaffPage>
   );

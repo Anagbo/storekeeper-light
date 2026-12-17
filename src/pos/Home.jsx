@@ -151,7 +151,7 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
     owedLate > 0 ? t("home.lateCount", { n: owedLate }) : ""
   ].filter(Boolean).join(" · ");
   return (
-    <section data-owed-card="" aria-label={t("home.owedToYou")} className={`flex min-w-0 flex-col gap-2.5 rounded-[18px] border-2 border-slate-300 bg-white ${wide ? "px-5 py-4" : "px-4 py-3.5"}`}>
+    <section data-owed-card="" aria-label={t("home.owedToYou")} className={`flex min-w-0 flex-col gap-2.5 rounded-[18px] border border-[#E2E8F0] bg-white ${wide ? "px-[21px] py-[17px]" : "px-[17px] py-[15px]"}`}>
       <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-label={t("home.owedSeeAllAria")} className="flex w-full min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800">
         <span className="min-w-0">
           <span className="block text-[17px] font-name text-slate-600">{t("home.owedToYou")}</span>
@@ -232,7 +232,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
 
 function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = false, narrow = false }) {
   return (
-    <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border-2 border-slate-300 bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-4 ${rail ? "px-3" : "px-5"}`}>
+    <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-[#E2E8F0] bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
       <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-emerald-800`}>
         <span data-home-transactions-title="" className="min-w-0 truncate text-[17px] font-name text-slate-600">{t("home.transactionsLink")}</span>
         <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-emerald-900">{t("home.seeAll")}</span>

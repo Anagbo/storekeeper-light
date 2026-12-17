@@ -6,6 +6,7 @@ import { useBackBlock } from "./browserBack.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import { PANE_BUTTON, SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
+import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
 // Screen 71 (brief 3.13): Backup and restore as a normal screen with Back. Layout only: the backup
 // and restore logic is the existing one in utils/backup.js. Restore asks first; a file that cannot
@@ -23,7 +24,8 @@ function CardIcon({ name, path }) {
   );
 }
 const textClass = "text-base text-[#475569]";
-const buttonBase = "flex h-14 w-full items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
+// Soft look run 3: Save a backup is the filled green, Restore the tint, neither with an outline; disabled is the grey.
+const buttonBase = `flex h-14 w-full items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 border-transparent ${SECONDARY_DISABLED}`;
 
 function countRecords(data) {
   return Object.values(data).reduce((sum, records) => sum + (Array.isArray(records) ? records.length : 0), 0);
@@ -128,7 +130,7 @@ export default function BackupRestore({ onBack }) {
         <div data-backup-box={boxed ? "save" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.saveHelp")}</p>
         <p className={textClass}>{t("backup.privacy")}</p>
-        <button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} ${paneButton} border-[#03543F] bg-[#03543F] text-white`}>
+        <button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} ${paneButton} bg-[#03543F] text-white`}>
           {busy ? t("backup.working") : t("backup.download")}
         </button>
         </div>
@@ -145,7 +147,7 @@ export default function BackupRestore({ onBack }) {
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={busy}
-          className={`${buttonBase} ${paneButton} border-[#0F172A] bg-white text-[#0F172A]`}
+          className={`${buttonBase} ${paneButton} ${SECONDARY_TINT}`}
         >
           {t("backup.choose")}
         </button>
@@ -175,7 +177,7 @@ export default function BackupRestore({ onBack }) {
           );
         }
         return (
-          <section aria-labelledby="backup-confirm-title" className="flex flex-col gap-2 rounded-[18px] border-[3px] border-slate-900 bg-white p-4">{confirmBody}</section>
+          <section aria-labelledby="backup-confirm-title" className="flex flex-col gap-2 rounded-[18px] border border-[#E2E8F0] bg-white p-4">{confirmBody}</section>
         );
       })()}
 

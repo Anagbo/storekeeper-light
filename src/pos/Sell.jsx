@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { normalizeSaleItems, saleLineCount, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { PosCard, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { SECONDARY_TINT } from "./softTile.js";
 import { posText as t } from "./i18n.js";
 import { getSellKeyAction } from "./sellKeyboard.js";
 import { PHONE_LAYOUT } from "./layout.js";
@@ -126,9 +127,9 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   }
 
   const sellerChip = seller ? (
-    <div data-selling-as="" className="flex min-h-[64px] items-center gap-3 rounded-[16px] border-2 border-slate-300 bg-white py-1.5 pl-4 pr-1.5">
+    <div data-selling-as="" className="flex min-h-[64px] items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-white py-[7px] pl-[17px] pr-[7px]">
       <p className="min-w-0 flex-1 break-words text-[17px] font-name text-[#0F172A]">{t("sell.sellingAs", { name: seller.name })}</p>
-      <button type="button" onClick={switchSeller} className="min-h-12 shrink-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-5 text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+      <button type="button" onClick={switchSeller} className={`min-h-12 shrink-0 rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} px-5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
         {t("sell.switchSeller")}
       </button>
     </div>
@@ -152,7 +153,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             {modeSwitch}
             {sellerChip}
-            <section className="amount-fit-container rounded-[20px] border-2 border-slate-300 bg-white px-6 py-4 text-right">
+            <section className="amount-fit-container rounded-[20px] border border-[#E2E8F0] bg-white px-[25px] py-[17px] text-right">
               <p className="text-[17px] font-name text-slate-600">{amountLabel}</p>
               <output aria-live="polite" className="block min-w-0 whitespace-nowrap text-[#0F172A]" style={{ fontSize: "clamp(28px, 11.5cqi, 56px)", fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(amountPesewas ?? 0)}</output>
             </section>
@@ -160,7 +161,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
             {!hasSaleItems && <p className="mt-auto text-center text-[15px] font-body text-[#475569]">{t("sell.keyboardHint")}</p>}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="flex flex-col gap-1 rounded-[20px] border-2 border-slate-300 bg-white px-4 py-3.5">
+            <section className="flex flex-col gap-1 rounded-[20px] border border-[#E2E8F0] bg-white px-[17px] py-[15px]">
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 text-[17px] font-name text-slate-600">{t("sell.items")}</p>
               </div>

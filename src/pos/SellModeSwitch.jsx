@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Check } from "lucide-react";
 import { posText as t } from "./i18n.js";
+import { SECONDARY_TINT } from "./softTile.js";
 
 // An arrow key on the switch changes the screen (Items is 20 or the combined screen, Amount is 15), so the
 // switch the focus belongs to is a new one, and the items side renders it only once its list has loaded.
@@ -25,7 +26,7 @@ export default function SellModeSwitch({ mode, onChange, count = 0, className = 
         return (
           <button key={value} ref={selected ? selectedRef : undefined} type="button" role="radio" aria-checked={selected} tabIndex={selected ? 0 : -1}
             aria-label={value === "items" && count > 0 ? t("sell.itemsBadge", { count }) : t(value === "items" ? "sell.withItems" : "sell.byAmount")}
-            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 font-button ${selected ? "border-emerald-900 bg-green-100 text-emerald-950" : "border-slate-400 bg-white"}`}
+            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 font-button ${selected ? "border-emerald-900 bg-green-100 text-emerald-950" : `border-transparent ${SECONDARY_TINT}`}`}
             onClick={() => { if (!selected) onChange(); }}
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;

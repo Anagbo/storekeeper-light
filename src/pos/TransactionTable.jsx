@@ -138,7 +138,7 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
   const head = "p-2 font-name";
   const moneyHead = `${head} whitespace-nowrap text-right ${rail ? "w-px min-w-[72px]" : ""}`;
   return (
-    <div className={compact ? "min-w-0" : "min-w-0 rounded-[18px] border-2 border-slate-300 bg-white px-0 py-3"}>
+    <div className={compact ? "min-w-0" : "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white px-px py-[13px]"}>
       <table data-wide-table="" data-columns={(personColumn ? 6 : 5) - (showSpent ? 0 : 1)} className={`w-full ${rail ? "table-auto" : "table-fixed"} border-collapse text-[17px] tabular-nums`}>
         {!rail && <colgroup>
           <col style={{ width: 72 }} />

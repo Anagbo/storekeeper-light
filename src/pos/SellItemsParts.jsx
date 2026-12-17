@@ -17,7 +17,7 @@ function stepLine(line, steps) {
 }
 import { SearchInput } from "./fields.jsx";
 import StockChip, { stockText } from "./StockChip.jsx";
-import { AVATAR_TINT } from "./softTile.js";
+import { AVATAR_TINT, SECONDARY_TINT } from "./softTile.js";
 import { overStockLine } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
 import { useCan } from "../sync/role.js";
@@ -25,8 +25,9 @@ import { useCan } from "../sync/role.js";
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
 // item tiles with Find item, and the sale lines. Same markup, labels and handlers on every width.
 
-const STEP_CLASS = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-xl font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
-const BIN_CLASS = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-2 border-slate-500 bg-white text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
+// Soft look run 3: the − + keys are the tint; the bin keeps its red icon on the same tint. No outline, same 48px.
+const STEP_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`;
+const BIN_CLASS = "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-[#EEF5F0] text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
 
 export function useSellableProducts() {
   return useLiveQuery(async () => {
@@ -271,7 +272,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
 // The lines of the sale with their controls (wiring 20 "Line controls and amounts"): below 640px an item
 // line has two rows; from 640px (and so on every wide layout) one row: name, Less, quantity, More, the
 // amount, the bin. The Other amount line has no stepper.
-export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y-2 rounded-[18px] border-2 border-slate-500 bg-white p-3" }) {
+export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y-2 rounded-[18px] border border-[#E2E8F0] bg-white p-[13px]" }) {
   return (
     <section className={className}>
       {cart.map((line) => line.productId === null ? (
@@ -315,7 +316,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className="flex min-h-12 w-28 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-center text-lg leading-tight font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:w-36 sm:text-[22px]"
+                className={`flex min-h-12 w-28 shrink-0 items-center justify-center rounded-[12px] border-0 ${SECONDARY_TINT} px-1 text-center text-lg leading-tight font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:w-36 sm:text-[22px]`}
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>
@@ -396,7 +397,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className="flex min-h-12 w-36 shrink-0 items-center justify-center border-0 border-b-[3px] border-emerald-900 bg-transparent px-1 text-center text-[22px] leading-tight font-button text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
+                className={`flex min-h-12 w-36 shrink-0 items-center justify-center rounded-[12px] border-0 ${SECONDARY_TINT} px-1 text-center text-[22px] leading-tight font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`}
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>

@@ -47,7 +47,7 @@ export default function SaleSheet({ cart, error, barRef, onUpdateCart, onQuantit
       role="dialog"
       aria-labelledby="sale-sheet-title"
       data-sale-sheet=""
-      className="absolute inset-x-0 bottom-full flex max-h-[70dvh] min-w-0 flex-col rounded-t-[28px] border-t-[3px] border-slate-950 bg-white shadow-2xl"
+      className="absolute inset-x-0 bottom-full flex max-h-[70dvh] min-w-0 flex-col rounded-t-[28px] border-t border-[#E2E8F0] bg-white shadow-2xl"
       style={maxHeight === null ? undefined : { maxHeight }}
     >
       <div className="flex min-w-0 items-center justify-between gap-3 px-4 pb-2 pt-3">
