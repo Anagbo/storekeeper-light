@@ -295,6 +295,8 @@ test("scrolling a long Home and a long Owed list keeps the header (phone) or the
       assert.ok(["visible", "clip"].includes(ancestor.x) && ["visible", "clip"].includes(ancestor.y), `${where}: <${ancestor.tag} class="${ancestor.cls}"> is overflow ${ancestor.x}/${ancestor.y}; it makes the header stick inside it`);
     }
     assert.ok(result.menuTopAtBottom >= 0 && result.menuBottomAtBottom <= result.headerHeight, `${where}: the Menu button (or home tile) is on screen at the bottom of the page`);
+    // layout_v2 point 3: one row, 56px or less (the frame has no safe area).
+    if (result.isHeader) assert.ok(result.headerHeight <= 56, `${where}: the header is 56px or less (${result.headerHeight})`);
     if (result.isHeader) heights[`${result.page}@${result.width}`] = result.headerHeight;
   }
   console.log(`header heights (Segoe UI, headless ${browser.split(/[\\/]/).pop()}): ${JSON.stringify(heights)}`);
