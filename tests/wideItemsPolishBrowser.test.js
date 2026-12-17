@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { TINT_BG } from "./helpers/softLook.js";
 import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Items polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar), and the phone at 390:
@@ -63,7 +64,7 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
       const before = await app.evaluate(TOP);
       assert.equal(before.newItem.bg, before.saveBg, `${at}: New item has the solid green of the primary button (${before.newItem.bg})`);
       assert.ok(!/rgba?(255, 255, 255|, 0)$/.test(before.newItem.bg), `${at}: New item is filled`);
-      assert.ok(before.starter.bg === "rgb(255, 255, 255)" && before.starter.border === "rgb(15, 23, 42)" && before.starter.pressed === null, `${at}: starter button outlined`);
+      assert.ok(before.starter.bg === TINT_BG && before.starter.border !== "rgb(15, 23, 42)" && before.starter.pressed === null, `${at}: starter button is a tint button, no dark outline`);
       await app.click("New item$");
       await sleep(200);
       const active = await app.evaluate(TOP);

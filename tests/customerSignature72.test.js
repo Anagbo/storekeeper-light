@@ -277,7 +277,10 @@ test("72 is built for the customer's hand: text 18px or more, buttons 52px or mo
   // outline, full width, 52px), checked in PosComponents.
   assert.match(source, /<LeaveButton onClick=\{skip\}[^>]*>\s*\{t\("signature\.skip"\)\}/, "Skip for now: the shared LeaveButton");
   const components = readFileSync(new URL("../src/pos/PosComponents.jsx", import.meta.url), "utf8");
-  assert.match(components, /export function LeaveButton[\s\S]*?min-h-\[52px\] w-full[^"]*border-2 border-\[#64748B\] bg-white[^"]*leading-tight text-\[#334155\]/, "LeaveButton: grey outline, full width, 52px (its weight is the button role, checked in customerSignatureLayout)");
+  // Soft look (17 Dec 2026): grey is never a tappable fill, so Skip for now is the secondary tint with no outline (the
+  // computed look is asserted in customerSignatureLayout); still full width and 52px.
+  assert.match(components, /export function LeaveButton[\s\S]*?min-h-\[52px\] w-full[^"]*\$\{SECONDARY_TINT\}[^"]*leading-tight/, "LeaveButton: secondary tint, full width, 52px (its weight is the button role, checked in customerSignatureLayout)");
+  assert.doesNotMatch(components.match(/export function LeaveButton[\s\S]*?<\/button>/)[0], /border-2|bg-white/, "LeaveButton: no outline");
   assert.match(box, /h-\[190px\][^"]*border-dashed/, "dashed 190px box");
   assert.equal((box.match(/touchAction: "none"/g) ?? []).length, 2, "touch-action none on the box and the canvas");
 });

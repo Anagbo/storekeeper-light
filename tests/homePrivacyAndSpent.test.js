@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { TINT_BG, TINT_TEXT } from "./helpers/softLook.js";
 
 // Wiring 22 (22 Nov 2026), real Edge: with Hide amounts on no customer amount is visible on Home (the
 // Collect first rows, and on wide the transactions table), and Money spent is the outlined dark "other"
@@ -46,9 +47,9 @@ test("22: Hide amounts masks customer amounts; Money spent is the outlined dark 
       assert.deepEqual(m.labelAmounts, [], `${at}: no amount in an accessible name while hidden`);
       assert.ok(m.masked >= 3, `${at}: masked figures (${m.masked})`);
       assert.equal(m.spent.lines, 1, `${at}: Money spent on one line`);
-      assert.equal(m.spent.border, "2px rgb(15, 23, 42)", `${at}: 2px #0F172A border`);
-      assert.equal(m.spent.bg, "rgb(255, 255, 255)", `${at}: white fill`);
-      assert.equal(m.spent.color, "rgb(15, 23, 42)", `${at}: dark text`);
+      assert.equal(parseFloat(m.spent.border), 0, `${at}: no outline (soft look)`);
+      assert.equal(m.spent.bg, TINT_BG, `${at}: the secondary tint fill`);
+      assert.equal(m.spent.color, TINT_TEXT, `${at}: dark-green text`);
       assert.match(m.spent.label, /Money spent/, `${at}: label unchanged`);
       assert.notEqual(m.sell, m.spent.bg, `${at}: Sell is the solid one`);
 

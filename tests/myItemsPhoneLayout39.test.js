@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { TINT_BG } from "./helpers/softLook.js";
 
 // Wiring 39, PHONE LAYOUT (decided 2 Dec 2026, option B), in a real browser.
 const setup = `await setPreference("posSetupCompleted", true);`;
@@ -145,7 +146,7 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
       assert.ok(Math.abs(found.bar.bottom - found.height) < 1 && found.bar.left === 0 && Math.abs(found.bar.width - found.width) < 1, `${at}: the bar is at the bottom (${JSON.stringify(found.bar)})`);
       assert.deepEqual(found.look, { position: "fixed", background: "rgb(255, 255, 255)", rule: "1px rgb(226, 232, 240)" }, at);
       assert.deepEqual(found.buttons.map((b) => b.text), ["Stock arrived", "Count stock"], at);
-      for (const b of found.buttons) assert.ok(Math.abs(b.height - 48) < 0.5 && !b.cut && b.hit && b.look === "other" && b.background === "rgb(255, 255, 255)", `${at}: ${JSON.stringify(b)}`);
+      for (const b of found.buttons) assert.ok(Math.abs(b.height - 48) < 0.5 && !b.cut && b.hit && b.look === "other" && b.background === TINT_BG, `${at}: ${JSON.stringify(b)}`);
       assert.ok(Math.abs(found.buttons[0].width - found.buttons[1].width) < 0.5, `${at}: equal widths`);
       assert.equal(found.stockButtons, 2, `${at}: only in the bar`);
       for (const part of ["row", "starter"]) assert.ok(found[part].bottom <= found.bar.top + 0.5 && found[part].top >= 0 && found[part].hit, `${at}: the last ${part} is whole above the bar (${JSON.stringify(found[part])})`);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
+import { assertTintFlat } from "./helpers/softLook.js";
 
 // ITEM 24 / contract rule SEND RECEIPT LOOK (30 and 31, decided 17 Nov 2026, clarified 14 Dec 2026):
 // Send receipt is outlined dark exactly like Copy receipt (same border colour and width, same text colour,
@@ -15,19 +16,27 @@ const MEASURE = `(() => {
     if (!el) return null;
     const s = getComputedStyle(el); const r = el.getBoundingClientRect();
     const icon = el.querySelector("svg");
-    return { text: el.textContent.replace(/\\s+/g, " ").trim(), borderColor: s.borderTopColor, borderWidth: s.borderTopWidth, borderStyle: s.borderTopStyle, color: s.color, radius: s.borderTopLeftRadius, height: r.height, width: r.width, top: r.top, left: r.left, right: r.right, iconColor: icon ? getComputedStyle(icon).color : null, iconFill: icon ? [...icon.querySelectorAll("*")].map((n) => getComputedStyle(n).fill).concat(getComputedStyle(icon).fill) : null };
+    return { text: el.textContent.replace(/\\s+/g, " ").trim(), bg: s.backgroundColor, borderColor: s.borderTopColor, borderWidth: s.borderTopWidth, borderStyle: s.borderTopStyle, color: s.color, radius: s.borderTopLeftRadius, height: r.height, width: r.width, top: r.top, left: r.left, right: r.right, iconColor: icon ? getComputedStyle(icon).color : null, iconFill: icon ? [...icon.querySelectorAll("*")].map((n) => getComputedStyle(n).fill).concat(getComputedStyle(icon).fill) : null };
   };
   const offline = document.querySelector("[data-receipt-offline]");
   return { send: read(find("Send receipt") || find("WhatsApp")), copy: read(find("Copy receipt")), add: read(find("+ Add phone number")), done: read(find("Done")), innerWidth, scrollWidth: document.documentElement.scrollWidth, offlineTop: offline ? offline.getBoundingClientRect().top : null };
 })()`;
 
-function checkLook(m, label) {
+function checkLook(m, label, shared) {
   assert.ok(m.send && m.copy, `${label}: Send receipt and Copy receipt are both shown`);
   for (const key of ["borderColor", "borderWidth", "borderStyle", "color", "radius"]) {
     assert.equal(m.send[key], m.copy[key], `${label}: Send receipt and Copy receipt have the same ${key} (${m.send[key]} vs ${m.copy[key]})`);
   }
-  assert.equal(m.send.borderWidth, "2px", `${label}: 2px border`);
-  assert.equal(m.send.borderStyle, "solid", `${label}: solid border`);
+  if (shared) {
+    // Soft look (17 Dec 2026): on 30 both are the shared secondary button, so both are the tint with no outline
+    // (this protected "Send looks like Copy"; the pair check above still compares every key).
+    assertTintFlat({ bg: m.send.bg, color: m.send.color, border: m.send.borderColor, borderWidth: m.send.borderWidth }, `${label}: Send receipt`);
+    assertTintFlat({ bg: m.copy.bg, color: m.copy.color, border: m.copy.borderColor, borderWidth: m.copy.borderWidth }, `${label}: Copy receipt`);
+  } else {
+    // 31 and 28 build their own outlined pair (ReceiptActions, inline): a later run moves them to the tint.
+    assert.equal(m.send.borderWidth, "2px", `${label}: 2px border (still inline, not in the shared run)`);
+    assert.equal(m.send.borderStyle, "solid", `${label}: solid border`);
+  }
   assert.ok(m.send.height >= 47.5, `${label}: 48px target (${m.send.height})`);
   assert.ok(m.copy.height >= 47.5, `${label}: Copy receipt 48px target (${m.copy.height})`);
   assert.ok(m.scrollWidth <= m.innerWidth, `${label}: nothing overflows`);
@@ -52,7 +61,7 @@ test("Send receipt is outlined dark like Copy receipt on 31, 28 and 30 (340/360/
         await app.shows(visit.ready);
         await app.shows("Send receipt|WhatsApp");
         const m = await app.evaluate(MEASURE);
-        if (visit.same) checkLook(m, label);
+        if (visit.same) checkLook(m, label, /^30 /.test(visit.name));
         else {
           // 28 keeps its own Send/Copy sizes beside Undo, but the colours are the same dark.
           for (const key of ["borderColor", "borderWidth", "color"]) assert.equal(m.send[key], m.copy[key], `${label}: same ${key}`);

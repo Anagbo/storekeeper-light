@@ -153,7 +153,7 @@ async function measureSignInFooter(app, expectedText = OFFLINE_HELPER) {
         dividerWidth: parseFloat(dividerStyle.borderTopWidth),
         dividerColor: dividerStyle.borderTopColor,
         reconnect: box(reconnect),
-        outlined: buttonStyle.borderTopStyle === "solid" && parseFloat(buttonStyle.borderTopWidth) > 0,
+        tinted: buttonStyle.backgroundColor === "rgb(238, 245, 240)" && !(parseFloat(buttonStyle.borderTopWidth) >= 2),
         centered: buttonStyle.justifyContent === "center" && buttonStyle.textAlign === "center"
       }
     };
@@ -175,7 +175,7 @@ test("74 puts the reconnect offer below the helper and both buttons fill the for
       assert.ok(Math.abs(offer.reconnect.width - signIn.width) <= 1, `${width}px: matching button widths`);
       assert.ok(Math.abs(offer.reconnect.left - signIn.left) <= 1, `${width}px: matching left edges`);
       assert.equal(offer.reconnect.height, 48, `${width}px: 48px reconnect button`);
-      assert.ok(offer.outlined && offer.centered, `${width}px: outlined button with a centered label`);
+      assert.ok(offer.tinted && offer.centered, `${width}px: secondary tint button (no 2px outline) with a centered label`);
       assert.equal(solidButtons, 1);
       assert.equal(fits, true, `${width}px: no sideways overflow`);
       if (width === 340) {

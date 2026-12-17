@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
+import { assertTintFlat } from "./helpers/softLook.js";
 
 // Phone review fixes, part 2 (25 Nov 2026), real Edge at 340 and 390px: the selected looks differ as
 // specified (navy view, mint choice with a tick, solid action), Money spent shows exactly one solid green
@@ -13,7 +14,7 @@ const WIDTHS = [340, 390];
 
 const CHIPS = `(() => [...document.querySelectorAll("[data-chip]")].map((el) => {
   const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
-  return { kind: el.dataset.chip, selected: el.dataset.selected === "true", text: el.textContent.trim(), bg: cs.backgroundColor, border: cs.borderTopColor, borderWidth: cs.borderTopWidth, tick: Boolean(el.querySelector("[data-chip-tick]")), left: r.left, right: r.right, top: r.top, height: r.height };
+  return { kind: el.dataset.chip, selected: el.dataset.selected === "true", text: el.textContent.trim(), bg: cs.backgroundColor, color: cs.color, border: cs.borderTopColor, borderWidth: cs.borderTopWidth, tick: Boolean(el.querySelector("[data-chip-tick]")), left: r.left, right: r.right, top: r.top, height: r.height };
 }))()`;
 
 const PAGE = `(() => ({
@@ -51,8 +52,7 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
         assert.ok(chip.left >= 0 && chip.right <= width, `${width} ${chip.text}: inside the screen`);
       }
       for (const chip of chips.filter((item) => !item.selected)) {
-        assert.equal(chip.bg, "rgb(255, 255, 255)", `${width} ${chip.text}: white`);
-        assert.equal(chip.border, "rgb(100, 116, 139)", `${width} ${chip.text}: #64748B border`);
+        assertTintFlat(chip, `${width} ${chip.text}: unselected chip`);
         assert.ok(!chip.tick, `${width} ${chip.text}: no tick`);
       }
       // My money periods are a view switch: navy.
@@ -211,8 +211,7 @@ function checkTiles(tiles, width, where, minHeight) {
     assert.ok(item.height >= minHeight - 0.5, `${width} ${where} ${item.text}: ${minHeight}px or taller (${item.height})`);
     assert.ok(item.left >= 0 && item.right <= width, `${width} ${where} ${item.text}: inside the screen`);
     if (!item.selected && !item.disabled) {
-      assert.equal(item.bg, "rgb(255, 255, 255)", `${width} ${where} ${item.text}: white`);
-      assert.equal(item.border, "rgb(100, 116, 139)", `${width} ${where} ${item.text}: #64748B border`);
+      assertTintFlat(item, `${width} ${where} ${item.text}: unselected tile`);
       assert.ok(!item.tick, `${width} ${where} ${item.text}: no tick`);
     }
   }
