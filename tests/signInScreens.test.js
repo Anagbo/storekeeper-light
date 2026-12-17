@@ -131,8 +131,11 @@ test("74: signing in to the open shop sends the international number, then pushe
   assert.equal(login.body.phone, "+233244123456");
   assert.equal(done.signedIn, 1, "the flow is left (back to where it was opened)");
   assert.equal(app.getAuthState().state, "signedIn");
+  // The sync after sign-in runs on its own (push, then pull): wait for the pull call, up to 8 seconds.
+  const pullSeen = () => calls.slice(calls.indexOf(login) + 1).some((call) => call.path === "/v1/sync/pull");
+  for (let waited = 0; !pullSeen() && waited < 8000; waited += 20) await new Promise((resolve) => setTimeout(resolve, 20));
   const after = calls.slice(calls.indexOf(login) + 1).map((call) => call.path);
-  assert.ok(after.includes("/v1/sync/pull"), `pulled after sign-in: ${after.join(", ")}`);
+  assert.ok(after.includes("/v1/sync/pull"), `pulled after sign-in (waited 8 seconds): ${after.join(", ")}`);
   const pushAt = after.indexOf("/v1/sync/push");
   if (pushAt >= 0) assert.ok(pushAt < after.indexOf("/v1/sync/pull"), "push before pull");
 });
