@@ -31,7 +31,9 @@ export async function loadCustomerRecord({ customerId, customerName }) {
   };
 }
 
-export default function CustomerRecordView({ params = {}, onBack }) {
+// onBack is the ordinary Back (to 29/43); onBackToShop is "Back to shop", which goes to the start, Sell
+// (layout_v2 point 12). Without it the button is a plain Back.
+export default function CustomerRecordView({ params = {}, onBack, onBackToShop }) {
   // Wide: inside the task column panel, where Back to shop is not stretched to the panel's width.
   const taskColumn = useTaskColumn();
   const data = useLiveQuery(
@@ -66,7 +68,7 @@ export default function CustomerRecordView({ params = {}, onBack }) {
           ) : <p className="text-lg text-slate-800">{t("record.nothingYet")}</p>}
         </>
       )}
-      <button type="button" onClick={onBack} className={`h-[60px] ${taskColumn ? "w-60 self-center" : "w-full"} rounded-2xl border-[3px] border-transparent bg-emerald-900 px-3 text-xl font-button text-white`}>
+      <button type="button" onClick={onBackToShop ?? onBack} className={`h-[60px] ${taskColumn ? "w-60 self-center" : "w-full"} rounded-2xl border-[3px] border-transparent bg-emerald-900 px-3 text-xl font-button text-white`}>
         {t("record.backToShop")}
       </button>
     </PosPage>

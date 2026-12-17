@@ -1119,7 +1119,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.CustomerSignature ? (
     <CustomerSignature params={routeState.params} onFinish={finishSignature} shopName={shopName} />
   ) : route === POS_ROUTES.CustomerRecordView ? (
-    <CustomerRecordView params={routeState.params} onBack={navigateBack} />
+    <CustomerRecordView params={routeState.params} onBack={navigateBack} onBackToShop={goToStart} />
   ) : route === POS_ROUTES.SpentMoney ? (
     <SpentMoney params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} onSave={saveExpense} />
   ) : route === POS_ROUTES.StockOnCredit ? (
