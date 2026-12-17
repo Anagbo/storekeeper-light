@@ -110,13 +110,16 @@ test("74, 75, 76 and the header chips at 340, 390, 768 and 1280", { skip: browse
         const m = await waitFor(async () => { const value = await app.evaluate(MEASURE_CHIP); return value.chip && value.text.startsWith(words.slice(0, 8)) ? value : null; }, `${at}: the chip "${words}"`, 30_000);
         assert.equal(m.text.startsWith(words.slice(0, 8)), true, `${at}: "${m.text}"`);
         assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
-        assert.ok(m.chip.h >= 48 - 0.5, `${at}: 48px tap target (${m.chip.h})`);
         if (m.phone) {
-          assert.ok(m.pill.h >= 40 - 0.5, `${at}: the chip is 40px tall (${m.pill.h})`);
+          // layout_v2 point 3 (V2-1c): on the phone the words are a strip under the header, 28px or less, full width.
+          assert.ok(m.chip.h <= 28 + 0.5, `${at}: the strip is 28px or less (${m.chip.h})`);
+          assert.ok(Math.abs(m.chip.w - m.innerWidth) <= 0.5, `${at}: the strip is full width (${m.chip.w})`);
           assert.ok(m.shop.w >= 40, `${at}: the shop name keeps some room (${m.shop.w})`);
-          assert.ok(m.shop.r <= m.chip.l + 0.5, `${at}: the shop name and the chip do not overlap`);
-          assert.ok(m.chip.r <= m.innerWidth + 0.5, `${at}: the chip is inside the window`);
-          if (width >= 390) assert.equal(m.textCut, false, `${at}: the chip words are not cut at ${width}`);
+          assert.ok(m.chip.t >= m.shop.b - 0.5, `${at}: the strip is under the shop name row`);
+          assert.ok(m.chip.r <= m.innerWidth + 0.5, `${at}: the strip is inside the window`);
+          if (width >= 390) assert.equal(m.textCut, false, `${at}: the words are not cut at ${width}`);
+        } else {
+          assert.ok(m.chip.h >= 48 - 0.5, `${at}: 48px tap target (${m.chip.h})`);
         }
       }
       // The Home 22 notice after the first sale: under Sell, and Sell stays on the first screen.

@@ -42,16 +42,18 @@ function header(sync, extra = {}) {
 const chipOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-sync-chip"] !== undefined);
 const shopOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-header-shop"] !== undefined);
 
-test("phone header: an amber chip 40px tall in a 48px target, never red; the shop name shrinks first but keeps 48px", () => {
+test("phone header: the chip words are on a 28px strip under the header, amber, never red; the header keeps a shape and the shop name", () => {
   for (const [sync, label] of [[{ kind: "notSent", count: 2 }, "Not sent (2)"], [{ kind: "waiting", count: 3 }, "Waiting to sync (3)"], [{ kind: "signIn", count: 0 }, "Sign in to sync"]]) {
     const { tree } = header(sync);
     const chip = chipOf(tree);
     assert.equal(textOf(chip), label);
-    assert.match(chip.props.className, /min-h-12/);
-    const pill = chip.props.children;
-    assert.match(pill.props.className, /\bh-10\b/);
-    assert.match(pill.props.className, /#F59E0B/);
-    assert.doesNotMatch(pill.props.className, /rose|red/);
+    // layout_v2 point 3: one line, 28px (h-7) or less, full width, ellipsis; a shape in the header (never colour alone).
+    assert.match(chip.props.className, /\bh-7\b/);
+    assert.match(chip.props.className, /\bw-full\b/);
+    assert.match(chip.props.className, /#F59E0B/);
+    assert.doesNotMatch(chip.props.className, /rose|red/);
+    assert.ok([...walk(tree.tree)].some((node) => node.props?.["data-sync-shape"] === sync.kind), "the header keeps the shape");
+    assert.ok(![...walk(shopOf(tree))].some((node) => textOf(node) === label), "no words beside the shop name");
     assert.match(shopOf(tree).props.className, /min-w-12/);
     assert.match(shopOf(tree).props.className, /truncate/);
   }

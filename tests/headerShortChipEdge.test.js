@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// Header chips on narrow phones (decided 10 Dec 2026), real Edge. Below 400px (layout.js narrow) the grey
-// chip reads "On this device" and the amber waiting chip "Waiting (N)"; the green, Not sent and Sign in
-// chips keep their words. From 400px the full wording. At 340 and 360 the shop name "My shop" is shown
-// whole next to every chip state, the chip is on one line with its words not cut, the Menu button is
-// still 48px tall, and the accessible name keeps the full wording.
+// The sync strip (layout_v2 point 3, V2-1c), real Edge. When something needs attention the words are on a thin
+// strip directly under the header: 28px or less, one line, full width. The header keeps a shape only, so a
+// 20-character shop name is shown whole at 340 and 360 next to every state. Below 400px (layout.js narrow) the
+// grey words read "On this device" and the waiting words "Waiting (N)"; the Not sent and Sign in words keep
+// theirs; from 400px the full wording. The account button is still 48px tall, the accessible name keeps the
+// full wording, and when all is fine there is no strip, only the dot.
 
+const SHOP = "Nana Akua Groceries!";
 const COMMON = `
   for (const info of await indexedDB.databases()) {
     if (info.name && info.name.startsWith("storekeeper") && info.name !== "storekeeper-shop-test") {
@@ -18,14 +20,14 @@ const COMMON = `
   const { appDb } = await import("./src/db/appDb.js");
   const shop = await startShops();
   await setPreference("posSetupCompleted", true);
-  await saveShopName("My shop");
+  await saveShopName(${JSON.stringify(SHOP)});
 `;
 const CONNECTED = `await appDb.settings.put({ key: "connectedShopIds", value: [shop.id] });`;
 const SIGNED_IN = `await appDb.meta.put({ key: "auth", refreshToken: "stub-refresh", refreshExpiresAt: Date.now() + 86400000, userId: "u1", role: "owner", shopIds: [shop.id], phone: "+233244123456", name: "Ama" });`;
 
 const SEEDS = {
   grey: COMMON,
-  // Green "Saved ✓": connected, signed in and nothing unsent (the seed's own writes are cleared).
+  // All fine: connected, signed in and nothing unsent (the seed's own writes are cleared). No strip.
   green: `${COMMON}${CONNECTED}${SIGNED_IN}
   await db.outbox.clear();`,
   waiting: `${COMMON}${CONNECTED}${SIGNED_IN}
@@ -37,65 +39,74 @@ const SEEDS = {
   signIn: `${COMMON}${CONNECTED}`
 };
 
-// What each state shows: [narrow words, full words, accessible name].
+// What each state shows on the strip: [narrow words, full words, accessible name]; null = no strip.
 const STATES = {
   grey: [/^On this device$/, /^Saved on this device$/, /^Online\. Saved on this phone\.$/],
-  green: [/^Saved ✓$/, /^Saved ✓$/, /^Online\. Saved on this phone\.$/],
+  green: null,
   waiting: [/^Waiting \(\d+\)$/, /^Waiting to sync \(\d+\)$/, /^Waiting to sync \(\d+\)$/],
   notSent: [/^Not sent \(2\)$/, /^Not sent \(2\)$/, /^Not sent \(2\)$/],
   signIn: [/^Sign in to sync$/, /^Sign in to sync$/, /^Sign in to sync$/]
 };
 
-// The header row: Menu, the shop name, then the status (the last element in the row).
+// The header row (account button, shop name, the shape or dot) and the strip under it, when there is one.
 const MEASURE = `(() => {
+  const header = document.querySelector("header[data-pos-header]");
   const row = document.querySelector("header > div");
-  if (!row) return null;
-  const menu = row.querySelector("button[aria-haspopup=dialog]");
+  if (!header || !row) return null;
+  const account = row.querySelector("button[aria-haspopup=dialog]");
   const shop = row.querySelector("[data-header-shop]");
-  const status = row.lastElementChild;
-  if (!menu || !shop || !status || status === shop) return null;
-  const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, h: r.height }; };
-  const spans = [...status.querySelectorAll("span")].filter((s) => s.textContent.trim());
-  const textSpan = spans.at(-1) ?? status;
-  const range = document.createRange();
-  range.selectNodeContents(textSpan);
-  const lines = [...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top));
+  if (!account || !shop) return null;
+  const strip = document.querySelector("[data-sync-strip]");
+  const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  const words = strip ? strip.querySelector("span span") : null;
+  let oneLine = null;
+  if (words) {
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    oneLine = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size === 1;
+  }
   return {
-    rowRight: row.getBoundingClientRect().right,
-    menu: box(menu), shop: box(shop), status: box(status),
+    innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    header: box(header), account: box(account), shop: box(shop),
     shopWhole: shop.scrollWidth <= shop.clientWidth + 0.5,
+    shopNeeds: shop.scrollWidth,
     shopText: shop.textContent.trim(),
-    words: status.textContent.replace(/\\s+/g, " ").trim(),
-    name: status.getAttribute("aria-label") || status.textContent.trim(),
-    oneLine: new Set(lines).size === 1,
-    cut: spans.some((s) => s.scrollWidth > s.clientWidth + 0.5),
-    kind: status.getAttribute("data-sync-chip") || (status.querySelector("[data-status-dot]")?.getAttribute("data-status-dot") ?? "")
+    dot: !!row.querySelector("[data-sync-dot]"),
+    shape: !!row.querySelector("[data-sync-shape], [data-sync-dot]"),
+    strip: strip ? { ...box(strip), words: strip.textContent.replace(/\\s+/g, " ").trim(), name: strip.getAttribute("aria-label"), oneLine, cut: words.scrollWidth > words.clientWidth + 0.5, sticky: getComputedStyle(strip).position } : null
   };
 })()`;
 
-test("header chips: short wording below 400px keeps the shop name whole at 340 and 360 (real Edge)", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 900_000 }, async () => {
+test("sync strip: the words sit under the header, the 20-character shop name stays whole at 340 and 360 (real Edge)", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 900_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
     for (const width of [340, 360, 400, 411]) {
-      for (const [state, [narrowWords, fullWords, name]] of Object.entries(STATES)) {
+      for (const [state, spec] of Object.entries(STATES)) {
         const at = `${state} at ${width}px`;
         await app.open(state, width, 760);
-        const words = width < 400 ? narrowWords : fullWords;
         const m = await waitFor(async () => {
           const value = await app.evaluate(MEASURE);
-          return value && words.test(value.words) && name.test(value.name) ? value : null;
-        }, `${at}: the ${state} chip`, 30_000);
-        assert.equal(m.menu.h, 48, `${at}: Menu is still 48px tall`);
-        assert.ok(m.oneLine, `${at}: the chip is on one line ("${m.words}")`);
-        assert.equal(m.cut, false, `${at}: the chip words are not cut`);
-        assert.ok(m.status.r <= m.rowRight + 0.5, `${at}: the chip stays inside the header (${m.status.r} > ${m.rowRight})`);
-        assert.ok(m.shop.r <= m.status.l + 0.5, `${at}: the shop name and the chip do not overlap`);
-        // From 400px the Menu button is 12px padded and 10px clear of the shop name; below it stays tight.
-        if (width >= 400) assert.ok(m.shop.l - m.menu.r >= 9.5, `${at}: gap Menu to shop name is about 10px (${m.shop.l - m.menu.r})`);
-        else assert.ok(m.shop.l - m.menu.r < 6, `${at}: gap stays tight below 400px`);
-        if (width < 400) {
-          assert.equal(m.shopText, "My shop", at);
-          assert.ok(m.shopWhole, `${at}: "My shop" is shown whole (${m.shop.r - m.shop.l}px)`);
+          if (!value) return null;
+          if (!spec) return value.dot && !value.strip ? value : null;
+          const [narrowWords, fullWords, name] = spec;
+          return value.strip && (width < 400 ? narrowWords : fullWords).test(value.strip.words) && name.test(value.strip.name) ? value : null;
+        }, `${at}: the strip`, 30_000);
+        assert.equal(m.account.h, 48, `${at}: the account button is still 48px tall`);
+        assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
+        assert.ok(m.header.h <= 56, `${at}: the header is 56px or less`);
+        assert.equal(m.shopText, SHOP, at);
+        if (!spec) {
+          // All fine: the 48px dot target is the header's, as before (a signed-in 340 phone has 166px for the name).
+          assert.equal(m.strip, null, `${at}: all fine, no strip, only the dot`);
+          continue;
         }
+        assert.ok(m.shopWhole, `${at}: the shop name is shown whole (${m.shop.w}px of ${m.shopNeeds}px, account ${m.account.w}px)`);
+        assert.ok(m.shape, `${at}: the header keeps a shape (never colour alone)`);
+        assert.ok(m.strip.h <= 28, `${at}: the strip is 28px or less (${m.strip.h})`);
+        assert.ok(m.strip.oneLine, `${at}: one line ("${m.strip.words}")`);
+        assert.equal(m.strip.cut, false, `${at}: the words are not cut`);
+        assert.ok(Math.abs(m.strip.w - m.innerWidth) <= 0.5, `${at}: full width (${m.strip.w})`);
+        assert.ok(Math.abs(m.strip.t - m.header.b) <= 0.5, `${at}: directly under the header (${m.strip.t} vs ${m.header.b})`);
+        assert.notEqual(m.strip.sticky, "fixed", `${at}: the strip scrolls with nothing, it is in the page column`);
       }
     }
   });

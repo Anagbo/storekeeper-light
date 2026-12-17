@@ -56,12 +56,12 @@ test("offline: a crossed-out Wi-Fi icon and Offline in amber-brown, never red", 
   const { tree } = await showHeader();
   const button = statusButton(tree);
   assert.equal(button.props["aria-label"], OFFLINE_NAME);
+  // layout_v2 point 3: the word is on the strip under the header (amber-brown text), the header keeps the icon.
   assert.equal(textOf(button), "Offline");
-  const word = shapes(button).find((node) => node.type === "span" && textOf(node) === "Offline");
-  assert.match(JSON.stringify(word.props.style ?? {}) + (word.props.className ?? ""), /#92400E/i);
-  const icon = shapes(button).find((node) => node.props?.["data-status-icon"] === "wifi-off");
-  assert.ok(icon, "the crossed Wi-Fi icon");
-  assert.doesNotMatch(JSON.stringify(shapes(button).map((node) => [node.props?.style, node.props?.className])), /red|rose|#[Ee][Ff]4444|#[Dd][Cc]2626/);
+  assert.match(button.props.className, /text-\[#92400E\]/i);
+  const icon = shapes(tree).find((node) => node.props?.["data-status-icon"] === "wifi-off");
+  assert.ok(icon, "the crossed Wi-Fi icon, in the header");
+  assert.doesNotMatch(JSON.stringify(shapes(tree).map((node) => [node.props?.style, node.props?.className])), /red|rose|#[Ee][Ff]4444|#[Dd][Cc]2626/);
 });
 
 test("the online and offline events switch the status without a reload", async () => {
@@ -124,6 +124,9 @@ test("header fit: the shop name still shrinks and truncates; the status never wr
   assert.match(row.props.className, / gap-1( |$)/);
   assert.doesNotMatch(row.props.className, /gap-[23]/);
   const button = statusButton(tree);
-  assert.match(button.props.className, /shrink-0/);
-  assert.match(button.props.className, /whitespace-nowrap/);
+  // The words are on the strip: 28px, one line, never wraps or grows; the header row keeps only the 48px shape.
+  assert.match(button.props.className, /\bh-7\b/);
+  assert.match(button.props.className, /flex-none/);
+  const words = shapes(button).find((node) => node.type === "span" && textOf(node) === "Offline" && /truncate/.test(node.props.className ?? ""));
+  assert.match(words.props.className, /whitespace-nowrap/);
 });

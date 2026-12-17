@@ -95,11 +95,12 @@ const seeds = {
 };
 
 const status = `(() => {
-  const el = [...document.querySelectorAll("[data-server-unreachable]")].find((node) => node.offsetParent);
+  // layout_v2 point 3: the words are on the strip under the header; the header keeps the amber triangle.
+  const el = [...document.querySelectorAll("[data-sync-strip=unreachable], [data-server-unreachable]")].find((node) => node.offsetParent);
   if (!el) return null;
-  const dot = el.querySelector("[data-status-dot=unreachable]");
+  const dot = document.querySelector("[data-status-dot=unreachable]");
   const box = dot.getBoundingClientRect();
-  return { text: el.textContent.trim(), bg: getComputedStyle(dot).backgroundColor, w: box.width, h: box.height };
+  return { text: el.textContent.trim(), color: getComputedStyle(dot).color, w: box.width, h: box.height, strip: el.getBoundingClientRect().height };
 })()`;
 
 test("in the browser at 360 and 1280px: server unreachable shows the amber label and a sale still saves", { skip, timeout: 300_000 }, async () => {
@@ -109,9 +110,10 @@ test("in the browser at 360 and 1280px: server unreachable shows the amber label
       await waitFor(() => page.evaluate(`Boolean(${status})`), `${width}: the amber status`);
       const look = await page.evaluate(status);
       assert.match(look.text, /Can’t reach the server/);
-      assert.equal(look.bg, "rgb(245, 158, 11)");
-      assert.equal(look.w, 10);
-      assert.equal(look.h, 10);
+      assert.equal(look.color, "rgb(245, 158, 11)");
+      assert.equal(look.w, 16);
+      assert.equal(look.h, 16);
+      if (width < 768) assert.ok(look.strip <= 28,`${width}: the strip is 28px or less (${look.strip})`);
       const before = await page.evaluate(`window.__count()`);
       await page.evaluate(`window.__recordSale().then(() => true)`);
       assert.equal(await page.evaluate(`window.__count()`), before + 1, `${width}: the sale saved locally`);
