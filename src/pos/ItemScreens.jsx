@@ -155,7 +155,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
       {empty && <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>}
       {/* Find item and the filters are one group: nothing sits between them. */}
       <div data-find-group="" className="flex flex-col gap-2">
-        <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+        <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
           <Search size={24} aria-hidden="true" />
           <span className="sr-only">{t("items.find")}</span>
           <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
@@ -307,11 +307,11 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     <>
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("items.name")}</span>
-        <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} {...fieldErrorProps(formErrors.field === "name", errorId)} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+        <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} {...fieldErrorProps(formErrors.field === "name", errorId)} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
       </label>
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("items.price")}</span>
-        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
+        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
       {/* Wiring 40/41 COST PRICE: optional, under Price; on the wide pane half the pane width. */}
       {seesCost && (() => {
@@ -321,7 +321,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         {/* On the wide pane the field is half the pane, but its label line may use the whole pane width, so
             "(optional)" stays on the line with Inter when it fits and wraps only when it does not. */}
         <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
-        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, hintId)} boxClassName="h-14 rounded-2xl border-[3px] border-slate-500 px-3" textClassName="text-lg font-input" />
+        <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, hintId)} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
         {/* The warning REPLACES the helper line: one line under the field, never both (not in the DOM). */}
         {costWarns
           ? <CostPriceWarning id={hintId} className="mt-2" />
@@ -524,7 +524,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
       {result === undefined ? <p role="status">{t("items.loading")}</p> : (
         <div className="flex flex-col gap-2">
           {!isSetup && (
-            <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+            <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
               <Search size={24} aria-hidden="true" />
               <span className="sr-only">{t("items.starterSearch")}</span>
               <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
@@ -689,7 +689,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
               {chips.more.map(chipButton)}
             </div>
           )}
-          <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+          <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.starterSearch")}</span>
             <SearchInput thing="starterItem" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />

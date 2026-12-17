@@ -11,7 +11,7 @@ import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
-const FIELD = "h-[52px] w-full min-w-0 rounded-[14px] border-2 border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
+const FIELD = "h-[52px] w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
 
 // 46 Edit supplier: the New supplier fields of 45 (name and optional phone), pre-filled. Save updates
 // the same supplier; Cancel, Back, Escape and a scrim tap keep nothing.

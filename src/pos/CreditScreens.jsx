@@ -307,19 +307,19 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         {!params.manualDebt && <OwesFromSale amountPesewas={amountOwedPesewas} />}
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.name")}</span>
-          <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "name", "new-person-error")} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+          <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "name", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
           <span className="text-sm text-slate-700">{t("credit.nameHint")}</span>
         </label>
         {duplicate?.by === "name" && question}
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.phone")}</span>
-          <PhoneInput value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ newPersonPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-person-phone-hint", { hint: true })} className={`h-14 w-full rounded-2xl border-[3px] px-3 text-lg ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`} />
+          <PhoneInput value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ newPersonPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-person-phone-hint", { hint: true })} className={`h-14 w-full rounded-2xl border px-3 text-lg ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`} />
           <PhoneFieldMessage id="new-person-phone-hint" check={phoneCheck} hint={t("credit.phoneHint")} />
         </label>
         {duplicate?.by === "phone" && question}
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.ghanaCard")}</span>
-          <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} {...fieldErrorProps(formErrors.field === "ghanaCard", "new-person-error")} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+          <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} {...fieldErrorProps(formErrors.field === "ghanaCard", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
           <span className="text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
         {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message}</p>}
@@ -895,7 +895,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
         <span className="mb-1 block text-lg font-name">{t("credit.howMuchEachTime")}</span>
         <MoneyField
             label={t("credit.howMuchEachTime")}
-            boxClassName="min-h-16 rounded-2xl border-[3px] border-slate-500 px-4"
+            boxClassName="min-h-16 rounded-2xl border border-slate-500 px-4"
             textClassName="text-2xl font-input sm:text-3xl"
             value={installmentAmount}
             onValue={(nextValue) => {
@@ -977,7 +977,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
           <span className="mb-1 block text-lg font-name">{t("credit.amountPaidToday")}</span>
             <MoneyField
               label={t("credit.amountPaidToday")}
-              boxClassName={`min-h-14 rounded-2xl border-[3px] px-4 ${todayAmountError ? "border-rose-800" : "border-slate-500"}`}
+              boxClassName={`min-h-14 rounded-2xl border px-4 ${todayAmountError ? "border-rose-800" : "border-slate-500"}`}
               textClassName="text-xl font-input disabled:cursor-not-allowed disabled:opacity-70"
               {...fieldErrorProps(Boolean(todayAmountError), "today-payment-error", "today-payment-limit")}
               value={todayPaymentInput}
@@ -1002,7 +1002,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       )}
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("credit.nextPaymentDate")}</span>
-        <DateField min={dayAfter(today)} value={nextDueDate} {...fieldErrorProps(!dateValid, "next-due-date-error")} onChange={(event) => { setNextDueDate(event.target.value); setError(""); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input" />
+        <DateField min={dayAfter(today)} value={nextDueDate} {...fieldErrorProps(!dateValid, "next-due-date-error")} onChange={(event) => { setNextDueDate(event.target.value); setError(""); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg font-input" />
         {!dateValid && <span id="next-due-date-error" role="alert" className="mt-1 block text-sm font-name text-rose-900">{t("credit.invalidDueDate")}</span>}
       </label>
       {/* Wide D10: with the parts recorded, the panel is the only content here and it sits in the

@@ -61,7 +61,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
               value={phone}
               onChange={(event) => { setPhone(event.target.value); setError(""); }}
               {...phoneInputProps(phoneCheck, "contact-phone-hint", { hint: true })}
-              className={`mt-1 h-14 w-full rounded-2xl border-[3px] px-3 text-lg font-input ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`}
+              className={`mt-1 h-14 w-full rounded-2xl border px-3 text-lg font-input ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`}
             />
             <PhoneFieldMessage id="contact-phone-hint" check={phoneCheck} hint={t("contact.phoneHint")} />
           </label>
@@ -75,7 +75,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
               value={ghanaCardNumber}
               onChange={(event) => { setGhanaCardNumber(formatGhanaCard(event.target.value)); setError(""); }}
               {...fieldErrorProps(formErrors.field === "ghanaCard", "contact-error")}
-              className="mt-1 h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input"
+              className="mt-1 h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg font-input"
             />
             <span className="block text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>

@@ -127,7 +127,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       </fieldset>
       <label className="block space-y-1">
         <span className="text-base font-name">{t("expense.note")}</span>
-        <NoteInput value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ expenseNote: event.target.value }); }} className="min-h-12 w-full rounded-xl border-2 border-slate-500 px-3" />
+        <NoteInput value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ expenseNote: event.target.value }); }} className="min-h-12 w-full rounded-xl border border-slate-500 px-3" />
       </label>
       <fieldset>
         <legend className="mb-1 text-lg font-name">{t("expense.paidAllNow")}</legend>
@@ -274,7 +274,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
       <section data-card="paid-now" className={card}>
         <label className="block">
           <span className="mb-1.5 block text-base font-name">{t("expense.paidNow")}</span>
-          <MoneyField label={t("expense.paidNow")} value={paidAmount} onValue={(value) => { setPaidAmount(value); onUpdateParams?.({ stockPaidNow: value }); }} {...fieldErrorProps(!validPaidAmount, "stock-paid-error")} boxClassName="h-14 rounded-[14px] border-2 border-slate-500 bg-white px-3.5" textClassName="text-2xl font-input" />
+          <MoneyField label={t("expense.paidNow")} value={paidAmount} onValue={(value) => { setPaidAmount(value); onUpdateParams?.({ stockPaidNow: value }); }} {...fieldErrorProps(!validPaidAmount, "stock-paid-error")} boxClassName="h-14 rounded-[14px] border border-slate-500 bg-white px-3.5" textClassName="text-2xl font-input" />
         </label>
       </section>
       {validPaidAmount && paidPesewas > 0 && (

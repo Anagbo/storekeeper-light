@@ -230,7 +230,7 @@ export default function SplitPayment({
             value={draft.value}
             onValue={(value) => setDraft({ ...draft, value })}
             {...fieldErrorProps(Boolean(draftErrors.message), "split-draft-error")}
-            boxClassName="h-14 rounded-xl border-2 border-slate-500 px-3"
+            boxClassName="h-14 rounded-xl border border-slate-500 px-3"
             textClassName="text-2xl font-input"
           />
           {draftErrors.message && <p id="split-draft-error" role="alert" className="font-name text-rose-900">{draftErrors.message}</p>}

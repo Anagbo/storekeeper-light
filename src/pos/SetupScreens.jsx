@@ -168,7 +168,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
         <PosBackButton onClick={onBack} />
         <h1 className="text-2xl font-title">{t("setup.itemsTitle")}</h1>
       </div>
-      <label className="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+      <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("setup.findBusiness")}</span>
         <SearchInput thing="business" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />

@@ -50,7 +50,7 @@ export function itemStockInput(values, baseline) {
 
 const UNIT_CHIPS = ["piece", "kg", "litre", "pack", "bag"];
 const MORE_UNIT_CHIPS = ["dozen", "bottle", "other"];
-const BOX = "flex h-14 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3";
+const BOX = "flex h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3";
 const INPUT = "h-full min-w-0 flex-1 bg-transparent text-lg font-input outline-none";
 
 // errorField and errorId: the form's shown problem (useFormErrors) and the id of its error box.

@@ -160,7 +160,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
       {!typingNote && <AmountKeypad label="Amount keypad" onKey={pressAmount} />}
       <label className="block">
         <span className="sr-only">What for (optional)</span>
-        <TextInput fieldType="freeText" hint="whatFor" onFocus={noteFocus} onBlur={noteBlur} value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ note: event.target.value }); }} className="h-14 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg" />
+        <TextInput fieldType="freeText" hint="whatFor" onFocus={noteFocus} onBlur={noteBlur} value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ note: event.target.value }); }} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
       </label>
       <button type="button" aria-expanded={pickingDate} onClick={() => setPickingDate((open) => !open)} className="flex h-14 w-full items-center justify-between rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg font-button">
         <span>{t("manualDebt.takenOn", { date: takenOn === today ? t("manualDebt.today") : formatDate(takenOn) })}</span>
@@ -179,7 +179,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
               onUpdateParams?.({ takenOn: value });
             }
           }}
-          className="h-14 w-full rounded-2xl border-[3px] border-slate-500 bg-white px-3 text-lg"
+          className="h-14 w-full rounded-2xl border border-slate-500 bg-white px-3 text-lg"
         />
       )}
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}

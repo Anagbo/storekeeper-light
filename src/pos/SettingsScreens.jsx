@@ -308,7 +308,7 @@ export function SettingsProfitTools({
   }
   // The two optional fields and their helper, the same on phone and wide (labels and names kept).
   const labelClass = wide ? "block text-[17px] font-name" : "mb-1 block text-base font-name";
-  const fieldClass = wide ? "h-14 w-full rounded-xl border-2 border-slate-500 px-3 text-lg" : "h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500";
+  const fieldClass = wide ? "h-14 w-full rounded-xl border border-slate-500 px-3 text-lg" : "h-12 w-full rounded-xl border border-slate-500 px-3 text-lg placeholder:text-slate-500";
   const shopDetailFields = (
     <>
       <label className="block min-w-0">
@@ -376,7 +376,7 @@ export function SettingsProfitTools({
       <SettingsPane id="shop" grow title={t("settings.groupShop")}>
         <form onSubmit={saveShopName} className="flex flex-col gap-2">
           <label htmlFor="settings-shop-name" className="block text-[17px] font-name">{t("settings.shopName")}</label>
-          <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-14 w-full min-w-0 rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+          <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-14 w-full min-w-0 rounded-xl border border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           {shopDetailFields}
           <button
             type="submit"
@@ -431,7 +431,7 @@ export function SettingsProfitTools({
         <form onSubmit={saveShopName} className="flex flex-col gap-3 px-4 py-3">
           <label className="block min-w-0">
             <span className="mb-1 block text-base font-name">{t("settings.shopName")}</span>
-            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-12 w-full rounded-xl border-2 border-slate-500 px-3 text-lg placeholder:text-slate-500" />
+            <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-12 w-full rounded-xl border border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           </label>
           {shopDetailFields}
           {/* One Save for name, address and phone: grey while there is nothing to save, green (#03543F)

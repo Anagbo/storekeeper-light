@@ -45,7 +45,7 @@ function CountRow({ product, entry, busy, onChange, errorShown }) {
             {t(lower ? "stock.less" : "stock.more", { quantity: formatQuantity(Math.abs(difference), product.unit) })}
           </span>
         )}
-        <label className="flex h-14 w-36 shrink-0 items-center gap-2 rounded-2xl border-[3px] border-slate-500 px-3">
+        <label className="flex h-14 w-36 shrink-0 items-center gap-2 rounded-2xl border border-slate-500 px-3">
           <QuantityInput
             placeholderException="stockCount"
             aria-label={t("stock.counted", { name: product.name })}

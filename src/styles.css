@@ -101,7 +101,9 @@ button {
 .pos-app :is(input, textarea):focus-visible,
 .pos-app :has(> :is(input, textarea).outline-none:focus-visible),
 .pos-app [data-field-box]:has(:is(input, textarea):focus-visible) {
-  outline: 3px solid #0F172A;
+  /* rules_global.visual_system point 5 (17 Dec 2026): a field has a 1px #64748B border and ONE clearly
+     visible focus ring, 2px dark green, never removed. */
+  outline: 2px solid #064E3B;
   outline-offset: 0;
 }
 .pos-app :is(input, textarea).outline-none:focus-visible,

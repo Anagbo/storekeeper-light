@@ -91,7 +91,7 @@ export function StockLine({ line, product, showCost, showPrice = false, busy, on
       {showCost && (
         <label data-line-cost="" className="flex items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.paidForOne")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
-          <MoneyField label={`${t("stock.paidForOne")} ${product.name}`} value={line.cost} disabled={busy} onValue={(cost) => onChange({ cost })} {...fieldErrorProps(errorField === "cost" && Boolean(costProblem(line.cost)), "stock-arrived-error")} boxClassName="h-12 w-36 shrink-0 rounded-2xl border-2 border-slate-500 px-3" textClassName="text-[17px] font-input" />
+          <MoneyField label={`${t("stock.paidForOne")} ${product.name}`} value={line.cost} disabled={busy} onValue={(cost) => onChange({ cost })} {...fieldErrorProps(errorField === "cost" && Boolean(costProblem(line.cost)), "stock-arrived-error")} boxClassName="h-12 w-36 shrink-0 rounded-2xl border border-slate-500 px-3" textClassName="text-[17px] font-input" />
         </label>
       )}
       {showCost && showPrice && line.cost.trim() !== "" && (
@@ -104,7 +104,7 @@ export function StockLine({ line, product, showCost, showPrice = false, busy, on
             onValue={(price) => onChange({ price })}
             {...(currentPrice !== null && { placeholderException: "currentPrice", placeholderAmount: currentPrice })}
             {...fieldErrorProps(errorField === "price" && Boolean(priceProblem(line.price ?? "")), "stock-arrived-error")}
-            boxClassName="h-12 w-36 shrink-0 rounded-2xl border-2 border-slate-500 px-3"
+            boxClassName="h-12 w-36 shrink-0 rounded-2xl border border-slate-500 px-3"
             textClassName="text-[17px] font-input"
           />
         </label>
@@ -226,7 +226,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
-          <input data-field-exempt="arrivedOn" type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border-2 border-slate-500 bg-white px-3 text-[17px] font-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:opacity-40" />
+          <input data-field-exempt="arrivedOn" type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border border-slate-500 bg-white px-3 text-[17px] font-input disabled:opacity-40" />
         </label>
       )}
       <PosPrimaryButton type="button" disabled={saving || !ready.length} aria-describedby={!saving && !ready.length ? (quantityReason ? "stock-arrived-qty-why" : "stock-arrived-why") : undefined} onClick={() => void save()} className="mt-auto">

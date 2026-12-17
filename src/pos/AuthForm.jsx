@@ -51,7 +51,7 @@ export function AuthTextField({ label, value, onChange, fieldType, inputProps = 
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <TextInput fieldType={fieldType} id={id} value={value} onChange={(event) => onChange(event.target.value)} {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border-2 border-[#0F172A] bg-white px-4 text-[19px] font-input text-[#0F172A]" />
+      <TextInput fieldType={fieldType} id={id} value={value} onChange={(event) => onChange(event.target.value)} {...inputProps} className="h-14 w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-4 text-[19px] font-input text-[#0F172A]" />
     </div>
   );
 }
