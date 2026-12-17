@@ -265,7 +265,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
           </PosSecondaryButton>
         </section>
       ) : visibleCustomers.length === 0 ? (
-        <section className="rounded-2xl border-2 border-slate-300 p-6 text-center">
+        <section className="rounded-2xl border-2 border-slate-300 bg-white p-6 text-center">
           <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
           {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
             <>

@@ -207,7 +207,7 @@ function CollectionError({ children, id }) {
 
 function SheetAmount({ amountPesewas }) {
   return (
-    <div className={`amount-fit-container amount-fit-row flex min-h-16 items-center justify-end gap-2 rounded-2xl ${HAIRLINE} px-4`}>
+    <div className={`amount-fit-container amount-fit-row flex min-h-16 items-center justify-end gap-2 rounded-2xl ${HAIRLINE} bg-white px-4`}>
       <span data-sheet-amount="" className="amount-fit text-right font-amount-big">{formatGhs(amountPesewas)}</span>
     </div>
   );

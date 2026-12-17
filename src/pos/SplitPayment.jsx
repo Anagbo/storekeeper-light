@@ -227,7 +227,7 @@ export default function SplitPayment({
         </>
       )}
       {draft && (
-        <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border border-[#E2E8F0] p-3">
+        <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-3">
           <label className="block text-lg font-name" htmlFor="split-draft-amount">{t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}</label>
           <MoneyField
             label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}

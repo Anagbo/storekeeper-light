@@ -53,6 +53,16 @@
   strong {
     font-weight: inherit;
   }
+  /* visual_system point 16: the page is grey (#F1F5F9), so a field is white. A text field, and the box that
+     holds a bare input (GH₵ prefix, search icon: the same boxes the focus ring below rings), or a box marked
+     data-field-box, or one drawn with the 1px #64748B field border. Base layer: a field's own bg utility
+     (disabled grey, a tint) still wins. */
+  .pos-app :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  .pos-app :has(> :is(input, textarea).outline-none),
+  .pos-app [data-field-box],
+  .pos-app [class*="border-slate-500"]:not([data-radio-dot]) {
+    background-color: #fff;
+  }
 }
 
 :root {
