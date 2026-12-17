@@ -70,10 +70,19 @@ test("hide_amounts: only Home and My money use the hidden rendering; only they a
     "src/pos/Home.jsx",
     "src/pos/MyMoney.jsx",
     "src/pos/MyMoneyBreakdowns.jsx", // part of 33: Sold each day, Where the money went, Sales by seller
+    "src/pos/MyMoneyShops.jsx", // part of 33: the All shops selector and a row per shop (Amount hidden=)
     "src/pos/ProfitDetails.jsx" // part of 33: Profit details, opened from the profit card
   ]);
   const readsSetting = files.filter((file) => /HIDE_AMOUNTS_PREFERENCE|loadHideAmounts|saveHideAmounts|hideAmounts/.test(readFileSync(join(root, file), "utf8")));
-  assert.deepEqual(readsSetting.sort(), ["src/db/appDb.js", "src/db/preferences.js", "src/pos/Home.jsx", "src/pos/MyMoney.jsx", "src/pos/myMoneyReport.js", "src/utils/backup.js"]);
+  assert.deepEqual(readsSetting.sort(), [
+    "src/db/appDb.js",
+    "src/db/preferences.js",
+    "src/pos/Home.jsx",
+    "src/pos/MyMoney.jsx",
+    "src/pos/combinedMoney.js", // My money's All shops data: the setting is read with the figures, like myMoneyReport.js
+    "src/pos/myMoneyReport.js",
+    "src/utils/backup.js"
+  ]);
 });
 
 test("hide_amounts: the wiring puts the Hide amounts control on 22 and 33 only", () => {

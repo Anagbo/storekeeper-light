@@ -142,7 +142,8 @@ test("19 draft panel: Paying today, Paid today and Total today; the MoMo row not
   const text = shown(app);
   assert.match(text, /Paying today/);
   assert.match(text, /Total today/);
-  assert.match(text, /Paid today/, "helper text under Amount paid today");
+  // The helper under Amount paid today reads "Already paid {amount} today" since the disabled reasons work (16 Dec 2026).
+  assert.match(text, /Already paid (?<!GH)₵3\.00 today/, "helper text under Amount paid today");
   assert.doesNotMatch(text, RESULT_WORDS);
   assert.match(text, /not confirmed yet/);
 });
