@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { DISABLED_BG, DISABLED_TEXT } from "./helpers/softLook.js";
 import { roleWeight } from "./helpers/weights.js";
 
 // Wiring 15 (one path, ITEM 27), real Edge: Next · {total} is NOT pinned. It is the 60px solid green
@@ -41,6 +42,8 @@ const MEASURE = `(() => {
     keyGap: keys[3].getBoundingClientRect().top - keys[0].getBoundingClientRect().bottom,
     done: rect(done),
     doneBackground: getComputedStyle(done).backgroundColor,
+    doneColor: getComputedStyle(done).color,
+    doneDisabled: done.disabled,
     barTop, floating,
     add: { ...rect(add), text: add.textContent.trim(), overflow: add.scrollWidth > add.clientWidth, lines,
       border: cs.borderTopStyle + " " + cs.borderTopWidth + " " + cs.borderTopColor, radius: cs.borderTopLeftRadius, background: cs.backgroundColor, color: cs.color, weight: cs.fontWeight, underline: cs.textDecorationLine }
@@ -68,7 +71,10 @@ test("15: Next is not pinned; at the end of the scroll it ends above the bottom 
       assert.ok(Math.abs(top.key - 52) < 0.5, `${label}: the keys are 52px (${top.key})`);
       assert.ok(Math.abs(top.keyGap - 8) < 0.5, `${label}: the key spacing is unchanged, 8px (${top.keyGap})`);
       assert.ok(Math.abs(top.done.height - 60) < 0.5, `${label}: Next is 60px (${top.done.height})`);
-      assert.match(top.doneBackground, GREEN, `${label}: Next is solid green`);
+      // Point 15b (soft look run 3): with no amount Next is disabled, and a disabled primary is the one disabled
+      // grey (#E2E8F0, text #64748B), never a faded green. Solid green is checked below, once an amount is typed.
+      assert.equal(top.doneDisabled, true, `${label}: Next is disabled with no amount`);
+      assert.deepEqual([top.doneBackground, top.doneColor], [DISABLED_BG, DISABLED_TEXT], `${label}: the disabled Next is the disabled grey`);
       assert.ok(top.done.left >= 0 && top.done.right <= width, `${label}: Next fits across`);
       // The page area scrolls exactly where the rule says: the tall screens do not.
       assert.equal(top.area.scrollHeight > top.area.clientHeight + 0.5, scrolls, `${label}: ${scrolls ? "scrolls" : "does not scroll"} (content ${top.area.scrollHeight} in ${top.area.clientHeight})`);
@@ -87,6 +93,12 @@ test("15: Next is not pinned; at the end of the scroll it ends above the bottom 
       assert.ok(end.done.bottom <= end.barTop + 0.5, `${label}: at the end of the scroll Next ends above the bar (Next ends ${end.done.bottom}, bar from ${end.barTop})`);
       assert.ok(end.done.top >= end.header.bottom - 0.5, `${label}: at the end Next is below the header`);
       assert.deepEqual(end.floating, [], `${label}: at the end nothing floats over the content`);
+      // The rule kept from before run 3: Next, the one primary on 15, is solid green once it can be used.
+      await app.evaluate(`[...document.querySelectorAll("[data-amount-keypad] button")].find((b) => b.textContent.trim() === "5").click()`);
+      await waitFor(() => app.evaluate(`[...document.querySelectorAll("main button")].some((b) => /^Next · /.test(b.textContent.trim()) && !b.disabled)`), "Next enabled after typing 5");
+      const typed = await app.evaluate(MEASURE);
+      assert.match(typed.doneBackground, GREEN, `${label}: Next is solid green with an amount`);
+      assert.ok(Math.abs(typed.done.height - 60) < 0.5, `${label}: Next is still 60px with an amount (${typed.done.height})`);
       report.push(`${label}: Next over the bar top by ${Math.round(top.done.bottom - top.barTop)} at the top, ${Math.round(end.done.bottom - end.barTop)} at the end`);
     }
     console.log(report.join("\n"));
