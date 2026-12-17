@@ -19,8 +19,6 @@ const source = posSources.map((entry) => entry.contents).join("\n");
 const routeNames = new Set(Object.values(POS_ROUTES));
 const specialDestinations = new Set(Object.keys(wiring.special_destinations));
 const componentAliases = new Map([
-  // layout_v2 point 4: the account sheet replaces the Menu drawer 23 (the wiring still names the component MenuDrawer).
-  ["MenuDrawer", "AccountSheet"],
   ["SavedAsCredit", "CreditSaved"],
   ["ItemPrice", "HowMuchIsItem"],
   ["ItemQuantity", "HowManyItem"],

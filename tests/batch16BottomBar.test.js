@@ -5,7 +5,7 @@ import { POS_ROUTES, backRoute, createRouteState, showsBottomBar } from "../src/
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { NOT_BUILT_YET } from "./helpers/notBuiltYet.js";
 
-// Batch 16: the bottom bar shows only on 15, 22, 25 and 32 (wiring `bottom_bar`), and no other
+// Batch 16: the bottom bar shows only on 15, 20, 22, 24, 25, 32 and 39 (wiring `bottom_bar`), and no other
 // screen is left without a way back, to Home or to finish.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -26,9 +26,7 @@ const routeOfComponent = (component) => ({
 // Wiring 91 (5 Dec 2026): Records from before (salesperson) is a note on Home, not a route.
 // Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide), not routes.
 // Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state drawn by PosApp, not a route.
-// rules_global.layout_v2 point 5: the screens that got the tab bar besides the flagged ones (20, 39, 24).
-const V2_TAB_SCREENS = new Set(["20", "39", "24"]);
-const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
+const OVERLAYS = new Set(["AccountSheet", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
 
 test("the bar is shown on exactly the screens whose wiring says bottom_bar", () => {
   const byRoute = new Map();
@@ -42,15 +40,13 @@ test("the bar is shown on exactly the screens whose wiring says bottom_bar", () 
     if (NOT_BUILT_YET.screens.includes(id)) continue;
     const route = routeOfComponent(screen.component);
     assert.ok(POS_ROUTES[route], `screen ${id} (${screen.component}) has a route`);
-    // layout_v2 point 5 adds the bar on 20, 39 and 24; the per-screen flags still say false there (the
-    // architect has not changed them): the rule wins, as the contract says it does from the stage that builds it.
-    const bar = screen.bottom_bar || V2_TAB_SCREENS.has(id);
+    const bar = screen.bottom_bar;
     assert.equal(showsBottomBar(POS_ROUTES[route]), bar, `screen ${id} ${screen.name}: bar should be ${bar}`);
     if (byRoute.has(route)) assert.equal(byRoute.get(route), bar, `${route} is used by screens that disagree about the bar`);
     byRoute.set(route, bar);
   }
   const withBar = Object.entries(wiring.screens).filter(([, screen]) => screen.bottom_bar).map(([id]) => id).sort();
-  assert.deepEqual(withBar, ["15", "22", "25", "32"], "the contract's per-screen flags list the bar on 15, 22, 25 and 32");
+  assert.deepEqual(withBar, ["15", "20", "22", "24", "25", "32", "39"], "the contract's per-screen flags list the bar on 15, 20, 22, 24, 25, 32 and 39");
 });
 
 test("no other route shows the bar, including the flow, setup and planned screens", () => {
@@ -91,7 +87,6 @@ const hasContractExit = (screen) => screen.controls.some((control) => control.to
 const EXIT_IN_CODE_ONLY = {
   "16": { file: "src/pos/SplitPayment.jsx", fn: "SplitPayment", needle: "onClick={onBack}" },
   "17": { file: "src/pos/CreditScreens.jsx", fn: "WhoOwesYou", needle: "onClick={onBack}" },
-  "20": { file: "src/pos/SellWithItems.jsx", fn: "SellWithItems", needle: "onClick={onBack}" },
   ManualDebtSaved: { file: "src/pos/ManualDebtScreens.jsx", fn: "ManualDebtSaved", needle: "onClick={onDone}" }
 };
 

@@ -103,11 +103,8 @@ test("every route a screen navigates to, or keeps in its params, has a built scr
 // Wiring 87 and 88 (5 Dec 2026): Who is selling? and Seller PIN are sheets (dialogs on wide) on a shared
 // phone, drawn by PosApp.
 // Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state over the app, drawn by PosApp.
-const OVERLAYS = new Set(["MenuDrawer", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
-// layout_v2 point 4: the account sheet replaces the Menu drawer 23 (the wiring still names the component MenuDrawer).
-const OVERLAY_FILE = { MenuDrawer: "AccountSheet" };
-const overlayBuilt = (wired) => {
-  const component = OVERLAY_FILE[wired] ?? wired;
+const OVERLAYS = new Set(["AccountSheet", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
+const overlayBuilt = (component) => {
   try {
     read(`${component}.jsx`);
   } catch {
