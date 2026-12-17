@@ -9,7 +9,7 @@ import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { getAuthState } from "../sync/auth.js";
 import { displayName } from "../lib/displayName.js";
 import MenuAccount from "./MenuAccount.jsx";
-import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
+import { AVATAR_TINT, SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
 
@@ -385,7 +385,7 @@ const ADD_SIZES = {
   compact: "h-[44px] w-full justify-center px-4 text-center",
   tile: "min-h-[72px] justify-center px-2 text-center",
   // 39 title row (2 Dec 2026): 48px, only as wide as its words, on white.
-  title: "h-12 shrink-0 justify-center whitespace-nowrap bg-white! text-center"
+  title: "h-12 shrink-0 justify-center whitespace-nowrap text-center"
 };
 
 // pressed (split_payment_look, 21 Nov 2026): a choice tile with a selected state (Split payment on 19)
@@ -393,7 +393,11 @@ const ADD_SIZES = {
 export function AddButton({ children, plus = true, size = "standard", role, checked = false, pressed, className = "", ...props }) {
   const radio = role === "radio";
   const layout = radio ? "min-h-[60px] w-full justify-start px-3.5 py-2 text-left" : ADD_SIZES[size];
-  const border = radio && checked ? "border-dashed bg-transparent ring-2 ring-emerald-900" : pressed ? "border-dashed bg-[#D1FAE5]" : "border-dashed bg-transparent";
+  // rules_global.visual_system point 13 (17 Dec 2026): no dashed buttons. An add button is a secondary
+  // button (the tint, no outline); chosen (the Split tile pressed, a chosen "+ New supplier" row) it is the
+  // selected look of every tile: mint, 2px #03543F border and the tick. Disabled is the disabled grey.
+  const selected = (radio && checked) || Boolean(pressed);
+  const look = selected ? "border-[#03543F] bg-[#D1FAE5] text-[#064E3B]" : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button
       type="button"
@@ -401,8 +405,9 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
       {...(radio ? { role: "radio", "aria-checked": checked } : {})}
       {...(pressed !== undefined ? { "aria-pressed": Boolean(pressed) } : {})}
       {...props}
-      className={`flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 border-emerald-900 ${border} ${layout} text-[18px] font-button leading-tight text-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`relative flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 ${look} ${layout} text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}
     >
+      {selected && <TickBadge data-add-tick="" className="absolute right-1 top-1" />}
       {plus && <span aria-hidden="true" className="shrink-0">+</span>}
       {plus && " "}
       {children}
@@ -490,14 +495,19 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
 // once selected it looks like any selected chip.
 // The selected look of a view chip and the chip frame, shared with the My money range chip (wiring 33
 // CUSTOM DATE RANGE: shown as selected exactly like a selected period button).
-export const VIEW_SELECTED_LOOK = "border-[#0F172A] bg-[#0F172A] text-white";
+// rules_global.visual_system point 14 (17 Dec 2026): the dark filled selected chip is removed; a selected view
+// chip is the same selected look as every chip (mint, 2px #03543F border, the tick).
+export const VIEW_SELECTED_LOOK = "border-[#03543F] bg-[#D1FAE5] text-[#0F172A]";
 export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight";
 
-export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, children, className = "", ...props }) {
+// tick={false}: the My money period row only. At 340px its three equal chips are 100px wide and the tick does
+// not fit beside "This month" (measured, 17 Dec 2026); the selected mint fill and the 2px border still show it.
+// Left to the owner (rules_global.visual_system point 14: STOP and report, no layout or word change).
+export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, tick = true, children, className = "", ...props }) {
   const look = disabled
     ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
     : selected
-      ? (kind === "view" ? VIEW_SELECTED_LOOK : "border-[#03543F] bg-[#D1FAE5] text-[#0F172A]")
+      ? VIEW_SELECTED_LOOK
       : dimmed
         ? "border-[#CBD5E1] bg-white text-[#64748B]"
         : `border-transparent ${SECONDARY_TINT}`;
@@ -513,7 +523,7 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
       {...props}
       className={`flex min-h-12 min-w-0 items-center justify-center gap-1 ${CHIP_FRAME} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
     >
-      {kind === "choice" && selected && !disabled && (
+      {tick && selected && !disabled && (
         <TickBadge data-chip-tick="" />
       )}
       {children}

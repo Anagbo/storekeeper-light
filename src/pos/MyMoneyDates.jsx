@@ -3,7 +3,7 @@ import { CalendarDays, ChevronRight, X } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
 import { customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
-import { CHIP_FRAME, PosPrimaryButton, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { CHIP_FRAME, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 
 // Wiring 33 CUSTOM DATE RANGE (7 Dec 2026): the quiet "Other dates" row under the three period buttons,
 // the sheet it opens (bottom sheet on the phone, small dialog on wide) and the chip with the dates and
@@ -38,8 +38,9 @@ export const PERIOD_TEXT = "text-base tracking-tight";
 export function RangeChip({ dates, onClear, className = "" }) {
   return (
     <div data-range-chip="" className={`flex min-h-12 min-w-0 items-center gap-1 self-start pl-3 sm:min-h-[52px] ${CHIP_FRAME} ${VIEW_SELECTED_LOOK} ${PERIOD_TEXT} ${className}`}>
+      <TickBadge data-range-tick="" />
       <span className="min-w-0 break-words" aria-label={t("money.showingDates", { dates })}>{dates}</span>
-      <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`-my-0.5 -mr-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-white sm:my-0 sm:mr-0 ${FOCUS_RING}`}>
+      <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`-my-0.5 -mr-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-[#0F172A] sm:my-0 sm:mr-0 ${FOCUS_RING}`}>
         <X size={22} aria-hidden="true" />
       </button>
     </div>
@@ -80,7 +81,7 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
   // From can be no later than To (or today); To no earlier than From and no later than today.
   const fromMax = to && parseLocalDay(to) && to < today ? to : today;
   const rowClass = `flex min-h-14 w-full items-center justify-between gap-2 rounded-[14px] border-2 border-slate-300 bg-white px-4 text-left text-[18px] font-name text-[#0F172A] ${FOCUS_RING}`;
-  const fieldClass = "h-12 w-full rounded-2xl border-[3px] border-slate-500 px-3 text-lg font-input";
+  const fieldClass = "h-12 w-full rounded-2xl border border-slate-500 px-3 text-lg font-input";
 
   return (
     <div data-other-dates-sheet="" className={`fixed inset-0 z-50 flex justify-center bg-slate-950/60 ${wide ? "items-center p-4" : "items-end"}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>

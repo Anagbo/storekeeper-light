@@ -231,7 +231,7 @@ export default function MyMoney({
         {!isButtonPeriod && <RangeChip dates={rangeDates} onClear={() => chooseButton(lastButton)} />}
         <div data-periods="" className="grid grid-cols-3 gap-1 sm:gap-2" role="group" aria-label={t("money.choosePeriod")}>
           {MY_MONEY_PERIODS.map(([value, label]) => (
-            <ChoiceChip kind="view" key={value} selected={period === value} onClick={() => chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
+            <ChoiceChip kind="view" key={value} tick={false} selected={period === value} onClick={() => chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
           ))}
         </div>
         <OtherDatesRow onOpen={() => setSheetOpen(true)} />
