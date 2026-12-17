@@ -61,8 +61,8 @@ test("the shared focus ring shows on at least five control types, at 390 and 128
         await sleep(400);
         await tabThrough(app, `${width} Menu`, 4, seen);
       }
-      if (process.env.SHOW_RING) console.log(width, [...seen].join(" | "));
       assert.ok(width !== 390 || seen.size >= 5, `${width}: only ${seen.size} control types tabbed: ${[...seen].join(", ")}`);
+      console.log(`control types reached by Tab at ${width}: ${[...seen].join(" | ")}`);
     }
   });
 });
