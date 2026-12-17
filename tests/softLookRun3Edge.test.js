@@ -177,6 +177,39 @@ test("group 4, My money, Settings and setup: cards are the hairline, the period 
   });
 });
 
+test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is the 1px hairline with 17px padding, a disabled primary is the disabled grey (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of WIDTHS) {
+      const at = (what) => `${width} ${what}`;
+      const linesCard = `(() => { const el = [...document.querySelectorAll("main section.rounded-2xl")].find((s) => s.offsetParent && /Bread ×/.test(s.textContent)); if (!el) return null; const cs = getComputedStyle(el); return { top: { width: parseFloat(cs.borderTopWidth), color: cs.borderTopColor }, padding: cs.paddingTop, text: el.textContent.slice(0, 30) }; })()`;
+      await app.open("shop", width, 800);
+      await app.steps(["^Sell$"]);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
+      await app.click("^Bread, ");
+      await app.click("^Add \\d");
+      await sleep(200);
+      await app.click("^Next · ");
+      await waitFor(() => app.evaluate(linesCard), "55 the sale lines card");
+      await sleep(250);
+      const review = await app.evaluate(linesCard);
+      assertHairline(review, at("55 the sale lines card"));
+      assert.equal(review.padding, "17px", at("55 the card keeps its inside (17px inside a 1px edge)"));
+      // Point 15b: a disabled primary on 55 (Done before a way to pay is chosen), when there is one, is the grey.
+      const primaries = await app.evaluate(`[...document.querySelectorAll("main button[data-look=main]")].filter((b) => b.offsetParent && b.disabled).map((b) => { const cs = getComputedStyle(b); return { text: b.textContent.trim(), bg: cs.backgroundColor, color: cs.color, opacity: cs.opacity }; })`);
+      for (const button of primaries) {
+        assert.deepEqual([button.bg, button.color, button.opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], at(`55 ${button.text}: the disabled grey, not a faded green`));
+      }
+      await app.click("^Cash$");
+      await app.click("^Done$");
+      await waitFor(async () => { const card = await app.evaluate(linesCard); return card && !/How is it paid/.test(await app.evaluate("document.body.innerText")); }, "Sale recorded");
+      await sleep(400);
+      const recorded = await app.evaluate(linesCard);
+      assertHairline(recorded, at("Sale recorded the lines card"));
+      assert.equal(recorded.padding, "17px", at("Sale recorded keeps its inside"));
+    }
+  });
+});
+
 // A progress bar keeps its 2px dark-green frame: it is a meter, its empty part is white and needs the frame.
 const METER = (hit) => hit.data["data-meter"] !== undefined;
 

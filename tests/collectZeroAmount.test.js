@@ -71,16 +71,19 @@ async function assertBlocked(app, where) {
   for (const [name, label] of [["MoMo", MOMO], ["Split payment", SPLIT]]) {
     const button = hostButton(app, label);
     assert.equal(button.props.disabled, true, `${where}: ${name} is disabled`);
-    // MoMo is a choice chip: disabled is the light #CBD5E1 border and #94A3B8 label; Split payment stays faded.
+    // MoMo is a choice chip: disabled is the light #CBD5E1 border and #94A3B8 label; Split payment and Received are the disabled grey.
     if (name === "MoMo") {
       const classes = new Set(String(button.props.className).split(/\s+/));
       assert.ok(classes.has("border-[#CBD5E1]") && classes.has("text-[#94A3B8]"), `${where}: ${name} has the disabled chip look`);
     } else if (name === "Split payment") {
-      // Point 13 / button system (17 Dec 2026): Split payment is an add button, so disabled is the grey #E2E8F0 with a #64748B label (never dashed, never faded); Received keeps its faded look.
+      // Point 13 / button system (17 Dec 2026): Split payment is an add button, so disabled is the grey #E2E8F0 with a #64748B label (never dashed, never faded); Received too since run 3 (point 15b).
       assert.match(String(button.props.className), /disabled:bg-\[#E2E8F0\]/, `${where}: ${name} is the disabled grey`);
       assert.doesNotMatch(String(button.props.className), /border-dashed/, `${where}: ${name} is never dashed`);
     } else {
-      assert.match(String(button.props.className), /disabled:opacity-50|opacity-50/, `${where}: ${name} is faded`);
+      // Point 15b (run 3): a disabled primary is the one disabled grey (#E2E8F0, text #64748B), never a faded green;
+      // the rule kept: it looks clearly off when disabled.
+      assert.match(String(button.props.className), /disabled:bg-\[#E2E8F0\]/, `${where}: ${name} is the disabled grey`);
+      assert.doesNotMatch(String(button.props.className), /opacity-50/, `${where}: ${name} is never a faded green`);
     }
     await click(button);
     await app.settle();
@@ -188,7 +191,8 @@ test("25 Pay part in the real app at 340, 360 and 393px at GH₵0.00", { skip: b
         } else if (name === "split") {
           assert.deepEqual([s[name].bg, s[name].color, s[name].opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], `${where}: split is the disabled grey`);
         } else {
-          assert.equal(s[name].opacity, "0.5", `${where}: ${name} faded`);
+          // Point 15b (run 3): the disabled primary is the disabled grey at full opacity, not a faded green.
+          assert.deepEqual([s[name].bg, s[name].color, s[name].opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], `${where}: ${name} is the disabled grey`);
         }
       }
       for (const name of ["cash", "five"]) assert.equal(s[name].disabled, false, `${where}: ${name} stays active`);

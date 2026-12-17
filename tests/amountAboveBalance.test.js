@@ -79,16 +79,19 @@ async function assertAllBlocked(app, where) {
     const button = hostButton(app, label);
     assert.equal(button.props.disabled, true, `${where}: ${name} is disabled`);
     // Cash and MoMo are choice chips: the disabled look is a light #CBD5E1 border and a #94A3B8 label
-    // (no tick, no mint); Split payment and Received keep their faded look.
+    // (no tick, no mint); Split payment and Received are the disabled grey.
     if (CHIPS.has(name)) {
       const classes = new Set(String(button.props.className).split(/\s+/));
       assert.ok(classes.has("border-[#CBD5E1]") && classes.has("text-[#94A3B8]") && !classes.has("bg-[#D1FAE5]"), `${where}: ${name} has the disabled chip look`);
     } else if (name === "Split payment") {
-      // Point 13 / button system (17 Dec 2026): Split payment is an add button, so disabled is the grey #E2E8F0 with a #64748B label (never dashed, never faded); Received keeps its faded look.
+      // Point 13 / button system (17 Dec 2026): Split payment is an add button, so disabled is the grey #E2E8F0 with a #64748B label (never dashed, never faded); Received too since run 3 (point 15b).
       assert.match(String(button.props.className), /disabled:bg-\[#E2E8F0\]/, `${where}: ${name} is the disabled grey`);
       assert.doesNotMatch(String(button.props.className), /border-dashed/, `${where}: ${name} is never dashed`);
     } else {
-      assert.match(String(button.props.className), /disabled:opacity-50/, `${where}: ${name} is faded when disabled`);
+      // Point 15b (run 3): a disabled primary is the one disabled grey (#E2E8F0, text #64748B), never a faded green;
+      // the rule kept: it looks clearly off when disabled.
+      assert.match(String(button.props.className), /disabled:bg-\[#E2E8F0\]/, `${where}: ${name} is the disabled grey`);
+      assert.doesNotMatch(String(button.props.className), /disabled:opacity-50/, `${where}: ${name} is never a faded green`);
     }
   }
   // The handlers ignore the tap too (not just the look): nothing opens, nothing is recorded.
@@ -158,7 +161,7 @@ test("27: a split total above the balance shows the error and offers no Cash, Mo
 });
 
 // Real Edge at 340, 360 and 393px: 22 > Owed > Collect from Amoto (25) > Pay part (26), GH₵99.00 typed on a
-// GH₵27.00 balance. The error shows, the four controls are disabled and faded, the keypad is not, no
+// GH₵27.00 balance. The error shows, the four controls are disabled and look off, the keypad is not, no
 // sideways scroll, every button inside the screen. Then one delete (GH₵9.00) enables them again.
 test("26 in the real app at 340, 360 and 393px with an amount above the balance", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   const STATE = `(() => {
@@ -194,7 +197,8 @@ test("26 in the real app at 340, 360 and 393px with an amount above the balance"
         } else if (name === "split") {
           assert.deepEqual([s[name].bg, s[name].color, s[name].opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], `${where}: split is the disabled grey`);
         } else {
-          assert.equal(s[name].opacity, "0.5", `${where}: ${name} faded`);
+          // Point 15b (run 3): the disabled primary is the disabled grey at full opacity, not a faded green.
+          assert.deepEqual([s[name].bg, s[name].color, s[name].opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], `${where}: ${name} is the disabled grey`);
         }
         assert.ok(s[name].left >= -0.5 && s[name].right <= s.innerWidth + 0.5, `${where}: ${name} inside the screen`);
       }

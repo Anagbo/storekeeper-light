@@ -106,8 +106,10 @@ test("39 phone: Find item, the filters and the list as one run; a filter countin
       assert.ok(before.gap >= 0 && before.gap <= 12, `${width}: the filters are directly under Find item (${before.gap})`);
       assert.deepEqual(before.chips.map((chip) => [chip.text, chip.dimmed]), [["All 5", false], ["Low stock 0", true], ["None left 1", false]]);
       const [, zero, some] = before.chips;
-      assert.ok(new Set(zero.classes).has("border-[#CBD5E1]") && !new Set(some.classes).has("border-[#CBD5E1]"), `${width}: the dimmed classes`);
-      assert.ok(zero.border !== some.border && zero.color !== some.color, `${width}: lighter border and text`);
+      // Soft look run 3 (prompt group 5): a dimmed filter is the secondary tint like any unselected chip (was a
+      // lighter #CBD5E1 border and text). Kept: it is marked data-dimmed, never disabled, and still a 48px control.
+      assert.ok(new Set(zero.classes).has("bg-[#EEF5F0]") && !new Set(zero.classes).has("border-[#CBD5E1]"), `${width}: the dimmed chip is the tint`);
+      assert.ok(zero.border === some.border && zero.color === some.color, `${width}: the same look as an unselected chip`);
       assert.ok(!zero.disabled && zero.height >= 47.5, `${width}: still a 48px control`);
       await app.click("^None left 1$");
       await waitFor(async () => (await read()).rows === 1, "None left");
