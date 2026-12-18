@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { appCss, browser, measureInFrames, toHtml } from "./helpers/browserLayout.js";
 import { loadJsx, render, setLiveQuery, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor } from "./helpers/builders.js";
+import { assertTintFlat } from "./helpers/softLook.js";
 
 // Wiring 20 (16 Nov 2026) in a real browser at 340, 360 and 393px: "+ New item" never sits alone in a
 // half-width row. One rule on the number of item tiles: even (zero included, or a search that matches
 // nothing) spans the whole grid width; odd stays beside the last tile, one tile wide. Always 72px tall,
-// 2px dashed border (the add look since 17 Nov 2026), no horizontal overflow.
+// the secondary look (visual_system 13 and 16b), no horizontal overflow.
 
 const WIDTHS = [340, 360, 393];
 const BREAD = product({ id: productIdFor(1), name: "Bread", defaultPricePesewas: 200 });
@@ -53,7 +54,7 @@ test("20 + New item: full width with an even tile count (0, 2, 4, search with no
       return {
         pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth,
         grid: { ...box(grid), paddingLeft: parseFloat(getComputedStyle(grid).paddingLeft), paddingRight: parseFloat(getComputedStyle(grid).paddingRight) },
-        button: { ...box(button), borderStyle: style.borderTopStyle, borderWidth: parseFloat(style.borderTopWidth) },
+        button: { ...box(button), borderStyle: style.borderTopStyle, borderWidth: style.borderTopWidth, border: style.borderTopColor, bg: style.backgroundColor, color: style.color },
         tiles: [...doc.querySelectorAll('[data-item-tile]')].map(box)
       };
     }`
@@ -66,7 +67,9 @@ test("20 + New item: full width with an even tile count (0, 2, 4, search with no
     assert.equal(result.pageOverflow, false, `${at}: no horizontal scroll`);
     assert.ok(button.right <= result.width && button.left >= 0, `${at}: + New item inside the screen`);
     assert.equal(button.borderStyle, "solid", `${at}: never dashed (point 13)`);
-    assert.equal(button.borderWidth, 2, `${at}: 2px border (the add look, 17 Nov 2026)`);
+    // visual_system 13 and 16b (17 Dec 2026): the add look is gone; + New item is a secondary button (white,
+    // the 1px #CBD5E1 hairline, dark-green text). Its size rules below are unchanged.
+    assertTintFlat(button, `${at}: + New item`);
     const rowWidth = grid.width - grid.paddingLeft - grid.paddingRight;
     if (tiles.length % 2 === 0) {
       assert.ok(Math.abs(button.height - 72) <= 0.5, `${at}: 72px tall on its own row (is ${button.height})`);
