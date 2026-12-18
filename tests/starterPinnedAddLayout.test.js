@@ -50,7 +50,10 @@ test("36 from 39: the Add button is pinned at 360x640 and 1280x720", { skip: bro
     for (const [width, height] of [[360, 640], [1280, 720]]) {
       const label = `${width}x${height}`;
       await app.open("items", width, height);
-      await app.steps(width < 768 ? ["^Menu", "^Items", "Add from starter list"] : ["^Items$", "Add from starter list"]);
+      // layout_v2 point 5: on the phone Items is a slot of the bar (the helper), on wide a rail row.
+      if (width < 768) await app.tab("Items");
+      else await app.steps(["^Items$"]);
+      await app.steps(["Add from starter list"]);
       await app.shows(" Add 0 items$");
       // "Add 0 items" is on screen while the list still says it is loading, so wait for the rows MEASURE reads.
       await waitFor(() => app.evaluate(`(() => {
