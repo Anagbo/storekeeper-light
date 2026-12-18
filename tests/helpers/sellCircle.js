@@ -78,6 +78,13 @@ export const CIRCLE_STATE = `(() => {
 // Collect sheet over Home): the sheet lies over the bar, so the circle is under it and covers nothing there.
 export function checkCircle(s, at, { tabs, current, underSheet = false }) {
   assert.ok(s.bar, `${at}: the bar shows`);
+  // First what the circle covers (its own rule, whatever its size or float).
+  if (underSheet) {
+    assert.ok(s.centreInSheet && !s.centreHitsSell, `${at}: the sheet lies over the circle (a tap there is the sheet's)`);
+  } else {
+    assert.ok(s.centreHitsSell, `${at}: a tap at the circle's centre lands on Sell`);
+    assert.deepEqual(s.covered, [], `${at}: the circle covers nothing`);
+  }
   assert.deepEqual(s.slots.map((slot) => slot.tab), tabs, `${at}: the slots, in order`);
   assert.deepEqual(s.slots.filter((slot) => slot.current === "page").map((slot) => slot.tab), current ? [current] : [], `${at}: aria-current on ${current}`);
   for (const slot of s.slots) assert.ok(slot.width >= 48 && slot.height >= 48, `${at}: ${slot.tab} is 48px or more (${slot.width}x${slot.height})`);
@@ -94,12 +101,6 @@ export function checkCircle(s, at, { tabs, current, underSheet = false }) {
   assert.ok(s.nav.bottom - s.label.bottom >= 5.5, `${at}: 6px or more under the Sell label (${s.nav.bottom - s.label.bottom})`);
   assert.ok(s.label.top >= s.circle.bottom - 0.5, `${at}: the Sell label is under the circle`);
   assert.ok(s.floatTop !== null && s.pageBottom <= s.floatTop + 0.5 && s.floatTop <= s.circle.top + 0.5, `${at}: the page area ends above the circle (${s.pageBottom}, ${s.floatTop}, ${s.circle.top})`);
-  if (underSheet) {
-    assert.ok(s.centreInSheet && !s.centreHitsSell, `${at}: the sheet lies over the circle (a tap there is the sheet's)`);
-  } else {
-    assert.ok(s.centreHitsSell, `${at}: a tap at the circle's centre lands on Sell`);
-    assert.deepEqual(s.covered, [], `${at}: the circle covers nothing`);
-  }
   assert.ok(s.scrollWidth <= s.width, `${at}: nothing scrolls sideways (${s.scrollWidth})`);
   if (s.active) {
     assert.match(s.ringShadow, /rgb\(209, 250, 229\) 0px 0px 0px 3px/, `${at}: the active circle has the 3px mint ring`);
