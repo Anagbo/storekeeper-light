@@ -39,7 +39,9 @@ test("fresh sale follows the active catalogue, mode changes and returns preserve
       await app.goHome();
       await app.toSell();
       assert.equal(app.route, "SellWithItems");
-      assert.equal(app.params.amountPesewas, undefined);
+      // layout_v2 point 6: on the phone the Money tab is a tab switch, and the sale follows you (the typed
+      // amount is the Other amount line); on wide Home is still a screen that leaves the draft as before.
+      assert.equal(app.params.amountPesewas, width < 768 ? 300 : undefined);
       await app.goHome();
       await db.products.update(item.id, { deletedAt: Date.now() });
       setLiveQuery(() => undefined);
