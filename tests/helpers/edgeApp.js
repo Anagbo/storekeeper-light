@@ -286,7 +286,8 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
     // written for an old 15 tile (Done, MoMo, Owe, Split) is done there the one way a person now does it:
     // Next · {total}, the tile on 55 / D9, then Done (Cash) or Next. As posAppHarness's payThroughReview.
     const OLD_SELL_TILES = { "^Done": ["^Cash$", "^Done$"], "^Done$": ["^Cash$", "^Done$"], "^Owe$": ["^Owe$", "^Next$"], "^MoMo$": ["^MoMo$", "^Next$"], "^Split$": ["^Split payment$", "^Next$"], "^Split": ["^Split payment$", "^Next$"], "^Cash$": ["^Cash$"], "^Split payment$": ["^Split payment$", "^Next$"] };
-    const onKeypad = () => evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.getAttribute("aria-checked") === "true" && b.offsetParent)`);
+    // The keypad in front: not the 15 drawn (inert) under the Review and pay sheet (layout_v2 point 8 step b).
+    const onKeypad = () => evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.getAttribute("aria-checked") === "true" && b.offsetParent && !b.closest("[inert]"))`);
     // Steps: a regex source clicks that control; "type:<text>" focuses the first visible text field on
     // the page and types the text there; "sell:amount" opens Sell on the keypad (app.sellByAmount); "menu:open"
     // opens the account sheet (the account button, whatever its name).

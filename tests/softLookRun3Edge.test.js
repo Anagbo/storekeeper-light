@@ -185,7 +185,8 @@ test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is 
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       const at = (what) => `${width} ${what}`;
-      const linesCard = `(() => { const el = [...document.querySelectorAll("main section.rounded-2xl")].find((s) => s.offsetParent && /Bread ×/.test(s.textContent)); if (!el) return null; const cs = getComputedStyle(el); return { top: { width: parseFloat(cs.borderTopWidth), color: cs.borderTopColor }, padding: cs.paddingTop, text: el.textContent.slice(0, 30) }; })()`;
+      // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet (a dialog, outside main) over Sell.
+      const linesCard = `(() => { const el = [...document.querySelectorAll("main section.rounded-2xl, [data-charge-sheet] section.rounded-2xl")].find((s) => s.offsetParent && /Bread ×/.test(s.textContent)); if (!el) return null; const cs = getComputedStyle(el); return { top: { width: parseFloat(cs.borderTopWidth), color: cs.borderTopColor }, padding: cs.paddingTop, text: el.textContent.slice(0, 30) }; })()`;
       await app.open("shop", width, 800);
       await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");

@@ -143,7 +143,9 @@ test("the store clears on save: after a Cash sale the next 55 starts on Cash wit
   await app.tap(/^Done$/);
   await to55(app, ["5"]);
   assert.deepEqual(chosen(app), ["cash"]);
-  assert.deepEqual(charge(app), {});
+  // Only the open sheet is noted (step b); no choice, split parts or reason from the last sale.
+  const { chargeOpen: _open, ...kept } = charge(app);
+  assert.deepEqual(kept, {});
 });
 
 test("the store clears on a credit save too, and when the amount is emptied", async () => {

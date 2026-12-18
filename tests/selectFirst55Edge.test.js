@@ -18,7 +18,7 @@ const MEASURE = `(() => {
   };
   const tiles = [...document.querySelectorAll("[data-payment-tile], [data-split-55]")].filter(visible).map(read);
   const bottom = [...document.querySelectorAll("button")].filter((b) => visible(b) && /^(Done|Next)$/.test(b.textContent.replace(/\\s+/g, " ").trim())).map((b) => ({ text: b.textContent.replace(/\\s+/g, " ").trim(), check: Boolean(b.querySelector("svg")), height: b.getBoundingClientRect().height }));
-  return { tiles, bottom, innerWidth, scrollWidth: document.documentElement.scrollWidth, hasReview: /Review and pay|This sale/.test(document.querySelector("main").textContent) };
+  return { tiles, bottom, innerWidth, scrollWidth: document.documentElement.scrollWidth, hasReview: /Review and pay|This sale/.test((document.querySelector("[data-charge-sheet]") ?? document.querySelector("main")).textContent) };
 })()`;
 
 const MINT = "rgb(209, 250, 229)";

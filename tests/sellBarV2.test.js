@@ -12,6 +12,9 @@ import { addItem, checkBar, readSell, sellSeed } from "./helpers/sellBar.js";
 const SEEDS = { shop: sellSeed(12) };
 const skip = !browser && "no browser";
 const SIZES = [[340, 667], [360, 740]];
+// layout_v2 point 8 step b (V2-3): Next opens 55 as a sheet over Sell, a dialog named Review and pay (Sell's own
+// hidden heading stays below it).
+const OPENS_55 = `document.querySelector("[data-charge-sheet] h1")?.textContent === "Review and pay"`;
 
 const openSell = async (app, width, height) => {
   await app.open("shop", width, height);
@@ -51,7 +54,7 @@ test("20: the bar, empty and with 3 items; the summary opens the sale sheet; Nex
       await waitFor(() => app.evaluate(`!document.querySelector("[data-sale-sheet]")`), `${at}: closed`);
 
       await app.click("^Next · ");
-      await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Review and pay"`), `${at}: Next opens 55`);
+      await waitFor(() => app.evaluate(OPENS_55), `${at}: Next opens 55`);
     }
   });
 });
@@ -87,7 +90,7 @@ test("15 (Amount): the same bar; empty with its reason on the left, then Next ·
       assert.ok(!typed.next.disabled && /^Next · (?<!GH)₵12\.00$/.test(typed.next.text), `${at}: Next · 12.00 (${typed.next.text})`);
       assert.equal(typed.reason, null, `${at}: no reason while Next is on`);
       await app.click("^Next · ");
-      await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Review and pay"`), `${at}: Next opens 55`);
+      await waitFor(() => app.evaluate(OPENS_55), `${at}: Next opens 55`);
     }
   });
 });

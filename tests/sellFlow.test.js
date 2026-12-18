@@ -50,8 +50,10 @@ test("sell-flow screens 15, 20 and 55 expose the required contracts", async () =
   assert.match(cart, /subtitle: "From Sell"/);
   assert.match(cart, /return normalizeSaleItems\(\[\{/);
   assert.match(cart, /onNavigate\("ReviewAndPay"/);
-  // V2-2: 20's Next is drawn by SellBar, so its disabled state is passed as nextDisabled (same condition).
-  assert.match(cart, /nextDisabled=\{!cart\.length/);
+  // V2-2: 20's Next is drawn by SellBar, so its disabled state is passed as nextDisabled (same condition); V2-3
+  // names it once, as the sheet's reopen waits for the same condition.
+  assert.match(cart, /nextDisabled = !cart\.length \|\| result === undefined \|\| needsItem/);
+  assert.match(cart, /nextDisabled=\{nextDisabled\}/);
   assert.match(review, /t\("review\.title"\)/);
   assert.match(review, /t\("review\.howPaid"\)/);
   assert.match(review, /onNavigate\("SplitPayment"/);

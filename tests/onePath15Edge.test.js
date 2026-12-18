@@ -29,7 +29,8 @@ const MEASURE_15 = `(() => {
 const MEASURE_PAY = `(() => {
   const visible = (el) => el.offsetParent;
   const tiles = [...document.querySelectorAll("[data-payment-tile], [data-split-55]")].filter(visible).map((el) => ({ name: el.getAttribute("aria-label") || el.textContent.trim(), disabled: el.disabled }));
-  const main = document.querySelector("main").cloneNode(true);
+  // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet (a dialog) over 15; its rows are read there.
+  const main = (document.querySelector("[data-charge-sheet]") ?? document.querySelector("main")).cloneNode(true);
   // D9's item grid has the Other amount tile (data-other-amount); only the sale's rows are counted.
   for (const tile of main.querySelectorAll("[data-other-amount]")) tile.remove();
   const text = main.textContent.replace(/\\s+/g, " ");

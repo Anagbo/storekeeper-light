@@ -66,7 +66,9 @@ test("the owner's path at 340px in Edge: Items, Bread, Amount, 2.00, Next · ₵
     assert.ok(step.scrollWidth <= step.innerWidth, `no sideways scroll at 340 (${step.scrollWidth})`);
 
     await app.click("^Next · ");
-    await waitFor(async () => /Bread/.test(await app.evaluate(`document.querySelector("main").textContent`)) && /Other amount/.test(await app.evaluate(`document.querySelector("main").textContent`)), "Review and pay with both lines");
+    // layout_v2 point 8 step b (V2-3): Review and pay is a sheet (a dialog) over 15.
+    const review = `(document.querySelector("[data-charge-sheet]") ?? document.querySelector("main")).textContent`;
+    await waitFor(async () => /Bread/.test(await app.evaluate(review)) && /Other amount/.test(await app.evaluate(review)), "Review and pay with both lines");
     await app.click("^Done");
     const sales = await waitFor(async () => {
       const saved = await app.evaluate(SAVED_SALES);

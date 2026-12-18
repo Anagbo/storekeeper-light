@@ -20,14 +20,19 @@ const SCREENS = [
   { name: "55 Review and pay", steps: ["sell:amount", "^5$", "^Next · "], title: "Review and pay", main: "^Done$" },
   { name: "16 Split payment", steps: ["sell:amount", "^5$", "^Next · ", "^Split payment$", "^Next$"], title: "Split payment", main: "^Done$" },
 ];
-const titleIs = (title) => `(() => { const h = [...document.querySelectorAll("main h1")].find((el) => el.offsetParent); return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
+// layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell; its pinned row is the sheet's own and its
+// body is what scrolls (Sell below is inert). The same 12px rule is measured there.
+const SHEET = `document.querySelector("[data-charge-sheet]")`;
+const titleIs = (title) => `(() => { const sheet = ${SHEET}; const h = sheet ? sheet.querySelector("h1") : [...document.querySelectorAll("main h1")].find((el) => el.offsetParent); return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
+const AREA = `(${SHEET}?.querySelector("[data-charge-body]") ?? document.querySelector("[data-page-area]"))`;
 
 const MEASURE = `(() => {
-  const row = document.querySelector("[data-pos-bottom-row]");
-  const area = document.querySelector("[data-page-area]");
+  const sheet = ${SHEET};
+  const row = (sheet ?? document).querySelector("[data-pos-bottom-row]");
+  const area = ${AREA};
   const r = row.getBoundingClientRect(); const lowest = Math.max(...[...row.querySelectorAll("*")].map((b) => b.getBoundingClientRect().bottom));
   const reason = row.querySelector("[data-bottom-reason]");
-  const content = [...document.querySelectorAll("main > *")].filter((el) => !el.contains(row) && !row.contains(el) && el.offsetParent);
+  const content = [...(sheet ? area.children : document.querySelectorAll("main > *"))].filter((el) => !el.contains(row) && !row.contains(el) && el.offsetParent);
   const lastBottom = Math.max(0, ...content.map((el) => el.getBoundingClientRect().bottom));
   return { bottom: lowest, top: r.top, height: innerHeight, atEnd: Math.ceil(area.scrollTop + area.clientHeight) >= area.scrollHeight - 1, lastBottom, reason: Boolean(reason) };
 })()`;
@@ -42,7 +47,7 @@ test("bottom gap: the pinned row sits 12px (plus the inset) above the bottom edg
         await waitFor(() => app.evaluate(titleIs(screen.title)), label);
         await sleep(400);
         for (const at of ["0", "area.scrollHeight / 2", "area.scrollHeight"]) {
-          await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]"); area.scrollTop = ${at}; return true; })()`);
+          await app.evaluate(`(() => { const area = ${AREA}; area.scrollTop = ${at}; return true; })()`);
           await sleep(200);
           const m = await app.evaluate(MEASURE);
           assert.ok(Math.abs(m.height - m.bottom - 12) <= 1, `${label} scrolled to ${at}: the row is 12px above the bottom edge (${m.height - m.bottom}px)`);

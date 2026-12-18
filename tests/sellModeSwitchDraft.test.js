@@ -56,9 +56,12 @@ test("the switch keeps the amount and the payment choice both ways; with items A
       assert.match(app.text(), /Rice/, `${width}: the item is still in the cart`);
       assert.match(app.text(), /Other amount/, `${width}: the typed amount is the Other amount line`);
       // Phone: Next opens the pay step, which has no switch. Wide pays on the combined screen itself.
+      // layout_v2 point 8 step b (V2-3): the pay step is a sheet over 20 (20 stays below it, inert, with its switch).
       if (width < 768) {
         await app.tap(/^Next/);
-        assert.equal(hasSwitch(app), false, `${width}: the pay step (${app.route}) has no switch`);
+        const sheet = [...walk(app.view.tree)].find((node) => node.props?.["data-charge-sheet"] !== undefined);
+        assert.ok(sheet, `${width}: the pay step is the Review and pay sheet`);
+        assert.equal([...walk(sheet)].some((node) => node.props?.role === "radiogroup"), false, `${width}: the pay step (${app.route}) has no switch`);
       }
     } finally { app.restoreConsole(); }
   }

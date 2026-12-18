@@ -28,14 +28,20 @@ const SCREENS = [
   { name: "26 Collect pay part", steps: ["^Owed$", "^Collect from Amoto", "^Pay part$"], wideSteps: ["Owed|owe", "^Collect( from|$)", "^Pay part$"], title: "^Collect from", main: "Received$" }
 ];
 
-const titleIs = (title) => `(() => { const h = [...document.querySelectorAll("main h1")].find((el) => el.offsetParent); return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
-const where = `(() => { const h = [...document.querySelectorAll("main h1")].find((el) => el.offsetParent); const d = document.querySelector("[role=dialog] h2, [role=dialog] #collect-title"); return (h ? h.textContent.trim() : "") + "|" + (d ? d.textContent.trim() : ""); })()`;
+// layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell (Sell below is inert). Its title, its own
+// pinned row and its scrolling body are read there; the rules measured are the same.
+const SHEET = `document.querySelector("[data-charge-sheet]")`;
+const H1 = `(${SHEET}?.querySelector("h1") ?? [...document.querySelectorAll("main h1")].find((el) => el.offsetParent))`;
+const AREA = `(${SHEET}?.querySelector("[data-charge-body]") ?? document.querySelector("[data-page-area]"))`;
+const titleIs = (title) => `(() => { const h = ${H1}; return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
+const where = `(() => { const h = ${H1}; const d = document.querySelector("[role=dialog] h2, [role=dialog] #collect-title"); return (h ? h.textContent.trim() : "") + "|" + (d ? d.textContent.trim() : ""); })()`;
 
 const MEASURE = (main) => `(() => {
   const re = new RegExp(${JSON.stringify(main)});
-  const row = document.querySelector("[data-pos-bottom-row]");
-  const h1 = [...document.querySelectorAll("main h1")].find((el) => el.offsetParent);
-  const back = [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Back" && b.offsetParent);
+  const root = ${SHEET} ?? document;
+  const row = root.querySelector("[data-pos-bottom-row]");
+  const h1 = ${H1};
+  const back = [...root.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Back" && b.offsetParent);
   const mainButton = row && [...row.querySelectorAll("button[data-look='main']")].find((b) => re.test(b.textContent.replace(/\\s+/g, " ").trim()));
   const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
   const textLines = (el) => { const tops = new Set(); const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walker.nextNode())) { if (!node.textContent.trim()) continue; const range = document.createRange(); range.selectNodeContents(node); for (const r of range.getClientRects()) if (r.width > 0) tops.add(Math.round(r.top)); } return tops.size; };
@@ -89,7 +95,7 @@ test("phase 1 screens: Back in the bottom row beside the main button, pinned whi
         checkRow(await app.evaluate(MEASURE(screen.main)), label, screen.lines);
         // Scroll the page area to the top, then to the middle, then to the end: the row stays in view.
         for (const at of ["0", "area.scrollHeight / 2", "area.scrollHeight"]) {
-          await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]"); area.scrollTop = ${at}; return true; })()`);
+          await app.evaluate(`(() => { const area = ${AREA}; area.scrollTop = ${at}; return true; })()`);
           await sleep(200);
           checkRow(await app.evaluate(MEASURE(screen.main)), `${label} scrolled to ${at}`, screen.lines);
         }
