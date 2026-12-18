@@ -869,6 +869,7 @@ export default function PosApp() {
         layout={layout}
         itemsRequired={itemsRequired}
         background={background}
+        topNote={background ? null : <LocalRecordsNote wide />}
         onBack={back}
         onOtherAmount={() => commit(amountFromItems)}
         onNavigate={navigate}
@@ -1053,6 +1054,7 @@ export default function PosApp() {
       onUpdateParams={updateCurrentParams}
       layout={layout}
       strip={saleStrip}
+      topNote={<LocalRecordsNote wide={layout.wide} />}
     />
   ) : layout.wide && (route === POS_ROUTES.SellWithItems || route === POS_ROUTES.ReviewAndPay) ? (
     // Wide D9: 20 and 55 are one screen, on either route (55 when the window was widened on it).
@@ -1066,6 +1068,7 @@ export default function PosApp() {
       onNavigate={navigate}
       onUpdateParams={updateCurrentParams}
       strip={saleStrip}
+      topNote={<LocalRecordsNote />}
     />
   ) : route === POS_ROUTES.ReviewAndPay ? (
     // layout_v2 point 8 step b: on the phone 55 is a sheet over Sell. Sell (the 20 or 15 that opened it, with its

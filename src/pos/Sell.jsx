@@ -33,7 +33,7 @@ import SellModeSwitch from "./SellModeSwitch.jsx";
 // background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert: it takes no keys and
 // writes nothing.
 // strip: the strip after a sale (layout_v2 point 9), above the bar on the phone; PosApp passes it only while it shows.
-export default function Sell({ params = {}, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday, background = false, strip = null }) {
+export default function Sell({ params = {}, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday, background = false, strip = null, topNote = null }) {
   const [amount, setAmount] = useState(typeof params.amountText === "string"
     ? params.amountText
     : Number.isSafeInteger(params.amountPesewas) && params.amountPesewas > 0
@@ -158,6 +158,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
     return (
       <PosPage wide rail={layout.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sell.title")}</h1>
+        {topNote}
         <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: "minmax(0, 1fr) clamp(300px, 45%, 410px)" }}>
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             {modeSwitch}
@@ -197,6 +198,8 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
     // This replaces wiring 15 "Done on 15" (Next NOT pinned, at the end of the content).
     <PosPage style={{ paddingTop: 14 }} className={`flex flex-col gap-3 ${BOTTOM_ROW_PAGE}`}>
       <h1 className="sr-only">{t("sell.title")}</h1>
+      {/* Wiring 91 (V2): the records note scrolls with the page, above the Items/Amount switch, never in the bar. */}
+      {topNote}
       <div className="flex flex-col gap-3">
         {modeSwitch}
         {sellerChip}

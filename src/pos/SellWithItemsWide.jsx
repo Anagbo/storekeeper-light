@@ -45,7 +45,7 @@ const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center jus
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
 // shop): no switch and no Other amount tile, the quiet tile above the tiles, and the sale goes on (Done,
 // MoMo, Owe, Split) only once an item is in it.
-export default function SellWithItemsWide({ params = {}, layout, itemsRequired = false, onBack, onOtherAmount, onNavigate, onUpdateParams, onSaveSale, background = false }) {
+export default function SellWithItemsWide({ params = {}, layout, itemsRequired = false, onBack, onOtherAmount, onNavigate, onUpdateParams, onSaveSale, background = false, topNote = null }) {
   const sale = useSellCart({ params, onNavigate, onUpdateParams });
   const { result, cart, total } = sale;
   const pay = useItemsSaleSave({ params: saleParams(params, cart, total), saleItems: cart, totalPesewas: total, onNavigate, onUpdateParams, onSaveSale });
@@ -74,6 +74,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
         <PosBackButton onClick={onBack} disabled={busy} />
         <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sellItems.title")}</h1>
       </div>
+      {topNote}
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={{ gridTemplateColumns: layout?.mode === "rail" ? "minmax(0, 1fr) clamp(380px, 45%, 450px)" : "minmax(0, 1fr) clamp(440px, 40%, 520px)" }}>
         <div className="flex min-w-0 flex-col gap-3">
           {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onOtherAmount} />}

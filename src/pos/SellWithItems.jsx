@@ -19,7 +19,7 @@ import { useChargeSheet } from "./useChargeSheet.js";
 // background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert (PosApp passes handlers
 // that do nothing).
 // strip: the strip after a sale (layout_v2 point 9), above the bar; PosApp passes it only while it shows.
-export default function SellWithItems({ params = {}, itemsRequired = false, onAmount, onNavigate, onUpdateParams, background = false, strip = null }) {
+export default function SellWithItems({ params = {}, itemsRequired = false, onAmount, onNavigate, onUpdateParams, background = false, strip = null, topNote = null }) {
   const sale = useSellCart({ params, onNavigate, onUpdateParams, bestSellersFirst: true });
   const { result, cart, total, error } = sale;
   const needsItem = itemsRequired && !hasItemLine(cart);
@@ -95,6 +95,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {/* layout_v2 point 7: no title row on the Sell tab root (the tab is the title); the heading stays for a
             screen reader, visually hidden, with its existing words. */}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">{t("sellItems.title")}</h1>
+        {topNote}
         {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
         <ItemSearch query={sale.query} onChange={sale.setQuery} />
 
