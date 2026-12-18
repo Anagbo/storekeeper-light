@@ -71,6 +71,7 @@ test("78, due words and the wide sign-in flow at 360 and 1280", { skip, timeout:
       }
 
       await app.open("due", width, height);
+      await app.toHome();
       await shows(app, /Due tomorrow/, `${width}: Home due words`);
       await noSideways(app, `${width} due`);
     }

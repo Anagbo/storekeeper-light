@@ -98,6 +98,7 @@ test("Collect, WhatsApp and Call on Home carry the shared ring at 390 and 1280",
   await withEdgeApp({ seeds: DEBTOR, env: ENV }, async (app) => {
     for (const width of [390, 1280]) {
       await app.open("debtor", width, 900);
+      await app.toHome();
       await waitFor(() => app.evaluate(`[...document.querySelectorAll("main button")].some((b) => /WhatsApp/.test(b.getAttribute("aria-label") || ""))`), `${width}: the debtor buttons`);
       await sleep(300);
       for (const [re, name] of [[/Collect/i, "Collect"], [/WhatsApp/i, "WhatsApp"], [/^Call/i, "Call"]]) {

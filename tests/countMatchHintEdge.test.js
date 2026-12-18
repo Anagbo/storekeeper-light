@@ -23,7 +23,7 @@ test("Count stock: the matching-number hint at 360 and 1280", { skip: browser ? 
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const width of [360, 1280]) {
       await app.open("count", width, 800);
-      await app.steps(["^See low stock$", "^Count stock$"]);
+      await app.steps(["tab:Home", "^See low stock$", "^Count stock$"]);
       await waitFor(() => app.evaluate(`(() => { const field = document.querySelector('input[aria-label="Counted Coffee"]'); if (!field) return false; field.focus(); return true; })()`), "the Coffee box");
       await app.type("3");
       const m = await waitFor(() => app.evaluate(MEASURE), "the hint");

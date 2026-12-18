@@ -77,11 +77,13 @@ test("22, 32 and 46: the due tag is one line beside a long name and a large amou
     for (const width of WIDTHS) {
       for (const seed of ["homeLong", "homeBig"]) {
         await app.open(seed, width, 740);
+        await app.toHome();
         await app.shows("^Collect");
         await sleep(300);
         check(await app.evaluate(MEASURE), `22 ${seed} ${width}px`, { open: true, expectedRows: 1 });
       }
       await app.open("owed", width, 740);
+      await app.toHome();
       await app.shows("^Collect");
       await app.steps(["^Owed$"]);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-person-open]").length === ${PEOPLE.length}`), "32 with its rows");

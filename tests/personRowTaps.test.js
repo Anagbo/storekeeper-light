@@ -70,6 +70,7 @@ const screen = (app) => app.evaluate(SCREEN);
 
 async function openScreen(app, seed, width, which) {
   await app.open(seed, width, 740);
+  await app.toHome();
   await app.shows("^Collect");
   if (which === "32") {
     await app.steps(["^Owed$"]);

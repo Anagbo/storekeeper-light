@@ -94,6 +94,7 @@ test("renaming the person: Home, Owed (32), the person’s page (43) and Collect
   const app = await openPosApp();
   after(() => app.restoreConsole());
   app.expectAtStart();
+  await app.toHome();
   assert.match(app.text(), /Ama Owusu/, "Home Collect first");
   assert.doesNotMatch(app.text(), /Mensah/);
   const home = () => [...walk(app.view.tree)].find((node) => node.type?.name === "Home");

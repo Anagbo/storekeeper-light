@@ -42,19 +42,25 @@ test("Menu block, sign-out question and Signed out. at 340, 360, 393, 768 and 12
   await withEdgeApp({ seeds: { in: seed } }, async (app) => {
     for (const [width, height] of [[340, 640], [360, 740], [393, 800], [768, 700], [1280, 800]]) {
       const phone = width < 768;
+      // layout_v2 points 4 and 5: on the phone the account block is the account sheet (the header's account
+      // button); the sidebar and rail keep the block at the bottom.
+      const BLOCK = phone ? "[data-account-sheet]" : "[data-menu-account]";
+      const OUT = phone ? "[data-account-row=sign-out]" : "[data-menu-account-action=sign-out]";
+      const IN = phone ? "[data-account-row=sign-in]" : "[data-menu-account-action=sign-in]";
       await app.open("in", width, height);
+      await app.toHome();
       await waitFor(() => exists(app, '[data-block="money-left"]'), `Home at ${width}px`);
-      if (phone) await app.click("^Menu$");
-      await waitFor(() => exists(app, "[data-menu-account]"), `the block at ${width}px`);
+      if (phone) await app.openMenu();
+      await waitFor(() => exists(app, BLOCK), `the block at ${width}px`);
       await sleep(300);
-      const block = await measure(app, "[data-menu-account]");
+      const block = await measure(app, BLOCK);
       assert.equal(block.sideways, false, `${width}: no sideways scroll`);
       assert.equal(block.inside, true, `${width}: nothing overflows the block`);
       assert.ok(block.box.left >= 0 && block.box.right <= block.width && block.box.bottom <= block.height, `${width}: on screen`);
       assert.ok(block.buttons[0].height >= 48, `${width}: 48px row`);
-      assert.match(await app.evaluate(`document.querySelector("[data-menu-account]").textContent`), new RegExp(`${NAME}Owner`));
+      assert.match(await app.evaluate(`document.querySelector(${JSON.stringify(BLOCK)}).textContent`), new RegExp(`${NAME}Owner`));
 
-      await press(app, "[data-menu-account-action=sign-out]");
+      await press(app, OUT);
       await waitFor(() => exists(app, "[role=alertdialog]"), `the question at ${width}px`);
       const asked = await measure(app, "[role=alertdialog]");
       assert.equal(asked.focus, "Stay signed in", `${width}: Stay has the focus`);
@@ -66,24 +72,24 @@ test("Menu block, sign-out question and Signed out. at 340, 360, 393, 768 and 12
       // Escape is Stay: the question goes, the Menu stays.
       await app.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
       await waitFor(async () => !(await exists(app, "[role=alertdialog]")), `Escape at ${width}px`);
-      assert.equal(await exists(app, "[data-menu-account-action=sign-out]"), true, `${width}: still signed in, Menu still there`);
+      assert.equal(await exists(app, OUT), true, `${width}: still signed in, Menu still there`);
       // So is the phone's Back.
-      await press(app, "[data-menu-account-action=sign-out]");
+      await press(app, OUT);
       await waitFor(() => exists(app, "[role=alertdialog]"), "asked again");
       await app.evaluate(`history.back()`);
       await waitFor(async () => !(await exists(app, "[role=alertdialog]")), `Back at ${width}px`);
-      assert.equal(await exists(app, "[data-menu-account-action=sign-out]"), true, `${width}: still signed in after Back`);
+      assert.equal(await exists(app, OUT), true, `${width}: still signed in after Back`);
 
-      await press(app, "[data-menu-account-action=sign-out]");
+      await press(app, OUT);
       await waitFor(() => exists(app, "[role=alertdialog]"), "asked once more");
       await press(app, "[data-sign-out-confirm]");
       await waitFor(async () => (await app.evaluate(lineText)) === "Signed out.", `the line at ${width}px`);
       const line = await measure(app, "[data-signed-in-line]");
       assert.equal(line.sideways, false);
       assert.ok(line.box.top >= 0 && line.box.right <= line.width, `${width}: the line is on screen`);
-      assert.equal(await exists(app, "[data-menu-drawer]"), false, `${width}: the drawer closed`);
-      if (phone) await app.click("^Menu$");
-      await waitFor(() => exists(app, "[data-menu-account-action=sign-in]"), `Sign in row at ${width}px`);
+      assert.equal(await exists(app, "[data-account-sheet], [data-menu-drawer]"), false, `${width}: the sheet closed`);
+      if (phone) await app.openMenu();
+      await waitFor(() => exists(app, IN),`Sign in row at ${width}px`);
       await waitFor(async () => (await app.evaluate(lineText)) === null, `the line gone at ${width}px`);
     }
   });
@@ -92,11 +98,12 @@ test("Menu block, sign-out question and Signed out. at 340, 360, 393, 768 and 12
 test("on a scrolled screen the line is still at the top of what is seen", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { in: seed } }, async (app) => {
     await app.open("in", 340, 480);
+    await app.toHome();
     await waitFor(() => exists(app, '[data-block="money-left"]'), "Home");
     const scrolled = await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]"); area.scrollTop = area.scrollHeight; return area.scrollTop; })()`);
     assert.ok(scrolled > 0, "Home scrolls here");
-    await app.click("^Menu$");
-    await press(app, "[data-menu-account-action=sign-out]");
+    await app.openMenu();
+    await press(app, "[data-account-row=sign-out]");
     await waitFor(() => exists(app, "[role=alertdialog]"), "asked");
     await press(app, "[data-sign-out-confirm]");
     await waitFor(async () => (await app.evaluate(lineText)) === "Signed out.", "the line");

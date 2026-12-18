@@ -29,7 +29,7 @@ const FIELD_COST = `document.querySelector("[data-cost-field] input")`;
 // field, nothing past the edge), amber like the Connect-it notice and not red; the helper returns below it.
 test("Edit item: one line under the cost field, amber warning, at 340 and 1280", { skip: !browser && "no browser", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: ITEMS_SEED, env: ENV }, async (app) => {
-    for (const [width, list] of [[340, ["^Menu", "^Items"]], [1280, ["^Items$"]]]) {
+    for (const [width, list] of [[340, ["tab:Items"]], [1280, ["tab:Items"]]]) {
       await app.open("items", width, 900);
       await app.steps(list);
       await waitFor(() => app.evaluate(`[...document.querySelectorAll("main button")].some((b) => b.offsetParent && /Bread/.test(b.innerText))`), `${width}: the Bread row`);
@@ -80,6 +80,7 @@ test("Stock arrived: the cost, the New selling price and the warning at 340 and 
     const until = (expression, what) => waitFor(() => app.evaluate(`Boolean(${expression})`), what);
     for (const width of [340, 1280]) {
       await app.open("stock", width, 900);
+      await app.toHome();
       await until(`document.querySelector("[data-stock-notice]")`, "Home");
       await app.click("^See low stock$");
       await until(`document.querySelector('[data-item-filter="low"][aria-pressed="true"]')`, "39");

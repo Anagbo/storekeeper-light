@@ -47,7 +47,7 @@ test("wide task column type scale: no 16px or sub-15px text, nothing wraps or cl
     for (const [w, h] of [[768, 1024], [1280, 800]]) {
       const at = `${w}x${h}`;
       await app.open("base", w, h);
-      await app.steps(["^Money spent$"]);
+      await app.steps(["tab:Home", "^Money spent$"]);
       await check(at, "Money spent");
       await app.open("base", w, h);
       await app.toSell();

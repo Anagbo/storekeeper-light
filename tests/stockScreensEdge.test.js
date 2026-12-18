@@ -62,6 +62,7 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
     for (const width of WIDTHS) {
       const wide = width >= 768;
       await app.open("stock", width, 900);
+      await app.toHome();
       await until(`document.querySelector("[data-stock-notice]")`, "the Needs attention card");
       await until(`document.querySelector("[data-connect-notice]")`, "the sync notice");
       const order = await app.evaluate(`(() => {

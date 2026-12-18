@@ -26,6 +26,7 @@ test("30 open debts: Home and Owed show the same Still owed to you now at 360 an
       const totals = [];
       await app.open("home", width, height);
       for (const screen of ["Home", "Owed"]) {
+        if (screen === "Home") await app.toHome();
         if (screen === "Owed") await app.steps(["^Owed$"]);
         await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-total]")`), `${at} ${screen}: the owed total`);
         await sleep(600);

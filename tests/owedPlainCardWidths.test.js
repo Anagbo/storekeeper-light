@@ -39,6 +39,7 @@ test("32 plain card: long name, tag, amount and controls fit at 340/360/393", { 
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [340, 360, 393]) {
       await app.open("owed", width, 740);
+      await app.toHome();
       await app.shows("^Collect");
       await app.steps(["^Owed$"]);
       await waitFor(() => app.evaluate(`document.querySelectorAll("main article").length === 2`), "32 with its rows");

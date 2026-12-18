@@ -25,6 +25,7 @@ test("Stock arrived: the Arrived on row at 340 and 1280", { skip: !browser && "n
     const until = (expression, what) => waitFor(() => app.evaluate(`Boolean(${expression})`), what);
     for (const width of [340, 1280]) {
       await app.open("stock", width, 900);
+      await app.toHome();
       await until(`document.querySelector("[data-stock-notice]")`, "Home");
       await app.click("^See low stock$");
       await until(`document.querySelector('[data-item-filter="low"][aria-pressed="true"]')`, "39");

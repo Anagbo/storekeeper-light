@@ -64,6 +64,7 @@ function checkDone(m, label) {
 
 async function open28(app, seed, width, height) {
   await app.open(seed, width, height);
+  await app.toHome();
   await app.shows("^Collect");
   await app.steps(["^Owed$", "^Collect from ", "^Received$"]);
   await waitFor(() => app.evaluate(`[...document.querySelectorAll("main button")].some((b) => b.textContent.trim() === "Done")`), "28");

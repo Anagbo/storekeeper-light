@@ -44,7 +44,12 @@ const HOME = `(() => {
   };
 })()`;
 
-const settled = (app, width) => waitFor(async () => {
+// The app opens on Sell (layout_v2 point 2): Home is the Home slot (the sidebar's Home row on wide).
+const settled = async (app, width) => {
+  await app.toHome();
+  return settledHome(app, width);
+};
+const settledHome = (app, width) => waitFor(async () => {
   const m = await app.evaluate(HOME);
   return m.tx && m.owed && m.innerWidth === width ? m : null;
 }, "Home at " + width);
@@ -129,7 +134,10 @@ test("Home columns, the sidebar fold and the footer (1856, 1366, 1280, 1100, 390
 test("rail: grey bar under the status dot, and Suppliers colours (1856, 1366, 768)", { skip: SKIP, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: WIDE_SEEDS, env: ENV }, async (app) => {
     const SUPPLIERS = `(() => {
-      const page = document.querySelector("[data-page-area]");
+      // visual_system point 16: the grey is painted once, on the shell (.pos-app); the page area is transparent over
+      // it. The page's colour is the first background painted from the page area up.
+      let page = document.querySelector("[data-page-area]");
+      while (page && getComputedStyle(page).backgroundColor === "rgba(0, 0, 0, 0)") page = page.parentElement;
       const card = document.querySelector("[data-supplier]");
       const cs = card ? getComputedStyle(card) : null;
       const summary = document.querySelector("[data-summary=suppliers]");

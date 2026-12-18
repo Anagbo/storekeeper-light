@@ -22,8 +22,8 @@ const SCREENS = [
   { name: "26 Collect pay part, zero amount", seed: "base", steps: ["^Owed$", "^Collect from Amoto", "^Pay part$"], main: "Received$", words: "Enter payment amount" },
   { name: "62 Customer sends, no MoMo number", seed: "base", steps: ["sell:amount", "^5$", "^Next · ", "^MoMo$", "^Next$", "Customer sends"], main: "^Received$", words: "Your MoMo number is not set up yet" },
   { name: "Manual debt amount, no amount", seed: "base", steps: ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next"], main: "^Next$", words: "Enter an amount" },
-  { name: "80 Stock arrived, nothing tapped", seed: "stock", steps: ["^See low stock$", "^Stock arrived$"], main: "^Save$", words: "Tap what you got today." },
-  { name: "Count stock, nothing typed", seed: "stock", steps: ["^See low stock$", "^Count stock$"], main: "^Save count", words: "Count what is on your shelf and type it in. We correct the numbers for you." }
+  { name: "80 Stock arrived, nothing tapped", seed: "stock", steps: ["tab:Home", "^See low stock$", "^Stock arrived$"], main: "^Save$", words: "Tap what you got today." },
+  { name: "Count stock, nothing typed", seed: "stock", steps: ["tab:Home", "^See low stock$", "^Count stock$"], main: "^Save count", words: "Count what is on your shelf and type it in. We correct the numbers for you." }
 ];
 
 const MEASURE = (main) => `(() => {

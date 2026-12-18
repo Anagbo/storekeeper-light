@@ -16,6 +16,7 @@ test("C2b 1, 4: the amount box and Edit supplier (340, 360, 393, 1280)", { skip:
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of WIDTHS) {
       await app.open("base", width, height);
+      await app.toHome();
       await app.click("^Money spent$|^Spent");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-field-box] input")`), `${width}: Money spent`);
       const box = await app.evaluate(`(() => { const el = document.querySelector("[data-field-box]"); return { text: el.innerText.replace(/\\s+/g, ""), height: el.getBoundingClientRect().height, name: el.querySelector("input").getAttribute("aria-label") }; })()`);
@@ -25,8 +26,7 @@ test("C2b 1, 4: the amount box and Edit supplier (340, 360, 393, 1280)", { skip:
       assert.ok(await fits(app), `${width}: no sideways scroll on Money spent`);
 
       await app.open("suppliers", width, height);
-      if (width < 768) await app.steps(["^Menu", "^My money"]);
-      else await app.click("^My money$");
+      await app.tab("Money");
       await app.click("See list|^You owe");
       await app.shows("^Edit Kofi Wholesale");
       const target = await app.evaluate(`document.querySelector('[aria-label="Edit Kofi Wholesale"]').getBoundingClientRect().height`);
@@ -50,7 +50,7 @@ test("C2b 3: Add a shop has the name field only (340, 360, 393, 1280)", { skip: 
   await withEdgeApp({ seeds: { owner: OWNER }, env: ENV }, async (app) => {
     for (const [width, height] of WIDTHS) {
       await app.open("owner", width, height);
-      if (width < 768) await app.steps(["^Menu", "^Settings"]);
+      if (width < 768) await app.menuRow("Settings");
       else await app.click("^Settings$");
       await app.click("^Add a shop");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-add-shop-note]")`), `${width}: Add a shop`);
