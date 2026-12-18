@@ -14,7 +14,7 @@ import { hasItemLine } from "./useRequireItems.js";
 // params.saleSheetOpen: the quantity of a line was tapped in the sheet; back from How many? (38) the
 // sheet is open again (SALE SHEET point 4). The flag is dropped as soon as the screen shows.
 export default function SellWithItems({ params = {}, itemsRequired = false, onBack: leaveSell, onAmount, onNavigate, onUpdateParams }) {
-  const sale = useSellCart({ params, onNavigate, onUpdateParams });
+  const sale = useSellCart({ params, onNavigate, onUpdateParams, bestSellersFirst: true });
   const { result, cart, total, error } = sale;
   const needsItem = itemsRequired && !hasItemLine(cart);
   // Next shows its reason while it is off for an empty sale too (rules_global.disabled_control_reason).

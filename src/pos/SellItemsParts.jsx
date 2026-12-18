@@ -9,6 +9,7 @@ import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, formatQuantity, isTooSmallToSell, quantityText } from "../lib/quantity.js";
 import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction } from "../lib/units.js";
 import { AddButton } from "./PosComponents.jsx";
+import { bestSellerSince, orderByBestSellers, soldInWindow } from "./bestSellers.js";
 
 // Less and More (and a tap on a tile already in the sale) move a line by one whole unit (data
 // model 1E: 1000 thousandths): 1, 2, 3, or 0.5, 1.5, 2.5. Less is off at 1 or less.
@@ -63,18 +64,43 @@ export function getCart(params) {
   }, ...items]);
 }
 
+// layout_v2 point 7 BEST SELLERS: what each item sold in the last 30 days (bestSellers.js), read from the sales
+// this phone holds. A live query, so it is worked out when Sell opens and again after each recorded sale.
+// Off (enabled false): null, and nothing is read.
+function useSoldLast30Days(enabled) {
+  return useLiveQuery(async () => {
+    if (!enabled) return null;
+    try {
+      const now = Date.now();
+      return soldInWindow(await db.transactions.where("createdAt").aboveOrEqual(bestSellerSince(now)).toArray(), now);
+    } catch (error) {
+      console.error("Could not read the sales for the best-seller order.", error);
+      return new Map();
+    }
+  }, [enabled], undefined);
+}
+
 // The cart of 20 in its route params, the item list and Find item. Every change goes through
 // onUpdateParams (amountPesewas is the cart total), as on the phone.
-export function useSellCart({ params = {}, onNavigate, onUpdateParams }) {
-  const result = useSellableProducts();
+// bestSellersFirst (phone 20): the tiles, and Find item's results, in the best-seller order (layout_v2 point 7);
+// useSellableProducts stays A to Z for Stock arrived and Count stock. The list counts as loading until the order
+// is known, so the tiles never jump under the thumb.
+export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSellersFirst = false }) {
+  const loaded = useSellableProducts();
+  const sold = useSoldLast30Days(bestSellersFirst);
+  const result = bestSellersFirst && sold === undefined ? undefined : loaded;
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const cart = getCart(params);
   const total = totalSaleItemsPesewas(cart);
   const normalizedQuery = query.trim().toLowerCase();
-  const products = useMemo(() => (result?.products ?? []).filter((product) =>
+  const ordered = useMemo(() => {
+    const list = result?.products ?? [];
+    return bestSellersFirst && sold ? orderByBestSellers(list, sold) : list;
+  }, [bestSellersFirst, result, sold]);
+  const products = useMemo(() => ordered.filter((product) =>
     product.name.toLowerCase().includes(normalizedQuery)
-  ), [normalizedQuery, result]);
+  ), [normalizedQuery, ordered]);
 
   function updateCart(nextCart) {
     try {
