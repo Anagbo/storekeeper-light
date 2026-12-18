@@ -162,8 +162,8 @@ test("16: Done clears the draft: the next sale's 16 starts empty", async () => {
   await app.tap("Next");
   assert.deepEqual(rows(app), ["cash"]);
   await app.tap(/^Done$/);
-  assert.equal(app.route, "SaleRecorded");
-  await app.tap(/^New sale$/);
+  // V2-4: the split with no Owe part ends on Sell with the strip (it was 30 > New sale).
+  app.expectSaleStrip("the split");
   assert.equal(app.route, "Sell");
   assert.equal(app.params.splitDraft, undefined);
   await app.keys(["8"]);

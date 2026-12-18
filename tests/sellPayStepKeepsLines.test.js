@@ -93,11 +93,13 @@ async function nextThenDone(app, totalPesewas) {
   await app.tap(new RegExp(`^Next · ${screenMoney(totalPesewas).replace(/[.$]/g, "\\$&")}`));
   assert.equal(app.route, "ReviewAndPay");
   await app.tap(/^Done/);
-  assert.equal(app.route, "SaleRecorded");
+  // V2-4: the phone's cash sale ends on Sell with the strip (it was 30).
+  app.expectSaleStrip("the cash sale");
 }
 
+// V2-4: after the phone's cash sale Sell itself is the next sale (it was New sale on 30): the items screen, empty.
 async function nextSaleIsEmpty(app) {
-  await app.tap(/New sale/);
+  app.expectSaleStrip("the cash sale");
   assert.equal(app.route, "SellWithItems");
   assert.deepEqual(app.params.saleItems ?? [], []);
   assert.equal(app.params.keptDrafts, undefined);
@@ -215,7 +217,7 @@ test("15 without items is unchanged: Customer pays, the switch, Done saves the t
   assert.equal([...walk(app.view.tree)].some((node) => node.props?.role === "radiogroup"), true);
   await app.keys(["3"]);
   await app.tap(/Done/);
-  assert.equal(app.route, "SaleRecorded");
+  app.expectSaleStrip("the cash sale");
   const { sale, lines } = await theSale();
   assert.deepEqual(lines, []);
   assert.equal(sale.amountPesewas ?? sale.total_amount, 300);

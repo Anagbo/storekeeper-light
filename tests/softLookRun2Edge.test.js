@@ -130,14 +130,16 @@ test("Sell search field and Stock arrived date field: 1px #64748B border, one 2p
   });
 });
 
-test("Sale recorded on the phone: Send receipt alone, Copy receipt and Done in one 56px row of two equal columns, New sale the only filled button; receipts off leaves Done full width (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+// V2-4: on the phone a cash sale ends on Sell with the strip; its 30 is opened by the strip's Details in view mode,
+// which has no New sale (it was the only filled button here). The rest of the layout is unchanged and checked.
+test("Sale recorded on the phone (view mode from the strip): Send receipt alone, Copy receipt and Done in one 56px row of two equal columns, no New sale; receipts off leaves Done full width (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
   for (const [receipts, env] of [[true, ENV], [false, { ...ENV, VITE_ENABLE_POS_RECEIPTS: "false" }]]) {
     await withEdgeApp({ seeds: SEEDS, env }, async (app) => {
       for (const width of WIDTHS) {
         const at = (what) => `${width} receipts ${receipts ? "on" : "off"}: ${what}`;
         await app.open("shop", width, 740);
-        await app.steps(["sell:amount", "^5$", "^Done"]);
-        await waitFor(() => app.evaluate(`!![...document.querySelectorAll("button")].find((b) => b.offsetParent && /^New sale$/.test(b.textContent.trim()))`), "Sale recorded");
+        await app.steps(["sell:amount", "^5$", "^Done", "^Details$"]);
+        await waitFor(() => app.evaluate(`!![...document.querySelectorAll("button")].find((b) => b.offsetParent && /^Done$/.test(b.textContent.trim()))`), "Sale recorded");
         const found = await app.evaluate(`(() => {
           const find = (re) => [...document.querySelectorAll("button")].find((b) => b.offsetParent && re.test(b.textContent.replace(/\\s+/g, " ").trim()));
           const read = (b) => { if (!b) return null; const cs = getComputedStyle(b); const r = b.getBoundingClientRect(); const side = (s) => ({ width: parseFloat(cs["border" + s + "Width"]), style: cs["border" + s + "Style"], color: cs["border" + s + "Color"] }); return { bg: cs.backgroundColor, color: cs.color, top: side("Top"), right: side("Right"), bottom: side("Bottom"), left: side("Left"), l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height, w: r.width }; };
@@ -146,9 +148,7 @@ test("Sale recorded on the phone: Send receipt alone, Copy receipt and Done in o
         assert.ok(found.scroll <= 0, at("nothing overflows"));
         assertSecondaryTint(found.done, at("Done"));
         assert.ok(found.done.h >= 55.5 && found.done.h <= 56.5, at(`Done is 56px (${found.done.h})`));
-        assert.equal(found.newSale.top.width, 0, at("New sale has no outline"));
-        assert.ok(found.newSale.h >= 67.5, at(`New sale stays 68px (${found.newSale.h})`));
-        assert.ok(found.newSale.bg.startsWith("oklch(0.378"), at("New sale is the filled dark green"));
+        assert.equal(found.newSale, null, at("no New sale in view mode"));
         if (receipts) {
           assertSecondaryTint(found.send, at("Send receipt"));
           assertSecondaryTint(found.copy, at("Copy receipt"));

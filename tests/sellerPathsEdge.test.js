@@ -103,7 +103,9 @@ test("shared phone: MoMo, Owe and a debt payment each ask who is selling, at 360
       assert.deepEqual(momo.map((record) => [record.type, record.soldBy]), [["sale", "c3"]], `${where}: the MoMo sale`);
 
       where = `${width}px Owe`;
-      await click("^New sale$");
+      // V2-4: on the phone the merchant-confirmed MoMo sale returns to Sell with the strip (no New sale); wide keeps 30.
+      if (width >= 768) await click("^New sale$");
+      else assert.equal(await app.evaluate(`!!document.querySelector("[data-sale-strip]")`), true, `${where}: the strip`);
       await see(/Selling as Kofi Boateng/, "the chip");
       await nobody();
       const beforeOwe = await records(app);

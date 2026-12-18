@@ -181,9 +181,9 @@ test("A saved sale (55 Done) clears the kept cart: New sale > Add items opens an
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^Next/);
   await app.tap(/Done/);
-  assert.equal(app.route, "SaleRecorded");
-  await app.tap(/New sale/);
-  // sell_items_first 2: New sale is a fresh entry, so it opens the items screen itself.
+  // V2-4: the phone's cash sale ends on the start screen with the strip (it was 30 > New sale). The start is a
+  // fresh entry, so with items in the shop it is the items screen itself (sell_items_first 2).
+  app.expectSaleStrip("the cash sale");
   assert.equal(app.route, "SellWithItems");
   assert.deepEqual(shown20(app).tiles, []);
   assert.deepEqual(shown20(app).lines, []);
@@ -201,9 +201,8 @@ test("A sale saved from 15's pay step with a kept cart behind it: the next sale'
   await app.tap(/^Next/);
   assert.equal(app.route, "ReviewAndPay");
   await app.tap(/^Done/);
-  assert.equal(app.route, "SaleRecorded");
-  await app.tap(/New sale/);
-  // sell_items_first 2: New sale is a fresh entry, so it opens the items screen itself.
+  // V2-4: Sell with the strip (it was 30 > New sale); the start is a fresh entry on the items screen.
+  app.expectSaleStrip("the cash sale");
   assert.equal(app.route, "SellWithItems");
   assert.deepEqual(shown20(app).lines, []);
 });

@@ -164,14 +164,11 @@ test("a tab switch with the sheet open keeps chargeOpen; back on Sell the sheet 
   assert.equal(app.route, "SellWithItems", "closed stays closed");
 });
 
-test("after a save: the end screen, then Done goes to Sell with an empty draft and no sheet", async () => {
+test("after a cash save: Sell with the strip (V2-4, no end screen), an empty draft and no sheet", async () => {
   const app = await open();
   await openSheet(app);
   await app.tap(/^Done$/);
-  assert.equal(app.route, "SaleRecorded");
-  assert.deepEqual(app.saleDraft, {}, "the draft and chargeOpen are gone");
-  await app.tap(/^Done$/);
-  app.expectAtStart();
+  app.expectSaleStrip("the cash sale"); // the draft and chargeOpen are gone
   assert.equal(app.route, "SellWithItems");
   assert.equal(sheet(app), null);
   assert.deepEqual(cartOf(app), []);

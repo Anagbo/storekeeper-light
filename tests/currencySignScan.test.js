@@ -114,6 +114,10 @@ test("20, 55, 16 and 30: a sale with items shows every amount with ₵", async (
   await app.tap("Back");
   await app.tap("Cash");
   await app.tap(/Done/);
+  // V2-4: the phone's cash sale ends on Sell with the strip; the strip and 30 (its Details, view mode) are scanned.
+  app.expectSaleStrip("the cash sale");
+  assertSigned(app, "the strip");
+  await app.tap("Details");
   assert.equal(app.route, "SaleRecorded");
   assertSigned(app, "30");
 });

@@ -10,7 +10,8 @@ import { textOf, walk } from "./helpers/renderJsx.js";
 
 // Wiring 16 (MOMO16, MOMOPICK, DIRECT; 11 Nov 2026): a Direct MoMo pick is NOT confirmed when it is
 // chosen. Direct on 61 returns straight to 16 with the part "not confirmed yet". Done on 16 runs:
-// parts sum to the total -> 62 for an unconfirmed Direct part -> commit once -> 30 (or 31).
+// parts sum to the total -> 62 for an unconfirmed Direct part -> commit once -> Sell with the strip (V2-4, no Owe
+// part), 30 with an Owe part (or 31).
 // Back on 62 returns to 16 with nothing confirmed or saved. A failed commit returns to 16 with the
 // MoMo part confirmed, so it is locked. Real PosApp: real screens, route state and writers.
 
@@ -81,7 +82,7 @@ test("16: Direct on 61 returns straight to 16 with the MoMo part not confirmed y
   }
 });
 
-test("16: Done opens 62; Received saves the sale once and lands on 30, never back on 16", async () => {
+test("16: Done opens 62; Received saves the sale once and lands on Sell with the strip (V2-4), never back on 16", async () => {
   const app = await open();
   await pickDirect(app);
   await app.tap(/^Done$/);
@@ -89,14 +90,15 @@ test("16: Done opens 62; Received saves the sale once and lands on 30, never bac
   assert.match(shown(app), /send ?(?<!GH)₵4\.00/);
   assert.equal((await db.transactions.toArray()).length, 0, "nothing saved before Received");
   await app.tap(/^Received$/);
-  assert.equal(app.route, "SaleRecorded");
+  const strip = app.expectSaleStrip("a Cash + MoMo split");
   const sales = await db.transactions.toArray();
   assert.equal(sales.length, 1, "saved once");
+  assert.equal(strip.transactionId, sales[0].id);
   assert.equal(sales[0].amountPesewas, 800);
   assert.deepEqual([sales[0].cashReceivedPesewas, sales[0].momoReceivedPesewas], [400, 400]);
   assert.equal(sales[0].momoVerification, "merchant_confirmed");
   assert.equal(sales[0].momoConfirmedPesewas, 400);
-  assert.equal(app.state.history.length, 0, "30 starts a fresh stack");
+  assert.equal(app.state.history.length, 0, "Sell starts a fresh stack");
   await app.phoneBack();
   assert.notEqual(app.route, "SplitPayment");
   assert.equal((await db.transactions.toArray()).length, 1);
@@ -207,7 +209,7 @@ test("16: a commit that fails after Received returns to 16 with the MoMo part lo
   assert.equal((await db.transactions.toArray()).length, 0, "nothing saved");
   // Done again: the part is already confirmed, so it saves straight away, once.
   await app.tap(/^Done$/);
-  assert.equal(app.route, "SaleRecorded");
+  app.expectSaleStrip("the saved split");
   assert.equal((await db.transactions.toArray()).length, 1);
 });
 
@@ -238,7 +240,7 @@ test("16: a large MoMo part asks once at the editor, not on 62; Done asks once a
   assert.equal(app.route, "MoMoDirect");
   assert.equal(dialogs(app.view.tree).length, 0, "no dialog on 62");
   await app.tap(/^Received$/);
-  assert.equal(app.route, "SaleRecorded", "no second sale-total ask after 62");
+  app.expectSaleStrip("no second sale-total ask after 62");
   assert.equal((await db.transactions.toArray()).length, 1);
 });
 
@@ -259,6 +261,6 @@ test("16: with \"Always: customer sends to my number\" (63), the MoMo tile still
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
   await app.tap(/^Received$/);
-  assert.equal(app.route, "SaleRecorded");
+  app.expectSaleStrip("the MoMo sale");
   assert.equal((await db.transactions.toArray()).length, 1);
 });

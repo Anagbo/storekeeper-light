@@ -68,13 +68,13 @@ test("keypad sale, Cash: Done on 55 saves the record as before (no lines), once,
   const before = await ids();
   await keypad5ToReview(app, 340);
   await app.tap(/^Done$/);
-  assert.equal(app.route, "SaleRecorded");
+  // V2-4: the phone's cash sale ends on Sell with the strip (it was 30, then New sale to Sell).
+  app.expectSaleStrip("the cash sale");
   const rows = await newRows(before);
   assert.equal(rows.length, 1, "saved once");
   assert.equal(rows[0].amountPesewas, 500);
   assert.equal(rows[0].payment_method, "cash");
   assert.deepEqual(linesOf(rows[0]), [], "no lines, not an Other amount line");
-  await app.tap(/^New sale$/);
   assert.equal(app.route, "Sell");
   assert.ok(!app.params.amountPesewas, "the draft is cleared");
   assert.match(app.text(), /Next · (?<!GH)₵0\.00/);
@@ -89,7 +89,7 @@ test("keypad sale, MoMo: 55 > 62 Received saves a MoMo sale with no lines, once"
   await app.tap(/^Next$/);
   assert.equal(app.route, "MoMoDirect");
   await app.tap(/^Received$/);
-  assert.equal(app.route, "SaleRecorded");
+  app.expectSaleStrip("the merchant-confirmed MoMo sale");
   const rows = await newRows(before);
   assert.equal(rows.length, 1, "saved once");
   assert.equal(rows[0].amountPesewas, 500);
@@ -129,7 +129,7 @@ test("keypad sale, Split: 55 > 16 Done saves the split sale with no lines, once"
   assert.equal(app.route, "SplitPayment");
   // ITEM 39: 16 already holds one Cash part for the whole amount (no Cash tile to tap).
   await app.tap(/^Done$/);
-  assert.equal(app.route, "SaleRecorded");
+  app.expectSaleStrip("the split with no Owe part");
   const rows = await newRows(before);
   assert.equal(rows.length, 1, "saved once");
   assert.equal(rows[0].amountPesewas, 500);

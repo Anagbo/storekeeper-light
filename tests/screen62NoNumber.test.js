@@ -82,7 +82,8 @@ const FLOWS = {
       await app.tap(/^Customer sends to my number/);
     },
     amount: `${screenMoney(1300)}`,
-    after: "SaleRecorded"
+    // V2-4: a merchant-confirmed MoMo sale ends on Sell with the strip (it was 30).
+    after: "Sell"
   },
   "a MoMo collection (25)": {
     async reach(app) {
@@ -106,7 +107,8 @@ const FLOWS = {
     },
     amount: `${screenMoney(500)}`,
     partLine: `MoMo part of a ${screenMoney(800)} sale`,
-    after: "SaleRecorded"
+    // V2-4: a Cash + MoMo split ends on Sell with the strip (it was 30).
+    after: "Sell"
   },
   "Save plan (19)": {
     async reach(app) {
@@ -185,6 +187,7 @@ for (const [name, flow] of Object.entries(FLOWS)) {
     const before = await db.transactions.count() + await db.payments.count();
     await app.tap(/^Received$/);
     if (flow.after) assert.equal(app.route, flow.after, `${name}: recorded`);
+    if (flow.after === "Sell") app.expectSaleStrip(name);
     assert.notEqual(app.route, "MoMoDirect", `${name}: left 62 after Received`);
     assert.ok(await db.transactions.count() + await db.payments.count() > before, `${name}: something was recorded`);
   });

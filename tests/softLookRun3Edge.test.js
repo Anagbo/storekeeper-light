@@ -206,6 +206,8 @@ test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is 
       }
       await app.click("^Cash$");
       await app.click("^Done$");
+      // V2-4: the phone's cash sale ends on Sell with the strip; Sale recorded is its Details (view mode).
+      await app.click("^Details$");
       await waitFor(async () => { const card = await app.evaluate(linesCard); return card && !/How is it paid/.test(await app.evaluate("document.body.innerText")); }, "Sale recorded");
       await sleep(400);
       const recorded = await app.evaluate(linesCard);

@@ -136,11 +136,10 @@ test("the store clears on save: after a Cash sale the next 55 starts on Cash wit
   await app.tap("Owe");
   await app.tap("Cash");
   await app.tap(/^Done$/);
-  assert.equal(app.route, "SaleRecorded");
-  assert.deepEqual(app.saleDraft, {}, "the whole sale draft is gone");
+  // V2-4: Sell with the strip (it was 30, then its Done); the whole sale draft is gone (checked by the helper).
+  app.expectSaleStrip("the cash sale");
   const sale = (await db.transactions.toArray()).find((row) => row.amountPesewas === 800 && row.payment_method === "cash");
   assert.ok(sale, "one cash sale of 8.00");
-  await app.tap(/^Done$/);
   await to55(app, ["5"]);
   assert.deepEqual(chosen(app), ["cash"]);
   // Only the open sheet is noted (step b); no choice, split parts or reason from the last sale.

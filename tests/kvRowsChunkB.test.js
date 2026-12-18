@@ -212,16 +212,18 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
 
 // 30 in the real app (header, no bottom bar on 30): a cash sale with the receipts flag on (online and offline,
 // where the offline line shows) and off. Every button on one line, no sideways scroll. "Fits without scrolling"
-// at 360x740: New sale, the last control, ends inside the screen before any scroll. (The page area always keeps
+// at 360x740: the last control ends inside the screen before any scroll. (The page area always keeps
 // the shell's 112px bottom padding, so the area itself can scroll into that empty space; that is not counted.)
+// V2-4: on the phone a cash sale ends on Sell with the strip; its 30 is opened by the strip's Details, in view mode
+// (no New sale), so the last control is Done (it was New sale).
 async function visit30(env, offline, width, height) {
   let result = null;
   await withEdgeApp({ seeds: SEEDS, env }, async (app) => {
     await app.open("base", width, height);
     await app.send("Network.enable");
     await app.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await app.steps(["sell:amount", "^5$", "^Done"]);
-    await app.shows("New sale$");
+    await app.steps(["sell:amount", "^5$", "^Done", "^Details$"]);
+    await app.shows(" Done$");
     await sleep(300);
     const m = await app.measure();
     const extra = await app.evaluate(`(() => ({ offline: !!document.querySelector("[data-receipt-offline]"), scrollTop: document.querySelector("[data-page-area]").scrollTop }))()`);
@@ -240,7 +242,7 @@ test("30 in the real app at 340, 360 and 393px wide: stacked buttons on one line
       const { m, offline: lineShown } = await visit30(env, offline, width, 740);
       assert.ok(m.scrollWidth <= m.innerWidth, `${label}: no sideways scroll`);
       const main = m.controls.filter((c) => ["Send receipt", "Copy receipt", "Done", "New sale"].includes(c.text));
-      assert.deepEqual(main.map((c) => c.text), name === "off" ? ["Done", "New sale"] : ["Send receipt", "Copy receipt", "Done", "New sale"], `${label}: the buttons in order`);
+      assert.deepEqual(main.map((c) => c.text), name === "off" ? ["Done"] : ["Send receipt", "Copy receipt", "Done"], `${label}: the buttons in order (view mode: no New sale)`);
       for (const c of main) assert.equal(c.lines, 1, `${label}: ${c.text} on one line`);
       assert.equal(lineShown, offline, `${label}: the offline line only offline`);
     }
@@ -250,9 +252,9 @@ test("30 in the real app at 340, 360 and 393px wide: stacked buttons on one line
 test("30 fits without scrolling at 360x740 (receipts on online, receipts off)", { skip, timeout: 300_000 }, async () => {
   for (const [name, env, offline] of CASES_30.filter(([name]) => name !== "on offline")) {
     const { m, scrollTop } = await visit30(env, offline, 360, 740);
-    const newSale = m.controls.find((c) => c.text === "New sale");
+    const last = m.controls.find((c) => c.text === "Done");
     assert.equal(scrollTop, 0);
-    assert.ok(newSale.bottom <= m.innerHeight + 0.5, `30 flag ${name} 360x740: New sale ends at ${newSale.bottom} of ${m.innerHeight}`);
+    assert.ok(last.bottom <= m.innerHeight + 0.5, `30 flag ${name} 360x740: Done ends at ${last.bottom} of ${m.innerHeight}`);
   }
 });
 
@@ -266,8 +268,8 @@ test("30 fits without scrolling at 360x740, receipts on and offline (80px check 
     await app.open("base", 360, 740);
     await app.send("Network.enable");
     await app.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await app.steps(["sell:amount", "^5$", "^Done"]);
-    await app.shows("New sale$");
+    await app.steps(["sell:amount", "^5$", "^Done", "^Details$"]); // V2-4: 30 in view mode, opened by the strip
+    await app.shows(" Done$");
     await sleep(300);
     result = await app.measure();
     circle = await app.evaluate(`(() => { const r = document.querySelector("[data-check-circle]").getBoundingClientRect(); return { width: r.width, height: r.height, offline: !!document.querySelector("[data-receipt-offline]"), scrollTop: document.querySelector("[data-page-area]").scrollTop }; })()`);
@@ -276,8 +278,8 @@ test("30 fits without scrolling at 360x740, receipts on and offline (80px check 
   assert.deepEqual([circle.width, circle.height], [80, 80], "the check circle is 80px");
   assert.equal(circle.offline, true, "the offline line shows");
   assert.equal(circle.scrollTop, 0);
-  const newSale = result.controls.find((c) => c.text === "New sale");
-  assert.ok(newSale.bottom <= result.innerHeight + 0.5, `New sale ends at ${newSale.bottom} of ${result.innerHeight}`);
+  const last = result.controls.find((c) => c.text === "Done");
+  assert.ok(last.bottom <= result.innerHeight + 0.5, `Done ends at ${last.bottom} of ${result.innerHeight}`);
 });
 
 // Item 5: no " · " joins two facts in these screens' text. Named exceptions: 30's "Today · {time}" under the

@@ -349,7 +349,7 @@ test("62 (single MoMo sale): a failed Received shows the new text, stays on 62, 
   assert.doesNotMatch(shown(app), /Could not save the payment|Tap Try again/);
   assert.equal(await db.transactions.count(), before, "nothing saved");
   await app.tap(/^Received$/);
-  assert.equal(app.route, "SaleRecorded");
+  app.expectSaleStrip("the merchant-confirmed MoMo sale (V2-4)");
   assert.equal(await db.transactions.count(), before + 1, "saved once");
 });
 

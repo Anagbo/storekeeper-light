@@ -42,18 +42,26 @@ async function amountOnKeypad(digit) {
   assert.equal(app.route, "Sell");
 }
 
+// V2-4: on the phone the cash sale itself returns to Sell with the strip (no 30, no New sale); that return is a
+// fresh entry too, so it opens on Items. Wide keeps 30 and its New sale.
 for (const width of [340, 1280]) {
-  test(`${width}px: the receipt's New sale is a fresh entry on Items`, async () => {
+  test(`${width}px: ${width < 768 ? "the return to Sell after a cash sale" : "the receipt's New sale"} is a fresh entry on Items`, async () => {
     await shopWithItem("owner", width);
     await sell(width);
     assert.equal(app.route, "SellWithItems");
     await amountOnKeypad("5");
     await app.tap(/^Done/);
-    assert.equal(app.route, "SaleRecorded");
-    await app.tap(/New sale/);
-    reloadQueries();
-    await app.settle();
-    assert.equal(app.route, "SellWithItems", "New sale opens on Items");
+    if (width < 768) {
+      reloadQueries();
+      await app.settle();
+      app.expectSaleStrip("the cash sale");
+    } else {
+      assert.equal(app.route, "SaleRecorded");
+      await app.tap(/New sale/);
+      reloadQueries();
+      await app.settle();
+    }
+    assert.equal(app.route, "SellWithItems", "Sell opens on Items");
     assert.equal(app.params.amountPesewas, undefined, "nothing of the saved sale");
   });
 }

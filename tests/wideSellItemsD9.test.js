@@ -100,7 +100,8 @@ test("D9 Done saves exactly what phone 55 Done saves (Cash), through the same on
   await phone.tap("More Cabbage");
   await phone.tap(/^Next/);
   await phone.tap(/Done/);
-  assert.equal(phone.route, "SaleRecorded");
+  // V2-4: the phone's cash sale ends on Sell with the strip; wide (below) keeps 30.
+  phone.expectSaleStrip("the phone's cash sale");
   const phoneRows = await savedRows();
   await db.transactions.clear();
 

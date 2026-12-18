@@ -94,7 +94,9 @@ test("shared phone, selling: 15 to 87 and 88 (USE, CHANGE) at 360 and 1280", { s
       await waitFor(() => app.evaluate(`!document.querySelector("[data-seller-pin-change]")`), `${width}: 88 closed`);
       await click("^Done$");
       await shows(app, /Sale recorded/, `${width}: the sale went on`);
-      await click("^New sale$");
+      // V2-4: on the phone the cash sale returns to Sell with the strip (no 30, no New sale); wide keeps 30.
+      if (width >= 768) await click("^New sale$");
+      else assert.equal(await app.evaluate(`!!document.querySelector("[data-sale-strip]")`), true, `${width}: the strip`);
       await shows(app, /Selling as Kofi Boateng/, `${width}: the chip`);
       await fits(app, `${width} 15 chip`);
 
@@ -117,7 +119,8 @@ test("shared phone with an empty seller list sells as the signed-in account at 3
       await shows(app, /Sale recorded/, `${width}: the sale was recorded without a question`);
       const page = await text(app);
       assert.doesNotMatch(page, /Who is selling\?|No one is on this phone/, `${width}: no question and no dead end`);
-      await app.click("^New sale$");
+      // V2-4: on the phone the strip is on Sell already (no New sale); wide keeps 30 and its New sale.
+      if (width >= 768) await app.click("^New sale$");
       await shows(app, /Customer pays/, `${width}: back on 15`);
       assert.doesNotMatch(await text(app), /Selling as/, `${width}: no chip`);
       await fits(app, `${width} 15`);

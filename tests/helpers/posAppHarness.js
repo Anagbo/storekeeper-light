@@ -302,6 +302,19 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     expectAtStart(message) {
       assert.ok(["Sell", "SellWithItems", "HowDoYouWantToSell"].includes(app.route), message ?? `the start screen (Sell, or 21 on a first run), not ${app.route}`);
     },
+    // V2-4 (layout_v2 point 9): on the phone a cash, merchant-confirmed MoMo or Cash + MoMo sale ends on Sell with the
+    // cart empty and the strip (Sale recorded · amount, Send receipt, Details), not on 30. Returns the strip's sale.
+    expectSaleStrip(message) {
+      assert.ok(["Sell", "SellWithItems"].includes(app.route), `${message ?? "the sale"}: Sell with the strip, not ${app.route}`);
+      assert.ok([...walk(app.view.tree)].some((node) => node.props?.["data-sale-strip"] !== undefined), `${message ?? "the sale"}: the strip shows`);
+      const sale = globalThis.__posSaleDraft?.lastSale();
+      assert.ok(sale, `${message ?? "the sale"}: the strip holds the sale`);
+      // The sale draft ended with the save: nothing is kept but Sell's own empty amount (no cart, choice, parts or reason).
+      const { Sell: sell, ...rest } = app.saleDraft;
+      assert.deepEqual(rest, {}, `${message ?? "the sale"}: the sale draft is gone`);
+      assert.ok(!sell?.amountText && !sell?.amountPesewas, `${message ?? "the sale"}: the amount is empty`);
+      return sale;
+    },
     // Home's content (22) is shown: the Home slot's root (route Home).
     expectAtHome(message) {
       assert.equal(app.route, "Home", message);

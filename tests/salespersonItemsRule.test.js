@@ -75,7 +75,7 @@ test("phone salesperson: no switch, the tile, Next waits for an item with its re
   assert.equal(app.route, "ReviewAndPay", "the pay step after Next");
   assert.equal(hasSwitch(), false);
   await app.tap(/^Done/);
-  assert.equal(app.route, "SaleRecorded", "the pay step saves as before");
+  app.expectSaleStrip("the pay step saves as before (V2-4: Sell with the strip)");
 });
 
 test("wide salesperson: no switch and no Other amount tile; Done waits for an item with its reason", async () => {
@@ -152,5 +152,5 @@ test("a draft on 15 started before the setting arrived keeps working", async () 
   // ITEM 14 (sell_items_first 1, part 6): the salesperson who must add items also has the switch on 15.
   assert.equal(hasSwitch(), true, "the switch stays on 15");
   await app.tap(/^Done/); // the one path: Next, Cash on 55, Done (posAppHarness)
-  assert.equal(app.route, "SaleRecorded", "the draft is still sold");
+  app.expectSaleStrip("the draft is still sold (V2-4: Sell with the strip)");
 });
