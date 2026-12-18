@@ -353,7 +353,7 @@ test("33 at 340, 360 and 393px: card rows keep label and amount on one line with
     height: 2000,
     measure: `(frame, win, doc) => {
       const lines = (el) => { const range = doc.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size; };
-      const rows = [...doc.querySelectorAll('[data-method-cards] [data-row]')].map((el) => {
+      const rows = [...doc.querySelectorAll('[data-card="money-in"] [data-row], [data-card="money-spent"] [data-row], [data-card="should-have-left"] [data-row]')].map((el) => {
         const [label, amount] = el.children;
         const box = el.getBoundingClientRect();
         return { name: el.dataset.row, fontSize: getComputedStyle(amount).fontSize, labelLines: lines(label), text: el.textContent, amountLines: lines(amount), labelRight: label.getBoundingClientRect().right, amountLeft: amount.getBoundingClientRect().left, amountRight: amount.getBoundingClientRect().right, right: box.right };
@@ -401,7 +401,7 @@ const WIDE_MEASURE = `(frame, win, doc) => {
     moneyLeft: box(q('[data-block="money-left"]')), profit: box(q('[data-card="profit"]')),
     moneyIn: box(q('[data-card="money-in"]')), moneySpent: box(q('[data-card="money-spent"]')), shouldHave: box(q('[data-card="should-have-left"]')),
     tiles: box(q("[data-tiles]")),
-    clipped: [...doc.querySelectorAll("[data-method-cards] strong, [data-method-cards] p")].some((el) => el.scrollWidth > el.clientWidth + 0.5),
+    clipped: [...doc.querySelectorAll('[data-card="money-in"] strong, [data-card="money-in"] p, [data-card="money-spent"] strong, [data-card="money-spent"] p, [data-card="should-have-left"] strong, [data-card="should-have-left"] p')].some((el) => el.scrollWidth > el.clientWidth + 0.5),
     pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth
   };
 }`;
@@ -422,7 +422,8 @@ test("33 wide (D7) at 1024, 1280 and 1440px: selector top right, Money left acro
     assert.equal(r.clipped, false, `${where}: nothing clipped in the cards`);
     if (r.width < 1024) {
       assert.ok(r.periods.top > r.title.top, `${where}: selector under the title (phone layout)`);
-      assert.ok(r.moneyIn.top < r.moneySpent.top && r.moneySpent.top < r.shouldHave.top, `${where}: cards stacked`);
+      // V2-5b: the phone order is Money (spent, should be), then Sales (Money in).
+      assert.ok(r.moneySpent.top < r.shouldHave.top && r.shouldHave.top < r.moneyIn.top, `${where}: cards stacked`);
       continue;
     }
     assert.ok(r.periods.left > r.title.right, `${where}: selector to the right of the title`);
