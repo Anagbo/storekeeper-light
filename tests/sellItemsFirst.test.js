@@ -14,7 +14,9 @@ test("fresh sale follows the active catalogue, mode changes and returns preserve
   for (const width of [340, 768, 1280]) {
     await db.products.clear();
     const item = await createProduct({ name: "Rice", pricePesewas: 400 });
-    setLiveQuery((deps, query) => String(query).includes("db.products.toArray") ? { products: [item] } : undefined);
+    // layout_v2 point 7 (V2-2): phone 20 waits for the best-seller order too (no sales: an empty map).
+    setLiveQuery((deps, query) => String(query).includes("db.products.toArray") ? { products: [item] }
+      : String(query).includes("bestSellerSince") ? new Map() : undefined);
     const app = await openPosApp({ width });
     try {
       await app.toSell();
@@ -35,8 +37,7 @@ test("fresh sale follows the active catalogue, mode changes and returns preserve
       assert.equal(app.route, "Sell");
       assert.equal(app.params.amountPesewas, 300);
       await app.goHome();
-      if (width >= 768) await app.side("Sell");
-      else await app.toSell();
+      await app.toSell();
       assert.equal(app.route, "SellWithItems");
       assert.equal(app.params.amountPesewas, undefined);
       await app.goHome();
