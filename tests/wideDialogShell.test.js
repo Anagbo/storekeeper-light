@@ -114,3 +114,41 @@ test("WideDialog: 520px over a dark scrim; Escape and a scrim click are onClose,
     delete globalThis.window;
   }
 });
+
+test("a page still loading when the dialog closes: focus goes to its heading when it mounts, unless the person moved first", async () => {
+  const { focusHeadingWhenMounted } = await import("../src/pos/dialogFocus.js");
+  function setup() {
+    const matches = {};
+    const page = doc(matches);
+    page.activeElement = page.body;
+    const listeners = {};
+    page.addEventListener = (name, fn) => { (listeners[name] ??= new Set()).add(fn); };
+    page.removeEventListener = (name, fn) => { listeners[name]?.delete(fn); };
+    let callback = null; let disconnected = false;
+    class FakeObserver { constructor(fn) { callback = fn; } observe() {} disconnect() { disconnected = true; } }
+    return { page, matches, listeners, fire: () => callback?.(), isDisconnected: () => disconnected, win: { MutationObserver: FakeObserver } };
+  }
+  // The heading is not there yet, then it mounts: focus lands on it once and the watch ends.
+  let s = setup();
+  focusHeadingWhenMounted(s.page, s.win);
+  s.fire();
+  const heading = el("H1");
+  s.matches["[data-page-area] h1, main h1"] = [heading];
+  assert.equal(heading.focused, 0);
+  s.fire();
+  assert.equal(heading.focused, 1);
+  assert.ok(s.isDisconnected());
+  // The person acted first (a key press): the watch ends and the heading is left alone.
+  s = setup();
+  focusHeadingWhenMounted(s.page, s.win);
+  [...s.listeners.keydown].forEach((fn) => fn());
+  assert.ok(s.isDisconnected());
+  // Focus already on a real control: not taken away.
+  s = setup();
+  focusHeadingWhenMounted(s.page, s.win);
+  s.page.activeElement = el("BUTTON");
+  s.matches["[data-page-area] h1, main h1"] = [heading];
+  s.fire();
+  assert.equal(heading.focused, 1);
+  assert.ok(s.isDisconnected());
+});
