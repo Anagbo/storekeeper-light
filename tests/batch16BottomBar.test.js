@@ -5,7 +5,7 @@ import { POS_ROUTES, backRoute, createRouteState, showsBottomBar } from "../src/
 import wiring from "../src/pos/wiring.json" with { type: "json" };
 import { NOT_BUILT_YET } from "./helpers/notBuiltYet.js";
 
-// Batch 16: the bottom bar shows only on 15, 20, 22, 24, 25, 32 and 39 (wiring `bottom_bar`), and no other
+// Batch 16: the bottom bar shows only on 15, 20, 22, 24, 25, 32, 33 and 39 (wiring `bottom_bar`), and no other
 // screen is left without a way back, to Home or to finish.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -28,10 +28,6 @@ const routeOfComponent = (component) => ({
 // Wiring 92 (6 Dec 2026): You were removed / moved is a full-screen state drawn by PosApp, not a route.
 const OVERLAYS = new Set(["AccountSheet", "ShopSwitcher", "LocalRecordsQuestion", "LocalRecordsNote", "WhoIsSelling", "SellerPin", "AccessLost"]);
 
-// layout_v2 point 5 (V2-3b, 18 Dec 2026) wins over screen 33's own bottom_bar flag, which still says false: My
-// money 33 is the Money slot's root, so it shows the bar. The only screen where the rule and the flag differ.
-const LAYOUT_V2_BAR = new Map([["33", true]]);
-
 test("the bar is shown on exactly the screens whose wiring says bottom_bar", () => {
   const byRoute = new Map();
   for (const [id, screen] of Object.entries(wiring.screens)) {
@@ -44,13 +40,14 @@ test("the bar is shown on exactly the screens whose wiring says bottom_bar", () 
     if (NOT_BUILT_YET.screens.includes(id)) continue;
     const route = routeOfComponent(screen.component);
     assert.ok(POS_ROUTES[route], `screen ${id} (${screen.component}) has a route`);
-    const bar = LAYOUT_V2_BAR.get(id) ?? screen.bottom_bar;
+    const bar = screen.bottom_bar;
     assert.equal(showsBottomBar(POS_ROUTES[route]), bar, `screen ${id} ${screen.name}: bar should be ${bar}`);
     if (byRoute.has(route)) assert.equal(byRoute.get(route), bar, `${route} is used by screens that disagree about the bar`);
     byRoute.set(route, bar);
   }
   const withBar = Object.entries(wiring.screens).filter(([, screen]) => screen.bottom_bar).map(([id]) => id).sort();
-  assert.deepEqual(withBar, ["15", "20", "22", "24", "25", "32", "39"], "the contract's per-screen flags list the bar on 15, 20, 22, 24, 25, 32 and 39");
+  // layout_v2 point 5 (V2-3b, 18 Dec 2026): My money 33 is the Money slot's root; its own flag now says so.
+  assert.deepEqual(withBar, ["15", "20", "22", "24", "25", "32", "33", "39"], "the contract's per-screen flags list the bar on 15, 20, 22, 24, 25, 32, 33 and 39");
 });
 
 test("no other route shows the bar, including the flow, setup and planned screens", () => {
