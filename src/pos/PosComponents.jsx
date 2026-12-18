@@ -263,7 +263,7 @@ function SellSlot({ label, Icon, active, badge, badgeWords, onNavigate }) {
       onClick={() => onNavigate("Sell")}
       aria-current={active ? "page" : undefined}
       aria-label={badgeWords ? `${label}, ${badgeWords}` : undefined}
-      className={`relative flex min-h-12 min-w-12 basis-1/5 flex-none flex-col items-center justify-end pb-1.5 text-[12px] leading-[12px] ${TAB_FOCUS} ${active ? "font-button text-emerald-900" : "font-button text-slate-800"}`}
+      className={`relative flex min-h-12 min-w-12 basis-1/5 flex-none flex-col items-center justify-end pb-1.5 text-[12px] leading-[12px] ${TAB_FOCUS} ${active ? "font-button text-[#064E3B]" : "font-button text-slate-800"}`}
     >
       <span
         data-sell-circle=""
