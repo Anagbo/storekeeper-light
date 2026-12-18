@@ -226,8 +226,8 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
         if (!onSell) await app.tab("Sell");
         await sleep(150);
       },
-      // The screen that shows Home's content: the Money tab root (layout_v2 point 10).
-      async toHome() { await app.tab("Money"); },
+      // Home's content (22): the Home slot's root (layout_v2 point 10).
+      async toHome() { await app.tab("Home"); },
       // The account sheet (layout_v2 point 4): click the account button in the header. `source` is kept for the
       // tests that passed their own text for the old Menu button; the button is found by what it is.
       async openMenu(_source) {
@@ -235,14 +235,15 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
         await sleep(150);
       },
       // A row of the account sheet (opens it first): Settings, Switch, Sign out, Sign in; the row is a regex source:
-      // "Settings" is "^Settings". The rows the old Menu drawer had besides these are tabs now, or live in a tab:
-      // Home and Money are the Money tab, Items the Items tab, My money and Today’s transactions are on the Money
-      // tab root; they are reached there, as a person does.
+      // "Settings" is "^Settings". The rows the old Menu drawer had besides these are slots now, or live in one:
+      // Home the Home slot, Items the Items slot, My money the Money slot, Today’s transactions a button on Home;
+      // they are reached there, as a person does.
       async menuRow(label, { menu } = {}) {
-        if (label === "Home") return app.tab("Money");
+        if (label === "Home") return app.tab("Home");
         if (label === "Items") return app.tab("Items");
-        if (label === "My money" || /^Today/.test(label)) {
-          await app.tab("Money");
+        if (label === "My money") return app.tab("Money");
+        if (/^Today/.test(label)) {
+          await app.tab("Home");
           await app.click(`^${label}`);
           await sleep(150);
           return undefined;
@@ -252,16 +253,17 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
         await sleep(150);
         return undefined;
       },
-      // A tab of the bottom bar: Sell, Items, Owed, Money ("Home" is the Money tab root).
+      // A slot of the bottom bar (layout_v2 point 5): Home, Items, Sell, Owed, Money (My money 33).
       async tab(name) {
-        // Wide screens have no tab bar (layout_v2 point 13): the sidebar or rail row has the same word as before.
+        // Wide screens have no tab bar (layout_v2 point 13): the sidebar or rail row for the same place (Money is
+        // the My money row).
         if (!(await evaluate(`!!document.querySelector("[data-tab-bar]")`))) {
-          await app.click(`^${name === "Money" ? "Home" : name}$`);
+          await app.click(`^${name === "Money" ? "My money" : name}$`);
           await sleep(150);
           return;
         }
-        const word = name === "Home" ? "Money" : name;
-        const route = { Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "Home" }[word];
+        const word = name;
+        const route = { Home: "Home", Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "MyMoney" }[word];
         await waitFor(() => evaluate(`(() => {
           const tab = [...document.querySelectorAll("[data-tab-bar] button")].find((b) => b.getAttribute("data-tab") === ${JSON.stringify(route)} && b.offsetParent);
           if (!tab) return false;

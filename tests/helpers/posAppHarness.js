@@ -227,8 +227,8 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       return [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["data-account-button"] !== undefined) ?? null;
     },
     // The account button, then a row of the sheet (Settings, Switch, Sign out, Sign in). The rows the old Menu
-    // drawer had besides these are tabs now, or live in a tab: Home is the Money tab, Items the Items tab,
-    // My money and Today’s transactions are on the Money tab root (menuRow below maps them).
+    // drawer had besides these are slots now, or live in one: Home the Home slot, Items the Items slot, My money
+    // the Money slot, Today’s transactions a button on Home (menuRow below maps them).
     async menu(row) {
       if (!app.accountButton()) throw new Error(`No account button on ${app.route}`);
       await app.openMenu();
@@ -259,7 +259,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       if (["Sell", "SellWithItems", "ReviewAndPay"].includes(app.route)) return app;
       return app.tab("Sell");
     },
-    // The screen that shows Home's content: the Money tab root.
+    // Home's content (22): the Home slot's root (layout_v2 point 10).
     async toHome() { return app.goHome(); },
     // The account sheet: tap the account button in the header.
     async openMenu() {
@@ -268,28 +268,28 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       await button.props.onClick({ preventDefault() {}, stopPropagation() {} });
       return app.settle();
     },
-    // A row of the account sheet (opens it first). Former Menu rows that are tabs now go to their tab, as a person
-    // does: Home is the Money tab root, Items the Items tab, My money and Today’s transactions are buttons on the
-    // Money tab root.
+    // A row of the account sheet (opens it first). Former Menu rows that are slots now go to their slot, as a person
+    // does: Home the Home slot, Items the Items slot, My money the Money slot; Today’s transactions is a button on
+    // Home.
     async menuRow(label) {
       if (label === "Home") return app.goHome();
       if (label === "Items") return app.tab("Items");
-      if (label === "My money" || /^Today/.test(label)) {
+      if (label === "My money") return app.tab("Money");
+      if (/^Today/.test(label)) {
         await app.goHome();
         return app.tap(new RegExp(`^${label}`));
       }
       return app.menu(label);
     },
-    // A tab of the bottom bar: Sell, Items, Owed or Money ("Home" is the Money tab root). On wide screens (no
-    // bar) the sidebar row for the same place.
+    // A slot of the bottom bar (layout_v2 point 5): Home, Items, Sell, Owed or Money (My money 33). On wide
+    // screens (no bar) the sidebar row for the same place.
     async tab(name) {
-      const word = name === "Home" ? "Money" : name;
-      const route = { Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "Home" }[word];
+      const route = { Home: "Home", Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "MyMoney" }[name];
       if (!route) throw new Error(`No tab "${name}"`);
       if (app.sideNav()) return app.side(route);
       const bar = [...walk(view.tree)].find((node) => node.type === "nav" && node.props?.["data-tab-bar"] !== undefined);
       const button = bar && [...walk(bar)].find((node) => node.type === "button" && node.props?.["data-tab"] === route);
-      if (!button) throw new Error(`No ${word} tab on ${app.route}: ${app.text().slice(0, 200)}`);
+      if (!button) throw new Error(`No ${name} tab on ${app.route}: ${app.text().slice(0, 200)}`);
       await button.props.onClick({ preventDefault() {}, stopPropagation() {} });
       return app.settle();
     },
@@ -302,18 +302,18 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     expectAtStart(message) {
       assert.ok(["Sell", "SellWithItems", "HowDoYouWantToSell"].includes(app.route), message ?? `the start screen (Sell, or 21 on a first run), not ${app.route}`);
     },
-    // The screen that shows Home's content is shown: the Money tab root (route Home).
+    // Home's content (22) is shown: the Home slot's root (route Home).
     expectAtHome(message) {
       assert.equal(app.route, "Home", message);
     },
-    // The Money tab root from any screen: the sidebar's Home on wide screens; where the tab bar shows, its Money
-    // tab; from a screen without the bar (a form, a result, the sale flow) the phone Back is pressed until it does,
-    // as a person would, then the Money tab. A question that Back asks (Leave) is the test's to answer.
+    // The Home slot's root from any screen: the sidebar's Home on wide screens; where the tab bar shows, its Home
+    // slot; from a screen without the bar (a form, a result, the sale flow) the phone Back is pressed until it does,
+    // as a person would, then the Home slot. A question that Back asks (Leave) is the test's to answer.
     async goHome() {
       if (app.sideNav()) return app.side("Home");
       for (let presses = 0; !app.tabBar() && presses < 12; presses += 1) await app.phoneBack();
-      if (!app.tabBar()) throw new Error(`No way to the Money tab from ${app.route}`);
-      return app.tab("Money");
+      if (!app.tabBar()) throw new Error(`No way to the Home slot from ${app.route}`);
+      return app.tab("Home");
     },
     // The window resized across a layout breakpoint (layout.js matchMedia listeners).
     async resize(width) {
