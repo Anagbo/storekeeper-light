@@ -30,7 +30,8 @@ const all = (tree, match) => [...walk(tree)].filter((node) => node.props && matc
 const first = (tree, match) => all(tree, match)[0];
 const summary = (kind) => textOf(first(app.view.tree, (n) => n.props["data-summary"] === kind));
 const tags = () => all(app.view.tree, (n) => n.type === "span" && n.props["data-sold-by"] !== undefined).map(textOf);
-const phoneRows = () => all(app.view.tree, (n) => n.type === "article").map((row) => ({
+// A row is the list item (layout_v2 point 11, V2-4: a cash sale's row is a list item holding one button).
+const phoneRows = () => all(app.view.tree, (n) => n.props.role === "listitem").map((row) => ({
   amount: textOf(first(row, (n) => n.props["data-row-amount"] !== undefined)),
   tag: all(row, (n) => n.type === "span" && n.props["data-sold-by"] !== undefined).map(textOf)[0] ?? null
 }));
