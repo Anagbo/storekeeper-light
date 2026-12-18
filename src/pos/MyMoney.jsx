@@ -406,11 +406,16 @@ export default function MyMoney({
           // (7) MY MONEY 2: after the existing cards, Sold each day first. Wide: Sold each day full width
           // in its own row; then one row of two equal white cards (Where the money went and Sales by
           // seller); Where the money went alone is one card at most 640px. Not part of the four sections.
+          // V2-5b: on the phone each of the three sits in its section (Where the money went in Money, Sold
+          // each day and Sales by seller in Sales); the same conditions as before.
+          const soldEl = !allShops && <SoldEachDay key={`${periodObject.from}|${periodObject.to}`} daily={report.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />;
+          const wentEl = !allShops && <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />;
+          const sellersEl = !allShops && showSellers && <SalesBySeller breakdown={sellers} hidden={hidden} wide={wide} />;
           const moreEl = !allShops && (<>
-          <SoldEachDay key={`${periodObject.from}|${periodObject.to}`} daily={report.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />
+          {soldEl}
           <div data-my-money-2="" className={`min-w-0 ${w(`order-7 col-span-2 gap-6 ${showSellers ? "grid grid-cols-2 items-stretch" : "flex"}`, "flex flex-col gap-2.5")}`}>
-            <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />
-            {showSellers && <SalesBySeller breakdown={sellers} hidden={hidden} wide={wide} />}
+            {wentEl}
+            {sellersEl}
           </div>
           </>);
 
@@ -427,11 +432,11 @@ export default function MyMoney({
           // Phone (V2-5b, wiring 33 REGROUPED): Money, Sales, Profit, Owed. A section with no card draws nothing.
           return (
             <>
-              <MoneySection heading={t("nav.money")}>{heroEl}{shopRowsEl}{uncountedEl}{moneySpentCard}{shouldCard}</MoneySection>
-              <MoneySection heading={t("money.sectionSales")}>{moneyInCard}</MoneySection>
+              <MoneySection heading={t("nav.money")}>{heroEl}{shopRowsEl}{uncountedEl}{moneySpentCard}{wentEl}{shouldCard}</MoneySection>
+              <MoneySection heading={t("money.sectionSales")}>{moneyInCard}{soldEl}{sellersEl}</MoneySection>
               <MoneySection heading={t("money.sectionProfit")}>{profitEl}</MoneySection>
               <MoneySection heading={t("nav.owed")}>{tilesEl}</MoneySection>
-              {detailsSheet}{moreEl}
+              {detailsSheet}
             </>
           );
       })()}
