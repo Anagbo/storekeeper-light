@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { becomeRole, freshShop, has, openAs, reloadQueries } from "./helpers/roleApp.js";
+import { becomeRole, freshShop, goTo, has, openAs, reloadQueries } from "./helpers/roleApp.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 
 // Wiring 91 Records from before (salesperson): after a salesperson's sign-in parks a local shop with
@@ -58,6 +58,45 @@ test("a salesperson sees the note on Home after sign-in; Got it removes it, also
   app = await homeAs(m, serverId, "salesperson");
   assert.equal(noteNode(app), null, "gone after a restart");
   assert.equal((await m.appDb.shops.get(localId)).parked, true, "the shop stays parked");
+  app.restoreConsole();
+});
+
+// V2 (18 Dec 2026): the note is also drawn at the top of Sell, above the Items/Amount switch, never in the bar.
+const indexIn = (app, predicate) => [...walk(app.view.tree)].findIndex(predicate);
+const isSwitch = (node) => node.props?.role === "radiogroup";
+
+test("a salesperson sees the note on Sell, above the switch and outside the bar; Got it removes it from Sell and Home", async () => {
+  const { m, serverId } = await signInOverLocalShop(itemsAndSale);
+  const app = await homeAs(m, serverId, "salesperson");
+  await goTo(app, "Sell");
+  assert.equal(app.route, "Sell");
+  const note = noteNode(app);
+  assert.ok(note, "the note is on Sell");
+  assert.match(textOf(note), /This phone keeps 2 items and 1 sale from before/);
+  assert.ok(indexIn(app, (node) => node === note) < indexIn(app, isSwitch), "above the Items/Amount switch");
+  const bar = [...walk(app.view.tree)].find((node) => node.props?.["data-sell-stack"] !== undefined || node.props?.["data-next-bar"] !== undefined);
+  assert.equal([...walk(bar ?? { props: {} })].some((node) => node === note), false, "not inside the pinned bar");
+
+  await app.tap("Got it");
+  reloadQueries();
+  await app.settle();
+  assert.equal(noteNode(app), null, "gone from Sell");
+  await goTo(app, "Home");
+  assert.equal(noteNode(app), null, "and from Home");
+  app.restoreConsole();
+});
+
+test("no note on Sell for an owner, or when the counts are zero", async () => {
+  const owner = await signInOverLocalShop(itemsAndSale);
+  let app = await homeAs(owner.m, owner.serverId, "owner");
+  await goTo(app, "Sell");
+  assert.equal(noteNode(app), null, "never for an owner");
+  app.restoreConsole();
+
+  const empty = await signInOverLocalShop((m) => m.db.customers.add({ id: "c-1", name: "Kofi" }));
+  app = await homeAs(empty.m, empty.serverId, "salesperson");
+  await goTo(app, "Sell");
+  assert.equal(noteNode(app), null, "none when the counts are zero");
   app.restoreConsole();
 });
 
