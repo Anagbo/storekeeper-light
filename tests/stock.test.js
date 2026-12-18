@@ -10,7 +10,7 @@ import { checkLedgerConsistency } from "../src/utils/consistency.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { getMeta } from "../src/db/meta.js";
-import { product, sale, saleLine, stockEvent } from "./helpers/builders.js";
+import { product, sale, saleLine, saleReversal, stockEvent } from "./helpers/builders.js";
 import { expectEnvelope } from "./helpers/envelope.js";
 
 async function trackedItem(name = "Rice", fields = {}) {
@@ -263,7 +263,7 @@ test("a stock rebuild excludes a sale reversed in a later batch", async () => {
     { ...recordedSale, id: "a-sale" },
     { ...recordedSale, id: "b-sale" },
     ...Array.from({ length: 500 }, (_, index) => ({ id: `m-${index}`, type: "expense" })),
-    { ...sale(), id: "z-reversal", reversalOf: "a-sale" }
+    saleReversal({ ...recordedSale, id: "a-sale" }, { id: "z-reversal" })
   ]);
 
   await recomputeOnHand();

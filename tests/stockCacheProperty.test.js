@@ -4,11 +4,12 @@ import { test } from "node:test";
 import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
 import { createProduct } from "../src/db/products.js";
 import { recordCashSale } from "../src/db/sales.js";
-import { recordStockAdjust, recordStockArrived, recordStockCount } from "../src/db/stock.js";
+import { addEvent } from "../src/db/envelope.js";
+import { productIdsOfLines, recomputeOnHand, recordStockAdjust, recordStockArrived, recordStockCount } from "../src/db/stock.js";
 import { applyPullPage } from "../src/sync/pull.js";
 import { eventToWire } from "../src/sync/wire.js";
 import { deriveOnHand } from "../src/utils/derivedStock.js";
-import { productIdFor, sale, saleLine } from "./helpers/builders.js";
+import { productIdFor, sale, saleLine, saleReversal } from "./helpers/builders.js";
 
 const SHOP_ID = productIdFor(100);
 const OTHER_DEVICE = "stock-property-other-device";
@@ -55,10 +56,13 @@ function generateSteps(seed) {
     () => {
       trackBeans = !trackBeans;
       return { kind: "pulled product", item: "beans", trackStock: trackBeans };
-    }
+    },
+    // `pick` chooses among the sales saved so far, undone ones too: a second reversal changes nothing.
+    () => ({ kind: "void", pick: random(1_000) }),
+    () => ({ kind: "pulled void", pick: random(1_000) })
   ];
 
-  // Shuffle five blocks of eight actions so every sequence exercises every write path.
+  // Shuffle five blocks of ten actions so every sequence exercises every write path.
   const steps = [];
   for (let block = 0; block < 5; block += 1) {
     const shuffled = [...actions];
@@ -80,9 +84,31 @@ async function seedProducts() {
   return products;
 }
 
-async function runStep(database, products, step, number, now) {
+// `voided`: the ids of the sales this sequence undid, kept by the test itself.
+async function runStep(database, products, step, number, now, voided) {
   const productId = products[step.item]?.id;
   switch (step.kind) {
+    case "void":
+    case "pulled void": {
+      const sales = (await database.transactions.toArray()).filter(({ type }) => type === "sale");
+      if (!sales.length) return;
+      const original = sales[step.pick % sales.length];
+      voided.add(original.id);
+      if (step.kind === "void") {
+        // The app has no writer yet (V2-6 run 2): the record and the recount as the contract gives them.
+        await database.transaction("rw", database.transactions, database.products, database.stockEvents, async () => {
+          await addEvent(database.transactions, saleReversal(original, { createdAt: now }));
+          await recomputeOnHand(productIdsOfLines(JSON.parse(original.items_json)), database);
+        });
+        return;
+      }
+      const remote = saleReversal(original, {
+        id: productIdFor(1_000 + number), shopId: SHOP_ID, deviceId: OTHER_DEVICE, actorId: "remote-owner", createdAt: now
+      });
+      const events = [{ ...eventToWire("transactions", remote), seq: number }];
+      assert.equal(await applyPullPage(database, { events, things: [], cursor: number }, now), 1);
+      return;
+    }
     case "sale":
     case "pulled sale": {
       const lines = step.lines.map(({ item, quantityMilli }) => {
@@ -127,7 +153,7 @@ async function runStep(database, products, step, number, now) {
   }
 }
 
-async function assertMatchesRebuild(database) {
+async function assertMatchesRebuild(database, voided) {
   const [products, stockEvents, transactions] = await Promise.all([
     database.products.toArray(), database.stockEvents.toArray(), database.transactions.toArray()
   ]);
@@ -136,7 +162,8 @@ async function assertMatchesRebuild(database) {
   const rebuilt = deriveOnHand({ productIds: tracked.map((product) => product.id), stockEvents, transactions });
   // These sequences only write cash sales. Use the saved lines and signed stock quantities
   // directly for an independent calculation, including the deltas from stock counts and corrections.
-  const saleLines = transactions.filter(({ type }) => type === "sale").flatMap(({ items_json }) => JSON.parse(items_json));
+  // A sale this sequence undid took nothing away.
+  const saleLines = transactions.filter(({ id, type }) => type === "sale" && !voided.has(id)).flatMap(({ items_json }) => JSON.parse(items_json));
   for (const { id, name, onHandMilli } of tracked) {
     assert.equal(onHandMilli, rebuilt.get(id), `${name}: cached ${onHandMilli}, rebuilt ${rebuilt.get(id)}`);
 
@@ -155,6 +182,7 @@ test("seeded stock changes leave every tracked item's cache equal to a full rebu
   for (const seed of SEEDS) {
     const database = createShopDatabase(SHOP_ID, { name: `stock-cache-property-${seed}` });
     const steps = generateSteps(seed);
+    const voided = new Set();
     let completed = 0;
     setCurrentShopDatabase(database);
     try {
@@ -163,10 +191,11 @@ test("seeded stock changes leave every tracked item's cache equal to a full rebu
       const start = Date.now();
       for (const step of steps) {
         const number = completed + 1;
-        await runStep(database, products, step, number, start + number * 1_000);
-        await assertMatchesRebuild(database);
+        await runStep(database, products, step, number, start + number * 1_000, voided);
+        await assertMatchesRebuild(database, voided);
         completed += 1;
       }
+      assert.ok(voided.size >= 2, "the sequence undid sales");
     } catch (error) {
       const trace = steps.slice(0, completed + 1).map((step, index) => `${index + 1}. ${JSON.stringify(step)}`).join("\n");
       throw new Error(`Seed ${seed}, step ${completed + 1}: ${error.message}\nSequence through failure:\n${trace}`, { cause: error });

@@ -123,9 +123,11 @@ test("a debt, a payment, a reminder or a transaction about a person without cust
   await assert.rejects(updateCustomerProfile({ name: "Ama" }), /customer is required/);
   assert.equal(await db.debts.count() + await db.payments.count() + await db.transactions.count() + await db.reminders.count(), 0);
 
-  // A sale with nobody behind it needs no customerId.
-  await recordCashSale({ amountPesewas: 500 });
+  // A sale with nobody behind it needs no customerId, and nor does its reversal (no debtId).
+  const cashSale = await recordCashSale({ amountPesewas: 500 });
   assert.equal(await db.transactions.count(), 1);
+  await addEvent(db.transactions, { type: "income_reversal", reversalOfTransactionId: cashSale.id, reversalOf: cashSale.id, amountPesewas: 500 });
+  assert.equal(await db.transactions.count(), 2);
 });
 
 test("a customerId that is not saved is an error, never a lookup by name", async () => {

@@ -80,6 +80,27 @@ export function sale(overrides = {}) {
   };
 }
 
+// V2-6 (rules_global.undo_cash_sale point 2): the record that undoes a cash sale. It names the sale and
+// has no customer, no debt, no signed amount and no lines of its own.
+export function saleReversal(original, overrides = {}) {
+  const now = overrides.createdAt ?? Date.now();
+  const amountPesewas = original.amountPesewas;
+  return {
+    id: createId(),
+    type: "income_reversal",
+    reversalOfTransactionId: original.id,
+    reversalOf: original.id,
+    amountPesewas,
+    total_amount: amountPesewas,
+    payment_method: "cash",
+    items_json: "[]",
+    note: "",
+    createdAt: now,
+    updatedAt: now,
+    ...overrides
+  };
+}
+
 // Data model 1E: a sale line, the only way tests make one. Three kinds, as the app writes them:
 // - an item line (the default): productId, name, quantityMilli, unit, unitPricePesewas, and
 //   cost_at_sale_pesewas when the test passes `cost` (a number or null);
