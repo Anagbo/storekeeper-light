@@ -22,12 +22,13 @@ function isTracked(product) {
 
 // Bulk reads by primary key put each batch's decoding and line parsing in a separate browser task.
 // Use the last key to continue, even when transactions have the same timestamp.
+// Reversals (income_reversal) are visited too: a sale one of them names takes no stock away.
 async function visitSaleBatches(database, visit) {
   let after;
   for (;;) {
     const range = after === undefined ? database.transactions.toCollection() : database.transactions.where(":id").above(after);
     const records = await range.limit(SALE_SCAN_BATCH_SIZE).toArray();
-    visit(records.filter((record) => STOCK_SALE_TYPES.includes(record.type)));
+    visit(records.filter((record) => record.type === "income_reversal" || STOCK_SALE_TYPES.includes(record.type)));
     if (records.length < SALE_SCAN_BATCH_SIZE) return;
     after = records.at(-1).id;
   }
@@ -40,7 +41,7 @@ async function soldMilliFor(productIds, database) {
   let overflow;
   await visitSaleBatches(database, (sales) => {
     collectSaleReversals(sales, reversed);
-    if (reversed.size || overflow) return;
+    if (overflow) return;
     try {
       addSoldMilliByProduct(sold, sales, wanted, reversed);
     } catch (error) {
@@ -48,9 +49,11 @@ async function soldMilliFor(productIds, database) {
       overflow = error;
     }
   });
-  // Historic reversals may arrive in a different batch from the original sale. Once all targets
-  // are known, total only the unreversed sales, including when a provisional sum overflowed.
-  if (reversed.size) {
+  // A reversal may be in a different batch from its sale. Once all targets are known, total only the
+  // unreversed sales, including when a provisional sum overflowed. Most reversals undo a collection and
+  // name no sale: then the first total is already right and the sales are not read again.
+  const targets = reversed.size ? await database.transactions.bulkGet([...reversed]) : [];
+  if (targets.some((record) => STOCK_SALE_TYPES.includes(record?.type))) {
     sold.clear();
     await visitSaleBatches(database, (sales) => addSoldMilliByProduct(sold, sales, wanted, reversed));
   } else if (overflow) throw overflow;
