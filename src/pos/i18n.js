@@ -528,6 +528,8 @@ const ENGLISH = Object.freeze({
   "receipt.copyFailed": "The receipt could not be copied. Try again.",
   "saleRecorded.done": "Done",
   "saleRecorded.newSale": "New sale",
+  // layout_v2 point 9 (V2-4): the strip's link to Sale recorded in view mode (new word, owner, 17 Dec 2026).
+  "saleRecorded.details": "Details",
   "credit.whoOwes": "Who owes you?",
   "credit.owed": "Owed",
   "credit.searchLabel": "Search by name or phone",

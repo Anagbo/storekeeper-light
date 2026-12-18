@@ -42,7 +42,9 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { screenAllowed } from "./ownerRoutes.js";
-import { chargeDraft, closeCharge, patchChargeDraft, saleDraftProgress, useSaleDraft } from "./saleDraft.js";
+import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, saleDraftProgress, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
+import { isViewableSale } from "./saleView.js";
+import SaleStrip from "./SaleStrip.jsx";
 import { useTypingOnSellShown } from "./typingOnSell.js";
 import { absorbSaleDraft, dropSaleDraft, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
 import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
@@ -377,6 +379,15 @@ export default function PosApp() {
   // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
   const layout = useLayout();
   const typingOnSell = useTypingOnSellShown();
+  // layout_v2 point 9 (V2-4): the strip after a sale, kept in the sale-draft store.
+  const lastSale = useLastSale();
+  // It goes when the person leaves the Sell tab (Details, 30 in view mode opened from the strip, is still the
+  // Sell tab: its Done comes back to the strip). Leaving and coming back to Sell: gone.
+  useEffect(() => {
+    const onSell = [POS_ROUTES.Sell, POS_ROUTES.SellWithItems].includes(routeState.current) ||
+      (routeState.current === POS_ROUTES.SaleRecorded && routeState.params?.viewFrom === "strip");
+    if (!onSell) clearLastSale();
+  }, [routeState]);
   // rules_global.sell_items_first 4: a salesperson must add items (no Amount, Next needs an item).
   const itemsRequired = useItemsRequired();
   // Wiring 92: while access is lost the full-screen state covers the app, which stays as it was below
@@ -739,7 +750,18 @@ export default function PosApp() {
       return;
     }
     const transaction = await recordCashSale(details);
-    navigate(POS_ROUTES.SaleRecorded, { transaction });
+    afterRecordedSale(transaction);
+  }
+
+  // layout_v2 point 9 (V2-4) THE STRIP: on the phone a cash sale is saved as today, then 30 is NOT shown: Sell opens
+  // with the cart empty (the draft ends here, as on 30) and the strip above its bar. Wide keeps 30 (point 13).
+  function afterRecordedSale(transaction) {
+    if (layout.wide || !isViewableSale(transaction) || transaction.payment_method !== "cash") {
+      navigate(POS_ROUTES.SaleRecorded, { transaction });
+      return;
+    }
+    showLastSale(transaction);
+    goToStart();
   }
 
   async function saveDirectMomoSale(details) {
@@ -852,6 +874,15 @@ export default function PosApp() {
       />
     );
   }
+  // layout_v2 point 9: the strip, phone only (no strip on wide, point 13). Details opens 30 in view mode on top of
+  // Sell (pushed, so its Done and Back return here with the strip).
+  const saleStrip = !layout.wide && lastSale ? (
+    <SaleStrip
+      lastSale={lastSale}
+      shopName={shopName}
+      onDetails={() => navigate(POS_ROUTES.SaleRecorded, { viewSaleId: lastSale.transactionId, viewFrom: "strip" })}
+    />
+  ) : null;
   const content = route === POS_ROUTES.Sell && routeState.params[START_ROOT] ? (
     // The start is being read (20 or 15): nothing of Sell is drawn until the shop is known.
     <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>
@@ -1018,6 +1049,7 @@ export default function PosApp() {
       onNavigate={navigate}
       onUpdateParams={updateCurrentParams}
       layout={layout}
+      strip={saleStrip}
     />
   ) : layout.wide && (route === POS_ROUTES.SellWithItems || route === POS_ROUTES.ReviewAndPay) ? (
     // Wide D9: 20 and 55 are one screen, on either route (55 when the window was widened on it).
@@ -1030,6 +1062,7 @@ export default function PosApp() {
       onBack={navigateBack}
       onNavigate={navigate}
       onUpdateParams={updateCurrentParams}
+      strip={saleStrip}
     />
   ) : route === POS_ROUTES.ReviewAndPay ? (
     // layout_v2 point 8 step b: on the phone 55 is a sheet over Sell. Sell (the 20 or 15 that opened it, with its

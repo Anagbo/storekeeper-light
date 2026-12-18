@@ -32,7 +32,8 @@ import SellModeSwitch from "./SellModeSwitch.jsx";
 // amountPesewas, exactly the params the old tiles sent; creditReason and splitDraft travel with it.
 // background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert: it takes no keys and
 // writes nothing.
-export default function Sell({ params = {}, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday, background = false }) {
+// strip: the strip after a sale (layout_v2 point 9), above the bar on the phone; PosApp passes it only while it shows.
+export default function Sell({ params = {}, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday, background = false, strip = null }) {
   const [amount, setAmount] = useState(typeof params.amountText === "string"
     ? params.amountText
     : Number.isSafeInteger(params.amountPesewas) && params.amountPesewas > 0
@@ -214,6 +215,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
         nextDisabled={nextDisabled}
         nextDescribedBy={nextDisabled ? "sell-done-why" : undefined}
         onNext={finish}
+        strip={strip}
       />
     </PosPage>
   );

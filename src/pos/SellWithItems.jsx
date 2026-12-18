@@ -18,7 +18,8 @@ import { useChargeSheet } from "./useChargeSheet.js";
 // sheet is open again (SALE SHEET point 4). The flag is dropped as soon as the screen shows.
 // background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert (PosApp passes handlers
 // that do nothing).
-export default function SellWithItems({ params = {}, itemsRequired = false, onAmount, onNavigate, onUpdateParams, background = false }) {
+// strip: the strip after a sale (layout_v2 point 9), above the bar; PosApp passes it only while it shows.
+export default function SellWithItems({ params = {}, itemsRequired = false, onAmount, onNavigate, onUpdateParams, background = false, strip = null }) {
   const sale = useSellCart({ params, onNavigate, onUpdateParams, bestSellersFirst: true });
   const { result, cart, total, error } = sale;
   const needsItem = itemsRequired && !hasItemLine(cart);
@@ -119,6 +120,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         nextDisabled={nextDisabled}
         nextDescribedBy={nextReason ? "items-next-why" : undefined}
         onNext={openCharge}
+        strip={strip}
       >
         {showSheet && <SaleSheet cart={cart} error={error} barRef={barRef} onUpdateCart={sale.updateCart} onQuantity={quantityFromSheet} onClose={closeSheet} />}
       </SellBar>

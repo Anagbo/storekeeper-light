@@ -32,10 +32,14 @@ export function useCopiedFlag() {
 
 // State for the receipt buttons on 28, 30 and 31: Send receipt, Copy receipt ("Copied" for two
 // seconds) and the offline line. `text` is the exact receipt text; `phone` addresses the app link.
-export function useReceiptActions(text, phone = "") {
+// kept: { failed, setFailed } when the failed line must outlive the screen (the strip on Sell, layout_v2 point 9:
+// it is kept in the sale-draft store while the strip shows).
+export function useReceiptActions(text, phone = "", kept = null) {
   const online = useOnline();
   const [copied, showCopied] = useCopiedFlag();
-  const [failed, setFailed] = useState("");
+  const [ownFailed, setOwnFailed] = useState("");
+  const failed = kept ? kept.failed : ownFailed;
+  const setFailed = kept ? kept.setFailed : setOwnFailed;
 
   async function send() {
     setFailed("");
