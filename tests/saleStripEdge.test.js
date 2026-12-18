@@ -123,6 +123,14 @@ test("the strip after a cash sale: two rows above the Sell bar, the amount read 
       await app.evaluate(`(document.activeElement.blur(), true)`);
       await sleep(250);
       assert.ok((await app.evaluate(MEASURE_STRIP)).strip, at("the strip comes back when the focus leaves"));
+      // Details: 30 in view mode (no New sale); Done returns to Sell with the strip.
+      await app.click("^Details$");
+      await app.shows("Copy receipt");
+      assert.doesNotMatch(await app.evaluate("document.body.innerText"), /New sale/, at("30 in view mode: no New sale"));
+      await sleep(300);
+      await shot(app, `30-view-from-strip-${width}`);
+      await app.click("^Done$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip]")`), at("Done returns to Sell with the strip"));
     }
   });
 });

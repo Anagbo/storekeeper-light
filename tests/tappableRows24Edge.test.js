@@ -129,6 +129,32 @@ test("a merchant-confirmed MoMo sale on the phone ends on Sell with the strip (3
   });
 });
 
+test("a part payment (Cash + Owe) on the phone keeps the full 30 with New sale and no strip (340, 360)", { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of SIZES) {
+      await app.open("day", width, height);
+      await app.toSell();
+      await app.click("^8$");
+      await app.click("^Next · ");
+      await app.click("^Split payment$");
+      await app.click("^Next$");
+      await app.click("Edit Cash amount");
+      await waitFor(() => app.evaluate(`(() => { const input = document.querySelector("[role=dialog] input, main input"); if (!input) return false; input.focus(); input.select(); return true; })()`), "the part editor");
+      await app.type("3.00");
+      await app.click("^Save$");
+      await app.click("^Owe$");
+      await app.click("Juju");
+      await app.click("^Next");
+      await app.click("^Save · ");
+      await app.click("^Done$");
+      await app.shows("New sale$");
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-sale-strip]")`), false, `${width}: no strip`);
+      await sleep(300);
+      await shot(app, `30-part-payment-new-sale-${width}`);
+    }
+  });
+});
+
 test("a salesperson's phone: the strip after a cash sale, and 24 opens only their own sales (340, 360)", { skip: SKIP, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of SIZES) {
