@@ -194,6 +194,18 @@ test("the keypad sale (15): Next opens the same sheet over 15; Back shows 15 wit
   assert.equal(app.params.amountPesewas, 700);
 });
 
+test("the window widened with the sheet open: D9 with the cart and the choice, no sheet, chargeOpen gone", async () => {
+  const app = await open();
+  await openSheet(app);
+  await app.tap("Owe");
+  await app.resize(1280);
+  assert.equal(app.route, "SellWithItems", "D9 on the items route");
+  assert.equal(sheet(app), null, "no sheet on wide");
+  assert.equal(behind(app), null);
+  assert.equal(chargeOpen(app), false, "chargeOpen cleared on wide");
+  assert.deepEqual(cartOf(app), [["Bread", 1]]);
+});
+
 test("wide (1280): no sheet; D9 and the page as before", async () => {
   const app = await open(1280);
   assert.equal(app.route, "SellWithItems");
