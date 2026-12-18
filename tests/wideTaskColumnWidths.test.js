@@ -23,9 +23,13 @@ const MEASURE = `(() => {
   const texts = [];
   if (panel) { const w = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement; if (!n.textContent.trim() || el.closest("[aria-hidden=true]") || !el.getClientRects().length) continue; texts.push({ text: n.textContent.trim().slice(0, 40), size: parseFloat(getComputedStyle(el).fontSize), clipped: el.scrollWidth > el.clientWidth + 0.5 && getComputedStyle(el).overflow !== "visible" }); } }
   const hero = document.querySelector("[data-result-amount]");
+  // visual_system point 16 (V2-1c): the page grey is painted once, on the shell (.pos-app); the page area is
+  // transparent over it. The page's colour is the first background painted from the page area up.
+  let painted = area;
+  while (painted && getComputedStyle(painted).backgroundColor === "rgba(0, 0, 0, 0)") painted = painted.parentElement;
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
-    panel: panel && box(panel), area: area && box(area), bg: area && getComputedStyle(area).backgroundColor,
+    panel: panel && box(panel), area: area && box(area), bg: painted && getComputedStyle(painted).backgroundColor,
     controls, small: texts.filter((t) => t.size < 17), clipped: texts.filter((t) => t.clipped && /${SCREEN_SYMBOL}/.test(t.text)),
     text: panel ? panel.textContent : "",
     hero: hero && { text: hero.textContent, size: getComputedStyle(hero).fontSize, weight: getComputedStyle(hero).fontWeight, clipped: hero.scrollWidth > hero.clientWidth + 0.5 }
