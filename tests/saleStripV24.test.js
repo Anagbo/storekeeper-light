@@ -322,6 +322,11 @@ test("24 on the phone: only cash, merchant-confirmed MoMo and Cash + MoMo rows a
     assert.equal(node.props.tabIndex, undefined, "and is not focusable");
   }
   for (const button of buttons) assert.match(button.props.className, /min-h-14/, "the whole row, 56px or more");
+  // The money is unchanged: every row is listed once and Money in is what came in today (8.00 cash + 6.00 MoMo +
+  // 10.00 Cash + MoMo + 7.00 phone-request MoMo + 2.00 paid by Ama; Juju's credit brings nothing in).
+  assert.equal(listItems(app).length, 6, "six rows: three buttons and three not");
+  const moneyIn = nodes(app).find((node) => node.props["data-summary"] === "money-in");
+  assert.ok(textOf(moneyIn).includes("₵33.00"), `Money in ${textOf(moneyIn)}`);
   await buttons[0].props.onClick();
   await app.settle();
   assert.equal(app.route, "SaleRecorded");
