@@ -103,6 +103,12 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
         }
       }
       await app.click("^Done$");
+      // layout_v2 point 9: a phone cash sale ends on Sell with the strip; 30 is reached through its Details button
+      // (wide screens show 30 straight away).
+      if (width < 768) {
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip]")`), `${at}: the strip after the sale`);
+        await app.click("^Details$");
+      }
       await has(/Sugar × 2\.5 kg/, `${at}: the result shows 2.5 kg`);
       assert.match(await pageText(), /41\.13/, `${at}: the sale total`);
       await fits("30");
