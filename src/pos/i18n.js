@@ -647,6 +647,9 @@ const ENGLISH = Object.freeze({
   "contact.saving": "Saving…",
   "contact.saveFailed": "Contact details could not be saved. No changes were committed. Try again.",
   "money.title": "My money",
+  // V2-5b: the section headings on 33 (confirmed by the owner, 18 Dec 2026). Money and Owed reuse nav.money and nav.owed.
+  "money.sectionSales": "Sales",
+  "money.sectionProfit": "Profit",
   "money.back": "Back",
   "money.choosePeriod": "Choose reporting period",
   "money.today": "Today",
