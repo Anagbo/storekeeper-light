@@ -29,7 +29,9 @@ import SellModeSwitch from "./SellModeSwitch.jsx";
 // no save and no large-amount check here: the bottom button is always “Next · {total}” and opens Review and
 // pay (55), where the method is chosen and the sale is saved. A keypad-only sale goes with saleItems [] and
 // amountPesewas, exactly the params the old tiles sent; creditReason and splitDraft travel with it.
-export default function Sell({ params = {}, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday }) {
+// background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert: it takes no keys and
+// writes nothing.
+export default function Sell({ params = {}, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday, background = false }) {
   const [amount, setAmount] = useState(typeof params.amountText === "string"
     ? params.amountText
     : Number.isSafeInteger(params.amountPesewas) && params.amountPesewas > 0
@@ -75,7 +77,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   // Keep the draft in the route parameters.
   useEffect(() => {
     const pesewas = Number.isSafeInteger(amountPesewas) && amountPesewas > 0 ? amountPesewas : 0;
-    if (!onUpdateParams) return;
+    if (!onUpdateParams || background) return;
     if (params.amountText === amount && params.amountPesewas === pesewas) return;
     // A value that never comes back (the params already held it) stays queued until a later echo retires it.
     if (sentPesewas.current.at(-1) !== pesewas) sentPesewas.current.push(pesewas);
@@ -88,6 +90,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   }
 
   useEffect(() => {
+    if (background) return undefined;
     function handleKeyboard(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const action = getSellKeyAction(event);

@@ -15,7 +15,9 @@ import { useTypingOnSell } from "./typingOnSell.js";
 // shop): no switch, the quiet tile above the tiles, Next only once an item is in the sale.
 // params.saleSheetOpen: the quantity of a line was tapped in the sheet; back from How many? (38) the
 // sheet is open again (SALE SHEET point 4). The flag is dropped as soon as the screen shows.
-export default function SellWithItems({ params = {}, itemsRequired = false, onAmount, onNavigate, onUpdateParams }) {
+// background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert (PosApp passes handlers
+// that do nothing).
+export default function SellWithItems({ params = {}, itemsRequired = false, onAmount, onNavigate, onUpdateParams, background = false }) {
   const sale = useSellCart({ params, onNavigate, onUpdateParams, bestSellersFirst: true });
   const { result, cart, total, error } = sale;
   const needsItem = itemsRequired && !hasItemLine(cart);

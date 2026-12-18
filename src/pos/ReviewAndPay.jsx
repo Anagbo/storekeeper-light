@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
@@ -17,7 +18,13 @@ const paymentChoices = [
   { value: "owe", label: "sell.owe", icon: UserRound }
 ];
 
-export default function ReviewAndPay({ params: routeParams = {}, onBack, onNavigate, onUpdateParams, onSaveSale }) {
+// sheet: the phone presentation (layout_v2 point 8 step b); without it the page (as drawn before V2-3).
+export default function ReviewAndPay({ params: routeParams = {}, sheet = false, onBack, onNavigate, onUpdateParams, onSaveSale }) {
+  const titleRef = useRef(null);
+  // The sheet takes focus when it opens (also when it opens again on Back from 61, 17 or 16).
+  useEffect(() => {
+    if (sheet) titleRef.current?.focus?.({ preventScroll: true });
+  }, []);
   // layout_v2 point 8 step a: the cart and total are the route's (what Next sent); the payment choice, the split
   // draft and the credit reason are the sale-draft store's charge draft, read and written here.
   const charge = chargeDraft(useSaleDraft());
@@ -41,15 +48,8 @@ export default function ReviewAndPay({ params: routeParams = {}, onBack, onNavig
     </PosPrimaryButton>
   );
 
-  return (
-    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} disabled={busy} />
-          {title}
-        </div>
-      ) : title}
-
+  const body = (
+    <>
       <PosCard readOnly className="space-y-2">
         {saleItems.map((item) => (
           <div key={item.productId === null ? "other-amount" : item.productId} className="flex justify-between gap-3 text-lg">
@@ -100,6 +100,49 @@ export default function ReviewAndPay({ params: routeParams = {}, onBack, onNavig
       {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
       {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
+    </>
+  );
+
+  // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell (PosApp draws Sell below it, dimmed and
+  // inert), like the sale sheet: rounded top, white, at most 85% of the screen; the body scrolls and the row with
+  // Back and the main button (56px) stays pinned at its foot. Back, the phone's back and the dim area close it
+  // (all three are 55's Back); nothing to drag. A dialog named by its title (today's word), with focus moved into
+  // it. It sits under the header (the sync status and the account button stay reachable) and covers the tab bar
+  // and the Sell bar. Same body and the same useItemsSaleSave as the page.
+  if (sheet) {
+    return (
+      <>
+        <div data-charge-dim="" aria-hidden="true" className="fixed inset-0 z-20 bg-slate-950/60" onClick={busy ? undefined : onBack} />
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="charge-sheet-title"
+          data-charge-sheet=""
+          className="fixed inset-x-0 bottom-0 z-[25] flex max-h-[85dvh] min-w-0 flex-col rounded-t-[28px] border-t border-[#E2E8F0] bg-white shadow-2xl"
+        >
+          <div data-charge-body="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-3 pt-4">
+            <h1 ref={titleRef} id="charge-sheet-title" tabIndex={-1} className="text-2xl font-title outline-none">{t("review.title")}</h1>
+            {body}
+          </div>
+          {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
+          <div data-charge-row="" className="border-t border-[#E2E8F0] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2">
+            <PosBottomRow inBar onBack={onBack} backProps={{ disabled: busy }}>{mainButton}</PosBottomRow>
+          </div>
+        </section>
+        {largeAmount.dialog}
+      </>
+    );
+  }
+
+  return (
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} disabled={busy} />
+          {title}
+        </div>
+      ) : title}
+      {body}
       <div className="flex-1" />
       {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
       {wide ? mainButton : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }}>{mainButton}</PosBottomRow>}

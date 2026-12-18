@@ -821,6 +821,11 @@ export default function PosApp() {
   // Wide D9 (wide_layout.screens["20 and 55 Sell with items"]): 20 and 55 drawn as one screen. On the 55
   // route its Back is 20's Back with the current cart, and cart changes reach the 20 below too.
   const combinedBelow = routeState.history.at(-1);
+  // Phone 55 (the Review and pay sheet): the Sell screen right below it, drawn with its draft as it showed.
+  const sellBelowCharge = !layout.wide && route === POS_ROUTES.ReviewAndPay &&
+    (combinedBelow?.current === POS_ROUTES.Sell || combinedBelow?.current === POS_ROUTES.SellWithItems)
+    ? withSaleDraft({ current: combinedBelow.current, params: combinedBelow.params ?? {} })
+    : null;
   const itemDialogOverD9 = layout.wide && (route === POS_ROUTES.HowMuchIsItem || route === POS_ROUTES.HowManyItem) &&
     (combinedBelow?.current === POS_ROUTES.SellWithItems || combinedBelow?.current === POS_ROUTES.ReviewAndPay);
   function combinedSale(params, { background = false } = {}) {
@@ -1020,13 +1025,25 @@ export default function PosApp() {
       onUpdateParams={updateCurrentParams}
     />
   ) : route === POS_ROUTES.ReviewAndPay ? (
-    <ReviewAndPay
-      params={routeState.params}
-      onBack={navigateBack}
-      onNavigate={navigate}
-      onUpdateParams={updateCurrentParams}
-      onSaveSale={saveSplitSale}
-    />
+    // layout_v2 point 8 step b: on the phone 55 is a sheet over Sell. Sell (the 20 or 15 that opened it, with its
+    // draft) is drawn below, inert and hidden from screen readers; it takes no keys and writes nothing.
+    <>
+      {sellBelowCharge && (
+        <div inert aria-hidden="true" data-charge-behind="" className="contents">
+          {sellBelowCharge.current === POS_ROUTES.Sell
+            ? <Sell background params={sellBelowCharge.params} onNavigate={() => {}} layout={layout} />
+            : <SellWithItems background itemsRequired={itemsRequired} params={sellBelowCharge.params} onAmount={() => {}} onNavigate={() => {}} onUpdateParams={() => {}} />}
+        </div>
+      )}
+      <ReviewAndPay
+        sheet
+        params={routeState.params}
+        onBack={navigateBack}
+        onNavigate={navigate}
+        onUpdateParams={updateCurrentParams}
+        onSaveSale={saveSplitSale}
+      />
+    </>
   ) : route === POS_ROUTES.SaleRecorded ? (
     <SaleRecorded
       creditResult={routeState.params.creditResult}
