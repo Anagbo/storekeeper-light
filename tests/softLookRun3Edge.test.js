@@ -340,7 +340,7 @@ test("group 3, debts and suppliers: 32 Owed, 29 the debtor, 25 and 26 Collect, 1
       assertSecondaryTint(await app.evaluate(lookOf("main button[aria-expanded]")), at("Add debt the Taken on toggle"));
       // 45 Who do you owe? (stock on credit), 46 the supplier Pay sheet.
       await app.open("owed", width, 900);
-      await app.steps(["tab:Money", "^Money spent", "type:10", "^Stock$", "^No$"]);
+      await app.steps(["tab:Home", "^Money spent", "type:10", "^Stock$", "^No$"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[role=radiogroup] [role=radio]")`), "45");
       await sleep(250);
       assertNoHeavyBorders(await heavy(app), at("45 Who do you owe"), allowed);

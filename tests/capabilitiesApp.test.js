@@ -31,11 +31,13 @@ async function openOnPlan(capabilities, options) {
   return app;
 }
 
-test("plan without view_reports: no My money button (Money tab) or row (sidebar), the screen goes to the start", async () => {
+test("plan without view_reports: no Money slot (phone), no My money button on Home, no row (sidebar), the screen goes to the start", async () => {
   const app = await openOnPlan(allBut("view_reports"));
   await app.toHome();
   assert.equal(has(app, /^My money/), false);
-  assert.equal(has(app, "Money") || tabNames(app).includes("Money"), true, "the Money tab itself is always there");
+  // layout_v2 point 10 (V2-3b): Money is My money 33, so it goes with view_reports; Home stays.
+  assert.equal(tabNames(app).includes("Money"), false, "no Money slot");
+  assert.equal(tabNames(app).includes("Home"), true, "the Home slot is always there");
   assert.equal(tabNames(app).includes("Items"), true);
   await app.openMenu();
   assert.equal(menuRows(app).some((row) => /^(My money|Items|Home)/.test(row)), false, "the account sheet never lists them");

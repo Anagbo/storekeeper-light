@@ -49,6 +49,8 @@ test("16b c: every text directly on the grey page is 4.5:1 or more on Sell, Item
       await check("Sell");
       await app.tab("Items"); await check("Items");
       await app.tab("Owed"); await check("Owed");
+      // V2-3b: Home's content is the Home slot; the Money slot is My money 33.
+      await app.tab("Home"); await check("Home");
       await app.tab("Money"); await check("Money");
       await app.menuRow("Today’s transactions"); await check("24");
       // The check measured something: the screen titles and the soft tiles' words sit on the grey.

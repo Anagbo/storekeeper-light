@@ -51,9 +51,9 @@ async function to55(app, digits = ["8"]) {
   assert.equal(app.route, "ReviewAndPay");
 }
 
-// Away and back: a tab switch (the Money tab, then the Owed tab) and Sell again.
+// Away and back: a tab switch (the Home slot, then the Owed slot) and Sell again.
 async function tabSwitch(app) {
-  await app.tab("Money");
+  await app.tab("Home");
   app.expectAtHome();
   await app.tab("Owed");
   assert.equal(app.route, "PeopleWhoOweYou");

@@ -6,7 +6,7 @@ import { createProduct } from "../src/db/products.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
-import { setLiveQuery } from "./helpers/renderJsx.js";
+import { setLiveQuery, walk } from "./helpers/renderJsx.js";
 
 // The navigation helpers of the app harness do today what the raw taps did (tests/helpers/posAppHarness.js):
 // toSell, toHome, openMenu, menuRow, tab, expectAtStart, expectAtHome. When the shell changes, these
@@ -90,7 +90,7 @@ test("tab('Owed') ends on 32 and tab('Sell') leaves Home", async () => {
   assert.notEqual(app.route, "PeopleWhoOweYou");
 });
 
-test("toHome is the Money tab root; expectAtStart is Sell; they differ now (layout_v2)", async () => {
+test("toHome is the Home slot's root; expectAtStart is Sell; they differ now (layout_v2)", async () => {
   const app = await open();
   app.expectAtStart();
   assert.throws(() => app.expectAtHome(), /Home|Sell/);
@@ -103,4 +103,20 @@ test("toHome is the Money tab root; expectAtStart is Sell; they differ now (layo
   assert.throws(() => app.expectAtStart(), /start screen/);
   await app.toSell();
   app.expectAtStart();
+});
+
+// V2-3b (layout_v2 point 10): Home and Money are two slots now.
+test("tab('Money') and menuRow('My money') open My money 33 (the Money slot); tab('Home') and menuRow('Home') the Home slot", async () => {
+  const app = await open();
+  const marked = () => [...walk(app.tabBar())].find((node) => node.type === "button" && node.props["aria-current"] === "page")?.props["data-tab"];
+  await app.tab("Money");
+  assert.equal(app.route, "MyMoney");
+  assert.equal(marked(), "MyMoney");
+  await app.menuRow("Home");
+  app.expectAtHome();
+  assert.equal(marked(), "Home");
+  await app.menuRow("My money");
+  assert.equal(app.route, "MyMoney");
+  await app.tab("Home");
+  app.expectAtHome();
 });

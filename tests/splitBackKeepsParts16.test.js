@@ -141,7 +141,7 @@ test("16: a tab switch keeps the kept parts and the amount; the Owed tab too", a
   assert.equal(app.route, "Sell");
   const before = JSON.stringify(app.saleDraft);
   assert.match(before, /splitDraft|saleItems|amountPesewas/, "the draft is in the store");
-  await app.tab("Money");
+  await app.tab("Home");
   app.expectAtHome();
   await app.toSell();
   assert.equal(JSON.stringify(app.saleDraft), before, "the tab switch kept the draft exactly");

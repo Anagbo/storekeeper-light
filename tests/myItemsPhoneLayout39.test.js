@@ -149,8 +149,9 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const check = (found, at) => {
       // V2-2 H: the bar is in the page column, directly ABOVE the tab bar (it was fixed to the screen bottom, under
-      // the tab bar, so a tap on Stock arrived landed on the Items tab). Full width, its bottom on the tab bar's top.
-      assert.ok(Math.abs(found.bar.bottom - found.tabTop) < 1 && found.bar.left === 0 && Math.abs(found.bar.width - found.width) < 1, `${at}: the bar sits directly above the tab bar (${JSON.stringify(found.bar)}, tab bar at ${found.tabTop})`);
+      // the tab bar, so a tap on Stock arrived landed on the Items tab). Full width, its bottom on the top of the Sell
+      // circle's 8px float clearance over the tab bar (V2-3b).
+      assert.ok(Math.abs(found.bar.bottom + 8 - found.tabTop) < 1 && found.bar.left === 0 && Math.abs(found.bar.width - found.width) < 1, `${at}: the bar sits directly above the tab bar's 8px float clearance (${JSON.stringify(found.bar)}, tab bar at ${found.tabTop})`);
       assert.deepEqual(found.look, { position: "sticky", background: "rgb(255, 255, 255)", rule: "1px rgb(226, 232, 240)" }, at);
       assert.deepEqual(found.buttons.map((b) => b.text), ["Stock arrived", "Count stock"], at);
       for (const b of found.buttons) assert.ok(Math.abs(b.height - 48) < 0.5 && !b.cut && b.hit && b.look === "other" && b.background === TINT_BG, `${at}: ${JSON.stringify(b)}`);

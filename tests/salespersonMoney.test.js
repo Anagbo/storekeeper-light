@@ -18,7 +18,10 @@ beforeEach(async () => {
   await m.suppliers.recordExpense({ amountPesewas: 1234, paidAmountPesewas: 1234, category: "transport", paidWith: "cash" });
 });
 
-test("money: the account sheet has no money rows; My money is a button on the owner's Money tab only", async () => {
+// layout_v2 point 10 (V2-3b): My money is the owner's Money slot (33); Home has no My money button for anyone.
+const moneySlot = (app) => [...walk(app.tabBar())].some((node) => node.type === "button" && node.props["data-tab"] === "MyMoney");
+
+test("money: the account sheet has no money rows; My money is the owner's Money slot only", async () => {
   const app = await openAs(m, shopId, "salesperson");
   await app.openMenu();
   assert.equal(menuRows(app).some((row) => /^(My money|Home|Items|Today)/.test(row)), false);
@@ -27,13 +30,17 @@ test("money: the account sheet has no money rows; My money is a button on the ow
   await app.phoneBack();
   await app.toHome();
   assert.equal(has(app, /^My money/), false);
+  assert.equal(moneySlot(app), false, "a salesperson has no Money slot");
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner");
   await owner.openMenu();
   assert.equal(menuRows(owner).some((row) => /^(My money|Home|Items|Today)/.test(row)), false);
   await owner.phoneBack();
   await owner.toHome();
-  assert.equal(has(owner, /^My money/), true);
+  assert.equal(has(owner, /^My money/), false, "no My money button on Home");
+  assert.equal(moneySlot(owner), true, "the owner has the Money slot");
+  await owner.tab("Money");
+  assert.equal(owner.route, "MyMoney");
   owner.restoreConsole();
 });
 

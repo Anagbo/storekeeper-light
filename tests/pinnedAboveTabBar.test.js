@@ -7,6 +7,7 @@ import { PINNED_ROWS, checkPinnedAboveTabs } from "./helpers/pinnedRows.js";
 // middle of Stock arrived landed on the Items tab). Every screen that shows the tab bar and has a pinned bottom row
 // of its own puts that row directly ABOVE the tab bar in the page column; nothing overlaps; a tap in the centre of
 // each pinned button hits it. Real Edge at 340x667 and 360x740, every screen that shows the tab bar.
+// V2-3b: "directly above" is now above the Sell circle's 8px float clearance (checkPinnedAboveTabs).
 const SEEDS = {
   shop: `await setPreference("posSetupCompleted", true);
     await recordCreditSale({ name: "Amoto", amountPesewas: 2700, now: Date.now() - 86400000 });
@@ -24,7 +25,9 @@ const SCREENS = [
   { name: "15 Sell (keypad)", rows: 1, go: async (app) => { await app.sellByAmount(); } },
   { name: "39 My items", rows: 1, go: async (app) => { await app.tab("Items"); await settle(app, "39", `document.querySelectorAll("[data-stock-chip]").length === 30`); } },
   { name: "32 Owed", rows: 0, go: async (app) => { await app.tab("Owed"); await settle(app, "32", `/Amoto/.test(document.querySelector("main").textContent)`); } },
-  { name: "Money root", rows: 0, go: async (app) => { await app.tab("Money"); await settle(app, "Money", `!!document.querySelector('[data-tab="Home"][aria-current="page"]') && document.querySelectorAll("main button").length > 2`); } },
+  // V2-3b (layout_v2 points 5 and 10): Home's content is the Home slot; the Money slot is My money 33.
+  { name: "22 Home", rows: 0, go: async (app) => { await app.tab("Home"); await settle(app, "Home", `!!document.querySelector('[data-tab="Home"][aria-current="page"]') && document.querySelectorAll("main button").length > 2`); } },
+  { name: "33 Money (My money)", rows: 0, go: async (app) => { await app.tab("Money"); await settle(app, "Money", `!!document.querySelector('[data-tab="MyMoney"][aria-current="page"]') && document.querySelectorAll("main button").length > 2`); } },
   { name: "24 Today’s transactions", rows: 0, go: async (app) => { await app.menuRow("Today’s transactions"); await settle(app, "24", `/Today/.test(document.querySelector("main h1")?.textContent ?? "")`); } }
 ];
 

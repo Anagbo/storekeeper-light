@@ -71,7 +71,7 @@ test("the page is grey, the header and tab bar are white, and every white card o
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
     for (const [width, height] of [[340, 667], [360, 740], [1280, 800]]) {
       await app.open("shop", width, height);
-      const tabs = width < 768 ? ["Sell", "Items", "Owed", "Money"] : ["Sell"];
+      const tabs = width < 768 ? ["Home", "Items", "Sell", "Owed", "Money"] : ["Sell"];
       for (const tab of tabs) {
         if (width < 768) await app.tab(tab);
         await sleep(300);
@@ -88,8 +88,10 @@ test("the page is grey, the header and tab bar are white, and every white card o
   });
 });
 
-// The tab bar: 56px high (plus the safe area, 0 here), inside it the 3px bar, 8px, the 20px icon, the 12px
+// The tab bar: 56px high (plus the safe area, 0 here), inside a tab the 3px bar, 8px, the 20px icon, the 12px
 // label, 8px; the label's bottom is at least 6px above the bar's bottom edge, labels under the icons.
+// V2-3b: five slots; the centre one is the Sell circle (its 24px icon, size and float: tests/fiveSlotBarEdge.test.js),
+// so the icon checks are for the four tabs, the label checks for all five.
 const BAR = `(() => {
   const bar = document.querySelector("[data-tab-bar]");
   if (!bar) return null;
@@ -101,7 +103,7 @@ const BAR = `(() => {
       const icon = tab.querySelector("svg").getBoundingClientRect();
       const label = [...tab.children].at(-1);
       const l = label.getBoundingClientRect();
-      return { name: tab.getAttribute("data-tab"), w: t.width, h: t.height, icon: { w: icon.width, h: icon.height, top: icon.top - t.top, bottom: icon.bottom }, label: { size: parseFloat(getComputedStyle(label).fontSize), top: l.top, aboveEdge: b.bottom - l.bottom, wraps: l.height > 16 }, below: l.top >= icon.bottom - 0.5 };
+      return { name: tab.getAttribute("data-tab"), sell: tab.hasAttribute("data-sell-slot"), w: t.width, h: t.height, icon: { w: icon.width, h: icon.height, top: icon.top - t.top, bottom: icon.bottom }, label: { size: parseFloat(getComputedStyle(label).fontSize), top: l.top, aboveEdge: b.bottom - l.bottom, wraps: l.height > 16 }, below: l.top >= icon.bottom - 0.5 };
     })
   };
 })()`;
@@ -114,16 +116,17 @@ test("tab bar spacing at 340, 360 and 393: 56px high, icon 20px, label 12px unde
       const at = `${width}`;
       assert.equal(m.height, 56, `${at}: the bar is 56px plus the safe area (0 here)`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
-      assert.equal(m.tabs.length, 4);
+      assert.equal(m.tabs.length, 5);
       for (const tab of m.tabs) {
-        assert.equal(tab.icon.w, 20, `${at} ${tab.name}: icon 20px`);
-        assert.equal(tab.icon.h, 20, `${at} ${tab.name}: icon 20px`);
         assert.equal(tab.label.size, 12, `${at} ${tab.name}: label 12px`);
         assert.ok(tab.below, `${at} ${tab.name}: the label is under the icon`);
         assert.ok(!tab.label.wraps, `${at} ${tab.name}: the label is one line`);
         assert.ok(tab.label.aboveEdge >= 6, `${at} ${tab.name}: the label is ${tab.label.aboveEdge}px above the bar's bottom edge (6 or more)`);
-        assert.ok(tab.icon.top >= 10 && tab.icon.top <= 12, `${at} ${tab.name}: 3px bar plus about 8px above the icon (${tab.icon.top})`);
         assert.ok(tab.w >= 48 && tab.h >= 48, `${at} ${tab.name}: 48px target`);
+        if (tab.sell) continue;
+        assert.equal(tab.icon.w, 20, `${at} ${tab.name}: icon 20px`);
+        assert.equal(tab.icon.h, 20, `${at} ${tab.name}: icon 20px`);
+        assert.ok(tab.icon.top >= 10 && tab.icon.top <= 12, `${at} ${tab.name}: 3px bar plus about 8px above the icon (${tab.icon.top})`);
       }
     }
   });

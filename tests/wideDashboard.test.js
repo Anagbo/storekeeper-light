@@ -296,14 +296,13 @@ for (const width of [768, 1280]) {
     resetBrowserBack();
     const wide = await open(width);
     const wideNames = new Set(controls(homeNode(wide)).map(buttonName));
-    // layout_v2 point 10 (V2-1): the phone's Money tab root adds My money for a role with view_reports; on wide
-    // My money is the sidebar's own row (point 13), so there it is reached from the sidebar, same word.
+    // layout_v2 point 10 (V2-3b): the phone's Home has no My money button any more (the Money slot replaces the one
+    // V2-1 added); on wide My money stays the sidebar's own row (point 13).
     const sideNames = new Set(buttons(wide.sideNav()).map(buttonName));
     assert.ok(phoneNames.length >= 7, `the phone Home has its controls (${phoneNames.join(" | ")})`);
-    for (const name of phoneNames) {
-      if (name === "My money") assert.ok(sideNames.has(name), `"${name}" is the wide sidebar's row`);
-      else assert.ok(wideNames.has(name), `"${name}" is on the wide Home`);
-    }
+    assert.equal(phoneNames.includes("My money"), false, "no My money button on the phone Home");
+    assert.ok(sideNames.has("My money"), "My money is the wide sidebar's row");
+    for (const name of phoneNames) assert.ok(wideNames.has(name), `"${name}" is on the wide Home`);
   });
 }
 

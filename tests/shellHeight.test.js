@@ -164,7 +164,8 @@ async function walkScreens(session, url, width, height) {
   const results = {};
   const measure = async (screen) => { await sleep(250); results[screen] = await evaluate(MEASURE); };
   await openApp(session, url, width, height);
-  await click(evaluate, "^Money$");
+  // V2-3b: Home's content is the Home slot (the Money slot is My money 33).
+  await click(evaluate, "^Home$");
   await waitText(evaluate, "Amoto");
   await measure("1");
   await click(evaluate, "^Sell$");
@@ -190,7 +191,7 @@ async function walkScreens(session, url, width, height) {
   await waitFor(() => evaluate(`!!document.querySelector("canvas")`), "72").catch(async (error) => { throw new Error(`${error.message}: ${await evaluate(`JSON.stringify(window.__errors)`)}`); });
   await measure("72");
   await openApp(session, url, width, height);
-  await click(evaluate, "^Money$");
+  await click(evaluate, "^Home$");
   await waitText(evaluate, "Amoto");
   await click(evaluate, "^A?Amoto");
   await waitText(evaluate, "Edit contact");
@@ -276,7 +277,7 @@ test("shell_height: 1, 15, 16, 17, 18, 29, 72 at 360x667 and 340x640; header, bo
     // 393x852: Home and the Menu drawer; the header, bottom bar and Menu stay on screen.
     const { evaluate } = session;
     await openApp(session, base, 393, 852);
-    await click(evaluate, "^Money$");
+    await click(evaluate, "^Home$");
     await waitText(evaluate, "Amoto");
     const home = await evaluate(MEASURE);
     checkScreen("1 at 393x852", home);

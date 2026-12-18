@@ -84,9 +84,10 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       assert.ok(next.top >= 0 && next.bottom <= navTop + 0.5, `${at}: Next in view (${JSON.stringify(next)}, nav ${navTop})`);
       assert.ok(next.height >= 47.5, `${at}: Next is 48px or more`);
       const bar = await app.evaluate(rect(BAR));
-      // V2-2: the bar sits directly above the tab bar (layout_v2 point 7), no longer on the bottom edge under it.
+      // V2-2: the bar sits directly above the tab bar (layout_v2 point 7), no longer on the bottom edge under it;
+      // V2-3b: above the Sell circle's 8px float clearance on the tab bar.
       const tabTop = await app.evaluate(`document.querySelector("[data-tab-bar]").getBoundingClientRect().top`);
-      assert.ok(Math.abs(bar.bottom - tabTop) <= 1, `${at}: the bar sits directly above the tab bar (${bar.bottom} vs ${tabTop})`);
+      assert.ok(Math.abs(bar.bottom + 8 - tabTop) <= 1, `${at}: the bar sits directly above the tab bar's 8px float clearance (${bar.bottom} vs ${tabTop})`);
       assert.ok(bar.left <= 0.5 && Math.abs(bar.right - width) <= 1, `${at}: the bar spans the content`);
       const side = await app.evaluate(`parseFloat(getComputedStyle(${BAR}).paddingLeft)`);
       assert.equal(side, 16, `${at}: 16px side padding`);
@@ -140,7 +141,7 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       assert.match(row[0][2], /^Next · /, `${at}: Next`);
       const bar = await app.evaluate(rect(BAR));
       const tabTop = await app.evaluate(`document.querySelector("[data-tab-bar]").getBoundingClientRect().top`);
-      assert.ok(Math.abs(bar.bottom - tabTop) <= 1 && bar.height <= 72.5, `${at}: one row of 72px or less, directly above the tab bar`);
+      assert.ok(Math.abs(bar.bottom + 8 - tabTop) <= 1 && bar.height <= 72.5, `${at}: one row of 72px or less, directly above the tab bar's 8px float clearance`);
       const over = await app.evaluate(`document.documentElement.scrollWidth - innerWidth`);
       assert.ok(over <= 0, `${at}: ${over}px too wide`);
     }

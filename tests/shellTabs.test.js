@@ -11,8 +11,8 @@ import { becomeRole, freshShop, goTo, has, openAs } from "./helpers/roleApp.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // layout_v2 (17 Dec 2026), V2-1 shell rules, each with a bite check: opens on Sell (point 2), a tab switch keeps
-// the sale and never asks (6), the Sell tab badge (6), the four tabs and can() (5), the bar only on its screens (5),
-// the Money tab per role (10). The header height is measured in a real browser: tests/headerAlwaysVisible.test.js.
+// the sale and never asks (6), the Sell tab badge (6), the five slots and can() (5, V2-3b), the bar only on its
+// screens (5), Home and Money per role (10, V2-3b). The header height is measured in a real browser: tests/headerAlwaysVisible.test.js.
 
 globalThis.HTMLElement ??= class {};
 
@@ -136,16 +136,17 @@ test("the Sell tab shows a badge while a sale is in progress on another tab: a c
 
 // ---- the four tabs and can() (point 5) ----------------------------------------------------------------
 
-test("the bar has Sell, Items, Owed, Money in this order, with the active one marked", async () => {
+// V2-3b (layout_v2 point 5, 18 Dec 2026): five slots, Home, Items, Sell, Owed, Money (My money 33).
+test("the bar has Home, Items, Sell, Owed, Money in this order, with the active one marked", async () => {
   await setPreference("posSetupCompleted", true);
   const app = await open();
-  assert.deepEqual(tabLabels(app), ["Sell", "MyItems", "PeopleWhoOweYou", "Home"]);
+  assert.deepEqual(tabLabels(app), ["Home", "MyItems", "Sell", "PeopleWhoOweYou", "MyMoney"]);
   const active = [...walk(app.tabBar())].filter((node) => node.type === "button" && node.props["aria-current"]);
   assert.equal(active.length, 1);
   assert.equal(active[0].props["data-tab"], "Sell");
 });
 
-test("Owed tab is hidden for a plan without view_owed; Items without view_items; Money always", async () => {
+test("Owed tab is hidden for a plan without view_owed; Items without view_items; Money without view_reports; Home always", async () => {
   const { m, shopId } = await freshShop();
   const owner = async (capabilities) => {
     await becomeRole(m, shopId, "owner");
@@ -156,20 +157,22 @@ test("Owed tab is hidden for a plan without view_owed; Items without view_items;
     return app;
   };
   const noOwed = await owner(allBut("view_owed"));
-  assert.deepEqual(tabLabels(noOwed), ["Sell", "MyItems", "Home"]);
+  assert.deepEqual(tabLabels(noOwed), ["Home", "MyItems", "Sell", "MyMoney"]);
   const noItems = await owner(allBut("view_items"));
-  assert.deepEqual(tabLabels(noItems), ["Sell", "PeopleWhoOweYou", "Home"]);
+  assert.deepEqual(tabLabels(noItems), ["Home", "Sell", "PeopleWhoOweYou", "MyMoney"]);
+  const noReports = await owner(allBut("view_reports"));
+  assert.deepEqual(tabLabels(noReports), ["Home", "MyItems", "Sell", "PeopleWhoOweYou"]);
   const all = await owner(ALL);
-  assert.deepEqual(tabLabels(all), ["Sell", "MyItems", "PeopleWhoOweYou", "Home"]);
+  assert.deepEqual(tabLabels(all), ["Home", "MyItems", "Sell", "PeopleWhoOweYou", "MyMoney"]);
 });
 
 // ---- where the bar shows (point 5) --------------------------------------------------------------------
 
-test("the bar shows on the four roots and on 24; it is hidden on the sale flow, forms, Settings and setup", async () => {
+test("the bar shows on the five roots and on 24; it is hidden on the sale flow, forms, Settings and setup", async () => {
   await setPreference("posSetupCompleted", true);
   await createProduct({ name: "Rice", pricePesewas: 1000 });
   const app = await open();
-  for (const tab of ["Sell", "Items", "Owed", "Money"]) {
+  for (const tab of ["Home", "Items", "Sell", "Owed", "Money"]) {
     await app.tab(tab);
     assert.ok(app.tabBar(), `${tab}: the bar shows`);
   }
@@ -189,16 +192,21 @@ test("the bar shows on the four roots and on 24; it is hidden on the sale flow, 
   assert.equal(app.tabBar(), null, "55: no bar");
 });
 
-// ---- the Money tab per role (point 10) ----------------------------------------------------------------
+// ---- Home and Money per role (point 10) ---------------------------------------------------------------
 
-test("the Money tab is Home's content; the owner has one My money button, a Free owner and a salesperson have none", async () => {
+// V2-3b: Home's content is the Home slot for everyone and has no My money button; Money is My money 33, for the
+// owner only (a Free owner and a salesperson have no Money slot).
+test("the Home slot is Home's content with no My money button; the owner's Money slot is My money, a Free owner and a salesperson have none", async () => {
+  const moneySlot = (app) => tabLabels(app).includes("MyMoney");
   const { m, shopId } = await freshShop();
   await m.sales.recordCashSale({ amountPesewas: 5000 });
   const owner = await openAs(m, shopId, "owner");
   await owner.toHome();
   owner.expectAtHome();
-  assert.equal([...walk(owner.view.tree)].filter((node) => node.type === "button" && /^My money/.test(textOf(node).trim())).length, 1);
+  assert.equal([...walk(owner.view.tree)].filter((node) => node.type === "button" && /^My money/.test(textOf(node).trim())).length, 0);
   assert.match(owner.text(), /Today’s transactions/);
+  await owner.tab("Money");
+  assert.equal(owner.route, "MyMoney");
   owner.restoreConsole();
   const free = await openAs(m, shopId, "owner");
   free.restoreConsole();
@@ -206,9 +214,11 @@ test("the Money tab is Home's content; the owner has one My money button, a Free
   await free.settle();
   await free.toHome();
   assert.equal(has(free, /^My money/), false);
+  assert.equal(moneySlot(free), false);
   const sales = await openAs(m, shopId, "salesperson");
   await sales.toHome();
   assert.equal(has(sales, /^My money/), false);
+  assert.equal(moneySlot(sales), false);
   assert.match(sales.text(), /Today’s transactions/);
   sales.restoreConsole();
 });

@@ -14,7 +14,7 @@ import { formatWeekdayDate } from "../src/lib/formatDate.js";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
-// The Money tab root (Home's content) has to load for its buttons (Today’s transactions, My money) to show.
+// The Home slot's root (Home's content) has to load for its buttons (Today’s transactions) to show.
 let liveResults = new Map();
 setLiveQuery((deps, query) => {
   const key = `${String(query)}|${JSON.stringify(deps)}`;
@@ -168,7 +168,7 @@ for (const width of WIDTHS) {
         assert.equal(hasMenuButton(app), true, "the phone keeps the account button");
         assert.equal(hasHeader(app), true);
         assert.equal(app.sideNav(), null, "no sidebar on the phone");
-        // The helper reaches each destination the V2-1 way: the Money tab and its buttons, the account sheet's Settings.
+        // The helper reaches each destination the V2-3b way: the Home and Money slots, Home's buttons, the account sheet's Settings.
         await app.menuRow(menu);
       } else {
         assert.equal(hasMenuButton(app), false, "no Menu button from 768px");

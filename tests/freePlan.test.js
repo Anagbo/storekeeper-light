@@ -41,6 +41,7 @@ async function openOnPlan(plan, options) {
 
 const menuRows = (app) => [...walk(app.drawer())].filter((node) => node.type === "button" && !node.props["aria-label"]).map(textOf);
 const sideRows = (app) => [...walk(app.sideNav())].filter((node) => node.type === "button" && node.props["data-side-row"]).map((node) => node.props["data-side-row"]);
+const moneySlot = (app) => [...walk(app.tabBar())].some((node) => node.type === "button" && node.props["data-tab"] === "MyMoney");
 const costField = (app) => [...walk(app.view.tree)].some((node) => node.props?.["data-cost-field"] !== undefined);
 const COST_WORDS = [/What you paid for one/, /Cost not set/, /Paid for one/, /profit/i, /My money/];
 const productRows = async () => (await m.db.outbox.toArray()).filter((row) => row.table === "products" && row.recordId === sugar.id);
@@ -53,7 +54,8 @@ for (const width of [undefined, 1280]) {
     if (width) assert.equal(sideRows(app).includes("MyMoney"), false);
     else {
       await app.toHome();
-      assert.equal(app.text().includes("My money"), false, "no My money button on the Money tab");
+      assert.equal(app.text().includes("My money"), false, "no My money button on Home");
+      assert.equal(moneySlot(app), false, "no Money slot in the bar (layout_v2 point 10)");
       await app.openMenu();
       assert.equal(menuRows(app).some((text) => /My money/.test(text)), false);
       await app.phoneBack();
@@ -77,8 +79,10 @@ for (const width of [undefined, 1280]) {
     const app = await openOnPlan(PILOT, { width });
     if (width) assert.equal(sideRows(app).includes("MyMoney"), true);
     else {
-      await app.toHome();
-      assert.equal(app.text().includes("My money"), true, "My money is a button on the Money tab");
+      // layout_v2 point 10 (V2-3b): My money is the Money slot, not a button on Home.
+      assert.equal(moneySlot(app), true, "the Money slot is in the bar");
+      await app.menuRow("My money");
+      assert.equal(app.route, "MyMoney", "the Money slot opens My money");
     }
     await goTo(app, "MyItems");
     assert.match(app.text(), /Cost not set/, "Rice has no cost");
