@@ -326,6 +326,8 @@ test("24 on the phone: only cash, merchant-confirmed MoMo and Cash + MoMo rows a
   await app.settle();
   assert.equal(app.route, "SaleRecorded");
   assert.ok(viewable.includes(app.state.params.viewSaleId));
+  const opened = await db.transactions.get(app.state.params.viewSaleId);
+  assert.ok(app.text().includes(`Sale recorded`) && app.text().includes(`₵${(opened.amountPesewas / 100).toFixed(2)}`), "30 shows the stored sale (loaded by its id)");
   assert.equal(hasButton(app, /New sale/), false);
   await app.tap("Done");
   assert.equal(app.route, "TodaysTransactions");
