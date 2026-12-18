@@ -20,15 +20,18 @@ const RECORD_VERSION = 1;
 // identity"). A debt, a payment, a reminder and every transaction about a person carry customerId;
 // writing one without it throws. customerName and customer_name stay as display copies only.
 const PERSON_TRANSACTION_TYPES = new Set([
-  "manual_debt", "debt_adjustment", "income_reversal", "credit_sale", "installment_sale", "installment_addon"
+  "manual_debt", "debt_adjustment", "credit_sale", "installment_sale", "installment_addon"
 ]);
+// About a person only when they name a debt: a payment of it, or the undo of that payment. A reversal
+// of a cash sale has no debt and no customer (the rule of needsSignedAmount in src/utils/consistency.js).
+const DEBT_TRANSACTION_TYPES = new Set(["income", "income_reversal"]);
 
 export function isAboutPerson(tableName, record) {
   if (["debts", "payments", "reminders", "signatures"].includes(tableName)) return true;
   if (tableName !== "transactions") return false;
   return PERSON_TRANSACTION_TYPES.has(record.type) ||
     record.paymentType === "credit" ||
-    (record.type === "income" && Boolean(record.debtId));
+    (DEBT_TRANSACTION_TYPES.has(record.type) && Boolean(record.debtId));
 }
 
 export function assertPersonLink(tableName, record) {
