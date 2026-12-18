@@ -22,9 +22,11 @@ beforeEach(async () => {
   app.resetSellerListMemory();
   app.resetSellingAs();
 });
+const unsettled = [];
 afterEach(() => {
   setLiveQuery(null);
   app.resetSellingAs();
+  for (const settle of unsettled.splice(0)) settle();
 });
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
@@ -67,7 +69,9 @@ async function open(path) {
   if (path.debt) setLiveQuery(([debtId]) => (debtId === "d1" ? DEBT : undefined));
   const saved = [];
   // Never settles: the screen is replaced after a real save.
-  const view = render(path.element((...args) => { saved.push(args); return new Promise(noop); }));
+  // Pending while the test runs (the screen is replaced after a real save); settled in afterEach so the screen's
+  // 15 s "checking" timer (useSaveAttempt) is cleared and does not hold the file open.
+  const view = render(path.element((...args) => { saved.push(args); return new Promise((resolve) => unsettled.push(resolve)); }));
   if (path.momo) {
     flushEffects(view, { tracked: true });
     await settle(view);

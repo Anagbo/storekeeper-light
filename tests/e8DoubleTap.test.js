@@ -1,11 +1,15 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import { findButton, findComponent, loadJsx, render, setLiveQuery } from "./helpers/renderJsx.js";
 
 // Two taps in the same frame: the handler runs twice before React re-renders, so both calls
 // see the same render. The shim does not re-render between the calls (tests/helpers).
-const pending = () => new Promise(() => {});
+// A save that is still running while the test taps; settled in afterEach so the screen's 15 s "checking" timer
+// (useSaveAttempt) is cleared and does not hold the file open.
+const unsettled = [];
+const pending = () => new Promise((resolve) => unsettled.push(resolve));
+afterEach(() => { for (const settle of unsettled.splice(0)) settle(); });
 
 test("E8: 16 split Done saves the sale once when tapped twice in the same frame", async () => {
   const { default: SaleSplitPayment } = await loadJsx("src/pos/SaleSplitPayment.jsx");
