@@ -9,6 +9,7 @@ import { putThing, updateThing } from "./envelope.js";
 import { isOwnerSession } from "../sync/role.js";
 import { assertCan } from "./ownerOnly.js";
 import { loadShopAccounts } from "./shopAccounts.js";
+import { recountOnHandOnce } from "./stock.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
 
 export { shopGeneration, subscribeShop };
@@ -204,6 +205,12 @@ export async function openShop(shopId, { ownerChoice = false } = {}) {
   if (!record) {
     record = newShopRecord(shopId, row.name ?? "", Date.now(), database.deviceId);
     await putThing(database.shop, record);
+  }
+  // V2-6: once per shop on this phone. It never stops the shop opening; a failed one is tried again next time.
+  try {
+    await recountOnHandOnce(database);
+  } catch (error) {
+    console.warn("The stock could not be counted again.", error);
   }
   const previous = await whenNoShopWrite(() => {
     const before = openedDatabase;

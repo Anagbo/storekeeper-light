@@ -90,6 +90,22 @@ export async function recomputeOnHand(productIds = null, database = defaultDb) {
   });
 }
 
+// Recounts before V2-6 ignored a reversal of a sale, so a phone may hold a cached on-hand that is too low.
+// The first time this version opens a shop (openShop, src/db/shops.js) every tracked item is worked out
+// again, once. The flag is in the shop's local meta table and is written in the same transaction, after
+// the recount: one that is interrupted leaves no flag and runs again at the next start. Returns true when
+// it ran.
+export const ON_HAND_RECOUNT_KEY = "onHandRecountedForReversals";
+
+export async function recountOnHandOnce(database) {
+  if (await database.meta.get(ON_HAND_RECOUNT_KEY)) return false;
+  await database.transaction("rw", database.meta, database.products, database.stockEvents, database.transactions, async () => {
+    await recomputeOnHand(null, database);
+    await database.meta.put({ key: ON_HAND_RECOUNT_KEY, done: true });
+  });
+  return true;
+}
+
 async function trackedProduct(productId, database) {
   if (!isRecordId(productId)) throw new TypeError("Choose a valid item.");
   const product = await database.products.get(productId);
