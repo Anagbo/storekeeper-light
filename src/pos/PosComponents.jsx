@@ -545,7 +545,16 @@ export const BOTTOM_ROW_GRID = "grid grid-cols-[auto_minmax(0,1fr)] gap-2";
 // The page (PosPage) of a phone screen with the pinned row: not a scroll box of its own (the page area
 // scrolls), so the sticky row sticks to the bottom of the screen; sideways it still clips (as 20's page).
 export const BOTTOM_ROW_PAGE = "overflow-x-clip! overflow-y-visible! pb-0! lg:pb-0!";
-const BOTTOM_ROW_PINNED = "sticky bottom-0 z-10 -mx-4 bg-white px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
+// THE PAGE COLUMN (V2-2 H): every phone row pinned to the bottom of a screen sticks to the bottom of the page
+// area (PosApp data-page-area), never position fixed. The tab bar is the next item of the page column, so a
+// pinned row always sits directly above it, nothing overlaps, and the page's content ends above the row.
+// aboveTabBar: the tab bar shows under the row and already carries the safe area, so the row adds none.
+const PINNED_BAR = "sticky bottom-0 z-10 -mx-4 bg-white px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
+const pinnedBottom = (aboveTabBar) => aboveTabBar ? "pb-3" : "pb-[calc(env(safe-area-inset-bottom)+12px)]";
+export function PosPinnedBar({ aboveTabBar = false, className = "", children, ...props }) {
+  return <div data-pinned-bar="" {...props} className={`${PINNED_BAR} mt-auto ${pinnedBottom(aboveTabBar)} ${className}`}>{children}</div>;
+}
+const BOTTOM_ROW_PINNED = `${PINNED_BAR} pt-2 ${pinnedBottom(false)}`;
 export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason = null, className = "", inBar = false }) {
   const { wide } = useLayoutContext();
   const taskColumn = useTaskColumn();

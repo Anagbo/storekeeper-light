@@ -140,6 +140,7 @@ const AT_END = `(() => {
     starter: starter && { ...box(starter), hit: hit(starter) },
     stockButtons: buttons.filter((b) => /^(Stock arrived|Count stock)$/.test(b.textContent.trim())).length,
     page: document.documentElement.scrollWidth - innerWidth,
+    tabTop: document.querySelector("[data-tab-bar]")?.getBoundingClientRect().top ?? innerHeight,
     width: innerWidth, height: innerHeight
   };
 })()`;
@@ -147,8 +148,10 @@ const AT_END = `(() => {
 test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end scrolls clear above it", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const check = (found, at) => {
-      assert.ok(Math.abs(found.bar.bottom - found.height) < 1 && found.bar.left === 0 && Math.abs(found.bar.width - found.width) < 1, `${at}: the bar is at the bottom (${JSON.stringify(found.bar)})`);
-      assert.deepEqual(found.look, { position: "fixed", background: "rgb(255, 255, 255)", rule: "1px rgb(226, 232, 240)" }, at);
+      // V2-2 H: the bar is in the page column, directly ABOVE the tab bar (it was fixed to the screen bottom, under
+      // the tab bar, so a tap on Stock arrived landed on the Items tab). Full width, its bottom on the tab bar's top.
+      assert.ok(Math.abs(found.bar.bottom - found.tabTop) < 1 && found.bar.left === 0 && Math.abs(found.bar.width - found.width) < 1, `${at}: the bar sits directly above the tab bar (${JSON.stringify(found.bar)}, tab bar at ${found.tabTop})`);
+      assert.deepEqual(found.look, { position: "sticky", background: "rgb(255, 255, 255)", rule: "1px rgb(226, 232, 240)" }, at);
       assert.deepEqual(found.buttons.map((b) => b.text), ["Stock arrived", "Count stock"], at);
       for (const b of found.buttons) assert.ok(Math.abs(b.height - 48) < 0.5 && !b.cut && b.hit && b.look === "other" && b.background === TINT_BG, `${at}: ${JSON.stringify(b)}`);
       assert.ok(Math.abs(found.buttons[0].width - found.buttons[1].width) < 0.5, `${at}: equal widths`);

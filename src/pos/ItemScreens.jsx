@@ -14,7 +14,7 @@ import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
-import { AddButton, ChoiceChip, LeaveButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosBackButton, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
@@ -149,7 +149,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   );
 
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage className={`flex flex-col gap-3 ${products.length > 0 ? BOTTOM_ROW_PAGE : ""}`}>
       <ScreenHeader title={t("items.title")} onBack={onBack} action={empty || !edits ? null : newItemButton} />
       {!edits && <ViewOnlyNote />}
       {empty && <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>}
@@ -188,15 +188,15 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
         <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
       {!empty && edits && starterButton}
-      {/* The phone bottom bar (as 56 and 63): the page's bottom padding is taller than it, so the list's end
-          scrolls clear above it. */}
+      {/* The phone bottom bar (as 56 and 63), in the page column (PosPinnedBar): it sticks to the bottom of the
+          page area, directly above the tab bar, and the list's end scrolls clear above it. */}
       {products.length > 0 && (
-        <div data-stock-buttons="" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-4 pt-3">
+        <PosPinnedBar aboveTabBar data-stock-buttons="" className="border-t border-[#E2E8F0] pt-3">
           <div className={`mx-auto grid max-w-3xl ${counts ? "grid-cols-2" : ""} gap-2`}>
             <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.arrived")}</PosSecondaryButton>
             {counts && <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.count")}</PosSecondaryButton>}
           </div>
-        </div>
+        </PosPinnedBar>
       )}
     </PosPage>
   );
