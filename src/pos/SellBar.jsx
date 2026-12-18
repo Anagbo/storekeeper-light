@@ -14,7 +14,7 @@ export const SELL_BAR_PX = 72;
 export default function SellBar({ barRef, nextRef, hidden = false, left = null, nextLabel, nextDisabled, nextDescribedBy, onNext, strip = null, children }) {
   if (strip) {
     return (
-      <PosPinnedBar ref={barRef} aboveTabBar data-sell-stack="" className={`${hidden ? "hidden" : "flex"} flex-col py-0! pb-0!`}>
+      <PosPinnedBar ref={barRef} aboveTabBar data-sell-stack="" className={`${hidden ? "hidden" : "flex"} flex-col border-t-0! py-0! pb-0!`}>
         {strip}
         <div data-next-bar="" data-sell-bar="" className="-mx-4 box-border flex h-[72px] items-center gap-2 border-t border-[#E2E8F0] px-4 py-2 sm:-mx-6 sm:px-6">
           {children}
