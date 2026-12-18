@@ -3,6 +3,7 @@ import { formatGhs } from "../lib/money.js";
 import { getDebtAdjustmentReasonLabel } from "../utils/customerDebtHistory.js";
 import { posText as t } from "./i18n.js";
 import { getTransactionTimestamp } from "./money.js";
+import { isViewableSale } from "./saleView.js";
 import { addedToDebtGivenPesewas, isDebtPaymentRecord, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";
 
 const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
@@ -135,6 +136,9 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
 
     return {
       id: transaction.id,
+      // layout_v2 point 11 (V2-4): a cash sale, a merchant-confirmed MoMo sale or a Cash + MoMo split opens 30 in
+      // view mode from 24 on the phone; every other row stays not a button.
+      viewable: !isPayment && isViewableSale(transaction),
       timestamp,
       kind: isExpense
         ? paidExpensePesewas > 0 || owedExpensePesewas === 0 ? "spent" : "credit"

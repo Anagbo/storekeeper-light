@@ -1100,7 +1100,17 @@ export default function PosApp() {
   ) : route === POS_ROUTES.MyMoney ? (
     <MyMoney onNavigate={navigate} onBack={navigateBack} layout={layout} params={routeState.params} />
   ) : route === POS_ROUTES.TodaysTransactions ? (
-    <TodaysTransactions onBack={navigateBack} layout={layout} />
+    // layout_v2 point 11 (phone only): a tappable row opens 30 in view mode, pushed on 24; 24 keeps its scroll.
+    <TodaysTransactions
+      onBack={navigateBack}
+      layout={layout}
+      restoreScroll={routeState.params.scrollTop}
+      onOpenSale={layout.wide ? undefined : (saleId) => {
+        const scrollTop = document.querySelector("[data-page-area]")?.scrollTop ?? 0;
+        updateCurrentParams({ scrollTop });
+        navigate(POS_ROUTES.SaleRecorded, { viewSaleId: saleId, viewFrom: "24" });
+      }}
+    />
   ) : isCollectSheet ? (
     <>
       <Home onNavigate={navigate} notice={notice} shopName={shopName} layout={layout} topNote={<LocalRecordsNote wide={layout.wide} />} />

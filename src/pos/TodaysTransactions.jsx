@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, CreditCard } from "lucide-react";
 import { db } from "../db/db.js";
@@ -26,7 +26,7 @@ import { refreshStaffNamesIfDue, rememberedStaffNames } from "./staffNames.js";
 import { useOnline } from "./useOnline.js";
 import { Chip, hasSoldByTag, SoldByTag, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
-import { SOFT_TILE } from "./softTile.js";
+import { SECONDARY_FILL, SOFT_TILE } from "./softTile.js";
 
 // Summary tiles (rules_global.soft_tiles, 24 Nov 2026, phone and wide): Money in, Spent and Given on
 // credit are soft tiles (#F1F5F9, no border, no coloured edge, dark text). Each label has a small neutral
@@ -73,13 +73,18 @@ const AMOUNT_TONES = {
   neutral: { className: "text-slate-800", sign: "" }
 };
 
-// One row: title and amount on line 1, chips and time on line 2. Rows are not buttons (no
-// chevron, no hover, not focusable) until their detail view is designed.
-function TransactionRow({ row }) {
+// One row: title and amount on line 1, chips and time on line 2.
+// TAPPABLE ROWS (layout_v2 point 11, V2-4; it replaces wiring 24 "Rows are not buttons" on the phone): a cash sale, a
+// merchant-confirmed MoMo sale or a Cash + MoMo split (row.viewable) is ONE button, the whole row (56px or more), with
+// the tappable look of a row (white, the 1px #CBD5E1 hairline of the secondary look, no chevron), that opens 30 in
+// view mode. Every other row (credit sales, part payments, payments, money spent, debts, corrections) looks as today
+// and is not a button: no chevron, no hover, not focusable. Wide (the table) has no tappable rows.
+function TransactionRow({ row, onOpen }) {
   const view = describeTransactionRow(row);
   const tone = AMOUNT_TONES[view.tone] ?? AMOUNT_TONES.neutral;
-  return (
-    <article role="listitem" aria-label={view.ariaLabel ? `${view.ariaLabel}. ${formatTime(row.timestamp)}` : undefined} data-row-tone={view.tone} className="flex min-w-0 flex-col gap-1.5 rounded-[18px] border border-[#E2E8F0] bg-white px-[15px] py-[11px]">
+  const label = view.ariaLabel ? `${view.ariaLabel}. ${formatTime(row.timestamp)}` : undefined;
+  const lines = (
+    <>
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <b data-row-title="" className="min-w-0 text-lg font-name leading-tight [overflow-wrap:anywhere]">{view.title}</b>
         <b data-row-amount="" className={`shrink-0 whitespace-nowrap text-[22px] font-amount leading-tight ${tone.className}`}>{`${tone.sign}${formatGhs(view.amountPesewas)}`}</b>
@@ -93,6 +98,26 @@ function TransactionRow({ row }) {
           {formatTime(row.timestamp)}
         </time>
       </div>
+    </>
+  );
+  if (row.viewable && onOpen) {
+    return (
+      <div role="listitem" data-row-tone={view.tone} className="min-w-0">
+        <button
+          type="button"
+          data-row-open=""
+          aria-label={label}
+          onClick={() => onOpen(row.id)}
+          className={`flex min-h-14 w-full min-w-0 flex-col gap-1.5 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}
+        >
+          {lines}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <article role="listitem" aria-label={label} data-row-tone={view.tone} className="flex min-w-0 flex-col gap-1.5 rounded-[18px] border border-[#E2E8F0] bg-white px-[15px] py-[11px]">
+      {lines}
     </article>
   );
 }
@@ -188,7 +213,9 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
   );
 }
 
-export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
+// onOpenSale(id): a tappable row (phone only) opens 30 in view mode; restoreScroll: the page's scroll when 24 was
+// left for it, given back on return (Back from 30 shows 24 where it was).
+export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOpenSale, restoreScroll }) {
   const seesSpent = useCan("view_today_spent");
   const [picked, setFilter] = useState("all");
   const [reloadKey, setReloadKey] = useState(0);
@@ -250,6 +277,17 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
   const visibleRows = sellerList.shared
     ? withSellerNames(filtered, sellerList.sellers, loaded.aliases)
     : withSellerTags(filtered, loaded.sellerTags);
+  // Back from 30 in view mode: the page scrolls to where it was once the rows are drawn again (one time).
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || !(restoreScroll > 0) || data.status !== "ready") return undefined;
+    const frame = requestAnimationFrame(() => {
+      restored.current = true;
+      const area = document.querySelector("[data-page-area]");
+      if (area) area.scrollTop = restoreScroll;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [data.status, restoreScroll]);
 
   if (layout.wide) {
     return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={pick}visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
@@ -327,7 +365,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT }) {
 
           {visibleRows.length ? (
             <div role="list" aria-label={t(`transactions.filter.${filter}`)} className="flex flex-col gap-2">
-              {visibleRows.map((row) => <TransactionRow key={row.id} row={row} />)}
+              {visibleRows.map((row) => <TransactionRow key={row.id} row={row} onOpen={onOpenSale} />)}
             </div>
           ) : (
             <p data-empty="" className="py-2 text-center text-base font-body text-slate-700">{t("transactions.empty")}</p>
