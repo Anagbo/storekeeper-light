@@ -94,7 +94,7 @@ import CountStock from "./CountStock.jsx";
 import SellWithItems from "./SellWithItems.jsx";
 import SellWithItemsWide from "./SellWithItemsWide.jsx";
 import WideDialog from "./WideDialog.jsx";
-import SaleRecorded from "./SaleRecorded.jsx";
+import SaleRecorded, { SaleRecordedView } from "./SaleRecorded.jsx";
 import SaleSplitPayment from "./SaleSplitPayment.jsx";
 import ReviewAndPay from "./ReviewAndPay.jsx";
 import InstallmentSplitPayment from "./InstallmentSplitPayment.jsx";
@@ -1086,6 +1086,9 @@ export default function PosApp() {
         onSaveSale={saveSplitSale}
       />
     </>
+  ) : route === POS_ROUTES.SaleRecorded && routeState.params.viewSaleId ? (
+    // layout_v2 points 9 and 11: 30 in view mode, pushed on Sell (the strip's Details) or 24 (a row); Done is Back.
+    <SaleRecordedView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} onDone={navigateBack} />
   ) : route === POS_ROUTES.SaleRecorded ? (
     <SaleRecorded
       creditResult={routeState.params.creditResult}

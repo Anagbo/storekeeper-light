@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { db } from "../db/db.js";
+import { isViewableSale } from "./saleView.js";
 import { Check, Plus } from "lucide-react";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
@@ -49,7 +51,30 @@ function SaleSaved({ onDone }) {
   );
 }
 
-export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale }) {
+// layout_v2 points 9 and 11 (V2-4) VIEW MODE: Details on the strip and a tappable row on 24 open 30 for a sale saved
+// earlier, loaded by its id (db.transactions.get) with its stored lines, payments and receipt number; the receipt
+// uses the current shop name, as today. Only a cash sale, a merchant-confirmed MoMo sale or a Cash + MoMo split
+// (isViewableSale): everything 30 shows for them is in the record. Send receipt and Copy as on 30; no New sale;
+// Done returns to where it was opened (onDone: Back).
+export function SaleRecordedView({ saleId, shopName, onDone }) {
+  const [state, setState] = useState({ status: "loading", transaction: null });
+  useEffect(() => {
+    let live = true;
+    db.transactions.get(saleId).then(
+      (record) => { if (live) setState({ status: "ready", transaction: isViewableSale(record) ? record : null }); },
+      (error) => {
+        console.error(`Could not load sale ${saleId}.`, error);
+        if (live) setState({ status: "ready", transaction: null });
+      }
+    );
+    return () => { live = false; };
+  }, [saleId]);
+  if (state.status === "loading") return <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>;
+  if (!state.transaction) return <SaleSaved onDone={onDone} />;
+  return <SaleRecorded viewMode transaction={state.transaction} shopName={shopName} onDone={onDone} />;
+}
+
+export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale, viewMode = false }) {
   const receipt = useMemo(() => readReceipt(transaction, shopName, creditResult?.totalDebtPesewas), [transaction, shopName, creditResult?.totalDebtPesewas]);
   // A customer with a valid saved number (a sale with a part owed) is messaged directly; else the share sheet.
   const actions = useReceiptActions(receipt?.receiptText ?? "", toInternationalPhone(creditResult?.phone ?? transaction?.customer_phone) ?? "");
@@ -59,7 +84,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   newSaleRef.current = onNewSale;
   useEffect(() => {
     const win = globalThis.window;
-    if (!wide || !receipt || !win?.addEventListener) return undefined;
+    if (!wide || !receipt || viewMode || !win?.addEventListener) return undefined;
     function onKey(event) {
       if (!enterMeansNewSale(event)) return;
       event.preventDefault();
@@ -67,7 +92,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
     }
     win.addEventListener("keydown", onKey);
     return () => win.removeEventListener("keydown", onKey);
-  }, [wide, Boolean(receipt)]);
+  }, [wide, Boolean(receipt), viewMode]);
   if (!receipt) return <SaleSaved onDone={onDone} />;
   const { details, receiptText } = receipt;
   // Records saved before MoMo verification was stored keep the translated plain label.
@@ -182,9 +207,11 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               failed={actions.failed}
             />
           )}
-          <PosPrimaryButton type="button" onClick={onNewSale} className="h-[68px] text-2xl">
-            <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
-          </PosPrimaryButton>
+          {!viewMode && (
+            <PosPrimaryButton type="button" onClick={onNewSale} className="h-[68px] text-2xl">
+              <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
+            </PosPrimaryButton>
+          )}
           <PosSecondaryButton type="button" className="w-full" onClick={onDone}>
             {t("saleRecorded.done")}
           </PosSecondaryButton>
@@ -205,9 +232,12 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         </PosSecondaryButton>
       </div>
       {receiptsOn && <ReceiptFailedLine failed={actions.failed} />}
-      <PosPrimaryButton type="button" onClick={onNewSale} className="mt-auto h-[68px] text-2xl">
-        <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
-      </PosPrimaryButton>
+      {/* View mode (V2-4): no New sale, the next sale is already open on Sell. */}
+      {!viewMode && (
+        <PosPrimaryButton type="button" onClick={onNewSale} className="mt-auto h-[68px] text-2xl">
+          <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
+        </PosPrimaryButton>
+      )}
       </>}
     </PosPage>
   );

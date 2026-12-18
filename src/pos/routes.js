@@ -706,6 +706,9 @@ export const RESULT_ROUTES = Object.freeze([POS_ROUTES.SaleRecorded, POS_ROUTES.
 // anything else is pushed. (The Menu drawer is not navigation and never comes here.)
 export function navigateState(state, route, params = {}) {
   if (route === POS_ROUTES.Home) return createRouteState(POS_ROUTES.Home);
+  // layout_v2 points 9 and 11 (V2-4): Sale recorded 30 in VIEW MODE (Details on the strip, a row on 24) is not a
+  // result: it is pushed on the screen that opened it, so its Done and Back return there.
+  if (route === POS_ROUTES.SaleRecorded && params.viewSaleId) return pushRoute(state, route, params);
   if (RESULT_ROUTES.includes(route)) return createRouteState(route, params);
   // 72 right after a save (it carries where the save goes next) starts a fresh stack like a result
   // screen; 72 from Get signature on 29/43 is pushed, so Back returns there.

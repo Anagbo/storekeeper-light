@@ -34,7 +34,8 @@ export function withStoredKept(state) {
 
 // Takes every draft value out of the route state into the store. A saved sale ends the draft.
 export function absorbSaleDraft(state) {
-  if (SALE_RESULT_ROUTES.has(state.current)) clearSaleDraft();
+  // 30 in view mode (V2-4, viewSaleId) shows a sale saved earlier: nothing ends here (the strip stays).
+  if (SALE_RESULT_ROUTES.has(state.current) && !state.params?.viewSaleId) clearSaleDraft();
   let changed = false;
   let kept;
   function strip(entry) {
