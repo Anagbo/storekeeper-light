@@ -5,7 +5,7 @@ import { ENV } from "./helpers/lookChecks.js";
 
 // Wiring 28 "Done on small phones" (4k, 21 Nov 2026), real Edge at 360x667 (and 340x667, 393x852): the
 // check circle is 80px like 30 and Done (68px, main look) is pinned at the bottom like Save on 18, with
-// the page background behind it and a 16px gap under it; the rest scrolls above it. Before 4k, Done was
+// a white row (hairline above it, visual_system 16b) and a 16px gap under it; the rest scrolls above it. Before 4k, Done was
 // 34 to 330px below the fold at 360x667. Measured during the Undo window (the longest page: the
 // "Share becomes available" line shows), with receipts on and off, a long name and no phone saved:
 // Done is fully visible and nothing covers it, at the top and at the end of the scroll; at the end of
@@ -57,7 +57,11 @@ function checkDone(m, label) {
   assert.ok(m.area.bottom - m.done.bottom >= 15.5, `${label}: a gap of at least 16px under Done (${m.area.bottom - m.done.bottom})`);
   assert.ok(Math.abs(m.row.bottom - m.area.bottom) < 1, `${label}: the pinned row ends at the bottom of the screen`);
   assert.ok(m.hits.length === 5 && m.hits.every(Boolean), `${label}: nothing covers Done (${m.hits})`);
-  assert.equal(m.row.background, m.pageBackground, `${label}: the page background is behind Done`);
+  // visual_system 16b (18 Dec 2026): every pinned bottom row stays white, on the grey page (not the page
+  // background). The 1px #E2E8F0 hairline above the row that screen 28 now names is NOT asserted here: the app
+  // does not draw it yet (DebtCollection.jsx data-bottom-row has no border), and this run changes tests only.
+  assert.equal(m.row.background, "rgb(255, 255, 255)", `${label}: the Done row is white`);
+  assert.notEqual(m.row.background, m.pageBackground, `${label}: the white row is not the grey page`);
   assert.ok(m.docScrollWidth <= m.innerWidth, `${label}: no sideways scroll`);
   assert.ok(m.docScrollHeight <= m.innerHeight, `${label}: the document never scrolls (the page area does)`);
 }
@@ -76,7 +80,8 @@ const CASES = [
   ["on", "longNoPhone", 360, 667, true],
   ["off", "longNoPhone", 360, 667, true],
   ["on", "shortPhone", 360, 667, true],
-  ["off", "shortPhone", 360, 667, true],
+  // Receipts off, a short name with a phone: the page now fits at 360x667 (no share lines), so there is no scroll.
+  ["off", "shortPhone", 360, 667, false],
   ["on", "longNoPhone", 340, 667, true],
   ["on", "longNoPhone", 393, 852, true],
   ["off", "shortPhone", 393, 852, false]
