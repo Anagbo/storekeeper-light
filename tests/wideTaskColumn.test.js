@@ -57,7 +57,11 @@ for (const width of [768, 1024, 1280, 1440]) {
       assert.match(panel.props.className, /\bmx-auto\b/, "centred");
       assert.match(panel.props.className, /\bbg-white\b/);
       assert.equal(find(app, "data-task-column-page").props.className.includes(width < 1280 ? "px-5" : "px-8"), true, "rail and sidebar padding");
-      assert.equal(pageArea(app).props.style?.backgroundColor, "#F1F5F9", "grey page around the panel");
+      // visual_system point 16 (V2-1c): the grey page is painted once, on the shell (.pos-app, through the
+      // --pos-page-bg token); the page area has no colour of its own and shows it around the panel.
+      const shell = [...walk(app.view.tree)].find((node) => /\bpos-app\b/.test(node.props?.className ?? ""));
+      assert.equal(shell?.props.style?.["--pos-page-bg"], "#F1F5F9", "grey page around the panel");
+      assert.equal(pageArea(app).props.style?.backgroundColor, undefined, "the page area paints no colour of its own");
       assert.ok(app.button("Back"), "Back stays on a task column");
     } finally {
       app.restoreConsole();

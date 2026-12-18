@@ -27,12 +27,16 @@ const SEEDS = {
 const MEASURE = (ready) => `(() => {
   if (!document.querySelector(${JSON.stringify(ready)})) return null;
   const area = document.querySelector("[data-page-area]");
+  let painted = area;
+  while (painted.parentElement && getComputedStyle(painted).backgroundColor === "rgba(0, 0, 0, 0)") painted = painted.parentElement;
   const panel = document.querySelector("[data-task-column]");
   const back = [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Back to shop");
   const box = (el) => el ? el.getBoundingClientRect().width : null;
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
-    page: getComputedStyle(area).backgroundColor,
+    // visual_system point 16: the grey is painted once, on the shell (.pos-app); the page area is transparent over it.
+    // The page's colour is the first background painted from the page area up.
+    page: getComputedStyle(painted).backgroundColor,
     panel: panel ? { width: box(panel), background: getComputedStyle(panel).backgroundColor } : null,
     back: box(back)
   };
@@ -45,7 +49,8 @@ function checkPanel(m, width, at) {
   assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
   if (width < 768) {
     assert.equal(m.panel, null, `${at}: phone, no panel`);
-    assert.notEqual(m.page, GREY, `${at}: phone, the page is not grey`);
+    // visual_system point 16: the page behind every phone screen is the soft grey too; the phone has no panel on it.
+    assert.equal(m.page, GREY, `${at}: phone, the page is the grey with no panel`);
     return;
   }
   assert.ok(m.panel, `${at}: a panel`);
