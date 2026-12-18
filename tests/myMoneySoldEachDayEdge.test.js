@@ -46,7 +46,7 @@ const MEASURE = `(() => {
     toggle: box(card.querySelector("[data-list-toggle]")),
     toggleBorder: ["Top", "Right", "Bottom", "Left"].map((side) => parseFloat(getComputedStyle(card.querySelector("[data-list-toggle]"))["border" + side + "Width"])),
     readout: (card.querySelector("[data-day-readout]") || {}).textContent || "",
-    order, grid: box(document.querySelector("[data-my-money-2]"))
+    order, grid: document.querySelector("[data-my-money-2]") ? box(document.querySelector("[data-my-money-2]")) : null
   };
 })()`;
 
@@ -110,7 +110,9 @@ test("Sold each day: phone order and wide row, nothing overflows at 340, 768 and
         assert.ok(sold.bottom <= where.top && Math.abs(where.top - sellers.top) <= 1, `${at}: Sold each day in its own row, then the two cards`);
         assert.ok(Math.abs(sold.left - m.grid.left) <= 1 && Math.abs(sold.right - m.grid.right) <= 1, `${at}: Sold each day is full width`);
       } else {
-        assert.ok(sold.bottom <= where.top && where.bottom <= sellers.top, `${at}: Sold each day, Where the money went, Sales by seller`);
+        // V2-5b (layout_v2 point 10, screen 33 REGROUPED): Where the money went is in Money; Sold each day, then Sales by seller, are in Sales.
+        assert.equal(m.grid, null, `${at}: the phone has no My money 2 wrapper`);
+        assert.ok(where.bottom <= sold.top && sold.bottom <= sellers.top, `${at}: Where the money went (Money), then Sold each day, Sales by seller (Sales)`);
       }
 
       // A 31-day range: thin columns that fit.
