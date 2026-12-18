@@ -87,6 +87,9 @@ test("24 on the phone: cash, MoMo and Cash + MoMo rows are whole-row buttons (56
       // Scroll, open a row on screen, Back: 24 where it was.
       await app.evaluate(`document.querySelectorAll("[data-row-open]")[4].scrollIntoView({ block: "center" }), true`);
       await sleep(300);
+      await app.evaluate(MARK);
+      await shot(app, `24-rows-marked-scrolled-${width}`);
+      await app.evaluate(UNMARK);
       const before = await app.evaluate(ROWS);
       assert.ok(before.scrollTop > 100, at(`24 scrolls (${before.scrollTop})`));
       const visible = await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]").getBoundingClientRect(); const all = [...document.querySelectorAll("[data-row-open]")]; const b = all.find((x) => { const r = x.getBoundingClientRect(); return r.top >= area.top && r.bottom <= area.bottom; }); if (!b) return "NONE " + JSON.stringify({ area: [area.top, area.bottom], rows: all.map((x) => Math.round(x.getBoundingClientRect().top)) }); const text = b.textContent.replace(/\\s+/g, " ").trim(); b.click(); return text; })()`);
