@@ -23,8 +23,10 @@ export const PINNED_ROWS = `(() => {
     return true;
   });
   const hit = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+  const float = document.querySelector("[data-tab-float-space]");
   return {
     tabTop: tabs ? tabs.getBoundingClientRect().top : null,
+    floatTop: float ? float.getBoundingClientRect().top : null,
     rows: rows.map((row) => {
       const r = row.getBoundingClientRect();
       return {
@@ -37,11 +39,14 @@ export const PINNED_ROWS = `(() => {
 })()`;
 
 // found: PINNED_ROWS. wantRows: how many pinned rows the screen must have (at least).
+// V2-3b (layout_v2 point 5): a row ends at or above the Sell circle's float clearance (8px above the bar), so the
+// circle covers none of it.
 export function checkPinnedAboveTabs(found, at, { wantRows = 1 } = {}) {
   assert.ok(found.tabTop !== null, `${at}: the tab bar shows`);
+  assert.ok(found.floatTop !== null && Math.abs(found.tabTop - found.floatTop - 8) < 0.6, `${at}: the 8px float clearance sits on the bar (${found.floatTop}, ${found.tabTop})`);
   assert.ok(found.rows.length >= wantRows, `${at}: ${wantRows} pinned row(s) (${JSON.stringify(found.rows)})`);
   for (const row of found.rows) {
-    assert.ok(row.bottom <= found.tabTop + 0.5, `${at}: the pinned row [${row.what}] ends at or above the tab bar (${row.bottom} > ${found.tabTop})`);
+    assert.ok(row.bottom <= found.floatTop + 0.5, `${at}: the pinned row [${row.what}] ends at or above the float clearance (${row.bottom} > ${found.floatTop})`);
     for (const button of row.buttons) assert.ok(button.hit, `${at}: a tap in the centre of "${button.name}" lands on it`);
   }
 }
