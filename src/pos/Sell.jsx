@@ -3,6 +3,7 @@ import { formatGhs, toPesewas } from "../lib/money.js";
 import { normalizeSaleItems, saleLineCount, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { BOTTOM_ROW_PAGE, PosCard, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import SellBar from "./SellBar.jsx";
+import { useChargeSheet } from "./useChargeSheet.js";
 import { SECONDARY_TINT } from "./softTile.js";
 import { posText as t } from "./i18n.js";
 import { getSellKeyAction } from "./sellKeyboard.js";
@@ -117,6 +118,9 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
       ...(params.splitDraft && { splitDraft: params.splitDraft })
     });
   }
+  // Phone: Next opens Review and pay as a sheet over Sell (layout_v2 point 8 step b).
+  const nextRef = useRef(null);
+  useChargeSheet({ enabled: !layout.wide && !background, ready: canGoOn, openCharge: finish, nextRef });
   const finishLabel = t("sellItems.next", { amount: formatGhs(Number.isSafeInteger(payPesewas) ? payPesewas : 0) });
   const amountLabel = t(payStep ? "sellItems.otherAmount" : "sell.customerPays");
   // One count for the hint "{count} added." and the badge on the Items segment (sell_items_first 1).
@@ -204,6 +208,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
       </div>
       {/* A disabled button shows its reason (architect, 14 Dec 2026): in the bar, left of Next. */}
       <SellBar
+        nextRef={nextRef}
         left={nextDisabled ? <p id="sell-done-why" className="min-w-0 text-[15px] font-body leading-tight text-[#475569] line-clamp-2">{t("sell.doneWhy")}</p> : null}
         nextLabel={finishLabel}
         nextDisabled={nextDisabled}

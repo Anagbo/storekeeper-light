@@ -27,8 +27,12 @@ import { saleLineCount } from "../lib/saleItems.js";
 // 55 reads and writes it here itself (chargeDraft, patchChargeDraft: useItemsSaleSave), never through its
 // route params. The Back targets of 61, 17, 16, 18, 19, 27 and 62 still hand splitDraft and creditReason to the
 // screen below as they always did (routes.js backRoute); on 55 the seam (saleDraftRoutes.js) moves them here.
+// chargeOpen (step b): the phone's Review and pay sheet is open over Sell. Set when the sheet shows, kept while
+// Owe, Split or MoMo continue to their full screens and on every trip away, cleared when the sheet is closed
+// (Back, the phone's back, the dim area) and with the rest of the draft. Sell opened again with it set (a tab, the
+// start) opens the sheet again with its own Next.
 export const CHARGE_ROUTE = "ReviewAndPay";
-export const CHARGE_KEYS = Object.freeze(["paymentChoice", "splitDraft", "creditReason"]);
+export const CHARGE_KEYS = Object.freeze(["paymentChoice", "splitDraft", "creditReason", "chargeOpen"]);
 
 export const SALE_DRAFT_KEYS = Object.freeze({
   Sell: Object.freeze(["amountText", "amountPesewas", "saleItems", "creditReason", "splitDraft"]),
@@ -129,6 +133,19 @@ export function patchChargeDraft(patch = {}) {
   if (Object.keys(own).length) patchSaleDraft(CHARGE_ROUTE, own);
 }
 
+// The sheet was closed: chargeOpen goes, and the Sell screen that shows next puts focus back on its Next (a
+// one-time note, not part of the draft).
+let chargeJustClosed = false;
+export function closeCharge() {
+  patchChargeDraft({ chargeOpen: undefined });
+  chargeJustClosed = true;
+}
+export function takeChargeClosed() {
+  const closed = chargeJustClosed;
+  chargeJustClosed = false;
+  return closed;
+}
+
 export function clearSaleDraft() {
   sync();
   if (draft === EMPTY) return;
@@ -173,5 +190,6 @@ globalThis.__posSaleDraft = { get: getSaleDraft, reset: () => resetSaleDraft() }
 export function resetSaleDraft() {
   draft = EMPTY;
   ownerKey = null;
+  chargeJustClosed = false;
   emit();
 }

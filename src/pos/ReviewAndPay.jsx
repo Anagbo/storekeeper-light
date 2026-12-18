@@ -21,9 +21,12 @@ const paymentChoices = [
 // sheet: the phone presentation (layout_v2 point 8 step b); without it the page (as drawn before V2-3).
 export default function ReviewAndPay({ params: routeParams = {}, sheet = false, onBack, onNavigate, onUpdateParams, onSaveSale }) {
   const titleRef = useRef(null);
-  // The sheet takes focus when it opens (also when it opens again on Back from 61, 17 or 16).
+  // The sheet takes focus when it opens (also when it opens again on Back from 61, 17 or 16), and the store
+  // notes it is open (chargeOpen), so a trip away brings it back over Sell.
   useEffect(() => {
-    if (sheet) titleRef.current?.focus?.({ preventScroll: true });
+    if (!sheet) return;
+    patchChargeDraft({ chargeOpen: true });
+    titleRef.current?.focus?.({ preventScroll: true });
   }, []);
   // layout_v2 point 8 step a: the cart and total are the route's (what Next sent); the payment choice, the split
   // draft and the credit reason are the sale-draft store's charge draft, read and written here.

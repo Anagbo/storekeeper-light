@@ -40,8 +40,8 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
   const [error, setError] = useState("");
   const saveAttempt = useSaveAttempt();
   const largeAmount = useLargeAmountConfirm();
-  // What 61, 17 and 16 receive: 55's params without its own choice.
-  const { paymentChoice: _choice, ...forward } = params;
+  // What 61, 17 and 16 receive: 55's params without its own choice (nor whether its sheet is open).
+  const { paymentChoice: _choice, chargeOpen: _open, ...forward } = params;
 
   function continueToCredit() {
     onNavigate("WhoOwesYou", {

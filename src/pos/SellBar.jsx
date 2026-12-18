@@ -8,7 +8,8 @@ import { PosPinnedBar, PosPrimaryButton } from "./PosComponents.jsx";
 // hidden: the keyboard rule (layout_v2 point 7): while a text field on Sell has focus the bar is not shown.
 export const SELL_BAR_PX = 72;
 
-export default function SellBar({ barRef, hidden = false, left = null, nextLabel, nextDisabled, nextDescribedBy, onNext, children }) {
+// nextRef: the main button (focus comes back to it when the Review and pay sheet closes).
+export default function SellBar({ barRef, nextRef, hidden = false, left = null, nextLabel, nextDisabled, nextDescribedBy, onNext, children }) {
   return (
     <PosPinnedBar
       ref={barRef}
@@ -19,7 +20,7 @@ export default function SellBar({ barRef, hidden = false, left = null, nextLabel
     >
       {children}
       <div data-sell-bar-left="" className="flex h-full min-w-0 flex-1 items-center">{left}</div>
-      <PosPrimaryButton type="button" disabled={nextDisabled} aria-describedby={nextDescribedBy} onClick={onNext} className="h-14 min-h-14 w-auto! shrink-0 whitespace-nowrap">
+      <PosPrimaryButton ref={nextRef} type="button" disabled={nextDisabled} aria-describedby={nextDescribedBy} onClick={onNext} className="h-14 min-h-14 w-auto! shrink-0 whitespace-nowrap">
         {nextLabel}
       </PosPrimaryButton>
     </PosPinnedBar>

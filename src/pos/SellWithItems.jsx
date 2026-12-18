@@ -10,6 +10,7 @@ import { ItemSearch, ItemTiles, OwnerNeedsItems, SELECTED_TILE_COLOURS, SELECTED
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { useTypingOnSell } from "./typingOnSell.js";
+import { useChargeSheet } from "./useChargeSheet.js";
 
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
 // shop): no switch, the quiet tile above the tiles, Next only once an item is in the sale.
@@ -45,6 +46,12 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
     if (wasOpen.current && !showSheet) (summaryRef.current ?? headingRef.current)?.focus?.({ preventScroll: true });
     wasOpen.current = showSheet;
   }, [showSheet]);
+
+  // Next opens Review and pay (55), a sheet over Sell (layout_v2 point 8 step b).
+  const nextRef = useRef(null);
+  const nextDisabled = !cart.length || result === undefined || needsItem;
+  const openCharge = () => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart });
+  useChargeSheet({ enabled: !background, ready: !nextDisabled, openCharge, nextRef });
 
   const closeSheet = () => setSheetOpen(false);
   // A line's quantity in the sheet opens How many? (38); the sheet comes back open on return.
@@ -105,12 +112,13 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       {showSheet && <div data-sale-sheet-dim="" aria-hidden="true" className="fixed inset-0 z-[9] bg-slate-950/60" onClick={closeSheet} />}
       <SellBar
         barRef={barRef}
+        nextRef={nextRef}
         hidden={typing}
         left={summary}
         nextLabel={t("sellItems.next", { amount: formatGhs(total) })}
-        nextDisabled={!cart.length || result === undefined || needsItem}
+        nextDisabled={nextDisabled}
         nextDescribedBy={nextReason ? "items-next-why" : undefined}
-        onNext={() => onNavigate("ReviewAndPay", { amountPesewas: total, saleItems: cart })}
+        onNext={openCharge}
       >
         {showSheet && <SaleSheet cart={cart} error={error} barRef={barRef} onUpdateCart={sale.updateCart} onQuantity={quantityFromSheet} onClose={closeSheet} />}
       </SellBar>

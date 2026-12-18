@@ -42,7 +42,7 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { screenAllowed } from "./ownerRoutes.js";
-import { saleDraftProgress, useSaleDraft } from "./saleDraft.js";
+import { chargeDraft, closeCharge, patchChargeDraft, saleDraftProgress, useSaleDraft } from "./saleDraft.js";
 import { useTypingOnSellShown } from "./typingOnSell.js";
 import { absorbSaleDraft, dropSaleDraft, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
 import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
@@ -386,7 +386,11 @@ export default function PosApp() {
   // The Menu exists only in the phone layout: growing the window past 768px closes an open drawer.
   useEffect(() => { if (layout.wide) setMenuOpen(false); }, [layout.wide]);
   // Wide D9 is one screen on the 20 route: 55 opened on a wide window becomes 20 (no identical entry to go Back to).
-  useEffect(() => { if (layout.wide && routeState.current === POS_ROUTES.ReviewAndPay) commit(combinedSaleOn20); }, [layout.wide, routeState.current]);
+  // The sheet is the phone's only (layout_v2 point 8): on wide it is not open.
+  useEffect(() => {
+    if (layout.wide && chargeDraft().chargeOpen) patchChargeDraft({ chargeOpen: undefined });
+    if (layout.wide && routeState.current === POS_ROUTES.ReviewAndPay) commit(combinedSaleOn20);
+  }, [layout.wide, routeState.current]);
   useBackHandler(menuOpen, () => setMenuOpen(false));
   useEffect(() => {
     if (menuWasOpen.current && !menuOpen) menuButtonRef.current?.focus?.();
@@ -421,6 +425,9 @@ export default function PosApp() {
     // Leave is the ordinary Back: a draft that Back keeps (45, 53: draft_survives_trip_away) stays kept.
     askLeaveGuard(() => {
       const left = routeRef.current;
+      // layout_v2 point 8 step b: Back on the Review and pay sheet (its Back, the phone's back, the dim area)
+      // closes it; Sell shows with the cart and the choice kept, and focus goes back to Next.
+      if (left.current === POS_ROUTES.ReviewAndPay && !layout.wide) closeCharge();
       commit(backState);
       setNotice("");
       if (left.current === POS_ROUTES.AddShop && left.params?.fromShops) setReopenShops(true);
