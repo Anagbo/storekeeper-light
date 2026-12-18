@@ -254,13 +254,13 @@ function SellBadge({ badge }) {
 // on Sell. Its word under it inside the bar, 12px, 6px above the bar's bottom edge. Active (never colour alone):
 // aria-current, a 3px mint (#D1FAE5) ring outside the white ring, the label bold dark green. It is navigation, not
 // an action: it does not count as the screen's primary action (visual_system).
-function SellSlot({ label, Icon, active, badge, badgeWords, onNavigate }) {
+function SellSlot({ label, Icon, active, badge, badgeWords, onOpen }) {
   return (
     <button
       type="button"
       data-tab="Sell"
       data-sell-slot=""
-      onClick={() => onNavigate("Sell")}
+      onClick={() => onOpen("Sell")}
       aria-current={active ? "page" : undefined}
       aria-label={badgeWords ? `${label}, ${badgeWords}` : undefined}
       className={`relative flex min-h-12 min-w-12 basis-1/5 flex-none flex-col items-center justify-end pb-1.5 text-[12px] leading-[12px] ${TAB_FOCUS} ${active ? "font-button text-[#064E3B]" : "font-button text-slate-800"}`}
@@ -278,12 +278,12 @@ function SellSlot({ label, Icon, active, badge, badgeWords, onNavigate }) {
   );
 }
 
-function TabSlot({ route, label, Icon, active, onNavigate }) {
+function TabSlot({ route, label, Icon, active, onOpen }) {
   return (
     <button
       type="button"
       data-tab={route}
-      onClick={() => onNavigate(route)}
+      onClick={() => onOpen(route)}
       aria-current={active ? "page" : undefined}
       className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-emerald-900 bg-green-100 font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
     >
@@ -315,7 +315,7 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
   const side = (where) => (
     <div data-tab-side={where} className="flex min-w-0 flex-1 items-stretch">
       {tabs.filter((tab) => tab.side === where).map(({ route, label, icon }) => (
-        <TabSlot key={route} route={route} label={t(label)} Icon={icon} active={TABS.find((tab) => tab.route === route).covers.includes(current)} onNavigate={onNavigate} />
+        <TabSlot key={route} route={route} label={t(label)} Icon={icon} active={TABS.find((tab) => tab.route === route).covers.includes(current)} onOpen={onNavigate} />
       ))}
     </div>
   );
@@ -329,7 +329,7 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
       <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-[#E2E8F0] bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex h-[55px] max-w-3xl items-stretch">
           {side("left")}
-          <SellSlot label={t(sell.label)} Icon={sell.icon} active={onSellTab} badge={showBadge} badgeWords={badgeWords} onNavigate={onNavigate} />
+          <SellSlot label={t(sell.label)} Icon={sell.icon} active={onSellTab} badge={showBadge} badgeWords={badgeWords} onOpen={onNavigate} />
           {side("right")}
         </div>
       </nav>
