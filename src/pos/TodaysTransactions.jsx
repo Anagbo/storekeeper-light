@@ -280,13 +280,13 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
   // Back from 30 in view mode: the page scrolls to where it was once the rows are drawn again (one time).
   const restored = useRef(false);
   useEffect(() => {
-    if (restored.current || !(restoreScroll > 0) || data.status !== "ready") return undefined;
-    const frame = requestAnimationFrame(() => {
+    if (restored.current || !(restoreScroll > 0) || data.status !== "ready" || typeof globalThis.requestAnimationFrame !== "function") return undefined;
+    const frame = globalThis.requestAnimationFrame(() => {
       restored.current = true;
-      const area = document.querySelector("[data-page-area]");
+      const area = globalThis.document?.querySelector?.("[data-page-area]");
       if (area) area.scrollTop = restoreScroll;
     });
-    return () => cancelAnimationFrame(frame);
+    return () => globalThis.cancelAnimationFrame?.(frame);
   }, [data.status, restoreScroll]);
 
   if (layout.wide) {

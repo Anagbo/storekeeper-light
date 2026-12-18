@@ -1106,7 +1106,7 @@ export default function PosApp() {
       layout={layout}
       restoreScroll={routeState.params.scrollTop}
       onOpenSale={layout.wide ? undefined : (saleId) => {
-        const scrollTop = document.querySelector("[data-page-area]")?.scrollTop ?? 0;
+        const scrollTop = globalThis.document?.querySelector?.("[data-page-area]")?.scrollTop ?? 0;
         updateCurrentParams({ scrollTop });
         navigate(POS_ROUTES.SaleRecorded, { viewSaleId: saleId, viewFrom: "24" });
       }}
