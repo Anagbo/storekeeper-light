@@ -43,6 +43,7 @@ import {
 } from "./routes.js";
 import { screenAllowed } from "./ownerRoutes.js";
 import { saleDraftProgress, useSaleDraft } from "./saleDraft.js";
+import { useTypingOnSellShown } from "./typingOnSell.js";
 import { absorbSaleDraft, dropSaleDraft, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
 import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
@@ -375,6 +376,7 @@ export default function PosApp() {
   const menuWasOpen = useRef(false);
   // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
   const layout = useLayout();
+  const typingOnSell = useTypingOnSellShown();
   // rules_global.sell_items_first 4: a salesperson must add items (no Amount, Next needs an item).
   const itemsRequired = useItemsRequired();
   // Wiring 92: while access is lost the full-screen state covers the app, which stays as it was below
@@ -1232,7 +1234,8 @@ export default function PosApp() {
           ) : page}
         </div>
       </div>
-      {!layout.wide && showsBottomBar(route) && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
+      {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
+      {!layout.wide && showsBottomBar(route) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
       {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {shopsOpen && ownerShops.canSwitch && (

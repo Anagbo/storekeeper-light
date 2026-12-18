@@ -9,6 +9,7 @@ import { posText as t } from "./i18n.js";
 import { ItemSearch, ItemTiles, OwnerNeedsItems, SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT, useSellCart } from "./SellItemsParts.jsx";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
+import { useTypingOnSell } from "./typingOnSell.js";
 
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
 // shop): no switch, the quiet tile above the tiles, Next only once an item is in the sale.
@@ -20,7 +21,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   const needsItem = itemsRequired && !hasItemLine(cart);
   // Next shows its reason while it is off for an empty sale too (rules_global.disabled_control_reason).
   const nextReason = needsItem || !cart.length;
-  const [searching, setSearching] = useState(false);
+  // KEYBOARD (layout_v2 point 7): while Find item has focus the switch, the bar and the tab bar are hidden.
+  const [typing, typingHandlers] = useTypingOnSell();
   const count = saleLineCount(cart);
   const [sheetOpen, setSheetOpen] = useState(() => Boolean(params.saleSheetOpen));
   const showSheet = sheetOpen && count > 0;
@@ -79,12 +81,12 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
 
   return (
     <PosPage className="flex flex-col gap-3 overflow-x-clip! overflow-y-visible! pb-0! lg:pb-0!">
-      <div className="contents" inert={showSheet}>
+      <div className="contents" inert={showSheet} {...typingHandlers}>
         {/* layout_v2 point 7: no title row on the Sell tab root (the tab is the title); the heading stays for a
             screen reader, visually hidden, with its existing words. */}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">{t("sellItems.title")}</h1>
-        {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} />}
-        <ItemSearch query={sale.query} onChange={sale.setQuery} onFocusChange={setSearching} />
+        {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
+        <ItemSearch query={sale.query} onChange={sale.setQuery} />
 
         <ItemTiles
           cart={cart}
@@ -101,7 +103,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       {showSheet && <div data-sale-sheet-dim="" aria-hidden="true" className="fixed inset-0 z-[9] bg-slate-950/60" onClick={closeSheet} />}
       <SellBar
         barRef={barRef}
-        hidden={searching}
+        hidden={typing}
         left={summary}
         nextLabel={t("sellItems.next", { amount: formatGhs(total) })}
         nextDisabled={!cart.length || result === undefined || needsItem}
