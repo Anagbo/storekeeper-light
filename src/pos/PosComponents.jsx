@@ -293,6 +293,14 @@ function TabSlot({ route, label, Icon, active, onNavigate }) {
   );
 }
 
+// THE FLOAT NEVER COVERS ANYTHING (layout_v2 point 5): the one shared clearance in the page column. The page area
+// (and with it every pinned row, the Sell bar and 39's Stock arrived row included, and every scrolled card) ends
+// SELL_FLOAT_PX above the bar, so the part of the circle above the bar lies over this empty band only. It has no
+// colour of its own (the grey page shows) and comes and goes with the bar.
+function TabFloatSpace() {
+  return <div aria-hidden="true" data-tab-float-space="" className="w-full flex-none" style={{ height: SELL_FLOAT_PX }} />;
+}
+
 // badge: the sale in progress (saleDraft.js saleDraftProgress), shown on the Sell circle while the person is on
 // another slot: the number of items, or a dot for a keypad amount (no text).
 // Sell stays exactly in the centre: it takes a fifth of the row; the visible tabs on each side share that side's
@@ -313,6 +321,7 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
   );
   return (
     <>
+      <TabFloatSpace />
       {/* The bar is 56px high plus the safe area (the same on every phone width); a 1px #E2E8F0 line above it.
           A tab inside (layout_v2 point 5): the 3px active bar, 8px, the 20px icon, 2px, the 12px label (14px
           line), 8px; the safe area is added under that. No side padding: five slots of 68px at 340.
