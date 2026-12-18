@@ -80,7 +80,9 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   return (
     <PosPage className="flex flex-col gap-3 overflow-x-clip! overflow-y-visible! pb-0! lg:pb-0!">
       <div className="contents" inert={showSheet}>
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-title outline-none">{t("sellItems.title")}</h1>
+        {/* layout_v2 point 7: no title row on the Sell tab root (the tab is the title); the heading stays for a
+            screen reader, visually hidden, with its existing words. */}
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only">{t("sellItems.title")}</h1>
         {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} />}
         <ItemSearch query={sale.query} onChange={sale.setQuery} onFocusChange={setSearching} />
 

@@ -26,6 +26,7 @@ test("20: the bar, empty and with 3 items; the summary opens the sale sheet; Nex
       await openSell(app, width, height);
       const empty = await readSell(app);
       checkBar(empty, `${at} empty`);
+      assert.deepEqual(empty.heading, [{ text: "Sell with items", visible: false }], `${at}: no title row; the heading is there for a screen reader`);
       assert.equal(empty.summary, null, `${at}: nothing in the sale, no summary`);
       assert.ok(empty.next.disabled && /^Next · (?<!GH)₵0\.00$/.test(empty.next.text), `${at}: Next disabled (${empty.next.text})`);
       assert.deepEqual([empty.reason?.text, empty.reason?.inBar], ["Add an item to continue.", true], `${at}: its reason line, inside the bar`);
