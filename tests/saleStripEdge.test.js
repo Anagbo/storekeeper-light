@@ -152,24 +152,53 @@ test("a failed receipt goes under row 2 with today's words, three full tile rows
   });
 });
 
-// STOPPED (V2-4 report, second stop): offline, the header's sync line (layout_v2 point 3, 28px) shows too, so with the
-// offline line on the strip only two full tile rows show at 340 (three at 360). A todo until the owner decides.
-test("offline: the offline line goes under row 2 and three full tile rows still show at 340, four at 360", { skip: SKIP, todo: "offline at 340 and 360 is the owner's decision (V2-4 report)", timeout: 600_000 }, async () => {
+// Offline (decided 18 Dec 2026, layout_v2 point 9): the header's sync line says Offline (28px), so the strip shows NO
+// offline line and stays about 87px: three full tile rows at 340, four at 360. Send receipt behaves as today offline:
+// the same handler opens the same offline sheet with the same receipt text as Send receipt on 30, and 30 (Details)
+// keeps its offline line.
+const OFFLINE_ON = { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+const OFFLINE_OFF = { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+// No share sheet (so the offline sheet asks), and the clipboard keeps what Copy receipt copies.
+const CAPTURE_COPY = `(() => {
+  Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  window.__copied = [];
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.__copied.push(text); } }, configurable: true });
+  return true;
+})()`;
+async function sendOfflineAndCopy(app) {
+  await app.click("^Send receipt$");
+  await waitFor(() => app.evaluate(`!!document.querySelector("[data-whatsapp-offline]")`), "the offline sheet");
+  await app.evaluate(`[...document.querySelectorAll("[data-whatsapp-offline] button")].find((b) => b.textContent.trim() === "Copy receipt").click(), true`);
+  await waitFor(() => app.evaluate(`!document.querySelector("[data-whatsapp-offline]") && window.__copied.length > 0`), "the receipt copied");
+  return app.evaluate(`window.__copied.pop()`);
+}
+
+test("offline: no offline line on the strip, three full tile rows at 340 and four at 360; Send receipt opens the same offline sheet with the same receipt as 30, which keeps its offline line", { skip: SKIP, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: STRIP_ENV }, async (app) => {
     for (const [width, height] of SIZES) {
       const at = (what) => `${width}x${height} ${what}`;
       await app.open("shop", width, height);
       await cashSale(app);
       await app.send("Network.enable");
-      await app.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip] [data-receipt-offline]")`), "the offline line");
-      await sleep(200);
+      await app.send("Network.emulateNetworkConditions", OFFLINE_ON);
+      await waitFor(() => app.evaluate(`document.body.innerText.includes("Offline")`), "the header's Offline line");
+      await sleep(300);
       const offline = await app.evaluate(MEASURE_STRIP);
       console.log(at(`offline ${JSON.stringify(offline)}`));
       await shot(app, `strip-offline-${width}`);
-      assert.deepEqual(offline.strip.message, ["You are offline. WhatsApp will send it when you are back online."], at("today's offline words"));
-      checkStrip(offline, at, { width, maxHeight: STRIP_MESSAGE_PX });
-      await app.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+      assert.deepEqual(offline.strip.message, [], at("no offline line on the strip"));
+      checkStrip(offline, at, { width });
+      await app.evaluate(CAPTURE_COPY);
+      const fromStrip = await sendOfflineAndCopy(app);
+      assert.match(fromStrip, /12,345\.00/, at("the strip's receipt is this sale's"));
+      await app.click("^Details$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-receipt-offline]")`), "30 keeps its offline line");
+      assert.equal(await app.evaluate(`[...document.querySelectorAll("button")].some((b) => b.offsetParent && /New sale/.test(b.textContent))`), false, at("30 in view mode has no New sale"));
+      const from30 = await sendOfflineAndCopy(app);
+      assert.equal(fromStrip, from30, at("the strip and 30 send the same receipt text"));
+      await app.click("^Done$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip]")`), "back on Sell with the strip");
+      await app.send("Network.emulateNetworkConditions", OFFLINE_OFF);
     }
   });
 });
