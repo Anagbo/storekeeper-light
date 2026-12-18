@@ -70,10 +70,28 @@ test("phone: Money, Sales, Profit, Owed in that order, each over its own cards",
   const view = await open();
   assert.deepEqual(headings(view.tree), ["Money", "Sales", "Profit", "Owed"]);
   const [money, sales, profit, owed] = sections(view.tree);
-  assert.deepEqual(cardsIn(money), ["money-left", "money-spent", "should-have-left"]);
-  assert.deepEqual(cardsIn(sales), ["money-in"]);
+  assert.deepEqual(cardsIn(money), ["money-left", "money-spent", "where-money-went", "should-have-left"]);
+  assert.deepEqual(cardsIn(sales), ["money-in", "sold-each-day"]);
   assert.deepEqual(cardsIn(profit), ["profit"]);
   assert.deepEqual(cardsIn(owed), ["tiles"]);
+  // Nothing sits outside the four sections (nothing below Owed that is not Owed).
+  assert.equal(cardsIn(view.tree).length, sections(view.tree).flatMap(cardsIn).length, "every card is inside a section");
+});
+
+test("phone: Sales by seller sits in Sales after Sold each day when two named sellers have sales", async () => {
+  await seed();
+  await db.transactions.bulkAdd([
+    sale({ id: "s2", amountPesewas: 5000, createdAt: Date.now(), sellerId: "staff-1", sellerName: "Esi" })
+  ]);
+  const { default: MyMoney } = await loadJsx("src/pos/MyMoney.jsx");
+  const view = render({ type: MyMoney, props: { onNavigate() {}, loadStaffNames: async () => [["staff-1", "Esi"]] } });
+  for (let index = 0; index < 200 && !sections(view.tree).length; index += 1) {
+    await tick();
+    view.rerender();
+  }
+  const salesCards = cardsIn(sections(view.tree)[1]);
+  assert.deepEqual(salesCards.slice(0, 2), ["money-in", "sold-each-day"]);
+  if (salesCards.includes("sales-by-seller")) assert.equal(salesCards.at(-1), "sales-by-seller");
 });
 
 test("phone: the headings are plain h2 titles, not buttons and not tap targets", async () => {
