@@ -139,7 +139,10 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
     await row(app, "plan");
     const card = nodes(pane(app)).find((node) => node.props["data-plan-card"] !== undefined);
     assert.match(card.props.className, /bg-\[#F1F5F9\]/, `${width}: the plan card is a soft tile`);
-    assert.doesNotMatch(card.props.className, /border/);
+    // visual_system point 16b (b): a soft tile equal to the page grey has a 1px #E2E8F0 hairline, never a heavy edge.
+    assert.match(card.props.className, /(^|\s)border(\s|$)/, `${width}: a 1px border`);
+    assert.match(card.props.className, /border-\[#E2E8F0\]/, `${width}: the #E2E8F0 hairline`);
+    assert.doesNotMatch(card.props.className, /border-2|border-\[#0F172A\]|border-\[#CBD5E1\]/, `${width}: no heavy or dark edge`);
     assert.match(textOf(card), /^Shop planLate(?<!GH)₵15\.00a month/);
     const green = nodes(pane(app)).filter((node) => node.type === "button" && node.props["data-look"] === "main");
     assert.deepEqual(green.map((node) => textOf(node)), ["Pay now"], `${width}: Pay now is the only green button`);

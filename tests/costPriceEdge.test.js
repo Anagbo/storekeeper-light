@@ -69,7 +69,7 @@ async function typeCost(app, text) {
 }
 
 const VISITS = [
-  { width: 340, height: 740, wide: false, list: ["^Menu", "^Items"] },
+  { width: 340, height: 740, wide: false, list: ["tab:Items"] },
   { width: 1024, height: 768, wide: true, list: ["^Items$"] },
   { width: 1280, height: 800, wide: true, list: ["^Items$"] }
 ];

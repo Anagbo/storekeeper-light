@@ -76,9 +76,12 @@ test("5: Customer sends has a soft hero tile and the header status reads as on H
     after(() => app.restoreConsole());
     const debt = (await db.debts.toArray()).find((row) => row.status === "unpaid");
     // Not signed in here, so the words are the on-this-device ones; a synced shop reads "Saved ✓" everywhere.
-    const words = () => (app.sideNav() ? textOf(app.sideNav()) : app.text()).match(/Saved on this device|Saved ✓|On this device/)?.[0];
+    // layout_v2 point 3 (V2-1d): a calm state (all fine, syncing, On this device) shows no words on the phone, only the
+    // header's indicator, whose accessible name holds them; the wide sidebar still prints them under the shop.
+    const names = () => [...walk(app.view.tree)].map((node) => node.props?.["aria-label"] ?? "").join(" | ");
+    const words = () => (app.sideNav() ? textOf(app.sideNav()) : names()).match(/Saved on this device|Saved ✓|On this device/)?.[0];
     const onHome = words();
-    assert.ok(onHome, `${width}: Home has the status words`);
+    assert.ok(onHome, `${width}: the status holds its words (the indicator's name on the phone, the sidebar's line on wide)`);
     await app.toHome();
     const home = [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
     home.props.onNavigate("MoMoDirect", { debtId: debt.id, customerName: "Juju", amountPesewas: 500 });
