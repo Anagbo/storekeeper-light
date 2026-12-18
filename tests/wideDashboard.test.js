@@ -71,10 +71,30 @@ async function seedToday() {
   await recordExpense({ amountPesewas: 1000, paidAmountPesewas: 1000, category: "transport", paymentMethod: "cash" });
 }
 
+// V2-2 (the shell, layout_v2 points 2 and 13): the app opens on Sell at every width; Home is still a screen on
+// wide (the sidebar's Home row) and on the phone it is the Money tab root. These checks are about Home, so they
+// open the app, confirm it started on Sell, and go to Home the way a person does (app.toHome).
 async function open(width) {
   const app = await openPosApp(width === undefined ? {} : { width });
   after(() => app.restoreConsole());
+  app.expectAtStart();
+  await app.toHome();
+  app.expectAtHome();
   return app;
+}
+
+for (const width of [768, 1024, 1280]) {
+  test(`${width}px: the wide app opens on Sell, and Home is still a screen there (the sidebar's Home row)`, async () => {
+    await seedOwing();
+    const app = await openPosApp({ width });
+    after(() => app.restoreConsole());
+    app.expectAtStart(`${width}: opens on Sell`);
+    assert.ok(app.sideNav(), `${width}: the wide sidebar or rail, no tab bar`);
+    assert.equal(app.tabBar(), null, `${width}: no tab bar on wide`);
+    await app.side("Home");
+    app.expectAtHome(`${width}: the sidebar's Home row opens Home`);
+    assert.ok(homeNode(app), `${width}: Home's content`);
+  });
 }
 
 const homeNode = (app) => [...walk(app.view.tree)].find((node) => node.type?.name === "Home");
@@ -276,8 +296,14 @@ for (const width of [768, 1280]) {
     resetBrowserBack();
     const wide = await open(width);
     const wideNames = new Set(controls(homeNode(wide)).map(buttonName));
+    // layout_v2 point 10 (V2-1): the phone's Money tab root adds My money for a role with view_reports; on wide
+    // My money is the sidebar's own row (point 13), so there it is reached from the sidebar, same word.
+    const sideNames = new Set(buttons(wide.sideNav()).map(buttonName));
     assert.ok(phoneNames.length >= 7, `the phone Home has its controls (${phoneNames.join(" | ")})`);
-    for (const name of phoneNames) assert.ok(wideNames.has(name), `"${name}" is on the wide Home`);
+    for (const name of phoneNames) {
+      if (name === "My money") assert.ok(sideNames.has(name), `"${name}" is the wide sidebar's row`);
+      else assert.ok(wideNames.has(name), `"${name}" is on the wide Home`);
+    }
   });
 }
 
