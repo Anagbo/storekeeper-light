@@ -44,6 +44,30 @@ export function focusElement(el) {
   el.focus();
 }
 
+// The page showing after a close can still be loading (no heading yet). Focus goes to its main heading
+// when that first mounts, unless the person has moved focus or acted first. No timer: a DOM observer,
+// dropped on the first heading, the first person's action, or when focus already sits on a real control.
+export function focusHeadingWhenMounted(doc, win) {
+  const Observer = win?.MutationObserver ?? globalThis.MutationObserver;
+  if (!doc?.body || !Observer) return () => {};
+  const events = ["pointerdown", "keydown", "focusin"];
+  let stop = () => {};
+  const check = () => {
+    const current = doc.activeElement;
+    if (current && current !== doc.body && current.isConnected) { stop(); return; }
+    const heading = mainHeading(doc);
+    if (heading) { stop(); focusElement(heading); }
+  };
+  const observer = new Observer(check);
+  stop = () => {
+    observer.disconnect();
+    for (const name of events) doc.removeEventListener?.(name, stop, true);
+  };
+  observer.observe(doc.body, { childList: true, subtree: true });
+  for (const name of events) doc.addEventListener?.(name, stop, true);
+  return stop;
+}
+
 // Tab inside the dialog: from the last control to the first, Shift+Tab from the first to the last, and
 // back inside when focus has left the panel (after a click on its plain text). Returns the control to
 // focus, or null when the browser's own Tab stays inside.

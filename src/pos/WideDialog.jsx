@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLayoutContext } from "./layout.js";
-import { FOCUSABLE, focusElement, openerSelector, returnFocusTarget, trapTabTarget } from "./dialogFocus.js";
+import { FOCUSABLE, focusElement, focusHeadingWhenMounted, openerSelector, returnFocusTarget, trapTabTarget } from "./dialogFocus.js";
 
 // wide_layout.page_types.dialog: every phone sheet and confirmation (25, 54, the 46 Pay sheet, the
 // large-amount confirm, the leave question, the restore confirm, 42) and 37 and 38 over D9 are this
@@ -83,6 +83,11 @@ export default function WideDialog({ label, labelledBy, describedBy, role = "dia
         const current = document.activeElement;
         // The heading is the fallback only: a page that already put focus somewhere keeps it.
         if (target && target !== element && target.tagName === "H1" && current && current !== document.body && current.isConnected) return;
+        if (!target) {
+          // The page behind is still loading (Collect closes to the start): wait for its heading.
+          if (!current || current === document.body || !current.isConnected) focusHeadingWhenMounted(document, globalThis.window);
+          return;
+        }
         focusElement(target);
       }, 0);
     };
