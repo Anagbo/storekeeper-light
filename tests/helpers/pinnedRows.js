@@ -32,6 +32,8 @@ export const PINNED_ROWS = `(() => {
       return {
         what: [...row.attributes].map((a) => a.name).filter((n) => n.startsWith("data-")).join(" ") || row.tagName,
         top: r.top, bottom: r.bottom, position: getComputedStyle(row).position,
+        background: getComputedStyle(row).backgroundColor,
+        borderTop: [getComputedStyle(row).borderTopWidth, getComputedStyle(row).borderTopStyle, getComputedStyle(row).borderTopColor].join(" "),
         buttons: [...row.querySelectorAll("button")].filter((b) => b.offsetParent).map((b) => ({ name: (b.getAttribute("aria-label") || b.textContent).replace(/\\s+/g, " ").trim(), hit: hit(b) }))
       };
     })
@@ -47,6 +49,9 @@ export function checkPinnedAboveTabs(found, at, { wantRows = 1 } = {}) {
   assert.ok(found.rows.length >= wantRows, `${at}: ${wantRows} pinned row(s) (${JSON.stringify(found.rows)})`);
   for (const row of found.rows) {
     assert.ok(row.bottom <= found.floatTop + 0.5, `${at}: the pinned row [${row.what}] ends at or above the float clearance (${row.bottom} > ${found.floatTop})`);
+    // visual_system 16b (d): a pinned bottom row is white with the 1px #E2E8F0 hairline above it.
+    assert.equal(row.background, "rgb(255, 255, 255)", `${at}: the pinned row [${row.what}] is white`);
+    assert.equal(row.borderTop, "1px solid rgb(226, 232, 240)", `${at}: the pinned row [${row.what}] has the 1px #E2E8F0 hairline above it`);
     for (const button of row.buttons) assert.ok(button.hit, `${at}: a tap in the centre of "${button.name}" lands on it`);
   }
 }

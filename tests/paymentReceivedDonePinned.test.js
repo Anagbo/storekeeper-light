@@ -38,7 +38,7 @@ const MEASURE = `(() => {
     innerWidth, innerHeight,
     docScrollWidth: document.documentElement.scrollWidth, docScrollHeight: document.documentElement.scrollHeight,
     area: { ...a, scrollTop: area.scrollTop, scrollHeight: area.scrollHeight, clientHeight: area.clientHeight },
-    row: row ? { ...box(row), position: getComputedStyle(row).position, background: getComputedStyle(row).backgroundColor } : null,
+    row: row ? { ...box(row), position: getComputedStyle(row).position, background: getComputedStyle(row).backgroundColor, borderTop: { width: getComputedStyle(row).borderTopWidth, style: getComputedStyle(row).borderTopStyle, color: getComputedStyle(row).borderTopColor } } : null,
     pageBackground: bg(main.parentElement),
     done: done ? { ...box(done), text: done.textContent.trim(), look: done.getAttribute("data-look") } : null,
     hits, others,
@@ -58,8 +58,8 @@ function checkDone(m, label) {
   assert.ok(Math.abs(m.row.bottom - m.area.bottom) < 1, `${label}: the pinned row ends at the bottom of the screen`);
   assert.ok(m.hits.length === 5 && m.hits.every(Boolean), `${label}: nothing covers Done (${m.hits})`);
   // visual_system 16b (18 Dec 2026): every pinned bottom row stays white, on the grey page (not the page
-  // background). The 1px #E2E8F0 hairline above the row that screen 28 now names is NOT asserted here: the app
-  // does not draw it yet (DebtCollection.jsx data-bottom-row has no border), and this run changes tests only.
+  // background), with the 1px #E2E8F0 hairline above it that screen 28 names (the line PosPinnedBar draws).
+  assert.deepEqual(m.row.borderTop, { width: "1px", style: "solid", color: "rgb(226, 232, 240)" }, `${label}: a 1px #E2E8F0 hairline above the Done row`);
   assert.equal(m.row.background, "rgb(255, 255, 255)", `${label}: the Done row is white`);
   assert.notEqual(m.row.background, m.pageBackground, `${label}: the white row is not the grey page`);
   assert.ok(m.docScrollWidth <= m.innerWidth, `${label}: no sideways scroll`);
