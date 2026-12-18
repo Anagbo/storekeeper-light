@@ -182,7 +182,9 @@ for (const [tile, route] of [["MoMo", "MoMoChoice"], ["Owe", "WhoOwesYou"], ["Sp
 
 test("wide: the combined screen's Other amount tile opens the pay step, and Next saves both lines", async () => {
   const app = await open(1280);
-  await app.side("Sell");
+  // layout_v2 point 2: the app opens on Sell (D9 on the items route); the sidebar's Sell row would push the
+  // keypad over it, so toSell taps nothing here.
+  await app.toSell();
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^B?Bread/);
   if (app.route === "HowManyItem") await app.tap(/^Add 1/);

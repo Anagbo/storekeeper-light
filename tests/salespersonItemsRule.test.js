@@ -40,9 +40,10 @@ async function refresh() {
   await app.settle();
 }
 
-async function sell(width) {
-  if (width >= 768) await app.side("Sell");
-  else await app.toSell();
+// layout_v2 point 2: the app opens on Sell at every width (D9 on wide), so toSell taps nothing there; the
+// sidebar's Sell row on D9 would push the keypad (15) over it.
+async function sell() {
+  await app.toSell();
   await refresh();
 }
 

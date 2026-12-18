@@ -215,9 +215,14 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
       },
       measure: () => evaluate(MEASURE_BUTTONS),
       // Navigation helpers (tests reach screens through these, so a change of shell changes only them).
-      // Sell from wherever the app is. Today: click "^Sell$"; already on Sell (the Sell by amount segment is shown) nothing is clicked.
+      // Sell from wherever the app is: the Sell tab (the sidebar's Sell row on wide); already on Sell nothing is clicked.
+      // On Sell: the Items | Amount switch, or (a salesperson who must add items has no switch) the quiet
+      // “owner needs items” tile, which only Sell shows. On wide the sidebar's Sell row would push the keypad
+      // over 20, so nothing is tapped on Sell; the app opens there (layout_v2 point 2).
       async toSell() {
-        const onSell = await evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"]')].some((b) => b.offsetParent)`);
+        const check = () => evaluate(`[...document.querySelectorAll('[role="radio"][aria-label="Sell by amount"], [data-owner-needs-items]')].some((b) => b.offsetParent)`);
+        // The items load after the page: give Sell a moment to draw them before deciding.
+        const onSell = await waitFor(check, "Sell", 1500).catch(() => false);
         if (!onSell) await app.tab("Sell");
         await sleep(150);
       },
