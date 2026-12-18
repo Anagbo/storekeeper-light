@@ -18,7 +18,8 @@ test("the switch keeps the amount and the payment choice both ways; with items A
   for (const width of [340, 1280]) {
     await db.products.clear();
     const item = await createProduct({ name: "Rice", pricePesewas: 400 });
-    setLiveQuery((deps, query) => String(query).includes("db.products.toArray") ? { products: [item] } : undefined);
+    // V2-2: 20 also reads the last 30 days of sales for the best-seller order (none here: A to Z).
+    setLiveQuery((deps, query) => String(query).includes("db.products.toArray") ? { products: [item] } : String(query).includes("bestSellerSince") ? new Map() : undefined);
     const app = await openPosApp({ width });
     try {
       await app.toSell();

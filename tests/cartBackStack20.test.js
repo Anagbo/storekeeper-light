@@ -88,7 +88,9 @@ async function new41(app) {
   assert.equal(app.route, "SellWithItems");
 }
 
-for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phone back", (app) => app.phoneBack()]]) {
+// layout_v2 point 7 (V2-2): 20 is the Sell tab's root and has no on-screen Back any more, so the stack (one 20 above
+// 15) is checked with the phone's back button only.
+for (const [name, back] of [["phone back", (app) => app.phoneBack()]]) {
   test(`38 Add returns to the same 20: one ${name} from 20 goes to 15`, async () => {
     const app = await open();
     await to20(app);

@@ -60,7 +60,8 @@ test("no other route shows the bar, including the flow, setup and planned screen
 
 test("the app draws the bar from that same rule, and keeps the header and the side menu", () => {
   const app = read("src/pos/PosApp.jsx");
-  assert.match(app, /showsBottomBar\(route\)/);
+  // layout_v2 point 7 (V2-2): the same rule, and the bar also hides while a text field on Sell has focus.
+  assert.match(app, /showsBottomBar\(route\) && !typingOnSell && <PosBottomNav/);
   assert.doesNotMatch(app, /!isFocusedCollectionScreen && !isSetupFlow && <PosBottomNav/);
   assert.match(app, /<PosBottomNav/);
   // layout_v2 point 3 (17 Dec 2026): the header has no Home tile; the account button opens the sheet.
@@ -69,7 +70,7 @@ test("the app draws the bar from that same rule, and keeps the header and the si
   // wide_layout (21 Nov 2026): the phone layout (below 768px, layout.js) draws the header and the bar;
   // Wide screens draw the rail or sidebar instead. Full-screen auth routes can hide navigation.
   assert.match(app, /\{!layout\.wide && [^\n]*\(\s*<PosHeader/);
-  assert.match(app, /\{!layout\.wide && showsBottomBar\(route\) && <PosBottomNav/);
+  assert.match(app, /\{!layout\.wide && showsBottomBar\(route\) && !typingOnSell && <PosBottomNav/);
   assert.match(app, /layout\.wide &&[\s\S]{0,80}<PosSideNav/);
 });
 

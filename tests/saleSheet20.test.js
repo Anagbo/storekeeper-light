@@ -38,7 +38,9 @@ async function show(params, extra = {}) {
   }
 }
 
-test("the summary row: count of lines, singular for one, 48px, named Show this sale, directly above Back and Next", async () => {
+// V2-2 (layout_v2 point 7): the summary is the left part of the one-row bar, Next is on its right; no Back (20 is the
+// Sell tab's root). It is 56px, the height of Next. Was: a 48px row directly above Back and Next.
+test("the summary: count of lines, singular for one, 56px, named Show this sale, left of Next in the one-row bar", async () => {
   for (const [saleItems, text] of [[[BREAD], "1 item in this sale"], [[BREAD, RICE], "2 items in this sale"], [[OTHER, BREAD, RICE], "3 items in this sale"]]) {
     const { view } = await show({ saleItems });
     const bar = find(view.tree, "data-next-bar");
@@ -46,10 +48,11 @@ test("the summary row: count of lines, singular for one, 48px, named Show this s
     assert.equal(textOf(row), text);
     assert.equal(row.props["aria-label"], "Show this sale");
     assert.equal(row.props["aria-expanded"], false);
-    assert.ok(classes(row).includes("h-12"), "48px");
-    const children = [bar.props.children].flat(Infinity).filter((child) => child && typeof child === "object");
-    const rowAt = children.indexOf(row);
-    assert.ok(rowAt >= 0 && children[rowAt + 1]?.type?.name === "PosBottomRow", "the row sits right above Back and Next (the shared bottom row)");
+    assert.ok(classes(row).includes("h-14"), "56px");
+    const left = find(bar, "data-sell-bar-left");
+    assert.ok([...walk(left)].includes(row), "the summary is the bar's left part");
+    const barButtons = [...walk(bar)].filter((node) => node.type === "button");
+    assert.deepEqual(barButtons.map((node) => node.props["data-look"] ?? (node === row ? "summary" : textOf(node))), ["summary", "main"], "the summary, then Next; no Back");
     assert.equal(byLabel(view.tree, "Remove Bread"), undefined, "the lines are not in the page");
     assert.equal(find(view.tree, "data-sale-sheet"), undefined, "the sheet never opens by itself");
   }
@@ -59,7 +62,9 @@ test("ROW LOOK (14 Dec 2026): the row looks like a tile in the sale, with the Ne
   const { SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT } = await loadJsx("src/pos/SellItemsParts.jsx");
   const { view } = await show({ saleItems: [BREAD, RICE] });
   const row = find(view.tree, "data-sale-summary");
-  for (const name of `${SELECTED_TILE_COLOURS} ${SELECTED_TILE_TEXT} border-2 font-button rounded-[14px] h-12`.split(" ")) assert.ok(classes(row).includes(name), name);
+  // V2-2: 56px (h-14) beside Next; the weight token is on the count words inside it.
+  for (const name of `${SELECTED_TILE_COLOURS} ${SELECTED_TILE_TEXT} border-2 rounded-[14px] h-14`.split(" ")) assert.ok(classes(row).includes(name), name);
+  assert.ok(classes(find(row, "data-sale-summary-count")).includes("font-button"), "the count words have the Next label's weight token");
   for (const name of ["bg-white", "border-slate-300", "text-[#0F172A]"]) assert.ok(!classes(row).includes(name), `no longer ${name}`);
   const next = [...walk(view.tree)].find((node) => node.props?.["data-look"] === "main");
   assert.ok(classes(next).includes("font-button"), "the Next label has the same weight token");
@@ -93,10 +98,12 @@ test("tapping the row opens This sale with Close and the same lines; Close puts 
   assert.equal(find(view.tree, "data-sale-sheet-dim"), undefined);
 });
 
-test("a tap on the dimmed tiles and the on-screen Back close the sheet; Back does not leave", async () => {
+// V2-2: 20 has no on-screen Back any more (a tab root); the phone's Back is checked in the whole app below.
+test("a tap on the dimmed tiles closes the sheet and does not leave; there is no on-screen Back", async () => {
   let left = 0;
   const { view } = await show({ saleItems: [BREAD] }, { onBack: () => { left += 1; } });
-  for (const close of [() => find(view.tree, "data-sale-sheet-dim").props.onClick(), () => byLabel(view.tree, "Back").props.onClick()]) {
+  assert.equal(byLabel(view.tree, "Back"), undefined, "no on-screen Back on the Sell tab root");
+  for (const close of [() => find(view.tree, "data-sale-sheet-dim").props.onClick()]) {
     find(view.tree, "data-sale-summary").props.onClick();
     view.rerender();
     assert.ok(find(view.tree, "data-sale-sheet"));
@@ -264,23 +271,24 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
       assert.equal(await app.evaluate(`!!${SHEET}`), false, `${at}: adding never opens the sheet`);
       assert.deepEqual(await app.evaluate(rect(`document.querySelector('[data-item-tile="Rice"]')`)), breadTile, `${at}: the tiles do not move`);
       assert.equal(await text(ROW), "3 items in this sale");
+      // V2-2 (layout_v2 point 7): the summary is 56px, left of Next in the one-row bar (was 48px right above Next).
       const row = await app.evaluate(rect(ROW));
-      assert.ok(Math.abs(row.height - 48) <= 0.5, `${at}: the row is 48px (${row.height})`);
+      assert.ok(Math.abs(row.height - 56) <= 0.5, `${at}: the summary is 56px (${row.height})`);
       const next = await app.evaluate(rect(NEXT));
-      assert.ok(row.bottom <= next.top && next.top - row.bottom <= 8.5, `${at}: the row is right above Next`);
+      assert.ok(row.right <= next.left && Math.abs(row.top - next.top) <= 0.5, `${at}: the summary is left of Next, in one row`);
       assert.match(await text(NEXT), /Next · (GH)?₵10\.00/);
       await noOverflow(`${at} row`);
 
       // ROW LOOK (14 Dec 2026): the real styles of the row against a tile in the sale and the Next label.
       const look = await app.evaluate(`(() => {
         const row = ${ROW}, tile = document.querySelector('[data-item-tile="Bread"]'), next = ${NEXT}, bar = document.querySelector("[data-next-bar]");
-        const back = [...bar.querySelectorAll("button")].find((b) => b.textContent.trim() === "Back");
-        const s = getComputedStyle(row), ts = getComputedStyle(tile), chevron = getComputedStyle(row.querySelector("svg"));
+        const back = [...bar.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Back").length;
+        const s = getComputedStyle(row.querySelector("[data-sale-summary-count]")), box = getComputedStyle(row), ts = getComputedStyle(tile), chevron = getComputedStyle(row.querySelector("svg"));
         const barStyle = getComputedStyle(bar), barBox = bar.getBoundingClientRect(), r = row.getBoundingClientRect();
-        return { background: s.backgroundColor, border: s.borderTopColor, borderWidth: s.borderTopWidth, color: s.color, chevron: chevron.color, weight: s.fontWeight,
+        return { background: box.backgroundColor, border: box.borderTopColor, borderWidth: box.borderTopWidth, color: s.color, chevron: chevron.color, weight: s.fontWeight,
           tileBackground: ts.backgroundColor, tileBorder: ts.borderTopColor, nextWeight: getComputedStyle(next).fontWeight,
-          width: r.width, barInner: barBox.width - parseFloat(barStyle.paddingLeft) - parseFloat(barStyle.paddingRight),
-          bottom: r.bottom, backTop: back.getBoundingClientRect().top, overflow: row.scrollWidth > row.clientWidth };
+          left: r.left - barBox.left - parseFloat(barStyle.paddingLeft), right: r.right, nextLeft: next.getBoundingClientRect().left,
+          back, overflow: row.scrollWidth > row.clientWidth };
       })()`);
       assert.equal(look.background, look.tileBackground, `${at}: the row has the fill of a tile in the sale`);
       assert.equal(look.border, look.tileBorder, `${at}: the row has the border colour of a tile in the sale`);
@@ -291,8 +299,9 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
       const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).slice(0, 3).map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
       const [light, dark] = [lum(look.background), lum(look.color)].sort((a, b) => b - a);
       assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, `${at}: text contrast ${((light + 0.05) / (dark + 0.05)).toFixed(2)}`);
-      assert.ok(Math.abs(look.width - look.barInner) <= 0.5, `${at}: full width (${look.width} of ${look.barInner})`);
-      assert.ok(look.bottom <= look.backTop, `${at}: the row does not overlap Back`);
+      // V2-2: the summary takes the bar's left side up to Next (8px gap); there is no Back to overlap.
+      assert.ok(Math.abs(look.left) <= 0.5 && Math.abs(look.nextLeft - look.right - 8) <= 0.5, `${at}: from the bar's left edge to 8px before Next (${JSON.stringify(look)})`);
+      assert.equal(look.back, 0, `${at}: no Back in the bar`);
       assert.equal(look.overflow, false, `${at}: the row text fits`);
 
       // Open: the same lines and amounts; at most 70% high; Next visible and usable under it.

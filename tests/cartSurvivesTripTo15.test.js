@@ -76,7 +76,10 @@ async function cartOfTwo(app) {
   assert.equal(app.route, "SellWithItems");
 }
 
-const BACKS = [["on-screen Back", (app) => app.tap("Back")], ["phone back", (app) => app.phoneBack()]];
+// V2-2 (layout_v2 point 7): 20 is the Sell tab's root and has no on-screen Back; from 20 the "on-screen Back" run
+// uses the phone's back (the one Back 20 has), and keeps the on-screen Back of 38, 41 and 55.
+const onScreenBack = (app) => (app.route === "SellWithItems" ? app.phoneBack() : app.tap("Back"));
+const BACKS = [["on-screen Back", onScreenBack], ["phone back", (app) => app.phoneBack()]];
 
 for (const [name, back] of BACKS) {
   test(`A/C: 20 > ${name} to 15 > Add items: the same tiles, quantities and Next total`, async () => {
@@ -174,7 +177,7 @@ test("A saved sale (55 Done) clears the kept cart: New sale > Add items opens an
   const app = await open();
   await to15(app);
   await cartOfTwo(app);
-  await app.tap("Back");
+  await app.phoneBack(); // V2-2: no on-screen Back on 20 (a tab root)
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^Next/);
   await app.tap(/Done/);
@@ -193,7 +196,7 @@ test("A sale saved from 15's pay step with a kept cart behind it: the next sale'
   const app = await open();
   await to15(app);
   await cartOfTwo(app);
-  await app.tap("Back");
+  await app.phoneBack(); // V2-2: no on-screen Back on 20 (a tab root)
   await app.keys(["5"]);
   await app.tap(/^Next/);
   assert.equal(app.route, "ReviewAndPay");
@@ -211,7 +214,7 @@ test("The Money tab keeps the kept cart", async () => {
   const app = await open();
   await to15(app);
   await cartOfTwo(app);
-  await app.tap("Back");
+  await app.phoneBack(); // V2-2: no on-screen Back on 20 (a tab root)
   await app.goHome();
   app.expectAtHome();
   await to15(app);
@@ -223,7 +226,7 @@ test("Another bottom-bar tab (Owed) keeps the kept cart", async () => {
   const app = await open();
   await to15(app);
   await cartOfTwo(app);
-  await app.tap("Back");
+  await app.phoneBack(); // V2-2: no on-screen Back on 20 (a tab root)
   await app.tab("Owed");
   assert.equal(app.route, "PeopleWhoOweYou");
   await app.sellByAmount();

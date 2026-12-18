@@ -37,8 +37,11 @@ test("the shared Back button never wraps (one line, no shrink)", async () => {
 test("a bottom row gives the main button the leftover width (Back is auto width)", async () => {
   const { BOTTOM_ROW_GRID } = await loadJsx("src/pos/PosComponents.jsx");
   assert.equal(BOTTOM_ROW_GRID, "grid grid-cols-[auto_minmax(0,1fr)] gap-2");
-  for (const file of ["CreditScreens.jsx", "SellWithItems.jsx"]) {
+  // SellWithItems (20) left this list in V2-2: it is a tab root with no Back; its bar is SellBar (layout_v2 point 7).
+  for (const file of ["CreditScreens.jsx"]) {
     const source = readFileSync(new URL(`../src/pos/${file}`, import.meta.url), "utf8");
     assert.ok(/<PosBottomRow\b/.test(source), `${file} uses PosBottomRow`);
   }
+  const sellWithItems = readFileSync(new URL("../src/pos/SellWithItems.jsx", import.meta.url), "utf8");
+  assert.ok(/<SellBar\b/.test(sellWithItems) && !/<PosBottomRow\b/.test(sellWithItems), "20 uses SellBar, not the Back row");
 });

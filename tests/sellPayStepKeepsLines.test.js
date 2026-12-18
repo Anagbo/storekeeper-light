@@ -128,7 +128,7 @@ test("Amount, Add items, Bread, Back to 15, type 2: the pay step, and Next saves
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await addBread(app);
-  await app.tap("Back");
+  await app.phoneBack(); // V2-2: 20 is the Sell tab's root with no on-screen Back; the phone's back returns to 15
   assertPayStep(app, 500, false);
   await app.keys(["2"]);
   await nextThenDone(app, 700);

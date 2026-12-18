@@ -50,7 +50,8 @@ test("sell-flow screens 15, 20 and 55 expose the required contracts", async () =
   assert.match(cart, /subtitle: "From Sell"/);
   assert.match(cart, /return normalizeSaleItems\(\[\{/);
   assert.match(cart, /onNavigate\("ReviewAndPay"/);
-  assert.match(cart, /disabled=\{!cart\.length/);
+  // V2-2: 20's Next is drawn by SellBar, so its disabled state is passed as nextDisabled (same condition).
+  assert.match(cart, /nextDisabled=\{!cart\.length/);
   assert.match(review, /t\("review\.title"\)/);
   assert.match(review, /t\("review\.howPaid"\)/);
   assert.match(review, /onNavigate\("SplitPayment"/);

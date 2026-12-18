@@ -5,8 +5,8 @@ import { productIdFor, saleLine } from "./helpers/builders.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// Wiring 20 NEXT BAR STAYS IN VIEW (12 Dec 2026, real-phone test with 200 items): on the phone items
-// screen the Back and Next row sits in a bar stuck to the bottom of the page area, with its reason line;
+// Wiring 20 NEXT BAR STAYS IN VIEW (12 Dec 2026, real-phone test with 200 items), with V2-2's bar (layout_v2 point
+// 7, Next and the summary, no Back): on the phone items screen the bar is stuck to the bottom of the page area, with its reason line;
 // the tiles scroll under it and the last one is never hidden; the bar hides while Find item has focus.
 
 const classes = (node) => String(node?.props?.className ?? "").split(/\s+/);
@@ -22,14 +22,15 @@ async function show(props) {
   }
 }
 
-test("Back and Next sit in the sticky bar at the end of the page, which has no bottom padding", async () => {
+// V2-2 (layout_v2 point 7): the bar is SellBar; 20 is the Sell tab's root, so there is no Back in it any more.
+test("Next sits in the sticky bar at the end of the page, which has no bottom padding; no Back on the tab root", async () => {
   const { tree } = await show({ params: { saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: 500 })] } });
   const bar = barOf(tree);
   assert.ok(bar, "the bar is there");
   for (const name of ["sticky", "bottom-0", "flex", "border-t", "px-4", "-mx-4", "bg-white"]) assert.ok(classes(bar).includes(name), name);
-  // The summary row of the sale sheet (ITEM 13) is the only other control in the bar.
+  // The summary of the sale sheet (ITEM 13) is the only other control in the bar.
   const buttons = [...walk(bar)].filter((node) => node.type === "button" && node.props["data-sale-summary"] === undefined).map((node) => [node.props["aria-label"], [node.props.children].flat(Infinity).join("")].join(" "));
-  assert.equal(buttons.length, 2, "only Back and Next: nothing is added to the bar");
+  assert.equal(buttons.length, 1, "only Next: no Back, nothing added to the bar");
   assert.ok(buttons.some((label) => /Next · (GH)?₵5\.00/.test(label)), buttons.join(" | "));
   const main = [...walk(tree)].find((node) => node.type === "main");
   for (const name of ["pb-0!", "overflow-x-clip!", "overflow-y-visible!"]) assert.ok(classes(main).includes(name), `the page: ${name}`);
@@ -42,15 +43,17 @@ test("the disabled Next keeps its reason line inside the bar", async () => {
   assert.equal([reason.props.children].flat().join(""), "Add an item to continue.");
 });
 
+// V2-2: the focus is seen by the page (typingOnSell.js), whose onFocus and onBlur get every text field inside it.
 test("the bar hides while Find item has focus and comes back on blur", async () => {
   const view = await show({ params: { saleItems: [] } });
-  const field = () => [...walk(view.tree)].find((node) => node.type === "input");
+  const page = () => [...walk(view.tree)].find((node) => typeof node.props?.onFocus === "function");
+  const input = { type: "search", matches: (selector) => selector === "input" };
   assert.ok(classes(barOf(view.tree)).includes("flex"));
-  field().props.onFocus();
+  page().props.onFocus({ target: input });
   view.rerender();
   assert.ok(classes(barOf(view.tree)).includes("hidden"), "hidden while typing");
   assert.ok(!classes(barOf(view.tree)).includes("flex"));
-  field().props.onBlur();
+  page().props.onBlur({ target: input, relatedTarget: null });
   view.rerender();
   assert.ok(classes(barOf(view.tree)).includes("flex"), "back after blur");
 });
@@ -81,7 +84,9 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       assert.ok(next.top >= 0 && next.bottom <= navTop + 0.5, `${at}: Next in view (${JSON.stringify(next)}, nav ${navTop})`);
       assert.ok(next.height >= 47.5, `${at}: Next is 48px or more`);
       const bar = await app.evaluate(rect(BAR));
-      assert.ok(Math.abs(bar.bottom - height) <= 1, `${at}: the bar sits on the bottom edge (${bar.bottom})`);
+      // V2-2: the bar sits directly above the tab bar (layout_v2 point 7), no longer on the bottom edge under it.
+      const tabTop = await app.evaluate(`document.querySelector("[data-tab-bar]").getBoundingClientRect().top`);
+      assert.ok(Math.abs(bar.bottom - tabTop) <= 1, `${at}: the bar sits directly above the tab bar (${bar.bottom} vs ${tabTop})`);
       assert.ok(bar.left <= 0.5 && Math.abs(bar.right - width) <= 1, `${at}: the bar spans the content`);
       const side = await app.evaluate(`parseFloat(getComputedStyle(${BAR}).paddingLeft)`);
       assert.equal(side, 16, `${at}: 16px side padding`);
@@ -123,17 +128,19 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       assert.match(await app.evaluate("document.body.innerText"), /₵6\.00/, `${at}: the total on Review and pay`);
     }
 
-    // Three items: the same screen as before apart from the bar (Back and Next in one row at the bottom).
+    // Three items: the same screen as before apart from the bar (V2-2: Next alone with the sale empty, no Back, one
+    // row directly above the tab bar).
     for (const [width, height] of [[340, 640], [390, 844]]) {
       const at = `${width}x${height} few`;
       await app.open("few", width, height);
       await app.toSell();
       await until(`document.querySelectorAll("[data-item-tile]").length === 3`, `${at}: the tiles`);
-      const row = await app.evaluate(`[...${BAR}.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top), r.height]; })`);
-      assert.equal(row.length, 2, `${at}: Back and Next`);
-      assert.equal(row[0][0], row[1][0], `${at}: in one row`);
+      const row = await app.evaluate(`[...${BAR}.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top), r.height, b.textContent.trim()]; })`);
+      assert.equal(row.length, 1, `${at}: Next only (${JSON.stringify(row)})`);
+      assert.match(row[0][2], /^Next · /, `${at}: Next`);
       const bar = await app.evaluate(rect(BAR));
-      assert.ok(Math.abs(bar.bottom - height) <= 1, `${at}: at the bottom`);
+      const tabTop = await app.evaluate(`document.querySelector("[data-tab-bar]").getBoundingClientRect().top`);
+      assert.ok(Math.abs(bar.bottom - tabTop) <= 1 && bar.height <= 72.5, `${at}: one row of 72px or less, directly above the tab bar`);
       const over = await app.evaluate(`document.documentElement.scrollWidth - innerWidth`);
       assert.ok(over <= 0, `${at}: ${over}px too wide`);
     }
