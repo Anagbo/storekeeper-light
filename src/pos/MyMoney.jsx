@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Children, useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan } from "../sync/role.js";
@@ -53,6 +53,19 @@ function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }
       <span className={`min-w-0 ${tone ? "font-name" : "font-body"}`}>{label}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount">{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={amountPesewas} /></strong>
     </p>
+  );
+}
+
+// V2-5b (wiring 33 REGROUPED): a one-line plain title (the title style of the cards below it: not a button,
+// not sticky) over its cards. A section with no card draws nothing: no heading, no placeholder. A later
+// section is one more <MoneySection> in the phone list.
+function MoneySection({ heading, children }) {
+  if (!Children.toArray(children).length) return null;
+  return (
+    <div data-my-money-section={heading} className="flex min-w-0 flex-col gap-2.5">
+      <h2 className="whitespace-nowrap px-1 text-base font-name text-[#0F172A] sm:text-lg">{heading}</h2>
+      {children}
+    </div>
   );
 }
 
@@ -243,35 +256,37 @@ export default function MyMoney({
 
       {!ready ? (
         <PosCard className={w("col-span-2")}><p className="text-base font-body">{t("money.loading")}</p></PosCard>
-      ) : (
-        <>
+      ) : null}
+      {ready && (() => {
+          // V2-5b: every card is built once here. Wide keeps today's order (hero, cards in a row, profit,
+          // balances); the phone puts the same cards under four headings (MoneySection).
           {/* (1) The soft hero; on wide it is the full row 1 (one shop and All shops, blended_profit build
               decision 1: the profit block comes under the money cards). */}
-          <section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w("order-1 col-span-2 flex flex-col justify-start gap-2 p-6", "amount-fit-hero")}`}>
+          const heroEl = (<section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w("order-1 col-span-2 flex flex-col justify-start gap-2 p-6", "amount-fit-hero")}`}>
             <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</p>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
-          </section>
+          </section>);
 
-          {/* Combined money parts 3 and 5: the one note under the total, then a row per shop. */}
-          {allShops && (
+          // Combined money parts 3 and 5: the one note under the total, then a row per shop.
+          const shopRowsEl = allShops && (
             <div data-all-shops-rows="" className={`flex min-w-0 flex-col gap-2 ${w("order-2 col-span-2")}`}>
               <p data-all-shops-note="" className={`px-1 leading-snug text-[#475569] ${wide ? "text-[17px]" : "text-[15px]"}`}>{t("money.allShopsNote")}</p>
               <ShopRows rows={shownCombined.rows} refresh={refreshing} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
             </div>
-          )}
+          );
 
-          {(uncounted?.sales > 0 || uncounted?.other > 0) && (
+          const uncountedEl = (uncounted?.sales > 0 || uncounted?.other > 0) && (
             <div className={`flex flex-col gap-0.5 px-1 ${w("order-3 col-span-2")}`}>
               {uncounted.sales > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted.sales })}</p>}
               {uncounted.other > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{uncounted.other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncounted.other })}</p>}
             </div>
-          )}
+          );
 
-          <div data-method-cards="" className={`grid min-w-0 ${w("order-4 col-span-2 grid-cols-3 gap-6", "gap-2.5")}`}>
-            {/* (2) Money in: Cash + MoMo = Money in. Under a thicker line, Debts paid (already inside Cash
-                and MoMo, never added again) and On credit (= Given on credit on 24, not money received);
-                each row only when above zero. */}
+          // (2) Money in: Cash + MoMo = Money in. Under a thicker line, Debts paid (already inside Cash
+          // and MoMo, never added again) and On credit (= Given on credit on 24, not money received);
+          // each row only when above zero.
+          const moneyInCard = (
             <section data-card="money-in" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
               <CardTitle wide={wide} hidden={hidden} amountPesewas={summary.moneyIn}>{t("money.moneyIn")}</CardTitle>
               <Row data-row="cash-in" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashIn} />
@@ -284,17 +299,19 @@ export default function MyMoney({
                   {summary.corrected > 0 && <Row data-row="corrected" tone="text-[#475569]" label={t("money.corrected")} hidden={hidden} amountPesewas={summary.corrected} />}
                 </div>
               )}
-            </section>
+            </section>);
 
-            {/* (3) Money spent: Paid in cash + Paid by MoMo + Method not recorded = Money spent. */}
+          // (3) Money spent: Paid in cash + Paid by MoMo + Method not recorded = Money spent.
+          const moneySpentCard = (
             <section data-card="money-spent" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
               <CardTitle wide={wide} hidden={hidden} amountPesewas={summary.moneySpent}>{t("money.moneySpent")}</CardTitle>
               <Row data-row="cash-spent" label={t("money.paidInCash")} hidden={hidden} amountPesewas={summary.spentCash} />
               <Row data-row="momo-spent" label={t("money.paidByMomo")} hidden={hidden} amountPesewas={summary.spentMomo} />
               {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-spent" label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
-            </section>
+            </section>);
 
-            {/* (4) Where your money should be, this period only. */}
+          // (4) Where your money should be, this period only.
+          const shouldCard = (
             <section data-card="should-have-left" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
               {/* The total (Cash + MoMo) is on its own line under the heading, on the phone and on wide. */}
               <CardTitle wide={wide} stacked hidden={hidden} amountPesewas={shouldBeTotal}>{t("money.shouldHaveLeft")}</CardTitle>
@@ -302,16 +319,15 @@ export default function MyMoney({
               <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
               {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
               <p className={`${note("text-sm leading-snug sm:text-base")} text-slate-700`}>{t("money.shouldHaveLeftCaption")}</p>
-            </section>
-          </div>
+            </section>);
 
-          {/* (5) The profit block follows the period: ONE two-card block for one shop and for All shops
-              (rules_global.blended_profit, build decision 1). "Profit from items (counted)" only when at
-              least one line is counted (N of M; an unknown cost never zero), then Estimated profit. On wide
-              the block is a row of two equal cards under the money cards; Estimated profit alone spans it.
-              One shop: the N of M line opens Profit details. All shops: it is not tappable (Profit details
-              is one shop's). */}
-          {profitBlock && (
+          // (5) The profit block follows the period: ONE two-card block for one shop and for All shops
+          // (rules_global.blended_profit, build decision 1). "Profit from items (counted)" only when at
+          // least one line is counted (N of M; an unknown cost never zero), then Estimated profit. On wide
+          // the block is a row of two equal cards under the money cards; Estimated profit alone spans it.
+          // One shop: the N of M line opens Profit details. All shops: it is not tappable (Profit details
+          // is one shop's).
+          const profitEl = profitBlock && (
             <div data-all-shops-profit={allShops ? "" : undefined} data-profit-block="" className={`grid min-w-0 ${w(`order-5 col-span-2 items-stretch gap-6 ${items ? "grid-cols-2" : "grid-cols-1"}`, "gap-2.5")}`}>
               {items && (
                 <section data-card={allShops ? "profit-items" : "profit"} data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-1")} ${card}`}>
@@ -347,8 +363,8 @@ export default function MyMoney({
                 )}
               </section>
             </div>
-          )}
-          {!allShops && detailsOpen && showProfit && report.profitDetails && report.itemProfit?.countedLines > 0 && (
+          );
+          const detailsSheet = !allShops && detailsOpen && showProfit && report.profitDetails && report.itemProfit?.countedLines > 0 && (
             <ProfitDetailsSheet
               details={report.profitDetails}
               profitPesewas={report.itemProfit.profitPesewas}
@@ -358,11 +374,11 @@ export default function MyMoney({
               onAddCost={(itemId) => { setDetailsOpen(false); onNavigate("EditItem", { itemId }); }}
               onClose={() => setDetailsOpen(false)}
             />
-          )}
+          );
 
-          {/* (6) Balances right now: they do not change with the period. Not in All shops (part 2): they,
-              Sold each day, Where the money went and Sales by seller belong to one shop. */}
-          {!allShops && (<>
+          // (6) Balances right now: they do not change with the period. Not in All shops (part 2): they,
+          // Sold each day, Where the money went and Sales by seller belong to one shop.
+          const tilesEl = !allShops && (
           <div data-tiles="" className={`grid min-w-0 grid-cols-2 ${w("order-5 col-span-2 gap-6", "gap-2")}`}>
             {[
               ["PeopleWhoOweYou", "money.owedToYou", report.debtPesewas, "money.seeWho"],
@@ -385,19 +401,40 @@ export default function MyMoney({
                 </span>
               </button>
             ))}
-          </div>
+          </div>);
 
-          {/* (7) MY MONEY 2: after the existing cards, Sold each day first. Wide: Sold each day full width
-              in its own row; then one row of two equal white cards (Where the money went and Sales by
-              seller); Where the money went alone is one card at most 640px. */}
+          // (7) MY MONEY 2: after the existing cards, Sold each day first. Wide: Sold each day full width
+          // in its own row; then one row of two equal white cards (Where the money went and Sales by
+          // seller); Where the money went alone is one card at most 640px. Not part of the four sections.
+          const moreEl = !allShops && (<>
           <SoldEachDay key={`${periodObject.from}|${periodObject.to}`} daily={report.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />
           <div data-my-money-2="" className={`min-w-0 ${w(`order-7 col-span-2 gap-6 ${showSellers ? "grid grid-cols-2 items-stretch" : "flex"}`, "flex flex-col gap-2.5")}`}>
             <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />
             {showSellers && <SalesBySeller breakdown={sellers} hidden={hidden} wide={wide} />}
           </div>
-          </>)}
-        </>
-      )}
+          </>);
+
+          // Wide keeps today's My money: the three method cards in one row, no headings.
+          if (wide) {
+            return (
+              <>
+                {heroEl}{shopRowsEl}{uncountedEl}
+                <div data-method-cards="" className="grid min-w-0 order-4 col-span-2 grid-cols-3 gap-6">{moneyInCard}{moneySpentCard}{shouldCard}</div>
+                {profitEl}{detailsSheet}{tilesEl}{moreEl}
+              </>
+            );
+          }
+          // Phone (V2-5b, wiring 33 REGROUPED): Money, Sales, Profit, Owed. A section with no card draws nothing.
+          return (
+            <>
+              <MoneySection heading={t("nav.money")}>{heroEl}{shopRowsEl}{uncountedEl}{moneySpentCard}{shouldCard}</MoneySection>
+              <MoneySection heading={t("money.sectionSales")}>{moneyInCard}</MoneySection>
+              <MoneySection heading={t("money.sectionProfit")}>{profitEl}</MoneySection>
+              <MoneySection heading={t("nav.owed")}>{tilesEl}</MoneySection>
+              {detailsSheet}{moreEl}
+            </>
+          );
+      })()}
     </PosPage>
   );
 }
