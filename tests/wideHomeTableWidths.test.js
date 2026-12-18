@@ -42,6 +42,8 @@ test("wide Home table: five columns inside its card, amounts whole, correction a
     for (const [width, height] of [[768, 1024], [1280, 800]]) {
       const at = `${width}x${height}`;
       await app.open("home", width, height);
+      // The app opens on Sell (layout_v2 points 2 and 13); Home is the sidebar's Home row.
+      await app.toHome();
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-home-row]").length >= 4`), `${at}: the table rows`);
       await sleep(300);
       const m = await app.evaluate(MEASURE);
@@ -87,6 +89,7 @@ test("wide Home at 1440x900: two columns, Today’s transactions as compact rows
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const at = "1440x900";
     await app.open("home", 1440, 900);
+    await app.toHome();
     await waitFor(() => app.evaluate(`document.querySelector("[data-home-row-2]")?.dataset.columns === "2" && document.querySelectorAll("[data-home-compact-row]").length >= 1`), `${at}: the compact rows`);
     await sleep(300);
     const m = await app.evaluate(COMPACT);

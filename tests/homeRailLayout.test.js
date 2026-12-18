@@ -32,6 +32,8 @@ test("22 and 24 on the rail: Sell and Money spent fill the row; the person is a 
     for (const [width, height] of [[768, 1024], [1024, 768]]) {
       const at = `${width}px`;
       await app.open("rail", width, height);
+      // The app opens on Sell (layout_v2 points 2 and 13); Home is the rail's Home row.
+      await app.toHome();
       await app.shows("^Collect");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-transactions] tr[data-row-kind=credit] td[data-cell=what]")`), `${at}: Home’s table`);
       await sleep(400);

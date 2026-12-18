@@ -29,6 +29,8 @@ test("wide Home: fits at 768 to 1440, amounts whole, labels on one line, buttons
     for (const [width, height] of [[768, 1024], [1024, 768], [1280, 800], [1440, 900]]) {
       const at = `${width}x${height}`;
       await app.open("home", width, height);
+      // The app opens on Sell (layout_v2 points 2 and 13); Home is the sidebar's Home row.
+      await app.toHome();
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-urgent-debtor]").length === 2`), `${at}: the Collect-first rows`);
       // The money card and Today’s transactions load on their own, apart from the Owed rows.
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-transactions]") && !!document.querySelector("[data-block=money-left]") && document.querySelector("main").textContent.includes(${JSON.stringify(screenMoney(1234500))})`), `${at}: the money card and the transactions`);

@@ -37,6 +37,8 @@ test("wide Home polish in Edge (768, 1280)", { skip: browser ? false : "no Chrom
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[768, 1024], [1280, 800]]) {
       await app.open("base", width, height);
+      // The app opens on Sell (layout_v2 points 2 and 13); Home is the sidebar's Home row.
+      await app.toHome();
       const m = await (await import("./helpers/edgeApp.js")).waitFor(() => app.evaluate(MEASURE).catch(() => null), `${width}: Home`);
       const at = String(width);
       // The rail stacks the hero above Sell and Money spent (D6), so there is no column beside it to match.

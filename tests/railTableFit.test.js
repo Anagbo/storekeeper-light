@@ -57,6 +57,8 @@ test("22 and 24 on the rail: money columns hug their content, What keeps room, r
     for (const [width, height] of [[768, 1024], [1024, 768]]) {
       for (const seed of ["rail", "short"]) {
         await app.open(seed, width, height);
+        // The app opens on Sell (layout_v2 points 2 and 13); Home is the rail's Home row.
+        await app.toHome();
         await app.shows("^Collect|^Sell");
         // The buttons show before the rows are read from the database, so wait for the table itself.
         await waitFor(() => app.evaluate(rowsOn(true)), `22 ${seed} ${width}px: the rows`);

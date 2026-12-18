@@ -68,6 +68,8 @@ test("C2a 1 to 3 at 768 and 1280", { skip: browser ? false : "no Chrome or Edge 
       for (const screen of ["22", "24"]) {
         const at = `${screen} at ${width}`;
         await app.open("c2a", width, 900);
+        // The app opens on Sell (layout_v2 point 2, wide too: point 13); Home is the sidebar's Home row.
+        await app.toHome();
         await app.shows("^Collect|^Sell");
         if (screen === "24") await app.click("^Today’s transactions");
         // 22 has its table inside the Home section; 24 has it without that section.

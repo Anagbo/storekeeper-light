@@ -36,7 +36,9 @@ const M = `(() => {
 })()`;
 // Layout settles after the rows render (the card height follows Owed): return only when two reads in a
 // row are identical, so nothing is measured mid-layout.
-const settled = (app, width, total = 10) => {
+// The app opens on Sell (layout_v2 points 2 and 13): Home is the sidebar's Home row, opened first.
+const settled = async (app, width, total = 10) => {
+  await app.toHome();
   let last = null;
   return waitFor(async () => {
     const m = await app.evaluate(M);
