@@ -457,7 +457,7 @@ export default function PosApp() {
       leaveDraft(() => { dropSaleDraft(); goToStart(); });
       return;
     }
-    // Home (the Money tab root) leaves the draft as before.
+    // Home (the Home slot's root) leaves the draft as before.
     if (route === POS_ROUTES.Home) {
       leaveDraft(() => { dropSaleDraft(); commit((current) => navigateState(current, route, params)); setNotice(""); });
       return;
