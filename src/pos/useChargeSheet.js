@@ -9,12 +9,17 @@ import { chargeDraft, takeChargeClosed } from "./saleDraft.js";
 // enabled: false on wide and for the Sell drawn under the sheet.
 export function useChargeSheet({ enabled, ready, openCharge, nextRef }) {
   const checked = useRef(false);
-  useEffect(() => {
-    if (enabled && takeChargeClosed()) nextRef.current?.focus?.({ preventScroll: true });
-  }, []);
+  // Taken when Sell shows; Next may still be off while the items load, so the focus waits for it.
+  const focusNext = useRef(null);
+  if (focusNext.current === null) focusNext.current = Boolean(enabled) && takeChargeClosed();
   useEffect(() => {
     if (!enabled || !ready || checked.current) return;
     checked.current = true;
+    if (focusNext.current) {
+      focusNext.current = false;
+      nextRef.current?.focus?.({ preventScroll: true });
+      return;
+    }
     if (chargeDraft().chargeOpen) openCharge();
   }, [enabled, ready]);
 }
