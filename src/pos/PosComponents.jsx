@@ -218,60 +218,113 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
   );
 }
 
-// layout_v2 point 5 (FOUR TABS): Sell | Items | Owed | Money, an icon and its word always. A tab opens its root
-// with a fresh stack (PosApp switchTab); the active one has aria-current, the selected fill, the dark-green bold
-// label and a 3px dark-green bar (never colour alone). A tab shows only if can() allows its root: Items needs
-// view_items, Owed needs view_owed; Sell and Money are always there. `roots` are the screens the tab covers
-// (Money also covers Today's transactions 24 and the Collect sheet 25 behind it).
+// layout_v2 point 5 (FIVE SLOTS, 18 Dec 2026): Home | Items | Sell | Owed | Money. Sell is the centre slot, a
+// round button floating over the bar (SellSlot); the other four are tabs with an icon and the word always. A slot
+// opens its root with a fresh stack (PosApp switchTab); the active one has aria-current and, never colour alone,
+// the selected fill, the dark-green bold label and a 3px dark-green bar (Sell: a mint ring round the circle).
+// A slot shows only if can() allows its root: Items needs view_items, Owed view_owed, Money (My money 33)
+// view_reports; Home and Sell always. `covers` are the screens the slot covers (Home also covers Today's
+// transactions 24 and the Collect sheet 25 opened from it). `side`: which side of Sell the tab sits on.
 export const TABS = Object.freeze([
-  { route: "Sell", label: "nav.sell", icon: ShoppingCart, covers: ["Sell", "SellWithItems", "ReviewAndPay"] },
-  { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems"] },
-  { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound, covers: ["PeopleWhoOweYou"] },
-  { route: "Home", label: "nav.money", icon: Banknote, covers: ["Home", "TodaysTransactions", "CollectPayment"] }
+  { route: "Home", label: "nav.home", icon: HomeIcon, covers: ["Home", "TodaysTransactions", "CollectPayment"], side: "left" },
+  { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems"], side: "left" },
+  { route: "Sell", label: "nav.sell", icon: ShoppingCart, covers: ["Sell", "SellWithItems", "ReviewAndPay"], side: "centre" },
+  { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound, covers: ["PeopleWhoOweYou"], side: "right" },
+  { route: "MyMoney", label: "nav.money", icon: Banknote, covers: ["MyMoney"], side: "right" }
 ]);
 
-// badge: the sale in progress (saleDraft.js saleDraftProgress), shown on the Sell tab while the person is on
-// another tab: the number of items, or a dot for a keypad amount (no text).
+// The Sell circle (layout_v2 point 5): 44px across with its 3px white ring, floating SELL_FLOAT_PX above the top
+// edge of the bar. Shared with the float clearance above the bar (TabFloatSpace) and the tests.
+export const SELL_CIRCLE_PX = 44;
+export const SELL_FLOAT_PX = 8;
+const TAB_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800";
+
+// The sale-in-progress mark: the number of items, or a dot for a keypad amount (no text). On the circle's top
+// right; it stays inside the float clearance (its top is the circle's top).
+function SellBadge({ badge }) {
+  return (
+    <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute right-[-6px] top-0 grid place-items-center rounded-full bg-emerald-900 text-[15px] font-button leading-none text-white ring-2 ring-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
+      {badge.kind === "items" ? badge.count : ""}
+    </span>
+  );
+}
+
+// The centre slot. The button is the whole slot (68px at 340, the bar's full height); the circle inside it starts
+// SELL_FLOAT_PX above the bar's top edge (the bar's 1px line included), so a tap on any part of the circle is a tap
+// on Sell. Its word under it inside the bar, 12px, 6px above the bar's bottom edge. Active (never colour alone):
+// aria-current, a 3px mint (#D1FAE5) ring outside the white ring, the label bold dark green. It is navigation, not
+// an action: it does not count as the screen's primary action (visual_system).
+function SellSlot({ label, Icon, active, badge, badgeWords, onNavigate }) {
+  return (
+    <button
+      type="button"
+      data-tab="Sell"
+      data-sell-slot=""
+      onClick={() => onNavigate("Sell")}
+      aria-current={active ? "page" : undefined}
+      aria-label={badgeWords ? `${label}, ${badgeWords}` : undefined}
+      className={`relative flex min-h-12 min-w-12 basis-1/5 flex-none flex-col items-center justify-end pb-1.5 text-[12px] leading-[12px] ${TAB_FOCUS} ${active ? "font-button text-emerald-900" : "font-button text-slate-800"}`}
+    >
+      <span
+        data-sell-circle=""
+        className="absolute left-1/2 grid -translate-x-1/2 place-items-center rounded-full border-[3px] border-white bg-[#064E3B] text-white"
+        style={{ top: -(SELL_FLOAT_PX + 1), width: SELL_CIRCLE_PX, height: SELL_CIRCLE_PX, boxShadow: active ? "0 0 0 3px #D1FAE5" : undefined }}
+      >
+        <Icon size={24} aria-hidden="true" />
+        {badge && <SellBadge badge={badge} />}
+      </span>
+      <span data-sell-label="">{label}</span>
+    </button>
+  );
+}
+
+function TabSlot({ route, label, Icon, active, onNavigate }) {
+  return (
+    <button
+      type="button"
+      data-tab={route}
+      onClick={() => onNavigate(route)}
+      aria-current={active ? "page" : undefined}
+      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-emerald-900 bg-green-100 font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
+    >
+      <Icon size={20} aria-hidden="true" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+// badge: the sale in progress (saleDraft.js saleDraftProgress), shown on the Sell circle while the person is on
+// another slot: the number of items, or a dot for a keypad amount (no text).
+// Sell stays exactly in the centre: it takes a fifth of the row; the visible tabs on each side share that side's
+// two fifths equally, and a side with no tab is left empty (no empty tab is shown and Sell never moves).
 export function PosBottomNav({ current, onNavigate, badge = null }) {
   const allowed = useCanCheck();
   const tabs = rowsFor(TABS, allowed);
-  const onSellTab = TABS[0].covers.includes(current);
+  const sell = TABS.find((tab) => tab.side === "centre");
+  const onSellTab = sell.covers.includes(current);
+  const showBadge = badge && !onSellTab ? badge : null;
+  const badgeWords = showBadge?.kind === "items" ? t(showBadge.count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count: showBadge.count }) : "";
+  const side = (where) => (
+    <div data-tab-side={where} className="flex min-w-0 flex-1 items-stretch">
+      {tabs.filter((tab) => tab.side === where).map(({ route, label, icon }) => (
+        <TabSlot key={route} route={route} label={t(label)} Icon={icon} active={TABS.find((tab) => tab.route === route).covers.includes(current)} onNavigate={onNavigate} />
+      ))}
+    </div>
+  );
   return (
-    // The bar is 56px high plus the safe area (the same on every phone width); a 1px #E2E8F0 line above it.
-    // Inside (layout_v2 point 5): the 3px active bar, 8px, the 20px icon, 2px, the 12px label (14px line), 8px,
-    // so the label never touches the bottom edge; the safe area is added under that.
-    // In the page column under the page area (flex-none), not over it: the page area, and the Next bar that
-    // sticks to its bottom on 20, end above the tab bar.
-    <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-[#E2E8F0] bg-white px-2 pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex h-[55px] max-w-3xl items-stretch">
-        {tabs.map(({ route, label, icon: Icon, covers }) => {
-          const active = covers.includes(current);
-          const showBadge = route === "Sell" && badge && !onSellTab;
-          const badgeWords = showBadge && badge.kind === "items" ? t(badge.count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count: badge.count }) : "";
-          return (
-            <button
-              key={route}
-              type="button"
-              data-tab={route}
-              onClick={() => onNavigate(route)}
-              aria-current={active ? "page" : undefined}
-              aria-label={badgeWords ? `${t(label)}, ${badgeWords}` : undefined}
-              className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${active ? "border-emerald-900 bg-green-100 font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
-            >
-              <span className="relative">
-                <Icon size={20} aria-hidden="true" />
-                {showBadge && (
-                  <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute -right-3 -top-2 grid place-items-center rounded-full bg-emerald-900 text-[15px] font-button leading-none text-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
-                    {badge.kind === "items" ? badge.count : ""}
-                  </span>
-                )}
-              </span>
-              <span>{t(label)}</span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+    <>
+      {/* The bar is 56px high plus the safe area (the same on every phone width); a 1px #E2E8F0 line above it.
+          A tab inside (layout_v2 point 5): the 3px active bar, 8px, the 20px icon, 2px, the 12px label (14px
+          line), 8px; the safe area is added under that. No side padding: five slots of 68px at 340.
+          In the page column under the page area (flex-none), not over it. */}
+      <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-[#E2E8F0] bg-white pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex h-[55px] max-w-3xl items-stretch">
+          {side("left")}
+          <SellSlot label={t(sell.label)} Icon={sell.icon} active={onSellTab} badge={showBadge} badgeWords={badgeWords} onNavigate={onNavigate} />
+          {side("right")}
+        </div>
+      </nav>
+    </>
   );
 }
 

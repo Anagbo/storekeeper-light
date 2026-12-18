@@ -356,14 +356,14 @@ export function replaceRoute(state, route, params = {}) {
   return { ...state, current: route, params };
 }
 
-// layout_v2 point 5: the tab bar shows on the four roots (Sell 20 and 15, Items 39, Owed 32, the Money tab
-// root 22), on 24 (Today's transactions, opened from Money) and on 25 (the Collect sheet over Money); as the
+// layout_v2 point 5 (five slots): the tab bar shows on the five roots (Home 22, Items 39, Sell 20 and 15, Owed
+// 32, Money: My money 33), on 24 (Today's transactions, opened from Home) and on 25 (the Collect sheet); as the
 // wiring file's bottom_bar flags say. Every other screen hides it (sale flow, forms, results, auth, setup,
 // Settings, everything with a pinned bottom row). The sale in progress is in the sale-draft store, so a tab
 // tap no longer has a draft to protect. There is no bar on wide screens (the sidebar).
 export const BOTTOM_BAR_ROUTES = [
   POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.Home,
-  POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment
+  POS_ROUTES.MyMoney, POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment
 ];
 
 export function showsBottomBar(route) {
