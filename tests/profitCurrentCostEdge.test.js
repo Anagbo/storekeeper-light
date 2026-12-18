@@ -42,8 +42,9 @@ test("Edge 340px: Add cost on Bread from Profit details counts the earlier Bread
     await app.evaluate(`document.querySelector("[data-cost-field] input").focus(), true`);
     await app.type("4.00");
     await sleep(200);
-    await app.click("^Save");
-    await waitFor(() => app.evaluate(`!!document.querySelector("[data-profit-counts]") || [...document.querySelectorAll("button")].some((b) => /^Back$/.test(b.textContent.trim()) && b.offsetParent)`), "saved");
+    await app.click("^Save$"); // not "^Save": the header's sync indicator is named "Saved on this device"
+    // Saved: the item form is gone (its own Back button is on screen until then).
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-profit-counts]") || (!document.querySelector("[data-cost-field] input") && [...document.querySelectorAll("button")].some((b) => /^Back$/.test(b.textContent.trim()) && b.offsetParent))`), "saved");
     // Back to My money if Save left us on the item list.
     if (!(await app.evaluate(`!!document.querySelector("[data-profit-counts]")`))) await app.menuRow("My money");
 

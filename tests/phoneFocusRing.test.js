@@ -24,6 +24,7 @@ const OUTLINE = `(() => { const el = document.activeElement; const cs = getCompu
 test("phone 390: a tap leaves no outline, Tab shows the 3px #0F172A ring", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("home", 390, 800);
+    await app.toHome();
     await waitFor(() => app.evaluate(`!!document.querySelector("main button")`), "a Home button");
     await sleep(300);
     const point = await app.evaluate(`(() => { const b = document.querySelector("main button:not([disabled])"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);

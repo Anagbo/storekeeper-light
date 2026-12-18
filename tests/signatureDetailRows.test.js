@@ -35,7 +35,8 @@ const MEASURE = `(frame, win, doc) => {
   return {
     pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth,
     cardOverflow: card.scrollWidth > card.clientWidth,
-    content: { left: cardBox.left + parseFloat(cardStyle.paddingLeft), right: cardBox.right - parseFloat(cardStyle.paddingRight) },
+    // The card's content starts inside its border and padding (the card has the 1px #E2E8F0 hairline, visual_system 16).
+    content: { left: cardBox.left + parseFloat(cardStyle.borderLeftWidth) + parseFloat(cardStyle.paddingLeft), right: cardBox.right - parseFloat(cardStyle.borderRightWidth) - parseFloat(cardStyle.paddingRight) },
     line: { width: win.getComputedStyle(list).borderTopWidth, style: win.getComputedStyle(list).borderTopStyle, top: list.getBoundingClientRect().top, amountBottom: amount.getBoundingClientRect().bottom },
     rows: [...list.querySelectorAll("[data-sign-detail]")].map((row) => {
       const label = row.querySelector("dt"); const value = row.querySelector("dd");
@@ -63,7 +64,7 @@ test("72 card at 340, 360 and 393px: For, Taken and Pay by as label-value rows; 
     assert.deepEqual(result.rows.map((row) => row.value).slice(1), ["16/11/2026", "23/11/2026"]);
     assert.equal(result.rows[0].value, CASES[result.page] || "No reason written", `${where}: the For value`);
     for (const row of result.rows) {
-      assert.ok(Math.abs(row.labelLeft - result.content.left) < 1, `${where}: "${row.label}" starts at the card's left edge`);
+      assert.ok(Math.abs(row.labelLeft - result.content.left) < 1, `${where}: "${row.label}" starts at the card's left edge (label ${row.labelLeft}, card content ${result.content.left})`);
       assert.equal(row.labelLines, 1, `${where}: "${row.label}" is one line`);
       assert.equal(Number(row.labelWeight), roleWeight("body"), `${where}: "${row.label}" is the body weight`);
       assert.notEqual(row.labelColor, row.valueColor, `${where}: "${row.label}" is grey, not the value colour`);
