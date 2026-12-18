@@ -15,7 +15,8 @@ const SEEDS = {
 
 const MEASURE = `(() => {
   const tile = document.querySelector("[data-owner-needs-items]");
-  const why = [...document.querySelectorAll("main p")].find((p) => p.textContent.trim() === "Add an item to continue." && p.offsetParent);
+  // V2-2: on the phone 20 the reason is a span in the Sell bar (left of Next); on wide it is still a p.
+  const why = [...document.querySelectorAll("main p, main span[id]")].find((p) => p.textContent.trim() === "Add an item to continue." && p.offsetParent);
   if (!tile || !why || !document.querySelector("[data-item-tile]")) return null;
   const go = document.getElementById(why.id) && document.querySelector('[data-look="main"][aria-describedby~="' + why.id + '"]');
   const box = (el) => el.getBoundingClientRect();

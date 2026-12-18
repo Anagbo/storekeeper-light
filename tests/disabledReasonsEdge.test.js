@@ -26,11 +26,38 @@ const MEASURE = `(() => {
 })()`;
 
 const SCREENS = [
-  { name: "20 Sell with items, empty sale", steps: ["sell:amount", "Sell with items"], words: "Add an item to continue." },
   { name: "16 Split payment, money left", steps: ["sell:amount", "^8$", "^0$", "^Split$", "^Edit Cash amount$", "type:30", "^Save$"], words: "Complete the split payment first." }
 ];
 
-test("disabled reasons sit under the main button at 340 and 393 (20, 16)", { skip: SKIP, timeout: 900_000 }, async () => {
+// V2-2 (layout_v2 point 7): on the Sell tab root 20 the bar is one row (no Back), so the reason line sits LEFT of the
+// disabled Next inside the 72px bar instead of under it (the rule allows it in the bar or as the summary's second line).
+const BAR = `(() => {
+  const bar = document.querySelector("[data-sell-bar]");
+  const main = bar && bar.querySelector("button[data-look='main']");
+  const id = main && main.getAttribute("aria-describedby");
+  const reason = id && document.getElementById(id);
+  const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
+  return { bar: bar && box(bar), main: main && box(main), reason: reason && box(reason), inBar: Boolean(reason && bar.contains(reason)), text: reason ? reason.textContent.trim() : null,
+    mainDisabled: main ? main.disabled : null, height: innerHeight, noSideScroll: document.documentElement.scrollWidth <= innerWidth };
+})()`;
+
+test("20 Sell with items, empty sale: the reason sits in the bar, left of the disabled Next, at 340 and 393", { skip: SKIP, timeout: 900_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of [340, 393]) {
+      await app.open("base", width, 640);
+      await app.steps(["sell:amount", "Sell with items"]);
+      const m = await waitFor(async () => { const r = await app.evaluate(BAR); return r.text === "Add an item to continue." && r; }, `20 at ${width}: the reason line`);
+      const at = `20 at ${width}`;
+      assert.ok(m.mainDisabled && m.inBar, `${at}: Next disabled, its reason in the bar`);
+      assert.ok(m.reason.right <= m.main.left + 0.5, `${at}: left of Next`);
+      assert.ok(m.reason.top >= m.bar.top - 0.5 && m.reason.bottom <= m.bar.bottom + 0.5 && m.bar.height <= 72.5, `${at}: inside the 72px bar (${JSON.stringify(m)})`);
+      assert.ok(m.bar.bottom <= m.height + 0.5 && m.main.height >= 48, `${at}: in view, 48px target`);
+      assert.ok(m.noSideScroll, `${at}: no sideways scroll`);
+    }
+  });
+});
+
+test("disabled reasons sit under the main button at 340 and 393 (16)", { skip: SKIP, timeout: 900_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const screen of SCREENS) {
       for (const width of [340, 393]) {
