@@ -382,9 +382,10 @@ export default function PosApp() {
   // layout_v2 point 9 (V2-4): the strip after a sale, kept in the sale-draft store.
   const lastSale = useLastSale();
   // It goes when the person leaves the Sell tab (Details, 30 in view mode opened from the strip, is still the
-  // Sell tab: its Done comes back to the strip). Leaving and coming back to Sell: gone.
+  // Sell tab: its Done comes back to the strip; so are How much (37) and How many (38), opened by a tile, whose
+  // Back returns to Sell with nothing added). Leaving and coming back to Sell: gone.
   useEffect(() => {
-    const onSell = [POS_ROUTES.Sell, POS_ROUTES.SellWithItems].includes(routeState.current) ||
+    const onSell = [POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.HowMuchIsItem, POS_ROUTES.HowManyItem].includes(routeState.current) ||
       (routeState.current === POS_ROUTES.SaleRecorded && routeState.params?.viewFrom === "strip");
     if (!onSell) clearLastSale();
   }, [routeState]);
