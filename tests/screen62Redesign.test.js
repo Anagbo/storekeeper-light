@@ -189,6 +189,14 @@ test("62: Copy shows Copied on the button for two seconds, and copies the number
   }
 });
 
+// layout_v2 point 3 (V2-1): in a calm state the slim header shows the sync shape alone and its words are the
+// shape's accessible name (a strip shows them when something needs attention).
+const headerStatus = (app) => {
+  const header = nodes(app.view.tree).find((node) => node.props["data-pos-header"] !== undefined);
+  const named = header && nodes(header).find((node) => node.props["data-sync-dot"] !== undefined);
+  return named?.props["aria-label"] ?? textOf(header ?? { props: {} });
+};
+
 test("62 in the app (collect split Done): the header says Saved as on other screens", async () => {
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
   const app = await openPosApp();
@@ -198,7 +206,7 @@ test("62 in the app (collect split Done): the header says Saved as on other scre
   const home = nodes(app.view.tree).find((node) => node.type?.name === "Home");
   home.props.onNavigate("CollectPayment", { debtId: debt.id, customerName: "Juju" });
   await app.settle();
-  assert.match(app.text(), /Saved/, "the header says Saved on other screens");
+  assert.match(headerStatus(app), /Saved/, "the header says Saved on other screens");
   await app.tap("Pay all");
   // one_path_select_first_collect (ITEM 33): MoMo, then Split payment and Next: 27 opens with MoMo for the
   // whole amount (Customer sends, not confirmed yet).
@@ -207,7 +215,7 @@ test("62 in the app (collect split Done): the header says Saved as on other scre
   await app.tap(/^Next$/);
   await app.tap(/^Done$/);
   assert.equal(app.route, "MoMoDirect");
-  assert.match(app.text(), /Saved/);
+  assert.match(headerStatus(app), /Saved/);
   assert.match(app.text(), /Customer sends/);
 });
 
