@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { normalizeSaleItems, saleLineCount, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { PosCard, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { BOTTOM_ROW_PAGE, PosCard, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import SellBar from "./SellBar.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 import { posText as t } from "./i18n.js";
 import { getSellKeyAction } from "./sellKeyboard.js";
@@ -181,32 +182,31 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   }
 
   return (
-    // Wiring 15 "Done on 15" (17 Nov 2026), now Next (one_path_select_first, 14 Dec 2026): NOT pinned. It
-    // is the last thing in the content (its reason line under it while disabled), and the page keeps room
-    // below it so that, scrolled to the end, Next ends above the fixed bottom bar (PosBottomNav, below lg:
-    // 1px line + 6px + 76px + its safe-bottom padding, and the raised Sell circle 22px higher, so 103px)
-    // with 8px to spare. Nothing floats over the content. The removed payment row (64px and its 12px gap)
-    // gives Next 76px of room back; the button keeps 60px.
-    <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 pb-6! lg:max-w-5xl lg:justify-center lg:pb-10!">
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)] lg:items-start lg:gap-6">
-        <div className="flex flex-col gap-3">
-          {modeSwitch}
-          {sellerChip}
-          <PosCard className="amount-fit-container rounded-[20px] px-4 py-3 text-right lg:px-6 lg:py-5">
-            <p className="text-base font-name text-slate-700 lg:text-lg">{amountLabel}</p>
-            <output aria-live="polite" className="amount-fit font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
-          </PosCard>
-          {payStep && <p data-items-hint="" className="text-[15px] font-body text-[#475569]">{itemsHint}</p>}
-          <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} keyHeight={KEY_HEIGHT_15} />
-        </div>
-        <div className="flex flex-col gap-2 lg:pt-1">
-          <PosPrimaryButton type="button" onClick={finish} disabled={nextDisabled} aria-describedby={nextDisabled ? "sell-done-why" : undefined} className="h-[60px] min-h-0 rounded-[20px] border-0 text-[26px] lg:h-20 lg:text-3xl">
-            {finishLabel}
-          </PosPrimaryButton>
-          {/* A disabled button shows its reason (architect, 14 Dec 2026): the same words as on wide. */}
-          {nextDisabled && <p id="sell-done-why" className="text-center text-[15px] font-body text-[#475569]">{t("sell.doneWhy")}</p>}
-        </div>
+    // layout_v2 point 7 (V2-2): on the phone, Next is in the same bar as on 20 (SellBar), pinned in the page column
+    // directly above the tab bar: Next · {total} on the right, and on the left the existing reason line while Next
+    // is off (“Type an amount first.”, the same words as on wide); no other words are added. No Back and no title
+    // row: 15 is the Sell tab's root, the tab is the title (a screen reader still gets the heading “Sell”).
+    // This replaces wiring 15 "Done on 15" (Next NOT pinned, at the end of the content).
+    <PosPage style={{ paddingTop: 14 }} className={`flex flex-col gap-3 ${BOTTOM_ROW_PAGE}`}>
+      <h1 className="sr-only">{t("sell.title")}</h1>
+      <div className="flex flex-col gap-3">
+        {modeSwitch}
+        {sellerChip}
+        <PosCard className="amount-fit-container rounded-[20px] px-4 py-3 text-right">
+          <p className="text-base font-name text-slate-700">{amountLabel}</p>
+          <output aria-live="polite" className="amount-fit font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
+        </PosCard>
+        {payStep && <p data-items-hint="" className="text-[15px] font-body text-[#475569]">{itemsHint}</p>}
+        <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} keyHeight={KEY_HEIGHT_15} />
       </div>
+      {/* A disabled button shows its reason (architect, 14 Dec 2026): in the bar, left of Next. */}
+      <SellBar
+        left={nextDisabled ? <p id="sell-done-why" className="min-w-0 text-[15px] font-body leading-tight text-[#475569] line-clamp-2">{t("sell.doneWhy")}</p> : null}
+        nextLabel={finishLabel}
+        nextDisabled={nextDisabled}
+        nextDescribedBy={nextDisabled ? "sell-done-why" : undefined}
+        onNext={finish}
+      />
     </PosPage>
   );
 }
