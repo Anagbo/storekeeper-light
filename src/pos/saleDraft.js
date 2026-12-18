@@ -12,20 +12,30 @@ import { saleLineCount } from "../lib/saleItems.js";
 // - Sell (15): amountText and amountPesewas (the keypad as typed; the echo queue is gone because the store
 //   answers at once), saleItems, creditReason, splitDraft;
 // - SellWithItems (20): the cart (saleItems and its total), creditReason, splitDraft;
-// - ReviewAndPay (55): paymentChoice, splitDraft, creditReason;
+// - ReviewAndPay (55): paymentChoice, splitDraft, creditReason (the charge draft, below);
 // - keptDrafts: what each screen leaves behind on Back (draft_survives_trip_away, routes.js KEPT_ON_BACK:
 //   the credit reason and plan drafts, the received MoMo parts kept on 19, 25, 26 and 27, the Owe customer).
 // The seller choice stays where it is (src/sync/sellingAs.js).
 //
 // Lifetime: cleared when the sale is saved (PosApp, a result screen opens), when Leave drops a draft that held
 // received MoMo, on sign-out and on a shop switch (the draft belongs to the shop and the person it was
-// started for: another one finds it empty), and on a reload. Emptying the cart with the existing controls
-// leaves an empty cart: nothing is held then.
+// started for: another one finds it empty), and on a reload. Emptying the cart (or the keypad amount) with the
+// existing controls ends the sale in progress: the charge draft (55's choice, split draft and reason) goes with
+// it, so the next sale never starts with them.
+//
+// layout_v2 point 8 (V2-3) THE CHARGE DRAFT: what Review and pay (55) holds, in the section of the 55 route.
+// 55 reads and writes it here itself (chargeDraft, patchChargeDraft: useItemsSaleSave), never through its
+// route params. The Back targets of 61, 17, 16, 18, 19, 27 and 62 still hand splitDraft and creditReason to the
+// screen below as they always did (routes.js backRoute); on 55 the seam (saleDraftRoutes.js) moves them here.
+export const CHARGE_ROUTE = "ReviewAndPay";
+export const CHARGE_KEYS = Object.freeze(["paymentChoice", "splitDraft", "creditReason"]);
+
 export const SALE_DRAFT_KEYS = Object.freeze({
   Sell: Object.freeze(["amountText", "amountPesewas", "saleItems", "creditReason", "splitDraft"]),
   SellWithItems: Object.freeze(["amountPesewas", "saleItems", "creditReason", "splitDraft"]),
-  // Review and pay (55) gets its cart and total from its own params (what Next sent); only these are the draft's there.
-  ReviewAndPay: Object.freeze(["paymentChoice", "splitDraft", "creditReason"])
+  // Review and pay (55) gets its cart and total from its own params (what Next sent); only the charge draft is
+  // the store's there.
+  [CHARGE_ROUTE]: CHARGE_KEYS
 });
 
 const EMPTY = Object.freeze({});
@@ -73,6 +83,11 @@ function withPatch(section = EMPTY, patch) {
 
 function store(next) {
   if (next === draft) return;
+  // The cart or the keypad amount was emptied: the sale in progress ended, and its charge draft with it.
+  if (next[CHARGE_ROUTE] && saleDraftProgress(draft) && !saleDraftProgress(next)) {
+    const { [CHARGE_ROUTE]: _ended, ...rest } = next;
+    next = rest;
+  }
   const clean = Object.fromEntries(Object.entries(next).filter(([, section]) => Object.keys(section).length));
   draft = Object.keys(clean).length ? clean : EMPTY;
   emit();
@@ -101,6 +116,17 @@ export function keptDraftsOf() {
 // The values a screen reads as its params, besides the route's own.
 export function saleDraftFor(route) {
   return getSaleDraft()[route] ?? EMPTY;
+}
+
+// The charge draft: what Review and pay (55) holds (CHARGE_KEYS).
+export function chargeDraft(source = getSaleDraft()) {
+  return source[CHARGE_ROUTE] ?? EMPTY;
+}
+
+// 55 writes its own values: only the charge keys; a key set to undefined is removed.
+export function patchChargeDraft(patch = {}) {
+  const own = Object.fromEntries(Object.entries(patch).filter(([key]) => CHARGE_KEYS.includes(key)));
+  if (Object.keys(own).length) patchSaleDraft(CHARGE_ROUTE, own);
 }
 
 export function clearSaleDraft() {
