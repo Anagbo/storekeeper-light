@@ -106,6 +106,9 @@ test("useItemsSaleSave: the save records Cash only; any other choice saves nothi
 });
 
 // ---- 55 Review and pay -----------------------------------------------------------------------
+// layout_v2 point 8 step a: 55 keeps its choice in the sale-draft store (of the bundle that drew it); each test
+// draws a new sale, so it starts with an empty store, as after a save.
+beforeEach(() => globalThis.__posSaleDraft?.reset?.());
 
 test("55: each of the four choices then the bottom button never records the wrong method", async () => {
   const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");

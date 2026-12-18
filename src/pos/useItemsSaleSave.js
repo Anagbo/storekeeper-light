@@ -23,9 +23,11 @@ export function recordedSaleItems(cart = []) {
   return cart.some((line) => line.productId !== null && line.productId !== undefined) ? cart : [];
 }
 
-export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, onNavigate, onUpdateParams, onSaveSale }) {
+// onUpdateCharge: where the choice and the split draft are written. Phone 55 writes the sale-draft store's
+// charge draft (patchChargeDraft, layout_v2 point 8); D9 keeps them in 20's route params (onUpdateParams).
+export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, onNavigate, onUpdateParams, onUpdateCharge = onUpdateParams, onSaveSale }) {
   const saleItems = recordedSaleItems(cart);
-  // The choice is kept in the route params (paymentChoice) so Back from 61, 17 or 16 shows it again;
+  // The choice is kept (paymentChoice) so Back from 61, 17 or 16, and every trip away, shows it again;
   // Cash by default. Safe to read back: the save refuses anything but Cash (part 4).
   const [paymentMethod, setPaymentMethod] = useState(() => (PAYMENT_CHOICES.includes(params.paymentChoice) ? params.paymentChoice : "cash"));
   // The single method that was selected before Split (ITEM 31): Cash opens 16 with Cash for the whole amount,
@@ -61,7 +63,7 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
     if (!PAYMENT_CHOICES.includes(value) || busy) return;
     if (value !== "split") methodBeforeSplit.current = value;
     setPaymentMethod(value);
-    onUpdateParams?.({ paymentChoice: value });
+    onUpdateCharge?.({ paymentChoice: value });
   }
 
   function openSplit() {
@@ -75,7 +77,7 @@ export function useItemsSaleSave({ params = {}, saleItems: cart, totalPesewas, o
       splitParams.splitSeeded = true;
       splitParams.splitSeedMethod = method;
     }
-    if (params.splitDraft) onUpdateParams?.({ splitDraft: undefined });
+    if (params.splitDraft) onUpdateCharge?.({ splitDraft: undefined });
     onNavigate("SplitPayment", splitParams);
   }
 

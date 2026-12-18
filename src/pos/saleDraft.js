@@ -166,8 +166,8 @@ export function saleDraftProgress(source = getSaleDraft()) {
 }
 
 // Read by the test harness (tests/helpers/posAppHarness.js), which loads the app as its own bundle, as it reads
-// __posBrowserBack: the draft a screen is drawn with.
-globalThis.__posSaleDraft = { get: getSaleDraft };
+// __posBrowserBack: the draft a screen is drawn with. reset: a test that draws 55 by itself starts empty.
+globalThis.__posSaleDraft = { get: getSaleDraft, reset: () => resetSaleDraft() };
 
 // For tests: the owner key is read again, and the draft is empty.
 export function resetSaleDraft() {

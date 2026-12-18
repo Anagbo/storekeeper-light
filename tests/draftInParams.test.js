@@ -7,9 +7,9 @@ import { POS_ROUTES, backRoute, createRouteState, pushRoute, replaceRoute } from
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
 
-// Typed values on 19 (amount paid today and how it is paid), 53 (amount and note) and 55 (the
-// Cash/MoMo/Owe choice) live in the route params, like the split parts on 16 and 27, so Menu >
-// Settings > Back restores them. No new storage. Not covered, by decision: the
+// Typed values on 19 (amount paid today and how it is paid) and 53 (amount and note) live in the route
+// params, like the split parts on 16 and 27, so Menu > Settings > Back restores them; 55's Cash/MoMo/Owe
+// choice lives in the sale-draft store since V2-3 (layout_v2 point 8). Not covered, by decision: the
 // search text on 17 and taps on 18 that were never carried in the params.
 after(async () => {
   setLiveQuery(null);
@@ -147,13 +147,17 @@ async function mount55(app) {
   } });
 }
 const cart = [saleLine({ productId: productIdFor(1), name: "Sugar", quantity: 2, unitPricePesewas: 500 })];
+// layout_v2 point 8 step a (V2-3): 55's choice is the sale-draft store's charge draft, no longer its route params.
+// The store of the bundle that drew 55 (saleDraft.js publishes it for tests).
+const storedChoice = () => globalThis.__posSaleDraft?.get().ReviewAndPay?.paymentChoice;
 
-test("55: the Cash choice is kept in the route params and restored after Menu > Settings > Back", async () => {
+test("55: the Cash choice is kept in the sale-draft store and restored after Menu > Settings > Back", async () => {
   const app = makeApp(POS_ROUTES.ReviewAndPay, { saleItems: cart });
   const mount = await mount55(app);
   let view = mount();
   pressedButton(view.tree, "Cash").props.onClick();
-  assert.equal(app.state.params.paymentChoice, "cash");
+  assert.equal(storedChoice(), "cash");
+  assert.equal("paymentChoice" in app.state.params, false, "not in the route params");
   app.tripToSettings();
   assert.equal(app.state.current, POS_ROUTES.ReviewAndPay);
   view = mount();
@@ -168,7 +172,7 @@ const choiceButton = (tree, label) => [...walk(tree)].find((node) => node.type =
 const bottomButton = (tree) => [...walk(tree)].filter((node) => node.type === "button" && /^(Done|Next)$/.test(textOf(node).trim())).at(-1);
 
 for (const [label, choice, route] of [["MoMo", "momo", POS_ROUTES.MoMoChoice], ["Owe", "owe", POS_ROUTES.WhoOwesYou], ["Split payment", "split", POS_ROUTES.SplitPayment]]) {
-  test(`55: ${label} only selects and is kept in the params; Next opens ${route}; Back shows it still selected`, async () => {
+  test(`55: ${label} only selects and is kept in the sale-draft store; Next opens ${route}; Back shows it still selected`, async () => {
     const saves = [];
     const app = makeApp(POS_ROUTES.ReviewAndPay, { saleItems: cart });
     const { default: ReviewAndPay } = await loadJsx("src/pos/ReviewAndPay.jsx");
@@ -176,7 +180,8 @@ for (const [label, choice, route] of [["MoMo", "momo", POS_ROUTES.MoMoChoice], [
     let view = mount();
     choiceButton(view.tree, label).props.onClick();
     assert.equal(app.state.current, POS_ROUTES.ReviewAndPay, "the tap navigates nowhere");
-    assert.equal(app.state.params.paymentChoice, choice);
+    assert.equal(storedChoice(), choice);
+    assert.equal("paymentChoice" in app.state.params, false, "not in the route params");
     view = mount();
     assert.equal(choiceButton(view.tree, label).props["aria-pressed"], true, "selected");
     assert.equal(choiceButton(view.tree, "Cash").props["aria-pressed"], false);

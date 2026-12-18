@@ -9,6 +9,7 @@ import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { formatQuantity } from "../lib/quantity.js";
 import { overStockLine, useStockOf } from "./useStockOf.js";
+import { chargeDraft, patchChargeDraft, useSaleDraft } from "./saleDraft.js";
 
 const paymentChoices = [
   { value: "cash", label: "sell.cash", icon: Banknote },
@@ -16,13 +17,17 @@ const paymentChoices = [
   { value: "owe", label: "sell.owe", icon: UserRound }
 ];
 
-export default function ReviewAndPay({ params = {}, onBack, onNavigate, onUpdateParams, onSaveSale }) {
+export default function ReviewAndPay({ params: routeParams = {}, onBack, onNavigate, onUpdateParams, onSaveSale }) {
+  // layout_v2 point 8 step a: the cart and total are the route's (what Next sent); the payment choice, the split
+  // draft and the credit reason are the sale-draft store's charge draft, read and written here.
+  const charge = chargeDraft(useSaleDraft());
+  const params = { ...routeParams, ...charge };
   // one_path_select_first 5 (ITEM 27): a keypad-only sale comes with saleItems [] and amountPesewas. 55 shows
   // ONE typed-amount row (the Other amount line, built by getCart from the amount, as 20 shows it) and the
   // total is that amount; the sale itself stays without lines (recordedSaleItems).
   const saleItems = getCart(params);
   const totalPesewas = totalSaleItemsPesewas(saleItems);
-  const { paymentMethod, choosePayment, continueSale, saveSale, busy, error, largeAmount, saveAttempt } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onSaveSale });
+  const { paymentMethod, choosePayment, continueSale, saveSale, busy, error, largeAmount, saveAttempt } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onUpdateCharge: patchChargeDraft, onSaveSale });
   const products = useStockOf(saleItems.map((item) => item.productId));
   const overStock = (item) => overStockLine(products.find((product) => product.id === item.productId), item.quantityMilli);
 
