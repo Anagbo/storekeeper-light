@@ -24,7 +24,7 @@ async function typeName(app, text) {
 }
 
 const VISITS = [
-  { width: 390, height: 800, steps: ["^Menu", "^Items", "^Sugar"], home: ["^Back$", "^Leave$", "^Back$"] },
+  { width: 390, height: 800, steps: ["tab:Items", "^Sugar"], home: ["^Back$", "^Leave$", "tab:Home"] },
   { width: 1280, height: 800, steps: ["^Items$", "^Sugar"], home: ["^Home$", "^Leave$"] }
 ];
 
@@ -49,8 +49,16 @@ test("leave question in Edge at 390 and 1280: history Back on a changed Edit ite
       await app.steps(visit.home);
       await app.shows("Money spent");
       await app.evaluate("window.__leaveMarker = 1");
+      // layout_v2 point 2: Home is a tab, not the root; Back on Home returns to Sell, and the phone Back on Sell
+      // at the root leaves the app.
       await app.evaluate("history.back()");
-      await waitFor(() => app.evaluate("window.__leaveMarker !== 1"), `${label}: Back on Home leaves the app`);
+      await app.shows("^Amount$|Sell by amount|^Sell$");
+      assert.equal(await app.evaluate("window.__leaveMarker"), 1, `${label}: Back on Home stays in the app (Sell)`);
+      // Leaving the app navigates the page away: a call made while it goes answers "navigated or closed", which is
+      // the page being gone too.
+      const gone = (error) => /navigated or closed/.test(error.message);
+      const left = await app.evaluate("history.back()").then(() => false, gone);
+      await waitFor(() => left || app.evaluate("window.__leaveMarker !== 1").catch(gone), `${label}: Back on Sell leaves the app`);
     }
   });
 });

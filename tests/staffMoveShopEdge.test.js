@@ -45,13 +45,14 @@ test("83 Move to another shop at 360 and 1280: opens, moves, and the shop block 
   await withEdgeApp({ seeds }, async (app) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
       const phone = width < 768;
-      const block = phone ? "[data-menu-shop-block]" : "[data-side-shop-block]";
+      // layout_v2 point 4: on the phone the person-and-shop row of the account sheet (a button for an owner with two shops).
+      const block = phone ? 'button[data-account-row="shop"]' : "[data-side-shop-block]";
       const heading = (title) => waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === ${JSON.stringify(title)}`), `${width}: ${title}`);
       const shows = (pattern, what) => waitFor(async () => pattern.test(await app.evaluate("document.body.innerText")), `${width}: ${what}`);
       const openMenu = async () => {
         if (!phone) return;
-        await app.openMenu("^Menu$|^Open menu$");
-        await waitFor(() => app.evaluate(`!!document.querySelector("[data-menu-drawer]")`), `${width}: the Menu`);
+        await app.openMenu();
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-account-sheet]")`), `${width}: the account sheet`);
       };
       const openStaff = async () => {
         await openMenu();

@@ -65,7 +65,7 @@ test("36 from 39 fits at 340, 360 and 393px: chips wrap, Added rows and Add N it
     for (const width of WIDTHS) {
       const label = `36 from 39 ${width}px`;
       await app.open("items", width, 800);
-      await app.steps(["^Menu", "^Items", "Add from starter list"]);
+      await app.steps(["tab:Items", "Add from starter list"]);
       await app.shows(" Add 0 items$");
       await chipsShown(app);
       await sleep(300);
@@ -116,7 +116,7 @@ test("setup 35 -> 36 keeps its wording, and its categories are the chips when 36
       assert.equal(m.chips.length, 0, `${label}: no chips in setup`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${label}: no sideways scroll`);
       await app.steps(["^Skip, I’ll add items later$"]);
-      await app.steps(["^Menu", "^Items", "Add from starter list"]);
+      await app.steps(["tab:Items", "Add from starter list"]);
       await app.shows(" Add 0 items$");
       await chipsShown(app);
       await sleep(300);

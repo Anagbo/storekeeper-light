@@ -33,7 +33,7 @@ test("42 in Edge at 340x640 and 390x844: the confirmation sits low, Yes, delete 
     for (const [width, height] of [[340, 640], [390, 844]]) {
       const at = `${width}x${height}`;
       await app.open("items", width, height);
-      await app.steps(["^Menu", "^Items"]);
+      await app.tab("Items");
       await app.click("Sugar");
       await app.click("^Delete item$");
       const m = await waitFor(() => app.evaluate(MEASURE), `${at}: the delete confirmation`);
@@ -68,7 +68,7 @@ test("40 in Edge at 340x640 and 390x844: Save is before Delete item; Delete item
     for (const [width, height] of [[340, 640], [390, 844]]) {
       const at = `${width}x${height}`;
       await app.open("items", width, height);
-      await app.steps(["^Menu", "^Items"]);
+      await app.tab("Items");
       await app.click("Sugar");
       // The person scrolls to the bottom to reach Delete item; measure it where it is then.
       await waitFor(() => app.evaluate(`(() => { const b = [...document.querySelectorAll("form button")].find((x) => /^Delete item$/.test(x.textContent.trim())); if (!b) return false; for (let e = b; e; e = e.parentElement) e.scrollTop = 1e6; return true; })()`), `${at}: Delete item`);

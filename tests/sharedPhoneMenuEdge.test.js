@@ -50,13 +50,23 @@ test("shared phone: the Menu block and the question from Settings at 340, 360, 3
       const phone = width < 768;
       await app.open("shared", width, height);
       await waitFor(() => exists(app, "[data-menu-account], header"), `the app at ${width}px`);
-      if (phone) await app.click("^Menu$");
-      await waitFor(() => exists(app, "[data-menu-account-shared]"), `the block at ${width}px`);
+      // layout_v2 points 4 and 5: on the phone the account block is the account sheet (the header's account button);
+      // the sidebar and rail keep the block at the bottom.
+      if (phone) await app.openMenu();
+      await waitFor(() => exists(app, phone ? "[data-account-note]" : "[data-menu-account-shared]"), `the block at ${width}px`);
       await sleep(300);
-      const block = await measure(app, "[data-menu-account]");
+      const block = await measure(app, phone ? "[data-account-sheet] aside" : "[data-menu-account]");
       fits(block, width);
-      assert.equal(block.text, `${NAME}Shared phoneSign out is in Settings.`, `${width}`);
-      assert.deepEqual(block.buttons, [], `${width}: no Sign out in the Menu`);
+      if (phone) {
+        // layout_v2 point 4: the sheet's first row is the person (name and role) and the shop; the shared phone's
+        // note stays where Sign out is. No row of the sheet is Sign out.
+        const lines = await app.evaluate(`["[data-account-person]", "[data-account-role]", "[data-account-note]"].map((s) => document.querySelector(s)?.textContent ?? "").join("")`);
+        assert.equal(lines, `${NAME}SalespersonSign out is in Settings.`, `${width}`);
+        assert.equal(block.buttons.some((b) => /^Sign out$/.test(b.text)), false, `${width}: no Sign out in the sheet`);
+      } else {
+        assert.equal(block.text, `${NAME}Shared phoneSign out is in Settings.`, `${width}`);
+        assert.deepEqual(block.buttons, [], `${width}: no Sign out in the Menu`);
+      }
 
       await app.click("^Settings");
       await waitFor(() => exists(app, "[data-settings-account] button"), `Settings at ${width}px`);

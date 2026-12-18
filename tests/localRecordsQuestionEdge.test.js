@@ -62,11 +62,12 @@ test("90 and 85 at 360 and 1280: the records question and the parked shop's row"
       assert.ok(await app.evaluate(`!!document.querySelector("[data-local-records-question]")`), `Escape and Back leave the question open at ${width}px`);
 
       await app.open("parkedOwner", width, height);
+      // layout_v2 point 4: on the phone the person-and-shop row of the account sheet opens Your shops.
+      const block = phone(width) ? 'button[data-account-row="shop"]' : "[data-side-shop-block]";
       if (phone(width)) {
-        await app.click("^Menu$");
-        await waitFor(() => app.evaluate(`!!document.querySelector("[data-menu-shop-block]")`), "the Menu shop block");
+        await app.openMenu();
+        await waitFor(() => app.evaluate(`!!document.querySelector(${JSON.stringify(block)})`), "the account sheet's shop row");
       }
-      const block = phone(width) ? "[data-menu-shop-block]" : "[data-side-shop-block]";
       await waitFor(() => app.evaluate(`!!document.querySelector(${JSON.stringify(block)})`), `the shop block opens Your shops at ${width}px`);
       await app.evaluate(`document.querySelector(${JSON.stringify(block)}).click(), true`);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-switcher]")`), "Your shops");

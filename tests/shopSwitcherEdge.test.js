@@ -54,12 +54,14 @@ const seeds = {
 const phone = (width) => width < 768;
 const headerShop = (app) => app.evaluate(`(document.querySelector("[data-side-shop]") || document.querySelector("header"))?.textContent || ""`);
 
+// layout_v2 point 4: the account sheet (the header's account button) replaces the Menu drawer on the phone.
 async function openMenu(app) {
-  await app.click("^Menu$");
-  await waitFor(() => app.evaluate(`!!document.querySelector("[data-menu-drawer]")`), "the Menu drawer");
+  await app.openMenu();
+  await waitFor(() => app.evaluate(`!!document.querySelector("[data-account-sheet]")`), "the account sheet");
 }
 
-const shopBlock = (width) => JSON.stringify(phone(width) ? "[data-menu-shop-block]" : "[data-side-shop-block]");
+// The person-and-shop row opens Your shops only for an owner with two or more shops (then it is a button).
+const shopBlock = (width) => JSON.stringify(phone(width) ? 'button[data-account-row="shop"]' : "[data-side-shop-block]");
 
 // Whether there is a shop block that opens Your shops now.
 async function switcherBlock(app, width) {
@@ -131,8 +133,8 @@ test("47 at 360 and 1280: the Add a shop row for every signed-in owner, and Back
       }
       await app.evaluate("history.back(), true");
       await waitFor(async () => !(await has(app, "[data-shop-switcher]")), "Back closes Your shops");
-      // The drawer is position: fixed (no offsetParent), so it is looked up, not measured.
-      assert.equal(await app.evaluate(`!!document.querySelector("[data-menu-drawer]")`), phone(width), "on the phone the Menu stays under the list");
+      // The sheet is position: fixed (no offsetParent), so it is looked up, not measured.
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-account-sheet]")`), phone(width), "on the phone the account sheet stays under the list");
       assert.equal(await has(app, row), true, "Settings is still the page underneath");
     }
   });

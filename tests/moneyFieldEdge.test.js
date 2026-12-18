@@ -62,8 +62,7 @@ test("money fields: symbol next to the number, right-aligned (340, 1280)", { ski
       const at = String(width);
       // 40 Edit item: Price (typed) and Cost (empty: the grey symbol and 0.00).
       await app.open("items", width, height);
-      if (width < 768) await app.steps(["^Menu", "^Items"]);
-      else await app.click("^Items$");
+      await app.tab("Items");
       await app.click("^Bread");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-money-field]").length >= 2`), `${at}: Edit item fields`);
       await sleep(200);
@@ -73,6 +72,7 @@ test("money fields: symbol next to the number, right-aligned (340, 1280)", { ski
 
       // 44 Money spent: an amount typed.
       await app.open("base", width, height);
+      await app.toHome();
       await app.click("^Money spent$|^Spent");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-money-field] input")`), `${at}: Money spent field`);
       await app.evaluate(`document.querySelector("[data-money-field] input").focus()`);
