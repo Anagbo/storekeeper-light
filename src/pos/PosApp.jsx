@@ -753,10 +753,12 @@ export default function PosApp() {
     afterRecordedSale(transaction);
   }
 
-  // layout_v2 point 9 (V2-4) THE STRIP: on the phone a cash sale is saved as today, then 30 is NOT shown: Sell opens
-  // with the cart empty (the draft ends here, as on 30) and the strip above its bar. Wide keeps 30 (point 13).
+  // layout_v2 point 9 (V2-4) THE STRIP: on the phone a cash sale, a merchant-confirmed MoMo sale or a Cash + MoMo
+  // split with no Owe part is saved as today, then 30 is NOT shown: Sell opens with the cart empty (the draft ends
+  // here, as on 30) and the strip above its bar. A phone-request (verified) MoMo part keeps 30 (isViewableSale);
+  // every credit sale keeps 30 or 31 (saveCreditSale, the Owe path of saveSplitSale). Wide keeps 30 (point 13).
   function afterRecordedSale(transaction) {
-    if (layout.wide || !isViewableSale(transaction) || transaction.payment_method !== "cash") {
+    if (layout.wide || !isViewableSale(transaction)) {
       navigate(POS_ROUTES.SaleRecorded, { transaction });
       return;
     }
@@ -773,7 +775,7 @@ export default function PosApp() {
       parts: [{ paymentMethod: "momo", amountPesewas: details.amountPesewas, verification: details.verification }],
       attemptId: details.attemptId
     });
-    navigate(POS_ROUTES.SaleRecorded, { transaction });
+    afterRecordedSale(transaction);
   }
 
   async function saveDirectMomoCollection(details) {
