@@ -72,6 +72,8 @@ test("Home, 32 Owed, 17, 18, 31, the contact sheet and 43 show Juju and Junior; 
   assert.deepEqual(before.customers, ["juju", "junior"]);
   const app = await open();
 
+  // The app opens on Sell (layout_v2 point 2); Home's content is the Home slot.
+  await app.toHome();
   assert.match(shown(app), /Juju/, "Home urgent card");
   assertNoLowercaseNames(app, "Home");
 

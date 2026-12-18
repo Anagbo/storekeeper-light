@@ -68,6 +68,8 @@ for (const width of [undefined, 1280]) {
   test(`Home, Owed and My money show the same Still owed to you now with 30 open debts (${where})`, async () => {
     app = await openAs(m, shopId, "owner", { width });
     await app.settle();
+    // The app opens on Sell (layout_v2 point 2); Home's content is the Home slot (the sidebar's Home on wide).
+    await app.toHome();
     const homeCard = first(app.view.tree, (node) => node.props["data-owed-card"] !== undefined);
     assert.ok(homeCard, "Home has the owed card");
     assert.ok(textOf(homeCard).includes(STILL_OWED), "Home label");

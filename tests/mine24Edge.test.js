@@ -38,6 +38,8 @@ test("24 Mine and Sold by at 360 and 1280", { skip: browser ? false : "no Chrome
     for (const [width, height] of [[360, 740], [1280, 800]]) {
       const where = `${width}px`;
       await app.open("owner", width, height);
+      // The app opens on Sell (layout_v2 point 2); 24 is opened from Home (the Home slot, the sidebar's Home row on wide).
+      await app.toHome();
       await app.click("^(See all|Today’s transactions)$");
       await shows(app, /Sold by Kofi Boateng/, `${where}: the tags`);
       await shows(app, /Sold by Ama Owusu/, `${where}: both tags`);
