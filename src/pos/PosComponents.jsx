@@ -611,7 +611,7 @@ export const BOTTOM_ROW_PAGE = "overflow-x-clip! overflow-y-visible! pb-0! lg:pb
 // area (PosApp data-page-area), never position fixed. The tab bar is the next item of the page column, so a
 // pinned row always sits directly above it, nothing overlaps, and the page's content ends above the row.
 // aboveTabBar: the tab bar shows under the row and already carries the safe area, so the row adds none.
-const PINNED_BAR = "sticky bottom-0 z-10 -mx-4 bg-white px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
+const PINNED_BAR = "sticky bottom-0 z-10 -mx-4 border-t border-[#E2E8F0] bg-white px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
 const pinnedBottom = (aboveTabBar) => aboveTabBar ? "pb-3" : "pb-[calc(env(safe-area-inset-bottom)+12px)]";
 export function PosPinnedBar({ aboveTabBar = false, className = "", children, ...props }) {
   return <div data-pinned-bar="" {...props} className={`${PINNED_BAR} mt-auto ${pinnedBottom(aboveTabBar)} ${className}`}>{children}</div>;

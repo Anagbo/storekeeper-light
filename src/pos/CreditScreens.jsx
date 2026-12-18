@@ -480,7 +480,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
           Phone: Back beside it in the pinned PosBottomRow. Wide: as before (Back in the title row; in the
           task column Save sits at the bottom of the panel, not pinned). */}
       {wide ? (
-        <div data-bottom-row="" className={taskColumn ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch bg-white px-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}>
+        <div data-bottom-row="" className={taskColumn ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-[#E2E8F0] bg-white px-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}>
           {saveButton}
         </div>
       ) : <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow>}

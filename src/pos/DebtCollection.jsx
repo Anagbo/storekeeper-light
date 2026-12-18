@@ -744,7 +744,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         {t("collect.seeDetails", { name: displayName(result.customerName) })}
       </PosSecondaryButton>
       {/* Wide D11: Done is not sticky inside the panel; it sits at the bottom of the panel. */}
-      <div data-bottom-row="" className={wide ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6"}>
+      <div data-bottom-row="" className={wide ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-[#E2E8F0] bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6"}>
         <PosPrimaryButton type="button" onClick={onHome} className="h-[68px] min-h-0 rounded-[20px] text-2xl">{t("collect.done")}</PosPrimaryButton>
       </div>
       {contactEditorOpen && (
