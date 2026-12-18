@@ -62,6 +62,8 @@ async function salespersonScreens(fetchPage) {
   for (const width of [undefined, 1280]) {
     const where = width ? "wide" : "phone";
     const home = await openAs(m, shopId, "salesperson", { width });
+    // The app opens on Sell (layout_v2 point 2); Home's content is the Home slot (the sidebar's Home on wide).
+    await home.toHome();
     texts[`${where} Home`] = home.text();
     home.restoreConsole();
     // Each screen opened from Home, as its button does.
@@ -71,6 +73,7 @@ async function salespersonScreens(fetchPage) {
       ["MyItems"], ["SaleRecorded", { transaction }]
     ]) {
       const app = await openAs(m, shopId, "salesperson", { width });
+      await app.toHome();
       await goTo(app, route, params);
       // With items in the shop, Sell opens as Sell with items (sell_items_first).
       assert.equal(app.route, route === "Sell" ? "SellWithItems" : route, `${where}: ${route} opens`);

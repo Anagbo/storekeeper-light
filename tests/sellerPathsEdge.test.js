@@ -120,7 +120,9 @@ test("shared phone: MoMo, Owe and a debt payment each ask who is selling, at 360
       await click("Ama Mensah");
       await click("^Next$");
       await see(/When will/, "18");
-      await click("^Save");
+      // 18's Save by its accessible name: the slim header's sync indicator is named "Saved on this device"
+      // (layout_v2 point 3) and comes first on the page.
+      await click("^Save · ");
       await see(/Saved as credit|owes/i, "31");
       await waitFor(async () => (await written(beforeOwe)).length > 0, `${where}: the credit sale`);
       for (const record of await written(beforeOwe)) assert.equal(record.soldBy, "c3", `${where}: ${record.type}`);

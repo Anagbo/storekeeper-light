@@ -20,6 +20,8 @@ test("salesperson in the browser: the Menu and Home", { skip: !browser && "no br
   await withEdgeApp({ seeds }, async (app) => {
     for (const [width, height] of [[360, 740], [800, 1100], [1280, 800]]) {
       await app.open("salesperson", width, height);
+      // The app opens on Sell (layout_v2 point 2); Home's content is the Home slot (the sidebar's Home on wide).
+      await app.toHome();
       await homeLoaded(app);
       const home = await text(app);
       assert.match(home, /Money in today/i, `${width}`);
@@ -28,15 +30,19 @@ test("salesperson in the browser: the Menu and Home", { skip: !browser && "no br
       assert.ok(measured.scrollWidth <= measured.innerWidth, `${width}: no sideways scroll`);
       assert.deepEqual(measured.controls.filter((control) => control.overflow).map((control) => control.text || control.label), [], `${width}: nothing cut off`);
       if (width < 768) {
-        await app.openMenu("Open menu");
-        await waitFor(() => app.evaluate("!!document.querySelector('[data-menu-drawer] nav button')"), "the Menu");
-        assert.deepEqual(await rows(app, "[data-menu-drawer] nav button"), ["Home", "Today’s transactions", "Items", "Settings"]);
+        // layout_v2 points 4 and 5 replace the Menu drawer: the account sheet lists only Settings and the sign
+        // rows (Home, Today’s transactions and Items are slots or live in one), and the bar has no Money slot.
+        assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-tab-bar] button")].filter((b) => b.offsetParent).map((b) => b.getAttribute("data-tab"))`), ["Home", "MyItems", "Sell", "PeopleWhoOweYou"], `${width}: the bar`);
+        await app.openMenu();
+        await waitFor(() => app.evaluate("!!document.querySelector('[data-account-sheet] button[data-account-row]')"), "the account sheet");
+        assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-account-sheet] button[data-account-row]")].map((b) => b.getAttribute("data-account-row"))`), ["SettingsProfitTools", "sign-in"], `${width}: the account sheet`);
       } else {
         assert.deepEqual(await rows(app, "[data-side-row]"), ["Home", "Sell", "Owed", "Today’s transactions", "Items", "Settings"]);
       }
     }
     for (const [width, height] of [[360, 740], [1280, 800]]) {
       await app.open("owner", width, height);
+      await app.toHome();
       await homeLoaded(app);
       const home = await text(app);
       for (const seen of [/Money left today/i, /37\.66/, /Spent/i]) assert.match(home, seen, `owner ${width}`);
