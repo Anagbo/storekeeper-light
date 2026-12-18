@@ -47,6 +47,14 @@ let draft = EMPTY;
 let ownerKey = null;
 const listeners = new Set();
 
+// layout_v2 point 9 (V2-4) THE STRIP: the sale just recorded on Sell (a cash sale, a merchant-confirmed MoMo sale,
+// a Cash + MoMo split with no Owe part). Not part of the draft (the badge never counts it), memory only:
+// { transactionId, amountPesewas, transaction (the saved record, for today's receipt text), receiptFailed (the
+// existing failed line, kept while the strip shows) }. It goes when the next item is added or an amount is
+// typed (store, below), when the person leaves the Sell tab (PosApp), with the draft (sign-out, shop switch, a
+// sale ended on 30 or 31) and on a reload. There is no timer.
+let lastSale = null;
+
 function currentOwnerKey() {
   const auth = getAuthState();
   return `${currentShopId() ?? ""}|${auth.state === "signedIn" ? auth.userId ?? "" : ""}`;
@@ -59,6 +67,7 @@ function sync() {
   if (key !== ownerKey) {
     ownerKey = key;
     if (draft !== EMPTY) draft = EMPTY;
+    lastSale = null;
   }
 }
 
@@ -94,6 +103,8 @@ function store(next) {
   }
   const clean = Object.fromEntries(Object.entries(next).filter(([, section]) => Object.keys(section).length));
   draft = Object.keys(clean).length ? clean : EMPTY;
+  // The strip goes as soon as the next sale starts: an item added or an amount typed (a 0 too).
+  if (lastSale && (saleDraftProgress(draft) || (typeof draft.Sell?.amountText === "string" && draft.Sell.amountText !== ""))) lastSale = null;
   emit();
 }
 
@@ -148,9 +159,45 @@ export function takeChargeClosed() {
 
 export function clearSaleDraft() {
   sync();
-  if (draft === EMPTY) return;
+  if (draft === EMPTY && !lastSale) return;
   draft = EMPTY;
+  lastSale = null;
   emit();
+}
+
+// THE STRIP (layout_v2 point 9): the sale just recorded, or null.
+export function getLastSale() {
+  sync();
+  return lastSale;
+}
+
+// A sale was saved and Sell shows next with the strip. The draft ends here (as on 30).
+export function showLastSale(transaction) {
+  sync();
+  draft = EMPTY;
+  lastSale = transaction?.id
+    ? { transactionId: transaction.id, amountPesewas: transaction.amountPesewas, transaction, receiptFailed: "" }
+    : null;
+  emit();
+}
+
+// The existing failed line of Send receipt ("" when it worked), kept while the strip shows.
+export function setLastSaleReceiptFailed(failed) {
+  if (!lastSale || lastSale.receiptFailed === failed) return;
+  lastSale = { ...lastSale, receiptFailed: failed };
+  emit();
+}
+
+export function clearLastSale() {
+  if (!lastSale) return;
+  lastSale = null;
+  emit();
+}
+
+export function useLastSale() {
+  useSyncExternalStore(subscribeSaleDraft, getLastSale);
+  useSyncExternalStore(subscribeAuth, currentOwnerKey);
+  return getLastSale();
 }
 
 export function subscribeSaleDraft(listener) {
@@ -184,11 +231,12 @@ export function saleDraftProgress(source = getSaleDraft()) {
 
 // Read by the test harness (tests/helpers/posAppHarness.js), which loads the app as its own bundle, as it reads
 // __posBrowserBack: the draft a screen is drawn with. reset: a test that draws 55 by itself starts empty.
-globalThis.__posSaleDraft = { get: getSaleDraft, reset: () => resetSaleDraft() };
+globalThis.__posSaleDraft = { get: getSaleDraft, lastSale: () => getLastSale(), reset: () => resetSaleDraft() };
 
 // For tests: the owner key is read again, and the draft is empty.
 export function resetSaleDraft() {
   draft = EMPTY;
+  lastSale = null;
   ownerKey = null;
   chargeJustClosed = false;
   emit();
