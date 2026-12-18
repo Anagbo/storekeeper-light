@@ -255,7 +255,10 @@ test("D9 Enter with Cash saves once; leaving the receipt and coming back to Sell
   await app.settle();
   assert.equal(app.route, "SaleRecorded");
   await app.phoneBack();
-  await app.side("Sell");
+  // layout_v2 point 2: the receipt's back lands on Sell (D9); toSell taps nothing there (the sidebar's Sell row
+  // would push the keypad over it).
+  await app.toSell();
+  assert.equal(app.route, "SellWithItems");
   assert.ok(!(app.params.saleItems?.length > 0), "the next sale starts empty");
   assert.equal(pressKey("Enter"), false, "an empty sale: Enter does nothing");
   await app.settle();
