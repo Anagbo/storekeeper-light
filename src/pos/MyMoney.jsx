@@ -1,4 +1,4 @@
-import { Children, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan } from "../sync/role.js";
@@ -60,7 +60,7 @@ function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }
 // not sticky) over its cards. A section with no card draws nothing: no heading, no placeholder. A later
 // section is one more <MoneySection> in the phone list.
 function MoneySection({ heading, children }) {
-  if (!Children.toArray(children).length) return null;
+  if (!(Array.isArray(children) ? children : [children]).some(Boolean)) return null;
   return (
     <div data-my-money-section={heading} className="flex min-w-0 flex-col gap-2.5">
       <h2 className="whitespace-nowrap px-1 text-base font-name text-[#0F172A] sm:text-lg">{heading}</h2>
