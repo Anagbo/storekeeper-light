@@ -61,6 +61,9 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
       const at = `${width}px`;
       const check = async (count) => {
         const page = await waitFor(() => app.evaluate(PAGE(count)), `${at}: ${count} rows`);
+        // Two frames painted later the amounts still stand: they do not go back to dots.
+        const dots = await app.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.querySelectorAll("[data-customers-list] [data-hidden-amount]").length))))`);
+        assert.equal(dots, 0, `${at}: no dots with Hide amounts off`);
         if (SHOTS) {
           const { data } = await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
           writeFileSync(join(SHOTS, `best-customers-${width}-${count}.png`), Buffer.from(data, "base64"));
