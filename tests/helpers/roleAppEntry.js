@@ -12,6 +12,7 @@ export { getMeta, setShopIdentity } from "../../src/db/meta.js";
 export { getAuthState, loadAuth, login, logout, resetAuthMemory, setApiUrl, setAuthFetch } from "../../src/sync/auth.js";
 export { posText } from "../../src/pos/i18n.js";
 export { resetBrowserBack } from "../../src/pos/browserBack.js";
+export { dropStockUndo } from "../../src/pos/stockArrivedUndo.js";
 export * as shops from "../../src/db/shops.js";
 export * as products from "../../src/db/products.js";
 export * as stock from "../../src/db/stock.js";
