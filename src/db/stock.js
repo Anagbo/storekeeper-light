@@ -7,6 +7,7 @@ import { accountCan } from "../sync/role.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { updateProduct } from "./products.js";
 import { createId, isRecordId } from "../lib/ids.js";
+import { isInUndoWindow } from "../lib/undoWindow.js";
 import { addSoldMilliByProduct, collectSaleReversals, deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
 import { newestDelivery } from "../utils/stockBatches.js";
 
@@ -314,12 +315,14 @@ async function addStockReversal({ stockEventId, note = "", now, soldMilli = null
 }
 
 // Why a delivery line was not corrected, or a Save not undone (rules_global.delivery_correction). Nothing
-// was written. A person who may not do it gets OwnerOnlyError, whose code is notAllowed.
+// was written. A person who may not do it gets OwnerOnlyError, whose code is notAllowed. expired: only the
+// Undo of a Save, after its ten seconds.
 export const DELIVERY_ERROR = Object.freeze({
   notFound: "notFound",
   alreadyCorrected: "alreadyCorrected",
   countedSince: "countedSince",
-  notAllowed: "notAllowed"
+  notAllowed: "notAllowed",
+  expired: "expired"
 });
 
 export class DeliveryError extends Error {
@@ -387,6 +390,37 @@ export async function correctDeliveryLine({ stockEventId, quantityMilli, unitCos
       await updateThing(database.products, productId, { cost_price_pesewas: typedCost });
     }
     return { reversal, event };
+  });
+}
+
+// rules_global.delivery_correction point 4: the Undo of a whole Stock arrived Save, for ten seconds. `undo` is
+// what recordStockArrived gave back; it lives in memory only, so it is always this phone and this session.
+// One transaction: every line is reversed and no new event is written. The item's cost and selling price go
+// back to what they were, each one only while the item still holds exactly what the Save set. Returns the
+// reversals.
+export async function undoStockArrivedSave(undo, { now = Date.now() } = {}, database = defaultDb) {
+  await assertMayCorrect(database);
+  const lines = undo?.lines ?? [];
+  if (!lines.length) throw new DeliveryError(DELIVERY_ERROR.notFound);
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    for (const { stockEventId } of lines) {
+      const { event } = await standingDeliveryLine(stockEventId, database);
+      if (event.deliveryId !== undo.deliveryId) throw new DeliveryError(DELIVERY_ERROR.notFound);
+      if (!isInUndoWindow(event.createdAt, now)) throw new DeliveryError(DELIVERY_ERROR.expired);
+      if (await isCountedSince(database, event.createdAt, [event.productId])) throw new DeliveryError(DELIVERY_ERROR.countedSince);
+    }
+    const soldMilli = await soldMilliFor(lines.map(({ productId }) => productId), database);
+    const reversals = [];
+    // The last line first: an item that was in the Save twice goes back step by step.
+    for (const { stockEventId, productId, itemBefore, itemSet } of [...lines].reverse()) {
+      reversals.push(await addStockReversal({ stockEventId, now, soldMilli }, database));
+      const product = await database.products.get(productId);
+      const restored = Object.keys(itemSet).filter((field) => product[field] === itemSet[field]);
+      if (restored.length) {
+        await updateThing(database.products, productId, Object.fromEntries(restored.map((field) => [field, itemBefore[field]])));
+      }
+    }
+    return reversals;
   });
 }
 

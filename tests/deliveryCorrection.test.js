@@ -8,9 +8,10 @@ import { createProduct, removeProduct, updateProduct } from "../src/db/products.
 import { recordCashSale } from "../src/db/sales.js";
 import { rememberShopAccounts } from "../src/db/shopAccounts.js";
 import { closeShop, currentShopId, startShops } from "../src/db/shops.js";
-import { correctDeliveryLine, DeliveryError, recordStockAdjust, recordStockArrived, recordStockCount, setTrackStock } from "../src/db/stock.js";
+import { correctDeliveryLine, DeliveryError, recordStockAdjust, recordStockArrived, recordStockCount, setTrackStock, undoStockArrivedSave } from "../src/db/stock.js";
 import { loadStockBatches } from "../src/db/stockBatches.js";
 import { CAPABILITIES } from "../src/sync/capabilities.js";
+import { applyPullPage } from "../src/sync/pull.js";
 import { resetSellerListMemory, writeStoredSellers } from "../src/sync/sellerList.js";
 import { chooseSeller, resetSellingAs } from "../src/sync/sellingAs.js";
 import { checkLedgerConsistency } from "../src/utils/consistency.js";
@@ -265,8 +266,109 @@ test("a shared phone: refused while a salesperson is chosen on 87", async () => 
   await writeStoredSellers(currentShopDatabase(), { shared: true, sellers: [kofi, esi] });
   chooseSeller(kofi, shopId);
   await refused("notAllowed", () => correctDeliveryLine({ stockEventId: saved[0].id, quantityMilli: 2_000, now: NOON + SECOND }));
+  await refused("notAllowed", () => undoStockArrivedSave(saved.undo, { now: NOON + SECOND }));
   chooseSeller(esi, shopId);
   await correctDeliveryLine({ stockEventId: saved[0].id, quantityMilli: 2_000, now: NOON + SECOND });
+});
+
+const priceOf = async ({ id }) => (await db.products.get(id)).defaultPricePesewas;
+
+test("Undo of a Save: every line reversed once, no new event, cost and price as before, and all of it is sent", async () => {
+  const rice = await item("Rice");
+  const sugar = await item("Sugar");
+  const plain = await item("Plain", { pricePesewas: null, costPricePesewas: null });
+  const earlier = await arrive([{ productId: rice.id, quantityMilli: 7_000 }], { now: NOON - HOUR });
+  const saved = await arrive([
+    { productId: rice.id, quantityMilli: 1_000, unitCostPesewas: 350, newPricePesewas: 600 },
+    { productId: sugar.id, quantityMilli: 2_000 },
+    { productId: plain.id, quantityMilli: 3_000, unitCostPesewas: 100, newPricePesewas: 200 },
+    { productId: rice.id, quantityMilli: 4_000, unitCostPesewas: 360, newPricePesewas: 650 }
+  ]);
+  assert.deepEqual([await onHand(rice), await costOf(rice), await priceOf(rice)], [12_000, 360, 650]);
+  await db.outbox.clear();
+
+  const reversals = await undoStockArrivedSave(saved.undo, { now: NOON + 9_900 });
+  assert.deepEqual(reversals.map(({ reversalOf }) => reversalOf).sort(), saved.map(({ id }) => id).sort());
+  const events = await db.stockEvents.toArray();
+  assert.equal(events.length, earlier.length + 2 * saved.length);
+  assert.equal(events.some((event) => "correctionOf" in event), false);
+  assert.deepEqual([await onHand(rice), await onHand(sugar), await onHand(plain)], [7_000, 0, 0]);
+  assert.deepEqual([await costOf(rice), await costOf(sugar), await costOf(plain)], [300, 300, null]);
+  assert.deepEqual([await priceOf(rice), await priceOf(sugar), await priceOf(plain)], [500, 500, null]);
+  const rows = await db.outbox.toArray();
+  assert.equal(rows.filter(({ table }) => table === "stockEvents").length, saved.length);
+  assert.deepEqual([...new Set(rows.filter(({ table }) => table === "products").map(({ recordId }) => recordId))].sort(), [rice.id, plain.id].sort());
+  assert.deepEqual((await checkLedgerConsistency()).issues, []);
+
+  await refused("alreadyCorrected", () => undoStockArrivedSave(saved.undo, { now: NOON + 9_950 }));
+});
+
+test("Undo of a Save: ten seconds, and never when the clock went back", async () => {
+  const rice = await item("Rice");
+  const line = [{ productId: rice.id, quantityMilli: 1_000 }];
+  const { undo } = await arrive(line);
+  for (const now of [NOON + 10_100, NOON + 10_001, NOON - 1, NOON + HOUR]) await refused("expired", () => undoStockArrivedSave(undo, { now }));
+  await undoStockArrivedSave(undo, { now: NOON + 9_900 });
+  for (const now of [NOON, NOON + 10_000]) await undoStockArrivedSave((await arrive(line)).undo, { now });
+  assert.equal(await onHand(rice), 0);
+
+  // A backdated delivery counts from the Save, not from the day it arrived.
+  const dated = await arrive(line, { arrivedAt: new Date(2026, 10, 10).getTime() });
+  await undoStockArrivedSave(dated.undo, { now: NOON + SECOND });
+  assert.equal(await onHand(rice), 0);
+});
+
+test("Undo of a Save never overwrites a later edit, or a change from another phone; the other one still goes back", async () => {
+  const rice = await item("Rice");
+  const sugar = await item("Sugar");
+  const { undo } = await arrive([rice, sugar].map(({ id }) => ({ productId: id, quantityMilli: 1_000, unitCostPesewas: 350, newPricePesewas: 600 })));
+  await updateProduct(rice.id, { name: "Rice", pricePesewas: 600, costPricePesewas: 375 });
+  // Pulled: written as it comes, with its own clock.
+  const t = Date.now() + SECOND;
+  const things = [{
+    id: sugar.id, shopId, kind: "product", data: { defaultPricePesewas: 700 }, fieldClock: { defaultPricePesewas: { t, d: "other-phone" } }, updatedAt: t, seq: 1
+  }];
+  assert.equal(await applyPullPage(currentShopDatabase(), { events: [], things, cursor: 1 }, t), 1);
+
+  await undoStockArrivedSave(undo, { now: NOON + SECOND });
+  assert.deepEqual([await costOf(rice), await priceOf(rice)], [375, 500]);
+  assert.deepEqual([await costOf(sugar), await priceOf(sugar)], [300, 700]);
+  assert.deepEqual([await onHand(rice), await onHand(sugar)], [0, 0]);
+});
+
+test("Undo of a Save is all or nothing: one line counted since, corrected or no longer counted refuses the whole", async () => {
+  const rice = await item("Rice");
+  const sugar = await item("Sugar");
+  const both = () => arrive([rice, sugar].map(({ id }) => ({ productId: id, quantityMilli: 1_000, unitCostPesewas: 350 })));
+  const now = NOON + 5 * SECOND;
+
+  const corrected = await both();
+  await correctDeliveryLine({ stockEventId: corrected[1].id, quantityMilli: 2_000, now: NOON + SECOND });
+  await refused("alreadyCorrected", () => undoStockArrivedSave(corrected.undo, { now }));
+
+  const counted = await both();
+  await recordStockCount({ productId: sugar.id, countedQuantityMilli: 9_000, now: NOON + SECOND });
+  await refused("countedSince", () => undoStockArrivedSave(counted.undo, { now }));
+
+  // Counted between the check and the write (a pull can bring one too).
+  const later = await arrive([{ productId: rice.id, quantityMilli: 1_000 }], { now: NOON + 2 * SECOND });
+  const restore = beforeTransaction(() => recordStockCount({ productId: rice.id, countedQuantityMilli: 4_000, now: NOON + 3 * SECOND }));
+  await assert.rejects(undoStockArrivedSave(later.undo, { now }), { code: "countedSince" });
+  restore();
+  assert.equal(await onHand(rice), 4_000);
+
+  const off = await arrive([rice, sugar].map(({ id }) => ({ productId: id, quantityMilli: 1_000 })), { now: NOON + 4 * SECOND });
+  await setTrackStock(sugar.id, false);
+  await refused("notFound", () => undoStockArrivedSave(off.undo, { now }));
+  await refused("notFound", () => undoStockArrivedSave(undefined, { now }));
+  await refused("notFound", () => undoStockArrivedSave({ ...off.undo, deliveryId: "another" }, { now }));
+});
+
+test("Undo of a Save: refused for a salesperson, their own Save too", async () => {
+  const rice = await item("Rice");
+  await signIn("salesperson");
+  const { undo } = await arrive([{ productId: rice.id, quantityMilli: 1_000 }]);
+  await refused("notAllowed", () => undoStockArrivedSave(undo, { now: NOON + SECOND }));
 });
 
 test("a salesperson's Save gives back no cost, also on a phone that still holds one", async () => {

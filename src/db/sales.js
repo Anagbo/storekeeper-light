@@ -1,6 +1,7 @@
 import { createId } from "../lib/ids.js";
 import { saleLines } from "../lib/itemProfit.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { isInUndoWindow, UNDO_WINDOW_MS } from "../lib/undoWindow.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import { isUndoableCashSale } from "../pos/saleView.js";
 import { getFinancialDateRange } from "../utils/financials.js";
@@ -14,7 +15,7 @@ import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { isCountedSince, productIdsOfLines, recomputeOnHand, withStockAtSale, writeStockAfterSale } from "./stock.js";
 
 // From the strip, or the wide Sale recorded: undoExpiresAt = the sale’s save time + this.
-export const CASH_SALE_UNDO_WINDOW_MS = 10_000;
+export const CASH_SALE_UNDO_WINDOW_MS = UNDO_WINDOW_MS;
 
 // Why a cash sale was not undone. Nothing was written. `code` is one of UNDO_SALE_ERROR; a person who may
 // not undo gets OwnerOnlyError, whose code is notAllowed.
@@ -142,7 +143,7 @@ export async function undoCashSale(saleId, { from, now = Date.now() } = {}) {
 
     const productIds = productIdsOfLines(saleLines(sale));
     if (from === "strip") {
-      if (now < sale.createdAt || now > sale.createdAt + CASH_SALE_UNDO_WINDOW_MS) throw new UndoSaleError(UNDO_SALE_ERROR.expired);
+      if (!isInUndoWindow(sale.createdAt, now)) throw new UndoSaleError(UNDO_SALE_ERROR.expired);
     } else {
       const refusal = await detailsRefusal(sale, productIds, now);
       if (refusal) throw new UndoSaleError(refusal);
