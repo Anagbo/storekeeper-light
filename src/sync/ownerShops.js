@@ -9,6 +9,7 @@ import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { countUnsentSales, isParked, listShops } from "../db/shops.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
+import { subscribeOwnerLock } from "./ownerLock.js";
 import { can, isOwnerAccount, isOwnerSession } from "./role.js";
 
 // Pure. rows: appDb.shops rows (oldest first). Returns the owner's rows, the open shop included.
@@ -49,7 +50,8 @@ export async function loadOwnerShops({ currentId = getShopState().shopId, accoun
 
 const EMPTY = Object.freeze({ owner: false, shops: [], canSwitch: false, canAdd: false });
 
-// Screens: the owner's shops, read again when the accounts or the open shop change, and on `reload`.
+// Screens: the owner's shops, read again when the accounts, the open shop or the owner lock change, and
+// on `reload`.
 export function useOwnerShops(reload = 0) {
   const [state, setState] = useState(EMPTY);
   useEffect(() => {
@@ -58,7 +60,8 @@ export function useOwnerShops(reload = 0) {
       loadOwnerShops().then((next) => { if (live) setState(next); }, (error) => console.warn("The shops could not be read.", error));
     };
     read();
-    const stops = [subscribeShopAccounts(read), subscribeShop(read), subscribeAuth(read)];
+    // The owner lock too: canSwitch and canAdd are kept here, so a lock must work them out again.
+    const stops = [subscribeShopAccounts(read), subscribeShop(read), subscribeAuth(read), subscribeOwnerLock(read)];
     return () => {
       live = false;
       stops.forEach((stop) => stop());
