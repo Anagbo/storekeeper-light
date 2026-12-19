@@ -281,6 +281,7 @@ const ENGLISH = Object.freeze({
   "whatSells.slowNoStock": "Count your stock to see items that are not selling.",
   "whatSells.lastSold": "Last sold",
   "whatSells.neverSold": "Never sold",
+  "whatSells.showMore": "Show more",
   "stockFared.heading": "How my stock fared",
   "stockFared.empty": "No deliveries in this period. Choose other dates to see more.",
   "items.title": "My items",

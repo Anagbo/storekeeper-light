@@ -164,6 +164,67 @@ test("My money, More details, What sells and Back in Edge at 340, 800 and 1280",
   });
 });
 
+// 25 items never sold, so Not sold in 30 days has three pages.
+async function seedPages() {
+  const { recordStockArrived } = await import("./src/db/stock.js");
+  const shopId = await openFreshShop();
+  await becomeRole(shopId, "owner");
+  for (let number = 1; number <= 25; number += 1) {
+    const item = await createProduct({ name: `Item ${number}`, pricePesewas: 500, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
+    await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: 1000, unitCostPesewas: 100 }], now: Date.now() - 40 * 86_400_000 });
+  }
+}
+
+test("Show more in Edge at 340px: 48px or taller, the page does not move, the focus stays in the list", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: { pages: `await (${seedPages})();` }, env: ENV }, async (app) => {
+    await app.open("pages", 340, 640);
+    await app.tab("Money");
+    await waitFor(() => app.evaluate(`(() => {
+      const row = document.querySelector("[data-more-details-row]");
+      row?.click();
+      return !!row;
+    })()`), "the More details row");
+    await app.click("^What sells$");
+    const state = (rows) => waitFor(() => app.evaluate(`(() => {
+      const list = document.querySelector('[data-what-sells-list="slow"]');
+      const rows = [...(list?.querySelectorAll("[data-what-sells-row]") ?? [])];
+      if (rows.length !== ${rows}) return null;
+      const button = list.querySelector("[data-show-more]");
+      const box = button?.getBoundingClientRect();
+      const focused = document.activeElement;
+      return {
+        button: box && { height: box.height, width: box.width, left: box.left, right: box.right, top: box.top },
+        scroll: [...document.querySelectorAll("*")].reduce((sum, el) => sum + el.scrollTop, 0),
+        focused: focused === button ? "button" : rows.indexOf(focused),
+        scrollWidth: document.documentElement.scrollWidth, innerWidth
+      };
+    })()`), `${rows} rows`);
+    const tap = () => app.evaluate(`(() => {
+      const button = document.querySelector('[data-what-sells-list="slow"] [data-show-more]');
+      button.scrollIntoView({ block: "center" });
+      button.focus();
+      return [...document.querySelectorAll("*")].reduce((sum, el) => sum + el.scrollTop, 0);
+    })()`).then(async (scroll) => {
+      await app.evaluate(`document.activeElement.click()`);
+      return scroll;
+    });
+    for (const [shown, after] of [[10, 20], [20, 25]]) {
+      const before = await state(shown);
+      assert.ok(before.button.height >= 48, `the button is 48px or taller (${before.button.height})`);
+      assert.ok(before.button.width <= 240 && before.button.left >= 0 && before.button.right <= before.innerWidth, `the button fits (${before.button.width})`);
+      assert.ok(before.scrollWidth <= before.innerWidth, "no sideways scroll");
+      const scroll = await tap();
+      const next = await state(after);
+      assert.ok(Math.abs(next.scroll - scroll) <= 1, `${after}: the page does not move (${scroll} to ${next.scroll})`);
+      if (after < 25) assert.equal(next.focused, "button", `${after}: the focus stays on the button`);
+      else {
+        assert.equal(next.button, undefined, "no button once every row shows");
+        assert.equal(next.focused, shown, "the focus is on the first row just added");
+      }
+    }
+  });
+});
+
 // 20,000 sales of 3 lines over 200 days, 200 items, 2,000 deliveries (as stockFaredEdge). The sales are of the
 // first 150 items only, so 50 items were never sold.
 async function seedLargeShop() {
@@ -210,7 +271,7 @@ test("What sells of a large shop: both lists, then a month of Best sellers (time
     await app.click("^More details");
     await app.shows("What sells");
     await app.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-    // From a tap to the painted rows of each list: 150 items sold today, 50 items never sold.
+    // From a tap to the painted first page of each list: 150 items sold today, 50 items never sold.
     const timed = (tap) => app.evaluate(`new Promise((resolve) => {
       const count = (name) => document.querySelectorAll('[data-what-sells-list="' + name + '"] [data-what-sells-row]').length;
       const start = performance.now();
@@ -218,8 +279,8 @@ test("What sells of a large shop: both lists, then a month of Best sellers (time
       ${tap}
       const look = () => {
         const now = performance.now() - start;
-        if (at.best === null && count("best") === 150) at.best = now;
-        if (at.slow === null && count("slow") === 50) at.slow = now;
+        if (at.best === null && count("best") === 10) at.best = now;
+        if (at.slow === null && count("slow") === 10) at.slow = now;
         if ((at.best !== null && at.slow !== null) || now > 60000) requestAnimationFrame(() => resolve(at));
         else requestAnimationFrame(look);
       };

@@ -221,6 +221,75 @@ for (const [name, seed] of [
   });
 }
 
+// Pages of 10. Item 01 sells for the most, so both lists are in number order.
+const numbered = (count, from = 1) => Array.from({ length: count }, (_, index) => `Item ${pad(from + index)}`);
+const counts = (count) => Array.from({ length: count }, (_, index) => `Slow ${pad(index + 1)}`);
+async function sellNumbered(daysBack, count, options) {
+  const lines = [];
+  for (const [index, name] of numbered(count).entries()) lines.push([await plain(name), 1, (count - index) * 100]);
+  await sell(daysBack, lines, options);
+}
+async function neverSold(count) {
+  for (const name of counts(count)) await deliver(40, await counted(name), 5);
+}
+const names = (list) => rows(list).map(([name]) => name);
+const moreButtons = (list) => marked("data-show-more", card(list)).filter((node) => node.type === "button" || node.type?.name === "PosSecondaryButton");
+async function showMore(list) {
+  const [button] = moreButtons(list);
+  assert.equal(clean(button), "Show more");
+  button.props.onClick();
+  await app.settle();
+}
+
+test("25 rows: 10, 20, then all 25 and no button, each list on its own; the row with no item comes last, with the last page", async () => {
+  await sellNumbered(0, 25, { other: 150 });
+  await neverSold(25);
+  await open();
+  assert.deepEqual(names("best"), numbered(10));
+  assert.deepEqual(names("slow"), counts(10));
+  await showMore("best");
+  assert.deepEqual(names("best"), numbered(20));
+  assert.deepEqual(names("slow"), counts(10));
+  await showMore("best");
+  assert.deepEqual(names("best"), [...numbered(25), "Sales with no item"]);
+  assert.deepEqual(moreButtons("best"), []);
+  await showMore("slow");
+  assert.deepEqual(names("slow"), counts(20));
+  await showMore("slow");
+  assert.deepEqual(names("slow"), counts(25));
+  assert.deepEqual(moreButtons("slow"), []);
+});
+
+test("10 rows: no button, and the row with no item is there", async () => {
+  await sellNumbered(0, 10, { other: 150 });
+  await neverSold(10);
+  await open();
+  assert.deepEqual(names("best"), [...numbered(10), "Sales with no item"]);
+  assert.deepEqual(names("slow"), counts(10));
+  assert.deepEqual(marked("data-show-more"), []);
+});
+
+test("another period starts Best sellers at 10 again; Not sold in 30 days keeps what it shows", async () => {
+  await neverSold(12);
+  const items = [];
+  for (const name of numbered(12, 21)) items.push([await plain(name), 1]);
+  await sell(1, items);
+  await sell(0, items);
+  await open();
+  await showMore("best");
+  await showMore("slow");
+  assert.equal(names("best").length, 12);
+  await app.tap("Other dates");
+  await app.tap("Yesterday");
+  assert.equal(names("best").length, 10);
+  assert.equal(moreButtons("best").length, 1);
+  assert.deepEqual(names("slow"), counts(12));
+  await showMore("best");
+  assert.equal(names("best").length, 12);
+  await app.tap("Today");
+  assert.equal(names("best").length, 10);
+});
+
 // Holds or breaks one of the two reads: the stock is the read transaction of three tables, the sales of the
 // period are read by their date.
 function withReads({ stock, sales }) {
