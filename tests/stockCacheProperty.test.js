@@ -96,9 +96,12 @@ async function runStep(database, products, step, number, now, voided) {
       if (step.kind === "void") {
         // The app's own save, a second after the sale so its time limit never decides. One already undone
         // here or on the other phone is refused.
+        const stockEvents = await database.stockEvents.count();
         const undo = undoCashSale(original.id, { from: "strip", now: original.createdAt + 1_000 });
         if (voided.has(original.id)) await assert.rejects(undo, { code: "alreadyUndone" });
         else await undo;
+        // The independent sum below would count a stock event too, so a double give-back is caught here.
+        assert.equal(await database.stockEvents.count(), stockEvents, "an undo writes no stock event");
         voided.add(original.id);
         return;
       }
