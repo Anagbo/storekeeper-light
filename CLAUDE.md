@@ -31,3 +31,4 @@ Working style (keeps token use low)
 - Cards in a row have equal height and the same padding, on an 8px grid.
 - Touch targets 48px or taller; a whole tile is the target, not a small link inside it.
 - The same list is in the wiring: rules_global.wide_layout.design_principles (docs/handoff/journey-wiring.json).
+- A handoff prompt overrides this section where they differ (for example when it asks for npm run test:fast once)
