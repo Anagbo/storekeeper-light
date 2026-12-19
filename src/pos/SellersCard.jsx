@@ -1,3 +1,4 @@
+import { displayName } from "../lib/displayName.js";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosCard } from "./PosComponents.jsx";
@@ -25,7 +26,7 @@ export function SellersCard({ loaded, setting, lockNote }) {
               return (
                 <li key={id} data-seller-row={id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-2 leading-snug">
                   <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
-                    <span data-row-name="" className="min-w-0 font-name [overflow-wrap:anywhere]">{row.name}</span>{" "}
+                    <span data-row-name="" className="min-w-0 font-name [overflow-wrap:anywhere]">{row.group ? row.name : displayName(row.name)}</span>{" "}
                     <strong className="ml-auto whitespace-nowrap font-amount tabular-nums"><Amount pesewas={row.pesewas} hidden={hidden} /></strong>
                   </span>
                   <span data-seller-fact="" className="font-body">{row.count === 1 ? t("money.salesCountOne") : t("money.salesCount", { n: row.count })}</span>
