@@ -136,7 +136,7 @@ test("screens, owner: a sale saves with no question; More details, What sells, D
   m.sellingAs.chooseSeller(KOFI, shopId);
   await app.settle();
   assert.doesNotMatch(app.text(), /Selling as/);
-  for (const route of ["MoreDetails", "WhatSells", "HowMyStockFared"]) {
+  for (const route of ["MoreDetails", "WhatSells", "HowMyStockFared", "CustomersAndSellers"]) {
     await goTo(app, route);
     assert.equal(app.route, route, `${route} stays open`);
     await app.tap("Back");
@@ -158,7 +158,7 @@ test("screens, salesperson: with Kofi chosen, More details, What sells, Deliveri
   const own = await sale();
   m.sellingAs.chooseSeller(KOFI, shopId);
   await app.settle();
-  for (const [route, params] of [["MoreDetails"], ["WhatSells"], ["HowMyStockFared"], ["ItemDeliveries", { itemId: rice.id }]]) {
+  for (const [route, params] of [["MoreDetails"], ["WhatSells"], ["HowMyStockFared"], ["CustomersAndSellers"], ["ItemDeliveries", { itemId: rice.id }]]) {
     await goTo(app, route, params);
     assert.notEqual(app.route, route, `${route} closes`);
   }

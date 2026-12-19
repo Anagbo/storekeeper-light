@@ -272,6 +272,10 @@ const ENGLISH = Object.freeze({
   "details.menuDetail": "What sells, stock, customers",
   "details.whatSells": "What sells",
   "details.stock": "Stock",
+  // Its third screen (rules_global.group_c point 8, confirmed 19 Dec 2026).
+  "details.customers": "Customers and sellers",
+  "details.loadFailed": "Could not load this. Try again.",
+  "details.spendingBefore": "Money spent against the period before",
   // The What sells screen (rules_global.what_sells point 5, confirmed 19 Dec 2026).
   "whatSells.before": "Against the period before",
   "whatSells.howPaid": "How sales were paid",

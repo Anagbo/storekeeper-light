@@ -71,6 +71,7 @@ export const POS_ROUTES = Object.freeze({
   ,MoreDetails: "MoreDetails"
   ,WhatSells: "WhatSells"
   ,HowMyStockFared: "HowMyStockFared"
+  ,CustomersAndSellers: "CustomersAndSellers"
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
   ,StaffMember: "StaffMember"
@@ -171,6 +172,8 @@ export const POS_LINKS = Object.freeze([
   { from: "WhatSells", action: "back", to: "MoreDetails", via: "history" },
   { from: "MoreDetails", action: "stock", to: "HowMyStockFared" },
   { from: "HowMyStockFared", action: "back", to: "MoreDetails", via: "history" },
+  { from: "MoreDetails", action: "customers", to: "CustomersAndSellers" },
+  { from: "CustomersAndSellers", action: "back", to: "MoreDetails", via: "history" },
   { from: "HowMyStockFared", action: "delivery", to: "ItemDeliveries" },
   { from: "ItemDeliveries", action: "back", to: "HowMyStockFared", via: "history" },
   { from: "NewPerson", action: "back", to: "WhoOwesYou" },

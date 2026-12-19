@@ -28,8 +28,8 @@ export function MoreDetailsRow({ onOpen, className = "" }) {
   return <Row data-more-details-row="" label={t("details.title")} onClick={onOpen} className={className} />;
 }
 
-// The groups that are built. Customers and sellers gets its row when it has a screen.
-const GROUPS = [["WhatSells", "details.whatSells"], ["HowMyStockFared", "details.stock"]];
+// The three groups (rules_global.analysis_screens point 2).
+const GROUPS = [["WhatSells", "details.whatSells"], ["HowMyStockFared", "details.stock"], ["CustomersAndSellers", "details.customers"]];
 
 export default function MoreDetails({ onBack, onNavigate }) {
   const shown = useClosesForOtherSeller(onBack);

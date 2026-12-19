@@ -61,8 +61,12 @@ for (const width of [undefined, 800, 1280]) {
     assert.equal(buttons.at(-1), row, "the last control of the page");
     await press(row);
     assert.equal(app.route, "MoreDetails");
-    assert.deepEqual(groups(), ["What sells", "Stock"], "only the groups that are built");
-    assert.doesNotMatch(textOf([...walk(app.view.tree)].find((node) => node.type === "main")), /Customers and sellers/);
+    assert.deepEqual(groups(), ["What sells", "Stock", "Customers and sellers"], "the three groups");
+    await app.tap("Customers and sellers");
+    assert.equal(app.route, "CustomersAndSellers");
+    assert.match(app.text(), /Customers and sellers/);
+    await app.tap("Back");
+    assert.equal(app.route, "MoreDetails");
     await app.tap("Stock");
     assert.equal(app.route, "HowMyStockFared");
     assert.match(app.text(), /How my stock fared/);
@@ -84,7 +88,7 @@ test("account sheet: under the person and shop, above Settings, with its line; o
   await press(row);
   assert.equal(app.route, "MoreDetails");
   assert.equal(app.drawer(), null, "the sheet is closed");
-  assert.deepEqual(groups(), ["What sells", "Stock"]);
+  assert.deepEqual(groups(), ["What sells", "Stock", "Customers and sellers"]);
   await app.tap("Back");
   app.expectAtHome();
 });
@@ -99,12 +103,12 @@ test("sidebar and rail: right under My money; the line in the sidebar only; open
     if (!words) assert.equal(row.props["aria-label"], "More details");
     await press(row);
     assert.equal(app.route, "MoreDetails");
-    assert.deepEqual(groups(), ["What sells", "Stock"]);
+    assert.deepEqual(groups(), ["What sells", "Stock", "Customers and sellers"]);
     close();
   }
 });
 
-test("a salesperson and a plan without view_reports: no row in the Menu or the sidebar, no list, no What sells, no Stock", async () => {
+test("a salesperson and a plan without view_reports: no row in the Menu or the sidebar, no list, no What sells, no Stock, no Customers and sellers", async () => {
   for (const options of [{ role: "salesperson" }, { without: ["view_reports"] }]) {
     const who = JSON.stringify(options);
     await open(options);
@@ -112,7 +116,7 @@ test("a salesperson and a plan without view_reports: no row in the Menu or the s
     assert.ok(sheetRoutes().includes("SettingsProfitTools"), who);
     assert.equal(sheetRoutes().includes("MoreDetails"), false, who);
     assert.doesNotMatch(app.text(), /More details/, who);
-    for (const route of ["MyMoney", "MoreDetails", "WhatSells", "HowMyStockFared"]) {
+    for (const route of ["MyMoney", "MoreDetails", "WhatSells", "HowMyStockFared", "CustomersAndSellers"]) {
       await goTo(app, route);
       app.expectAtStart(`${who} ${route}`);
     }
@@ -142,9 +146,9 @@ test("shared phone: no row anywhere while somebody else is chosen; back for the 
   assert.equal(sheetRoutes().includes("MoreDetails"), false);
 });
 
-test("shared phone: the open list, What sells and Stock close when somebody else is chosen", async () => {
+test("shared phone: the open list and its screens close when somebody else is chosen", async () => {
   await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [AMA, KOFI] });
-  for (const [route, ...taps] of [["MoreDetails"], ["WhatSells", "What sells"], ["HowMyStockFared", "Stock"]]) {
+  for (const [route, ...taps] of [["MoreDetails"], ["WhatSells", "What sells"], ["HowMyStockFared", "Stock"], ["CustomersAndSellers", "Customers and sellers"]]) {
     m.sellingAs.chooseSeller(AMA, shopId);
     await open({ role: "sellerWithEveryRight" });
     await goTo(app, "MyMoney");

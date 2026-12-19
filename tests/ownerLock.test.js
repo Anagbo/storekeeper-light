@@ -162,7 +162,7 @@ test("routes and rows: every owner route closed while locked, every other one op
   await setLockPin(PIN);
   assert.ok(ownerOnly.size >= 30, `${ownerOnly.size} owner routes`);
   for (const route of Object.values(POS_ROUTES)) assert.equal(screenAllowed({ current: route }, can), !ownerOnly.has(route), `locked: ${route}`);
-  for (const route of ["MyMoney", "WhatSells", "BackupRestore", "StaffAndDevices", "EditItem", "CountStock", "AddShop"]) assert.equal(screenAllowed({ current: route }, can), false, route);
+  for (const route of ["MyMoney", "WhatSells", "CustomersAndSellers", "BackupRestore","StaffAndDevices", "EditItem", "CountStock", "AddShop"]) assert.equal(screenAllowed({ current: route }, can), false, route);
   assert.equal(screenAllowed({ current: "WhoOwesYou", params: { manualDebt: true } }, can), false, "a manual debt step");
   assert.deepEqual(rows(SIDEBAR_ROWS), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "SettingsProfitTools"]);
   assert.deepEqual(rows(ACCOUNT_ROWS), ["SettingsProfitTools"]);

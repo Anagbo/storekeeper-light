@@ -44,7 +44,7 @@ test("phone: locking on My money closes it at once; the owner screens stay close
   await app.settle();
   app.expectAtStart("My money closes");
   assert.equal(tabNames().includes("Money"), false, "no Money slot");
-  for (const route of ["MyMoney", "WhatSells", "SpentMoney", "BackupRestore", "StaffAndDevices", "CountStock", "NewItem"]) {
+  for (const route of ["MyMoney", "WhatSells", "CustomersAndSellers", "SpentMoney","BackupRestore", "StaffAndDevices", "CountStock", "NewItem"]) {
     await goTo(app, route);
     app.expectAtStart(`${route} stays closed`);
   }
