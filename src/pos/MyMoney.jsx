@@ -15,7 +15,7 @@ import { POS_ROUTES, VIA_SIDEBAR } from "./routes.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { ProfitCountsRow, ProfitDetailsSheet } from "./ProfitDetails.jsx";
-import { SalesBySeller, SoldEachDay, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
+import { SalesByShop, SalesBySeller, SoldEachDay, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
 import { loadStaffNames as defaultLoadStaffNames } from "./staffNames.js";
 import { sellerBreakdown } from "./myMoneyBreakdowns.js";
 import { PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
@@ -348,7 +348,7 @@ export default function MyMoney({
           );
 
           // (6) Balances right now: they do not change with the period. Not in All shops (part 2): they,
-          // Sold each day, Where the money went and Sales by seller belong to one shop.
+          // Where the money went and Sales by seller belong to one shop.
           const tilesEl = !allShops && (
           <div data-tiles="" className={`grid min-w-0 grid-cols-2 ${w("order-5 col-span-2 gap-6", "gap-2")}`}>
             {[
@@ -390,13 +390,21 @@ export default function MyMoney({
           </div>
           </>);
 
+          // rules_global.all_shops_charts: in All shops, after the profit cards, Sold each day summed over the
+          // included shops, then Sales by shop (wide: one card at most 640px, as Where the money went alone).
+          // Both come from the read that feeds the hero. No shop included: neither is drawn.
+          const allShopsChartsEl = allShops && (<>
+          {shownCombined.dailySales && <SoldEachDay key={`all|${periodObject.from}|${periodObject.to}`} daily={shownCombined.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />}
+          {shownCombined.salesByShop && <SalesByShop breakdown={shownCombined.salesByShop} hidden={hidden} wide={wide} className={w("order-7 col-span-2 w-full max-w-[640px]")} />}
+          </>);
+
           // Wide keeps today's My money: the three method cards in one row, no headings.
           if (wide) {
             return (
               <>
                 {heroEl}{shopRowsEl}{uncountedEl}
                 <div data-method-cards="" className="grid min-w-0 order-4 col-span-2 grid-cols-3 gap-6">{moneyInCard}{moneySpentCard}{shouldCard}</div>
-                {profitEl}{detailsSheet}{tilesEl}{moreEl}
+                {profitEl}{detailsSheet}{tilesEl}{moreEl}{allShopsChartsEl}
               </>
             );
           }
@@ -407,6 +415,7 @@ export default function MyMoney({
               <MoneySection heading={t("money.sectionSales")}>{moneyInCard}{soldEl}{sellersEl}</MoneySection>
               <MoneySection heading={t("money.sectionProfit")}>{profitEl}</MoneySection>
               <MoneySection heading={t("nav.owed")}>{tilesEl}</MoneySection>
+              {allShopsChartsEl}
               {detailsSheet}
             </>
           );

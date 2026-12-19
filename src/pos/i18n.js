@@ -742,6 +742,8 @@ const ENGLISH = Object.freeze({
   "money.whereMoneyWent": "Where the money went",
   "money.noMoneySpent": "No money spent in this period.",
   "money.salesBySeller": "Sales by seller",
+  // rules_global.all_shops_charts (confirmed 19 Dec 2026).
+  "money.salesByShop": "Sales by shop",
   "money.you": "You",
   "money.nameNotRecorded": "Name not recorded",
   "money.anotherPerson": "Another person",

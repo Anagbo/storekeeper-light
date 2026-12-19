@@ -1,6 +1,7 @@
 import { posText as t } from "./i18n.js";
 import { ColumnChart, NAMED_COLUMNS } from "./ColumnChart.jsx";
 import { Amount } from "./HiddenAmount.jsx";
+import { shopLabel } from "./MyMoneyShops.jsx";
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
@@ -13,10 +14,10 @@ const PHONE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white px-[
 const WIDE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white p-[25px]";
 const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
 
-function Heading({ children, wide, order = true }) {
+function Heading({ children, wide, order = true, phoneText = "text-base sm:text-lg" }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <h2 className={wide ? "text-[18px] font-name leading-snug text-[#0F172A]" : "text-base font-name sm:text-lg"}>{children}</h2>
+      <h2 className={wide ? "text-[18px] font-name leading-snug text-[#0F172A]" : `${phoneText} font-name`}>{children}</h2>
       {order && <p className={HELPER}>{t("money.biggestFirst")}</p>}
     </div>
   );
@@ -26,12 +27,23 @@ function rowText(wide) {
   return wide ? "text-[18px]" : "text-base sm:text-lg";
 }
 
-function TotalRow({ pesewas, hidden, wide, ...rest }) {
+function TotalRow({ pesewas, hidden, wide, text = rowText(wide), ...rest }) {
   return (
-    <p {...rest} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 border-t-2 border-slate-300 pt-1 ${rowText(wide)}`}>
+    <p {...rest} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 border-t-2 border-slate-300 pt-1 ${text}`}>
       <span className="min-w-0 font-name">{t("money.total")}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={pesewas} /></strong>
     </p>
+  );
+}
+
+// The thin bar (8px) under a row, scaled to the biggest row by flex shares of whole pesewas (no percentages): the
+// bar takes pesewas parts of the line and the rest biggest − pesewas; never under 2px, and no bar at all for 0.
+function ThinBar({ pesewas, biggest, colour }) {
+  return (
+    <span aria-hidden="true" data-bar="" className="flex h-2 w-full">
+      {pesewas > 0 && <span className={`block h-2 min-w-[2px] rounded-full ${colour}`} style={{ flexGrow: pesewas, flexBasis: 0 }} />}
+      <span className="block h-2" style={{ flexGrow: biggest - pesewas, flexBasis: 0 }} />
+    </span>
   );
 }
 
@@ -94,6 +106,32 @@ export function SalesBySeller({ breakdown, hidden, wide = false, className = "" 
   );
 }
 
+// rules_global.all_shops_charts point 3, SALES BY SHOP (All shops only): one row per included shop with its Sales
+// and a thin bar (#03543F) scaled to the biggest, biggest first; the Total is the Sales of All shops. Shops that
+// are not included are not here (their rows under the hero say why). With Hide amounts on: dots and no bars.
+export function SalesByShop({ breakdown, hidden, wide = false, className = "" }) {
+  const text = wide ? "text-[18px]" : "text-[17px] sm:text-lg";
+  const biggest = breakdown.rows.reduce((max, row) => Math.max(max, row.pesewas), 0);
+  return (
+    <section data-card="sales-by-shop" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+      <Heading wide={wide} phoneText={text}>{t("money.salesByShop")}</Heading>
+      {hidden && <p data-amounts-hidden="" className={HELPER}>{t("money.amountsHidden")}</p>}
+      <ul className="flex min-w-0 flex-col">
+        {breakdown.rows.map((row) => (
+          <li key={row.id} data-shop-sales-row={row.id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
+            <span className={`flex min-w-0 items-baseline justify-between gap-3 ${text}`}>
+              <span className="min-w-0 break-words font-body">{shopLabel(row.name)}</span>
+              <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
+            </span>
+            {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-[#03543F]" />}
+          </li>
+        ))}
+      </ul>
+      <TotalRow data-row="shops-total" pesewas={breakdown.total} hidden={hidden} wide={wide} text={text} />
+    </section>
+  );
+}
+
 // WHERE THE MONEY WENT: one row per category with spending, biggest first; a thin bar (8px, #92400E)
 // scaled to the biggest row, never under 2px; rows 48px or taller; the Total is Money spent. No
 // percentages. With Hide amounts on: dots and no bars, and one grey line in their place.
@@ -115,14 +153,7 @@ export function WhereMoneyWent({ spending, hidden, wide = false, className = "" 
                   <span className="min-w-0 break-words font-body">{t(`expense.category.${row.category}`)}</span>
                   <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
                 </span>
-                {!hidden && (
-                  // Scaled to the biggest row by flex shares of whole pesewas (no percentages): the bar
-                  // takes row.pesewas parts of the line and the rest biggest − row.pesewas; never under 2px.
-                  <span aria-hidden="true" data-bar="" className="flex h-2 w-full">
-                    <span className="block h-2 min-w-[2px] rounded-full bg-[#92400E]" style={{ flexGrow: row.pesewas, flexBasis: 0 }} />
-                    <span className="block h-2" style={{ flexGrow: biggest - row.pesewas, flexBasis: 0 }} />
-                  </span>
-                )}
+                {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-[#92400E]" />}
               </li>
             ))}
           </ul>

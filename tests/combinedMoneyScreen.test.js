@@ -35,7 +35,7 @@ function combinedFor(period, { itemCosts = true, hideAmounts = false } = {}) {
       { id: "shop-d", name: "Old local", parked: true, read: null },
       { id: "shop-e", name: "Takoradi", read: null },
       { id: "shop-f", name: "Tema", read: read([], { lastPullAt: null, pullPending: false }) }
-    ], { openCurrency: "GHS" }),
+    ], { openCurrency: "GHS", period }),
     hideAmounts,
     showProfit: true
   };
@@ -105,8 +105,10 @@ test("2 or more shops: All shops | the open shop, the open shop selected by defa
   assert.match(text, /Profit counts 1 of 3 sales lines/);
   assert.match(text, /A good guess, not exact/);
   assert.doesNotMatch(text, /Average of last 4 weeks/);
-  for (const absent of [/See who/, /See list/, /owed to you/i, /Sold each day/, /Where the money went/, /Sales by seller/, /Add costs to the rest/]) assert.doesNotMatch(text, absent);
+  for (const absent of [/See who/, /See list/, /owed to you/i, /Where the money went/, /Sales by seller/, /Add costs to the rest/]) assert.doesNotMatch(text, absent);
   assert.equal([...walk(view.tree)].some((node) => node?.props?.["data-profit-counts"] !== undefined && node.type === "button"), false, "the counts line is not tappable here");
+  // rules_global.all_shops_charts (19 Dec 2026): Sold each day, summed, then Sales by shop, after the profit cards.
+  assert.match(text, /Estimated profit.*Sold each day.*Sales by shop/s);
   assert.match(text, /Money in/);
   assert.match(text, /Money spent/);
   assert.match(text, /Where your money should be/);

@@ -71,7 +71,9 @@ test("combined money at 340, 393 and 1280: selector, one hero, rows that fit", {
       assert.match(m.text, /Not updated yet/, `${at}: never pulled`);
       assert.match(m.text, /Shows what each shop last sent\. Sales still on other phones are not in yet\./);
       assert.match(m.text, /111,110\.00/, `${at}: the total of both shops`);
-      assert.doesNotMatch(m.text, /See who|Sold each day|Where the money went/);
+      assert.doesNotMatch(m.text, /See who|Where the money went/);
+      // rules_global.all_shops_charts (measured in allShopsChartsEdge.test.js).
+      assert.match(m.text, /Sold each day[^]*Sales by shop/, `${at}: the two cards of All shops`);
       assert.ok(m.rowNameSizes.every((size) => size >= 17), `${at}: row names 17px or larger`);
       if (width >= 1024) assert.ok(m.noteSize >= 17, `${at}: the note is 17px on wide`);
 

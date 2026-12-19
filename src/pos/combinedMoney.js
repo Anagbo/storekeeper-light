@@ -17,7 +17,7 @@ import { isSaleRecord } from "../lib/money.js";
 import { getAuthState, loadSessionShops } from "../sync/auth.js";
 import { ownerShopsFrom } from "../sync/ownerShops.js";
 import { can, isOwnerSession } from "../sync/role.js";
-import { tieToFigure } from "./myMoneyBreakdowns.js";
+import { biggestFirst, tieToFigure } from "./myMoneyBreakdowns.js";
 import { dailySalesBreakdown, SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
 
 // Who sees All shops (part 1, WHO): the switcher's rule, an owner with manage_shops and 2 or more of
@@ -102,9 +102,10 @@ function addSafely(total, value) {
  * Pure. entries: [{ id, name, open, parked, failed, read }] where `read` is readShopMoney's answer (or
  * null: parked, or a session shop not on this phone). openCurrency: the open shop's currency. period: the one
  * period object of the screen, the same for every shop.
- * Returns { rows, summary, dailySales, itemProfit, estimatedProfit, estimated, uncounted, includedCount }.
+ * Returns { rows, summary, dailySales, salesByShop, itemProfit, estimatedProfit, estimated, uncounted, includedCount }.
  * itemProfit is null when no line is counted in any included shop (the card is never shown as 0.00 then).
  * dailySales is the included shops' days added up, null without a period or with no shop included.
+ * salesByShop: the Sales of each included shop, biggest first, and their Total; null with no shop included.
  */
 export function combineShopMoney(entries, { openCurrency, period = null }) {
   const salesOfDay = new Map();
@@ -141,10 +142,12 @@ export function combineShopMoney(entries, { openCurrency, period = null }) {
     return { ...row, moneyLeft: figures.summary.moneyLeft, figures };
   });
   const days = [...salesOfDay].map(([day, pesewas]) => ({ day, pesewas }));
+  const shopSales = biggestFirst(rows.filter((row) => !row.reason).map(({ id, name, figures }) => ({ id, name, pesewas: figures.summary.sales })));
   return {
     rows,
     summary,
     dailySales: days.length > 0 ? { days, ...tieToFigure(days, summary.sales, "All shops Sold each day") } : null,
+    salesByShop: shopSales.length > 0 ? { rows: shopSales, ...tieToFigure(shopSales, summary.sales, "Sales by shop") } : null,
     itemProfit: lines.countedLines >= 1 ? lines : null,
     estimatedProfit: estimated.amount,
     estimated,
