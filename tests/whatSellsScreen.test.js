@@ -117,7 +117,8 @@ test("no cost and no profit anywhere, not even as an attribute", async () => {
   await shop();
   await open(RECENT);
   const main = [...walk(app.view.tree)].find((node) => node.type === "main");
-  assert.doesNotMatch(textOf(main), /cost|profit|paid/i);
+  // "paid" is in the heading of one money card only (rules_global.analysis_5_6), never beside an item.
+  assert.doesNotMatch(textOf(main).replace("How sales were paid", ""), /cost|profit|paid/i);
   for (const node of walk(main)) {
     if (typeof node?.type !== "string") continue;
     for (const [name, value] of Object.entries(node.props ?? {})) if (typeof value === "string") assert.doesNotMatch(value, /cost|profit/i, name);

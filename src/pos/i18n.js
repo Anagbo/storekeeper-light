@@ -273,6 +273,9 @@ const ENGLISH = Object.freeze({
   "details.whatSells": "What sells",
   "details.stock": "Stock",
   // The What sells screen (rules_global.what_sells point 5, confirmed 19 Dec 2026).
+  "whatSells.before": "Against the period before",
+  "whatSells.howPaid": "How sales were paid",
+  "whatSells.moneyFailed": "Money figures could not be loaded. Try again.",
   "whatSells.best": "Best sellers",
   "whatSells.bestEmpty": "No sales in this period. Choose other dates to see more.",
   "whatSells.noItem": "Sales with no item",

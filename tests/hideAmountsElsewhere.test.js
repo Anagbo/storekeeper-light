@@ -73,7 +73,8 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
     "src/pos/MyMoneyBreakdowns.jsx", // part of 33: Sold each day, Where the money went, Sales by seller
     "src/pos/MyMoneyShops.jsx", // part of 33: the All shops selector and a row per shop (Amount hidden=)
     "src/pos/ProfitDetails.jsx", // part of 33: Profit details, opened from the profit card
-    "src/pos/WhatSells.jsx" // rules_global.what_sells: a screen of More details
+    "src/pos/WhatSells.jsx", // rules_global.what_sells: a screen of More details
+    "src/pos/WhatSellsMoney.jsx" // its two money cards (rules_global.analysis_5_6)
   ]);
   const readsSetting = files.filter((file) => /HIDE_AMOUNTS_PREFERENCE|loadHideAmounts|saveHideAmounts|hideAmounts/.test(readFileSync(join(root, file), "utf8")));
   assert.deepEqual(readsSetting.sort(), [

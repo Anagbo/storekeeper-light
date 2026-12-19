@@ -12,11 +12,15 @@ import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
+import { periodBefore } from "./periodBefore.js";
 import { PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { salesMoneyOf } from "./salesMoney.js";
+import { AgainstBefore, HowSalesWerePaid, LoadLine } from "./WhatSellsMoney.jsx";
 
-// rules_global.what_sells: Best sellers of the period, and the items not sold in 30 days whatever the period is.
-// Owner only, as More details. Each list reads its own records and has its own loading line, so a slow one never
-// holds the other. No cost and no profit: the stock is read without its costs.
+// rules_global.what_sells: Best sellers of the period, and the items not sold in 30 days whatever the period is;
+// above them the two money cards of the period (rules_global.analysis_5_6). Owner only, as More details. Each
+// part has its own loading line and waits only for the records it needs, so a slow one never holds another: the
+// sales of the period are read once for three of them. No cost and no profit: the stock is read without its costs.
 
 const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
 
@@ -67,8 +71,7 @@ function ListCard({ name, heading, loaded, empty, above = null, rows = [], last 
   return (
     <PosCard readOnly data-what-sells-list={name}>
       <h2 id={`what-sells-${name}`} className="text-[20px] font-title leading-snug text-[#0F172A]">{heading}</h2>
-      {!loaded && <p role="status" className="mt-2 rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
-      {loaded?.failed && <p role="alert" className="mt-2 rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t("items.loadFailed")}</p>}
+      <LoadLine loaded={loaded} failed={t("items.loadFailed")} />
       {loaded && !loaded.failed && (empty
         ? <p data-empty-hint="" className="mt-2 text-[17px] font-body">{empty}</p>
         : <>
@@ -148,6 +151,24 @@ function NotSold({ loaded, list, wide }) {
 // A list is ready when its own records and the items are here.
 const together = (read, items) => (read?.failed || items === null ? { failed: true } : read && items ? read : null);
 
+// The money figures of one period's records. Figures that cannot be worked out never take the screen down.
+function moneyOf(read) {
+  if (!read || read.failed) return read;
+  try {
+    return { value: salesMoneyOf(read.value) };
+  } catch (error) {
+    console.error("Could not work out the money figures.", error);
+    return { failed: true };
+  }
+}
+// Both sides of the comparison, with the days that name them.
+function againstOf(shown, read) {
+  if (shown?.failed || read?.failed) return { failed: true };
+  if (!shown || !read) return null;
+  const before = moneyOf({ value: read.value.records });
+  return before.failed ? before : { value: { days: read.value.days, shown: shown.value, before: before.value } };
+}
+
 export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
   const { wide, wideMyMoney } = useLayoutContext();
   const shown = useClosesForOtherSeller(onBack);
@@ -157,8 +178,16 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
   const items = useLiveQuery(loadItems, [], undefined);
   // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
   const hideSetting = useLiveQuery(loadHideAmounts, [], undefined);
-  const { start, end } = period.periodObject;
-  const sales = together(useRead(shown, `${start}-${end}`, () => getFinancialTransactions({ start, end })), items);
+  const { kind, start, end } = period.periodObject;
+  const records = useRead(shown, `${start}-${end}`, () => getFinancialTransactions({ start, end }));
+  const sales = together(records, items);
+  // The period before stops at the moment it is read, which is when the sales above are read.
+  const recordsBefore = useRead(shown, `${kind}-${start}-${end}`, async () => {
+    const days = periodBefore(period.periodObject);
+    return { days, records: await getFinancialTransactions(days.before) };
+  });
+  const money = useMemo(() => moneyOf(records), [records]);
+  const against = useMemo(() => againstOf(money, recordsBefore), [money, recordsBefore]);
   const stock = together(useRead(shown, "stock", () => loadStockBatches()), items);
   const best = useMemo(() => (sales?.value ? bestSellersOf({ transactions: sales.value, products: items }) : null), [sales?.value, items]);
   const slow = useMemo(() => (stock?.value ? slowMoversOf({ batches: stock.value, products: items, now }) : null), [stock?.value, items, now]);
@@ -179,6 +208,10 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
       </div>
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
+      <div data-money-cards="" className={`grid min-w-0 gap-3 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
+        <AgainstBefore loaded={against} now={period.now} setting={hideSetting} />
+        <HowSalesWerePaid loaded={money} setting={hideSetting} />
+      </div>
       {/* Keyed by the period: another period starts again at the first page. */}
       <BestSellers key={`${start}-${end}`} loaded={sales} list={best} setting={hideSetting} wide={wide} />
       <NotSold loaded={stock} list={slow} wide={wide} />
