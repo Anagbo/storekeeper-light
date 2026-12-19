@@ -3,12 +3,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
+import { loadHideAmounts } from "../db/preferences.js";
 import { canSeeBatchCosts, loadStockBatches } from "../db/stockBatches.js";
 import { formatDate } from "../lib/formatDate.js";
 import { isRecordId } from "../lib/ids.js";
 import { formatGhs } from "../lib/money.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { useCan } from "../sync/role.js";
+import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosBackButton, PosCard, PosPage } from "./PosComponents.jsx";
 import { useOtherSellerChosen } from "./otherSeller.js";
@@ -42,24 +44,26 @@ const profitText = (pesewas) => (pesewas < 0 ? `−${formatGhs(-pesewas)}` : for
 // The lines of one delivery under its date: [label, value]. A line with no value is left out; a missing cost
 // is said in words and has no profit, never 0. seesCost false: nothing about cost or profit at all.
 // A delivery whose last goods were lost (not sold) has no Sold out.
-export function deliveryLines(batch, unit, seesCost) {
+// hidden: Hide amounts (Home, My money) hides the money figures; the quantities and dates stay.
+export function deliveryLines(batch, unit, seesCost, hidden) {
   const soldOut = batch.soldOutBy === "sale";
   const lines = [];
-  if (seesCost) lines.push(batch.unitCostPesewas === null ? [t("deliveries.costNotEntered"), null] : [t("stock.paidForOne"), formatGhs(batch.unitCostPesewas)]);
+  if (seesCost) lines.push(batch.unitCostPesewas === null ? [t("deliveries.costNotEntered"), null] : [t("stock.paidForOne"), <Amount pesewas={batch.unitCostPesewas} hidden={hidden} />]);
   lines.push([t("deliveries.sold"), formatQuantity(batch.soldMilli, unit)]);
   // Lost goods are a quantity only, never money: Sold + Lost + Left is the delivery's quantity.
   if (batch.lostMilli > 0) lines.push([t("deliveries.lost"), formatQuantity(batch.lostMilli, unit)]);
   lines.push(
     [t("deliveries.left"), formatQuantity(batch.leftMilli, unit)],
-    [t("deliveries.sales"), formatGhs(batch.salesPesewas)]
+    [t("deliveries.sales"), <Amount pesewas={batch.salesPesewas} hidden={hidden} />]
   );
-  if (seesCost && batch.profitPesewas !== null) lines.push([t("deliveries.profit"), profitText(batch.profitPesewas)]);
+  // Hidden, a loss has no minus either.
+  if (seesCost && batch.profitPesewas !== null) lines.push([t("deliveries.profit"), hidden ? <HiddenAmount /> : profitText(batch.profitPesewas)]);
   if (batch.firstSaleAt !== null) lines.push([t("deliveries.firstSale"), formatDate(batch.firstSaleAt)]);
   if (soldOut) lines.push([t("deliveries.soldOut"), formatDate(batch.soldOutAt)], [t("deliveries.daysToSellOut"), String(batch.daysToSellOut)]);
   return lines;
 }
 
-function DeliveryCard({ batch, unit, seesCost }) {
+function DeliveryCard({ batch, unit, seesCost, hidden }) {
   return (
     <PosCard readOnly data-delivery={batch.id}>
       <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[18px] font-title leading-snug text-[#0F172A]">
@@ -68,7 +72,7 @@ function DeliveryCard({ batch, unit, seesCost }) {
       </h2>
       {batch.countedBeforeRecorded && <p data-delivery-after-count="" className="text-[17px] font-body text-[#475569]">{t("deliveries.recordedAfterCount")}</p>}
       <dl className="mt-2 flex flex-col gap-1">
-        {deliveryLines(batch, unit, seesCost).map(([label, value]) => (
+        {deliveryLines(batch, unit, seesCost, hidden).map(([label, value]) => (
           <div key={label} data-delivery-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
             <dt className="font-body">{label}</dt>
             {value !== null && <dd className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</dd>}
@@ -110,6 +114,8 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const removed = item === null || (item !== undefined && isDeleted(item));
   const shown = Boolean(item) && !removed && otherSeller === false;
   const loaded = useItemBatches(itemId, shown);
+  // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
+  const hidden = useLiveQuery(loadHideAmounts, [], undefined) !== false;
   const loading = !removed && (!shown || !loaded);
   const result = shown ? loaded?.result : null;
   // rules_global.batch_engine point 7: no figures for an item whose unit changed after it was sold.
@@ -128,7 +134,7 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {result && !deliveries.length && <p data-empty-hint="" className="text-[17px] font-body">{t(result.unitChanged ? "deliveries.unitChanged" : "deliveries.empty")}</p>}
       {/* Counting was switched off while it was open: the loader gives nothing. */}
       {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
-      {deliveries.map((batch) => <DeliveryCard key={batch.id} batch={batch} unit={result.unit} seesCost={loaded.seesCost} />)}
+      {deliveries.map((batch) => <DeliveryCard key={batch.id} batch={batch} unit={result.unit} seesCost={loaded.seesCost} hidden={hidden} />)}
     </PosPage>
   );
 }
