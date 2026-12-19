@@ -1,12 +1,41 @@
+import Dexie from "dexie";
 import { createId } from "../lib/ids.js";
+import { saleLines } from "../lib/itemProfit.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
+import { isUndoableCashSale } from "../pos/saleView.js";
+import { getFinancialDateRange } from "../utils/financials.js";
 import { runIdempotentSave } from "./saveAttempts.js";
 import { db } from "./db.js";
-import { addEvent } from "./envelope.js";
+import { addEvent, isOtherSellerChosen } from "./envelope.js";
+import { assertCan, OwnerOnlyError } from "./ownerOnly.js";
 import { takeReceiptNo } from "./receiptNumber.js";
 import { withCostAtSale } from "./products.js";
-import { withStockAtSale, writeStockAfterSale } from "./stock.js";
+import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
+import { productIdsOfLines, recomputeOnHand, withStockAtSale, writeStockAfterSale } from "./stock.js";
+
+// From the strip, or the wide Sale recorded: undoExpiresAt = the sale’s save time + this.
+export const CASH_SALE_UNDO_WINDOW_MS = 10_000;
+
+// Why a cash sale was not undone. Nothing was written. `code` is one of UNDO_SALE_ERROR; a person who may
+// not undo gets OwnerOnlyError, whose code is notAllowed.
+export const UNDO_SALE_ERROR = Object.freeze({
+  notFound: "notFound",
+  notCash: "notCash",
+  alreadyUndone: "alreadyUndone",
+  expired: "expired",
+  otherDay: "otherDay",
+  countedSince: "countedSince",
+  notAllowed: "notAllowed"
+});
+
+export class UndoSaleError extends Error {
+  constructor(code) {
+    super(`The sale was not undone: ${code}.`);
+    this.name = "UndoSaleError";
+    this.code = code;
+  }
+}
 
 export async function recordCashSale({
   amountPesewas,
@@ -73,5 +102,63 @@ export async function recordCashSale({
     await addEvent(db.transactions, transaction);
     await writeStockAfterSale(savedItems);
     return transaction;
+  });
+}
+
+// A count or an adjustment saved after the sale already saw the goods gone: giving them back would add
+// them twice.
+async function isCountedSince(sale, productIds) {
+  const later = await Promise.all(productIds.map((productId) => db.stockEvents
+    .where("[productId+createdAt]")
+    .between([productId, sale.createdAt], [productId, Dexie.maxKey], false, true)
+    .filter(({ kind }) => kind === "count" || kind === "adjust")
+    .first()));
+  return later.some(Boolean);
+}
+
+// rules_global.undo_cash_sale points 1 to 4 and 9: the owner undoes a cash sale. One new record, an
+// income_reversal that names the sale and is dated now, and the on-hand of its items worked out again.
+// The sale stays as it is, its receipt number and the receipt counter too. No stock event: on hand leaves
+// a reversed sale out, so an event would give the goods back twice.
+// from: "strip" (within 10 seconds of the save) or "details" (on the sale’s own local day, and only while
+// none of its items was counted or adjusted after it).
+export async function undoCashSale(saleId, { from, now = Date.now() } = {}) {
+  if (from !== "strip" && from !== "details") throw new TypeError("Undo of a sale needs to know where it was asked: strip or details.");
+  assertCan("correct_debts");
+  if (await isOtherSellerChosen(db)) throw new OwnerOnlyError();
+
+  return runTransactionWithTimeout(db, [db.transactions, db.products, db.stockEvents], async () => {
+    const sale = saleId ? await db.transactions.get(saleId) : undefined;
+    if (!sale) throw new UndoSaleError(UNDO_SALE_ERROR.notFound);
+    if (!isUndoableCashSale(sale)) throw new UndoSaleError(UNDO_SALE_ERROR.notCash);
+    const reversal = await db.transactions.where("type").equals("income_reversal")
+      .filter((record) => record.reversalOfTransactionId === sale.id).first();
+    if (reversal) throw new UndoSaleError(UNDO_SALE_ERROR.alreadyUndone);
+
+    const productIds = productIdsOfLines(saleLines(sale));
+    if (from === "strip") {
+      if (now < sale.createdAt || now > sale.createdAt + CASH_SALE_UNDO_WINDOW_MS) throw new UndoSaleError(UNDO_SALE_ERROR.expired);
+    } else {
+      const day = getFinancialDateRange("day", "", "", new Date(sale.createdAt));
+      if (now < day.start || now >= day.end) throw new UndoSaleError(UNDO_SALE_ERROR.otherDay);
+      if (await isCountedSince(sale, productIds)) throw new UndoSaleError(UNDO_SALE_ERROR.countedSince);
+    }
+
+    const reversalId = createId();
+    await addEvent(db.transactions, {
+      id: reversalId,
+      type: "income_reversal",
+      reversalOfTransactionId: sale.id,
+      reversalOf: sale.id,
+      amountPesewas: sale.amountPesewas,
+      total_amount: sale.total_amount,
+      payment_method: "cash",
+      items_json: "[]",
+      note: "",
+      createdAt: now,
+      updatedAt: now
+    });
+    await recomputeOnHand(productIds);
+    return { saleId: sale.id, reversalId, amountPesewas: sale.amountPesewas };
   });
 }

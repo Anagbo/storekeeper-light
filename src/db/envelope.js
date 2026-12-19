@@ -260,12 +260,25 @@ export function soldByAllowed(tableName, record) {
   return tableName === "payments" || (tableName === "transactions" && SOLD_BY_TRANSACTIONS.has(record?.type));
 }
 
+// The person chosen on 87 + 88 in this shop, on a shared phone only; null on any other phone or when
+// nobody is chosen.
+async function sharedPhoneSeller(database) {
+  const { shopId } = await getMeta(database);
+  return isSharedPhone(shopId) ? chosenSeller(shopId) : null;
+}
+
+// can() follows the signed-in account, so on a shared phone it says nothing about the person chosen
+// there. True when somebody other than that account is chosen (rules_global.undo_cash_sale point 9).
+export async function isOtherSellerChosen(database = defaultDb) {
+  const seller = await sharedPhoneSeller(database);
+  return Boolean(seller) && seller.userId !== await currentActorId(database);
+}
+
 // soldBy, next to actorId (which stays the signed-in account): the person chosen on 87 + 88, on a
 // shared phone only and only on the kinds above. A phone that is not shared never adds it.
 async function stampSoldBy(table, record) {
   if (!isMissing(record.soldBy) || !soldByAllowed(table.name, record)) return;
-  const { shopId } = await getMeta(table.db);
-  const seller = isSharedPhone(shopId) ? chosenSeller(shopId) : null;
+  const seller = await sharedPhoneSeller(table.db);
   if (seller) record.soldBy = seller.userId;
 }
 

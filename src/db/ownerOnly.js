@@ -8,6 +8,7 @@ export class OwnerOnlyError extends Error {
   constructor() {
     super("Only the owner can do this.");
     this.name = "OwnerOnlyError";
+    this.code = "notAllowed";
   }
 }
 
