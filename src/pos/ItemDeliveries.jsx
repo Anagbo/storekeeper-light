@@ -32,10 +32,10 @@ export function DeliveriesRow({ item, pane = false, disabled, onOpen }) {
   );
 }
 
-// The item's deliveries, newest first (the engine gives them oldest first). Opening and found stock are
-// batches too, but not deliveries.
-export function deliveriesOf({ batches }) {
-  return batches.filter(({ source }) => source === "delivery").reverse();
+// The item's deliveries, with its opening and found stock among them by date, newest first. The engine gives
+// them oldest first, but the opening stock before a delivery that arrived earlier.
+function newestFirst({ batches }) {
+  return [...batches].reverse().sort((left, right) => right.arrivedAt - left.arrivedAt);
 }
 
 // A loss has a real minus sign (U+2212), as on My money.
@@ -45,34 +45,45 @@ const profitText = (pesewas) => (pesewas < 0 ? `−${formatGhs(-pesewas)}` : for
 // is said in words and has no profit, never 0. seesCost false: nothing about cost or profit at all.
 // A delivery whose last goods were lost (not sold) has no Sold out.
 // hidden: Hide amounts (Home, My money) hides the money figures; the quantities and dates stay.
-export function deliveryLines(batch, unit, seesCost, hidden) {
-  const soldOut = batch.soldOutBy === "sale";
+function deliveryLines(batch, unit, seesCost, hidden) {
   const lines = [];
-  if (seesCost) lines.push(batch.unitCostPesewas === null ? [t("deliveries.costNotEntered"), null] : [t("stock.paidForOne"), <Amount pesewas={batch.unitCostPesewas} hidden={hidden} />]);
-  lines.push([t("deliveries.sold"), formatQuantity(batch.soldMilli, unit)]);
-  // Lost goods are a quantity only, never money: Sold + Lost + Left is the delivery's quantity.
-  if (batch.lostMilli > 0) lines.push([t("deliveries.lost"), formatQuantity(batch.lostMilli, unit)]);
-  lines.push(
-    [t("deliveries.left"), formatQuantity(batch.leftMilli, unit)],
-    [t("deliveries.sales"), <Amount pesewas={batch.salesPesewas} hidden={hidden} />]
-  );
-  // Hidden, a loss has no minus either.
-  if (seesCost && batch.profitPesewas !== null) lines.push([t("deliveries.profit"), hidden ? <HiddenAmount /> : profitText(batch.profitPesewas)]);
+  if (seesCost) lines.push(batch.unitCostPesewas === null ? [t("deliveries.costNotEntered"), null] : paidForOneLine(batch, hidden));
+  lines.push(...quantityLines(batch, unit), salesLine(batch, hidden));
+  if (seesCost && batch.profitPesewas !== null) lines.push(profitLine(batch, hidden));
   if (batch.firstSaleAt !== null) lines.push([t("deliveries.firstSale"), formatDate(batch.firstSaleAt)]);
-  if (soldOut) lines.push([t("deliveries.soldOut"), formatDate(batch.soldOutAt)], [t("deliveries.daysToSellOut"), String(batch.daysToSellOut)]);
+  if (batch.soldOutBy === "sale") lines.push([t("deliveries.soldOut"), formatDate(batch.soldOutAt)], [t("deliveries.daysToSellOut"), String(batch.daysToSellOut)]);
   return lines;
 }
 
-function DeliveryCard({ batch, unit, seesCost, hidden }) {
+const paidForOneLine = (batch, hidden) => [t("stock.paidForOne"), <Amount pesewas={batch.unitCostPesewas} hidden={hidden} />];
+export const salesLine = ({ salesPesewas }, hidden) => [t("deliveries.sales"), <Amount pesewas={salesPesewas} hidden={hidden} />];
+// Hidden, a loss has no minus either.
+export const profitLine = (batch, hidden) => [t("deliveries.profit"), hidden ? <HiddenAmount /> : profitText(batch.profitPesewas)];
+// Lost goods are a quantity only, never money: Sold + Lost + Left is the quantity of the batch.
+export const quantityLines = (batch, unit) => [
+  [t("deliveries.sold"), formatQuantity(batch.soldMilli, unit)],
+  ...(batch.lostMilli > 0 ? [[t("deliveries.lost"), formatQuantity(batch.lostMilli, unit)]] : []),
+  [t("deliveries.left"), formatQuantity(batch.leftMilli, unit)]
+];
+
+// Opening and found stock: its quantities, and its cost and profit only when it has a cost (found stock never
+// has one). "Cost not entered" is said of a delivery only.
+function stockLines(batch, unit, seesCost, hidden) {
+  const costed = seesCost && batch.unitCostPesewas !== null;
+  return [...(costed ? [paidForOneLine(batch, hidden)] : []), ...quantityLines(batch, unit), ...(costed ? [profitLine(batch, hidden)] : [])];
+}
+
+// One card: its heading, its quantity and its lines. `data` is the mark that says what it is.
+function BatchCard({ data, heading, quantity, note = null, lines }) {
   return (
-    <PosCard readOnly data-delivery={batch.id}>
+    <PosCard readOnly {...data}>
       <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[18px] font-title leading-snug text-[#0F172A]">
-        <span>{t("deliveries.arrived")} {formatDate(batch.arrivedAt)}</span>
-        <span data-delivery-quantity="" className="whitespace-nowrap font-amount tabular-nums">{formatQuantity(batch.quantityMilli, unit)}</span>
+        <span>{heading}</span>
+        <span data-delivery-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{quantity}</span>
       </h2>
-      {batch.countedBeforeRecorded && <p data-delivery-after-count="" className="text-[17px] font-body text-[#475569]">{t("deliveries.recordedAfterCount")}</p>}
+      {note}
       <dl className="mt-2 flex flex-col gap-1">
-        {deliveryLines(batch, unit, seesCost, hidden).map(([label, value]) => (
+        {lines.map(([label, value]) => (
           <div key={label} data-delivery-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
             <dt className="font-body">{label}</dt>
             {value !== null && <dd className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</dd>}
@@ -81,6 +92,38 @@ function DeliveryCard({ batch, unit, seesCost, hidden }) {
       </dl>
     </PosCard>
   );
+}
+
+function DeliveryCard({ batch, unit, seesCost, hidden }) {
+  return (
+    <BatchCard
+      data={{ "data-delivery": batch.id }}
+      heading={`${t("deliveries.arrived")} ${formatDate(batch.arrivedAt)}`}
+      quantity={formatQuantity(batch.quantityMilli, unit)}
+      note={batch.countedBeforeRecorded && <p data-delivery-after-count="" className="text-[17px] font-body text-[#475569]">{t("deliveries.recordedAfterCount")}</p>}
+      lines={deliveryLines(batch, unit, seesCost, hidden)}
+    />
+  );
+}
+
+// Stock that did not come with a delivery: the first count, or goods a later count found.
+function StockCard({ batch, unit, seesCost, hidden }) {
+  const heading = t(batch.source === "opening" ? "deliveries.opening" : "deliveries.found");
+  return (
+    <BatchCard
+      data={{ "data-stock-group": batch.source }}
+      heading={`${heading} ${formatDate(batch.arrivedAt)}`}
+      quantity={formatQuantity(batch.quantityMilli, unit)}
+      lines={stockLines(batch, unit, seesCost, hidden)}
+    />
+  );
+}
+
+// Sales that no batch gave (the engine's `before` and `unassigned`): how many and for how much. Nothing when
+// there are none.
+function SalesCard({ name, heading, group, unit, hidden }) {
+  if (group.soldMilli <= 0) return null;
+  return <BatchCard data={{ "data-stock-group": name }} heading={heading} quantity={formatQuantity(group.soldMilli, unit)} lines={[salesLine(group, hidden)]} />;
 }
 
 // The figures, read once while the screen is open (nothing is stored): null until they are here. They are read
@@ -119,7 +162,9 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const loading = !removed && (!shown || !loaded);
   const result = shown ? loaded?.result : null;
   // rules_global.batch_engine point 7: no figures for an item whose unit changed after it was sold.
-  const deliveries = result && !result.unitChanged ? deliveriesOf(result) : [];
+  const figures = result && !result.unitChanged ? result : null;
+  const batches = figures ? newestFirst(figures) : [];
+  const seesCost = loaded?.seesCost === true;
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -131,10 +176,15 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {shown && <p data-deliveries-item="" className="break-words text-[18px] font-name text-[#0F172A]">{item.name}</p>}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
       {loading && <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
-      {result && !deliveries.length && <p data-empty-hint="" className="text-[17px] font-body">{t(result.unitChanged ? "deliveries.unitChanged" : "deliveries.empty")}</p>}
+      {result && !batches.some(({ source }) => source === "delivery") && <p data-empty-hint="" className="text-[17px] font-body">{t(result.unitChanged ? "deliveries.unitChanged" : "deliveries.empty")}</p>}
       {/* Counting was switched off while it was open: the loader gives nothing. */}
       {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
-      {deliveries.map((batch) => <DeliveryCard key={batch.id} batch={batch} unit={result.unit} seesCost={loaded.seesCost} hidden={hidden} />)}
+      {batches.map((batch) => {
+        const Card = batch.source === "delivery" ? DeliveryCard : StockCard;
+        return <Card key={batch.id} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} />;
+      })}
+      {figures && <SalesCard name="soldBefore" heading={t("deliveries.soldBefore")} group={figures.before} unit={figures.unit} hidden={hidden} />}
+      {figures && <SalesCard name="soldMore" heading={t("deliveries.soldMore")} group={figures.unassigned} unit={figures.unit} hidden={hidden} />}
     </PosPage>
   );
 }

@@ -148,7 +148,7 @@ test("cards: a right to see profit that is taken away while the screen is open t
   assert.doesNotMatch(app.text(), /cost|paid|profit/i);
 });
 
-test("cards: a loss has a minus; goods lost, not sold, are no Sold out; opening and found stock are not listed", async () => {
+test("cards: a loss has a minus; goods lost, not sold, are no Sold out; opening and found stock are not deliveries", async () => {
   const milk = await m.products.createProduct({ name: "Milk", pricePesewas: 500, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
   await m.stock.recordStockCount({ productId: milk.id, countedQuantityMilli: 1000, now: at(1) });
   await deliver(2, milk, 4, 600);
@@ -317,6 +317,92 @@ test("recorded after a count: said on that delivery only", async () => {
   await openDeliveries(gari);
   assert.deepEqual(cards().map((card) => card[0]), ["Arrived 03/11/2026", "Arrived 02/11/2026"]);
   assert.deepEqual(nodes("data-delivery").map((card) => nodes("data-delivery-after-count", card).map(textOf)), [["Recorded after a count"], []]);
+});
+
+// Every card in the order of the screen: what it is (delivery, or the name of its group), then its texts.
+const everyCard = () => [...walk(app.view.tree)]
+  .filter((node) => typeof node.type === "string" && (node.props?.["data-delivery"] !== undefined || node.props?.["data-stock-group"] !== undefined))
+  .map((card) => [
+    card.props["data-stock-group"] ?? "delivery",
+    ...[...walk([...walk(card)].find((node) => node.type === "h2"))].filter((node) => node.type === "span").map(textOf),
+    ...nodes("data-delivery-line", card).map(textOf)
+  ].map((text) => text.trim()));
+// The first count of an item, saved by its form on that day (the form takes the time of the clock).
+async function start(day, item, units) {
+  const clock = Date.now;
+  Date.now = () => at(day);
+  try {
+    await m.products.updateProduct(item.id, {
+      name: item.name, pricePesewas: 500, costPricePesewas: item.cost_price_pesewas ?? null,
+      stock: { trackStock: true, unit: "piece", lowStockAtMilli: null, countedQuantityMilli: units * 1000 }
+    });
+  } finally {
+    Date.now = clock;
+  }
+}
+
+// By hand, sold at 5.00 each, cost 3.00 at the start. 01/11: 2 sold before anything is recorded. 02/11: 10
+// counted. 03/11: 4 sold. 04/11: 5 arrive at 3.50. 05/11: 14 counted, 11 expected: 3 found. 06/11: 8 sold, 6
+// from the start and 2 from the delivery. 07/11: 9 sold: 3 from the delivery, the 3 found, and 3 too many.
+async function groupsShop() {
+  const milk = await m.products.createProduct({ name: "Milk", pricePesewas: 500, costPricePesewas: 300, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
+  await sell(1, milk, 2);
+  await start(2, milk, 10);
+  await sell(3, milk, 4);
+  await deliver(4, milk, 5, 350);
+  await m.stock.recordStockCount({ productId: milk.id, countedQuantityMilli: 14_000, now: at(5) });
+  await sell(6, milk, 8);
+  await sell(7, milk, 9);
+  return milk;
+}
+const GROUPS = [
+  ["found", "Found in a count 05/11/2026", "3", "Sold3", "Left0"],
+  ["delivery", "Arrived 04/11/2026", "5", "Paid for one₵3.50", "Sold5", "Left0", "Sales₵25.00", "Profit₵7.50", "First sale06/11/2026", "Sold out07/11/2026", "Days to sell out3"],
+  ["opening", "Stock at the start 02/11/2026", "10", "Paid for one₵3.00", "Sold10", "Left0", "Profit₵20.00"],
+  ["soldBefore", "Sold before stock was recorded", "2", "Sales₵10.00"],
+  ["soldMore", "Sold more than was recorded", "3", "Sales₵15.00"]
+];
+
+for (const width of [undefined, 1280]) {
+  test(`groups, ${width ?? "phone"}: opening and found by their date, the two sales groups last, worked out by hand`, async () => {
+    const milk = await groupsShop();
+    await openDeliveries(milk, { width });
+    assert.deepEqual(everyCard(), GROUPS);
+    assert.doesNotMatch(app.text(), EMPTY);
+    assert.doesNotMatch(app.text(), /Cost not entered/);
+  });
+}
+
+test("groups: none for an item that has only deliveries", async () => {
+  await riceShop();
+  await openDeliveries(rice);
+  assert.deepEqual(everyCard().map(([what]) => what), ["delivery", "delivery", "delivery"]);
+});
+
+test("groups: without view_profit nothing about cost or profit", async () => {
+  const milk = await groupsShop();
+  await openDeliveries(milk, { without: ["view_profit"] });
+  assert.deepEqual(everyCard(), GROUPS.map((card) => card.filter((text) => !/^(Paid|Profit)/.test(text))));
+  assert.doesNotMatch(app.text(), /cost|paid|profit/i);
+});
+
+test("groups: Hide amounts hides their money, not their quantities", async () => {
+  const milk = await groupsShop();
+  await m.preferences.saveHideAmounts(true);
+  await openDeliveries(milk);
+  assert.deepEqual(everyCard(), GROUPS.map((card) => card.map((text) => text.replace(/₵[\d.]+$/, "₵ ••••"))));
+});
+
+test("groups: a start with no cost says nothing about cost; goods lost from it are said; a delivery dated before it is under it", async () => {
+  const oil = await counted("Oil");
+  await start(4, oil, 10);
+  await lose(5, oil, 3, "damaged");
+  await m.stock.recordStockArrived({ lines: [{ productId: oil.id, quantityMilli: 2000, unitCostPesewas: null }], arrivedAt: new Date(2026, 10, 2).getTime(), now: at(6) });
+  await openDeliveries(oil);
+  assert.deepEqual(everyCard(), [
+    ["opening", "Stock at the start 04/11/2026", "10", "Sold0", "Lost3", "Left7"],
+    ["delivery", "Arrived 02/11/2026", "2", "Cost not entered", "Sold0", "Left2", "Sales₵0.00"]
+  ]);
 });
 
 test("Hide amounts: Paid for one, Sales and Profit are hidden, a loss too; quantities and dates stay", async () => {

@@ -261,6 +261,11 @@ const ENGLISH = Object.freeze({
   "deliveries.soldOut": "Sold out",
   "deliveries.daysToSellOut": "Days to sell out",
   "deliveries.recordedAfterCount": "Recorded after a count",
+  // What is not a delivery (confirmed 19 Dec 2026, batch engine run 4).
+  "deliveries.opening": "Stock at the start",
+  "deliveries.found": "Found in a count",
+  "deliveries.soldBefore": "Sold before stock was recorded",
+  "deliveries.soldMore": "Sold more than was recorded",
   "items.title": "My items",
   "items.find": "Find item",
   "items.new": "New item",
