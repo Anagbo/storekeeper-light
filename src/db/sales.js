@@ -116,6 +116,25 @@ async function isCountedSince(sale, productIds) {
   return later.some(Boolean);
 }
 
+function findSaleReversal(saleId) {
+  return db.transactions.where("type").equals("income_reversal")
+    .filter((record) => record.reversalOfTransactionId === saleId).first();
+}
+
+// Why Details may not undo this sale now: another local day, counted since, or null when it may.
+async function detailsRefusal(sale, productIds, now) {
+  const day = getFinancialDateRange("day", "", "", new Date(sale.createdAt));
+  if (now < day.start || now >= day.end) return UNDO_SALE_ERROR.otherDay;
+  return await isCountedSince(sale, productIds) ? UNDO_SALE_ERROR.countedSince : null;
+}
+
+// What a screen that shows a cash sale asks: was it undone, and why Details may not undo it now. Reads only;
+// undoCashSale checks both again.
+export async function saleUndoState(sale, now = Date.now()) {
+  if (await findSaleReversal(sale.id)) return { undone: true, refusal: null };
+  return { undone: false, refusal: await detailsRefusal(sale, productIdsOfLines(saleLines(sale)), now) };
+}
+
 // rules_global.undo_cash_sale points 1 to 4 and 9: the owner undoes a cash sale. One new record, an
 // income_reversal that names the sale and is dated now, and the on-hand of its items worked out again.
 // The sale stays as it is, its receipt number and the receipt counter too. No stock event: on hand leaves
@@ -131,17 +150,14 @@ export async function undoCashSale(saleId, { from, now = Date.now() } = {}) {
     const sale = saleId ? await db.transactions.get(saleId) : undefined;
     if (!sale) throw new UndoSaleError(UNDO_SALE_ERROR.notFound);
     if (!isUndoableCashSale(sale)) throw new UndoSaleError(UNDO_SALE_ERROR.notCash);
-    const reversal = await db.transactions.where("type").equals("income_reversal")
-      .filter((record) => record.reversalOfTransactionId === sale.id).first();
-    if (reversal) throw new UndoSaleError(UNDO_SALE_ERROR.alreadyUndone);
+    if (await findSaleReversal(sale.id)) throw new UndoSaleError(UNDO_SALE_ERROR.alreadyUndone);
 
     const productIds = productIdsOfLines(saleLines(sale));
     if (from === "strip") {
       if (now < sale.createdAt || now > sale.createdAt + CASH_SALE_UNDO_WINDOW_MS) throw new UndoSaleError(UNDO_SALE_ERROR.expired);
     } else {
-      const day = getFinancialDateRange("day", "", "", new Date(sale.createdAt));
-      if (now < day.start || now >= day.end) throw new UndoSaleError(UNDO_SALE_ERROR.otherDay);
-      if (await isCountedSince(sale, productIds)) throw new UndoSaleError(UNDO_SALE_ERROR.countedSince);
+      const refusal = await detailsRefusal(sale, productIds, now);
+      if (refusal) throw new UndoSaleError(refusal);
     }
 
     const reversalId = createId();

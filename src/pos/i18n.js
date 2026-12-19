@@ -530,6 +530,13 @@ const ENGLISH = Object.freeze({
   "saleRecorded.newSale": "New sale",
   // layout_v2 point 9 (V2-4): the strip's link to Sale recorded in view mode (new word, owner, 17 Dec 2026).
   "saleRecorded.details": "Details",
+  // rules_global.undo_cash_sale point 8 (words confirmed by the owner, 19 Dec 2026). The button is collect.undo.
+  "saleUndo.undone": "Undone",
+  "saleUndo.question": "Undo this sale?",
+  "saleUndo.back": "Back",
+  "saleUndo.otherDay": "Only today’s sales can be undone.",
+  "saleUndo.countedSince": "Stock was counted after this sale.",
+  "saleUndo.failed": "Could not undo this sale.",
   "credit.whoOwes": "Who owes you?",
   "credit.owed": "Owed",
   "credit.searchLabel": "Search by name or phone",
