@@ -10,7 +10,8 @@ import { useSyncExternalStore } from "react";
 import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
-import { CAPABILITIES, capabilitiesForRole, isCapability } from "./capabilities.js";
+import { CAPABILITIES, capabilitiesForRole, isCapability, SALESPERSON_CAPABILITIES } from "./capabilities.js";
+import { isLocked, subscribeOwnerLock } from "./ownerLock.js";
 
 const known = (role) => (role === "owner" ? "owner" : "salesperson");
 
@@ -54,7 +55,7 @@ export function isOwner() {
 }
 
 function subscribe(listener) {
-  const stops = [subscribeAuth(listener), subscribeShop(listener), subscribeShopAccounts(listener)];
+  const stops = [subscribeAuth(listener), subscribeShop(listener), subscribeShopAccounts(listener), subscribeOwnerLock(listener)];
   return () => stops.forEach((stop) => stop());
 }
 
@@ -81,9 +82,33 @@ export function planFor({ auth, shopId, account, parked = false }) {
   return holderPlan(signedIn ? auth : account);
 }
 
-function currentPlan() {
+// The account's own plan, also while the phone is locked.
+function accountPlan() {
   const { shopId, parked } = getShopState();
   return planFor({ auth: getAuthState(), shopId, account: shopAccount(shopId), parked });
+}
+
+// rules_global.owner_lock point 1: while the owner lock is on, only what a salesperson may do AND the plan
+// has. The list is made once per plan list: useCanCheck needs the same array on every call.
+let lockedFrom = null;
+let lockedCapabilities = null;
+function salespersonPartOf(capabilities) {
+  if (lockedFrom !== capabilities) {
+    lockedCapabilities = Object.freeze(capabilities.filter((name) => SALESPERSON_CAPABILITIES.includes(name)));
+    lockedFrom = capabilities;
+  }
+  return lockedCapabilities;
+}
+
+function currentPlan() {
+  const plan = accountPlan();
+  return isLocked() ? { ...plan, capabilities: salespersonPartOf(plan.capabilities) } : plan;
+}
+
+// What the signed-in account itself may do, locked or not (rules_global.owner_lock point 8). Only for a value
+// that is saved and never shown; a screen, a route or a refusal asks can().
+export function accountCan(name) {
+  return isCapability(name) && accountPlan().capabilities.includes(name);
 }
 
 // May the person do this now? A name that is not one of the capabilities is a no.
