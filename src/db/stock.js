@@ -1,13 +1,14 @@
 import Dexie from "dexie";
 import { db as defaultDb } from "./db.js";
-import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
-import { assertCan } from "./ownerOnly.js";
+import { addEvent, isDeleted, isOtherSellerChosen, updateThing, writeCache } from "./envelope.js";
+import { assertCan, OwnerOnlyError } from "./ownerOnly.js";
 import { arrivedAtInLimits } from "../lib/arrivedOn.js";
 import { accountCan } from "../sync/role.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { updateProduct } from "./products.js";
 import { createId, isRecordId } from "../lib/ids.js";
 import { addSoldMilliByProduct, collectSaleReversals, deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
+import { newestDelivery } from "../utils/stockBatches.js";
 
 // Data model 1F: stock events and the derived on-hand (target-data-model.md section 12). Only items
 // with trackStock true have stock: an item that is not tracked is never touched here, has no
@@ -310,6 +311,83 @@ async function addStockReversal({ stockEventId, note = "", now, soldMilli = null
     note: optionalText(note),
     createdAt: now
   }, database, soldMilli);
+}
+
+// Why a delivery line was not corrected, or a Save not undone (rules_global.delivery_correction). Nothing
+// was written. A person who may not do it gets OwnerOnlyError, whose code is notAllowed.
+export const DELIVERY_ERROR = Object.freeze({
+  notFound: "notFound",
+  alreadyCorrected: "alreadyCorrected",
+  countedSince: "countedSince",
+  notAllowed: "notAllowed"
+});
+
+export class DeliveryError extends Error {
+  constructor(code) {
+    super(`The delivery was not changed: ${code}.`);
+    this.name = "DeliveryError";
+    this.code = code;
+  }
+}
+
+// The owner, and on a shared phone nobody else chosen on 87 (can() follows the signed-in account).
+async function assertMayCorrect(database, ...names) {
+  assertCan("correct_debts", ...names);
+  if (await isOtherSellerChosen(database)) throw new OwnerOnlyError();
+}
+
+// A delivery line that still stands, with its item, read in the running transaction.
+async function standingDeliveryLine(stockEventId, database) {
+  const event = isRecordId(stockEventId) ? await database.stockEvents.get(stockEventId) : null;
+  if (!event || event.kind !== "in" || event.reversalOf) throw new DeliveryError(DELIVERY_ERROR.notFound);
+  const product = await database.products.get(event.productId);
+  if (!product || isDeleted(product) || !isTracked(product)) throw new DeliveryError(DELIVERY_ERROR.notFound);
+  if (await isReversed(event.id, database)) throw new DeliveryError(DELIVERY_ERROR.alreadyCorrected);
+  return { event, product };
+}
+
+// rules_global.delivery_correction points 1 to 3: one line of a delivery was typed wrong. Never an edit: in
+// one transaction, a reversal of the old event and a new one with the right quantity and cost, in the same
+// delivery and at the same place in the batch order (arrivedAt, and correctionOf for src/utils/stockBatches.js).
+// quantityMilli 0 removes the line: the reversal alone. unitCostPesewas null is a blank cost: the item's own
+// cost, as in recordStockArrived. The item's cost follows only when this is its newest delivery and the cost
+// was changed. On hand may go below zero. Returns { reversal, event }; event is null for a removed line.
+export async function correctDeliveryLine({ stockEventId, quantityMilli, unitCostPesewas = null, now = Date.now() }, database = defaultDb) {
+  const typedCost = quantityMilli === 0 ? null : unitCostPesewas;
+  const needed = typedCost === null ? [] : ["set_costs"];
+  await assertMayCorrect(database, ...needed);
+  if (!Number.isSafeInteger(quantityMilli) || quantityMilli < 0) throw new TypeError(STOCK_PROBLEM);
+  return runTransactionWithTimeout(database, stockTables(database), async () => {
+    assertCan("correct_debts", ...needed);
+    const { event: old, product } = await standingDeliveryLine(stockEventId, database);
+    const { productId } = old;
+    if (await isCountedSince(database, old.createdAt, [productId])) throw new DeliveryError(DELIVERY_ERROR.countedSince);
+
+    // Both are read before anything is written: the sales once for the two events, and which delivery is newest.
+    const soldMilli = await soldMilliFor([productId], database);
+    const newest = newestDelivery(productId, await database.stockEvents.where("productId").equals(productId).toArray());
+    const reversal = await addStockReversal({ stockEventId: old.id, now, soldMilli }, database);
+    if (quantityMilli === 0) return { reversal, event: null };
+
+    const eventCost = typedCost ?? itemCostForEvent(product);
+    const event = await saveStockEvent({
+      productId,
+      kind: "in",
+      signedQuantityMilli: quantityMilli,
+      ...(old.deliveryId !== undefined && { deliveryId: old.deliveryId }),
+      ...(old.supplierId != null && { supplierId: old.supplierId }),
+      arrivedAt: old.arrivedAt ?? old.createdAt,
+      correctionOf: old.id,
+      ...(eventCost !== null && { unitCostPesewas: eventCost }),
+      note: "",
+      createdAt: now
+    }, database, soldMilli);
+    const costChanged = typedCost !== null && typedCost !== (old.unitCostPesewas ?? null);
+    if (costChanged && newest?.id === old.id && product.cost_price_pesewas !== typedCost) {
+      await updateThing(database.products, productId, { cost_price_pesewas: typedCost });
+    }
+    return { reversal, event };
+  });
 }
 
 // Turns stock on or off for an item (an edit to the item, so updatedAt moves). On: the on-hand is
