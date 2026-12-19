@@ -23,7 +23,7 @@ function readReceiptText(transaction, shopName) {
   }
 }
 
-const STRIP_BUTTON = `flex h-12 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl ${SECONDARY_TINT} text-[17px] font-button ${SECONDARY_DISABLED}`;
+export const STRIP_BUTTON =`flex h-12 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl ${SECONDARY_TINT} text-[17px] font-button ${SECONDARY_DISABLED}`;
 
 // UNDO (rules_global.undo_cash_sale point 6): a cash sale, the owner only, for ten seconds (useSaleUndo); after that
 // the button stays, disabled. The seconds sit under the word, so three buttons fit one row at 340 and nothing moves

@@ -171,7 +171,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
     setSaving(true);
     setError("");
     try {
-      await recordStockArrived({
+      const saved = await recordStockArrived({
         arrivedAt: arrivedAtOf(arrivedOn),
         lines: ready.map((line) => ({
           productId: line.productId,
@@ -180,7 +180,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
           newPricePesewas: priceShown && hasCost(line) ? newPriceOf(line) : null
         }))
       });
-      onSaved();
+      onSaved(saved);
     } catch (saveError) {
       console.error("Could not save the stock that arrived.", saveError);
       // receive_stock is every role's, so a refusal here is the plan's.

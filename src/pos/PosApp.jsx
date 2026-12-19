@@ -93,6 +93,7 @@ import { LayoutContext, useLayout, useSidebarCollapsed, WIDE_CONTENT_MAX_PX } fr
 import { SpentMoney, StockOnCredit, YouOweSuppliers } from "./SupplierScreens.jsx";
 import ItemScreens from "./ItemScreens.jsx";
 import StockArrived from "./StockArrived.jsx";
+import { dropStockUndo, holdStockUndo } from "./stockArrivedUndo.js";
 import CountStock from "./CountStock.jsx";
 import ItemDeliveries from "./ItemDeliveries.jsx";
 import MoreDetails from "./MoreDetails.jsx";
@@ -189,6 +190,7 @@ export default function PosApp() {
   const [storedRouteState, setRouteState] = useState(() => {
     // A new app (a reload, another shop, a sign-in) starts with no sale in progress (layout_v2 point 6).
     dropSaleDraft();
+    dropStockUndo();
     const start = takeStartRoute();
     if (!start && pinChangeInterrupted()) return signInAgainState(startRouteState(), { notice: "temporaryPin" });
     // Add a shop (86) hands over { route, params }: the new shop opens on Sell (no first-run setup).
@@ -604,8 +606,10 @@ export default function PosApp() {
     commit(itemListState);
   }
 
-  function finishStock() {
+  // saved: what recordStockArrived returned; the item list shows Undo for it (StockUndoStrip).
+  function finishStock(saved) {
     releaseLeaveGuard();
+    holdStockUndo(saved);
     commit((current) => withoutStockDraft(itemListState(current)));
   }
 

@@ -29,8 +29,9 @@ export function undoSecondsLeft(createdAt, now) {
   return now < createdAt ? 0 : secondsUntil(createdAt + CASH_SALE_UNDO_WINDOW_MS, now);
 }
 
-// Point 9: the owner, and on a shared phone nobody else chosen on 87. Hidden until that is known.
-function useMayUndoSale() {
+// Point 9: the owner, and on a shared phone nobody else chosen on 87. Hidden until that is known. The Undo of a
+// Stock arrived Save asks the same (StockUndoStrip.jsx).
+export function useMayUndoSale() {
   const owner = useCan("correct_debts");
   return useOtherSellerChosen() === false && owner;
 }

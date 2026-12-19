@@ -20,6 +20,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
+import StockUndoStrip from "./StockUndoStrip.jsx";
 import { SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
 import { DeliveriesRow } from "./ItemDeliveries.jsx";
@@ -193,6 +194,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
           page area, directly above the tab bar, and the list's end scrolls clear above it. */}
       {products.length > 0 && (
         <PosPinnedBar aboveTabBar data-stock-buttons="" className="border-t border-[#E2E8F0] pt-3">
+          <StockUndoStrip className="-mx-4 -mt-3 mb-3 border-b border-[#E2E8F0] px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" />
           <div className={`mx-auto grid max-w-3xl ${counts ? "grid-cols-2" : ""} gap-2`}>
             <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.arrived")}</PosSecondaryButton>
             {counts && <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.count")}</PosSecondaryButton>}
@@ -810,6 +812,10 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
     onUpdateParams?.({ itemsSelected: saved.id });
     setJustSaved(saved.id);
   };
+  // After Undo of a Stock arrived the pane reads its item again: the form copies the cost and price when it
+  // opens, and its next Save would write the undone ones back.
+  const [paneVersion, setPaneVersion] = useState(0);
+  const reopenPane = () => { setJustSaved(null); setPaneVersion((version) => version + 1); };
 
   return (
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
@@ -881,12 +887,14 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
           ) : (
             <p className="rounded-xl border-2 border-slate-300 bg-white p-4 text-[17px] font-body">{noItemsText(query, filter)}</p>
           )}
+          {/* An open item may hold typed values, which the Undo's cost and price would make out of date. */}
+          <StockUndoStrip className="shrink-0 rounded-2xl border border-[#E2E8F0] px-3" askFirst={isRecordId(selected) ? askFirst : undefined} onSettled={reopenPane} />
         </section>
         {edits && <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (
             <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} />
           ) : isRecordId(selected) ? (
-            <EditItem key={selected} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} onDeliveries={() => askFirst(() => onNavigate("ItemDeliveries", { itemId: selected }))} />
+            <EditItem key={`${selected}:${paneVersion}`} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} onDeliveries={() => askFirst(() => onNavigate("ItemDeliveries", { itemId: selected }))} />
           ) : (
             // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner.
             <p data-items-choose="" className="px-2 py-6 text-[19px] font-body text-[#334155]">{t("items.choose")}</p>

@@ -55,7 +55,8 @@ const listeners = new Set();
 // sale ended on 30 or 31) and on a reload. There is no timer.
 let lastSale = null;
 
-function currentOwnerKey() {
+// The open shop and the person signed in.
+export function currentOwnerKey() {
   const auth = getAuthState();
   return `${currentShopId() ?? ""}|${auth.state === "signedIn" ? auth.userId ?? "" : ""}`;
 }
