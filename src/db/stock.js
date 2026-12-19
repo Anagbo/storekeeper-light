@@ -43,10 +43,12 @@ async function soldMilliFor(productIds, database) {
   return sold;
 }
 
-async function derivedOnHandFor(productIds, database) {
+// soldMilli: what soldMilliFor gave for these items (and maybe more) earlier in the same transaction. A
+// stock save writes no sale, so it stays right until that transaction ends. Without it the sales are read here.
+async function derivedOnHandFor(productIds, database, soldMilli = null) {
   const [stockEvents, soldByProduct] = await Promise.all([
     database.stockEvents.where("productId").anyOf(productIds).toArray(),
-    soldMilliFor(productIds, database)
+    soldMilli ? new Map(productIds.filter((id) => soldMilli.has(id)).map((id) => [id, soldMilli.get(id)])) : soldMilliFor(productIds, database)
   ]);
   return deriveOnHand({ productIds, stockEvents, soldByProduct });
 }
@@ -56,13 +58,14 @@ async function derivedOnHandFor(productIds, database) {
 // onHandMilli cache through writeCache (so updatedAt never moves). Stock changes, pulls and backup
 // restores use this full calculation. Runs in the caller's transaction when
 // it has products, stockEvents and transactions; otherwise in its own. Returns { productId: onHandMilli }.
-export async function recomputeOnHand(productIds = null, database = defaultDb) {
+// soldMilli: see derivedOnHandFor; only inside the transaction that read it.
+export async function recomputeOnHand(productIds = null, database = defaultDb, soldMilli = null) {
   return database.transaction("rw", database.products, database.stockEvents, database.transactions, async () => {
     const products = productIds === null
       ? await database.products.filter(isTracked).toArray()
       : (await database.products.bulkGet([...new Set(productIds.filter(isRecordId))])).filter(isTracked);
     if (!products.length) return {};
-    const derived = await derivedOnHandFor(products.map((product) => product.id), database);
+    const derived = await derivedOnHandFor(products.map((product) => product.id), database, soldMilli);
     const result = {};
     for (const product of products) {
       const onHandMilli = derived.get(product.id);
@@ -108,10 +111,10 @@ function optionalText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-async function saveStockEvent(record, database) {
+async function saveStockEvent(record, database, soldMilli = null) {
   if (stockEventProblem(record)) throw new TypeError(STOCK_PROBLEM);
   await addEvent(database.stockEvents, record);
-  await recomputeOnHand([record.productId], database);
+  await recomputeOnHand([record.productId], database, soldMilli);
   return database.stockEvents.get(record.id);
 }
 
@@ -151,11 +154,13 @@ export async function recordStockCount({ productId, countedQuantityMilli, reason
 // skipSame: a count equal to the on-hand writes nothing and returns null.
 // markOpening (the item form's first quantity only): when the item has no stock event yet and the count
 // is above zero, the event is the opening stock: opening true and, when this phone sees costs, the item cost.
-export async function addStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now(), skipSame = false, markOpening = false }, database = defaultDb) {
+// soldMilli: the sales already read by a save of many items; without it they are read here, once.
+export async function addStockCount({ productId, countedQuantityMilli, reason = null, note = "", now = Date.now(), skipSame = false, markOpening = false, soldMilli = null }, database = defaultDb) {
   assertCan("count_stock");
   const product = await trackedProduct(productId, database);
   if (!Number.isSafeInteger(countedQuantityMilli) || countedQuantityMilli < 0) throw new TypeError(STOCK_PROBLEM);
-  const onHandMilli = (await derivedOnHandFor([productId], database)).get(productId);
+  const sold = soldMilli ?? await soldMilliFor([productId], database);
+  const onHandMilli = (await derivedOnHandFor([productId], database, sold)).get(productId);
   if (skipSame && countedQuantityMilli === onHandMilli) return null;
   const opening = markOpening && countedQuantityMilli > 0 && (await database.stockEvents.where("productId").equals(productId).count()) === 0;
   const openingCost = opening ? itemCostForEvent(product) : null;
@@ -169,7 +174,7 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
     ...(reason !== null && { reason }),
     note: optionalText(note),
     createdAt: now
-  }, database);
+  }, database, sold);
 }
 
 // The delivery date is enforced in Save as well as in the date input: a day that is today, later or more
@@ -188,6 +193,8 @@ export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: a
   // One id per Save: it groups the lines of one delivery.
   const deliveryId = createId();
   return runTransactionWithTimeout(database, stockTables(database), async () => {
+    // rules_global.stock_saves_one_pass: every sale is read and parsed once for the whole Save, never per line.
+    const soldMilli = await soldMilliFor(lines.map(({ productId }) => productId), database);
     const saved = [];
     for (const { productId, quantityMilli, unitCostPesewas = null, newPricePesewas = null } of lines) {
       const product = await trackedProduct(productId, database);
@@ -202,7 +209,7 @@ export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: a
         ...(eventCost !== null && { unitCostPesewas: eventCost }),
         note: "",
         createdAt: now
-      }, database));
+      }, database, soldMilli));
       if (unitCostPesewas !== null && product.cost_price_pesewas !== unitCostPesewas) {
         await updateThing(database.products, productId, { cost_price_pesewas: unitCostPesewas });
       }
@@ -222,9 +229,11 @@ export async function recordStockCounts({ counts, now = Date.now() }, database =
   assertCan("count_stock");
   if (!Array.isArray(counts) || !counts.length) throw new TypeError(STOCK_PROBLEM);
   return runTransactionWithTimeout(database, stockTables(database), async () => {
+    // One read of the sales for the whole Save, as in recordStockArrived.
+    const soldMilli = await soldMilliFor(counts.map(({ productId }) => productId), database);
     const saved = [];
     for (const { productId, countedQuantityMilli, reason = null } of counts) {
-      const event = await addStockCount({ productId, countedQuantityMilli, reason, now, skipSame: true }, database);
+      const event = await addStockCount({ productId, countedQuantityMilli, reason, now, skipSame: true, soldMilli }, database);
       if (event) saved.push(event);
     }
     return saved;
