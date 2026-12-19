@@ -180,6 +180,80 @@ test("a removed customer is passed over; a payment that does not add up is left 
   }
 });
 
+// Every way the screen could ask for transactions, and the customers, while `run` runs.
+async function readsDuring(run) {
+  const { transactions, customers } = m.db;
+  const kept = [transactions.where, transactions.toArray, customers.toArray];
+  const reads = { periods: [], others: [], customers: 0 };
+  transactions.where = (index) => {
+    const clause = kept[0].call(transactions, index);
+    if (index !== "createdAt") {
+      if (index !== "type") reads.others.push(index);
+      return clause;
+    }
+    return { between: (start, ...rest) => { reads.periods.push(start); return clause.between(start, ...rest); } };
+  };
+  transactions.toArray = () => { reads.others.push("all"); return kept[1].call(transactions); };
+  customers.toArray = () => { reads.customers += 1; return kept[2].call(customers); };
+  try {
+    await run();
+  } finally {
+    [transactions.where, transactions.toArray, customers.toArray] = kept;
+  }
+  reads.periods.sort((a, b) => a - b);
+  return reads;
+}
+
+// A second and third seller, so the sellers card shows too.
+async function withSellers() {
+  await shop();
+  await m.db.syncState.put({ key: "staffNames", staff: [{ userId: "s-kofi", name: "Seller Kofi" }, { userId: "s-ama", name: "Seller Ama" }] });
+  for (const [id, soldBy] of [["sold-1", "s-kofi"], ["sold-2", "s-ama"]]) {
+    await m.db.transactions.add({ ...sale({ amountPesewas: 700, createdAt: at("2026-12-19T09:00:00") }), id, shopId, soldBy });
+  }
+}
+
+test("the three cards share one read of the period", async () => {
+  await withSellers();
+  await open();
+  const reads = await readsDuring(() => app.tap("This month"));
+  // The month once for the three cards, and the period before once (for the spending card).
+  assert.deepEqual(reads, { periods: [at("2026-11-01T00:00:00"), at("2026-12-01T00:00:00")], others: [], customers: 1 });
+  const cards = [...walk(app.view.tree)].filter((node) => typeof node.type === "string").map((node) => node.props?.["data-customers-list"] ?? node.props?.["data-money-card"]).filter(Boolean);
+  assert.deepEqual(cards, ["paid-most", "sellers", "spending"], "the order of the cards");
+  assert.deepEqual(rows(), TODAY);
+});
+
+// The gates of the route are in moreDetails and ownerLockApp. Here: nothing of this card is read either.
+for (const who of ["a salesperson", "a locked phone", "another seller chosen"]) {
+  test(`${who}: the screen is not reached, and no customer and no period is read`, async () => {
+    await shop();
+    let options = "salesperson";
+    if (who === "a locked phone") {
+      await m.ownerLock.loadOwnerLock();
+      await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner" }, { replace: true });
+      await m.appDb.meta.put({ key: "auth", refreshToken: "r", refreshExpiresAt: Date.now() + 86_400_000, userId: "u-1", role: "owner", shopIds: [shopId], name: "Owner" });
+      await m.loadAuth();
+      options = "owner";
+    }
+    if (who === "another seller chosen") {
+      await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [{ userId: "s-kofi", name: "Kofi" }] });
+      m.sellingAs.chooseSeller({ userId: "s-kofi", name: "Kofi" }, shopId);
+      options = "sellerWithEveryRight";
+    }
+    app = await openAs(m, shopId, options);
+    if (who === "a locked phone") {
+      await m.ownerLock.setLockPin("4826");
+      await app.settle();
+    }
+    const reads = await readsDuring(() => goTo(app, "CustomersAndSellers"));
+    assert.notEqual(app.route, "CustomersAndSellers");
+    assert.equal(card(), undefined);
+    assert.deepEqual([reads.periods, reads.customers], [[], 0]);
+    assert.doesNotMatch(app.text(), /Customers who paid you most|Ama Serwaa/);
+  });
+}
+
 test("the customers are slow, then cannot be read: this card is loading, then says so; the others show", async () => {
   await shop();
   app = await openAs(m, shopId, "owner");
