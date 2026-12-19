@@ -95,6 +95,44 @@ test("Menu block, sign-out question and Signed out. at 340, 360, 393, 768 and 12
   });
 });
 
+// A short window: the rows of the rail and the sidebar scroll, the account block stays at the bottom, in sight.
+const SIDE = `(() => {
+  const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height, width: r.width }; };
+  const hit = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+  const scroll = document.querySelector("[data-side-scroll]");
+  const out = document.querySelector("[data-menu-account-action=sign-out]");
+  scroll.scrollTop = 0;
+  const atTop = { out: box(out), hit: hit(out) };
+  const rows = [...scroll.querySelectorAll("[data-side-row], [data-side-lock]")].map((row) => {
+    row.scrollIntoView({ block: "nearest" });
+    return { name: row.getAttribute("data-side-row") ?? "Lock", hit: hit(row), ...box(row) };
+  });
+  scroll.scrollTop = scroll.scrollHeight;
+  return { atTop, atEnd: { out: box(out), hit: hit(out) }, rows, place: box(scroll), page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth, innerHeight };
+})()`;
+
+test("rail and sidebar on a short window: Sign out in sight, every row reached by scrolling and no smaller", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: { in: seed } }, async (app) => {
+    for (const [width, height, rowHeight] of [[768, 700, 60], [768, 640, 60], [1280, 640, 54]]) {
+      const at = `${width} x ${height}`;
+      await app.open("in", width, height);
+      await waitFor(() => exists(app, '[data-side-lock="lock"]'), `the Lock row at ${at}`);
+      await waitFor(() => exists(app, "[data-menu-account-action=sign-out]"), `Sign out at ${at}`);
+      const side = await app.evaluate(SIDE);
+      for (const when of ["atTop", "atEnd"]) {
+        const { out, hit } = side[when];
+        assert.ok(hit && out.top >= side.place.bottom && out.bottom <= side.innerHeight && out.height >= 48, `${at}, ${when}: Sign out ${JSON.stringify(out)}`);
+      }
+      assert.deepEqual(side.rows.map((row) => row.name), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools", "Lock"], at);
+      for (const row of side.rows) {
+        assert.ok(row.hit && row.top >= side.place.top - 0.5 && row.bottom <= side.place.bottom + 0.5, `${at}: ${row.name} reached ${JSON.stringify(row)}`);
+        assert.ok(row.height >= rowHeight, `${at}: ${row.name} is ${row.height}px`);
+      }
+      assert.equal(side.page, true, `${at}: the page itself does not scroll`);
+    }
+  });
+});
+
 test("on a scrolled screen the line is still at the top of what is seen", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { in: seed } }, async (app) => {
     await app.open("in", 340, 480);

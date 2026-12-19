@@ -135,7 +135,7 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
         if (!row) return null;
         const r = row.getBoundingClientRect();
         const inside = [...row.querySelectorAll("*")].every((el) => { const b = el.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5 && b.bottom <= r.bottom + 0.5; });
-        const nav = document.querySelector("[data-side-nav]");
+        const nav = document.querySelector("[data-side-scroll]");
         return { height: r.height, inside, sideways: !!nav && nav.offsetHeight - nav.clientHeight > 1, cut: [...row.querySelectorAll("span")].some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === "hidden") };
       })()`), `${at}: the Menu row`);
       await shot(`menu-${width}`);

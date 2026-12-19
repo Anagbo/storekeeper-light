@@ -141,7 +141,7 @@ test("rail: grey bar under the status dot, and Suppliers colours (1856, 1366, 76
       const card = document.querySelector("[data-supplier]");
       const cs = card ? getComputedStyle(card) : null;
       const summary = document.querySelector("[data-summary=suppliers]");
-      const nav = document.querySelector("[data-side-nav]");
+      const nav = document.querySelector("[data-side-scroll]");
       const last = nav ? [...nav.querySelectorAll("*")].filter((el) => el.getBoundingClientRect().height > 0).pop() : null;
       return {
         bg: getComputedStyle(page).backgroundColor,

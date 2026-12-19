@@ -426,10 +426,15 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
       <PanelLeft size={26} strokeWidth={2.2} aria-hidden="true" />
     </button>
   ) : null;
-  // relative: the rail's sr-only words (position absolute) scroll inside it; without it they make the page
+  // On a window too short for all of it the rows scroll (data-side-scroll) and the account block, with Sign out, stays
+  // in sight at the bottom.
+  // relative: the rail's sr-only words (position absolute) stay inside; without it they make the page
   // longer than a short screen. They never scroll it sideways (overflow-x-hidden).
+  const sidePad = rail ? "items-center px-3" : "px-4";
+  const bottomPad = "pb-[max(1rem,env(safe-area-inset-bottom))]";
   return (
-    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`relative flex h-full shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r-2 border-slate-200 bg-white pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${rail ? "w-[84px] items-center px-3" : "w-[300px] px-4"}`}>
+    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`flex h-full shrink-0 flex-col border-r-2 border-slate-200 bg-white ${rail ? "w-[84px]" : "w-[300px]"}`}>
+      <div data-side-scroll="" className={`relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-[max(1rem,env(safe-area-inset-top))] ${sidePad} ${bare ? bottomPad : ""}`}>
       <div data-side-brand="" className={`flex items-center gap-3 border-b-2 border-slate-200 pb-3 ${rail ? "justify-center" : "px-1"}`}>
         {onOpenShops ? (
           // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.
@@ -471,9 +476,14 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
           <SyncingLine className={rail && !sync.resend ? "sr-only" : "px-1"} resend={sync.resend?.phase === "running"} iconOnly={rail} />
         )}
         <SideConnectionStatus rail={rail} sync={sync} />
-        {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
-        {!bare && <MenuAccount rail={rail} onSignOut={onSignOut} onSignIn={() => onNavigate("SignIn")} />}
       </div>
+      </div>
+      {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
+      {!bare && (
+        <div className={`relative flex shrink-0 flex-col pt-1.5 ${sidePad} ${bottomPad}`}>
+          <MenuAccount rail={rail} onSignOut={onSignOut} onSignIn={() => onNavigate("SignIn")} />
+        </div>
+      )}
     </nav>
   );
 }
