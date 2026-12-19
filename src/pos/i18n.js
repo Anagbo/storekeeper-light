@@ -1361,6 +1361,12 @@ const ENGLISH = Object.freeze({
   "sellerPin.waitOne": "You can type again in 1 second.",
   "sellerPin.checking": "Checking…",
   "sellerPin.resetByOwner": "Your PIN was reset by the owner. Type the new PIN.",
+  // rules_global.owner_lock point 10 (confirmed 19 Dec 2026); failed: the owner, the same day, at the start of run 3.
+  "ownerLock.setTitle": "Set your lock PIN",
+  "ownerLock.setBody": "Locking hides your money, profit and costs. If you forget the PIN, you must sign in again, and that needs internet.",
+  "ownerLock.pin": "Lock PIN (4 digits)",
+  "ownerLock.save": "Save and lock",
+  "ownerLock.failed": "The phone could not be locked. Try again.",
   "shops.switchQuestion": "You have something not saved here. Switch anyway?",
   "shops.switch": "Switch",
   "shops.switchFailed": "That shop could not be opened. Try again.",
