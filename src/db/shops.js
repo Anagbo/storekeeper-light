@@ -6,6 +6,7 @@ import { createShopDatabase, currentShopDatabase, OLD_DATABASE_NAME, setCurrentS
 import { getMeta } from "./meta.js";
 import { forgetOwner } from "./rememberedOwner.js";
 import { putThing, updateThing } from "./envelope.js";
+import { loadOwnerLock } from "../sync/ownerLock.js";
 import { isOwnerSession } from "../sync/role.js";
 import { assertCan } from "./ownerOnly.js";
 import { loadShopAccounts } from "./shopAccounts.js";
@@ -201,6 +202,8 @@ export async function openShop(shopId, { ownerChoice = false } = {}) {
   const database = withDevice(createShopDatabase(shopId), await getDevice());
   await database.open();
   await loadShopAccounts();
+  // rules_global.owner_lock point 2: read before the first render, as the accounts are (it never throws).
+  await loadOwnerLock();
   let record = await database.shop.get(shopId);
   if (!record) {
     record = newShopRecord(shopId, row.name ?? "", Date.now(), database.deviceId);

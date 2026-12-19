@@ -7,6 +7,7 @@ import { countLocalRecords } from "../db/localRecords.js";
 import { isPendingChoice, lastUsedShop, listShops, parkShop, startShops } from "../db/shops.js";
 import { getAuthState, loadAuth } from "./auth.js";
 import { askLocalRecordsQuestion, planShopLimit } from "./localRecordsQuestion.js";
+import { loadOwnerLock } from "./ownerLock.js";
 import { isOwnerSession } from "./role.js";
 
 async function resumeQuestion() {
@@ -32,6 +33,8 @@ async function resumeQuestion() {
 // Returns { question: true } when the question is asked and no shop is open yet, else opens the start
 // shop (src/db/shops.js startShops).
 export async function startUp() {
+  // The question below is drawn before any shop is open (openShop reads the lock for every other start).
+  await loadOwnerLock();
   if (await resumeQuestion()) return { question: true };
   await startShops();
   return { question: false };

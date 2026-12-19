@@ -10,6 +10,7 @@ import { currentShopDatabase, resolveDatabase } from "../db/db.js";
 import { shopAccount } from "../db/shopAccounts.js";
 import { getAuthState } from "./auth.js";
 import { isOwnerAccount, isOwnerSession } from "./role.js";
+import { clearTriesIn, noteWrongTryIn, readTriesIn } from "./wrongTries.js";
 
 export const SELLERS_KEY = "sellers";
 
@@ -235,42 +236,38 @@ export async function refreshSellerList(shopId, { fetchSellers, sendSellerPin, d
 }
 
 // --- 88 USE: wrong tries, per person, kept on the phone (they survive a reload) ---
+// The rule itself is src/sync/wrongTries.js (shared with the owner lock); this is where a seller's entry is.
 export const SELLER_TRIES_KEY = "sellerTries";
-export const MAX_WRONG_TRIES = 5;
-export const WRONG_TRIES_WAIT_MS = 60_000;
+export { MAX_WRONG_TRIES, WRONG_TRIES_WAIT_MS } from "./wrongTries.js";
 
-export async function readTries(database, userId) {
-  const record = await resolveDatabase(database).syncState.get(SELLER_TRIES_KEY);
-  const entry = record?.people?.[userId];
-  return { count: entry?.count ?? 0, lockedUntil: entry?.lockedUntil ?? 0 };
+function sellerTries(database, userId) {
+  return {
+    read: async () => (await resolveDatabase(database).syncState.get(SELLER_TRIES_KEY))?.people?.[userId],
+    async update(next) {
+      const real = resolveDatabase(database);
+      let entry = null;
+      await real.transaction("rw", real.syncState, async () => {
+        const record = (await real.syncState.get(SELLER_TRIES_KEY)) ?? { key: SELLER_TRIES_KEY, people: {} };
+        entry = next(record.people[userId]);
+        if (entry) record.people[userId] = entry;
+        else delete record.people[userId];
+        await real.syncState.put(record);
+      });
+      return entry;
+    }
+  };
 }
 
-// `next(current)` gives the person's new entry (null removes it) from the one stored, read in the
-// same transaction, so two wrong PINs at once both count.
-async function writeTries(database, userId, next) {
-  const real = resolveDatabase(database);
-  let entry = null;
-  await real.transaction("rw", real.syncState, async () => {
-    const record = (await real.syncState.get(SELLER_TRIES_KEY)) ?? { key: SELLER_TRIES_KEY, people: {} };
-    const stored = record.people[userId];
-    entry = next({ count: stored?.count ?? 0, lockedUntil: stored?.lockedUntil ?? 0 });
-    if (entry) record.people[userId] = entry;
-    else delete record.people[userId];
-    await real.syncState.put(record);
-  });
-  return entry;
+export function readTries(database, userId) {
+  return readTriesIn(sellerTries(database, userId));
 }
 
-// One wrong PIN. The fifth starts the 1-minute wait (and the count starts again after it).
 export function noteWrongTry(database, userId, now = Date.now()) {
-  return writeTries(database, userId, (current) => {
-    const count = current.count + 1;
-    return count >= MAX_WRONG_TRIES ? { count: 0, lockedUntil: now + WRONG_TRIES_WAIT_MS } : { count, lockedUntil: current.lockedUntil };
-  });
+  return noteWrongTryIn(sellerTries(database, userId), now);
 }
 
-export async function clearTries(database, userId) {
-  await writeTries(database, userId, () => null);
+export function clearTries(database, userId) {
+  return clearTriesIn(sellerTries(database, userId));
 }
 
 // Tests: forget the memory copies.
