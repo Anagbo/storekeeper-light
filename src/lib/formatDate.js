@@ -76,6 +76,9 @@ export function formatWeekdayShort(key) {
   return parts ? WEEKDAYS_SHORT[parts.weekday] : "";
 }
 
+// The short weekday names by themselves, the week starting on Monday (Busiest days and hours).
+export const WEEKDAYS_SHORT_FROM_MONDAY = Object.freeze([...WEEKDAYS_SHORT.slice(1), WEEKDAYS_SHORT[0]]);
+
 // The day of the month alone, "1", "15", "31" (the numbers under thin columns).
 export function formatDayOfMonth(key) {
   const parts = isoDayParts(key);

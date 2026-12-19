@@ -81,7 +81,7 @@ for (const width of [340, 800, 1280]) {
     await open(undefined, { width });
     assert.deepEqual(shows(), TODAY);
     const main = [...walk(app.view.tree)].find((node) => node.type === "main");
-    assert.deepEqual([...walk(main)].filter((node) => node.type === "h2").map(clean), ["Against the period before", "How sales were paid", "Best sellers", "Not sold in 30 days"]);
+    assert.deepEqual([...walk(main)].filter((node) => node.type === "h2").map(clean), ["Against the period before", "How sales were paid", "Best sellers", "Not sold in 30 days", "Busiest days and hours"]);
     assert.doesNotMatch(app.text(), LOADING);
   });
 }

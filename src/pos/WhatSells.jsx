@@ -7,6 +7,8 @@ import { formatDate } from "../lib/formatDate.js";
 import { getFinancialTransactions } from "../lib/money.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { bestSellersOf, slowMoversOf } from "../utils/whatSells.js";
+import { BusiestTimes } from "./BusiestTimes.jsx";
+import { loadBusiestTimes } from "./busiestTimes.js";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
@@ -18,7 +20,8 @@ import { salesMoneyOf } from "./salesMoney.js";
 import { AgainstBefore, HowSalesWerePaid, LoadLine } from "./WhatSellsMoney.jsx";
 
 // rules_global.what_sells: Best sellers of the period, and the items not sold in 30 days whatever the period is;
-// above them the two money cards of the period (rules_global.analysis_5_6). Owner only, as More details. Each
+// above them the two money cards of the period (rules_global.analysis_5_6), last the busiest days and hours of the
+// last 8 whole weeks, whatever the period is (rules_global.busiest_times). Owner only, as More details. Each
 // part has its own loading line and waits only for the records it needs, so a slow one never holds another: the
 // sales of the period are read once for three of them. No cost and no profit: the stock is read without its costs.
 
@@ -189,6 +192,8 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
   const money = useMemo(() => moneyOf(records), [records]);
   const against = useMemo(() => againstOf(money, recordsBefore), [money, recordsBefore]);
   const stock = together(useRead(shown, "stock", () => loadStockBatches()), items);
+  // Asked for last: the parts above it on the screen come first.
+  const busiest = useRead(shown, "busiest", () => loadBusiestTimes(db, now));
   const best = useMemo(() => (sales?.value ? bestSellersOf({ transactions: sales.value, products: items }) : null), [sales?.value, items]);
   const slow = useMemo(() => (stock?.value ? slowMoversOf({ batches: stock.value, products: items, now }) : null), [stock?.value, items, now]);
 
@@ -215,6 +220,7 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
       {/* Keyed by the period: another period starts again at the first page. */}
       <BestSellers key={`${start}-${end}`} loaded={sales} list={best} setting={hideSetting} wide={wide} />
       <NotSold loaded={stock} list={slow} wide={wide} />
+      <BusiestTimes loaded={busiest} wide={wide} sideBySide={wideMyMoney} />
     </PosPage>
   );
 }
