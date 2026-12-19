@@ -49,9 +49,10 @@ export async function becomeSellerWithEveryRight(m, shopId) {
   await m.rememberShopAccounts([shopId], { userId: "u-1", role: "salesperson", capabilities: ALL_CAPABILITIES, limits: {}, planId: "test" }, { replace: true });
 }
 
+// role null: nobody ever signed in to the shop (never connected).
 export async function openAs(m, shopId, role, options = {}) {
   if (role === "sellerWithEveryRight") await becomeSellerWithEveryRight(m, shopId);
-  else await becomeRole(m, shopId, role);
+  else if (role) await becomeRole(m, shopId, role);
   liveQueries();
   return openPosApp({ env: ENV, entry: ENTRY, ...options });
 }
