@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight } from "lucide-react";
 import { db } from "../db/db.js";
@@ -10,10 +11,11 @@ import { formatQuantity } from "../lib/quantity.js";
 import { useCan } from "../sync/role.js";
 import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
-import { PosBackButton, PosCard, PosPage } from "./PosComponents.jsx";
+import { PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { useClosesForOtherSeller, useOtherSellerChosen } from "./otherSeller.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
+import { useWideDialogs } from "./WideDialog.jsx";
 
 // rules_global.analysis_screens point 3: the deliveries of ONE item, opened from the row on its details
 // (40 and the wide pane). Owner only: view_reports, and on a shared phone nobody else chosen on 87.
@@ -73,10 +75,11 @@ function stockLines(batch, unit, seesCost, hidden) {
 }
 
 // One card: its heading, its quantity and its lines. `data` is the mark that says what it is.
-function BatchCard({ data, heading, quantity, note = null, lines }) {
+// headingId: for a control in the card (children) that the heading describes.
+function BatchCard({ data, heading, headingId, quantity, note = null, lines, children }) {
   return (
     <PosCard readOnly {...data}>
-      <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[18px] font-title leading-snug text-[#0F172A]">
+      <h2 id={headingId} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[18px] font-title leading-snug text-[#0F172A]">
         <span>{heading}</span>
         <span data-delivery-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{quantity}</span>
       </h2>
@@ -89,19 +92,32 @@ function BatchCard({ data, heading, quantity, note = null, lines }) {
           </div>
         ))}
       </dl>
+      {children}
     </PosCard>
   );
 }
 
-function DeliveryCard({ batch, unit, seesCost, hidden }) {
+// onCorrect: null for a person who may not correct a delivery (rules_global.delivery_correction point 1). A line
+// that was corrected or removed is not here: the engine leaves it out with its reversal, and the line that
+// replaced it can be corrected again.
+function DeliveryCard({ batch, unit, seesCost, hidden, onCorrect }) {
+  const wide = useWideDialogs();
+  const headingId = `delivery-${batch.id}`;
   return (
     <BatchCard
       data={{ "data-delivery": batch.id }}
+      headingId={headingId}
       heading={`${t("deliveries.arrived")} ${formatDate(batch.arrivedAt)}`}
       quantity={formatQuantity(batch.quantityMilli, unit)}
       note={batch.countedBeforeRecorded && <p data-delivery-after-count="" className="text-[17px] font-body text-[#475569]">{t("deliveries.recordedAfterCount")}</p>}
       lines={deliveryLines(batch, unit, seesCost, hidden)}
-    />
+    >
+      {onCorrect && (
+        <PosSecondaryButton type="button" data-correct-delivery="" aria-describedby={headingId} onClick={() => onCorrect(batch)} className={`mt-3 w-full${wide ? " ml-auto max-w-[200px]" : ""}`}>
+          {t("deliveries.correct")}
+        </PosSecondaryButton>
+      )}
+    </BatchCard>
   );
 }
 
@@ -140,6 +156,9 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const figures = result && !result.unitChanged ? result : null;
   const batches = figures ? newestFirst(figures) : [];
   const seesCost = loaded?.seesCost === true;
+  const mayCorrect = useCan("correct_debts") && ownerAlone;
+  // The stock event of the line that is being corrected (a batch of a delivery has its event's id), or null.
+  const [correcting, setCorrecting] = useState(null);
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -156,7 +175,7 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
       {batches.map((batch) => {
         const Card = batch.source === "delivery" ? DeliveryCard : StockCard;
-        return <Card key={batch.id} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} />;
+        return <Card key={batch.id} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} onCorrect={mayCorrect ? ({ id }) => setCorrecting(id) : null} />;
       })}
       {figures && <SalesCard name="soldBefore" heading={t("deliveries.soldBefore")} group={figures.before} unit={figures.unit} hidden={hidden} />}
       {figures && <SalesCard name="soldMore" heading={t("deliveries.soldMore")} group={figures.unassigned} unit={figures.unit} hidden={hidden} />}

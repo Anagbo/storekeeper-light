@@ -266,6 +266,12 @@ const ENGLISH = Object.freeze({
   "deliveries.found": "Found in a count",
   "deliveries.soldBefore": "Sold before stock was recorded",
   "deliveries.soldMore": "Sold more than was recorded",
+  // The correction of one delivery line (rules_global.delivery_correction, confirmed 19 Dec 2026).
+  "deliveries.correct": "Correct",
+  "deliveries.correctTitle": "Correct this delivery",
+  "deliveries.quantity": "Quantity",
+  "deliveries.countedSince": "Stock was counted after this delivery.",
+  "deliveries.correctFailed": "Could not correct this delivery.",
   // More details, its Menu line, and the Stock screen it opens (confirmed 19 Dec 2026; the owner chose the
   // empty line during batch engine run 4).
   "details.title": "More details",
