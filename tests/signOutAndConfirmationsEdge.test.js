@@ -56,7 +56,7 @@ test("Menu block, sign-out question and Signed out. at 340, 360, 393, 768 and 12
       const block = await measure(app, BLOCK);
       assert.equal(block.sideways, false, `${width}: no sideways scroll`);
       assert.equal(block.inside, true, `${width}: nothing overflows the block`);
-      assert.ok(block.box.left >= 0 && block.box.right <= block.width && block.box.bottom <= block.height, `${width}: on screen`);
+      assert.ok(block.box.left >= 0 && block.box.right <= block.width && block.box.bottom <= block.height, `${width}: the block on screen, bottom ${block.box.bottom} of ${block.height}`);
       assert.ok(block.buttons[0].height >= 48, `${width}: 48px row`);
       assert.match(await app.evaluate(`document.querySelector(${JSON.stringify(BLOCK)}).textContent`), new RegExp(`${NAME}Owner`));
 

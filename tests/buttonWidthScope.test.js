@@ -53,6 +53,9 @@ const allowed = {
     ["h-4 w-40 animate-pulse", "w-40", "wide Owed skeleton"],
     ["h-8 w-40 animate-pulse", "w-40", "wide Owed skeleton"]
   ],
+  "OwnerLock.jsx": [
+    ['staff.cancel")', "max-w-[240px]", "wide owner lock dialogs Cancel"]
+  ],
   "PartyCard.jsx": [
     ['wide ? "h-12 w-40 shrink-0"', "w-40", "wide Home Collect-first row"],
     ['cardWide ? "h-[52px] w-48 shrink-0"', "w-48", "wide supplier card Pay"]
