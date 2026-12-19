@@ -132,3 +132,24 @@ test("a sale that does not add up is left out, and the card says so", async () =
     console.warn = warn;
   }
 });
+
+test("both cards read the period once: one read for the two of them", async () => {
+  await shop();
+  await open();
+  const where = m.db.transactions.where;
+  const starts = [];
+  m.db.transactions.where = (index) => {
+    const clause = where.call(m.db.transactions, index);
+    if (index !== "createdAt") return clause;
+    return { between: (start, ...rest) => { starts.push(start); return clause.between(start, ...rest); } };
+  };
+  try {
+    await app.tap("This month");
+  } finally {
+    m.db.transactions.where = where;
+  }
+  // The month shown once, and the period before once (for the spending card).
+  assert.deepEqual(starts.sort((a, b) => a - b), [at("2026-11-01T00:00:00"), at("2026-12-01T00:00:00")]);
+  assert.deepEqual(rows(), ROWS);
+  assert.equal(marked("data-money-row").length > 0, false, "nothing spent");
+});
