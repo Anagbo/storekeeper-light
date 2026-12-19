@@ -159,6 +159,74 @@ test("cards: a loss has a minus; goods lost, not sold, are no Sold out; opening 
   assert.deepEqual(cards(), [["Arrived 02/11/2026", "4", "Paid for one₵6.00", "Sold1", "Left0", "Sales₵5.00", "Profit−₵1.00", "First sale03/11/2026"]]);
 });
 
+const LOADING = /Loading this screen…/;
+const EMPTY = /No deliveries yet\. Tap Stock arrived when you get more\./;
+
+test("states: no delivery yet says what to do next", async () => {
+  await openDeliveries(rice);
+  assert.deepEqual(cards(), []);
+  assert.match(app.text(), EMPTY);
+  assert.doesNotMatch(app.text(), LOADING);
+});
+
+test("states: while the sales are read it says so, Back works, and nothing says empty", async () => {
+  await riceShop();
+  await open();
+  await details(rice);
+  // The loader's read transaction waits until `release`.
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const transaction = m.db.transaction;
+  m.db.transaction = (...args) => held.then(() => transaction(...args));
+  try {
+    await app.tap(ROW);
+    assert.equal(app.route, "ItemDeliveries");
+    assert.match(app.text(), LOADING);
+    assert.match(app.text(), /Rice/);
+    assert.doesNotMatch(app.text(), EMPTY);
+    assert.deepEqual(cards(), []);
+    await app.tap("Back");
+    assert.equal(app.route, "EditItem");
+    await app.tap(ROW);
+    assert.match(app.text(), LOADING);
+    release();
+    await app.settle();
+    assert.deepEqual(cards(), [NO_COST, PARTLY, SOLD_OUT]);
+    assert.doesNotMatch(app.text(), LOADING);
+  } finally {
+    release();
+    m.db.transaction = transaction;
+  }
+});
+
+test("states: a read that fails says so, and Back works", async () => {
+  await riceShop();
+  await open();
+  await details(rice);
+  const transaction = m.db.transaction;
+  m.db.transaction = () => Promise.reject(new Error("test: the read failed"));
+  try {
+    await app.tap(ROW);
+    assert.match(app.text(), /Items could not be loaded\. Try again\./);
+    assert.doesNotMatch(app.text(), LOADING);
+    assert.doesNotMatch(app.text(), EMPTY);
+    assert.deepEqual(cards(), []);
+    await app.tap("Back");
+    assert.equal(app.route, "EditItem");
+  } finally {
+    m.db.transaction = transaction;
+  }
+});
+
+test("states: an item whose unit changed after it was sold shows why, and no figures", async () => {
+  await riceShop();
+  await m.products.updateProduct(rice.id, { name: "Rice", price: "5", stock: { trackStock: true, unit: "kg", lowStockAtMilli: null, countedQuantityMilli: null } });
+  await openDeliveries(rice);
+  assert.deepEqual(cards(), []);
+  assert.match(app.text(), /You changed the unit of this item, so we cannot show its deliveries\./);
+  assert.doesNotMatch(app.text(), EMPTY);
+});
+
 test("a removed item has no deliveries to see", async () => {
   await riceShop();
   await openDeliveries(rice);
