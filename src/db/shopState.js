@@ -1,5 +1,5 @@
 // Data model 1G-1: which shop is open, without Dexie, so App.jsx can follow it from the first chunk.
-// Only src/db/shops.js changes it.
+// Only src/db/shops.js changes it (and remountApp, below).
 import { DEFAULT_COUNTRY } from "../lib/countries.js";
 
 // country, currency and currencyExponent (1G-2) are the open shop's; null until a shop is opened, which
@@ -28,7 +28,13 @@ export function subscribeShop(listener) {
   return () => listeners.delete(listener);
 }
 
-// Changes on every switch (openShop, closeShop); the key of the app tree.
+// Changes on every switch (openShop, closeShop) and on remountApp; the key of the app tree.
 export function shopGeneration() {
   return state.generation;
+}
+
+// The same shop, every screen drawn again from the start (src/sync/ownerLock.js, when the phone locks): the
+// history, the drafts and every figure a screen had loaded go, as on a shop switch.
+export function remountApp() {
+  updateShopState({ generation: state.generation + 1 });
 }

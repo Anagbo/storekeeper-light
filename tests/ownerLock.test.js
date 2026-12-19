@@ -10,7 +10,7 @@ import { currentActorId } from "../src/db/envelope.js";
 import { getMeta, setShopIdentity } from "../src/db/meta.js";
 import { recordCashSale, undoCashSale } from "../src/db/sales.js";
 import { rememberShopAccounts } from "../src/db/shopAccounts.js";
-import { getShopState, subscribeShop } from "../src/db/shopState.js";
+import { getShopState, shopGeneration, subscribeShop } from "../src/db/shopState.js";
 import { closeShop, createShop, openShop, startShops } from "../src/db/shops.js";
 import { recordStockArrived } from "../src/db/stock.js";
 import { verifySellerPin } from "../src/lib/sellerPinHash.js";
@@ -20,7 +20,8 @@ import { getAuthState, loadAuth, login, logout, refresh, resetAuthMemory, setApi
 import { CAPABILITIES } from "../src/sync/capabilities.js";
 import { loadOwnerShops } from "../src/sync/ownerShops.js";
 import {
-  changeLockPin, isLocked, loadOwnerLock, lock, OWNER_LOCK_KEY, removeLockPin, resetOwnerLockMemory, setLockPin, unlock
+  changeLockPin, hasLockPin, isLocked, loadOwnerLock, lock, lockWaitSeconds, OWNER_LOCK_KEY, removeLockPin, resetOwnerLockMemory,
+  setLockPin, unlock
 } from "../src/sync/ownerLock.js";
 import { can, currentRole, isOwner, limit, useCanCheck } from "../src/sync/role.js";
 import { startUp } from "../src/sync/startUp.js";
@@ -136,12 +137,12 @@ test("useCanCheck: one stable list, locked or not, and a screen is told when the
   const open = hook.snapshot();
   assert.equal(hook.snapshot(), open, "unlocked");
   await setLockPin(PIN);
-  assert.equal(told, 1, "told once of the lock");
+  assert.equal(told, 2, "told of the lock, and of the remount");
   const locked = hook.snapshot();
   assert.deepEqual([...locked], SALESPERSON);
   for (let index = 0; index < 5; index += 1) assert.equal(hook.snapshot(), locked, "locked: the same array");
   await unlock(PIN);
-  assert.equal(told, 2);
+  assert.equal(told, 3);
   assert.equal(hook.snapshot(), open);
   stop();
 });
@@ -305,6 +306,41 @@ test("change and remove ask the current PIN, count wrong tries, and only work un
   assert.deepEqual(await removeLockPin(OTHER_PIN, { now: at + 60_000 }), OK);
   assert.deepEqual([isLocked(), await stored()], [false, undefined]);
   await assert.rejects(lock(), { code: "noPin" });
+});
+
+// --- What the screens ask (lock run 3) ---
+
+test("hasLockPin: this owner's own PIN only, locked or not; lockWaitSeconds: the wait before a PIN is typed", async () => {
+  await signInAs("owner");
+  assert.deepEqual([await hasLockPin(), await lockWaitSeconds()], [false, 0]);
+  await setLockPin(PIN);
+  assert.equal(await hasLockPin(), true);
+  const at = 5_000_000;
+  for (let index = 0; index < 4; index += 1) await unlock("0000", { now: at });
+  assert.equal(await lockWaitSeconds({ now: at }), 0, "4 wrong tries: no wait");
+  await unlock("0000", { now: at });
+  assert.deepEqual([await lockWaitSeconds({ now: at }), await lockWaitSeconds({ now: at + 20_000 }), await lockWaitSeconds({ now: at + 60_000 })], [60, 40, 0]);
+  await unlock(PIN, { now: at + 60_000 });
+  assert.equal(await hasLockPin(), true, "unlocked, the PIN stays set");
+  // u-2 signs in to a shop of their own: the PIN is not theirs.
+  await signInAs("owner", { userId: "u-2", shopIds: ["another-shop"] });
+  assert.equal(await hasLockPin(), false);
+});
+
+test("the app remounts when the phone locks, and only then", async () => {
+  await signInAs("owner");
+  let last = shopGeneration();
+  const remounts = () => { const count = shopGeneration() - last; last = shopGeneration(); return count; };
+  await setLockPin(PIN);
+  assert.equal(remounts(), 1, "the first lock");
+  await loadOwnerLock();
+  await unlock("0000");
+  await unlock(PIN);
+  assert.equal(remounts(), 0, "a read again, a wrong PIN, Unlock");
+  await lock();
+  assert.equal(remounts(), 1, "Lock again");
+  await lock();
+  assert.equal(remounts(), 0, "already locked");
 });
 
 // --- Point 2: what it survives, what clears it ---

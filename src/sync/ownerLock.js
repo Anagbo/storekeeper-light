@@ -1,6 +1,6 @@
 // The owner lock (rules_global.owner_lock): an owner who lends this phone locks it into the screens of a
 // salesperson until the owner's 4-digit lock PIN is typed. src/sync/role.js asks isLocked() here, so every
-// can() follows it. No screen uses the API yet.
+// can() follows it. The screens: src/pos/OwnerLock.jsx and the Lock row of the Menu.
 // - Kept per PHONE: one record in the app database (appDb.meta "ownerLock"): { userId, salt, hash, iterations,
 //   locked, tries: { count, lockedUntil } }. Never synced, never in a backup. The PIN itself is never kept or
 //   logged. Unlocked with a PIN set, the record stays (locked false).
@@ -12,7 +12,7 @@
 //   a tab also reads it again when it gets the focus, which is enough where there is no BroadcastChannel.
 import { useSyncExternalStore } from "react";
 import { appDb } from "../db/appDb.js";
-import { getShopState, subscribeShop } from "../db/shopState.js";
+import { getShopState, remountApp, subscribeShop } from "../db/shopState.js";
 import { makeSellerHash, verifySellerPin } from "../lib/sellerPinHash.js";
 import { getAuthState } from "./auth.js";
 import { isOwnerSession } from "./role.js";
@@ -41,10 +41,14 @@ let channel = null;
 let watching = false;
 const listeners = new Set();
 
+// The moment the phone locks (point 5), in this tab and in every other one that hears of it: the app remounts,
+// so no figure, history or draft of the owner stays in a screen's memory.
 function setState(next) {
   if (next.read === state.read && next.locked === state.locked) return;
+  const wasLocked = isLocked();
   state = next;
   for (const listener of [...listeners]) listener();
+  if (!wasLocked && next.read !== "unread" && isLocked() && getShopState().shopId !== null) remountApp();
 }
 
 // A record that does not plainly say false is locked.
@@ -136,7 +140,19 @@ function watchOtherTabs() {
   }
 }
 
-// --- What the screens will call ---
+// --- What the screens call ---
+
+// Has the signed-in owner a lock PIN on this phone? No: Lock asks for one first (setLockPin). Another person's PIN
+// is not theirs to lock with.
+export async function hasLockPin() {
+  const { userId } = getAuthState();
+  return Boolean(userId) && (await readRecord())?.userId === userId;
+}
+
+// The seconds still to wait after 5 wrong tries, before any PIN is typed (0: none).
+export async function lockWaitSeconds({ now = Date.now() } = {}) {
+  return waitSeconds(await readTriesIn(lockTries), now);
+}
 
 // The signed-in owner's user id; nobody else may set a PIN or lock.
 function ownerId() {
