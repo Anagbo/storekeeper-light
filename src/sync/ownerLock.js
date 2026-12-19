@@ -33,8 +33,9 @@ export class OwnerLockError extends Error {
 
 // --- State ---
 
-// read: what the last read said; "unread" until the first one, "failed" when it could not be read.
-let state = { read: "unread", locked: true };
+// read: what the last read said; "unread" until the first one, "failed" when it could not be read. pinOf: the user
+// id of the owner whose lock PIN is kept on this phone, or null.
+let state = { read: "unread", locked: true, pinOf: null };
 // Counts this tab's own writes, so a read that started before one never puts the older answer back.
 let writes = 0;
 let channel = null;
@@ -44,7 +45,7 @@ const listeners = new Set();
 // The moment the phone locks (point 5), in this tab and in every other one that hears of it: the app remounts,
 // so no figure, history or draft of the owner stays in a screen's memory.
 function setState(next) {
-  if (next.read === state.read && next.locked === state.locked) return;
+  if (next.read === state.read && next.locked === state.locked && next.pinOf === state.pinOf) return;
   const wasLocked = isLocked();
   state = next;
   for (const listener of [...listeners]) listener();
@@ -53,7 +54,7 @@ function setState(next) {
 
 // A record that does not plainly say false is locked.
 const isRecordLocked = (record) => Boolean(record) && record.locked !== false;
-const show = (record) => setState({ read: "done", locked: isRecordLocked(record) });
+const show = (record) => setState({ read: "done", locked: isRecordLocked(record), pinOf: record?.userId ?? null });
 
 function changed(record) {
   writes += 1;
@@ -79,6 +80,13 @@ function subscribe(listener) {
 
 export function useIsLocked() {
   return useSyncExternalStore(subscribe, isLocked);
+}
+
+// For Settings (Change and Remove): the phone is unlocked and has a lock PIN of `auth`, the signed-in owner. It
+// follows a change made in another tab too.
+export function useMayChangeLockPin(auth) {
+  const pinOf = useSyncExternalStore(subscribe, () => state.pinOf);
+  return !useIsLocked() && isOwnerSession(auth) && Boolean(auth.userId) && pinOf === auth.userId;
 }
 
 // --- The record ---
@@ -115,7 +123,7 @@ export async function loadOwnerLock() {
       record = await readRecord();
     } catch (error) {
       console.warn("The owner lock could not be read.", error?.name);
-      setState({ read: "failed", locked: true });
+      setState({ read: "failed", locked: true, pinOf: null });
       return;
     }
     if (before === writes) {
@@ -241,5 +249,5 @@ export async function clearOnFreshSignIn(userId) {
 
 // Tests only: as before the app started.
 export function resetOwnerLockMemory() {
-  setState({ read: "unread", locked: true });
+  setState({ read: "unread", locked: true, pinOf: null });
 }

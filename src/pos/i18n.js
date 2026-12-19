@@ -1375,6 +1375,12 @@ const ENGLISH = Object.freeze({
   "ownerLock.failed": "The phone could not be locked. Try again.",
   "ownerLock.unlockTitle": "Enter your lock PIN",
   "ownerLock.forgotLine": "Sign in again to unlock. This needs internet.",
+  // Settings. newPin: the owner, 19 Dec 2026, at the start of run 4.
+  "ownerLock.changePin": "Change lock PIN",
+  "ownerLock.removePin": "Remove lock PIN",
+  "ownerLock.removeAsk": "Remove the lock PIN? You will not be able to lock this phone.",
+  "ownerLock.yourPin": "Your lock PIN",
+  "ownerLock.newPin": "New lock PIN (4 digits)",
   "shops.switchQuestion": "You have something not saved here. Switch anyway?",
   "shops.switch": "Switch",
   "shops.switchFailed": "That shop could not be opened. Try again.",

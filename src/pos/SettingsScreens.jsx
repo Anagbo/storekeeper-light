@@ -13,6 +13,7 @@ import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
 import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { LockPinSettings } from "./OwnerLock.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
 import { useShopConnection } from "../sync/connection.js";
 import { useIsLocked } from "../sync/ownerLock.js";
@@ -114,7 +115,7 @@ function AccountRows({ onNavigate, wide = false }) {
   }
   const pad = wide ? "py-2" : "px-4 py-3";
   // A salesperson reads their name and role, never the phone number (without a name: the role alone).
-  // Locked (rules_global.owner_lock point 4): the name only, or the role as the Menu shows it; no phone number, no
+  // Locked (rules_global.owner_lock point 4): the name only, or the role word Owner; no phone number, no
   // Sign out and no New recovery code.
   const signedInAs = owner && locked && !auth.name ? t("menu.roleOwner") : owner
     ? t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })
@@ -135,6 +136,8 @@ function AccountRows({ onNavigate, wide = false }) {
             <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={accountButtonWidth}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
           )}
         </div>}
+        {/* rules_global.owner_lock point 3: Change and Remove lock PIN, for an unlocked owner with a lock PIN. */}
+        <LockPinSettings auth={auth} wide={wide} buttonClass={accountButtonWidth} />
         {asking && !locked && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
         {signingOut && !locked && <SignOutDialog onStay={() => setSigningOut(false)} onSignedOut={signedOut} />}
       </div>
