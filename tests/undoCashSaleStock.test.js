@@ -12,8 +12,9 @@ import { checkLedgerConsistency } from "../src/utils/consistency.js";
 import { product, sale, saleLine, saleReversal, stockEvent } from "./helpers/builders.js";
 
 // V2-6 run 1 (rules_global.undo_cash_sale points 2, 5 and 11): the stock sees the reversal of a cash sale.
-// The app has no writer of that record yet (run 2), so these tests make it by hand: the reversal and the
-// recount of the sale's items, in one transaction, and never a stock event.
+// These tests make the record by hand, without the guards of the app's own save (undoCashSale, tested in
+// undoCashSale.test.js): the reversal and the recount of the sale's items, in one transaction, and never a
+// stock event.
 
 const TABLES = ["transactions", "payments", "debts", "customers", "products", "suppliers", "reminders", "signatures", "stockEvents"];
 

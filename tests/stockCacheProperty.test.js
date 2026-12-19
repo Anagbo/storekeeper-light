@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createShopDatabase, setCurrentShopDatabase } from "../src/db/db.js";
 import { createProduct } from "../src/db/products.js";
-import { recordCashSale } from "../src/db/sales.js";
-import { addEvent } from "../src/db/envelope.js";
-import { productIdsOfLines, recomputeOnHand, recordStockAdjust, recordStockArrived, recordStockCount } from "../src/db/stock.js";
+import { recordCashSale, undoCashSale } from "../src/db/sales.js";
+import { recordStockAdjust, recordStockArrived, recordStockCount } from "../src/db/stock.js";
 import { applyPullPage } from "../src/sync/pull.js";
 import { eventToWire } from "../src/sync/wire.js";
 import { deriveOnHand } from "../src/utils/derivedStock.js";
@@ -57,7 +56,8 @@ function generateSteps(seed) {
       trackBeans = !trackBeans;
       return { kind: "pulled product", item: "beans", trackStock: trackBeans };
     },
-    // `pick` chooses among the sales saved so far, undone ones too: a second reversal changes nothing.
+    // `pick` chooses among the sales saved so far, undone ones too: a second undo here is
+    // refused, a second reversal from the other phone changes nothing.
     () => ({ kind: "void", pick: random(1_000) }),
     () => ({ kind: "pulled void", pick: random(1_000) })
   ];
@@ -93,15 +93,16 @@ async function runStep(database, products, step, number, now, voided) {
       const sales = (await database.transactions.toArray()).filter(({ type }) => type === "sale");
       if (!sales.length) return;
       const original = sales[step.pick % sales.length];
-      voided.add(original.id);
       if (step.kind === "void") {
-        // The app has no writer yet (V2-6 run 2): the record and the recount as the contract gives them.
-        await database.transaction("rw", database.transactions, database.products, database.stockEvents, async () => {
-          await addEvent(database.transactions, saleReversal(original, { createdAt: now }));
-          await recomputeOnHand(productIdsOfLines(JSON.parse(original.items_json)), database);
-        });
+        // The app's own save, a second after the sale so its time limit never decides. One already undone
+        // here or on the other phone is refused.
+        const undo = undoCashSale(original.id, { from: "strip", now: original.createdAt + 1_000 });
+        if (voided.has(original.id)) await assert.rejects(undo, { code: "alreadyUndone" });
+        else await undo;
+        voided.add(original.id);
         return;
       }
+      voided.add(original.id);
       const remote = saleReversal(original, {
         id: productIdFor(1_000 + number), shopId: SHOP_ID, deviceId: OTHER_DEVICE, actorId: "remote-owner", createdAt: now
       });
