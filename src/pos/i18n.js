@@ -260,6 +260,7 @@ const ENGLISH = Object.freeze({
   "deliveries.firstSale": "First sale",
   "deliveries.soldOut": "Sold out",
   "deliveries.daysToSellOut": "Days to sell out",
+  "deliveries.recordedAfterCount": "Recorded after a count",
   "items.title": "My items",
   "items.find": "Find item",
   "items.new": "New item",

@@ -66,6 +66,7 @@ function DeliveryCard({ batch, unit, seesCost }) {
         <span>{t("deliveries.arrived")} {formatDate(batch.arrivedAt)}</span>
         <span data-delivery-quantity="" className="whitespace-nowrap font-amount tabular-nums">{formatQuantity(batch.quantityMilli, unit)}</span>
       </h2>
+      {batch.countedBeforeRecorded && <p data-delivery-after-count="" className="text-[17px] font-body text-[#475569]">{t("deliveries.recordedAfterCount")}</p>}
       <dl className="mt-2 flex flex-col gap-1">
         {deliveryLines(batch, unit, seesCost).map(([label, value]) => (
           <div key={label} data-delivery-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
