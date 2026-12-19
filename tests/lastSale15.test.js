@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { db } from "../src/db/db.js";
-import { recordCashSale } from "../src/db/sales.js";
+import { recordCashSale, undoCashSale } from "../src/db/sales.js";
 import { describeLastSale, loadLastSaleToday } from "../src/pos/lastSale.js";
 import { flushEffects, loadJsx, render, textOf } from "./helpers/renderJsx.js";
 
@@ -44,6 +44,16 @@ test("Last sale: the newest sale today across sale, installment_sale and install
   assert.equal(await snapshot(), before, "reading changes no stored value");
   await recordCashSale({ amountPesewas: 1234, cashReceivedPesewas: 1000, momoReceivedPesewas: 234, now: at(10, 30) });
   assert.deepEqual(await loadLastSaleToday(db, NOON), { amountPesewas: 1234, method: "split", timestamp: at(10, 30) });
+});
+
+test("Last sale: an undone sale is left out; the one before it shows, or none", async () => {
+  await reset();
+  const first = await recordCashSale({ amountPesewas: 800, now: at(9) });
+  const second = await recordCashSale({ amountPesewas: 1500, now: at(10) });
+  await undoCashSale(second.id, { from: "strip", now: at(10) + 5_000 });
+  assert.deepEqual(await loadLastSaleToday(db, NOON), { amountPesewas: 800, method: "cash", timestamp: at(9) });
+  await undoCashSale(first.id, { from: "details", now: at(11) });
+  assert.equal(await loadLastSaleToday(db, NOON), null);
 });
 
 test("Last sale: the method words (Cash, MoMo, Split, On credit, Part paid) and the total", () => {

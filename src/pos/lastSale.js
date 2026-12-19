@@ -1,4 +1,5 @@
 import { db as defaultDb } from "../db/db.js";
+import { collectSaleReversals } from "../utils/derivedStock.js";
 import { getFinancialDateRange } from "../utils/financials.js";
 import { createPosTransactionRows } from "./transactionFeed.js";
 
@@ -10,10 +11,13 @@ export const LAST_SALE_TYPES = Object.freeze(["sale", "installment_sale", "insta
 
 export async function loadLastSaleToday(database = defaultDb, now = new Date()) {
   const { start, end } = getFinancialDateRange("day", "", "", now);
+  // rules_global.undo_cash_sale point 7: an undone sale is not the last sale. Read by the type index.
+  const undone = collectSaleReversals(await database.transactions.where("type").equals("income_reversal").toArray());
   const newest = await Promise.all(LAST_SALE_TYPES.map((type) => database.transactions
     .where("[type+createdAt]")
     .between([type, start], [type, end], true, false)
     .reverse()
+    .filter((sale) => !undone.has(sale.id))
     .first()));
   const sale = newest.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt)[0];
   return sale ? describeLastSale(sale) : null;
