@@ -91,6 +91,7 @@ import { SpentMoney, StockOnCredit, YouOweSuppliers } from "./SupplierScreens.js
 import ItemScreens from "./ItemScreens.jsx";
 import StockArrived from "./StockArrived.jsx";
 import CountStock from "./CountStock.jsx";
+import ItemDeliveries from "./ItemDeliveries.jsx";
 import SellWithItems from "./SellWithItems.jsx";
 import SellWithItemsWide from "./SellWithItemsWide.jsx";
 import WideDialog from "./WideDialog.jsx";
@@ -146,7 +147,7 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.ManualDebtAmount, POS_ROUTES.ManualDebtSaved, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit,
   POS_ROUTES.MoMoChoice, POS_ROUTES.MoMoDirect, POS_ROUTES.PaymentSettings, POS_ROUTES.MoMoSetup,
   POS_ROUTES.MoMoPayment, POS_ROUTES.MoMoWaiting, POS_ROUTES.MoMoCode, POS_ROUTES.MoMoNotCompleted,
-  POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock,
+  POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock, POS_ROUTES.ItemDeliveries,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
   POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone, POS_ROUTES.AddShop,
@@ -1206,6 +1207,8 @@ export default function PosApp() {
     <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.CountStock ? (
     <CountStock onBack={navigateBack} onSaved={returnToItemList} />
+  ) : route === POS_ROUTES.ItemDeliveries ? (
+    <ItemDeliveries key={routeState.params.itemId} itemId={routeState.params.itemId} onBack={navigateBack} />
   ) : [
     POS_ROUTES.MyItems,
     POS_ROUTES.NewItem,

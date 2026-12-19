@@ -244,6 +244,9 @@ const ENGLISH = Object.freeze({
   "stock.moreUnits": "More",
   "stock.wholeOnly": "Use a whole number for this unit.",
   "stock.invalidQuantity": "Enter a valid number.",
+  // The item's Deliveries screen (rules_global.analysis_screens points 3 and 5, confirmed 19 Dec 2026).
+  "deliveries.title": "Deliveries",
+  "deliveries.oldestFirst": "Oldest stock is counted as sold first.",
   "items.title": "My items",
   "items.find": "Find item",
   "items.new": "New item",

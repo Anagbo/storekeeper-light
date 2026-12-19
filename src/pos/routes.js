@@ -67,6 +67,7 @@ export const POS_ROUTES = Object.freeze({
   ,NotSent: "NotSent"
   ,StockArrived: "StockArrived"
   ,CountStock: "CountStock"
+  ,ItemDeliveries: "ItemDeliveries"
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
   ,StaffMember: "StaffMember"
@@ -185,6 +186,7 @@ export const POS_LINKS = Object.freeze([
   { from: "StockArrived", action: "save", to: "MyItems" },
   { from: "CountStock", action: "save", to: "MyItems" },
   { from: "EditItem", action: "delete", to: "DeleteItem" },
+  { from: "EditItem", action: "deliveries", to: "ItemDeliveries" },
   { from: "EditItem", action: "save", to: "MyItems" },
   { from: "NewItem", action: "save", to: "MyItems" },
   { from: "DeleteItem", action: "keep", to: "EditItem" },

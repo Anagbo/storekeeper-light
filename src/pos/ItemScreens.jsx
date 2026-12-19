@@ -22,6 +22,7 @@ import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
 import { SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
+import { DeliveriesRow } from "./ItemDeliveries.jsx";
 import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
@@ -229,10 +230,11 @@ function itemValues(item) {
 }
 
 // pane (wide D8): the same form, fields, checks and save as 40 and 41, drawn inside the Items page's right
-// pane instead of as its own page. onSaved(product) replaces Back; onDelete opens 42 over the page.
+// pane instead of as its own page. onSaved(product) replaces Back; onDelete opens 42 over the page;
+// onDeliveries opens the item's Deliveries (the page asks the leave question first).
 // onDirtyChange(dirty) tells the page whether the values differ from the saved ones; savedNotice starts
 // the pane with the quiet Saved line (a New item just saved, now shown as its Edit item).
-function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCompleteSetup, pane = false, onSaved, onDelete, onDirtyChange, savedNotice = false }) {
+function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCompleteSetup, pane = false, onSaved, onDelete, onDeliveries, onDirtyChange, savedNotice = false }) {
   // Delete is delete_records.
   const deletes = useCan("delete_records");
   // What you paid for one is set_costs: without it (the Free plan) the field is not drawn and the save
@@ -330,6 +332,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       </label>;
       })()}
       <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} errorField={formErrors.field} errorId={errorId} />
+      <DeliveriesRow item={item} pane={pane} disabled={saving} onOpen={pane ? onDeliveries : () => leaveGuard.askFirst(() => onNavigate("ItemDeliveries", { itemId: item.id }))} />
       {(formErrors.message || error) && <p id={formErrors.message ? errorId : undefined} role="alert" className={`rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950${pane ? " text-[17px]" : ""}`}>{formErrors.message || error}</p>}
     </>
   );
@@ -883,7 +886,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
           {selected === "new" ? (
             <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} />
           ) : isRecordId(selected) ? (
-            <EditItem key={selected} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} />
+            <EditItem key={selected} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} onDeliveries={() => askFirst(() => onNavigate("ItemDeliveries", { itemId: selected }))} />
           ) : (
             // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner.
             <p data-items-choose="" className="px-2 py-6 text-[19px] font-body text-[#334155]">{t("items.choose")}</p>
@@ -925,12 +928,12 @@ export default function ItemScreens({ route, params = {}, onBack, onNavigate, on
   return null;
 }
 
-function EditItem({ itemId, onBack, onNavigate, pane = false, onSaved, onDelete, onDirtyChange, savedNotice = false }) {
+function EditItem({ itemId, onBack, onNavigate, pane = false, onSaved, onDelete, onDeliveries, onDirtyChange, savedNotice = false }) {
   const item = useLiveQuery(() => isRecordId(itemId) ? db.products.get(itemId) : null, [itemId], undefined);
   if (pane) {
     if (item === undefined) return <p role="status" className="text-[17px]">{t("items.loading")}</p>;
     if (!item || isDeleted(item)) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t("items.notFound")}</p>;
-    return <ItemEditor key={item.id} pane item={item} savedNotice={savedNotice} onSave={(input) => updateProduct(item.id, input)} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={() => onDelete?.(item)} />;
+    return <ItemEditor key={item.id} pane item={item} savedNotice={savedNotice} onSave={(input) => updateProduct(item.id, input)} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={() => onDelete?.(item)} onDeliveries={onDeliveries} />;
   }
   if (item === undefined) return <PosPage><p role="status">{t("items.loading")}</p></PosPage>;
   if (!item || isDeleted(item)) {

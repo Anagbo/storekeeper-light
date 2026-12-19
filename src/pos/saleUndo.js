@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../db/db.js";
-import { isOtherSellerChosen } from "../db/envelope.js";
 import { CASH_SALE_UNDO_WINDOW_MS, saleUndoState, undoCashSale, UNDO_SALE_ERROR } from "../db/sales.js";
 import { secondsUntil } from "../lib/countdown.js";
 import { useCan } from "../sync/role.js";
@@ -11,7 +9,7 @@ import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { clearLastSale, getLastSale } from "./saleDraft.js";
 import { isUndoableCashSale } from "./saleView.js";
-import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
+import { useOtherSellerChosen } from "./sellingAsHooks.js";
 
 // rules_global.undo_cash_sale (V2-6 run 3): Undo of a cash sale as the strip and Sale recorded (30) show it.
 
@@ -34,21 +32,7 @@ export function undoSecondsLeft(createdAt, now) {
 // Point 9: the owner, and on a shared phone nobody else chosen on 87. Hidden until that is known.
 function useMayUndoSale() {
   const owner = useCan("correct_debts");
-  const { shared } = useSellerList();
-  const sellerId = useSellingAs().seller?.userId ?? null;
-  const [otherSeller, setOtherSeller] = useState(true);
-  useEffect(() => {
-    let live = true;
-    isOtherSellerChosen(db).then(
-      (other) => { if (live) setOtherSeller(other); },
-      (error) => {
-        console.error("Could not check who is selling.", error);
-        if (live) setOtherSeller(true);
-      }
-    );
-    return () => { live = false; };
-  }, [shared, sellerId]);
-  return owner && !otherSeller;
+  return useOtherSellerChosen() === false && owner;
 }
 
 // The countdown of 28: redrawn every 250 ms, and it stops itself.

@@ -8,7 +8,8 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
   items: [
     POS_ROUTES.NewItem, POS_ROUTES.EditItem, POS_ROUTES.DeleteItem, POS_ROUTES.HowMuchIsItem,
     POS_ROUTES.YourStarterList, POS_ROUTES.YourStarterListGrouped,
-    POS_ROUTES.HowDoYouWantToSell, POS_ROUTES.WhatDoYouSell, POS_ROUTES.MoreCategories
+    POS_ROUTES.HowDoYouWantToSell, POS_ROUTES.WhatDoYouSell, POS_ROUTES.MoreCategories,
+    POS_ROUTES.ItemDeliveries
   ],
   // Money: what the shop keeps, spends and owes.
   money: [POS_ROUTES.MyMoney, POS_ROUTES.YouOweSuppliers, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit],
@@ -40,6 +41,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   [POS_ROUTES.MoreCategories]: "edit_items",
   [POS_ROUTES.DeleteItem]: "delete_records",
   [POS_ROUTES.MyMoney]: "view_reports",
+  [POS_ROUTES.ItemDeliveries]: "view_reports",
   [POS_ROUTES.YouOweSuppliers]: "view_suppliers",
   [POS_ROUTES.SpentMoney]: "record_expenses",
   [POS_ROUTES.StockOnCredit]: "record_expenses",
