@@ -8,7 +8,8 @@ import { freshShop, goTo, has, openAs } from "./helpers/roleApp.js";
 // More details (rules_global.analysis_screens points 1 and 4) on the real PosApp: its row at the bottom of My
 // money and its row in the Menu (account sheet, sidebar, rail) open the same list; both are the owner's alone.
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
-const OWNER = { userId: "u-1", name: "Ama", role: "owner", hasOwnPin: true };
+// The salesperson signed in on the shared phone (openAs "sellerWithEveryRight").
+const AMA = { userId: "u-1", name: "Ama", role: "salesperson", hasOwnPin: true };
 const KOFI = { userId: "u-2", name: "Kofi", role: "salesperson", hasOwnPin: true };
 
 let m;
@@ -123,29 +124,29 @@ test("a salesperson and a plan without view_reports: no row in the Menu or the s
   }
 });
 
-test("shared phone: no row anywhere while somebody else is chosen; back for the owner", async () => {
-  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [OWNER, KOFI] });
+test("shared phone: no row anywhere while somebody else is chosen; back for the signed-in person", async () => {
+  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [AMA, KOFI] });
   m.sellingAs.chooseSeller(KOFI, shopId);
-  await open({ width: 1280 });
+  await open({ role: "sellerWithEveryRight", width: 1280 });
   await goTo(app, "MyMoney");
   assert.equal(moneyRow().length, 0);
   assert.equal(sideRoutes().includes("MoreDetails"), false);
-  m.sellingAs.chooseSeller(OWNER, shopId);
+  m.sellingAs.chooseSeller(AMA, shopId);
   await app.settle();
   assert.equal(moneyRow().length, 1);
   assert.equal(sideRoutes().includes("MoreDetails"), true);
   close();
   m.sellingAs.chooseSeller(KOFI, shopId);
-  await open();
+  await open({ role: "sellerWithEveryRight" });
   await app.openMenu();
   assert.equal(sheetRoutes().includes("MoreDetails"), false);
 });
 
 test("shared phone: the open list, What sells and Stock close when somebody else is chosen", async () => {
-  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [OWNER, KOFI] });
+  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [AMA, KOFI] });
   for (const [route, ...taps] of [["MoreDetails"], ["WhatSells", "What sells"], ["HowMyStockFared", "Stock"]]) {
-    m.sellingAs.chooseSeller(OWNER, shopId);
-    await open();
+    m.sellingAs.chooseSeller(AMA, shopId);
+    await open({ role: "sellerWithEveryRight" });
     await goTo(app, "MyMoney");
     await press(moneyRow()[0]);
     for (const label of taps) await app.tap(label);

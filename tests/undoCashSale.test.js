@@ -15,6 +15,7 @@ import { orderByBestSellers, soldInWindow } from "../src/pos/bestSellers.js";
 import { shopMoneyFigures } from "../src/pos/combinedMoney.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { createPosTransactionRows, describeHomeTableRow } from "../src/pos/transactionFeed.js";
+import { CAPABILITIES } from "../src/sync/capabilities.js";
 import { resetSellerListMemory, writeStoredSellers } from "../src/sync/sellerList.js";
 import { chooseSeller, resetSellingAs } from "../src/sync/sellingAs.js";
 import { buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
@@ -198,16 +199,18 @@ test("refused: a salesperson; the owner may", async () => {
   await undoCashSale(sale.id, { from: "strip", now: NOON + SECOND });
 });
 
-test("a shared phone with the owner signed in: refused while a salesperson is chosen on 87", async () => {
-  await rememberShopAccounts([shopId], { userId: "o1", role: "owner" }, { replace: true });
-  const owner = { userId: "o1", name: "Esi", pinSet: false };
-  await writeStoredSellers(currentShopDatabase(), { shared: true, sellers: [KOFI, owner] });
+// The salesperson's account has every right here, so only the person chosen on 87 decides (an owner session
+// never uses the list: ownerKeptSellerList.test.js).
+test("a shared phone with a salesperson signed in: refused while another salesperson is chosen on 87", async () => {
+  await rememberShopAccounts([shopId], { userId: "o1", role: "salesperson", capabilities: CAPABILITIES, limits: {}, planId: "test" }, { replace: true });
+  const esi = { userId: "o1", name: "Esi", pinSet: false };
+  await writeStoredSellers(currentShopDatabase(), { shared: true, sellers: [KOFI, esi] });
   chooseSeller(KOFI, shopId);
   const sale = await recordCashSale({ amountPesewas: 500, now: NOON });
   assert.equal(sale.soldBy, "c3");
   for (const from of ["strip", "details"]) await refused("notAllowed", () => undoCashSale(sale.id, { from, now: NOON + SECOND }));
 
-  chooseSeller(owner, shopId);
+  chooseSeller(esi, shopId);
   const { reversalId } = await undoCashSale(sale.id, { from: "strip", now: NOON + SECOND });
   const reversal = await db.transactions.get(reversalId);
   assert.equal(reversal.actorId, "o1");

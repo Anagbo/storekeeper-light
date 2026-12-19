@@ -9,7 +9,8 @@ import { becomeRole, freshShop, goTo, has, openAs, reloadQueries } from "./helpe
 // The item's Deliveries (rules_global.analysis_screens points 3 and 4) on the real PosApp: the row on the item's
 // details, phone and wide, and the screen it opens. Records are made by the app's own saves.
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
-const OWNER = { userId: "u-1", name: "Ama", role: "owner", hasOwnPin: true };
+// The salesperson signed in on the shared phone (openAs "sellerWithEveryRight").
+const AMA = { userId: "u-1", name: "Ama", role: "salesperson", hasOwnPin: true };
 const KOFI = { userId: "u-2", name: "Kofi", role: "salesperson", hasOwnPin: true };
 const ROW = "Deliveries";
 
@@ -260,9 +261,9 @@ test("route: a salesperson and a plan without view_reports are sent to the start
 });
 
 test("shared phone: no row, and the open screen closes, while somebody else is chosen", async () => {
-  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [OWNER, KOFI] });
-  m.sellingAs.chooseSeller(OWNER, shopId);
-  await open();
+  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [AMA, KOFI] });
+  m.sellingAs.chooseSeller(AMA, shopId);
+  await open({ role: "sellerWithEveryRight" });
   await details(rice);
   await app.tap(ROW);
   assert.equal(app.route, "ItemDeliveries");

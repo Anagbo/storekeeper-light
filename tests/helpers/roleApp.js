@@ -1,6 +1,7 @@
 // Salesperson limits: the real PosApp on a fresh shop, opened as the owner or as a salesperson.
 import Dexie from "dexie";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { openPosApp } from "./posAppHarness.js";
 import { loadJsx, setLiveQuery, textOf, walk } from "./renderJsx.js";
 
@@ -41,8 +42,16 @@ export async function becomeRole(m, shopId, role) {
   await m.rememberShopAccounts([shopId], { userId: "u-1", role }, { replace: true });
 }
 
+// A salesperson's account with every right, for a shared phone: can() lets everything through, so only who
+// is chosen on 87 decides. (An owner session never uses the seller list: rules_global.owner_lock point 7.)
+const ALL_CAPABILITIES = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
+export async function becomeSellerWithEveryRight(m, shopId) {
+  await m.rememberShopAccounts([shopId], { userId: "u-1", role: "salesperson", capabilities: ALL_CAPABILITIES, limits: {}, planId: "test" }, { replace: true });
+}
+
 export async function openAs(m, shopId, role, options = {}) {
-  await becomeRole(m, shopId, role);
+  if (role === "sellerWithEveryRight") await becomeSellerWithEveryRight(m, shopId);
+  else await becomeRole(m, shopId, role);
   liveQueries();
   return openPosApp({ env: ENV, entry: ENTRY, ...options });
 }

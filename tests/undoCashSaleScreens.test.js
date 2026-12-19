@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
-import { becomeRole, goTo, has } from "./helpers/roleApp.js";
+import { becomeRole, becomeSellerWithEveryRight, goTo, has } from "./helpers/roleApp.js";
 import { saleReversal } from "./helpers/builders.js";
 
 // V2-6 run 3 (rules_global.undo_cash_sale points 6 to 9), the real PosApp with receipts on: Undo on the strip, on
@@ -12,7 +12,8 @@ import { saleReversal } from "./helpers/builders.js";
 const ENTRY = "tests/helpers/roleAppEntry.js";
 const ENV = { VITE_ENABLE_POS_RECEIPTS: "true" };
 const KOFI = { userId: "c3", name: "Kofi", pinSet: false };
-const OWNER = { userId: "u-1", name: "Esi", pinSet: false };
+// The salesperson signed in on the shared phone.
+const ESI = { userId: "u-1", name: "Esi", pinSet: false };
 const FAILED = "Could not undo this sale.";
 const OTHER_DAY = "Only today’s sales can be undone.";
 const COUNTED = "Stock was counted after this sale.";
@@ -58,7 +59,8 @@ afterEach(() => {
 });
 
 async function open(role = "owner", options = {}) {
-  await becomeRole(m, shopId, role);
+  if (role === "sellerWithEveryRight") await becomeSellerWithEveryRight(m, shopId);
+  else await becomeRole(m, shopId, role);
   liveQueries();
   app = await openPosApp({ env: ENV, entry: ENTRY, ...options });
   globalThis.__posSaleDraft.reset();
@@ -260,9 +262,9 @@ test("wide: 30 straight after the sale has Undo with the countdown; after it, th
   assert.equal(has(app, /New sale/), true);
 });
 
-test("shared phone: no Undo for another seller; with nobody chosen 87 asks first, then the undo runs for the owner and is refused for another", async () => {
-  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [OWNER, KOFI] });
-  await open();
+test("shared phone: no Undo for another seller; with nobody chosen 87 asks first, then the undo runs for the signed-in person and is refused for another", async () => {
+  await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [ESI, KOFI] });
+  await open("sellerWithEveryRight");
   const first = await m.sales.recordCashSale({ amountPesewas: 800 });
   const second = await m.sales.recordCashSale({ amountPesewas: 900 });
   const confirm = async () => {
@@ -290,7 +292,7 @@ test("shared phone: no Undo for another seller; with nobody chosen 87 asks first
   await app.phoneBack();
   await view(second.id);
   await confirm();
-  m.sellingAs.chooseSeller(OWNER, shopId);
+  m.sellingAs.chooseSeller(ESI, shopId);
   await app.settle();
   assert.deepEqual((await reversals()).map((record) => record.reversalOfTransactionId), [second.id]);
   assertUndoneScreen();

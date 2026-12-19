@@ -5,10 +5,13 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // 24 on a shared phone in real Edge at 360 and 1280: the Mine chip fits next to the others, "Sold by"
 // tags show, and Mine (after nobody, then a chosen seller) leaves only that person's sale and its money.
 // No sideways scroll, nothing cut off, filter chips 48px or taller and on one line.
+// The phone is signed in as a salesperson who may see spending (an owner session never uses the seller list:
+// rules_global.owner_lock point 7), so all five chips show.
 const SEEDS = {
-  owner: `
+  seller: `
     const shopId = await openFreshShop();
-    await becomeRole(shopId, "owner");
+    const { CAPABILITIES } = await import("./src/sync/capabilities.js");
+    await rememberShopAccounts([shopId], { userId: "u-1", role: "salesperson", capabilities: CAPABILITIES, limits: {}, planId: "test" }, { replace: true });
     const { writeStoredSellers } = await import("./src/sync/sellerList.js");
     await writeStoredSellers(db, { shared: true, sellers: [{ userId: "c3", name: "Kofi Boateng", pinSet: false }, { userId: "c4", name: "Ama Owusu", pinSet: false }] });
     const sellingAs = await import("./src/sync/sellingAs.js");
@@ -37,7 +40,7 @@ test("24 Mine and Sold by at 360 and 1280", { skip: browser ? false : "no Chrome
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const [width, height] of [[360, 740], [1280, 800]]) {
       const where = `${width}px`;
-      await app.open("owner", width, height);
+      await app.open("seller", width, height);
       // The app opens on Sell (layout_v2 point 2); 24 is opened from Home (the Home slot, the sidebar's Home row on wide).
       await app.toHome();
       await app.click("^(See all|Today’s transactions)$");

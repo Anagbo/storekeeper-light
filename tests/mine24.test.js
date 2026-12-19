@@ -162,10 +162,10 @@ test("24: a sale someone else reversed leaves Mine's money too; its row stays, m
   assert.ok(summary("money-in").includes(screenMoney(2000)));
 });
 
-test("24 owner: All is the whole day with Spent as before; Mine on a shared phone leaves spending out", async () => {
-  await sharedDay("owner");
+test("24 with the right to see spending: All is the whole day with Spent as before; Mine on a shared phone leaves spending out", async () => {
+  await sharedDay("salesperson");
   choose(KOFI);
-  await open("owner");
+  await open("sellerWithEveryRight");
   assert.deepEqual(selected(), ["All"]);
   assert.equal(phoneRows().length, 5);
   assert.ok(summary("money-in").includes(screenMoney(15000)));

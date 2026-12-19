@@ -86,7 +86,7 @@ test("returns from Split and from Add items land on 15 with the amount kept", as
 });
 
 test("shared phone: Sell asks Who is selling? first, then opens on Items; Close opens nothing; Switch on 15 keeps the draft", async () => {
-  await shopWithItem("owner");
+  await shopWithItem("salesperson");
   await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [KOFI] });
   reloadQueries();
   await app.settle();
