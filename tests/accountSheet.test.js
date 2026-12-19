@@ -78,14 +78,14 @@ test("the account button is after the shop name and the status; it has no Menu w
   assert.equal(app.accountButton().props["aria-expanded"], false);
 });
 
-test("a dialog named Menu, over the page, dimmed; rows at least 56px: the person and shop, Settings, Sign in", async () => {
+test("a dialog named Menu, over the page, dimmed; rows at least 56px: the person and shop, More details, Settings, Sign in", async () => {
   const app = await open();
   await app.openMenu();
   const sheet = app.drawer();
   assert.equal(sheet.props.role, "dialog");
   assert.equal(String(sheet.props["aria-modal"]), "true");
   assert.match(sheetRoot(app).props.className, /fixed inset-0 z-40/);
-  assert.deepEqual(rows(app).map((node) => node.props["data-account-row"]), ["shop", "SettingsProfitTools", "sign-in"]);
+  assert.deepEqual(rows(app).map((node) => node.props["data-account-row"]), ["shop", "MoreDetails", "SettingsProfitTools", "sign-in"]);
   for (const row of rows(app)) assert.match(row.props.className, /min-h-14/, `${row.props["data-account-row"]}: 56px or more`);
   assert.match(textOf(rows(app)[0]), /Ama Stores/, "the shop");
   assert.equal(app.accountButton().props["aria-expanded"], true);

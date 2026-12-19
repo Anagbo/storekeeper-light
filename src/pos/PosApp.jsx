@@ -92,6 +92,9 @@ import ItemScreens from "./ItemScreens.jsx";
 import StockArrived from "./StockArrived.jsx";
 import CountStock from "./CountStock.jsx";
 import ItemDeliveries from "./ItemDeliveries.jsx";
+import MoreDetails from "./MoreDetails.jsx";
+import HowMyStockFared from "./HowMyStockFared.jsx";
+import { useOtherSellerChosen } from "./otherSeller.js";
 import SellWithItems from "./SellWithItems.jsx";
 import SellWithItemsWide from "./SellWithItemsWide.jsx";
 import WideDialog from "./WideDialog.jsx";
@@ -148,6 +151,7 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.MoMoChoice, POS_ROUTES.MoMoDirect, POS_ROUTES.PaymentSettings, POS_ROUTES.MoMoSetup,
   POS_ROUTES.MoMoPayment, POS_ROUTES.MoMoWaiting, POS_ROUTES.MoMoCode, POS_ROUTES.MoMoNotCompleted,
   POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock, POS_ROUTES.ItemDeliveries,
+  POS_ROUTES.MoreDetails, POS_ROUTES.HowMyStockFared,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
   POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone, POS_ROUTES.AddShop,
@@ -821,6 +825,8 @@ export default function PosApp() {
   // idle lock (src/sync/sellingAs.js).
   const sellerList = useSellerList();
   const sellingAs = useSellingAs();
+  // The Menu and sidebar rows that are the owner's alone (More details).
+  const ownerAlone = useOtherSellerChosen() === false;
   const pinSeller = sellingAs.pinFor ? sellerList.sellers.find((seller) => seller.userId === sellingAs.pinFor && seller.pinSet) ?? null : null;
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -1209,6 +1215,10 @@ export default function PosApp() {
     <CountStock onBack={navigateBack} onSaved={returnToItemList} />
   ) : route === POS_ROUTES.ItemDeliveries ? (
     <ItemDeliveries key={routeState.params.itemId} itemId={routeState.params.itemId} onBack={navigateBack} />
+  ) : route === POS_ROUTES.MoreDetails ? (
+    <MoreDetails onBack={navigateBack} onNavigate={navigate} />
+  ) : route === POS_ROUTES.HowMyStockFared ? (
+    <HowMyStockFared params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} />
   ) : [
     POS_ROUTES.MyItems,
     POS_ROUTES.NewItem,
@@ -1291,6 +1301,7 @@ export default function PosApp() {
             onToggleCollapse={toggleSidebar}
             current={route}
             onNavigate={chooseFromSidebar}
+            ownerAlone={ownerAlone}
             shopName={shopName}
             onOpenShops={isSetupFlow || SIGN_IN_ROUTES.has(route) ? null : openShops}
             sync={headerSync}
@@ -1316,7 +1327,7 @@ export default function PosApp() {
       </div>
       {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
       {!layout.wide && showsBottomBar(route) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
-      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {shopsOpen && ownerShops.canSwitch && (
         <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />

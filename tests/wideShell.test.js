@@ -152,7 +152,7 @@ const DESTINATIONS = [
 
 test("the sidebar holds every destination, in the shell order (the wide rail is not in V2-1)", async () => {
   const { SIDEBAR_ROWS } = await loadJsx("src/pos/PosComponents.jsx");
-  assert.deepEqual(SIDEBAR_ROWS.map((row) => row.route), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MyItems", "SettingsProfitTools"]);
+  assert.deepEqual(SIDEBAR_ROWS.map((row) => row.route), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools"]);
   assert.equal(SIDEBAR_ROWS.at(-1).route, "SettingsProfitTools", "Settings at the bottom");
   assert.equal(SIDEBAR_ROWS.at(-1).bottom, true);
 });

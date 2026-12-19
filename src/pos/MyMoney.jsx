@@ -24,6 +24,7 @@ import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from 
 import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED } from "./combinedMoney.js";
 import { ShopRows, ShopSelector, shopLabel } from "./MyMoneyShops.jsx";
+import { MoreDetailsRow } from "./MoreDetails.jsx";
 import { currentShopName } from "../db/shops.js";
 import { switchShop } from "../sync/shopSwitch.js";
 import { startCombinedRefresh } from "../sync/combinedRefresh.js";
@@ -440,6 +441,9 @@ export default function MyMoney({
             </>
           );
       })()}
+      {/* rules_global.analysis_screens point 1: the last row of the page. Its screens are of the open shop,
+          so it is not under All shops. */}
+      {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={w("order-8 col-span-2 max-w-[420px]")} />}
     </PosPage>
   );
 }

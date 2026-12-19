@@ -49,7 +49,7 @@ test("money: the sidebar", async () => {
   assert.deepEqual(sideRows(app), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "SettingsProfitTools"]);
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner", { width: 1280 });
-  assert.deepEqual(sideRows(owner), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MyItems", "SettingsProfitTools"]);
+  assert.deepEqual(sideRows(owner), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools"]);
   owner.restoreConsole();
 });
 

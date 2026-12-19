@@ -266,6 +266,13 @@ const ENGLISH = Object.freeze({
   "deliveries.found": "Found in a count",
   "deliveries.soldBefore": "Sold before stock was recorded",
   "deliveries.soldMore": "Sold more than was recorded",
+  // More details, its Menu line, and the Stock screen it opens (confirmed 19 Dec 2026; the owner chose the
+  // empty line during batch engine run 4).
+  "details.title": "More details",
+  "details.menuDetail": "What sells, stock, customers",
+  "details.stock": "Stock",
+  "stockFared.heading": "How my stock fared",
+  "stockFared.empty": "No deliveries in this period. Choose other dates to see more.",
   "items.title": "My items",
   "items.find": "Find item",
   "items.new": "New item",

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, UserRound, UsersRound, WifiOff } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
@@ -345,6 +345,8 @@ export const SIDEBAR_ROWS = Object.freeze([
   { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound },
   { route: "TodaysTransactions", label: "menu.transactions", icon: List },
   { route: "MyMoney", label: "menu.myMoney", icon: BarChart3 },
+  // ownerAlone: also hidden while somebody else is chosen on a shared phone (rules_global.analysis_screens).
+  { route: "MoreDetails", label: "details.title", detail: "details.menuDetail", icon: TrendingUp, ownerAlone: true },
   { route: "MyItems", label: "menu.items", icon: Package },
   { route: "SettingsProfitTools", label: "menu.settings", icon: Settings, bottom: true }
 ]);
@@ -359,7 +361,8 @@ const SIDE_ROW_MODES = {
 const SIDE_ROW_ACTIVE = "border-[#03543F] bg-[#D1FAE5] text-[#03543F]";
 const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-100";
 
-function SideRow({ route, label, icon: Icon, mode, active, onNavigate }) {
+// detail: a helper line under the label (sidebar only; it may take two lines).
+function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate }) {
   const name = t(label);
   return (
     <button
@@ -372,7 +375,13 @@ function SideRow({ route, label, icon: Icon, mode, active, onNavigate }) {
       className={`${SIDE_ROW_BASE} ${SIDE_ROW_MODES[mode]} ${active ? SIDE_ROW_ACTIVE : SIDE_ROW_IDLE}`}
     >
       <Icon size={mode === "rail" ? 26 : 24} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${active ? "text-[#03543F]" : "text-emerald-900"}`} />
-      {mode === "sidebar" && <span className="min-w-0 truncate">{name}</span>}
+      {mode === "sidebar" && !detail && <span className="min-w-0 truncate">{name}</span>}
+      {mode === "sidebar" && detail && (
+        <span className="min-w-0 flex-1 py-1.5">
+          <span className="block truncate">{name}</span>{" "}
+          <span data-side-detail="" className="block whitespace-normal text-[15px] font-body leading-snug text-[#475569]">{t(detail)}</span>
+        </span>
+      )}
     </button>
   );
 }
@@ -389,13 +398,14 @@ export function ShopChevron({ size = 22 }) {
 }
 
 // onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
-export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
+// ownerAlone: the person here is the account's own, nobody else is chosen on 87 (its rows show only then).
+export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone = false, shopName = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
   // As the phone Menu (23): a salesperson sees whose menu it is (the name the session brought), no date.
   const owner = useIsOwner();
   const sellerName = owner ? "" : displayName(getAuthState().name ?? "");
-  const ownRows = rowsFor(SIDEBAR_ROWS, useCanCheck());
+  const ownRows = rowsFor(SIDEBAR_ROWS, useCanCheck()).filter((row) => ownerAlone || !row.ownerAlone);
   const rows = bare ? [] : ownRows;
   const top = rows.filter((row) => !row.bottom);
   const bottom = rows.filter((row) => row.bottom);
@@ -406,8 +416,10 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, shopName = "
       <PanelLeft size={26} strokeWidth={2.2} aria-hidden="true" />
     </button>
   ) : null;
+  // relative: the rail's sr-only words (position absolute) scroll inside it; without it they make the page
+  // longer than a short screen.
   return (
-    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`flex h-full shrink-0 flex-col overflow-y-auto border-r-2 border-slate-200 bg-white pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${rail ? "w-[84px] items-center px-3" : "w-[300px] px-4"}`}>
+    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`relative flex h-full shrink-0 flex-col overflow-y-auto border-r-2 border-slate-200 bg-white pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${rail ? "w-[84px] items-center px-3" : "w-[300px] px-4"}`}>
       <div data-side-brand="" className={`flex items-center gap-3 border-b-2 border-slate-200 pb-3 ${rail ? "justify-center" : "px-1"}`}>
         {onOpenShops ? (
           // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.

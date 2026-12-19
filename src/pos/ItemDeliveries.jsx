@@ -13,7 +13,7 @@ import { useCan } from "../sync/role.js";
 import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosBackButton, PosCard, PosPage } from "./PosComponents.jsx";
-import { useOtherSellerChosen } from "./otherSeller.js";
+import { useClosesForOtherSeller, useOtherSellerChosen } from "./otherSeller.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
 // rules_global.analysis_screens point 3: the deliveries of ONE item, opened from the row on its details
@@ -151,11 +151,9 @@ function useItemBatches(itemId, ready) {
 export default function ItemDeliveries({ itemId, onBack }) {
   // undefined while it is read, null when there is none.
   const item = useLiveQuery(async () => (isRecordId(itemId) ? await db.products.get(itemId) : null) ?? null, [itemId], undefined);
-  const otherSeller = useOtherSellerChosen();
-  // Somebody else was chosen on 87 while it was open.
-  useEffect(() => { if (otherSeller === true) onBack(); }, [otherSeller]);
+  const ownerAlone = useClosesForOtherSeller(onBack);
   const removed = item === null || (item !== undefined && isDeleted(item));
-  const shown = Boolean(item) && !removed && otherSeller === false;
+  const shown = Boolean(item) && !removed && ownerAlone;
   const loaded = useItemBatches(itemId, shown);
   // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
   const hidden = useLiveQuery(loadHideAmounts, [], undefined) !== false;

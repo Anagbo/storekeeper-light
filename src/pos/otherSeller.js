@@ -22,3 +22,11 @@ export function useOtherSellerChosen() {
   }, [shared, sellerId]);
   return otherSeller;
 }
+
+// For a screen that is the owner's alone: true when it may show its content. It goes Back when somebody else
+// is chosen on 87 while it is open.
+export function useClosesForOtherSeller(onBack) {
+  const otherSeller = useOtherSellerChosen();
+  useEffect(() => { if (otherSeller === true) onBack(); }, [otherSeller]);
+  return otherSeller === false;
+}

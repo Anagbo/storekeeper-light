@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { LogIn, LogOut, Settings, UserRound, Users, X } from "lucide-react";
+import { LogIn, LogOut, Settings, TrendingUp, UserRound, Users, X } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
@@ -15,7 +15,10 @@ import { useSellerList } from "./sellingAsHooks.js";
 // and the shop (Your shops for an owner with two or more shops), Settings, Switch (a shared phone only: the
 // same as the Switch chip on 15), Sign out or Sign in (SignOutDialog as today). It never lists Home,
 // Today's transactions, My money or Items: those are tabs, or live inside a tab.
+// More details (rules_global.analysis_screens) lives inside no tab, so it has its row here, above Settings.
+// ownerAlone: also hidden while somebody else is chosen on a shared phone.
 export const ACCOUNT_ROWS = Object.freeze([
+  { route: "MoreDetails", label: "details.title", detail: "details.menuDetail", icon: TrendingUp, ownerAlone: true },
   { route: "SettingsProfitTools", label: "menu.settings", icon: Settings }
 ]);
 
@@ -28,7 +31,8 @@ function focusables(root) {
 
 // onOpenShops (wiring 85, an owner with two or more shops only): the person and shop row opens Your shops.
 // covered: Your shops or the sign-out question is open over the sheet, which then leaves Escape and Tab to it.
-export default function AccountSheet({ current, shopName, onOpenShops = null, covered = false, onClose, onChoose, onSignOut }) {
+// ownerAlone: the person here is the account's own, nobody else is chosen on 87.
+export default function AccountSheet({ current, shopName, ownerAlone = false, onOpenShops = null, covered = false, onClose, onChoose, onSignOut }) {
   const allowed = useCanCheck();
   const owner = useIsOwner();
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
@@ -111,10 +115,13 @@ export default function AccountSheet({ current, shopName, onOpenShops = null, co
           ) : (
             <div data-account-row="shop" className={ROW}>{personAndShop}</div>
           )}
-          {rowsFor(ACCOUNT_ROWS, allowed).map(({ route, label, icon: Icon }) => (
+          {rowsFor(ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone).map(({ route, label, detail, icon: Icon }) => (
             <button key={route} type="button" data-account-row={route} onClick={() => onChoose(route)} aria-current={route === current ? "page" : undefined} className={`${ROW} text-[19px] font-button`}>
               <Icon size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
-              <span className="min-w-0 flex-1">{t(label)}</span>
+              <span className="min-w-0 flex-1">
+                {t(label)}
+                {detail && <>{" "}<span data-account-detail="" className="block text-[15px] font-body leading-snug text-[#475569]">{t(detail)}</span></>}
+              </span>
             </button>
           ))}
           {shared && (

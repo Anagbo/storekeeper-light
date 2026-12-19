@@ -68,6 +68,8 @@ export const POS_ROUTES = Object.freeze({
   ,StockArrived: "StockArrived"
   ,CountStock: "CountStock"
   ,ItemDeliveries: "ItemDeliveries"
+  ,MoreDetails: "MoreDetails"
+  ,HowMyStockFared: "HowMyStockFared"
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
   ,StaffMember: "StaffMember"
@@ -90,6 +92,7 @@ export const POS_LINKS = Object.freeze([
   // via: "drawer" = a row in the Menu drawer opened over `from` (any page with the header Menu button).
   { from: "Home", action: "menuTransactions", to: "TodaysTransactions", via: "drawer" },
   { from: "Home", action: "menuMyMoney", to: "MyMoney", via: "drawer" },
+  { from: "Home", action: "menuMoreDetails", to: "MoreDetails", via: "drawer" },
   { from: "Home", action: "menuItems", to: "MyItems", via: "drawer" },
   { from: "Home", action: "menuSettings", to: "SettingsProfitTools", via: "drawer" },
   { from: "TodaysTransactions", action: "back", to: "Home", via: "history" },
@@ -160,6 +163,13 @@ export const POS_LINKS = Object.freeze([
   { from: "MyMoney", action: "suppliers", to: "YouOweSuppliers" },
   { from: "MyMoney", action: "settings", to: "SettingsProfitTools" },
   { from: "MyMoney", action: "addCosts", to: "EditItem" },
+  // rules_global.analysis_screens: More details (two doors), its Stock screen, and a delivery's item.
+  { from: "MyMoney", action: "moreDetails", to: "MoreDetails" },
+  { from: "MoreDetails", action: "back", to: "MyMoney", via: "history" },
+  { from: "MoreDetails", action: "stock", to: "HowMyStockFared" },
+  { from: "HowMyStockFared", action: "back", to: "MoreDetails", via: "history" },
+  { from: "HowMyStockFared", action: "delivery", to: "ItemDeliveries" },
+  { from: "ItemDeliveries", action: "back", to: "HowMyStockFared", via: "history" },
   { from: "NewPerson", action: "back", to: "WhoOwesYou" },
   { from: "NewPerson", action: "next", to: "WhenWillTheyPay" },
   { from: "WhatDoYouSell", action: "back", to: "HowDoYouWantToSell" },
