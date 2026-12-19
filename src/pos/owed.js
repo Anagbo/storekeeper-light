@@ -2,6 +2,7 @@ import Dexie from "dexie";
 import { db } from "../db/db.js";
 import { matchesSearch } from "../lib/searchMatch.js";
 import { debtPersonName } from "../lib/debtName.js";
+import { owedByAge } from "./owedByAge.js";
 
 export const OWED_PAGE_SIZE = 25;
 
@@ -26,6 +27,21 @@ export async function loadAllUnpaidDebts(database = db) {
   const debts = (await database.debts.where("status").equals("unpaid").toArray()).filter(isOwing);
   return debts.sort((left, right) => getDebtBalance(right) - getDebtBalance(left) ||
     String(right.id).localeCompare(String(left.id)));
+}
+
+// Who owes you, by how long (rules_global.group_c point 5): what is owed now, with the records that date it.
+// One indexed read gives the records of every person at once; cash sales have no person, so they are not in it.
+// The debts and the records are read together, so a save or a sync in between cannot set them apart. Only the id
+// and the name of a person go on from here, never the phone number.
+export async function loadOwedByAge(now = Date.now(), database = db) {
+  const customers = (await database.customers.toArray()).map(({ id, name }) => ({ id, name }));
+  const [debts, transactions] = await database.transaction("r", database.debts, database.transactions, () => Promise.all([
+    loadAllUnpaidDebts(database),
+    database.transactions.where("customerId").above("").toArray()
+  ]));
+  const owed = groupUnpaidDebts(debts, customers)
+    .map(({ id, customerId, customerName, balancePesewas }) => ({ id, customerId, name: customerName, pesewas: balancePesewas }));
+  return owedByAge(owed, transactions, now);
 }
 
 // A paid debt is due on no date (data model 1H-2: a payment no longer clears the agreed due date).
