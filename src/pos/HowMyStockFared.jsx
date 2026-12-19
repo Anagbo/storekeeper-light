@@ -109,6 +109,9 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
+      {failed && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t("items.loadFailed")}</p>}
+      {!rows && !failed && <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
+      {rows?.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("stockFared.empty")}</p>}
       {rows?.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={loaded.seesCost} hidden={hidden} wide={wide} onOpen={() => open(row.itemId)} />)}
     </PosPage>
   );

@@ -203,6 +203,76 @@ test("an item whose unit changed after it was sold: its delivery says why and ha
   assert.deepEqual(rows(), [SOAP, ["Rice", "Arrived 02/11/2026", "You changed the unit of this item, so we cannot show its deliveries."]]);
 });
 
+const LOADING = /Loading this screen…/;
+const EMPTY = /No deliveries in this period\. Choose other dates to see more\./;
+const FAILED = /Items could not be loaded\. Try again\./;
+
+test("states: a period with no delivery says what to do next; opening and found stock are no deliveries", async () => {
+  await openStock(WEEK_1);
+  assert.deepEqual(rows(), []);
+  assert.match(app.text(), EMPTY);
+  close();
+  const sugar = await counted("Sugar");
+  await m.stock.recordStockCount({ productId: sugar.id, countedQuantityMilli: 5000, now: at(3) });
+  // The first count of its form, saved now: the stock at the start, in today's period.
+  await m.products.createProduct({ name: "Salt", pricePesewas: 500, stock: { trackStock: true, unit: "piece", countedQuantityMilli: 4000 } });
+  for (const choice of [WEEK_1, { kind: "day" }]) {
+    await openStock(choice);
+    assert.deepEqual(rows(), []);
+    assert.match(app.text(), EMPTY);
+    assert.doesNotMatch(app.text(), LOADING);
+    close();
+  }
+});
+
+test("states: while the stock is read it says so, the period can be chosen and Back works; nothing says empty", async () => {
+  await shop();
+  await open();
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const transaction = m.db.transaction;
+  m.db.transaction = (...args) => held.then(() => transaction(...args));
+  try {
+    await goTo(app, "MoreDetails");
+    await app.tap("Stock");
+    assert.match(app.text(), LOADING);
+    assert.doesNotMatch(app.text(), EMPTY);
+    assert.deepEqual(rows(), []);
+    await app.tap("This week");
+    assert.match(app.text(), LOADING);
+    await app.tap("Back");
+    assert.equal(app.route, "MoreDetails");
+    await goTo(app, "HowMyStockFared", { moneyChoice: WEEK_1 });
+    assert.match(app.text(), LOADING);
+    release();
+    await app.settle();
+    assert.deepEqual(rows(), [SOAP, RICE_1]);
+    assert.doesNotMatch(app.text(), LOADING);
+  } finally {
+    release();
+    m.db.transaction = transaction;
+  }
+});
+
+test("states: a read that fails says so, not empty, and Back works", async () => {
+  await shop();
+  await open();
+  await goTo(app, "MoreDetails");
+  const transaction = m.db.transaction;
+  m.db.transaction = () => Promise.reject(new Error("test: the read failed"));
+  try {
+    await app.tap("Stock");
+    assert.match(app.text(), FAILED);
+    assert.doesNotMatch(app.text(), LOADING);
+    assert.doesNotMatch(app.text(), EMPTY);
+    assert.deepEqual(rows(), []);
+    await app.tap("Back");
+    assert.equal(app.route, "MoreDetails");
+  } finally {
+    m.db.transaction = transaction;
+  }
+});
+
 test("the whole shop is read once, and another period reads nothing again", async () => {
   await shop();
   await open();
