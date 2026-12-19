@@ -115,10 +115,11 @@ test("the strip: a refused undo says so and keeps the strip with Send receipt", 
 });
 
 test("no Undo for a salesperson, on the strip and in Details", async () => {
-  await m.preferences.setPreference("requireItems", false);
   await open("salesperson");
-  const sale = await m.sales.recordCashSale({ amountPesewas: 800 });
-  await view(sale.id);
+  await sellEight();
+  assert.ok(strip(), "the strip as before");
+  assert.equal(undoButton(), null);
+  await app.tap("Details");
   assert.match(app.text(), /Sale recorded/);
   assert.equal(undoButton(), null);
   assert.equal(has(app, /Send receipt/), true);
