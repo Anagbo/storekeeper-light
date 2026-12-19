@@ -42,6 +42,8 @@ export async function seedLargeShop({ people = false } = {}) {
   if (!people) return;
 
   const sellers = ["seed-seller-a", "seed-seller-b", "seed-seller-c"];
+  // The names the phone keeps for them, so Sales by seller has three rows.
+  await database.syncState.put({ key: "staffNames", staff: sellers.map((userId, index) => ({ userId, name: `Seller ${index + 1}` })) });
   const at = (index, count) => dayStart(199 - Math.floor((index * 200) / count)) + (1 + (index % 100)) * 1_000 + 500;
   const stamp = (createdAt) => ({ ...envelope, createdAt, updatedAt: createdAt });
   const customers = Array.from({ length: 500 }, (_, index) => ({

@@ -153,3 +153,40 @@ test("both cards read the period once: one read for the two of them", async () =
   assert.deepEqual(rows(), ROWS);
   assert.equal(marked("data-money-row").length > 0, false, "nothing spent");
 });
+
+// The gates of the route are in moreDetails and ownerLockApp. Here: nothing about the sellers is read either.
+for (const who of ["a salesperson", "a locked phone", "another seller chosen"]) {
+  test(`${who}: the screen is not reached, and no seller name or lock is read`, async () => {
+    await shop();
+    let options = "salesperson";
+    if (who === "a locked phone") {
+      await m.ownerLock.loadOwnerLock();
+      await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner" }, { replace: true });
+      await m.appDb.meta.put({ key: "auth", refreshToken: "r", refreshExpiresAt: Date.now() + 86_400_000, userId: "u-1", role: "owner", shopIds: [shopId], name: "Owner" });
+      await m.loadAuth();
+      options = "owner";
+    }
+    if (who === "another seller chosen") {
+      await m.sellerList.writeStoredSellers(m.db, { shared: true, sellers: [{ userId: "s-kofi", name: "Kofi" }] });
+      m.sellingAs.chooseSeller({ userId: "s-kofi", name: "Kofi" }, shopId);
+      options = "sellerWithEveryRight";
+    }
+    app = await openAs(m, shopId, options);
+    if (who === "a locked phone") {
+      await m.ownerLock.setLockPin(PIN);
+      await app.settle();
+    }
+    const get = m.db.syncState.get;
+    const keys = [];
+    m.db.syncState.get = (key) => { keys.push(key); return get.call(m.db.syncState, key); };
+    try {
+      await goTo(app, "CustomersAndSellers");
+    } finally {
+      m.db.syncState.get = get;
+    }
+    assert.notEqual(app.route, "CustomersAndSellers");
+    assert.equal(card(), undefined);
+    assert.equal(keys.includes("staffNames"), false);
+    assert.doesNotMatch(app.text(), /Sales by seller/);
+  });
+}
