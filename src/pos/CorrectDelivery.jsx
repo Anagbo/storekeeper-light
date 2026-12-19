@@ -104,7 +104,7 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected, onR
         {showCost && (
           <label data-correct-cost="" className="flex items-center justify-between gap-3">
             <span className="min-w-0 text-[17px] font-name text-[#0F172A]">{t("stock.paidForOne")}</span>
-            <MoneyField label={t("stock.paidForOne")} value={cost} disabled={saving} onValue={setCost} {...fieldErrorProps(Boolean(costReason), "correct-delivery-why")} boxClassName="h-12 w-40 shrink-0 rounded-2xl border border-slate-500 px-3" textClassName="text-[17px] font-input" />
+            <MoneyField label={t("stock.paidForOne")} value={cost} disabled={saving} onValue={setCost} {...fieldErrorProps(Boolean(costReason), "correct-delivery-why")} boxClassName="h-12 w-[184px]shrink-0 rounded-2xl border border-slate-500 px-3" textClassName="text-[17px] font-input" />
           </label>
         )}
         {failed && <AuthErrorLine id="correct-delivery-failed">{t(`deliveries.${failed}`)}</AuthErrorLine>}
