@@ -187,6 +187,36 @@ test("sales that do not add up: each card says how many it left out, the period 
   }
 });
 
+test("a Collect that does not add up: only Against the period before says so, the period before included; a clean period says nothing", async () => {
+  await shop();
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const notes = () => ["before", "paid"].map((name) => marked("data-uncounted", card(name)).map(clean));
+    const bad = (time, more = {}) => m.db.transactions.add({
+      ...sale({ amountPesewas: 900, createdAt: at(time) }), type: "income", collectionType: "debt_collection", amountPesewas: -900, shopId, ...more
+    });
+    // Spending that does not add up is in neither figure of the card.
+    await bad("2026-12-19T09:10:00", { type: "expense", category: "transport" });
+    await open();
+    assert.deepEqual(notes(), [[], []]);
+    close();
+    await bad("2026-12-19T09:20:00");
+    await open();
+    const ONE = "1 record is not counted because its amounts do not match.";
+    assert.deepEqual(notes(), [[ONE], []]);
+    assert.deepEqual(shows(), TODAY);
+    close();
+    await bad("2026-12-18T09:20:00");
+    await m.db.transactions.add({ ...sale({ amountPesewas: 900, cashReceivedPesewas: 100, createdAt: at("2026-12-19T09:30:00") }), shopId });
+    await open();
+    const SALE = "1 sale is not counted because its amounts do not match.";
+    assert.deepEqual(notes(), [[SALE, "2 records are not counted because their amounts do not match."], [SALE]]);
+  } finally {
+    console.warn = warn;
+  }
+});
+
 // Holds or breaks one read: the stock, the sales of the period before, or the sales of the one shown.
 function withRead(name, change) {
   const transaction = m.db.transaction;

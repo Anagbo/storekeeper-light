@@ -18,7 +18,8 @@ export function LoadLine({ loaded, failed }) {
 }
 
 // setting: the Hide amounts setting, undefined while it is read (then the amounts are hidden, as below).
-function MoneyCard({ name, heading, loaded, setting, uncounted, children }) {
+// uncounted, uncountedPayments: how many sales and payments of debts were left out; a note for each.
+function MoneyCard({ name, heading, loaded, setting, uncounted, uncountedPayments = 0, children }) {
   return (
     <PosCard readOnly data-money-card={name} className="min-w-0 text-[17px] text-[#0F172A]">
       <h2 className="text-[20px] font-title leading-snug">{heading}</h2>
@@ -28,6 +29,7 @@ function MoneyCard({ name, heading, loaded, setting, uncounted, children }) {
           {setting === true && <p data-amounts-hidden="" className="text-[15px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           {children}
           {uncounted > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncounted === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted })}</p>}
+          {uncountedPayments > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedPayments === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncountedPayments })}</p>}
         </>
       )}
     </PosCard>
@@ -59,7 +61,14 @@ export function AgainstBefore({ loaded, now, setting }) {
   const { days, shown, before } = loaded?.value ?? {};
   const named = (side) => formatDayMonthRange(days[side].from, days[side].to, now);
   return (
-    <MoneyCard name="before" heading={t("whatSells.before")} loaded={loaded} setting={setting} uncounted={shown && shown.uncountedSales + before.uncountedSales}>
+    <MoneyCard
+      name="before"
+      heading={t("whatSells.before")}
+      loaded={loaded}
+      setting={setting}
+      uncounted={shown && shown.uncountedSales + before.uncountedSales}
+      uncountedPayments={shown && shown.uncountedPayments + before.uncountedPayments}
+    >
       {shown && [["sales", "deliveries.sales"], ["moneyIn", "money.moneyIn"]].map(([figure, label]) => {
         const biggest = Math.max(shown[figure], before[figure]);
         return (

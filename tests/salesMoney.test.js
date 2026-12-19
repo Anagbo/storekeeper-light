@@ -75,7 +75,7 @@ test("a sale that does not add up is left out of Sales and of the mix, and count
     const badUndone = split(10, 10, { amountPesewas: 50 });
     const badSpending = { id: "spent", type: "expense", category: "stock", amountPesewas: -5 };
     const money = salesMoneyOf([bad, badCredit, badUndone, saleReversal(badUndone), badSpending, sale({ amountPesewas: 250 }), credit(800)]);
-    assert.deepEqual(money, { sales: 1_050, moneyIn: 250, mix: mix(250, 0, 800), uncountedSales: 2 });
+    assert.deepEqual(money, { sales: 1_050, moneyIn: 250, mix: mix(250, 0, 800), uncountedSales: 2, uncountedPayments: 0 });
     assert.deepEqual(paymentMixOf([bad, badCredit, sale({ amountPesewas: 250 })]), mix(250, 0, 0), "also on its own");
     assert.equal(warned.length, 3, "each record is logged once");
   } finally {
@@ -102,7 +102,7 @@ test("records the app itself saved, over a day", async () => {
   await recordManualDebt({ name: "Kojo", amountPesewas: 800, initialPaymentPesewas: 300, attemptId: "added", now: next(7) });
   const records = await getFinancialTransactions({ start: day, end: next(12) });
   // Sales 10.00 + 9.00 + 7.00 + 50.00 + 60.00. Money in 10.00 + 9.00 + 7.00 + 20.00 + 11.00 + 3.00.
-  assert.deepEqual(salesMoneyOf(records), { sales: 13_600, moneyIn: 6_000, mix: mix(3_500, 1_100, 9_000), uncountedSales: 0 });
+  assert.deepEqual(salesMoneyOf(records), { sales: 13_600, moneyIn: 6_000, mix: mix(3_500, 1_100, 9_000), uncountedSales: 0, uncountedPayments: 0 });
 });
 
 // A random shop, with the cash, MoMo and Owe its good sales add up to counted beside it.

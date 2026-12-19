@@ -16,13 +16,16 @@ export function paymentMixOf(transactions) {
 }
 
 // What the two money cards of What sells need of one period's records: the Sales and Money in of My money,
-// the mix, and how many sales were left out because their amounts do not match.
+// the mix, and how many sales and how many payments of debts (a Collect, or the part paid at an Add to debt) were
+// left out because their amounts do not match. Spending and debts are in neither figure, so they are not told.
+const PAYMENT_TYPES = ["income", "debt_payment"];
 export function salesMoneyOf(transactions) {
   const { summary, countable, skipped } = summarizeMyMoneyChecked(transactions);
   return {
     sales: summary.sales,
     moneyIn: summary.moneyIn,
     mix: paymentMixOf(countable),
-    uncountedSales: skipped.filter(isSaleRecord).length
+    uncountedSales: skipped.filter(isSaleRecord).length,
+    uncountedPayments: skipped.filter(({ type }) => PAYMENT_TYPES.includes(type)).length
   };
 }
