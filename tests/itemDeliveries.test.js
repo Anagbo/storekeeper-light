@@ -271,3 +271,74 @@ test("shared phone: no row, and the open screen closes, while somebody else is c
   assert.equal(app.route, "EditItem");
   assert.equal(has(app, ROW), false);
 });
+
+const counted = (name) => m.products.createProduct({ name, pricePesewas: 500, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
+const lose = (day, item, units, reason) => m.stock.recordStockAdjust({ productId: item.id, signedQuantityMilli: -units * 1000, reason, now: at(day) });
+// The quantity of a card and of one of its lines, as numbers (a piece is the number alone); 0 with no such line.
+const numberOf = (card, label) => Number(card.find((text) => text.startsWith(label))?.slice(label.length) ?? 0);
+
+// By hand, each with one delivery of 10. Salt: 4 sold. Oil: 3 expired. Beans: 4 sold, 2 lost, then a count
+// finds 1, so 3 more are lost: 5.
+for (const shop of [
+  { name: "sold only", sold: 4, lost: 0, left: 6, run: (item) => sell(3, item, 4) },
+  { name: "lost only", sold: 0, lost: 3, left: 7, run: (item) => lose(3, item, 3, "expired") },
+  {
+    name: "sold and lost", sold: 4, lost: 5, left: 1,
+    run: async (item) => {
+      await sell(3, item, 4);
+      await lose(4, item, 2, "lost");
+      await m.stock.recordStockCount({ productId: item.id, countedQuantityMilli: 1000, now: at(5) });
+    }
+  }
+]) {
+  test(`lost, ${shop.name}: Sold, Lost and Left add up to the delivery; Lost only when goods were lost`, async () => {
+    const item = await counted("Salt");
+    await deliver(2, item, 10, 300);
+    await shop.run(item);
+    await openDeliveries(item);
+    const [card] = cards();
+    const labels = card.map((text) => text.replace(/\d.*$/, ""));
+    assert.equal(numberOf(card, "Sold"), shop.sold);
+    assert.equal(numberOf(card, "Lost"), shop.lost);
+    assert.equal(numberOf(card, "Left"), shop.left);
+    assert.equal(numberOf(card, "Sold") + numberOf(card, "Lost") + numberOf(card, "Left"), Number(card[1]));
+    assert.equal(labels.includes("Lost"), shop.lost > 0);
+    if (shop.lost) assert.equal(labels.indexOf("Lost"), labels.indexOf("Sold") + 1, "between Sold and Left");
+    if (shop.lost) assert.equal(labels.indexOf("Left"), labels.indexOf("Lost") + 1, "between Sold and Left");
+  });
+}
+
+test("recorded after a count: said on that delivery only", async () => {
+  const gari = await counted("Gari");
+  await deliver(2, gari, 10, 300);
+  await m.stock.recordStockCount({ productId: gari.id, countedQuantityMilli: 14_000, now: at(4) });
+  // Recorded on 05/11, after that count, as arrived on 03/11, before it.
+  await m.stock.recordStockArrived({ lines: [{ productId: gari.id, quantityMilli: 4000, unitCostPesewas: null }], arrivedAt: at(3), now: at(5) });
+  await openDeliveries(gari);
+  assert.deepEqual(cards().map((card) => card[0]), ["Arrived 03/11/2026", "Arrived 02/11/2026"]);
+  assert.deepEqual(nodes("data-delivery").map((card) => nodes("data-delivery-after-count", card).map(textOf)), [["Recorded after a count"], []]);
+});
+
+test("Hide amounts: Paid for one, Sales and Profit are hidden, a loss too; quantities and dates stay", async () => {
+  await riceShop();
+  const milk = await counted("Milk");
+  await deliver(2, milk, 4, 600);
+  await sell(3, milk, 2);
+  await m.preferences.saveHideAmounts(true);
+  const MONEY = /^(Paid for one|Sales|Profit)/;
+  const check = (shown, expected) => {
+    const found = cards().flat();
+    const money = found.filter((text) => MONEY.test(text));
+    assert.equal(money.length, shown);
+    for (const text of money) assert.match(text, /^(Paid for one|Sales|Profit)\D*••••$/);
+    for (const text of money) assert.doesNotMatch(text, /[0-9−]/);
+    assert.deepEqual(found.filter((text) => !MONEY.test(text)), expected.flat().filter((text) => !MONEY.test(text)));
+    assert.equal(nodes("data-hidden-amount").length, shown);
+  };
+  await openDeliveries(rice);
+  check(7, [NO_COST, PARTLY, SOLD_OUT]);
+  app.unmount();
+  app.restoreConsole();
+  await openDeliveries(milk);
+  check(3, [["Arrived 02/11/2026", "4", "Sold2", "Left2", "First sale03/11/2026"]]);
+});

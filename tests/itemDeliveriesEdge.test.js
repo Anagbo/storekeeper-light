@@ -31,6 +31,14 @@ async function seedDeliveries(name) {
   await becomeRole(shopId, "owner");
 }
 
+// The same shop, then 4 bottles damaged: they come from the delivery of 05/11, the oldest with stock left.
+async function seedLost(seed, name) {
+  await seed(name);
+  const { recordStockAdjust } = await import("./src/db/stock.js");
+  const [item] = await db.products.toArray();
+  await recordStockAdjust({ productId: item.id, signedQuantityMilli: -4000, reason: "damaged", now: new Date(2026, 10, 9, 10).getTime() });
+}
+
 const SCREEN = `(() => {
   const main = document.querySelector("main");
   const cards = [...document.querySelectorAll("[data-delivery]")];
@@ -96,5 +104,27 @@ test("Deliveries in Edge at 340, 800 and 1280: the row, the three cards, Back", 
       await app.click("^Back$");
       await waitFor(() => app.evaluate(ROW), `${at}: the item again after Back`);
     }
+  });
+});
+
+test("Deliveries in Edge at 340: a card with Lost between Sold and Left, inside its card", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+  const seeds = { lost: `await (${seedLost})(${seedDeliveries}, ${JSON.stringify(NAME)});` };
+  await withEdgeApp({ seeds, env: ENV }, async (app) => {
+    await app.open("lost", 340, 640);
+    await app.tab("Items");
+    await app.click(`^${NAME}`);
+    await waitFor(() => app.evaluate(ROW), "340: the Deliveries row");
+    await app.click("^Deliveries$");
+    const screen = await waitFor(() => app.evaluate(SCREEN), "340: the three cards");
+    if (SHOTS) {
+      const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(join(SHOTS, "deliveries-lost-340.png"), Buffer.from(data, "base64"));
+    }
+    const [newest, partly, oldest] = CARDS;
+    assert.deepEqual(screen.cards, [newest, [...partly.slice(0, 3), "Sold2 bottles", "Lost4 bottles", "Left6 bottles", ...partly.slice(5)], oldest]);
+    assert.ok(screen.scrollWidth <= screen.innerWidth, `no sideways scroll (${screen.scrollWidth})`);
+    assert.deepEqual(screen.outside, [], "nothing outside the screen");
+    assert.deepEqual(screen.outsideCard, [], "nothing outside its card");
+    assert.deepEqual(screen.small, [], "no text under 17px");
   });
 });
