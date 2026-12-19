@@ -3,8 +3,9 @@
 // nothing pulled is sent back), and the pull cursor from that reply is stored in the same
 // transaction. Events are added when new (identical: ignored; different content: logged and kept in
 // syncRejected as a conflict, the local one stays). Things merge per field by their clocks; deletedAt
-// is a field like any other. Then the caches of every customer, debt and product the page touched are
-// worked out again (recomputeDebtCache, recomputeOnHand: writeCache only).
+// is a field like any other. Then the caches of every customer and debt the page touched are worked out
+// again, and the on-hand of every item when the page brought something that changes stock
+// (recomputeDebtCache, recomputeOnHand: writeCache only).
 import { currentShopDatabase } from "../db/db.js";
 import { writePulledRecords } from "../db/envelope.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
@@ -12,6 +13,7 @@ import { getMeta } from "../db/meta.js";
 import { recomputeOnHand } from "../db/stock.js";
 import { rememberSaleSellers, sellerOfRecord } from "../db/saleSellers.js";
 import { callServer, readSyncState, saveSyncState } from "./push.js";
+import { STOCK_SALE_TYPES } from "../utils/derivedStock.js";
 import { EVENT_TABLES, THING_TABLES, tableOfEventType, tableOfThingKind } from "./syncedTables.js";
 import { canonicalJson, eventFromWire, pulledThingFromWire, sameEventContent } from "./wire.js";
 
@@ -63,6 +65,13 @@ async function rejectAsConflict(database, table, recordId, at, detail) {
   await database.syncRejected.add({ recordId, table, reason: "conflict", at });
 }
 
+// The transactions that change what is on hand: a sale, or the undo of one. An expense, a payment or any
+// other transaction never does (rules_global.stock_saves_one_pass point 2), so it costs no recount, which
+// reads every sale.
+function changesStock(transaction) {
+  return STOCK_SALE_TYPES.includes(transaction.type) || transaction.type === "income_reversal";
+}
+
 // What a page touched, for the cache recompute.
 function newTouched() {
   return { customerIds: new Set(), debtIds: new Set(), stock: false, sellers: new Set() };
@@ -88,7 +97,7 @@ async function applyEvent(database, wire, touched, at) {
   await writePulledRecords(database.table(table), [record]);
   if (typeof record.customerId === "string" && record.customerId) touched.customerIds.add(record.customerId);
   if (typeof record.debtId === "string" && record.debtId) touched.debtIds.add(record.debtId);
-  if (table === "stockEvents" || table === "transactions") touched.stock = true;
+  if (table === "stockEvents" || (table === "transactions" && changesStock(record))) touched.stock = true;
   if (table === "transactions") {
     const seller = sellerOfRecord(record);
     if (seller) touched.sellers.add(seller);
@@ -109,7 +118,9 @@ async function applyThing(database, wire, touched) {
     touched.debtIds.add(next.id);
     if (next.customerId) touched.customerIds.add(next.customerId);
   }
-  if (table === "products") touched.stock = true;
+  // A new item (its sales and stock events may be here already) or one whose counting was switched. A new
+  // name or price changes nothing on hand.
+  if (table === "products" && (!local || local.trackStock !== next.trackStock)) touched.stock = true;
   return true;
 }
 
