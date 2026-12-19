@@ -321,6 +321,8 @@ export function allocateStockBatches({ productId, unit, stockEvents = [], saleLi
     lostMilli,
     leftMilli,
     onHandMilli: leftMilli - unassigned.outstandingMilli - before.outstandingMilli,
+    // The item's latest sale that was not undone, whatever batch gave it (or none did); null = never sold.
+    lastSaleAt: lines.reduce((last, { createdAt }) => (last === null || createdAt > last ? createdAt : last), null),
     unassigned,
     before,
     costedSoldMilli,

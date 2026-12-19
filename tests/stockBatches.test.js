@@ -311,7 +311,7 @@ test("12: a deleted item gives the same result, an item made again starts empty"
   assert.deepEqual(allocateStockBatches({ ...input, productId: ITEM, saleLines: lines.get(ITEM) }), s.run());
   assert.deepEqual(allocateStockBatches({ ...input, productId: productIdFor(2), saleLines: lines.get(productIdFor(2)) }), {
     productId: productIdFor(2), unit: "piece", unitChanged: false, batches: [], soldMilli: 0, lostMilli: 0, leftMilli: 0, onHandMilli: 0,
-    unassigned: EMPTY, before: EMPTY, costedSoldMilli: 0, profitPesewas: null
+    lastSaleAt: null, unassigned: EMPTY, before: EMPTY, costedSoldMilli: 0, profitPesewas: null
   });
 });
 

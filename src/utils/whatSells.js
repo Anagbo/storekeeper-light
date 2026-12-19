@@ -60,3 +60,28 @@ export function bestSellersOf({ transactions = [], products = [] }) {
   rows.sort((left, right) => (left.salesPesewas === right.salesPesewas ? byName(left, right) : left.salesPesewas > right.salesPesewas ? -1 : 1));
   return { rows, noItemPesewas };
 }
+
+const NOT_SOLD_MS = 30 * 86_400_000;
+
+// Point 3, Not sold in 30 days (30 x 24 hours back from now). batches: the Map of loadStockBatches. products: as
+// above. An item is listed when it is counted, not removed, has stock, sold nothing in the 30 days and its oldest
+// stock still here came at least 30 days ago, so new stock is never called slow. Returns
+// - rows: { productId, name, unit, onHandMilli, lastSaleAt }. The never sold first (lastSaleAt null), the oldest
+//   stock before the newer; then the longest since its last sale; ties A to Z.
+// - countsStock: false when no item counts stock, so there is nothing to tell.
+export function slowMoversOf({ batches, products = [], now }) {
+  const since = now - NOT_SOLD_MS;
+  const counted = products.filter((product) => product.trackStock === true && !isRemoved(product));
+  const rows = [];
+  for (const { id: productId, name, unit } of counted) {
+    const stock = batches.get(productId);
+    if (!stock || stock.onHandMilli <= 0 || (stock.lastSaleAt !== null && stock.lastSaleAt >= since)) continue;
+    const oldestAt = Math.min(...stock.batches.filter(({ leftMilli }) => leftMilli > 0).map(({ arrivedAt }) => arrivedAt));
+    if (oldestAt > since) continue;
+    rows.push({ productId, name, unit, onHandMilli: stock.onHandMilli, lastSaleAt: stock.lastSaleAt, oldestAt });
+  }
+  rows.sort((left, right) => (left.lastSaleAt ?? -Infinity) === (right.lastSaleAt ?? -Infinity)
+    ? (left.lastSaleAt === null ? left.oldestAt - right.oldestAt : 0) || byName(left, right)
+    : (left.lastSaleAt ?? -Infinity) - (right.lastSaleAt ?? -Infinity));
+  return { rows: rows.map(({ oldestAt, ...row }) => row), countsStock: counted.length > 0 };
+}

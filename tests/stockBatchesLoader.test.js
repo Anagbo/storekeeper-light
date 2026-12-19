@@ -124,6 +124,16 @@ test("many items in one pass: the same as each item alone, and the sales are rea
   assert.equal(await transactionsRead(() => load([counted[0]])), records + reversals, "one item");
 });
 
+test("lastSaleAt: the item's latest sale that was not undone, from the same one read of the sales", async () => {
+  const { rice, sugar, milk, soap } = await seedShop();
+  const unsold = await item("Salt");
+  let all;
+  const reads = await transactionsRead(async () => { all = await load(null, false); });
+  assert.equal(reads, await db.transactions.count() + 1, "each record once, and the one reversal once more");
+  // Milk was last sold on day 6, undone; before that on day 5. Soap was sold before it had any stock.
+  assert.deepEqual([rice, sugar, milk, soap, unsold].map(({ id }) => all.get(id).lastSaleAt), [at(9), at(9), at(5), at(5), null]);
+});
+
 test("on hand is the one the app shows, for every item", async () => {
   await seedShop();
   for (const [id, { onHandMilli }] of await load(null)) {
