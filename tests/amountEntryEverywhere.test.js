@@ -247,7 +247,8 @@ const NUMBER_ALLOWED = [
   ["pos/momoConfig.js", "Number(text)", "fee from the build environment, checked as digits first"],
   ["pos/planPayments.js", "Number(payment.createdAt)", "a timestamp"],
   ["pos/receiptTemplates.js", "Number(year)", "digits of an ISO date"],
-  ["pos/reminderLabel.js", "Number(lastReminderAt)", "a timestamp"]
+  ["pos/reminderLabel.js", "Number(lastReminderAt)", "a timestamp"],
+  ["utils/stockBatches.js", "Number((BigInt(totalPesewas) * BigInt(quantity)) / BigInt(quantityMilli))", "a BigInt part of a line total back to whole pesewas, never more than the safe total (rules_global.batch_engine)"]
 ];
 // Every "* 100" in src that is not the parser: percentages.
 const TIMES_100_ALLOWED = [
