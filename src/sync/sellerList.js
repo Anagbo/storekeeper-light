@@ -7,12 +7,14 @@
 // the app behaves as on any phone. A person the owner removed or a phone switched off is gone at the
 // next read.
 import { currentShopDatabase, resolveDatabase } from "../db/db.js";
+import { shopAccount } from "../db/shopAccounts.js";
 import { getAuthState } from "./auth.js";
-import { isOwnerSession } from "./role.js";
+import { isOwnerAccount, isOwnerSession } from "./role.js";
 
 export const SELLERS_KEY = "sellers";
 
 const EMPTY = Object.freeze({ loaded: false, shared: false, sellers: Object.freeze([]) });
+const NOT_SHARED = Object.freeze({ ...EMPTY, loaded: true });
 const lists = new Map();
 const listeners = new Set();
 
@@ -25,9 +27,20 @@ export function subscribeSellerList(listener) {
   return () => listeners.delete(listener);
 }
 
-// The list kept in memory for `shopId` (EMPTY until loadSellerList ran for it).
+// rules_global.owner_lock point 7: an owner session never uses a kept seller list (one left by a
+// salesperson who signed in here before). The owner: the signed-in account; signed out, the one that last
+// signed in to this shop. A shop nobody ever signed in to has no account, so it is not meant here.
+function ownerUses(shopId) {
+  const auth = getAuthState();
+  return auth.state === "signedIn" ? isOwnerSession(auth) : isOwnerAccount(shopAccount(shopId));
+}
+
+// The list kept in memory for `shopId` (EMPTY until loadSellerList ran for it); for an owner always a
+// phone that is not shared. Every screen, question and save asks here, so this is the one place. What is
+// kept stays, for the next salesperson sign-in.
 export function sellerListOf(shopId) {
-  return lists.get(shopId) ?? EMPTY;
+  const list = lists.get(shopId) ?? EMPTY;
+  return list.shared && ownerUses(shopId) ? NOT_SHARED : list;
 }
 
 // A shared phone in this shop: the owner switched on "Several people sell on this phone".
