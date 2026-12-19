@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { db } from "../db/db.js";
-import { isViewableSale } from "./saleView.js";
-import { Check, Plus } from "lucide-react";
+import { saleUndoState } from "../db/sales.js";
+import { isUndoableCashSale, isViewableSale } from "./saleView.js";
+import { useSaleUndo } from "./saleUndo.js";
+import { useBackHandler } from "./browserBack.js";
+import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
+import { Check, Plus, Undo2 } from "lucide-react";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
 import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
@@ -55,13 +59,17 @@ function SaleSaved({ onDone }) {
 // earlier, loaded by its id (db.transactions.get) with its stored lines, payments and receipt number; the receipt
 // uses the current shop name, as today. Only a cash sale, a merchant-confirmed MoMo sale or a Cash + MoMo split
 // (isViewableSale): everything 30 shows for them is in the record. Send receipt and Copy as on 30; no New sale;
-// Done returns to where it was opened (onDone: Back).
+// Done returns to where it was opened (onDone: Back). An undone cash sale is read as undone before anything shows.
 export function SaleRecordedView({ saleId, shopName, onDone }) {
-  const [state, setState] = useState({ status: "loading", transaction: null });
+  const [state, setState] = useState({ status: "loading", transaction: null, undone: false });
   useEffect(() => {
     let live = true;
-    db.transactions.get(saleId).then(
-      (record) => { if (live) setState({ status: "ready", transaction: isViewableSale(record) ? record : null }); },
+    db.transactions.get(saleId).then(async (record) => ({
+      status: "ready",
+      transaction: isViewableSale(record) ? record : null,
+      undone: isUndoableCashSale(record) && (await saleUndoState(record)).undone
+    })).then(
+      (ready) => { if (live) setState(ready); },
       (error) => {
         console.error(`Could not load sale ${saleId}.`, error);
         if (live) setState({ status: "ready", transaction: null });
@@ -71,10 +79,39 @@ export function SaleRecordedView({ saleId, shopName, onDone }) {
   }, [saleId]);
   if (state.status === "loading") return <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>;
   if (!state.transaction) return <SaleSaved onDone={onDone} />;
-  return <SaleRecorded viewMode transaction={state.transaction} shopName={shopName} onDone={onDone} />;
+  return <SaleRecorded viewMode knownUndone={state.undone} transaction={state.transaction} shopName={shopName} onDone={onDone} />;
 }
 
-export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale, viewMode = false }) {
+// rules_global.undo_cash_sale points 3, 6 and 7: Undo of a cash sale on 30, the owner only. Straight after the sale
+// (wide) ten seconds with the countdown of 28; in view mode (Details) it asks first, and it is off with its reason
+// line on another day or when the stock was counted since.
+function UndoSale({ undo, viewMode }) {
+  const [asking, setAsking] = useState(false);
+  useBackHandler(asking, () => setAsking(false));
+  if (!undo.shown && !undo.message) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {undo.shown && (
+        <PosSecondaryButton type="button" tone="danger" data-sale-undo="" aria-label={t("collect.undo")} disabled={undo.disabled} onClick={() => (viewMode ? setAsking(true) : undo.undo())} className="w-full">
+          <Undo2 size={22} aria-hidden="true" /> {t("collect.undo")}{undo.seconds > 0 ? ` · ${undo.seconds}s` : ""}
+        </PosSecondaryButton>
+      )}
+      {undo.message && <p role="alert" data-sale-undo-message="" className="text-center text-[17px] font-name text-[#0F172A]">{undo.message}</p>}
+      {asking && undo.shown && (
+        <LeaveDraftDialog
+          question={t("saleUndo.question")}
+          stayLabel={t("saleUndo.back")}
+          leaveLabel={t("collect.undo")}
+          onStay={() => setAsking(false)}
+          onLeave={() => { setAsking(false); undo.undo(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale, viewMode = false, knownUndone = false }) {
+  const undo = useSaleUndo(transaction, viewMode ? "details" : "strip", knownUndone);
   const receipt = useMemo(() => readReceipt(transaction, shopName, creditResult?.totalDebtPesewas), [transaction, shopName, creditResult?.totalDebtPesewas]);
   // A customer with a valid saved number (a sale with a part owed) is messaged directly; else the share sheet.
   const actions = useReceiptActions(receipt?.receiptText ?? "", toInternationalPhone(creditResult?.phone ?? transaction?.customer_phone) ?? "");
@@ -103,8 +140,8 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
     ? t("saleRecorded.today")
     : formatDate(when);
 
-  // Send receipt shows only with VITE_ENABLE_POS_RECEIPTS on (FEATURE_FLAGS.SHOW_POS_RECEIPTS).
-  const receiptsOn = isReceiptTemplatesEnabled();
+  // Send receipt shows only with VITE_ENABLE_POS_RECEIPTS on (FEATURE_FLAGS.SHOW_POS_RECEIPTS), never for an undone sale.
+  const receiptsOn = isReceiptTemplatesEnabled() && !undo.undone;
   const owedPesewas = transaction?.creditExtendedPesewas ?? 0;
   const paidPesewas = details.cashReceivedPesewas + details.momoReceivedPesewas;
   // Wiring 30: with an earlier balance one quiet line shows the customer's total (the figure 31 and Home show).
@@ -115,12 +152,13 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   return (
     <PosPage className="flex flex-col gap-3">
       <section className="pt-2 text-center">
-        <div data-check-circle="" className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full bg-emerald-900 text-white">
-          <Check size={56} aria-hidden="true" />
+        {/* Undone: the owner's label takes the place of Sale recorded, and the green tick goes. */}
+        <div data-check-circle="" className={`mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full ${undo.undone ? "bg-[#E2E8F0] text-[#475569]" : "bg-emerald-900 text-white"}`}>
+          {undo.undone ? <Undo2 size={48} aria-hidden="true" /> : <Check size={56} aria-hidden="true" />}
         </div>
-        <h1 className="text-xl font-title">{t("saleRecorded.title")}</h1>
+        <h1 data-sale-undone={undo.undone ? "" : undefined} className="text-xl font-title">{t(undo.undone ? "saleUndo.undone" : "saleRecorded.title")}</h1>
         {/* Wide: the one hero number (wide_layout.design_principles, 56px bold 700). */}
-        <p data-result-amount="" className={`amount-fit-container ${wide ? "text-[56px] font-amount-big leading-tight" : "text-4xl font-amount-big"}`}>{formatGhs(details.amountPesewas)}</p>
+        <p data-result-amount="" className={`amount-fit-container ${undo.undone ? "text-[#475569]" : ""} ${wide ? "text-[56px] font-amount-big leading-tight" : "text-4xl font-amount-big"}`}>{formatGhs(details.amountPesewas)}</p>
         <p className="text-lg text-slate-700">{dateLabel} · {time}</p>
       </section>
 
@@ -190,6 +228,8 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
             )}
         </div>
       </PosCard>
+
+      <UndoSale undo={undo} viewMode={viewMode} />
 
       {/* Buttons on 30 (17 Nov 2026): all stacked, full width, never side by side. Send receipt (other, WhatsApp
           icon), the offline line 8px under it, Copy receipt (other), Done (other), New sale (main). The receipt
