@@ -51,7 +51,7 @@ export function OwedByAge({ loaded, setting, wide }) {
           />
         ))
       }))}
-      below={uncounted > 0 && <p data-uncounted="" className="mt-2 text-[17px] font-body leading-snug">{uncounted === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncounted })}</p>}
+      below={uncounted > 0 && <p data-no-date="" className="mt-2 text-[17px] font-body leading-snug">{t("details.owedNoDate")}</p>}
     />
   );
 }
