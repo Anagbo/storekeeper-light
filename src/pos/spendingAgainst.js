@@ -32,7 +32,7 @@ export function spendingAgainst(shownRecords, beforeRecords) {
     beforePesewas: before.byCategory.get(category) ?? 0
   })));
   return {
-    rows: rows.map(({ category, name, pesewas, beforePesewas }) => ({ category, name, shownPesewas: pesewas, beforePesewas })),
+    rows: rows.map(({ category, name, pesewas, beforePesewas }) => ({ category, label: name, shownPesewas: pesewas, beforePesewas })),
     shownTotal: shown.total,
     beforeTotal: before.total,
     uncounted: shown.uncounted + before.uncounted

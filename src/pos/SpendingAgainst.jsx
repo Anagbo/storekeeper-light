@@ -32,7 +32,7 @@ export function SpendingAgainst({ loaded, now, setting }) {
           {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           {rows.map((row) => (
             <div key={row.category} data-money-row={row.category} className="mt-3 min-w-0">
-              <h3 className="font-name leading-snug">{row.name}</h3>
+              <h3 className="font-name leading-snug">{row.label}</h3>
               {lines(row.shownPesewas, row.beforePesewas, true)}
             </div>
           ))}

@@ -76,8 +76,8 @@ const allowed = {
   "SettingsScreens.jsx": [
     ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]
   ],
-  "WhatSells.jsx": [
-    ["data-show-more=", "max-w-[240px]", "What sells Show more"]
+  "DetailsList.jsx": [
+    ["data-show-more=", "max-w-[240px]", "More details lists Show more"]
   ],
   "SetupScreens.jsx": [
     ["const ITEM_DIALOG_BUTTON", "max-w-[240px]", "wide price and quantity dialogs over Sell with items"],
