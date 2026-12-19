@@ -96,7 +96,9 @@ function oldSellTile(label) {
 const turnQueued = () => process.getActiveResourcesInfo().includes("Immediate");
 
 // Phone request is on by default here so 61 still asks when the owner has to choose; pass { env: {} } for it off.
-export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" }, width, entry = "src/pos/PosApp.jsx" } = {}) {
+// generation: shopGeneration of the same bundle; the app then remounts when it changes, as App.jsx does it (a shop
+// switch, the owner lock). Without it the one PosApp stays.
+export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" }, width, entry = "src/pos/PosApp.jsx", generation } = {}) {
   installWindow(width);
   const errors = [];
   const warnings = [];
@@ -105,7 +107,8 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
   console.error = (...args) => { errors.push(args); };
   console.warn = (...args) => { warnings.push(args); };
   const { default: PosApp } = await loadJsx(entry, env);
-  const view = render({ type: PosApp, props: {} }, { unmount: true });
+  const root = { type: PosApp, props: {}, get key() { return generation?.(); } };
+  const view = render(root, { unmount: true });
 
   const app = {
     view,
@@ -142,7 +145,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       view.rerender();
       return app;
     },
-    get state() { return view.instances.get("root>PosApp").hooks[0].value; },
+    get state() { return [...view.instances].find(([path]) => /^root>PosApp(#[^>]*)?$/.test(path))[1].hooks[0].value; },
     get route() { return app.state.current; },
     // The current screen's params as it is drawn: its route params and, on 15, 20 and 55, its values in the
     // sale-draft store (layout_v2 point 6: the sale in progress is no longer in the route params).

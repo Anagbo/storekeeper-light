@@ -48,6 +48,16 @@ function CancelButton(props) {
   return <PosSecondaryButton type="button" {...props} className={`w-full${wide ? " max-w-[240px] self-center" : ""}`}>{t("staff.cancel")}</PosSecondaryButton>;
 }
 
+// Lock was tapped with a PIN already set and the phone did not lock: a line over the top of the page, where the
+// signed-in line is (SignedInLine.jsx), until the person goes to another screen or taps Lock again.
+export function LockFailedLine({ wide = false }) {
+  return (
+    <div data-owner-lock-failed="" className={`pointer-events-none absolute z-20 ${wide ? "right-8 top-6 max-w-[560px]" : "left-4 right-4 top-3.5 sm:left-6 sm:right-6"}`}>
+      <div className="rounded-[14px] border-2 border-[#B91C1C] bg-white px-4 py-3"><AuthErrorLine>{t("ownerLock.failed")}</AuthErrorLine></div>
+    </div>
+  );
+}
+
 // The first Lock: the PIN typed twice, then the phone locks. The lock remounts the app (src/sync/ownerLock.js), and
 // this sheet goes with it; a failure keeps it open and says that the phone is not locked.
 export function SetLockPin({ onCancel, save = setLockPin }) {

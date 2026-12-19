@@ -79,6 +79,9 @@ import PlannedScreen from "./PlannedScreen.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
 import Sell from "./Sell.jsx";
+import { hasLockPin, lock } from "../sync/ownerLock.js";
+import { LockFailedLine, SetLockPin, UnlockPhone } from "./OwnerLock.jsx";
+import { useLockRow } from "./useLockRow.js";
 import { useItemsRequired } from "./useRequireItems.js";
 import { hasSellableProduct } from "../db/products.js";
 import WhoIsSelling from "./WhoIsSelling.jsx";
@@ -376,6 +379,52 @@ export default function PosApp() {
   // Wiring 23: Sign out in the Menu block asks over the drawer, sidebar or rail (SignOutDialog).
   const [signOutAsk, setSignOutAsk] = useState(false);
   const askSignOut = () => setSignOutAsk(true);
+
+  // The owner lock (rules_global.owner_lock): the Lock or Unlock row of the Menu, and its sheets (OwnerLock.jsx) over
+  // the Menu. Locking remounts this app on Sell (src/sync/ownerLock.js), so what an open screen holds and has not
+  // saved is dropped: that is asked first, before the PIN.
+  const lockRow = useLockRow();
+  const [lockSheet, setLockSheet] = useState(null);
+  const [lockFailed, setLockFailed] = useState(false);
+  useBackHandler(lockSheet !== null, () => setLockSheet(null));
+  // Unlocked in another tab: nothing to type here.
+  useEffect(() => { if (lockSheet === "unlock" && lockRow !== "unlock") setLockSheet(null); }, [lockSheet, lockRow]);
+  async function lockNow() {
+    try {
+      if (await hasLockPin()) await lock();
+      else setLockSheet("set");
+    } catch (error) {
+      // Said over the page (below), where the owner sees it before the phone is handed over.
+      console.warn("The phone could not be locked.", error?.name);
+      setMenuOpen(false);
+      setLockFailed(true);
+    }
+  }
+  useEffect(() => { setLockFailed(false); }, [storedRouteState]);
+  function tapLockRow() {
+    setLockFailed(false);
+    if (lockRow === "unlock") {
+      setLockSheet("unlock");
+      return;
+    }
+    // Nothing is dropped until the phone locks: Cancel on the PIN sheet comes back to the screen as it was.
+    const amountPesewas = getReceivedMomoInDraft(routeRef.current);
+    if (amountPesewas > 0) setLeaveAsk({ amountPesewas, proceed: lockNow });
+    else if (guardAsks(leaveGuards.entry)) setLeaveAsk({ question: leaveGuards.entry.question, proceed: lockNow });
+    else if (hasUnsavedInput(routeRef.current)) setLeaveAsk({ question: t("ownerLock.question"), leaveLabel: t("ownerLock.lock"), proceed: lockNow });
+    else void lockNow();
+  }
+  function unlocked() {
+    setLockSheet(null);
+    setMenuOpen(false);
+  }
+  // Forgot your PIN?: Sign in (74) over the screen that shows. The session stays; signing in as the same owner
+  // unlocks (src/sync/auth.js).
+  function forgotLockPin() {
+    setLockSheet(null);
+    setMenuOpen(false);
+    askLeaveGuard(() => navigate(POS_ROUTES.SignIn));
+  }
 
   // The Menu drawer (wiring 23). The phone's Back closes it, like any open sheet; focus goes back
   // to the header Menu button when it closes.
@@ -1309,6 +1358,8 @@ export default function PosApp() {
             onOpenShops={isSetupFlow || SIGN_IN_ROUTES.has(route) ? null : openShops}
             sync={headerSync}
             onSyncChip={openSyncChip}
+            lockRow={lockRow}
+            onLock={tapLockRow}
             onSignOut={askSignOut}
           />
         )}
@@ -1319,6 +1370,7 @@ export default function PosApp() {
           <div className="sticky top-0 z-20 h-0 w-full shrink-0">
             <div className="relative mx-auto w-full" style={layout.wide ? { maxWidth: WIDE_CONTENT_MAX_PX } : undefined}>
               <SignedInLine wide={layout.wide} ready={setupReady} onSignInScreen={AUTH_FLOW_ROUTES.has(route)} />
+              {lockFailed && <LockFailedLine wide={layout.wide} />}
             </div>
           </div>
           {layout.wide ? (
@@ -1330,8 +1382,10 @@ export default function PosApp() {
       </div>
       {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
       {!layout.wide && showsBottomBar(route) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
-      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
+      {lockSheet === "set" && <SetLockPin onCancel={() => setLockSheet(null)} />}
+      {lockSheet === "unlock" && <UnlockPhone onCancel={() => setLockSheet(null)} onUnlocked={unlocked} onForgot={forgotLockPin} />}
       {shopsOpen && ownerShops.canSwitch && (
         <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />
       )}

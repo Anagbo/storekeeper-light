@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Lock, LockOpen, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
@@ -11,6 +11,7 @@ import { displayName } from "../lib/displayName.js";
 import MenuAccount, { accountName } from "./MenuAccount.jsx";
 import { AVATAR_TINT, SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
+import { LOCK_ROWS } from "./useLockRow.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
 
 // rules_global.connection_status: offline is normal for this app, so it is amber-brown, never red.
@@ -362,12 +363,14 @@ const SIDE_ROW_ACTIVE = "border-[#03543F] bg-[#D1FAE5] text-[#03543F]";
 const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-100";
 
 // detail: a helper line under the label (sidebar only; it may take two lines).
-function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate }) {
+// rowProps: more attributes for a row that is not a route (Lock, data-side-lock).
+function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate, rowProps }) {
   const name = t(label);
   return (
     <button
       type="button"
       data-side-row={route}
+      {...rowProps}
       onClick={() => onNavigate(route)}
       aria-current={active ? "page" : undefined}
       aria-label={mode === "rail" ? name : undefined}
@@ -399,7 +402,8 @@ export function ShopChevron({ size = 22 }) {
 
 // onOpenShops (wiring 85, an owner with two or more shops only): the shop block opens Your shops.
 // ownerAlone: the person here is the account's own, nobody else is chosen on 87 (its rows show only then).
-export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone = false, shopName = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, onSignOut }) {
+// lockRow ("lock", "unlock" or null, useLockRow.js): the owner lock's row, under Settings.
+export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone = false, shopName = "", onOpenShops = null, statusLabel = "", now = Date.now(), collapsible = false, collapsed = false, onToggleCollapse, sync = null, onSyncChip, bare = false, lockRow = null, onLock, onSignOut }) {
   const rail = mode === "rail";
   const dateText = formatWeekdayDate(now);
   // As the phone Menu (23): a salesperson sees whose menu it is (the name the session brought), no date.
@@ -454,6 +458,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
       </div>
       <div className={`mt-auto flex flex-col gap-1.5 pt-4 ${rail ? "items-center" : ""}`}>
         {bottom.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
+        {!bare && lockRow && <SideRow {...LOCK_ROWS[lockRow]} icon={lockRow === "unlock" ? LockOpen : Lock} mode={mode} active={false} onNavigate={() => onLock()} rowProps={{ "data-side-lock": lockRow, "aria-haspopup": "dialog" }} />}
         {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-button text-emerald-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
         {!statusLabel && sync?.kind === "syncing" && (

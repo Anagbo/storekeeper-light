@@ -47,6 +47,7 @@ const ALLOWED = [
   ["pos/combinedMoney.js", "const session = isOwnerSession(auth)", "whose shops; can(\"manage_shops\") decides whether they show"],
   ["pos/staff.js", "!isListedOwner(person)", "a person on the staff list, not the one using the phone"],
   ["pos/staffPhone.js", "!isListedOwner(person)", "a person on the staff list, not the one using the phone"],
+  ["pos/useLockRow.js", "connected === true && isOwnerSession(auth)", "who may lock: the Lock row itself, no owner data"],
   ["pos/useRequireItems.js", "const owner = useIsOwner();", "items required: the salesperson rule while locked is lock run 3 (point 4)"],
   ["pos/useRequireItems.js", "return !owner && required && hasItems;", "the same"]
 ];

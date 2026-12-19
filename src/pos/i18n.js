@@ -1361,7 +1361,9 @@ const ENGLISH = Object.freeze({
   "sellerPin.waitOne": "You can type again in 1 second.",
   "sellerPin.checking": "Checking…",
   "sellerPin.resetByOwner": "Your PIN was reset by the owner. Type the new PIN.",
-  // rules_global.owner_lock point 10 (confirmed 19 Dec 2026); failed: the owner, the same day, at the start of run 3.
+  // rules_global.owner_lock point 10 (confirmed 19 Dec 2026); question and failed: the owner, the same day, at the
+  // start of run 3.
+  "ownerLock.question": "You have something not saved here. Lock anyway?",
   "ownerLock.lock": "Lock",
   "ownerLock.lockHelp": "Hides money and costs until you unlock.",
   "ownerLock.unlock": "Unlock",

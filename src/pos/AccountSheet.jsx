@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { LogIn, LogOut, Settings, TrendingUp, UserRound, Users, X } from "lucide-react";
+import { Lock, LockOpen, LogIn, LogOut, Settings, TrendingUp, UserRound, Users, X } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
@@ -8,12 +8,13 @@ import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { ShopChevron } from "./PosComponents.jsx";
 import { accountName } from "./MenuAccount.jsx";
 import { useSellerList } from "./sellingAsHooks.js";
+import { LOCK_ROWS } from "./useLockRow.js";
 
 // layout_v2 point 4: the ACCOUNT SHEET replaces the Menu drawer (wiring 23). It opens over the current page from the
 // account button in the header: no history entry, the sale draft kept, Back or the phone back button closes it
 // (PosApp registers Back). Rows, each 56px or more and each only when can() allows, in this order: the person
 // and the shop (Your shops for an owner with two or more shops), Settings, Switch (a shared phone only: the
-// same as the Switch chip on 15), Sign out or Sign in (SignOutDialog as today). It never lists Home,
+// same as the Switch chip on 15), Lock or Unlock (rules_global.owner_lock), Sign out or Sign in (SignOutDialog as today). It never lists Home,
 // Today's transactions, My money or Items: those are tabs, or live inside a tab.
 // More details (rules_global.analysis_screens) lives inside no tab, so it has its row here, above Settings.
 // ownerAlone: also hidden while somebody else is chosen on a shared phone.
@@ -32,7 +33,9 @@ function focusables(root) {
 // onOpenShops (wiring 85, an owner with two or more shops only): the person and shop row opens Your shops.
 // covered: Your shops or the sign-out question is open over the sheet, which then leaves Escape and Tab to it.
 // ownerAlone: the person here is the account's own, nobody else is chosen on 87.
-export default function AccountSheet({ current, shopName, ownerAlone = false, onOpenShops = null, covered = false, onClose, onChoose, onSignOut }) {
+// lockRow ("lock", "unlock" or null, useLockRow.js): the owner lock's row, after Settings and before Sign out.
+export default function AccountSheet({ current, shopName, ownerAlone = false, onOpenShops = null, covered = false, lockRow = null, onLock, onClose, onChoose, onSignOut }) {
+  const LockIcon = lockRow === "unlock" ? LockOpen : Lock;
   const allowed = useCanCheck();
   const owner = useIsOwner();
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
@@ -124,6 +127,15 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
               </span>
             </button>
           ))}
+          {lockRow && (
+            <button type="button" data-account-row={lockRow} aria-haspopup="dialog" onClick={onLock} className={`${ROW} text-[19px] font-button`}>
+              <LockIcon size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                {t(LOCK_ROWS[lockRow].label)}
+                {LOCK_ROWS[lockRow].detail && <>{" "}<span data-account-detail="" className="block text-[15px] font-body leading-snug text-[#475569]">{t(LOCK_ROWS[lockRow].detail)}</span></>}
+              </span>
+            </button>
+          )}
           {shared && (
             <button type="button" data-account-row="switch" onClick={() => { onClose(); switchSeller(); }} className={`${ROW} text-[19px] font-button`}>
               <Users size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
