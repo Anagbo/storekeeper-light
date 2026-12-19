@@ -275,6 +275,11 @@ const ENGLISH = Object.freeze({
   // Its third screen (rules_global.group_c point 8, confirmed 19 Dec 2026).
   "details.customers": "Customers and sellers",
   "details.loadFailed": "Could not load this. Try again.",
+  "details.paidMost": "Customers who paid you most",
+  "details.onlyCredit": "Only customers who have bought on credit are listed.",
+  "details.paidAmount": "Paid {amount}",
+  "details.lastVisit": "Last visit",
+  "details.noPayments": "No payments from customers in this period. Choose other dates to see more.",
   "details.spendingBefore": "Money spent against the period before",
   "details.undoneSales": "Undone sales: {n}",
   "details.undonePayments": "Undone payments: {n}",

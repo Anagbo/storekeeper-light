@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db/db.js";
 import { currentActorId } from "../db/envelope.js";
 import { loadHideAmounts } from "../db/preferences.js";
 import { getFinancialTransactions } from "../lib/money.js";
 import { hasLockPin } from "../sync/ownerLock.js";
+import { bestCustomers } from "./bestCustomers.js";
+import { BestCustomers } from "./BestCustomers.jsx";
 import { useRead } from "./DetailsList.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
@@ -33,6 +36,21 @@ function spendingOf(read, before) {
     return { failed: true };
   }
 }
+
+// Customers who paid you most, from the same records as the cards below it.
+function customersOf(read, names) {
+  if (read?.failed || names?.failed) return { failed: true };
+  if (!read || !names) return null;
+  try {
+    return { value: bestCustomers(read.value, names.value) };
+  } catch (error) {
+    console.error("Could not work out what the customers paid.", error);
+    return { failed: true };
+  }
+}
+
+// Only the id and the name: the phone number of a customer goes no further than this.
+const loadCustomerNames = async () => new Map((await db.customers.toArray()).map(({ id, name }) => [id, name]));
 
 // Sales by seller, with the names as My money takes them: the staff list over the kept list.
 function sellersOf(read, people, staff) {
@@ -69,7 +87,10 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
     return { days, records: await getFinancialTransactions(days.before) };
   });
   const spending = useMemo(() => spendingOf(records, recordsBefore), [records, recordsBefore]);
-  // Names are read only once the screen may be shown.
+  // Names are read only once the screen may be shown. The customers again with each period: one who came with a
+  // sync since is in its records.
+  const customerNames = useRead(shown, `customers-${start}-${end}`, loadCustomerNames);
+  const customers = useMemo(() => customersOf(records, customerNames), [records, customerNames]);
   const people = useRead(shown, "people", async () => ({ ownerId: await currentActorId().catch(() => null), kept: await keptSellerNames() }));
   const staff = useRead(shown, "staff", () => loadStaffNames());
   const lockPin = useRead(shown, "lock-pin", hasLockPin);
@@ -93,6 +114,8 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
         <>
           <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
           {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
+          {/* Keyed by the period: another period starts again at the first page. */}
+          <BestCustomers key={`${start}-${end}`} loaded={customers} setting={hideSetting} wide={wide} />
           <div data-money-cards="" className={`grid min-w-0 items-start gap-3 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
             <SellersCard loaded={sellers} setting={hideSetting} lockNote={lockPin?.value === true} />
             <SpendingAgainst loaded={spending} now={period.now} setting={hideSetting} />
