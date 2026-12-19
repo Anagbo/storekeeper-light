@@ -287,8 +287,8 @@ test("restore from a backup: the sale stays undone, the stock is right and it ca
   assert.deepEqual((await checkLedgerConsistency()).issues, []);
 });
 
-// How often one recount reads each sale: after an undone collection once, after an undone sale twice (the
-// reversal may come after its sale in id order, src/db/stock.js soldMilliFor). Never more.
+// How often one recount reads each sale: once, whatever was undone (the reversals are read first,
+// src/db/stock.js soldMilliFor).
 async function saleReadsPerRecount() {
   const { transactions } = currentShopDatabase();
   const sales = await transactions.where("type").equals("sale").count();
@@ -306,7 +306,7 @@ async function saleReadsPerRecount() {
   return { sales, reads };
 }
 
-test("one recount reads the sales once after an undone collection and twice after an undone sale", async () => {
+test("one recount reads the sales once, after an undone collection and after an undone sale", async () => {
   const bread = await stockedItem("Bread", 10_000);
   for (let index = 0; index < 4; index += 1) await sell(NOON, [bread, 1_000]);
   const owed = await recordCreditSale({ amountPesewas: 1000, name: "Ama", now: NOON });
@@ -317,5 +317,5 @@ test("one recount reads the sales once after an undone collection and twice afte
 
   const sale = await sell(NOON, [bread, 1_000]);
   await undoCashSale(sale.id, { from: "strip", now: NOON + SECOND });
-  assert.deepEqual(await saleReadsPerRecount(), { sales: 6, reads: 2 * 6 + 1 }, "two passes and one look at the sale the reversal names");
+  assert.deepEqual(await saleReadsPerRecount(), { sales: 6, reads: 6 });
 });
