@@ -276,6 +276,9 @@ const ENGLISH = Object.freeze({
   "details.customers": "Customers and sellers",
   "details.loadFailed": "Could not load this. Try again.",
   "details.spendingBefore": "Money spent against the period before",
+  "details.undoneSales": "Undone sales: {n}",
+  "details.undonePayments": "Undone payments: {n}",
+  "details.lockedNote": "Sales made while the phone was locked count as yours.",
   // The What sells screen (rules_global.what_sells point 5, confirmed 19 Dec 2026).
   "whatSells.before": "Against the period before",
   "whatSells.howPaid": "How sales were paid",

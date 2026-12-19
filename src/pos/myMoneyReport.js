@@ -165,6 +165,15 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
  * less than four weeks of data (the oldest record must be from the Monday of the first of those four
  * weeks, or older). A quiet week inside the span counts as zero.
  */
+// The seller names this phone keeps for the sellers of a shared phone, as [userId, name]. Also read by the
+// card Sales by seller of Customers and sellers.
+export async function keptSellerNames(database = defaultDb) {
+  const kept = await (async () => database.syncState?.get(SELLERS_KEY))().catch(() => null);
+  return (Array.isArray(kept?.sellers) ? kept.sellers : [])
+    .filter((seller) => typeof seller?.userId === "string" && typeof seller.name === "string" && seller.name.trim())
+    .map((seller) => [seller.userId, seller.name]);
+}
+
 /**
  * Everything the My money screen shows for today, a week or a month, read from the database. `now` is a
  * parameter so the first week of a month, the year start and the days the clock changes can be tested.
@@ -174,7 +183,7 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   const periodObject = toMyMoneyPeriod(period, now);
   const current = { start: periodObject.start, end: periodObject.end };
   // rules_global.hide_amounts: the setting is read with the figures, so 33 never shows them before it is known.
-  const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting, ownerId, keptSellers, products] = await Promise.all([
+  const [currentTransactions, debts, allTransactions, allPayments, suppliers, profitSetting, hideSetting, ownerId, sellerNames, products] = await Promise.all([
     getFinancialTransactions(current, database),
     database.debts.where("status").equals("unpaid").toArray(),
     database.transactions.toArray(),
@@ -187,13 +196,10 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     // Sales by seller: the person looking (the owner: You) and the names this phone keeps for the
     // sellers of a shared phone. Neither may stop the screen.
     currentActorId(database).catch(() => null),
-    (async () => database.syncState?.get(SELLERS_KEY))().catch(() => null),
+    keptSellerNames(database),
     // Profit details: the items' names now, and whether Add cost can open each one.
     (async () => (database.products ? database.products.toArray() : []))().catch(() => [])
   ]);
-  const sellerNames = (Array.isArray(keptSellers?.sellers) ? keptSellers.sellers : [])
-    .filter((seller) => typeof seller?.userId === "string" && typeof seller.name === "string" && seller.name.trim())
-    .map((seller) => [seller.userId, seller.name]);
   const showProfit = profitSetting?.value !== false;
   // The four-week average is for This week only, never for another week or a picked range.
   const averageProfitPesewas = showProfit && periodObject.kind === "week" ? await loadAverageWeeklyProfit(current, database) : null;

@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { currentActorId } from "../db/envelope.js";
 import { loadHideAmounts } from "../db/preferences.js";
 import { getFinancialTransactions } from "../lib/money.js";
+import { hasLockPin } from "../sync/ownerLock.js";
 import { useRead } from "./DetailsList.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
+import { keptSellerNames } from "./myMoneyReport.js";
 import { useClosesForOtherSeller } from "./otherSeller.js";
 import { periodBefore } from "./periodBefore.js";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { SellersCard } from "./SellersCard.jsx";
+import { sellerView } from "./sellerView.js";
 import { SpendingAgainst } from "./SpendingAgainst.jsx";
 import { spendingAgainst } from "./spendingAgainst.js";
+import { loadStaffNames } from "./staffNames.js";
 
 // rules_global.group_c: the third screen of More details. Owner only, as What sells, with its period picker.
 // Open shop only. The sales of the period are read once, for every card that needs them; each card loads apart.
@@ -24,6 +30,26 @@ function spendingOf(read, before) {
     return { value: { days: before.value.days, ...spendingAgainst(read.value, before.value.records) } };
   } catch (error) {
     console.error("Could not work out the money spent.", error);
+    return { failed: true };
+  }
+}
+
+// Sales by seller, with the names as My money takes them: the staff list over the kept list.
+function sellersOf(read, people, staff) {
+  if (read?.failed || people?.failed) return { failed: true };
+  if (!read || !people) return null;
+  try {
+    return {
+      value: sellerView(read.value, {
+        ownerId: people.value.ownerId,
+        names: new Map([...people.value.kept, ...(staff?.value ?? [])]),
+        you: t("money.you"),
+        anotherPerson: t("money.anotherPerson"),
+        notRecorded: t("money.nameNotRecorded")
+      })
+    };
+  } catch (error) {
+    console.error("Could not work out the sales by seller.", error);
     return { failed: true };
   }
 }
@@ -43,6 +69,11 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
     return { days, records: await getFinancialTransactions(days.before) };
   });
   const spending = useMemo(() => spendingOf(records, recordsBefore), [records, recordsBefore]);
+  // Names are read only once the screen may be shown.
+  const people = useRead(shown, "people", async () => ({ ownerId: await currentActorId().catch(() => null), kept: await keptSellerNames() }));
+  const staff = useRead(shown, "staff", () => loadStaffNames());
+  const lockPin = useRead(shown, "lock-pin", hasLockPin);
+  const sellers = useMemo(() => sellersOf(records, people, staff), [records, people, staff]);
 
   // The period goes with the screen, so leaving it by the Menu or a tab and coming Back shows the same dates.
   const opened = useRef(period.choice);
@@ -63,6 +94,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
           <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
           {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
           <div data-money-cards="" className={`grid min-w-0 items-start gap-3 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
+            <SellersCard loaded={sellers} setting={hideSetting} lockNote={lockPin?.value === true} />
             <SpendingAgainst loaded={spending} now={period.now} setting={hideSetting} />
           </div>
         </>
