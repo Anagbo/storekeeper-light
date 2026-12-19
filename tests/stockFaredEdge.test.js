@@ -107,7 +107,7 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
       const list = await checkPage(app, `document.querySelector("[data-details-group]")`, `${at}: the list`);
       await shot(`details-${width}`);
       assert.equal(list.title, "More details", at);
-      assert.deepEqual(list.buttons.map(({ text }) => text), ["Back", "Stock"], at);
+      assert.deepEqual(list.buttons.map(({ text }) => text), ["Back", "What sells", "Stock"], at);
 
       await app.click("^Stock$");
       const stock = await checkPage(app, `document.querySelectorAll("[data-stock-row]").length === 2`, `${at}: the two deliveries`);
@@ -198,7 +198,7 @@ test("the Stock screen of a large shop opens on its 200 deliveries of today (tim
       const time = await app.evaluate(`new Promise((resolve) => {
         const start = performance.now();
         let loading = null;
-        document.querySelector("[data-details-group]").click();
+        document.querySelector('[data-details-group="HowMyStockFared"]').click();
         const look = () => {
           if (loading === null && document.querySelector("main [role=status]")) loading = performance.now() - start;
           if (document.querySelectorAll("[data-stock-row]").length === 200) requestAnimationFrame(() => resolve({ loading, rows: performance.now() - start }));

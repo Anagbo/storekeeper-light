@@ -69,6 +69,7 @@ export const POS_ROUTES = Object.freeze({
   ,CountStock: "CountStock"
   ,ItemDeliveries: "ItemDeliveries"
   ,MoreDetails: "MoreDetails"
+  ,WhatSells: "WhatSells"
   ,HowMyStockFared: "HowMyStockFared"
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
@@ -163,9 +164,11 @@ export const POS_LINKS = Object.freeze([
   { from: "MyMoney", action: "suppliers", to: "YouOweSuppliers" },
   { from: "MyMoney", action: "settings", to: "SettingsProfitTools" },
   { from: "MyMoney", action: "addCosts", to: "EditItem" },
-  // rules_global.analysis_screens: More details (two doors), its Stock screen, and a delivery's item.
+  // rules_global.analysis_screens: More details (two doors), What sells, its Stock screen, and a delivery's item.
   { from: "MyMoney", action: "moreDetails", to: "MoreDetails" },
   { from: "MoreDetails", action: "back", to: "MyMoney", via: "history" },
+  { from: "MoreDetails", action: "whatSells", to: "WhatSells" },
+  { from: "WhatSells", action: "back", to: "MoreDetails", via: "history" },
   { from: "MoreDetails", action: "stock", to: "HowMyStockFared" },
   { from: "HowMyStockFared", action: "back", to: "MoreDetails", via: "history" },
   { from: "HowMyStockFared", action: "delivery", to: "ItemDeliveries" },

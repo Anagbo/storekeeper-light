@@ -270,7 +270,17 @@ const ENGLISH = Object.freeze({
   // empty line during batch engine run 4).
   "details.title": "More details",
   "details.menuDetail": "What sells, stock, customers",
+  "details.whatSells": "What sells",
   "details.stock": "Stock",
+  // The What sells screen (rules_global.what_sells point 5, confirmed 19 Dec 2026).
+  "whatSells.best": "Best sellers",
+  "whatSells.bestEmpty": "No sales in this period. Choose other dates to see more.",
+  "whatSells.noItem": "Sales with no item",
+  "whatSells.slow": "Not sold in 30 days",
+  "whatSells.slowEmpty": "Everything you have in stock sold in the last 30 days.",
+  "whatSells.slowNoStock": "Count your stock to see items that are not selling.",
+  "whatSells.lastSold": "Last sold",
+  "whatSells.neverSold": "Never sold",
   "stockFared.heading": "How my stock fared",
   "stockFared.empty": "No deliveries in this period. Choose other dates to see more.",
   "items.title": "My items",
