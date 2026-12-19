@@ -100,8 +100,10 @@ export function sellerBreakdown(raw, { ownerId = null, names = new Map(), sales,
     const into = row.sellerId ? another : unrecorded;
     into.pesewas += row.pesewas;
     into.count += row.count;
+    // Only the rows of Customers and sellers have these (sellerView.js).
+    for (const key of ["undoneSales", "undonePayments"]) if (row[key]) into[key] = (into[key] ?? 0) + row[key];
   }
-  const rows = [...biggestFirst(named), ...[another, unrecorded].filter((row) => row.pesewas > 0)];
+  const rows = [...biggestFirst(named), ...[another, unrecorded].filter((row) => row.pesewas > 0 || row.undoneSales || row.undonePayments)];
   return { rows, nameCount: rows.filter((row) => !row.notRecorded).length, ...tieToFigure(rows, sales, "Sales by seller") };
 }
 
