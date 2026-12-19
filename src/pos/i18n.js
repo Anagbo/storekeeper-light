@@ -277,7 +277,7 @@ const ENGLISH = Object.freeze({
   "whatSells.bestEmpty": "No sales in this period. Choose other dates to see more.",
   "whatSells.noItem": "Sales with no item",
   "whatSells.slow": "Not sold in 30 days",
-  "whatSells.slowEmpty": "Everything you have in stock sold in the last 30 days.",
+  "whatSells.slowEmpty": "No item in stock has gone 30 days without a sale.",
   "whatSells.slowNoStock": "Count your stock to see items that are not selling.",
   "whatSells.lastSold": "Last sold",
   "whatSells.neverSold": "Never sold",

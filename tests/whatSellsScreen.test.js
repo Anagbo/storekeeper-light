@@ -82,7 +82,7 @@ const says = (name) => clean(card(name));
 const LOADING = /Loading this screen…/;
 const FAILED = /Items could not be loaded\. Try again\./;
 const NO_SALES = "No sales in this period. Choose other dates to see more.";
-const ALL_SOLD = "Everything you have in stock sold in the last 30 days.";
+const NONE_SLOW = "No item in stock has gone 30 days without a sale.";
 const COUNT = "Count your stock to see items that are not selling.";
 
 async function open(moneyChoice, options) {
@@ -199,14 +199,27 @@ test("empty: no item counts stock; only sales with no item are still sales", asy
   assert.deepEqual(rows("best"), [["Sales with no item", "₵7.00"]]);
 });
 
-test("empty: everything in stock sold in the last 30 days", async () => {
-  const rice = await counted("Rice");
-  await deliver(40, rice, 5);
-  await sell(2, [[rice, 1]]);
-  await open();
-  assert.ok(says("slow").endsWith(ALL_SOLD));
-  assert.deepEqual(rows("slow"), []);
-});
+// The one empty line is true in all three: nothing in stock, only new stock, everything sold recently.
+for (const [name, seed] of [
+  ["nothing in stock", async () => {
+    const rice = await counted("Rice");
+    await deliver(40, rice, 5);
+    await sell(35, [[rice, 5]]);
+  }],
+  ["only new stock", async () => deliver(3, await counted("Rice"), 5)],
+  ["everything sold recently", async () => {
+    const rice = await counted("Rice");
+    await deliver(40, rice, 5);
+    await sell(2, [[rice, 1]]);
+  }]
+]) {
+  test(`empty slow list: ${name}`, async () => {
+    await seed();
+    await open();
+    assert.ok(says("slow").endsWith(NONE_SLOW), says("slow"));
+    assert.deepEqual(rows("slow"), []);
+  });
+}
 
 // Holds or breaks one of the two reads: the stock is the read transaction of three tables, the sales of the
 // period are read by their date.
@@ -237,7 +250,7 @@ test("loading: while the stock is read, Best sellers is there and its period can
     await goTo(app, "WhatSells", { moneyChoice: RECENT });
     assert.deepEqual(rows("best"), BEST);
     assert.match(says("slow"), LOADING);
-    assert.doesNotMatch(says("slow"), /Everything|Count your stock/);
+    assert.doesNotMatch(says("slow"), /No item in stock|Count your stock/);
     await app.tap("Today");
     assert.ok(says("best").endsWith(NO_SALES));
     assert.match(says("slow"), LOADING);
