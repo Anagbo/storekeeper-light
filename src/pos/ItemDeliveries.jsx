@@ -11,7 +11,7 @@ import { formatQuantity } from "../lib/quantity.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { PosBackButton, PosCard, PosPage } from "./PosComponents.jsx";
-import { useOtherSellerChosen } from "./sellingAsHooks.js";
+import { useOtherSellerChosen } from "./otherSeller.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
 // rules_global.analysis_screens point 3: the deliveries of ONE item, opened from the row on its details

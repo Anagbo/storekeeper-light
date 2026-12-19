@@ -9,7 +9,7 @@ import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { clearLastSale, getLastSale } from "./saleDraft.js";
 import { isUndoableCashSale } from "./saleView.js";
-import { useOtherSellerChosen } from "./sellingAsHooks.js";
+import { useOtherSellerChosen } from "./otherSeller.js";
 
 // rules_global.undo_cash_sale (V2-6 run 3): Undo of a cash sale as the strip and Sale recorded (30) show it.
 
