@@ -58,8 +58,9 @@ function ListCard({ name, heading, loaded, empty, above = null, children }) {
 }
 
 // One row: a name, then its facts as [label, value]; a fact may be only one of the two. Phone: the facts under
-// the name. Wide: one line.
-function FactRow({ id, name, plain = false, facts, wide }) {
+// the name. Wide: one line. plain: the row that is no item, one line everywhere.
+function FactRow({ id, name, plain = false, facts, wide: wideLayout }) {
+  const wide = wideLayout || plain;
   return (
     <li data-what-sells-row={id} className={`flex min-h-12 min-w-0 py-2 text-[17px] leading-snug text-[#0F172A] ${wide ? "items-center gap-6" : "flex-col justify-center gap-1"}`}>
       <span data-row-name="" className={`min-w-0 [overflow-wrap:anywhere] ${wide ? "flex-1" : ""} ${plain ? "font-body" : "font-name"}`}>{name}</span>{" "}
