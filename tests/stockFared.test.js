@@ -169,6 +169,20 @@ test("no cost or no right to see it: no cost and no Profit anywhere", async () =
   assert.doesNotMatch(app.text(), /cost|paid|profit/i);
 });
 
+test("a delivery with no cost, seen by the owner: no cost and no Profit anywhere in the page, not even as an attribute", async () => {
+  const soap = await counted("Soap");
+  await deliver(at(4), soap, 6);
+  await sell(at(5), soap, 1);
+  await openStock(WEEK_1);
+  assert.deepEqual(rows(), [SOAP]);
+  const [row] = rowButtons();
+  for (const node of walk(row)) {
+    if (typeof node?.type !== "string") continue;
+    for (const [name, value] of Object.entries(node.props ?? {})) if (typeof value === "string") assert.doesNotMatch(value, /cost|profit/i, name);
+  }
+  assert.doesNotMatch(app.text(), /cost|paid for|profit/i);
+});
+
 test("the right to see profit taken away while the screen is open takes Profit away", async () => {
   await shop();
   await openStock(WEEK_2);
