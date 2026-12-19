@@ -26,6 +26,10 @@ async function seedOwing() {
       attemptId: `edge-${index}`, now: noon([120, 45, 15, 3][Math.floor(index / 3)])
     });
   }
+  // The third person’s record goes: their ₵98.00 has no date, and stays under More than 90 days.
+  const { currentShopDatabase } = await import("./src/db/db.js");
+  const records = currentShopDatabase().transactions;
+  await records.delete((await records.toArray()).find((record) => record.signedAmountPesewas === 9_800).id);
 }
 
 const PAGE = (count) => `(() => {
@@ -56,6 +60,7 @@ const PAGE = (count) => `(() => {
     outside: inside.filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline"; }).map(text),
     small: leaves.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
     dots: card.querySelectorAll("[data-hidden-amount]").length,
+    noDate: [...card.querySelectorAll("[data-no-date]")].map(text),
     phone: document.documentElement.outerHTML.replace(/\\s/g, "").includes("244000111")
   };
 })()`;
@@ -84,6 +89,7 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         assert.equal(page.phone, false, `${at}: no phone number in the page`);
         assert.ok(page.noteGap >= 0 && page.noteGap <= 8, `${at}: the line about payments stands directly under the title (${page.noteGap})`);
         assert.ok(page.bottom <= page.nextTop, `${at}: above Customers who paid you most`);
+        assert.deepEqual(page.noDate, ["Some money has no date. It is shown under More than 90 days."], at);
         assert.equal(page.total, "Still owed to you now ₵15,000,934.00", at);
         assert.deepEqual(page.bands, ["More than 90 days ₵15,000,097.00", "31 to 90 days ₵288.00", "8 to 30 days ₵279.00", "7 days or less ₵270.00"], at);
         for (const row of page.rows) {
@@ -98,7 +104,7 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
       assert.deepEqual(first.rows.slice(0, 3).map(({ name, facts }) => [name, ...facts]), [
         ["Akosua Frimpomaa Owusu-Ansah Boateng", "₵9,999,999.00", `Owing since ${since}`],
         ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "₵5,000,000.00", `Owing since ${since}`],
-        ["Customer 1", "₵98.00", `Owing since ${since}`]
+        ["Customer 1", "₵98.00"]
       ], at);
       if (width === 340) assert.ok(first.rows[1].nameHeight > first.rows[2].nameHeight * 1.5, `${at}: a long name wraps`);
       assert.ok(first.more.height >= 48 && first.more.width <= 240, `${at}: Show more (${first.more.width} x ${first.more.height})`);
