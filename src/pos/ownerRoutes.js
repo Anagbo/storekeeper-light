@@ -71,8 +71,13 @@ export function screenCapability({ current, params }) {
   return ROUTE_CAPABILITIES[current] ?? null;
 }
 
-// allowed: (name) => boolean, as can() from src/sync/role.js.
-export function screenAllowed(routeState, allowed) {
+// rules_global.owner_lock point 4: closed while the phone is locked. A salesperson's account opens Not sent (79) for
+// its own records; on the owner's phone it lists the owner's, with amounts, and offers to dismiss them.
+export const closedWhileLocked = (route) => route === POS_ROUTES.NotSent;
+
+// allowed: (name) => boolean, as can() from src/sync/role.js. locked: the owner lock (src/sync/ownerLock.js).
+export function screenAllowed(routeState, allowed, locked = false) {
+  if (locked && closedWhileLocked(routeState.current)) return false;
   const need = screenCapability(routeState);
   return !need || allowed(need);
 }

@@ -43,18 +43,19 @@ function DeviceDot() {
 // narrow (layout.narrow, below 400px): the waiting chip draws "Waiting (N)"; its accessible name stays
 // the full label. The pill's side padding is 8px instead of 10px, so "Sign in to sync" leaves the shop
 // name "My shop" whole at 340px.
-export function SyncChip({ sync, onClick, rail = false, narrow = false }) {
+// closed: it opens nothing (Not sent on a locked phone, rules_global.owner_lock point 4), said to a screen reader.
+export function SyncChip({ sync, onClick, rail = false, narrow = false, closed = false }) {
   const label = syncChipLabel(sync);
   const shown = syncChipShownLabel(sync, narrow);
   if (rail) {
     return (
-      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
         <AlertTriangle size={24} aria-hidden="true" />
       </button>
     );
   }
   return (
-    <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+    <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
       <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-[#F59E0B] bg-[#FEF3C7] ${narrow ? "px-2" : "px-2.5"} text-[15px] font-button text-[#92400E]`}>
         <span className="min-w-0 truncate whitespace-nowrap">{shown}</span>
       </span>
@@ -214,6 +215,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         data-sync-chip={attention.chip}
         onClick={attention.onOpen}
         aria-label={attention.label}
+        aria-disabled={(locked && attention.chip === "notSent") || undefined}
         className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${attention.amber ? "border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]" : "border-[#E2E8F0] bg-white text-slate-700"}`}
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
@@ -481,9 +483,10 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
 // The sidebar's chip, above the connection status; the waiting chip explains in place.
 function SideChip({ sync, rail, onSyncChip }) {
   const [explained, setExplained] = useState(false);
+  const locked = useIsLocked();
   return (
     <div className={rail ? "flex justify-center" : "flex flex-col gap-1 px-1"}>
-      <SyncChip sync={sync} rail={rail} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
+      <SyncChip sync={sync} rail={rail} closed={locked && sync.kind === "notSent"} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
       {explained && !rail && <p role="status" className="text-[15px] font-body text-slate-800">{t("status.messageWaiting")}</p>}
     </div>
   );

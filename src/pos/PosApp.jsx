@@ -41,7 +41,7 @@ import {
   backToSignInState,
   withoutStockDraft
 } from "./routes.js";
-import { screenAllowed } from "./ownerRoutes.js";
+import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
 import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, saleDraftProgress, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
 import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
@@ -79,7 +79,7 @@ import PlannedScreen from "./PlannedScreen.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
 import Sell from "./Sell.jsx";
-import { hasLockPin, lock } from "../sync/ownerLock.js";
+import { hasLockPin, isLocked, lock, useIsLocked } from "../sync/ownerLock.js";
 import { LockFailedLine, SetLockPin, UnlockPhone } from "./OwnerLock.jsx";
 import { useLockRow } from "./useLockRow.js";
 import { useItemsRequired } from "./useRequireItems.js";
@@ -210,7 +210,7 @@ export default function PosApp() {
   function commit(update) {
     let next = typeof update === "function" ? update(withStoredKept(routeRef.current)) : update;
     // A screen the person may not open: the start (Sell), as Home was before layout_v2 point 12.
-    if (!screenAllowed(next, can)) next = startRouteState();
+    if (!screenAllowed(next, can, isLocked())) next = startRouteState();
     next = absorbSaleDraft(next);
     if (next === routeRef.current) return;
     routeRef.current = next;
@@ -220,7 +220,7 @@ export default function PosApp() {
 
   // A screen whose capability the person no longer has when it is already showing (a sign-in on it, the
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
-  const blocked = !screenAllowed(routeState, useCanCheck());
+  const blocked = !screenAllowed(routeState, useCanCheck(), useIsLocked());
   useEffect(() => { if (blocked) commit(startRouteState()); }, [blocked]);
   // layout_v2 point 2: a start on Sell (startRoot) becomes 20 when the shop has a sellable item, else 15.
   // 'Who is selling' stays where it is: entering Sell with items asks first on a shared phone.
@@ -282,7 +282,12 @@ export default function PosApp() {
   }, []);
   // rules_global.sync_status: the header status (it also starts the open shop's sync engine).
   const headerSync = useHeaderSyncStatus();
-  const openSyncChip = (kind) => { const target = syncChipRoute(kind); if (target && target !== routeRef.current.current) navigate(target); };
+  // On a locked phone the Not sent words stay, and a tap on them does nothing (rules_global.owner_lock point 4).
+  const openSyncChip = (kind) => {
+    const target = syncChipRoute(kind);
+    if (!target || target === routeRef.current.current || (isLocked() && closedWhileLocked(target))) return;
+    navigate(target);
+  };
   const {
     subscriptionExpiry,
     hasActiveSubscription,
