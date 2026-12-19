@@ -13,14 +13,12 @@ import { posText as t } from "./i18n.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { POS_ROUTES, VIA_SIDEBAR } from "./routes.js";
 import { loadMyMoneyReport } from "./myMoneyReport.js";
-import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
-import { OtherDatesRow, OtherDatesSheet, PERIOD_TEXT, RangeChip } from "./MyMoneyDates.jsx";
+import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { ProfitCountsRow, ProfitDetailsSheet } from "./ProfitDetails.jsx";
 import { SalesBySeller, SoldEachDay, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
 import { loadStaffNames as defaultLoadStaffNames } from "./staffNames.js";
 import { sellerBreakdown } from "./myMoneyBreakdowns.js";
-import { formatDayMonthRange } from "../lib/formatDate.js";
-import { ChoiceChip, PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED } from "./combinedMoney.js";
 import { ShopRows, ShopSelector, shopLabel } from "./MyMoneyShops.jsx";
@@ -32,7 +30,6 @@ import { startCombinedRefresh } from "../sync/combinedRefresh.js";
 // Brief 3.11 / wiring screen 33. Money left is the soft hero, the same as Home (rules_global.soft_tiles,
 // 24 Nov 2026); Where your money should be is a white card like the others (phone and wide); every other card is white with a thin border.
 // No coloured left edge and no red or amber amounts (rules_global.left_edge_marker). Every figure follows the period except Owed to you and You owe suppliers.
-export const MY_MONEY_PERIODS = [["day", "money.today"], ["week", "money.thisWeek"], ["month", "money.thisMonth"]];
 const PERIOD_WORDS = { day: "money.periodToday", week: "money.periodThisWeek", month: "money.periodThisMonth" };
 const capitalize = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 // Soft look run 3 (rules_global.visual_system point 15c): the cards change only their outline, to the 1px
@@ -86,11 +83,6 @@ function CardTitle({ children, amountPesewas, hidden, wide = false, stacked = wi
 // page (wide_layout.same_as_phone (b)).
 // rules_global.combined_money part 1: a row tapped in All shops opens that shop on My money with the
 // same period, handed over in the route parameters (the app remounts on a shop switch).
-function startChoiceOf(params) {
-  const kind = params?.moneyChoice?.kind;
-  return typeof kind === "string" && kind ? params.moneyChoice : { kind: "day" };
-}
-
 export default function MyMoney({
   onNavigate, onBack = () => onNavigate("Home"), layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames, params = {},
   loadShops = defaultLoadShops, loadCombined = defaultLoadCombined, switchTo = switchShop, startRefresh = startCombinedRefresh
@@ -99,11 +91,9 @@ export default function MyMoney({
   const w = (wideClasses, phoneClasses = "") => (wide ? wideClasses : phoneClasses);
   const card = wide ? WIDE_CARD : cardClass;
   const note = (phoneClasses) => (wide ? WIDE_NOTE : phoneClasses);
-  // The period showing: one of the three buttons, or a range from Other dates (Yesterday, Last week,
-  // Last month or picked dates, then `custom` is {from, to}). Not remembered after leaving (default Today).
-  const [choice, setChoice] = useState(() => startChoiceOf(params));
-  // The button an X on the range chip returns to.
-  const [lastButton, setLastButton] = useState(() => (PERIOD_WORDS[startChoiceOf(params).kind] ? startChoiceOf(params).kind : "day"));
+  // The period showing (default Today), shared with How my stock fared.
+  const periodChoice = usePeriodChoice(params);
+  const { choice, isButtonPeriod, now, periodObject, rangeDates } = periodChoice;
   // rules_global.combined_money: All shops | this shop, for an owner with 2 or more shops only (NO_COMBINED
   // otherwise: no selector, and nothing but this phone's list of shops is read).
   const [shopsInfo, setShopsInfo] = useState(NO_COMBINED);
@@ -119,17 +109,9 @@ export default function MyMoney({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const period = choice.kind;
-  const isButtonPeriod = Boolean(PERIOD_WORDS[period]);
-  // The day the report is for is fixed when the period is chosen, so the screen does not re-read at midnight.
-  const now = useMemo(() => new Date(), [choice]);
-  // M2a item 1: one period object {from, to, start, end} on the local date for every figure.
-  const periodObject = useMemo(() => buildMyMoneyPeriod(choice.kind, now, choice.custom), [choice, now]);
   const report = useLiveQuery(() => loadMyMoneyReport({ period: periodObject, now }), [periodObject.kind, periodObject.start, periodObject.end], null);
   const periodWords = isButtonPeriod ? t(PERIOD_WORDS[period]) : "";
-  // A range: the chip and the headers show its dates (1 Nov – 14 Nov), never today / this week / this month.
-  const rangeDates = isButtonPeriod ? "" : formatDayMonthRange(periodObject.from, periodObject.to, now);
-  const chooseButton = (value) => { setLastButton(value); setChoice({ kind: value }); };
-  const chooseRange = (kind, custom) => { setSheetOpen(false); setChoice(custom ? { kind, custom } : { kind }); };
+  const chooseRange = (kind, custom) => { setSheetOpen(false); periodChoice.chooseRange(kind, custom); };
   // All shops (part 7): read outside the live query, when All shops opens, when the period changes and
   // after each refresh. Figures of another period are never shown under this period's header.
   useEffect(() => {
@@ -239,19 +221,7 @@ export default function MyMoney({
         </div>
       ) : titleRow}
 
-      {/* (0) Today / This week / This month: three equal buttons, 16px, one line each at 340px. With Inter
-          the labels are tracking-tight so "This month" keeps 4px or more free on each side at 340px.
-          While a range shows, none is highlighted and the chip with its dates sits above them; the quiet
-          Other dates row sits under them (wiring 33 CUSTOM DATE RANGE). */}
-      <div data-period-choice="" className={`flex min-w-0 flex-col gap-1 ${w("w-[420px] shrink-0")}`}>
-        {!isButtonPeriod && <RangeChip dates={rangeDates} onClear={() => chooseButton(lastButton)} />}
-        <div data-periods="" className="grid grid-cols-3 gap-1 sm:gap-2" role="group" aria-label={t("money.choosePeriod")}>
-          {MY_MONEY_PERIODS.map(([value, label]) => (
-            <ChoiceChip kind="view" key={value} tick={false} selected={period === value} onClick={() => chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
-          ))}
-        </div>
-        <OtherDatesRow onOpen={() => setSheetOpen(true)} />
-      </div>
+      <PeriodChoice period={periodChoice} onOtherDates={() => setSheetOpen(true)} className={w("w-[420px] shrink-0")} />
       </div>
       {sheetOpen && <OtherDatesSheet wide={wide} onChoose={chooseRange} onClose={() => setSheetOpen(false)} />}
 

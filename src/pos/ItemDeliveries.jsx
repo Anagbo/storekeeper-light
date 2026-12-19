@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { loadHideAmounts } from "../db/preferences.js";
-import { canSeeBatchCosts, loadStockBatches } from "../db/stockBatches.js";
 import { formatDate } from "../lib/formatDate.js";
 import { isRecordId } from "../lib/ids.js";
 import { formatGhs } from "../lib/money.js";
@@ -15,6 +13,7 @@ import { posText as t } from "./i18n.js";
 import { PosBackButton, PosCard, PosPage } from "./PosComponents.jsx";
 import { useClosesForOtherSeller, useOtherSellerChosen } from "./otherSeller.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
+import { useStockBatches } from "./useStockBatches.js";
 
 // rules_global.analysis_screens point 3: the deliveries of ONE item, opened from the row on its details
 // (40 and the wide pane). Owner only: view_reports, and on a shared phone nobody else chosen on 87.
@@ -126,39 +125,17 @@ function SalesCard({ name, heading, group, unit, hidden }) {
   return <BatchCard data={{ "data-stock-group": name }} heading={heading} quantity={formatQuantity(group.soldMilli, unit)} lines={[salesLine(group, hidden)]} />;
 }
 
-// The figures, read once while the screen is open (nothing is stored): null until they are here. They are read
-// again when the right to see profit changes.
-function useItemBatches(itemId, ready) {
-  const seesProfit = useCan("view_profit");
-  const [loaded, setLoaded] = useState(null);
-  useEffect(() => {
-    if (!ready) return undefined;
-    let live = true;
-    setLoaded(null);
-    (async () => {
-      const seesCost = await canSeeBatchCosts();
-      const result = (await loadStockBatches({ productIds: [itemId], withCost: seesCost })).get(itemId) ?? null;
-      if (live) setLoaded({ result, seesCost });
-    })().catch((error) => {
-      console.error(`Could not load the deliveries of item ${itemId}.`, error);
-      if (live) setLoaded({ failed: true, result: null, seesCost: false });
-    });
-    return () => { live = false; };
-  }, [itemId, ready, seesProfit]);
-  return loaded && { ...loaded, seesCost: loaded.seesCost && seesProfit };
-}
-
 export default function ItemDeliveries({ itemId, onBack }) {
   // undefined while it is read, null when there is none.
   const item = useLiveQuery(async () => (isRecordId(itemId) ? await db.products.get(itemId) : null) ?? null, [itemId], undefined);
   const ownerAlone = useClosesForOtherSeller(onBack);
   const removed = item === null || (item !== undefined && isDeleted(item));
   const shown = Boolean(item) && !removed && ownerAlone;
-  const loaded = useItemBatches(itemId, shown);
+  const loaded = useStockBatches(itemId, shown);
   // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
   const hidden = useLiveQuery(loadHideAmounts, [], undefined) !== false;
   const loading = !removed && (!shown || !loaded);
-  const result = shown ? loaded?.result : null;
+  const result = shown ? loaded?.items.get(itemId) ?? null : null;
   // rules_global.batch_engine point 7: no figures for an item whose unit changed after it was sold.
   const figures = result && !result.unitChanged ? result : null;
   const batches = figures ? newestFirst(figures) : [];

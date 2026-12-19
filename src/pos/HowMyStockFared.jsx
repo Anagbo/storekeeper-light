@@ -1,19 +1,115 @@
+import { useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { ChevronRight } from "lucide-react";
+import { db } from "../db/db.js";
+import { isDeleted } from "../db/envelope.js";
+import { loadHideAmounts } from "../db/preferences.js";
+import { formatDate } from "../lib/formatDate.js";
+import { formatQuantity } from "../lib/quantity.js";
 import { posText as t } from "./i18n.js";
+import { profitLine, quantityLines, salesLine } from "./ItemDeliveries.jsx";
+import { useLayoutContext } from "./layout.js";
+import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { SECONDARY_FILL } from "./softTile.js";
+import { useStockBatches } from "./useStockBatches.js";
 
 // rules_global.analysis_screens point 3: the Stock screen of More details, with How my stock fared at its top.
-// Owner only, as More details.
-export default function HowMyStockFared({ onBack }) {
+// Owner only, as More details. The period chooses the deliveries by the day they arrived; their figures are as
+// of now, so another period reads nothing again.
+
+const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+
+// The deliveries of every item that is not removed, newest first: { item, unit, unitChanged, batch }.
+// names: Map(itemId -> name) of those items.
+function deliveriesOf(items, names) {
+  const rows = [];
+  for (const [itemId, { batches, unit, unitChanged }] of items) {
+    if (!names.has(itemId)) continue;
+    for (const batch of batches) {
+      if (batch.source === "delivery") rows.push({ itemId, name: names.get(itemId), unit, unitChanged, batch });
+    }
+  }
+  // Goods that came on one day: the last recorded first, then the item's name and the id, so the order never moves.
+  return rows.sort((left, right) =>
+    right.batch.arrivedAt - left.batch.arrivedAt || right.batch.recordedAt - left.batch.recordedAt ||
+    compare(left.name, right.name) || compare(left.batch.id, right.batch.id));
+}
+
+// The lines of a row: [label, value]. No cost or no right to see it: no Profit at all, never 0.
+function rowLines({ batch, unit }, seesCost, hidden) {
+  return [
+    ...quantityLines(batch, unit),
+    salesLine(batch, hidden),
+    ...(seesCost && batch.profitPesewas !== null ? [profitLine(batch, hidden)] : []),
+    ...(batch.soldOutBy === "sale" ? [[t("deliveries.daysToSellOut"), String(batch.daysToSellOut)]] : [])
+  ];
+}
+
+// One delivery; the whole row opens its item's Deliveries. An item whose unit changed after it was sold has no
+// figures here either (rules_global.batch_engine point 7), only the reason.
+function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
+  const { batch, name, unit, unitChanged } = row;
+  return (
+    <button type="button" data-stock-row={batch.id} onClick={onOpen} className={`flex w-full min-w-0 flex-col gap-1 rounded-2xl ${SECONDARY_FILL} p-4 text-left text-[17px] font-body leading-snug text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+      <span className="flex w-full min-w-0 items-center justify-between gap-2">
+        <span data-stock-row-name="" className="min-w-0 flex-1 text-[18px] font-title [overflow-wrap:anywhere]">{name}</span>
+        <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+      </span>
+      <span className="flex w-full min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+        <span data-stock-row-date="">{t("deliveries.arrived")} {formatDate(batch.arrivedAt)}</span>
+        {!unitChanged && <span data-stock-row-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{formatQuantity(batch.quantityMilli, unit)}</span>}
+      </span>
+      {unitChanged ? <span data-stock-row-reason="" className="text-[#475569]">{t("deliveries.unitChanged")}</span> : (
+        <span className={`mt-1 grid w-full min-w-0 gap-x-8 gap-y-1 ${wide ? "grid-cols-2" : "grid-cols-1"}`}>
+          {rowLines(row, seesCost, hidden).map(([label, value]) => (
+            <span key={label} data-stock-row-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+              <span>{label}</span>{" "}
+              <span className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</span>
+            </span>
+          ))}
+        </span>
+      )}
+    </button>
+  );
+}
+
+// Items that are not removed. Live, so one that is removed while the screen is open leaves the list.
+const loadItemNames = async () => (await db.products.toArray()).filter((item) => !isDeleted(item)).map(({ id, name }) => [id, name]);
+
+export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpdateParams }) {
+  const { wide, wideMyMoney } = useLayoutContext();
   const shown = useClosesForOtherSeller(onBack);
+  const period = usePeriodChoice(params);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const loaded = useStockBatches(null, shown);
+  const itemNames = useLiveQuery(loadItemNames, [], undefined);
+  // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
+  const hidden = useLiveQuery(loadHideAmounts, [], undefined) !== false;
+  const items = shown && loaded && !loaded.failed ? loaded.items : null;
+  const deliveries = useMemo(() => (items && itemNames ? deliveriesOf(items, new Map(itemNames)) : null), [items, itemNames]);
+  const { start, end } = period.periodObject;
+  const rows = deliveries?.filter(({ batch }) => batch.arrivedAt >= start && batch.arrivedAt < end);
+  const failed = shown && loaded?.failed === true;
+
+  // The period goes with the screen, so Back from the item shows the same deliveries.
+  function open(itemId) {
+    onUpdateParams({ moneyChoice: period.choice });
+    onNavigate("ItemDeliveries", { itemId });
+  }
+
   return (
     <PosPage className="flex flex-col gap-3">
       <div data-screen-header="" className="flex items-center gap-3">
         <PosBackButton onClick={onBack} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.stock")}</h1>
       </div>
-      {shown && <h2 className="text-[20px] font-title leading-snug text-[#0F172A]">{t("stockFared.heading")}</h2>}
+      <h2 className="text-[20px] font-title leading-snug text-[#0F172A]">{t("stockFared.heading")}</h2>
+      <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
+      {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
+      {rows?.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={loaded.seesCost} hidden={hidden} wide={wide} onOpen={() => open(row.itemId)} />)}
     </PosPage>
   );
 }

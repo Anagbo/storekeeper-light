@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronRight, X } from "lucide-react";
+import { formatDayMonthRange } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
-import { customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
-import { CHIP_FRAME, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { buildMyMoneyPeriod, customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
+import { CHIP_FRAME, ChoiceChip, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 
 // Wiring 33 CUSTOM DATE RANGE (7 Dec 2026): the quiet "Other dates" row under the three period buttons,
@@ -44,6 +45,54 @@ export function RangeChip({ dates, onClear, className = "" }) {
       <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`-my-0.5 -mr-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-[#0F172A] sm:my-0 sm:mr-0 ${FOCUS_RING}`}>
         <X size={22} aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+export const MY_MONEY_PERIODS = [["day", "money.today"], ["week", "money.thisWeek"], ["month", "money.thisMonth"]];
+const isButton = (kind) => MY_MONEY_PERIODS.some(([value]) => value === kind);
+
+// A choice handed over in the route parameters (moneyChoice), otherwise Today.
+export function startChoiceOf(params) {
+  const kind = params?.moneyChoice?.kind;
+  return typeof kind === "string" && kind ? params.moneyChoice : { kind: "day" };
+}
+
+// The period showing (My money, How my stock fared): one of the three buttons, or a range from Other dates
+// (Yesterday, Last week, Last month or picked dates, then `custom` is {from, to}). Not remembered after leaving.
+export function usePeriodChoice(params) {
+  const [choice, setChoice] = useState(() => startChoiceOf(params));
+  // The button an X on the range chip returns to.
+  const [lastButton, setLastButton] = useState(() => (isButton(startChoiceOf(params).kind) ? startChoiceOf(params).kind : "day"));
+  const isButtonPeriod = isButton(choice.kind);
+  // The day the report is for is fixed when the period is chosen, so the screen does not re-read at midnight.
+  const now = useMemo(() => new Date(), [choice]);
+  // M2a item 1: one period object {from, to, start, end} on the local date for every figure.
+  const periodObject = useMemo(() => buildMyMoneyPeriod(choice.kind, now, choice.custom), [choice, now]);
+  const chooseButton = (value) => { setLastButton(value); setChoice({ kind: value }); };
+  return {
+    choice, isButtonPeriod, now, periodObject, chooseButton,
+    // A range: the chip and the headers show its dates (1 Nov – 14 Nov), never today / this week / this month.
+    rangeDates: isButtonPeriod ? "" : formatDayMonthRange(periodObject.from, periodObject.to, now),
+    chooseRange: (kind, custom) => setChoice(custom ? { kind, custom } : { kind }),
+    clearRange: () => chooseButton(lastButton)
+  };
+}
+
+// (0) Today / This week / This month: three equal buttons, 16px, one line each at 340px. With Inter
+// the labels are tracking-tight so "This month" keeps 4px or more free on each side at 340px.
+// While a range shows, none is highlighted and the chip with its dates sits above them; the quiet
+// Other dates row sits under them (wiring 33 CUSTOM DATE RANGE). period: what usePeriodChoice gives.
+export function PeriodChoice({ period, onOtherDates, className = "" }) {
+  return (
+    <div data-period-choice="" className={`flex min-w-0 flex-col gap-1 ${className}`}>
+      {!period.isButtonPeriod && <RangeChip dates={period.rangeDates} onClear={period.clearRange} />}
+      <div data-periods="" className="grid grid-cols-3 gap-1 sm:gap-2" role="group" aria-label={t("money.choosePeriod")}>
+        {MY_MONEY_PERIODS.map(([value, label]) => (
+          <ChoiceChip kind="view" key={value} tick={false} selected={period.choice.kind === value} onClick={() => period.chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
+        ))}
+      </div>
+      <OtherDatesRow onOpen={onOtherDates} />
     </div>
   );
 }
