@@ -248,7 +248,8 @@ const NUMBER_ALLOWED = [
   ["pos/planPayments.js", "Number(payment.createdAt)", "a timestamp"],
   ["pos/receiptTemplates.js", "Number(year)", "digits of an ISO date"],
   ["pos/reminderLabel.js", "Number(lastReminderAt)", "a timestamp"],
-  ["utils/stockBatches.js", "Number((BigInt(totalPesewas) * BigInt(quantity)) / BigInt(quantityMilli))", "a BigInt part of a line total back to whole pesewas, never more than the safe total (rules_global.batch_engine)"]
+  ["utils/stockBatches.js", "Number((BigInt(totalPesewas) * BigInt(quantity)) / BigInt(quantityMilli))", "a BigInt part of a line total back to whole pesewas, never more than the safe total (rules_global.batch_engine)"],
+  ["utils/whatSells.js", "Number(milli)", "a BigInt sum of sold quantities back to thousandths, only when it is a safe number (rules_global.what_sells)"]
 ];
 // Every "* 100" in src that is not the parser: percentages.
 const TIMES_100_ALLOWED = [
