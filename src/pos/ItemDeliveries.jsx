@@ -91,6 +91,7 @@ function useItemBatches(itemId, ready) {
       if (live) setLoaded({ result, seesCost });
     })().catch((error) => {
       console.error(`Could not load the deliveries of item ${itemId}.`, error);
+      if (live) setLoaded({ failed: true, result: null, seesCost: false });
     });
     return () => { live = false; };
   }, [itemId, ready, seesProfit]);
@@ -106,8 +107,10 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const removed = item === null || (item !== undefined && isDeleted(item));
   const shown = Boolean(item) && !removed && otherSeller === false;
   const loaded = useItemBatches(itemId, shown);
+  const loading = !removed && (!shown || !loaded);
+  const result = shown ? loaded?.result : null;
   // rules_global.batch_engine point 7: no figures for an item whose unit changed after it was sold.
-  const deliveries = shown && loaded?.result && !loaded.result.unitChanged ? deliveriesOf(loaded.result) : [];
+  const deliveries = result && !result.unitChanged ? deliveriesOf(result) : [];
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -115,10 +118,14 @@ export default function ItemDeliveries({ itemId, onBack }) {
         <PosBackButton onClick={onBack} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("deliveries.title")}</h1>
       </div>
-      {removed && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t("items.notFound")}</p>}
+      {(removed || (shown && loaded?.failed)) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t(removed ? "items.notFound" : "items.loadFailed")}</p>}
       {shown && <p data-deliveries-item="" className="break-words text-[18px] font-name text-[#0F172A]">{item.name}</p>}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
-      {deliveries.map((batch) => <DeliveryCard key={batch.id} batch={batch} unit={loaded.result.unit} seesCost={loaded.seesCost} />)}
+      {loading && <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
+      {result && !deliveries.length && <p data-empty-hint="" className="text-[17px] font-body">{t(result.unitChanged ? "deliveries.unitChanged" : "deliveries.empty")}</p>}
+      {/* Counting was switched off while it was open: the loader gives nothing. */}
+      {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
+      {deliveries.map((batch) => <DeliveryCard key={batch.id} batch={batch} unit={result.unit} seesCost={loaded.seesCost} />)}
     </PosPage>
   );
 }

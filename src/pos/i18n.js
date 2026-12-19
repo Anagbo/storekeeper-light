@@ -247,6 +247,9 @@ const ENGLISH = Object.freeze({
   // The item's Deliveries screen (rules_global.analysis_screens points 3 and 5, confirmed 19 Dec 2026).
   "deliveries.title": "Deliveries",
   "deliveries.oldestFirst": "Oldest stock is counted as sold first.",
+  // The owner chose these two on 19 Dec 2026 (batch engine run 3).
+  "deliveries.empty": "No deliveries yet. Tap Stock arrived when you get more.",
+  "deliveries.unitChanged": "You changed the unit of this item, so we cannot show its deliveries.",
   "deliveries.arrived": "Arrived",
   "deliveries.costNotEntered": "Cost not entered",
   "deliveries.sold": "Sold",
