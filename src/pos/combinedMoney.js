@@ -17,7 +17,8 @@ import { isSaleRecord } from "../lib/money.js";
 import { getAuthState, loadSessionShops } from "../sync/auth.js";
 import { ownerShopsFrom } from "../sync/ownerShops.js";
 import { can, isOwnerSession } from "../sync/role.js";
-import { SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
+import { tieToFigure } from "./myMoneyBreakdowns.js";
+import { dailySalesBreakdown, SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
 
 // Who sees All shops (part 1, WHO): the switcher's rule, an owner with manage_shops and 2 or more of
 // their shops on this phone. Reads only this phone's list of shops (no shop database), so an owner with
@@ -65,12 +66,14 @@ export const SUMMED_FIELDS = Object.freeze([
   "spentStock", "spentOther", "moneyLeft", "sales", "stockBought", "otherCosts", "profit"
 ]);
 
-// One shop's figures, as its own My money works them out.
-export function shopMoneyFigures(transactions, products = []) {
+// One shop's figures, as its own My money works them out. period: the screen's period object, for the shop's
+// Sold each day (rules_global.all_shops_charts point 2), worked out from the same records; null without one.
+export function shopMoneyFigures(transactions, products = [], period = null) {
   const { summary, countable, skipped } = summarizeMyMoneyChecked(transactions);
   const counted = getItemProfit(countable, products);
   return {
     summary,
+    dailySales: period ? dailySalesBreakdown(countable, period, summary.sales) : null,
     itemProfit: withCorrections(counted, summary.corrected),
     // rules_global.blended_profit: this shop's Estimated profit from ITS OWN S, Sc and Pc.
     estimated: estimatedProfitOf(summary, counted),
@@ -97,11 +100,14 @@ function addSafely(total, value) {
 
 /**
  * Pure. entries: [{ id, name, open, parked, failed, read }] where `read` is readShopMoney's answer (or
- * null: parked, or a session shop not on this phone). openCurrency: the open shop's currency.
- * Returns { rows, summary, itemProfit, estimatedProfit, estimated, uncounted, includedCount }. itemProfit is null
- * when no line is counted in any included shop (the card is never shown as 0.00 then).
+ * null: parked, or a session shop not on this phone). openCurrency: the open shop's currency. period: the one
+ * period object of the screen, the same for every shop.
+ * Returns { rows, summary, dailySales, itemProfit, estimatedProfit, estimated, uncounted, includedCount }.
+ * itemProfit is null when no line is counted in any included shop (the card is never shown as 0.00 then).
+ * dailySales is the included shops' days added up, null without a period or with no shop included.
  */
-export function combineShopMoney(entries, { openCurrency }) {
+export function combineShopMoney(entries, { openCurrency, period = null }) {
+  const salesOfDay = new Map();
   const summary = Object.fromEntries(SUMMED_FIELDS.map((field) => [field, 0]));
   const lines = { profitPesewas: 0, countedLines: 0, totalLines: 0 };
   const uncounted = { sales: 0, other: 0 };
@@ -121,8 +127,9 @@ export function combineShopMoney(entries, { openCurrency }) {
       moneyLeft: null
     };
     if (reason) return row;
-    const figures = shopMoneyFigures(entry.read.transactions, entry.read.products);
+    const figures = shopMoneyFigures(entry.read.transactions, entry.read.products, period);
     for (const field of SUMMED_FIELDS) summary[field] = addSafely(summary[field], figures.summary[field]);
+    for (const { day, pesewas } of figures.dailySales?.days ?? []) salesOfDay.set(day, addSafely(salesOfDay.get(day) ?? 0, pesewas));
     estimated.amount = addSafely(estimated.amount, figures.estimated.amount);
     if (figures.estimated.method !== "cash") estimated.method = "blended";
     lines.profitPesewas = addSafely(lines.profitPesewas, figures.itemProfit.profitPesewas);
@@ -133,9 +140,11 @@ export function combineShopMoney(entries, { openCurrency }) {
     includedCount += 1;
     return { ...row, moneyLeft: figures.summary.moneyLeft, figures };
   });
+  const days = [...salesOfDay].map(([day, pesewas]) => ({ day, pesewas }));
   return {
     rows,
     summary,
+    dailySales: days.length > 0 ? { days, ...tieToFigure(days, summary.sales, "All shops Sold each day") } : null,
     itemProfit: lines.countedLines >= 1 ? lines : null,
     estimatedProfit: estimated.amount,
     estimated,
@@ -184,7 +193,7 @@ export async function loadCombinedMoney({
   const hideSetting = await appDb.settings.get(HIDE_AMOUNTS_PREFERENCE);
   return {
     period,
-    ...combineShopMoney(entries, { openCurrency: openRead?.found ? openRead.currency : null }),
+    ...combineShopMoney(entries, { openCurrency: openRead?.found ? openRead.currency : null, period }),
     // rules_global.hide_amounts: read with the figures, so nothing shows before it is known.
     hideAmounts: hideSetting?.value === true,
     // The open shop's Settings switch hides both profit cards, as it hides the one on its own page.
