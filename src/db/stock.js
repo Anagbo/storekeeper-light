@@ -2,7 +2,7 @@ import { db as defaultDb } from "./db.js";
 import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
 import { arrivedAtInLimits } from "../lib/arrivedOn.js";
-import { can } from "../sync/role.js";
+import { accountCan } from "../sync/role.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { updateProduct } from "./products.js";
 import { createId, isRecordId } from "../lib/ids.js";
@@ -100,11 +100,12 @@ async function trackedProduct(productId, database) {
   return product;
 }
 
-// The item's own cost for a batch event: only on a phone that can see costs, and only a real cost
-// (0 is a real cost; no cost is never turned into 0).
+// The item's own cost for a batch event: only on a phone whose account can see costs, and only a real cost
+// (0 is a real cost; no cost is never turned into 0). The account's own right, not can(): a delivery saved
+// while the owner lock is on keeps its cost (rules_global.owner_lock point 8: saved, never shown).
 function itemCostForEvent(product) {
   const cost = product.cost_price_pesewas;
-  return can("set_costs") && Number.isSafeInteger(cost) && cost >= 0 ? cost : null;
+  return accountCan("set_costs") && Number.isSafeInteger(cost) && cost >= 0 ? cost : null;
 }
 
 function optionalText(value) {
