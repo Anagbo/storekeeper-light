@@ -125,8 +125,8 @@ test("My money, More details, What sells and Back in Edge at 340, 800 and 1280",
         row.click();
         return true;
       })()`), `${at}: the More details row`);
-      const list = await checkPage(app, `document.querySelectorAll("[data-details-group]").length === 2`, `${at}: the list`);
-      assert.deepEqual(list.buttons.map(({ text }) => text), ["Back", "What sells", "Stock"], at);
+      const list = await checkPage(app, `document.querySelectorAll("[data-details-group]").length === 3`, `${at}: the list`);
+      assert.deepEqual(list.buttons.map(({ text }) => text), ["Back", "What sells", "Stock", "Customers and sellers"], at);
       for (const button of list.buttons.slice(1)) assert.ok(button.height >= 56, `${at}: ${button.text} is 56px or taller (${button.height})`);
 
       await app.click("^What sells$");

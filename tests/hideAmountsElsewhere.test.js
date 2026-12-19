@@ -67,12 +67,14 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
   const files = sourceFiles(join(root, "src"));
   const usesHidden = files.filter((file) => /HiddenAmount(\.jsx)?["']/.test(readFileSync(join(root, file), "utf8")));
   assert.deepEqual(usesHidden.sort(), [
+    "src/pos/BestCustomers.jsx", // rules_global.group_c: a card of Customers and sellers
     "src/pos/Home.jsx",
     "src/pos/ItemDeliveries.jsx", // rules_global.analysis_screens: a screen of More details
     "src/pos/MyMoney.jsx",
     "src/pos/MyMoneyBreakdowns.jsx", // part of 33: Sold each day, Where the money went, Sales by seller
     "src/pos/MyMoneyShops.jsx", // part of 33: the All shops selector and a row per shop (Amount hidden=)
     "src/pos/ProfitDetails.jsx", // part of 33: Profit details, opened from the profit card
+    "src/pos/SellersCard.jsx", // rules_global.group_c: a card of Customers and sellers
     "src/pos/WhatSells.jsx", // rules_global.what_sells: a screen of More details
     "src/pos/WhatSellsMoney.jsx" // its two money cards (rules_global.analysis_5_6)
   ]);
