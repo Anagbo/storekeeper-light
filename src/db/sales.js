@@ -1,4 +1,3 @@
-import Dexie from "dexie";
 import { createId } from "../lib/ids.js";
 import { saleLines } from "../lib/itemProfit.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
@@ -12,7 +11,7 @@ import { assertCan, OwnerOnlyError } from "./ownerOnly.js";
 import { takeReceiptNo } from "./receiptNumber.js";
 import { withCostAtSale } from "./products.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
-import { productIdsOfLines, recomputeOnHand, withStockAtSale, writeStockAfterSale } from "./stock.js";
+import { isCountedSince, productIdsOfLines, recomputeOnHand, withStockAtSale, writeStockAfterSale } from "./stock.js";
 
 // From the strip, or the wide Sale recorded: undoExpiresAt = the sale’s save time + this.
 export const CASH_SALE_UNDO_WINDOW_MS = 10_000;
@@ -105,17 +104,6 @@ export async function recordCashSale({
   });
 }
 
-// A count or an adjustment saved after the sale already saw the goods gone: giving them back would add
-// them twice.
-async function isCountedSince(sale, productIds) {
-  const later = await Promise.all(productIds.map((productId) => db.stockEvents
-    .where("[productId+createdAt]")
-    .between([productId, sale.createdAt], [productId, Dexie.maxKey], false, true)
-    .filter(({ kind }) => kind === "count" || kind === "adjust")
-    .first()));
-  return later.some(Boolean);
-}
-
 function findSaleReversal(saleId) {
   return db.transactions.where("type").equals("income_reversal")
     .filter((record) => record.reversalOfTransactionId === saleId).first();
@@ -125,7 +113,7 @@ function findSaleReversal(saleId) {
 async function detailsRefusal(sale, productIds, now) {
   const day = getFinancialDateRange("day", "", "", new Date(sale.createdAt));
   if (now < day.start || now >= day.end) return UNDO_SALE_ERROR.otherDay;
-  return await isCountedSince(sale, productIds) ? UNDO_SALE_ERROR.countedSince : null;
+  return await isCountedSince(db, sale.createdAt, productIds) ? UNDO_SALE_ERROR.countedSince : null;
 }
 
 // What a screen that shows a cash sale asks: was it undone, and why Details may not undo it now. Reads only;

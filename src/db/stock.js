@@ -1,3 +1,4 @@
+import Dexie from "dexie";
 import { db as defaultDb } from "./db.js";
 import { addEvent, isDeleted, updateThing, writeCache } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
@@ -257,27 +258,47 @@ export async function recordStockAdjust({ productId, signedQuantityMilli, reason
   });
 }
 
+// Was any of these items counted or adjusted after `time`? That count already saw what was there (a sale
+// gone, a delivery in): undoing the sale or correcting the delivery now would change the goods twice.
+export async function isCountedSince(database, time, productIds) {
+  const later = await Promise.all(productIds.map((productId) => database.stockEvents
+    .where("[productId+createdAt]")
+    .between([productId, time], [productId, Dexie.maxKey], false, true)
+    .filter(({ kind }) => kind === "count" || kind === "adjust")
+    .first()));
+  return later.some(Boolean);
+}
+
+function isReversed(stockEventId, database) {
+  return database.stockEvents.where("reversalOf").equals(stockEventId).count().then(Boolean);
+}
+
 // A mistake: a new event with the opposite sign and reversalOf. The original stays as it was. An
 // event is reversed once; a reversal is never reversed.
 export async function reverseStockEvent({ stockEventId, note = "", now = Date.now() }, database = defaultDb) {
   assertCan("correct_debts");
-  return runTransactionWithTimeout(database, stockTables(database), async () => {
-    const original = isRecordId(stockEventId) ? await database.stockEvents.get(stockEventId) : null;
-    if (!original) throw new TypeError("This stock change no longer exists.");
-    if (original.reversalOf) throw new TypeError("This stock change was already undone.");
-    if (await database.stockEvents.where("reversalOf").equals(original.id).count()) {
-      throw new TypeError("This stock change was already undone.");
-    }
-    await trackedProduct(original.productId, database);
-    return saveStockEvent({
-      productId: original.productId,
-      kind: original.kind,
-      signedQuantityMilli: -original.signedQuantityMilli,
-      reversalOf: original.id,
-      note: optionalText(note),
-      createdAt: now
-    }, database);
-  });
+  return runTransactionWithTimeout(database, stockTables(database), () =>
+    addStockReversal({ stockEventId, note, now }, database));
+}
+
+// reverseStockEvent inside a transaction that is already open (products, stockEvents, transactions).
+// soldMilli: the sales already read by a save of many lines; without it they are read here.
+async function addStockReversal({ stockEventId, note = "", now, soldMilli = null }, database) {
+  assertCan("correct_debts");
+  const original = isRecordId(stockEventId) ? await database.stockEvents.get(stockEventId) : null;
+  if (!original) throw new TypeError("This stock change no longer exists.");
+  if (original.reversalOf || await isReversed(original.id, database)) {
+    throw new TypeError("This stock change was already undone.");
+  }
+  await trackedProduct(original.productId, database);
+  return saveStockEvent({
+    productId: original.productId,
+    kind: original.kind,
+    signedQuantityMilli: -original.signedQuantityMilli,
+    reversalOf: original.id,
+    note: optionalText(note),
+    createdAt: now
+  }, database, soldMilli);
 }
 
 // Turns stock on or off for an item (an edit to the item, so updatedAt moves). On: the on-hand is
