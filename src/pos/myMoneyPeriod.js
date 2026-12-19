@@ -24,13 +24,13 @@ export function parseLocalDay(key) {
   return Number.isFinite(date.getTime()) && localDayKey(date) === key ? date : null;
 }
 
-function addDays(date, days) {
+export function addDays(date, days) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
 }
 
-function startOfDay(date) {
+export function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
