@@ -16,6 +16,7 @@ import { shopsOpenedBySomeoneElse } from "../db/shopOpener.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { planFromReply } from "./capabilities.js";
+import { clearOnFreshSignIn } from "./ownerLock.js";
 import { noteJustSignedOut } from "./signInNotice.js";
 
 const AUTH_KEY = "auth";
@@ -379,6 +380,14 @@ async function saveSignIn(reply, phone) {
     throw refusal;
   }
   await saveSession(reply, { phone });
+  // rules_global.owner_lock points 2 and 6: only here (never in sign-out or a refresh) does a sign-in unlock the
+  // phone, and only for the person who set the lock PIN. The session is kept already: a failure leaves the phone
+  // locked and never loses the reply (a recovery's new code).
+  try {
+    await clearOnFreshSignIn(reply.userId);
+  } catch (error) {
+    console.warn("The owner lock could not be cleared.", error?.name);
+  }
 }
 
 // The sign-in is over (refresh 401, logout, a revoked device): tokens gone, the phone number kept
