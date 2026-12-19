@@ -31,7 +31,7 @@ export function OtherDatesRow({ onOpen, className = "" }) {
 }
 
 // The text size of the three period buttons; the range chip uses the same.
-export const PERIOD_TEXT = "text-base tracking-tight";
+export const PERIOD_TEXT = "text-[17px] tracking-tight";
 
 // The dates of the range showing, and an X (48px) that returns to the period before it. Shown as selected
 // exactly like a selected period button (changed 14 Dec 2026): the same selected look and frame, the same

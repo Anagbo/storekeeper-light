@@ -309,7 +309,7 @@ test("33: Where your money should be shows Cash and MoMo; the layout order follo
 
 // ---- the period buttons at 340px -----------------------------------------------------------------------------
 
-test("33 at 340, 360 and 393px: the three period buttons are equal and one line each, 16px", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {
+test("33 at 340, 360 and 393px: the three period buttons are equal and one line each, 17px", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {
   const { view } = await mount(screenReport());
   setLiveQuery(null);
   const results = measureInFrames({
@@ -332,7 +332,7 @@ test("33 at 340, 360 and 393px: the three period buttons are equal and one line 
     for (const b of result.buttons) {
       assert.equal(b.lines, 1, `${where}: ${b.text} on one line`);
       assert.equal(b.clipped, false, `${where}: ${b.text} not clipped (${b.scroll}px of text in ${b.client}px)`);
-      assert.equal(b.fontSize, "16px", `${where}: ${b.text} is 16px`);
+      assert.equal(b.fontSize, "17px", `${where}: ${b.text} is 17px`);
       assert.ok(Math.abs(b.width - result.buttons[0].width) < 1, `${where}: equal widths`);
       assert.ok(Math.abs(b.top - result.buttons[0].top) < 1, `${where}: one row`);
     }

@@ -73,7 +73,38 @@ async function checkPage(app, ready, at) {
   return page;
 }
 
-test("My money, More details, What sells and Back in Edge at 340, 800 and 1280", { skip, timeout: 300_000 }, async () => {
+// The three period buttons: each one's width, text size, lines and the free space on each side of its word.
+const PERIODS = `(() => {
+  const buttons = [...document.querySelectorAll("main [data-periods] button")];
+  if (buttons.length !== 3 || document.fonts.status !== "loaded") return null;
+  return buttons.map((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const word = range.getBoundingClientRect();
+    const own = el.getBoundingClientRect();
+    return {
+      text: el.textContent, width: own.width, size: getComputedStyle(el).fontSize,
+      lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
+      free: Math.min(word.left - own.left - el.clientLeft, own.right - el.clientLeft - word.right),
+      over: el.scrollWidth - el.clientWidth
+    };
+  });
+})()`;
+
+// 340px: 17px, one line, three equal buttons, 4px or more free on each side of the longest word.
+async function checkPeriods(app, t, screen) {
+  const buttons = await waitFor(() => app.evaluate(PERIODS), `340: the periods of ${screen}`);
+  t.diagnostic(`${screen} at 340px: ${buttons.map((b) => `${b.text} button ${b.width.toFixed(2)}px, free ${b.free.toFixed(2)}px each side`).join("; ")}`);
+  for (const b of buttons) {
+    assert.equal(b.size, "17px", `${screen}: ${b.text}`);
+    assert.equal(b.lines, 1, `${screen}: ${b.text} on one line`);
+    assert.ok(b.over <= 0, `${screen}: ${b.text} does not overflow`);
+    assert.ok(Math.abs(b.width - buttons[0].width) < 1, `${screen}: equal widths`);
+    assert.ok(b.free >= 4, `${screen}: ${b.text} has 4px or more free on each side (${b.free})`);
+  }
+}
+
+test("My money, More details, What sells and Back in Edge at 340, 800 and 1280", { skip, timeout: 300_000 }, async (t) => {
   const seeds = { sales: `await (${seedSales})(${JSON.stringify(NAME)});` };
   await withEdgeApp({ seeds, env: ENV }, async (app) => {
     const shot = async (name) => {
@@ -85,6 +116,7 @@ test("My money, More details, What sells and Back in Edge at 340, 800 and 1280",
       const at = `${width}x${height}`;
       await app.open("sales", width, height);
       await app.tab("Money");
+      if (width === 340) await checkPeriods(app, t, "My money");
       await waitFor(() => app.evaluate(`(() => {
         const row = document.querySelector("[data-more-details-row]");
         if (!row) return false;
@@ -99,6 +131,19 @@ test("My money, More details, What sells and Back in Edge at 340, 800 and 1280",
       await app.click("^What sells$");
       const page = await checkPage(app, `document.querySelectorAll("[data-what-sells-row]").length === 5`, `${at}: both lists`);
       await shot(`what-sells-${width}`);
+      if (width === 340) {
+        await checkPeriods(app, t, "What sells");
+        await app.click("^Back$");
+        await waitFor(() => app.evaluate(`(() => {
+          const row = document.querySelector('[data-details-group="HowMyStockFared"]');
+          row?.click();
+          return !!row;
+        })()`), `${at}: the Stock row`);
+        await checkPeriods(app, t, "Stock");
+        await app.click("^Back$");
+        await app.click("^What sells$");
+        await waitFor(() => app.evaluate(`document.querySelectorAll("[data-what-sells-row]").length === 5`), `${at}: both lists again`);
+      }
       assert.equal(page.title, "What sells", at);
       assert.deepEqual(page.best, BEST, at);
       assert.deepEqual(page.slow, slow(), at);
