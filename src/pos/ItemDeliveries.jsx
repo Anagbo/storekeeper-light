@@ -103,7 +103,7 @@ function BatchCard({ data, heading, headingId, quantity, note = null, lines, chi
 // onCorrect: null for a person who may not correct a delivery (rules_global.delivery_correction point 1). A line
 // that was corrected or removed is not here: the engine leaves it out with its reversal, and the line that
 // replaced it can be corrected again.
-function DeliveryCard({ batch, unit, seesCost, hidden, onCorrect }) {
+function DeliveryCard({ batch, unit, seesCost, hidden, readingAgain, onCorrect }) {
   const wide = useWideDialogs();
   const headingId = `delivery-${batch.id}`;
   return (
@@ -116,7 +116,7 @@ function DeliveryCard({ batch, unit, seesCost, hidden, onCorrect }) {
       lines={deliveryLines(batch, unit, seesCost, hidden)}
     >
       {onCorrect && (
-        <PosSecondaryButton type="button" data-correct-delivery="" aria-describedby={headingId} onClick={() => onCorrect(batch)} className={`mt-3 w-full${wide ? " ml-auto max-w-[200px]" : ""}`}>
+        <PosSecondaryButton type="button" data-correct-delivery="" aria-describedby={headingId} aria-disabled={readingAgain || undefined} onClick={() => onCorrect(batch)} className={`mt-3 w-full${wide ? " ml-auto max-w-[200px]" : ""}`}>
           {t("deliveries.correct")}
         </PosSecondaryButton>
       )}
@@ -150,7 +150,10 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const ownerAlone = useClosesForOtherSeller(onBack);
   const removed = item === null || (item !== undefined && isDeleted(item));
   const shown = Boolean(item) && !removed && ownerAlone;
-  const loaded = useStockBatches(itemId, shown);
+  // Read again after a correction, and after a refused one (another phone's change may have come in).
+  const [version, setVersion] = useState(0);
+  const readAgain = () => setVersion((count) => count + 1);
+  const loaded = useStockBatches(itemId, shown, version);
   // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
   const hidden = useLiveQuery(loadHideAmounts, [], undefined) !== false;
   const loading = !removed && (!shown || !loaded);
@@ -165,9 +168,12 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const [openFailed, setOpenFailed] = useState(false);
   const opener = useRef(null);
   const wide = useWideDialogs();
+  // While the lines of before are still shown, none of them can be corrected: one is no longer there.
+  const readingAgain = Boolean(loaded) && loaded.version !== version;
 
   // A batch of a delivery has its event's id.
   async function correct(batch) {
+    if (readingAgain) return;
     setOpenFailed(false);
     if (typeof document !== "undefined") opener.current = document.activeElement;
     try {
@@ -199,13 +205,14 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {result && !batches.some(({ source }) => source === "delivery") && <p data-empty-hint="" className="text-[17px] font-body">{t(result.unitChanged ? "deliveries.unitChanged" : "deliveries.empty")}</p>}
       {/* Counting was switched off while it was open: the loader gives nothing. */}
       {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
-      {batches.map((batch) => {
+      {/* The key is the place, not the id: a corrected line has a new id and the focus stays on its Correct. */}
+      {batches.map((batch, place) => {
         const Card = batch.source === "delivery" ? DeliveryCard : StockCard;
-        return <Card key={batch.id} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} onCorrect={mayCorrect ? (line) => void correct(line) : null} />;
+        return <Card key={place} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} readingAgain={readingAgain} onCorrect={mayCorrect ? (line) => void correct(line) : null} />;
       })}
       {figures && <SalesCard name="soldBefore" heading={t("deliveries.soldBefore")} group={figures.before} unit={figures.unit} hidden={hidden} />}
       {figures && <SalesCard name="soldMore" heading={t("deliveries.soldMore")} group={figures.unassigned} unit={figures.unit} hidden={hidden} />}
-      {shown && mayCorrect && correcting && <CorrectDelivery event={correcting} item={item} onClose={closeSheet} onCorrected={closeSheet} />}
+      {shown && mayCorrect && correcting && <CorrectDelivery event={correcting} item={item} onClose={closeSheet} onCorrected={() => { closeSheet(); readAgain(); }} onRefused={readAgain} />}
     </PosPage>
   );
 }

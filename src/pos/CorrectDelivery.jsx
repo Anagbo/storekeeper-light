@@ -25,7 +25,7 @@ import { useWideDialogs } from "./WideDialog.jsx";
 // with what the line has; Save is off until one of them differs. Quantity 0 removes the line.
 // event: the line's stock event as it is saved, not the figures of the screen: those have no cost when profit is
 // switched off in Settings, and a Save with an empty cost would change it.
-export default function CorrectDelivery({ event, item, onClose, onCorrected }) {
+export default function CorrectDelivery({ event, item, onClose, onCorrected, onRefused }) {
   const wide = useWideDialogs();
   const showCost = useCan("set_costs");
   const oldCost = event.unitCostPesewas ?? null;
@@ -69,6 +69,7 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected }) {
       // Nothing was written. The sheet stays open with what was typed.
       console.error("Could not correct the delivery.", error?.code ?? error?.name);
       setFailed(error?.code === DELIVERY_ERROR.countedSince ? "countedSince" : "correctFailed");
+      onRefused();
     } finally {
       savingRef.current = false;
       setSaving(false);
