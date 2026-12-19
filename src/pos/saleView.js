@@ -16,3 +16,10 @@ export function isViewableSale(record) {
   if (![cash, momo, amount].every(Number.isSafeInteger) || cash < 0 || momo < 0 || amount <= 0 || cash + momo !== amount) return false;
   return momo === 0 || record.momoVerification === MOMO_VERIFICATION.merchantConfirmed;
 }
+
+// rules_global.undo_cash_sale point 1: the one test for a sale the owner may undo, for every screen and for the save
+// (undoCashSale, src/db/sales.js): a viewable sale paid in cash only, with or without items. Whether it was already
+// undone, when, and by whom is not asked here.
+export function isUndoableCashSale(record) {
+  return isViewableSale(record) && record.payment_method === "cash" && record.momoReceivedPesewas === 0;
+}
