@@ -22,7 +22,7 @@ function isTracked(product) {
 
 // Bulk reads by primary key put each batch's decoding and line parsing in a separate browser task.
 // Use the last key to continue, even when transactions have the same timestamp.
-async function visitSaleBatches(database, visit) {
+export async function visitSaleBatches(database, visit) {
   let after;
   for (;;) {
     const range = after === undefined ? database.transactions.toCollection() : database.transactions.where(":id").above(after);
