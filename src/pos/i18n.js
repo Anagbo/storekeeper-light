@@ -282,6 +282,7 @@ const ENGLISH = Object.freeze({
   "details.to30Days": "8 to 30 days",
   "details.to7Days": "7 days or less",
   "details.owingSince": "Owing since {date}",
+  "details.owedNoDate": "Some money has no date. It is shown under More than 90 days.",
   "details.paidMost": "Customers who paid you most",
   "details.onlyCredit": "Only customers who have bought on credit are listed.",
   "details.paidAmount": "Paid {amount}",

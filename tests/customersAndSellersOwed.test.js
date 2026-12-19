@@ -86,7 +86,8 @@ for (const width of [340, 1280]) {
     const cards = [...walk(app.view.tree)].filter((node) => typeof node.type === "string")
       .map((node) => node.props?.["data-owed-age-list"] ?? node.props?.["data-customers-list"] ?? node.props?.["data-money-card"]).filter(Boolean);
     assert.equal(cards[0], "by-age");
-    assert.deepEqual([...marked("data-bar", card()), ...marked("data-uncounted", card())], []);
+    assert.deepEqual([...marked("data-bar", card()), ...marked("data-no-date", card())], []);
+    assert.doesNotMatch(clean(card()), /has no date|not counted/);
     // Nothing to tap: no Collect, WhatsApp or Call, and no link.
     assert.deepEqual([...walk(card())].filter((node) => node.type === "button" || node.type === "a"), []);
   });
@@ -177,15 +178,42 @@ test("no phone number in what the card is given, in the page or in the console",
   }
 });
 
+const NO_DATE = "Some money has no date. It is shown under More than 90 days.";
+
+// A debt with no record behind it: nothing dates the balance.
+async function uncovered(id, name, amountPesewas) {
+  const who = person({ id: `c-${id}`, name });
+  await m.db.customers.add({ ...who, shopId });
+  await m.db.debts.add({ ...debt({ id: `d-${id}`, amountPesewas }, who), shopId });
+}
+
 test("a balance its records do not cover: in the oldest band with no date, and the card says so", async () => {
   await shop();
-  const who = person({ id: "c-old", name: "Old Debt" });
-  await m.db.customers.add({ ...who, shopId });
-  await m.db.debts.add({ ...debt({ id: "d-old", amountPesewas: 2_500 }, who), shopId });
+  await uncovered("old", "Old Debt", 2_500);
   await open();
   assert.deepEqual(total(), ["Still owed to you now ₵315.00"]);
   assert.deepEqual(bands()[0], ["More than 90 days", "₵55.00", BANDS[0][2], ["Old Debt", "₵25.00"]]);
-  assert.deepEqual(marked("data-uncounted", card()).map(clean), ["1 record is not counted because its amounts do not match."]);
+  assert.deepEqual(marked("data-no-date", card()).map(clean), [NO_DATE]);
+  assert.doesNotMatch(clean(card()), /not counted/);
+});
+
+test("two such people: the line shows once", async () => {
+  await shop();
+  await uncovered("old", "Old Debt", 2_500);
+  await uncovered("older", "Older Debt", 1_000);
+  await open();
+  assert.deepEqual(total(), ["Still owed to you now ₵325.00"]);
+  assert.deepEqual(marked("data-no-date", card()).map(clean), [NO_DATE]);
+  assert.equal(clean(card()).split(NO_DATE).length, 2);
+});
+
+test("Hide amounts: the no-date line still shows", async () => {
+  await shop();
+  await uncovered("old", "Old Debt", 2_500);
+  await m.preferences.saveHideAmounts(true);
+  await open();
+  assert.deepEqual(total(), ["Still owed to you now ₵ ••••"]);
+  assert.deepEqual(marked("data-no-date", card()).map(clean), [NO_DATE]);
 });
 
 // Every way the card could ask for debts, customers and their records, while `run` runs.
