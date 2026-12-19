@@ -4,7 +4,9 @@
 // people: for Customers and sellers, on top of the numbers above and changing none of them: every sale above gets
 // one of three sellers; 500 customers, the first 400 with an open debt of 5 credit sales less 2 collections; and
 // 800 spendings and supplier payments over the same 200 days.
-export async function seedLargeShop({ people = false } = {}) {
+// moreDebtors: with people, that many customers more, each with an open debt of 3 credit sales less 1 collection
+// (1,600 makes 2,000 customers who owe).
+export async function seedLargeShop({ people = false, moreDebtors = 0 } = {}) {
   const { currentShopDatabase } = await import("./src/db/db.js");
   const shopId = await openFreshShop();
   await becomeRole(shopId, "owner");
@@ -67,6 +69,17 @@ export async function seedLargeShop({ people = false } = {}) {
     ...stamp(collection.createdAt), id: `payment-${index}`, customerId: collection.customerId, debtId: collection.debtId,
     amountPesewas: 1_500, signedAmountPesewas: -1_500, paymentMethod: "cash", transactionId: collection.id
   }));
+  for (let index = 0; index < moreDebtors; index += 1) {
+    const who = { customerId: `debtor-${index}`, debtId: `owed-${index}` };
+    customers.push({ ...stamp(dayStart(201)), id: who.customerId, name: `Debtor ${index + 1}`, nameLower: `debtor ${index + 1}`, phone: "", totalDebtPesewas: 4_500 });
+    debts.push({ ...stamp(dayStart(201)), id: who.debtId, customerId: who.customerId, status: "unpaid", amountPesewas: 4_500, note: "" });
+    for (let sale = 0; sale < 3; sale += 1) {
+      credit.push({ ...credit[0], ...stamp(at(index + sale * moreDebtors, 3 * moreDebtors)), ...who, id: `owed-credit-${index}-${sale}`, soldBy: sellers[index % 3] });
+    }
+    const collection = { ...collections[0], ...stamp(at(index + 2 * moreDebtors, 3 * moreDebtors) + 250), ...who, id: `owed-collect-${index}`, collectionId: `owed-collection-${index}`, soldBy: sellers[index % 3] };
+    collections.push(collection);
+    payments.push({ ...payments[0], ...stamp(collection.createdAt), ...who, id: `owed-payment-${index}`, transactionId: collection.id });
+  }
   const categories = ["stock", "transport", "rent", "utilities", "refund", "other"];
   const spending = Array.from({ length: 800 }, (_, index) => ({
     ...stamp(at(index, 800) + 250), id: `spent-${index}`, payment_method: "cash", amountPesewas: 2_000, total_amount: 2_000, note: "",
