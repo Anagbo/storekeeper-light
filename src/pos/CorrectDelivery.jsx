@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { normalizeCostInput } from "../db/products.js";
-import { correctDeliveryLine } from "../db/stock.js";
+import { correctDeliveryLine, DELIVERY_ERROR } from "../db/stock.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { cleanQuantityText, parseQuantityMilli, QUANTITY_SCALE, quantityText } from "../lib/quantity.js";
@@ -33,6 +33,8 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected }) {
   const [quantity, setQuantity] = useState(oldQuantity);
   const [cost, setCost] = useState(() => formatPesewasText(oldCost));
   const [saving, setSaving] = useState(false);
+  // Why the last Save was refused: "countedSince" (no Save can work any more), "correctFailed" or "".
+  const [failed, setFailed] = useState("");
   const savingRef = useRef(false);
   const titleRef = useRef(null);
   const saveRef = useRef(null);
@@ -51,7 +53,7 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected }) {
   const unitCostPesewas = showCost && !costReason && quantityMilli !== 0 ? normalizeCostInput({ cost }) : null;
   const costDiffers = showCost && quantityMilli !== 0 && unitCostPesewas !== oldCost;
   const reason = quantityValid ? costReason : t("stock.invalidQuantity");
-  const ready = !reason && (quantityMilli !== event.signedQuantityMilli || costDiffers);
+  const ready = failed !== "countedSince" && !reason && (quantityMilli !== event.signedQuantityMilli || costDiffers);
 
   const step = (by) => setQuantity(quantityText(Math.max(0, (quantityMilli || 0) + by * QUANTITY_SCALE)));
 
@@ -59,11 +61,14 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected }) {
     if (savingRef.current || !ready || askSellerFirst(() => void save())) return;
     savingRef.current = true;
     setSaving(true);
+    setFailed("");
     try {
       await correctDeliveryLine({ stockEventId: event.id, quantityMilli, unitCostPesewas });
       onCorrected();
     } catch (error) {
+      // Nothing was written. The sheet stays open with what was typed.
       console.error("Could not correct the delivery.", error?.code ?? error?.name);
+      setFailed(error?.code === DELIVERY_ERROR.countedSince ? "countedSince" : "correctFailed");
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -101,9 +106,10 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected }) {
             <MoneyField label={t("stock.paidForOne")} value={cost} disabled={saving} onValue={setCost} {...fieldErrorProps(Boolean(costReason), "correct-delivery-why")} boxClassName="h-12 w-40 shrink-0 rounded-2xl border border-slate-500 px-3" textClassName="text-[17px] font-input" />
           </label>
         )}
+        {failed && <AuthErrorLine id="correct-delivery-failed">{t(`deliveries.${failed}`)}</AuthErrorLine>}
         {reason && <FieldHint id="correct-delivery-why">{reason}</FieldHint>}
         <div ref={saveRef} className="flex scroll-mb-4 flex-col gap-3">
-          <PosPrimaryButton type="button" data-correct-save="" disabled={saving || !ready} aria-describedby={reason ? "correct-delivery-why" : undefined} onClick={() => void save()}>{saving ? t("items.saving") : t("items.save")}</PosPrimaryButton>
+          <PosPrimaryButton type="button" data-correct-save="" disabled={saving || !ready} aria-describedby={failed ? "correct-delivery-failed" : reason ? "correct-delivery-why" : undefined} onClick={() => void save()}>{saving ? t("items.saving") : t("items.save")}</PosPrimaryButton>
           <PosSecondaryButton type="button" disabled={saving} onClick={close} className={`w-full${wide ? " max-w-[240px] self-center" : ""}`}>{t("staff.cancel")}</PosSecondaryButton>
         </div>
       </div>
