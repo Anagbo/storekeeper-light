@@ -37,7 +37,8 @@ export async function waitFor(check, what, ms = 20_000) {
 // preferences, debts, products and suppliers writers in scope; ?case=<name> picks it. A seed may also
 // put a fake in saveModuleLoaders (the app's loader table), to make a save module fail to load.
 // `startUp` renders App.jsx (the app's real start, before any shop is open) instead of PosApp.
-function entry(seeds, startUp) {
+// `eachLoad` is a body run on every load, also after app.reload() (no seed runs then): for a hook on window.
+function entry(seeds, startUp, eachLoad) {
   const cases = Object.entries(seeds).map(([name, body]) => `${JSON.stringify(name)}: async () => {\n${body}\n}`).join(",\n");
   return `
 import { createRoot } from "react-dom/client";
@@ -63,6 +64,7 @@ async function openFreshShop() {
 const becomeRole = (shopId, role) => rememberShopAccounts([shopId], { userId: "u-1", role }, { replace: true });
 const SEEDS = {${cases}};
 (async () => {
+  ${eachLoad}
   const params = new URLSearchParams(location.search);
   // After app.reload() the phone's data stays as it was: no wipe and no seed.
   if (!params.has("keep")) {
@@ -77,9 +79,9 @@ const SEEDS = {${cases}};
 `;
 }
 
-async function bundle(seeds, env, startUp) {
+async function bundle(seeds, env, startUp, eachLoad) {
   const result = await build({
-    stdin: { contents: entry(seeds, startUp), resolveDir: root, loader: "jsx", sourcefile: "edge-app-entry.jsx" },
+    stdin: { contents: entry(seeds, startUp, eachLoad), resolveDir: root, loader: "jsx", sourcefile: "edge-app-entry.jsx" },
     bundle: true,
     write: false,
     format: "esm",
@@ -151,9 +153,9 @@ async function launch(dir, attempt = 1) {
 // Runs `run(app)` with one browser for all the cases. app.open(caseName, width, height) loads the app
 // with that seed at that viewport; app.click(source) clicks the first visible, enabled button or link
 // whose text (or aria-label) matches the regex source, once the screen shows it.
-export async function withEdgeApp({ seeds, env = {}, startUp = false }, run) {
+export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad = "" }, run) {
   const dir = mkdtempSync(join(tmpdir(), "edge-app-"));
-  const script = await bundle(seeds, env, startUp);
+  const script = await bundle(seeds, env, startUp, eachLoad);
   const css = await appCss();
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${css}</style></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`;
   const server = createServer((request, response) => {
