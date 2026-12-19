@@ -79,16 +79,47 @@ function standingEvents(productId, stockEvents) {
 
 const arrivalOf = (event) => (Number.isSafeInteger(event.arrivedAt) ? event.arrivedAt : event.createdAt);
 
+// rules_global.delivery_correction point 8a: the first line a corrected one replaced (correctionOf, link by
+// link), or the event itself. A link that is not on this phone ends the walk; a loop of links cannot hang it.
+function firstOriginal(event, byId) {
+  const seen = new Set();
+  let first = event;
+  while (first.correctionOf && !seen.has(first.id) && byId.has(first.correctionOf)) {
+    seen.add(first.id);
+    first = byId.get(first.correctionOf);
+  }
+  return first;
+}
+
+// The order among what adds stock: the day it arrived, then when its first original was saved, then that
+// one's id, so a corrected line keeps its place. Its own id last: two phones may have corrected one line.
+function arrivalKey(event, byId) {
+  const first = firstOriginal(event, byId);
+  return [arrivalOf(event), first.createdAt, first.id, event.id];
+}
+
+const eventsById = (stockEvents) => new Map(stockEvents.map((event) => [event.id, event]));
+
+// The item's newest delivery line that was not reversed, by the order above, or null.
+export function newestDelivery(productId, stockEvents) {
+  const byId = eventsById(stockEvents);
+  return standingEvents(productId, stockEvents)
+    .filter((event) => event.signedQuantityMilli > 0 && sourceOf(event) === "delivery")
+    .sort((left, right) => compareKeys(arrivalKey(left, byId), arrivalKey(right, byId)))
+    .at(-1) ?? null;
+}
+
 // Everything that happened to the item, in the order of rule 2. What adds stock comes before a sale or a loss
 // of the same millisecond. The opening stock is the first batch: an earlier one is placed just after it.
-function timeline(events, lines) {
+// byId: every event of the item, the reversed ones too.
+function timeline(events, lines, byId) {
   const opening = events.filter((event) => event.opening === true && event.signedQuantityMilli > 0)
     .sort((left, right) => compareKeys([left.createdAt, left.id], [right.createdAt, right.id]))[0];
   const steps = events.map((event) => {
     if (event.signedQuantityMilli <= 0) return { event, key: [event.createdAt, 1, event.id, 0, 0] };
     const arrival = arrivalOf(event);
     const placedAt = opening ? Math.max(arrival, opening.createdAt) : arrival;
-    return { event, key: [placedAt, 0, event === opening ? 0 : 1, arrival, event.createdAt, event.id] };
+    return { event, key: [placedAt, 0, event === opening ? 0 : 1, ...arrivalKey(event, byId)] };
   });
   for (const line of lines) steps.push({ line, key: [line.createdAt, 1, line.saleId, line.position, 0] });
   return steps.sort((left, right) => compareKeys(left.key, right.key));
@@ -260,7 +291,7 @@ export function allocateStockBatches({ productId, unit, stockEvents = [], saleLi
     if (rest > 0) batches.push(newBatch(event, rest, countTimes));
   };
 
-  for (const { event, line } of timeline(events, lines)) {
+  for (const { event, line } of timeline(events, lines, eventsById(stockEvents))) {
     if (line) {
       soldMilli = add(soldMilli, line.quantityMilli);
       if (!started) {
