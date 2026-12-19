@@ -417,9 +417,9 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
     </button>
   ) : null;
   // relative: the rail's sr-only words (position absolute) scroll inside it; without it they make the page
-  // longer than a short screen.
+  // longer than a short screen. They never scroll it sideways (overflow-x-hidden).
   return (
-    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`relative flex h-full shrink-0 flex-col overflow-y-auto border-r-2 border-slate-200 bg-white pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${rail ? "w-[84px] items-center px-3" : "w-[300px] px-4"}`}>
+    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`relative flex h-full shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r-2 border-slate-200 bg-white pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${rail ? "w-[84px] items-center px-3" : "w-[300px] px-4"}`}>
       <div data-side-brand="" className={`flex items-center gap-3 border-b-2 border-slate-200 pb-3 ${rail ? "justify-center" : "px-1"}`}>
         {onOpenShops ? (
           // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.

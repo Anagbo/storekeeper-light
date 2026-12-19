@@ -413,7 +413,7 @@ export default function MyMoney({
       })()}
       {/* rules_global.analysis_screens point 1: the last row of the page. Its screens are of the open shop,
           so it is not under All shops. */}
-      {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={w("order-8 col-span-2 max-w-[420px]")} />}
+      {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={`${layout.wide ? "max-w-[420px]" : ""} ${w("order-8 col-span-2")}`} />}
     </PosPage>
   );
 }
