@@ -17,12 +17,19 @@ const allowed = {
   "ConnectNotice.jsx": [
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home connect notice"]
   ],
+  "CorrectDelivery.jsx": [
+    ["<MoneyField label=", "w-[184px]", "Correct this delivery cost field, not a button"],
+    ['staff.cancel")', "max-w-[240px]", "wide Correct this delivery dialog Cancel"]
+  ],
   "CustomerRecordView.jsx": [
     ['taskColumn ? "w-60 self-center"', "w-60", "wide customer record exit action"]
   ],
   "Home.jsx": [
     ['wide ? "max-w-60 rounded-2xl', "max-w-60", "wide Home Sell"],
     ['wide ? "max-w-60" : ""', "max-w-60", "wide Home Money spent"]
+  ],
+  "ItemDeliveries.jsx": [
+    ["data-correct-delivery=", "max-w-[200px]", "wide Deliveries card Correct"]
   ],
   "ItemScreens.jsx": [
     ["data-delete-item=", "max-w-[240px]", "wide Items detail pane Delete item"],
