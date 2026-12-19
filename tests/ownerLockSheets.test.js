@@ -134,6 +134,74 @@ test("Unlock offline: the offline line takes the place of the Forgot line; Forgo
   assert.deepEqual(calls, ["forgot", "cancel"]);
 });
 
+const YOURS = "owner-lock-your-pin";
+const sheetProps = (extra) => ({ onCancel() {}, onDone() {}, readWait: async () => 0, ...extra });
+
+test("Change: the words, one reason at a time, and both PINs handed over; done closes it", async () => {
+  const calls = [];
+  const sheet = open("ChangeLockPin", sheetProps({ onDone() { calls.push("done"); }, change: async (...pins) => { calls.push(pins); return { status: "ok" }; } }));
+  await sheet.settle();
+  assert.equal(sheet.title(), "Change lock PIN");
+  assert.deepEqual([YOURS, PIN, AGAIN].map(sheet.label), ["Your lock PIN", "New lock PIN (4 digits)", "Type it again"]);
+  const state = () => [sheet.reason(), sheet.button("Save PIN").props.disabled];
+  await sheet.type(PIN, "7305");
+  await sheet.type(AGAIN, "7305");
+  assert.deepEqual(state(), [["Type a 4-digit PIN."], true], "not without your lock PIN");
+  await sheet.submit();
+  assert.deepEqual(calls, []);
+  await sheet.type(YOURS, "4821");
+  await sheet.type(AGAIN, "");
+  assert.deepEqual(state(), [["Type the PIN again."], true]);
+  await sheet.type(AGAIN, "7306");
+  assert.deepEqual(state(), [["The two PINs do not match."], true]);
+  await sheet.type(AGAIN, "7305");
+  assert.deepEqual(state(), [[], false]);
+  await sheet.submit();
+  assert.deepEqual(calls, [["4821", "7305"], "done"]);
+});
+
+test("Remove: the question, your lock PIN and a Remove that asks for it; done closes it", async () => {
+  const calls = [];
+  const sheet = open("RemoveLockPin", sheetProps({ onDone() { calls.push("done"); }, remove: async (pin) => { calls.push(pin); return { status: "ok" }; } }));
+  await sheet.settle();
+  assert.equal(sheet.title(), "Remove the lock PIN? You will not be able to lock this phone.");
+  assert.equal(sheet.label(YOURS), "Your lock PIN");
+  assert.deepEqual([sheet.reason(), sheet.button("Remove lock PIN").props.disabled], [["Type a 4-digit PIN."], true]);
+  await sheet.submit();
+  assert.deepEqual(calls, []);
+  await sheet.type(YOURS, "4821");
+  await sheet.submit();
+  assert.deepEqual(calls, ["4821", "done"]);
+});
+
+for (const [name, action, label] of [["ChangeLockPin", "change", "Save PIN"], ["RemoveLockPin", "remove", "Remove lock PIN"]]) {
+  test(`${name}: a wrong PIN is cleared and said; the wait; a failed save says so and keeps what was typed`, async () => {
+    let answer = { status: "wrong" };
+    let done = 0;
+    const run = async () => { if (answer instanceof Error) throw answer; return answer; };
+    const sheet = open(name, sheetProps({ onDone() { done += 1; }, [action]: run }));
+    const fill = async () => {
+      await sheet.type(YOURS, "1111");
+      if (action === "change") { await sheet.type(PIN, "7305"); await sheet.type(AGAIN, "7305"); }
+      await sheet.submit();
+    };
+    await fill();
+    assert.deepEqual([sheet.errors(), sheet.input(YOURS).props.value, sheet.button(label).props.disabled], [["That PIN is not right. Try again."], "", true]);
+    assert.equal(sheet.input(YOURS).props["aria-describedby"], "owner-lock-wrong");
+    answer = new Error("no storage");
+    const warn = console.warn;
+    console.warn = () => {};
+    await fill();
+    console.warn = warn;
+    assert.deepEqual([sheet.errors(), sheet.input(YOURS).props.value], [["This phone could not be changed. Try again."], "1111"]);
+    answer = { status: "wait", seconds: 60 };
+    await fill();
+    assert.deepEqual([sheet.errors(), sheet.input(YOURS).props.disabled, sheet.button(label).props.disabled], [["Too many tries. Wait 1 minute."], true, true]);
+    assert.equal(done, 0);
+    sheet.close();
+  });
+}
+
 test("Set: more than 4 digits are cut, letters are not taken", async () => {
   const sheet = open("SetLockPin", { onCancel() {}, save: async () => {} });
   await sheet.type(PIN, "48a21999");

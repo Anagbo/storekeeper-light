@@ -387,6 +387,221 @@ test("locked: items are required as for a salesperson, when the owner's setting 
   assert.equal(has(app, "Sell by amount"), false);
 });
 
+// --- Run 4: the marker Locked (point 4) ---
+
+const drawing = (node) => [...walk(node)].some((inner) => inner.props?.["aria-hidden"] === "true" || inner.props?.["aria-hidden"] === true);
+const headerLock = () => find("data-header-lock");
+
+test("phone: Owner becomes Locked with a lock, the name stays, and the header has a lock named Locked", async () => {
+  await openOwner();
+  assert.equal(headerLock(), undefined);
+  await app.openMenu();
+  assert.deepEqual([textOf(find("data-account-person")), textOf(find("data-account-role"))], ["Ama", "Owner"]);
+  await tapRow("lock");
+  await setPin();
+  assert.deepEqual([headerLock().props.role, headerLock().props["aria-label"]], ["img", "Locked"]);
+  assert.ok(drawing(headerLock()));
+  assert.equal(textOf(app.accountButton()), "Ama");
+  await app.openMenu();
+  assert.deepEqual([textOf(find("data-account-person")), textOf(find("data-account-role"))], ["Ama", "Locked"]);
+  assert.ok(drawing(find("data-account-role")), "a lock beside the word");
+  await tapRow("unlock");
+  await unlockWith(PIN);
+  assert.equal(headerLock(), undefined);
+  await app.openMenu();
+  assert.equal(textOf(find("data-account-role")), "Owner");
+});
+
+test("phone, an owner without a kept name: Locked stands where Owner stood", async () => {
+  await session("owner", { name: "", phone: "" });
+  await open();
+  await app.openMenu();
+  assert.equal(textOf(find("data-account-person")), "Owner");
+  await tapRow("lock");
+  await setPin();
+  await app.openMenu();
+  assert.equal(textOf(find("data-account-person")), "Locked");
+  assert.ok(drawing(find("data-account-person")));
+});
+
+for (const width of [WIDE, 900]) {
+  test(`${width === WIDE ? "sidebar" : "rail"}: Owner becomes Locked with a lock, in sight, and the name stays`, async () => {
+    await openOwner({ width });
+    assert.deepEqual([textOf(find("data-menu-account-name")), textOf(find("data-menu-account-role"))], ["Ama", "Owner"]);
+    await lockPhone();
+    assert.deepEqual([textOf(find("data-menu-account-name")), textOf(find("data-menu-account-role"))], ["Ama", "Locked"]);
+    assert.ok(drawing(find("data-menu-account-role")));
+    const block = find("data-menu-account");
+    const role = [...walk(block)].find((node) => node.type === "p");
+    assert.doesNotMatch(`${block.props.className} ${role.props.className}`, /sr-only/, "not for a screen reader alone");
+    await m.ownerLock.unlock(PIN);
+    await app.settle();
+    assert.equal(textOf(find("data-menu-account-role")), "Owner");
+  });
+}
+
+test("a salesperson signed in on a locked phone keeps their own role; the header still says Locked", async () => {
+  await openOwner();
+  await lockPhone();
+  app.unmount();
+  app.restoreConsole();
+  m.resetAuthMemory();
+  await session("salesperson", { userId: "u-2", name: "Kofi" });
+  await open("salesperson");
+  assert.equal(headerLock().props["aria-label"], "Locked");
+  await app.openMenu();
+  assert.equal(textOf(find("data-account-role")), "Salesperson");
+});
+
+// --- Run 4: Change and Remove lock PIN in Settings (point 3) ---
+
+const NEW_PIN = "7305";
+const pinButtons = () => nodes().filter((node) => node.type === "button" && node.props["data-lock-pin-open"] !== undefined).map(textOf);
+async function openPinSheet(kind) {
+  if (app.route !== "SettingsProfitTools") await goTo(app, "SettingsProfitTools");
+  await find("data-lock-pin-open", kind).props.onClick();
+  await app.settle();
+}
+async function fillChange(current, next = NEW_PIN) {
+  await app.type("owner-lock-your-pin", current);
+  await app.type("owner-lock-pin", next);
+  await app.type("owner-lock-pin-again", next);
+  await submit("data-owner-lock-change");
+}
+async function fillRemove(current) {
+  await app.type("owner-lock-your-pin", current);
+  await submit("data-owner-lock-remove");
+}
+
+for (const width of [undefined, WIDE]) {
+  const where = width ? "wide" : "phone";
+  test(`${where}: Settings has Change and Remove only with a lock PIN, and never while locked`, async () => {
+    await openOwner({ width });
+    await goTo(app, "SettingsProfitTools");
+    assert.deepEqual(pinButtons(), [], "no PIN yet");
+    await lockPhone();
+    await goTo(app, "SettingsProfitTools");
+    assert.deepEqual(pinButtons(), [], "locked");
+    await m.ownerLock.unlock(PIN);
+    await app.settle();
+    assert.deepEqual(pinButtons(), ["Change lock PIN", "Remove lock PIN"]);
+  });
+
+  test(`${where}: Change asks for the old PIN; then the new one unlocks and the old one is refused`, async () => {
+    await openOwner({ width });
+    await lockPhone();
+    await m.ownerLock.unlock(PIN);
+    await app.settle();
+    await openPinSheet("change");
+    assert.equal(title(), "Change lock PIN");
+    await fillChange("1111");
+    assert.match(app.text(), /That PIN is not right\. Try again\./);
+    assert.equal(title(), "Change lock PIN", "the sheet stays");
+    await fillChange(PIN);
+    assert.equal(title(), "");
+    await tapLock();
+    assert.deepEqual([m.ownerLock.isLocked(), title()], [true, ""], "no new PIN asked");
+    await tapLock("unlock");
+    await unlockWith(PIN);
+    assert.match(app.text(), /That PIN is not right\. Try again\./);
+    assert.equal(m.ownerLock.isLocked(), true);
+    await unlockWith(NEW_PIN);
+    assert.equal(m.ownerLock.isLocked(), false);
+  });
+
+  test(`${where}: Remove asks for the PIN; then the buttons are gone and Lock asks to set a PIN again`, async () => {
+    await openOwner({ width });
+    await lockPhone();
+    await m.ownerLock.unlock(PIN);
+    await app.settle();
+    await openPinSheet("remove");
+    assert.equal(title(), "Remove the lock PIN? You will not be able to lock this phone.");
+    await submit("data-owner-lock-remove");
+    await fillRemove("1111");
+    assert.match(app.text(), /That PIN is not right\. Try again\./);
+    assert.equal(await m.ownerLock.hasLockPin(), true, "not removed without the PIN");
+    await fillRemove(PIN);
+    assert.deepEqual([title(), pinButtons(), await m.ownerLock.hasLockPin(), m.ownerLock.isLocked()], ["", [], false, false]);
+    await tapLock();
+    assert.equal(title(), "Set your lock PIN");
+    assert.equal(m.ownerLock.isLocked(), false);
+  });
+}
+
+test("wrong PINs on Change, Remove and Unlock count together: the fifth starts the one wait", async () => {
+  await openOwner();
+  await lockPhone();
+  await unlockWrong();
+  await unlockWrong();
+  await unlockWith(PIN);
+  assert.equal(m.ownerLock.isLocked(), false, "a right PIN starts the count again");
+  await openPinSheet("change");
+  await fillChange("1111");
+  await fillChange("1111");
+  await fillChange("1111");
+  await app.tap("Cancel");
+  await openPinSheet("remove");
+  await fillRemove("1111");
+  assert.match(app.text(), /That PIN is not right\./);
+  await fillRemove("1111");
+  const WAIT = /Too many tries\. Wait 1 minute\.\s*You can type again in (60|[1-5]\d) seconds\./;
+  assert.match(app.text(), WAIT);
+  await app.phoneBack();
+  assert.deepEqual([title(), app.route], ["", "SettingsProfitTools"], "Back closes the sheet only");
+  await openPinSheet("change");
+  assert.match(app.text(), WAIT, "shown as the sheet opens");
+  assert.equal(app.input("owner-lock-your-pin").props.disabled, true);
+  await app.tap("Cancel");
+  await tapLock();
+  assert.equal(m.ownerLock.isLocked(), true);
+  await tapLock("unlock");
+  assert.match(app.text(), WAIT, "Unlock waits too");
+});
+async function unlockWrong() {
+  if (!title()) await tapLock("unlock");
+  await unlockWith("1111");
+}
+
+test("another owner's lock PIN left unlocked on this phone: no Change or Remove", async () => {
+  await openOwner();
+  await lockPhone();
+  await m.ownerLock.unlock(PIN);
+  app.unmount();
+  app.restoreConsole();
+  m.resetAuthMemory();
+  await session("owner", { userId: "u-2" });
+  await open();
+  await goTo(app, "SettingsProfitTools");
+  assert.deepEqual(pinButtons(), []);
+});
+
+// --- Run 4: Not sent is closed while locked (point 4) ---
+
+for (const width of [undefined, WIDE, 900]) {
+  test(`${width ?? "phone"}: the Not sent words stay while locked and open nothing; unlocked, they open the list`, async () => {
+    const sale = (await m.db.transactions.toArray())[0];
+    await m.db.syncRejected.add({ recordId: sale.id, table: "transactions", reason: "future_time", at: Date.now() });
+    await openOwner({ width });
+    await app.settle();
+    const chip = () => find("data-sync-chip", "notSent");
+    const label = () => [chip().props["aria-label"], chip().props["aria-disabled"]];
+    assert.deepEqual(label(), ["Not sent (1)", undefined]);
+    await lockPhone();
+    await goTo(app, "MyItems");
+    assert.deepEqual(label(), ["Not sent (1)", true], "the words stay, and it is said to be closed");
+    await chip().props.onClick();
+    await app.settle();
+    assert.equal(app.route, "MyItems", "the tap does nothing");
+    await goTo(app, "NotSent");
+    app.expectAtStart("the list itself stays closed");
+    await m.ownerLock.unlock(PIN);
+    await app.settle();
+    await chip().props.onClick();
+    await app.settle();
+    assert.equal(app.route, "NotSent");
+  });
+}
+
 // --- Item 4: Forgot your PIN? ---
 
 const signInForm = () => nodes().filter((node) => node.type === "form").at(-1);
