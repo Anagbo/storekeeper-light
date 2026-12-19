@@ -5,6 +5,7 @@ import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
+import { useIsLocked } from "../sync/ownerLock.js";
 import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { displayName } from "../lib/displayName.js";
@@ -137,7 +138,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
   const unreachable = useServerUnreachable();
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const owner = useIsOwner();
-  const accountLabel = accountName(auth, owner);
+  const accountLabel = accountName(auth, owner, useIsLocked());
   // Below 400px (layout.js narrow) the grey and amber waiting chips use their short wording.
   const { narrow } = useLayoutContext();
   const [explained, setExplained] = useState(false);

@@ -1383,7 +1383,7 @@ export default function PosApp() {
       {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
       {!layout.wide && showsBottomBar(route) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
       {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
-      {signOutAsk && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
+      {signOutAsk && lockRow !== "unlock" && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {lockSheet === "set" && <SetLockPin onCancel={() => setLockSheet(null)} />}
       {lockSheet === "unlock" && <UnlockPhone onCancel={() => setLockSheet(null)} onUnlocked={unlocked} onForgot={forgotLockPin} />}
       {shopsOpen && ownerShops.canSwitch && (

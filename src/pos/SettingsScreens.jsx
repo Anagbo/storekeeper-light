@@ -15,6 +15,7 @@ import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
 import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./PosComponents.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
 import { useShopConnection } from "../sync/connection.js";
+import { useIsLocked } from "../sync/ownerLock.js";
 import { useCan, useIsOwner } from "../sync/role.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import { NewRecoveryCodeAsk } from "./ConnectScreens.jsx";
@@ -95,6 +96,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
 function AccountRows({ onNavigate, wide = false }) {
   const { connected, auth } = useShopConnection();
   const owner = useIsOwner();
+  const locked = useIsLocked();
   const [asking, setAsking] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const accountButtonWidth = wide ? "min-w-0 max-w-60 flex-1" : "min-h-12 w-full";
@@ -112,7 +114,9 @@ function AccountRows({ onNavigate, wide = false }) {
   }
   const pad = wide ? "py-2" : "px-4 py-3";
   // A salesperson reads their name and role, never the phone number (without a name: the role alone).
-  const signedInAs = owner
+  // Locked (rules_global.owner_lock point 4): the name only, or the role as the Menu shows it; no phone number, no
+  // Sign out and no New recovery code.
+  const signedInAs = owner && locked && !auth.name ? t("menu.roleOwner") : owner
     ? t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })
     : auth.name ? t("settings.signedInAsSalesperson", { name: displayName(auth.name) }) : t("settings.signedInSalesperson");
   if (connected && auth.state === "signedIn") {
@@ -123,16 +127,16 @@ function AccountRows({ onNavigate, wide = false }) {
             sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
         <div className="min-w-0">
           <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
-          {owner && auth.name && auth.phone &&<p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
+          {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
-        <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
+        {!locked && <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
           <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={accountButtonWidth}>{t("settings.signOut")}</PosSecondaryButton>
           {owner && !asking && (
             <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={accountButtonWidth}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
           )}
-        </div>
-        {asking && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
-        {signingOut && <SignOutDialog onStay={() => setSigningOut(false)} onSignedOut={signedOut} />}
+        </div>}
+        {asking && !locked && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
+        {signingOut && !locked && <SignOutDialog onStay={() => setSigningOut(false)} onSignedOut={signedOut} />}
       </div>
     );
   }

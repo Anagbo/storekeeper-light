@@ -4,6 +4,7 @@ import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { switchSeller } from "../sync/sellingAs.js";
+import { useIsLocked } from "../sync/ownerLock.js";
 import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { ShopChevron } from "./PosComponents.jsx";
 import { accountName } from "./MenuAccount.jsx";
@@ -41,7 +42,8 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const { shared } = useSellerList();
   const signedIn = auth.state === "signedIn";
-  const name = accountName(auth, owner);
+  const locked = useIsLocked();
+  const name = accountName(auth, owner, locked);
   const role = signedIn ? (owner ? t("menu.roleOwner") : t("menu.roleSalesperson")) : "";
   const panelRef = useRef(null);
   const closeRef = useRef(null);
@@ -145,7 +147,8 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           {sharedNote ? (
             // A shared phone has no Sign out here (it would end the session for every seller; Settings keeps it).
             <p data-account-note="" className="px-4 py-2 text-[15px] font-body text-[#475569]">{t("menu.signOutInSettings")}</p>
-          ) : (
+          ) : signedIn && locked ? null : (
+            // Locked: no Sign out, which would not unlock the phone (rules_global.owner_lock point 4).
             <button type="button" data-account-row={signedIn ? "sign-out" : "sign-in"} aria-haspopup={signedIn ? "dialog" : undefined} onClick={signedIn ? onSignOut : () => onChoose("SignIn")} className={`${ROW} text-[19px] font-button`}>
               {signedIn ? <LogOut size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" /> : <LogIn size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />}
               <span className="min-w-0 flex-1">{signedIn ? t("settings.signOut") : t("auth.signIn")}</span>

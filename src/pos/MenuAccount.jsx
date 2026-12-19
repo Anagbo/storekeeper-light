@@ -3,15 +3,17 @@ import { LogIn, LogOut, Users } from "lucide-react";
 import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
+import { useIsLocked } from "../sync/ownerLock.js";
 import { useIsOwner } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { useSellerList } from "./sellingAsHooks.js";
 
 // The person the phone is signed in as: as on Settings, an owner without a kept name is known by the number, a
 // salesperson by the role alone ("" then). "" when nobody is signed in. Used by the account button and sheet.
-export function accountName(auth, owner) {
+// locked: never the number (rules_global.owner_lock point 4).
+export function accountName(auth, owner, locked) {
   if (auth.state !== "signedIn") return "";
-  return displayName(auth.name ?? "") || (owner && auth.phone ? formatPhoneForDisplay(auth.phone) : "");
+  return displayName(auth.name ?? "") || (owner && !locked && auth.phone ? formatPhoneForDisplay(auth.phone) : "");
 }
 
 // Wiring 23 "Account block in the Menu" (7 Dec 2026): at the bottom of the drawer, the sidebar and the
@@ -21,13 +23,14 @@ export function accountName(auth, owner) {
 // Shared phone: no Sign out here (it would end the session for every seller; Settings keeps it). The
 // block names the phone's account and says where Sign out is. The rail shows an icon with the name,
 // cut to its width; the two lines are for screen readers and the title.
+// Locked (rules_global.owner_lock point 4): no Sign out, which would not unlock the phone.
 export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const owner = useIsOwner();
+  const locked = useIsLocked();
   const { shared } = useSellerList();
   const signedIn = auth.state === "signedIn";
-  // As on Settings: an owner without a kept name is known by the number, a salesperson by the role alone.
-  const name = signedIn ? displayName(auth.name ?? "") || (owner && auth.phone ? formatPhoneForDisplay(auth.phone) : "") : "";
+  const name = accountName(auth, owner, locked);
   const label = signedIn ? t("settings.signOut") : t("auth.signIn");
   const Icon = signedIn ? LogOut : LogIn;
   if (signedIn && shared) {
@@ -42,14 +45,14 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
     );
   }
   return (
-    <div data-menu-account="" className={`flex shrink-0 flex-col gap-1 border-t-2 border-slate-200 pt-2 ${rail ? "w-full items-center" : ""}`}>
+    <div data-menu-account="" className={rail && signedIn && locked ? "sr-only" : `flex shrink-0 flex-col gap-1 border-t-2 border-slate-200 pt-2 ${rail ? "w-full items-center" : ""}`}>
       {signedIn && (
         <p className={rail ? "sr-only" : "min-w-0 px-4"}>
           {name && <span data-menu-account-name="" className="block truncate text-[17px] font-name text-[#0F172A]">{name}</span>}
           <span data-menu-account-role="" className="block text-[15px] font-body text-[#475569]">{owner ? t("menu.roleOwner") : t("menu.roleSalesperson")}</span>
         </p>
       )}
-      <button
+      {!(signedIn && locked) && <button
         type="button"
         data-menu-account-action={signedIn ? "sign-out" : "sign-in"}
         aria-haspopup={signedIn ? "dialog" : undefined}
@@ -60,7 +63,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
       >
         <Icon size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-emerald-900" />
         {!rail && <span className="min-w-0">{label}</span>}
-      </button>
+      </button>}
     </div>
   );
 }
