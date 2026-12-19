@@ -80,6 +80,7 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
   assert.deepEqual(readsSetting.sort(), [
     "src/db/appDb.js",
     "src/db/preferences.js",
+    "src/pos/CustomersAndSellers.jsx", // rules_global.group_c: reads the setting for its cards
     "src/pos/Home.jsx",
     "src/pos/HowMyStockFared.jsx",
     "src/pos/ItemDeliveries.jsx",

@@ -1,18 +1,48 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { loadHideAmounts } from "../db/preferences.js";
+import { getFinancialTransactions } from "../lib/money.js";
+import { useRead } from "./DetailsList.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
+import { periodBefore } from "./periodBefore.js";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { SpendingAgainst } from "./SpendingAgainst.jsx";
+import { spendingAgainst } from "./spendingAgainst.js";
 
-// rules_global.group_c point 1: the third screen of More details. Owner only, as What sells, with its period
-// picker. Open shop only.
+// rules_global.group_c: the third screen of More details. Owner only, as What sells, with its period picker.
+// Open shop only. The sales of the period are read once, for every card that needs them; each card loads apart.
+
+// Both periods' spending, with the days that name them. Figures that cannot be worked out never take the
+// screen down.
+function spendingOf(read, before) {
+  if (read?.failed || before?.failed) return { failed: true };
+  if (!read || !before) return null;
+  try {
+    return { value: { days: before.value.days, ...spendingAgainst(read.value, before.value.records) } };
+  } catch (error) {
+    console.error("Could not work out the money spent.", error);
+    return { failed: true };
+  }
+}
 
 export default function CustomersAndSellers({ params = {}, onBack, onUpdateParams }) {
   const { wide, wideMyMoney } = useLayoutContext();
   const shown = useClosesForOtherSeller(onBack);
   const period = usePeriodChoice(params);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
+  const hideSetting = useLiveQuery(loadHideAmounts, [], undefined);
+  const { kind, start, end } = period.periodObject;
+  const records = useRead(shown, `${start}-${end}`, () => getFinancialTransactions({ start, end }));
+  // The period before stops at the moment it is read, which is when the records above are read.
+  const recordsBefore = useRead(shown, `${kind}-${start}-${end}`, async () => {
+    const days = periodBefore(period.periodObject);
+    return { days, records: await getFinancialTransactions(days.before) };
+  });
+  const spending = useMemo(() => spendingOf(records, recordsBefore), [records, recordsBefore]);
 
   // The period goes with the screen, so leaving it by the Menu or a tab and coming Back shows the same dates.
   const opened = useRef(period.choice);
@@ -28,8 +58,15 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
         <PosBackButton onClick={onBack} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.customers")}</h1>
       </div>
-      {shown && <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />}
-      {shown && sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
+      {shown && (
+        <>
+          <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
+          {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
+          <div data-money-cards="" className={`grid min-w-0 items-start gap-3 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
+            <SpendingAgainst loaded={spending} now={period.now} setting={hideSetting} />
+          </div>
+        </>
+      )}
     </PosPage>
   );
 }

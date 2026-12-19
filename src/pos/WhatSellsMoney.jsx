@@ -38,14 +38,14 @@ function MoneyCard({ name, heading, loaded, setting, uncounted, uncountedPayment
 
 // A name, its amount and a thin bar, drawn by flex shares of whole pesewas against the biggest (as Where the
 // money went). Nothing to draw for zero, and no bar with Hide amounts on: it would give the amount away.
-function MoneyLine({ id, name, pesewas, biggest, hidden, colour }) {
+export function MoneyLine({ id, name, pesewas, biggest, hidden, colour, bar = true }) {
   return (
     <li data-money-line={id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
       <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 leading-snug">
         <span className="min-w-0 font-body">{name}</span>{" "}
         <strong className="ml-auto whitespace-nowrap font-amount tabular-nums"><Amount pesewas={pesewas} hidden={hidden} /></strong>
       </span>
-      {!hidden && (
+      {bar && !hidden && (
         <span aria-hidden="true" data-bar="" className="flex h-2 w-full">
           {pesewas > 0 && <span className={`block h-2 min-w-[2px] rounded-full ${colour}`} style={{ flexGrow: pesewas, flexBasis: 0 }} />}
           <span className="block h-2" style={{ flexGrow: biggest - pesewas, flexBasis: 0 }} />
