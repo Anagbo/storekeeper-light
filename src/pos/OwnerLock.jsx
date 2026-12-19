@@ -15,7 +15,8 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // and closes them on the phone's Back; Change and Remove open from Settings (LockPinSettings, below). A typed PIN
 // lives only in the sheet's own state.
 
-function LockSheet({ titleId, onClose, children }) {
+// Correct this delivery (CorrectDelivery.jsx) is the same sheet, with its own mark.
+export function LockSheet({ titleId, mark = "data-owner-lock-sheet", onClose, children }) {
   const wide = useWideDialogs();
   const keyboard = useKeyboardInset();
   const panelRef = useRef(null);
@@ -33,7 +34,7 @@ function LockSheet({ titleId, onClose, children }) {
     }
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" data-owner-lock-sheet="" onKeyDown={onKeyDown} style={keyboard ? { paddingBottom: keyboard } : undefined}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center" {...{ [mark]: "" }} onKeyDown={onKeyDown} style={keyboard ? { paddingBottom: keyboard } : undefined}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
       <section ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="safe-bottom relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl" style={keyboard ? { maxHeight: `calc(90dvh - ${keyboard}px)` } : undefined}>
         {children}

@@ -25,13 +25,13 @@ import { ItemSearch, ItemTiles, useSellableProducts } from "./SellItemsParts.jsx
 // params (stockLines, texts as typed), so Back keeps them by the same kept-draft rule as Sell's cart.
 // rules_global.visual_system point 2 (run 3): the − + and remove keys are secondary buttons, the tint with no
 // outline; disabled is the disabled grey (never a faded key).
-const STEP = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`;
+export const STEP = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`;
 
 const milliOf =(line, product) => parseQuantityMilli(line.quantity, product?.unit);
 // What a line adds; 0 while its number is empty or not valid.
 const addedMilli = (line, product) => milliOf(line, product) || 0;
 
-function costProblem(text) {
+export function costProblem(text) {
   try {
     normalizeCostInput({ cost: text });
     return "";

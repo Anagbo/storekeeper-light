@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight } from "lucide-react";
 import { db } from "../db/db.js";
@@ -9,6 +9,9 @@ import { isRecordId } from "../lib/ids.js";
 import { formatGhs } from "../lib/money.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { useCan } from "../sync/role.js";
+import { AuthErrorLine } from "./AuthForm.jsx";
+import CorrectDelivery from "./CorrectDelivery.jsx";
+import { focusElement } from "./dialogFocus.js";
 import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
@@ -157,8 +160,30 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const batches = figures ? newestFirst(figures) : [];
   const seesCost = loaded?.seesCost === true;
   const mayCorrect = useCan("correct_debts") && ownerAlone;
-  // The stock event of the line that is being corrected (a batch of a delivery has its event's id), or null.
+  // The saved stock event of the line that is being corrected, or null.
   const [correcting, setCorrecting] = useState(null);
+  const [openFailed, setOpenFailed] = useState(false);
+  const opener = useRef(null);
+  const wide = useWideDialogs();
+
+  // A batch of a delivery has its event's id.
+  async function correct(batch) {
+    setOpenFailed(false);
+    if (typeof document !== "undefined") opener.current = document.activeElement;
+    try {
+      const event = await db.stockEvents.get(batch.id);
+      if (event) setCorrecting(event);
+      else setOpenFailed(true);
+    } catch (error) {
+      console.error("Could not read the delivery.", error?.name);
+      setOpenFailed(true);
+    }
+  }
+  // The phone's sheet gives the focus back to the button that opened it (the dialog on wide does it itself).
+  function closeSheet() {
+    setCorrecting(null);
+    if (!wide) focusElement(opener.current);
+  }
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -168,6 +193,7 @@ export default function ItemDeliveries({ itemId, onBack }) {
       </div>
       {(removed || (shown && loaded?.failed)) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t(removed ? "items.notFound" : "items.loadFailed")}</p>}
       {shown && <p data-deliveries-item="" className="break-words text-[18px] font-name text-[#0F172A]">{item.name}</p>}
+      {openFailed && <AuthErrorLine>{t("deliveries.correctFailed")}</AuthErrorLine>}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
       {loading && <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
       {result && !batches.some(({ source }) => source === "delivery") && <p data-empty-hint="" className="text-[17px] font-body">{t(result.unitChanged ? "deliveries.unitChanged" : "deliveries.empty")}</p>}
@@ -175,10 +201,11 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
       {batches.map((batch) => {
         const Card = batch.source === "delivery" ? DeliveryCard : StockCard;
-        return <Card key={batch.id} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} onCorrect={mayCorrect ? ({ id }) => setCorrecting(id) : null} />;
+        return <Card key={batch.id} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} onCorrect={mayCorrect ? (line) => void correct(line) : null} />;
       })}
       {figures && <SalesCard name="soldBefore" heading={t("deliveries.soldBefore")} group={figures.before} unit={figures.unit} hidden={hidden} />}
       {figures && <SalesCard name="soldMore" heading={t("deliveries.soldMore")} group={figures.unassigned} unit={figures.unit} hidden={hidden} />}
+      {shown && mayCorrect && correcting && <CorrectDelivery event={correcting} item={item} onClose={closeSheet} onCorrected={closeSheet} />}
     </PosPage>
   );
 }
