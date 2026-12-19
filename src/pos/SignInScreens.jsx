@@ -4,6 +4,7 @@ import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
+import { isLocked } from "../sync/ownerLock.js";
 import { canReconnect, reconnectOwner } from "../sync/reconnect.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, refusedField, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
@@ -28,10 +29,14 @@ function showAccessLost(error, setFailure) {
   return noteAccessLost(error).catch(() => setFailure(authFailure(error)));
 }
 
+// The number the form starts with: the last sign-in's. Not on a locked phone (rules_global.owner_lock point 4): 74
+// opens there from Forgot your PIN?, and whoever holds the phone must not read the owner's number.
+const startingPhone = (params) => params.phone ?? (isLocked() ? "" : getAuthState().phone) ?? "";
+
 // 74 Sign in. onBack only when opened from the header chip, Settings or 21. onSignedIn: the sign-in is
 // done here (the app leaves the flow); onNavigate opens 77 or 78.
 export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
-  const [phone, setPhone] = useState(params.phone ?? getAuthState().phone ?? "");
+  const [phone, setPhone] = useState(() => startingPhone(params));
   const [pin, setPin] = useState("");
   // Sent back from 78 (params): why, as the failure line or the "sign in again" line.
   const [failure, setFailure] = useState(params.failure ?? null);
@@ -124,7 +129,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
 
 // 77 Forgot your PIN (owner only). On success a new recovery code is shown (76).
 export function ForgotPin({ params = {}, onBack, onNavigate }) {
-  const [phone, setPhone] = useState(params.phone ?? getAuthState().phone ?? "");
+  const [phone, setPhone] = useState(() => startingPhone(params));
   const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");

@@ -66,6 +66,74 @@ test("Set: the words, and one reason at a time until the two PINs match", async 
   assert.deepEqual(saved, ["4821"]);
 });
 
+const unlockProps = (extra) => ({ onCancel() {}, onUnlocked() {}, onForgot() {}, check: async () => ({ status: "wrong" }), readWait: async () => 0, ...extra });
+
+test("Unlock: the words; the 4th digit checks the PIN; wrong, then right", async () => {
+  const typed = [];
+  let unlocked = 0;
+  const sheet = open("UnlockPhone", unlockProps({ onUnlocked() { unlocked += 1; }, check: async (pin) => { typed.push(pin); return { status: pin === "4821" ? "ok" : "wrong" }; } }));
+  await sheet.settle();
+  assert.deepEqual([sheet.title(), sheet.label(PIN)], ["Enter your lock PIN", "Lock PIN (4 digits)"]);
+  assert.ok(sheet.button("Forgot your PIN?"));
+  assert.ok(sheet.button("Cancel"));
+  assert.match(sheet.text(), /Sign in again to unlock\. This needs internet\./);
+  await sheet.type(PIN, "111");
+  assert.deepEqual([typed, sheet.errors()], [[], []]);
+  await sheet.type(PIN, "1111");
+  assert.deepEqual([typed, sheet.errors(), sheet.input(PIN).props.value, unlocked], [["1111"], ["That PIN is not right. Try again."], "", 0]);
+  await sheet.type(PIN, "4");
+  assert.deepEqual(sheet.errors(), [], "the line goes with the next digit");
+  await sheet.type(PIN, "4821");
+  assert.equal(unlocked, 1);
+});
+
+test("Unlock: Checking… while the PIN is checked, and one check at a time", async () => {
+  let answer;
+  let checks = 0;
+  const sheet = open("UnlockPhone", unlockProps({ check: () => { checks += 1; return new Promise((resolve) => { answer = resolve; }); } }));
+  await sheet.type(PIN, "1111");
+  assert.deepEqual(sheet.reason(), ["Checking…"]);
+  await sheet.type(PIN, "2222");
+  assert.equal(checks, 1);
+  answer({ status: "wrong" });
+  await sheet.settle();
+  assert.deepEqual(sheet.errors(), ["That PIN is not right. Try again."]);
+});
+
+test("Unlock: the fifth wrong PIN starts the wait; a wait already running shows as the sheet opens, and ends", async () => {
+  let time = 1_000_000;
+  const now = () => time;
+  const words = ["Too many tries. Wait 1 minute."];
+  const timer = (sheet) => textOf(sheet.nodes().find((node) => node.props?.role === "timer"));
+  const fifth = open("UnlockPhone", unlockProps({ now, check: async () => ({ status: "wait", seconds: 60 }) }));
+  await fifth.type(PIN, "1111");
+  assert.deepEqual([fifth.errors(), timer(fifth), fifth.input(PIN).props.disabled], [words, "You can type again in 60 seconds.", true]);
+  fifth.close();
+
+  const reopened = open("UnlockPhone", unlockProps({ now, readWait: async () => 40 }));
+  await reopened.settle();
+  assert.deepEqual([reopened.errors(), timer(reopened), reopened.input(PIN).props.disabled], [words, "You can type again in 40 seconds.", true]);
+  time += 39_000;
+  await reopened.settle();
+  assert.equal(timer(reopened), "You can type again in 1 second.");
+  time += 1000;
+  await reopened.settle();
+  assert.deepEqual([reopened.errors(), reopened.input(PIN).props.disabled], [[], undefined]);
+  reopened.close();
+});
+
+test("Unlock offline: the offline line takes the place of the Forgot line; Forgot and Cancel answer", async () => {
+  setOnline(false);
+  const calls = [];
+  const sheet = open("UnlockPhone", unlockProps({ onForgot() { calls.push("forgot"); }, onCancel() { calls.push("cancel"); } }));
+  await sheet.settle();
+  assert.match(sheet.text(), /You are offline\. Signing in again needs internet\./);
+  assert.doesNotMatch(sheet.text(), /Sign in again to unlock/);
+  sheet.button("Forgot your PIN?").props.onClick();
+  sheet.button("Cancel").props.onClick();
+  assert.deepEqual(calls, ["forgot", "cancel"]);
+});
+
 test("Set: more than 4 digits are cut, letters are not taken", async () => {
   const sheet = open("SetLockPin", { onCancel() {}, save: async () => {} });
   await sheet.type(PIN, "48a21999");

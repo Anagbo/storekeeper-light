@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { setLockPin } from "../sync/ownerLock.js";
-import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
+import { lockWaitSeconds, setLockPin, unlock } from "../sync/ownerLock.js";
+import { AuthErrorLine, FieldHint, TextLink } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { FOCUSABLE, trapTabTarget } from "./dialogFocus.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
-import { useKeyboardInset, useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
+import { useOnline } from "./useOnline.js";
+import { useKeyboardInset,useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // The owner lock's sheets (rules_global.owner_lock points 3, 5 and 6), built as the seller PIN's (SellerPin.jsx):
@@ -96,6 +97,88 @@ export function SetLockPin({ onCancel, save = setLockPin }) {
           <PosPrimaryButton type="submit" disabled={!ready || busy} aria-describedby={reason ? "owner-lock-reason" : undefined}>{busy ? t("sharedPhone.saving") : t("ownerLock.save")}</PosPrimaryButton>
         </div>
         <CancelButton onClick={cancel} disabled={busy} />
+      </form>
+    </LockSheet>
+  );
+}
+
+// Unlock: the PIN is checked on the phone (offline too) as soon as four digits are typed. 5 wrong tries: the
+// 1-minute wait, also when it was already running as the sheet opened. Forgot your PIN? opens Sign in (74)
+// without signing out: a sign-in by the same owner unlocks (src/sync/auth.js), anything else leaves the phone
+// locked and the session as it is.
+export function UnlockPhone({ onCancel, onUnlocked, onForgot, check = unlock, readWait = lockWaitSeconds, now = () => Date.now() }) {
+  const online = useOnline();
+  const [pin, setPin] = useState("");
+  const [wrong, setWrong] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [waitUntil, setWaitUntil] = useState(0);
+  const [, setTick] = useState(0);
+  const checking = useRef(false);
+  const waitFor = (seconds) => setWaitUntil(now() + seconds * 1000);
+
+  useEffect(() => {
+    let live = true;
+    readWait().then((seconds) => { if (live && seconds > 0) waitFor(seconds); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  const seconds = Math.max(0, Math.ceil((waitUntil - now()) / 1000));
+  const waiting = seconds > 0;
+  // The countdown moves each second while the wait runs.
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setInterval(() => setTick((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [waiting]);
+
+  async function tryPin(typed) {
+    if (checking.current || waiting) return;
+    checking.current = true;
+    setBusy(true);
+    try {
+      const answer = await check(typed);
+      if (answer.status === "ok") {
+        onUnlocked();
+        return;
+      }
+      if (answer.status === "wait") waitFor(answer.seconds);
+      setWrong(answer.status === "wrong");
+    } catch (error) {
+      console.warn("The lock PIN could not be checked.", error?.name);
+    } finally {
+      checking.current = false;
+      setPin("");
+      setBusy(false);
+    }
+  }
+
+  function type(next) {
+    if (checking.current) return;
+    setPin(next);
+    if (next) setWrong(false);
+    if (isFullPin(next, SELLER_PIN_LENGTH)) void tryPin(next);
+  }
+
+  return (
+    <LockSheet titleId="owner-lock-title" onClose={onCancel}>
+      <form data-owner-lock-unlock="" onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-3" noValidate>
+        <h2 id="owner-lock-title" className={TITLE}>{t("ownerLock.unlockTitle")}</h2>
+        <PinField id="owner-lock-pin" label={t("ownerLock.pin")} value={pin} onChange={type} length={SELLER_PIN_LENGTH} autoFocus disabled={waiting} invalid={wrong && !waiting} ariaInvalid={wrong || waiting} describedBy={waiting ? "owner-lock-wait" : wrong ? "owner-lock-wrong" : undefined} />
+        {waiting ? (
+          <div id="owner-lock-wait" className="flex flex-col gap-1">
+            <AuthErrorLine>{t("sellerPin.tooMany")}</AuthErrorLine>
+            <p role="timer" className="text-[17px] font-name text-[#334155]">{seconds === 1 ? t("sellerPin.waitOne") : t("sellerPin.wait", { seconds })}</p>
+          </div>
+        ) : wrong ? (
+          <AuthErrorLine id="owner-lock-wrong">{t("sellerPin.wrong")}</AuthErrorLine>
+        ) : busy ? (
+          <FieldHint>{t("sellerPin.checking")}</FieldHint>
+        ) : null}
+        <div className="flex flex-col">
+          <TextLink onClick={onForgot} aria-describedby="owner-lock-forgot">{t("auth.forgotPin")}</TextLink>
+          <p id="owner-lock-forgot" className="text-center text-[15px] font-body text-[#475569]">{online ? t("ownerLock.forgotLine") : t("signOut.offline")}</p>
+        </div>
+        <CancelButton onClick={onCancel} />
       </form>
     </LockSheet>
   );
