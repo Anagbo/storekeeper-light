@@ -45,7 +45,7 @@ const MEASURE_STRIP = `(() => {
   }
   const shown = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).display !== "none");
   const line = strip?.querySelector("[data-sale-strip-line]");
-  const buttons = strip ? [...strip.querySelectorAll("button")].filter((b) => b.offsetParent).map((b) => ({ text: b.textContent.trim(), height: box(b).height, top: Math.round(box(b).top) })) : [];
+  const buttons = strip ? [...strip.querySelectorAll("button")].filter((b) => b.offsetParent).map((b) => ({ text: b.textContent.trim(), height: box(b).height, width: box(b).width, left: box(b).left, right: box(b).right, cut: b.scrollWidth > b.clientWidth || [...b.children].some((c) => box(c).left < box(b).left || box(c).right > box(b).right), top: Math.round(box(b).top) })) : [];
   return {
     strip: shown(strip) ? {
       height: box(strip).height,
@@ -87,10 +87,15 @@ function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true }) {
   assert.equal(m.strip.lineCut, false, at("row 1 is one line, never cut: the amount is read in full"));
   assert.equal(m.strip.aboveBar, true, at("the strip sits directly above the Sell bar"));
   assert.ok(m.strip.height <= maxHeight, at(`the strip is ${maxHeight}px or less (${m.strip.height})`));
-  assert.deepEqual(m.buttons.map((b) => b.text), receipts ? ["Send receipt", "Details"] : ["Details"], at("the strip's buttons"));
-  for (const button of m.buttons) assert.ok(button.height >= 48, at(`${button.text} is 48px or more (${button.height})`));
+  // The owner's Undo of a cash sale (V2-6) sits between them, with its seconds while they run.
+  assert.deepEqual(m.buttons.map((b) => b.text.replace(/\d+s$/, "")), receipts ? ["Send receipt", "Undo", "Details"] : ["Undo", "Details"], at("the strip's buttons"));
+  for (const button of m.buttons) {
+    assert.ok(button.height >= 48 && button.width >= 48, at(`${button.text} is 48px or more (${button.width} x ${button.height})`));
+    assert.equal(button.cut, false, at(`${button.text} is read in full`));
+    assert.ok(button.left >= 16 && button.right <= width - 16, at(`${button.text} stays inside the page (${button.left} to ${button.right})`));
+  }
   if (receipts) {
-    assert.equal(m.buttons[0].top, m.buttons[1].top, at("row 2: Send receipt and Details side by side"));
+    assert.ok(m.buttons.every((b) => b.top === m.buttons[0].top), at("row 2: the buttons side by side"));
     assert.ok(m.buttons[0].top >= m.strip.lineBottom, at("row 2 is under the sale line"));
   }
   assert.ok(m.fullRows >= ROWS_WITH_STRIP[width], at(`${ROWS_WITH_STRIP[width]} full tile rows with the strip (${m.fullRows})`));

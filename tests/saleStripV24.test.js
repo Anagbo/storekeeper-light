@@ -85,7 +85,7 @@ test("a cash sale: saved once as today, Sell with the cart empty and the strip, 
   assert.equal(app.route, "Sell", "back on Sell, not on 30");
   assert.ok(strip(app), "the strip shows");
   assert.match(stripText(app), /^Sale recorded · ₵8\.00/);
-  assert.deepEqual(stripButtons(app), ["Send receipt", "Details"]);
+  assert.deepEqual(stripButtons(app).map((text) => text.replace(/\d+s$/, "")), ["Send receipt", "Undo", "Details"]);
   assert.match(app.text(), /Next · ₵0\.00/, "the keypad is empty");
   const saved = await sales();
   assert.equal(saved.length, 1, "saved once");
@@ -146,7 +146,7 @@ test("there is no timer: the strip stays while nothing happens", async () => {
 test("Send receipt on the strip is today's handler and receipt text; a failed receipt keeps today's line, also after Details", async () => {
   const strip = read("src/pos/SaleStrip.jsx");
   assert.match(strip, /useReceiptActions\(receiptText/);
-  assert.match(strip, /<SendReceiptButton [^>]*onClick=\{\(\) => void actions\.send\(\)\}/);
+  assert.match(strip, /<SendReceiptButton [^>]*onClick=\{\(\) => \{ undo\.clearFailure\(\); void actions\.send\(\); \}\}/);
   assert.match(strip, /getSaleReceiptText\(transaction, shopName\)/);
   const app = await open();
   await cashSale(app);
@@ -351,5 +351,5 @@ test("receipts off: the strip has the sale line and Details only", async () => {
   const app = await open({ env: { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" } });
   await cashSale(app);
   assert.match(stripText(app), /^Sale recorded · ₵8\.00/);
-  assert.deepEqual(stripButtons(app), ["Details"]);
+  assert.deepEqual(stripButtons(app).map((text) => text.replace(/\d+s$/, "")), ["Undo", "Details"]);
 });
