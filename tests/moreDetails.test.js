@@ -85,7 +85,7 @@ test("account sheet: under the person and shop, above Settings, with its line; o
   assert.equal(app.drawer(), null, "the sheet is closed");
   assert.deepEqual(groups(), ["Stock"]);
   await app.tap("Back");
-  assert.equal(app.route, "Home");
+  app.expectAtHome();
 });
 
 test("sidebar and rail: right under My money; the line in the sidebar only; opens the same list", async () => {
