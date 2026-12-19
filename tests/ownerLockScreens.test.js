@@ -290,6 +290,17 @@ test("locking drops every open screen, and Back never returns to an owner screen
   }
 });
 
+test("locked on a screen opened from My money: the phone's Back never shows My money", async () => {
+  await openOwner();
+  await goTo(app, "MyMoney");
+  await goTo(app, "MyItems");
+  await lockPhone();
+  for (let press = 1; press <= 4; press += 1) {
+    await app.phoneBack();
+    assert.notEqual(app.route, "MyMoney", `Back ${press}`);
+  }
+});
+
 test("another tab locks: this one remounts too", async () => {
   await openOwner();
   await lockPhone();
