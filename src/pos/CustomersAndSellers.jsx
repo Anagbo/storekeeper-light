@@ -13,6 +13,8 @@ import { useLayoutContext } from "./layout.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { keptSellerNames } from "./myMoneyReport.js";
 import { useClosesForOtherSeller } from "./otherSeller.js";
+import { loadOwedByAge } from "./owed.js";
+import { OwedByAge } from "./OwedByAge.jsx";
 import { periodBefore } from "./periodBefore.js";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
 import { SellersCard } from "./SellersCard.jsx";
@@ -23,6 +25,7 @@ import { loadStaffNames } from "./staffNames.js";
 
 // rules_global.group_c: the third screen of More details. Owner only, as What sells, with its period picker.
 // Open shop only. The sales of the period are read once, for every card that needs them; each card loads apart.
+// The first card, who owes you, is about now and has a read of its own.
 
 // Both periods' spending, with the days that name them. Figures that cannot be worked out never take the
 // screen down.
@@ -80,6 +83,8 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
   // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
   const hideSetting = useLiveQuery(loadHideAmounts, [], undefined);
   const { kind, start, end } = period.periodObject;
+  // What is owed now has no period: its own read, once, whatever dates are chosen.
+  const owed = useRead(shown, "owed", () => loadOwedByAge());
   const records = useRead(shown, `${start}-${end}`, () => getFinancialTransactions({ start, end }));
   // The period before stops at the moment it is read, which is when the records above are read.
   const recordsBefore = useRead(shown, `${kind}-${start}-${end}`, async () => {
@@ -114,6 +119,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
         <>
           <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
           {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
+          <OwedByAge loaded={owed} setting={hideSetting} wide={wide} />
           {/* Keyed by the period: another period starts again at the first page. */}
           <BestCustomers key={`${start}-${end}`} loaded={customers} setting={hideSetting} wide={wide} />
           <div data-money-cards="" className={`grid min-w-0 items-start gap-3 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>

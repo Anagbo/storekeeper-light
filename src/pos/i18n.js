@@ -275,6 +275,13 @@ const ENGLISH = Object.freeze({
   // Its third screen (rules_global.group_c point 8, confirmed 19 Dec 2026).
   "details.customers": "Customers and sellers",
   "details.loadFailed": "Could not load this. Try again.",
+  "details.owedByAge": "Who owes you, by how long",
+  "details.oldestFirst": "Payments clear the oldest credit first.",
+  "details.over90Days": "More than 90 days",
+  "details.to90Days": "31 to 90 days",
+  "details.to30Days": "8 to 30 days",
+  "details.to7Days": "7 days or less",
+  "details.owingSince": "Owing since {date}",
   "details.paidMost": "Customers who paid you most",
   "details.onlyCredit": "Only customers who have bought on credit are listed.",
   "details.paidAmount": "Paid {amount}",
@@ -609,6 +616,7 @@ const ENGLISH = Object.freeze({
   "credit.loadFailed": "Customers could not be loaded. Try again.",
   "credit.noMatches": "No customers match that search.",
   "owed.stillOwedNow": "Still owed to you now",
+  "owed.noOneOwes": "No one owes you right now.",
   "owed.noSearchMatches": "No one matches that search.",
   // Wide Owed (32), the right pane with nobody to show (C2a).
   "owed.pickPerson": "Pick a person to see what they owe.",

@@ -73,6 +73,7 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
     "src/pos/MyMoney.jsx",
     "src/pos/MyMoneyBreakdowns.jsx", // part of 33: Sold each day, Where the money went, Sales by seller
     "src/pos/MyMoneyShops.jsx", // part of 33: the All shops selector and a row per shop (Amount hidden=)
+    "src/pos/OwedByAge.jsx", // rules_global.group_c: a card of Customers and sellers
     "src/pos/ProfitDetails.jsx", // part of 33: Profit details, opened from the profit card
     "src/pos/SellersCard.jsx", // rules_global.group_c: a card of Customers and sellers
     "src/pos/WhatSells.jsx", // rules_global.what_sells: a screen of More details

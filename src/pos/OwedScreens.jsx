@@ -270,7 +270,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
           <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
           {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
             <>
-              <p className="mt-3 font-body">No one owes you right now.</p>
+              <p className="mt-3 font-body">{posText("owed.noOneOwes")}</p>
               <p className="mt-1 text-sm text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
             </>
           )}
@@ -374,7 +374,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
               <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
               {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
                 <>
-                  <p className="mt-3 font-body">No one owes you right now.</p>
+                  <p className="mt-3 font-body">{posText("owed.noOneOwes")}</p>
                   <p className="mt-1 text-sm text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
                 </>
               )}

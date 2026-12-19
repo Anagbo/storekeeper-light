@@ -31,22 +31,26 @@ const PAGE_ROWS = 10;
 // A heading, what there is to say when there are no rows, and the rows, a page at a time. last: a row that is
 // not one of the paged ones; it ends the list once every row shows. mark: the screen's own part of the data-*
 // names and ids (the same on its rows). note: a line under the heading that always shows. below: what follows the
-// rows, or the line that there are none.
-export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, rows = [], last = null, below = null }) {
+// rows, or the line that there are none. groups: in place of rows, [{ id, head, rows }]: every head always shows,
+// and the rows are paged over all the groups together.
+export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, groups = null, rows = [], last = null, below = null }) {
   const [shown, setShown] = useState(PAGE_ROWS);
-  const more = rows.length > shown;
+  const count = groups ? groups.reduce((sum, group) => sum + group.rows.length, 0) : rows.length;
+  const more = count > shown;
   const listRef = useRef(null);
   // The last tap takes the button away, and the focus with it: it goes to the first of the rows just added.
   const focusFrom = useRef(null);
   useEffect(() => {
     if (focusFrom.current === null) return;
-    listRef.current?.children?.[focusFrom.current]?.focus?.({ preventScroll: true });
+    listRef.current?.querySelectorAll?.("li")[focusFrom.current]?.focus?.({ preventScroll: true });
     focusFrom.current = null;
   }, [shown]);
   const showMore = () => {
-    if (rows.length <= shown + PAGE_ROWS) focusFrom.current = shown;
+    if (count <= shown + PAGE_ROWS) focusFrom.current = shown;
     setShown(shown + PAGE_ROWS);
   };
+  // What is left of the page for a group, after the groups before it.
+  const pageOf = (index) => groups[index].rows.slice(0, Math.max(0, groups.slice(0, index).reduce((left, group) => left - group.rows.length, shown)));
   return (
     <PosCard readOnly {...{ [`data-${mark}-list`]: name }}>
       <h2 id={`${mark}-${name}`} className="text-[20px] font-title leading-snug text-[#0F172A]">{heading}</h2>
@@ -56,7 +60,16 @@ export function ListCard({ name, heading, loaded, empty, mark = "what-sells", fa
         ? <p data-empty-hint="" className="mt-2 text-[17px] font-body">{empty}</p>
         : <>
           {above}
-          <ol ref={listRef} className="mt-1 flex min-w-0 flex-col divide-y divide-[#E2E8F0]">{rows.slice(0, shown)}{!more && last}</ol>
+          {groups
+            ? <div ref={listRef} className="min-w-0">
+              {groups.map((group, index) => (
+                <div key={group.id} {...{ [`data-${mark}-group`]: group.id }} className="mt-3 min-w-0">
+                  {group.head}
+                  {pageOf(index).length > 0 && <ol className="flex min-w-0 flex-col divide-y divide-[#E2E8F0]">{pageOf(index)}</ol>}
+                </div>
+              ))}
+            </div>
+            : <ol ref={listRef} className="mt-1 flex min-w-0 flex-col divide-y divide-[#E2E8F0]">{rows.slice(0, shown)}{!more && last}</ol>}
           {more && <PosSecondaryButton type="button" data-show-more="" onClick={showMore} aria-describedby={`${mark}-${name}`} className="mx-auto mt-3 w-full max-w-[240px]">{t("whatSells.showMore")}</PosSecondaryButton>}
         </>)}
       {loaded && !loaded.failed && below}

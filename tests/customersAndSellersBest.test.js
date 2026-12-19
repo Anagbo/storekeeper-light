@@ -58,6 +58,9 @@ const TODAY = [
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
 const clean = (node) => textOf(node).replace(/\s+/g, " ").trim();
 const card = () => marked("data-customers-list")[0];
+// Every card of the screen, in order (by-age is Who owes you, by how long).
+const cards = () => [...walk(app.view.tree)].filter((node) => typeof node.type === "string")
+  .map((node) => node.props?.["data-owed-age-list"] ?? node.props?.["data-customers-list"] ?? node.props?.["data-money-card"]).filter(Boolean);
 const rows = () => marked("data-customers-row", card()).map((row) => [...marked("data-row-name", row), ...marked("data-row-fact", row)].map(clean));
 
 async function open(options) {
@@ -67,7 +70,7 @@ async function open(options) {
 }
 
 for (const width of [340, 1280]) {
-  test(`${width}px: name, what was paid and the last visit, first on the screen`, async () => {
+  test(`${width}px: name, what was paid and the last visit, after who owes you`, async () => {
     await shop();
     await open({ width });
     assert.equal(clean([...walk(card())].find((node) => node.type === "h2")), "Customers who paid you most");
@@ -75,8 +78,7 @@ for (const width of [340, 1280]) {
     // The line about who is listed stands directly under the title.
     const parts = [...walk(card())].filter((node) => node.type === "h2" || node.type === "p" || node.type === "ol").map((node) => (node.type === "ol" ? "rows" : clean(node)));
     assert.deepEqual(parts, ["Customers who paid you most", ONLY_CREDIT, "rows"]);
-    const cards = [...walk(app.view.tree)].filter((node) => typeof node.type === "string").map((node) => node.props?.["data-customers-list"] ?? node.props?.["data-money-card"]).filter(Boolean);
-    assert.deepEqual(cards, ["paid-most", "spending"], "one seller only: no sellers card");
+    assert.deepEqual(cards(), ["by-age", "paid-most", "spending"], "one seller only: no sellers card");
     assert.deepEqual(marked("data-what-sells-list"), []);
     assert.deepEqual(marked("data-bar", card()), []);
   });
@@ -219,8 +221,7 @@ test("the three cards share one read of the period", async () => {
   const reads = await readsDuring(() => app.tap("This month"));
   // The month once for the three cards, and the period before once (for the spending card).
   assert.deepEqual(reads, { periods: [at("2026-11-01T00:00:00"), at("2026-12-01T00:00:00")], others: [], customers: 1 });
-  const cards = [...walk(app.view.tree)].filter((node) => typeof node.type === "string").map((node) => node.props?.["data-customers-list"] ?? node.props?.["data-money-card"]).filter(Boolean);
-  assert.deepEqual(cards, ["paid-most", "sellers", "spending"], "the order of the cards");
+  assert.deepEqual(cards(), ["by-age", "paid-most", "sellers", "spending"], "the order of the cards");
   assert.deepEqual(rows(), TODAY);
 });
 

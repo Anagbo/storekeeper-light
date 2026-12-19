@@ -44,7 +44,8 @@ const ALLOWLIST = [
   ["src/pos/PosApp.jsx", "name: details.customer?.name", "save payload (database)"],
   ["src/pos/DebtCollection.jsx", "const reminderPerson = data ? { customerId: data.customerId ?? \"\", name: data.name }", "person key for the reminder log (database); the sheet shows it through displayName"],
   ["src/pos/OwedScreens.jsx", "const person = { customerId: customer.customerId ?? \"\", name: customer.customerName }", "person key for the reminder log (database); the sheet shows it through displayName"],
-  ["src/pos/staffNames.js", ".map((person) => ({ userId: person.userId, name: person.name }))", "staff names kept on the phone (database); Sales by seller shows them through displayName"]
+  ["src/pos/owed.js", "({ id, customerId, name: customerName, pesewas: balancePesewas })", "data of Who owes you, by how long; OwedByAge.jsx shows it through displayName"],
+  ["src/pos/staffNames.js",".map((person) => ({ userId: person.userId, name: person.name }))", "staff names kept on the phone (database); Sales by seller shows them through displayName"]
 ];
 
 function allowed(file, line) {
