@@ -184,6 +184,10 @@ export async function addStockCount({ productId, countedQuantityMilli, reason = 
 // Stock arrived (80): one "in" event per line, all saved together or not at all. A line with a cost
 // (unitCostPesewas) also makes it the item's current cost; a line without one leaves the cost alone.
 // arrivedAt (optional, the start of the chosen day, only when it is not today) goes on every line; createdAt stays the save time.
+// Returns the saved events. The array also carries `undo`, what undoStockArrivedSave needs, read in this same
+// transaction and never stored: { deliveryId, lines: [{ stockEventId, productId, itemBefore, itemSet }] }.
+// itemBefore: the item's cost and selling price before its line (a cost this phone may not see is null);
+// itemSet: only the ones of the two that the line changed, as it set them.
 export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: askedAt = null }, database = defaultDb) {
   assertCan("receive_stock");
   const arrivedAt = arrivedAtInLimits(askedAt, now);
@@ -198,11 +202,14 @@ export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: a
     // rules_global.stock_saves_one_pass: every sale is read and parsed once for the whole Save, never per line.
     const soldMilli = await soldMilliFor(lines.map(({ productId }) => productId), database);
     const saved = [];
+    const undoLines = [];
     for (const { productId, quantityMilli, unitCostPesewas = null, newPricePesewas = null } of lines) {
       const product = await trackedProduct(productId, database);
       // A blank "Paid for one" means the price did not change: the delivery cost is the item's cost.
       const eventCost = unitCostPesewas ?? itemCostForEvent(product);
-      saved.push(await saveStockEvent({
+      const itemBefore = { cost_price_pesewas: itemCostForEvent(product), defaultPricePesewas: product.defaultPricePesewas ?? null };
+      const itemSet = {};
+      const event = await saveStockEvent({
         productId,
         kind: "in",
         signedQuantityMilli: quantityMilli,
@@ -211,18 +218,22 @@ export async function recordStockArrived({ lines, now = Date.now(), arrivedAt: a
         ...(eventCost !== null && { unitCostPesewas: eventCost }),
         note: "",
         createdAt: now
-      }, database, soldMilli));
+      }, database, soldMilli);
       if (unitCostPesewas !== null && product.cost_price_pesewas !== unitCostPesewas) {
         await updateThing(database.products, productId, { cost_price_pesewas: unitCostPesewas });
+        itemSet.cost_price_pesewas = unitCostPesewas;
       }
       // Empty or 0 keeps the price. A typed price goes through updateProduct, the code Edit item (40)
       // saves with, inside this same transaction (a failure here undoes the events too).
       if (newPricePesewas !== null && newPricePesewas !== 0) {
         if (unitCostPesewas === null) throw new TypeError(STOCK_PROBLEM);
         await updateProduct(productId, { name: product.name, pricePesewas: newPricePesewas });
+        if (newPricePesewas !== product.defaultPricePesewas) itemSet.defaultPricePesewas = newPricePesewas;
       }
+      saved.push(event);
+      undoLines.push({ stockEventId: event.id, productId, itemBefore, itemSet });
     }
-    return saved;
+    return Object.assign(saved, { undo: { deliveryId, lines: undoLines } });
   });
 }
 
