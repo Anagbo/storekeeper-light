@@ -3,7 +3,7 @@ import { formatGhs } from "../lib/money.js";
 import { getDebtAdjustmentReasonLabel } from "../utils/customerDebtHistory.js";
 import { posText as t } from "./i18n.js";
 import { getTransactionTimestamp } from "./money.js";
-import { isViewableSale } from "./saleView.js";
+import { isUndoableCashSale, isViewableSale } from "./saleView.js";
 import { addedToDebtGivenPesewas, isDebtPaymentRecord, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";
 
 const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
@@ -41,8 +41,38 @@ function getPaymentMethod(transaction) {
   return method === "momo" || method === "telecel_cash" ? "momo" : "cash";
 }
 
+// rules_global.undo_cash_sale point 7: a cash sale that was undone, for the muted row on 24. It has its own kind and
+// carries no money except the sale's amount to show: every received, owed and paid part is 0, so no total made from
+// rows can count it.
+function undoneSaleRow(transaction) {
+  return {
+    id: transaction.id,
+    undone: true,
+    viewable: true,
+    timestamp: getTransactionTimestamp(transaction),
+    kind: "undone",
+    isSale: true,
+    isCredit: false,
+    amountPesewas: getAmount(transaction),
+    cashReceivedPesewas: 0,
+    owedPesewas: 0,
+    paymentMethod: "cash",
+    cashPesewas: 0,
+    momoPesewas: 0,
+    customerName: "",
+    supplierName: "",
+    soldBy: transaction.soldBy ?? null,
+    sellerId: (typeof transaction.soldBy === "string" && transaction.soldBy) || transaction.actorId || null,
+    category: "",
+    adjustmentDeltaPesewas: 0,
+    adjustmentNewBalancePesewas: null,
+    adjustmentReason: ""
+  };
+}
+
 // supplierNames: a Map of supplier id to stored name, so a stock purchase on credit can say who
-// is owed ("You owe Kofi wholesale").
+// is owed ("You owe Kofi wholesale"). Every reversed record is left out, except that an undone cash sale
+// comes back as a row with undone: true.
 export function createPosTransactionRows(transactions, supplierNames = new Map()) {
   const reversedTransactionIds = new Set(
     transactions
@@ -58,11 +88,13 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
   );
   const paidWhenAdded = paidWhenAddedIds(transactions);
   const paidByEvent = paidWhenAddedByEvent(transactions, paidWhenAdded);
-  const rows = transactions.filter((transaction) => (
+  const isUndoneSale = (transaction) => reversedTransactionIds.has(transaction.id) && isUndoableCashSale(transaction);
+  const rows = transactions.filter((transaction) => isUndoneSale(transaction) || (
     transaction.type !== "income_reversal" &&
     !reversedTransactionIds.has(transaction.id) &&
     !reversedCollectionIds.has(transaction.collectionId)
   )).map((transaction) => {
+    if (isUndoneSale(transaction)) return undoneSaleRow(transaction);
     const amountPesewas = getAmount(transaction);
     const timestamp = getTransactionTimestamp(transaction);
     const isExpense = transaction.type === "expense" || transaction.type === "supplier_payment";
@@ -198,7 +230,8 @@ export function createPosTransactionRows(transactions, supplierNames = new Map()
 // 24 (redesign 11 Nov 2026): what one row shows. Money in is money actually received today, so a
 // sale's amount is what was received (+); the owed part is a pink person chip. A credit-only sale
 // shows its amount with no sign (nothing was received). The sum of the "+" amounts equals Money in.
-//   tone: "in" (green, +), "spent" (amber-brown, −), "credit" (dark red, no sign), "neutral".
+//   tone: "in" (green, +), "spent" (amber-brown, −), "credit" (dark red, no sign), "neutral", "undone" (the whole
+//   row muted, no sign: an undone cash sale).
 //   chips: { kind: "payment" | "person" | "category" | "credit", label, owes? }
 // Calmer colours (20 Nov 2026): a person chip is pink only when it says someone owes money (owes: true:
 // "{Name} owes GH₵x", "{Name} owes GH₵x now", "You owe {Supplier} GH₵x"); a chip with only the name is neutral.
@@ -210,6 +243,9 @@ export function describeTransactionRow(row) {
     ...(row.cashPesewas > 0 ? [{ kind: "payment", label: `${t("transactions.tag.cash")} ${formatGhs(row.cashPesewas)}` }] : []),
     ...(row.momoPesewas > 0 ? [{ kind: "payment", label: `${t("transactions.tag.momo")} ${formatGhs(row.momoPesewas)}` }] : [])
   ];
+  if (row.kind === "undone") {
+    return { title: t("transactions.row.sale"), amountPesewas: row.amountPesewas, tone: "undone", chips: [{ kind: "undone", label: t("saleUndo.undone") }] };
+  }
   if (row.kind === "sold") {
     const received = row.cashReceivedPesewas;
     if (row.owedPesewas > 0 && received === 0) {

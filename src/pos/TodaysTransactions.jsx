@@ -70,7 +70,8 @@ const AMOUNT_TONES = {
   in: { className: "text-[#03543F]", sign: "+" },
   spent: { className: "text-[#0F172A]", sign: "−" },
   credit: { className: "text-[#0F172A]", sign: "" },
-  neutral: { className: "text-slate-800", sign: "" }
+  neutral: { className: "text-slate-800", sign: "" },
+  undone: { className: "", sign: "" }
 };
 
 // One row: title and amount on line 1, chips and time on line 2.
@@ -79,6 +80,8 @@ const AMOUNT_TONES = {
 // the tappable look of a row (white, the 1px #CBD5E1 hairline of the secondary look, no chevron), that opens 30 in
 // view mode. Every other row (credit sales, part payments, payments, money spent, debts, corrections) looks as today
 // and is not a button: no chevron, no hover, not focusable. Wide (the table) has no tappable rows.
+// An undone cash sale (rules_global.undo_cash_sale point 7) is the same button with every word muted (#475569), the
+// Undone chip and its amount with no sign; it still opens Details.
 function TransactionRow({ row, onOpen }) {
   const view = describeTransactionRow(row);
   const tone = AMOUNT_TONES[view.tone] ?? AMOUNT_TONES.neutral;
@@ -108,7 +111,7 @@ function TransactionRow({ row, onOpen }) {
           data-row-open=""
           aria-label={label}
           onClick={() => onOpen(row.id)}
-          className={`flex min-h-14 w-full min-w-0 flex-col gap-1.5 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}
+          className={`flex min-h-14 w-full min-w-0 flex-col gap-1.5 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left ${row.undone ? "text-[#475569]" : "text-[#0F172A]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}
         >
           {lines}
         </button>

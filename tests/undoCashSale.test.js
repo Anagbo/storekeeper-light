@@ -14,7 +14,7 @@ import { recomputeOnHand, recordStockAdjust, recordStockCount, recordStockIn } f
 import { orderByBestSellers, soldInWindow } from "../src/pos/bestSellers.js";
 import { shopMoneyFigures } from "../src/pos/combinedMoney.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
-import { createPosTransactionRows } from "../src/pos/transactionFeed.js";
+import { createPosTransactionRows, describeHomeTableRow } from "../src/pos/transactionFeed.js";
 import { resetSellerListMemory, writeStoredSellers } from "../src/sync/sellerList.js";
 import { chooseSeller, resetSellingAs } from "../src/sync/sellingAs.js";
 import { buildBackup, importDatabaseFromJson } from "../src/utils/backup.js";
@@ -230,6 +230,11 @@ test("the receipt counter is never lowered: the undone sale keeps its number and
   assert.equal((await recordCashSale({ amountPesewas: 700, now: NOON + 2 * SECOND })).receipt_no, "K7M2-A-0003");
 });
 
+// The columns of Total today, added from the rows as the wide table adds them (sumWideRows).
+const wideTotals = (rows) => rows.map(describeHomeTableRow).reduce((sum, row) => [
+  sum[0] + row.moneyInPesewas, sum[1] + row.spentPesewas, sum[2] + row.owedPesewas
+], [0, 0, 0]);
+
 // Every money reader, each through the function its screen calls.
 async function readMoney(now) {
   const today = getFinancialDateRange("day", "", "", new Date(now));
@@ -248,7 +253,9 @@ async function readMoney(now) {
     "Item profit": report.itemProfit,
     "Best sellers": orderByBestSellers(await db.products.toArray(), soldInWindow(everything, now)).map((item) => item.name),
     "All shops": shopMoneyFigures(shop.transactions, shop.products),
-    "Today's transactions": createPosTransactionRows(transactions)
+    // 24 keeps an undone sale as a muted row (undone: true); every other row and the totals made from the rows do not.
+    "Today's transactions": createPosTransactionRows(transactions).filter((row) => !row.undone),
+    "Total today (wide 24)": wideTotals(createPosTransactionRows(transactions))
   };
 }
 

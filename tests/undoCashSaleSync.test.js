@@ -74,7 +74,8 @@ const sellThree = (database, bread) => on(database, () => recordCashSale({
 }));
 const undo = (database, sale, from = "strip") => on(database, () => undoCashSale(sale.id, { from }));
 const onHand = async (database, bread) => (await database.products.get(bread.id)).onHandMilli;
-const rowsOn = async (database) => createPosTransactionRows(await database.transactions.toArray()).length;
+// The rows that are still sales (an undone one stays on 24 as a muted row, undone: true).
+const rowsOn = async (database) => createPosTransactionRows(await database.transactions.toArray()).filter((row) => !row.undone).length;
 
 test("owner to salesperson: the sale first, then its undo on a later sync; on hand is right after each", async () => {
   const bread = await breadEverywhere();

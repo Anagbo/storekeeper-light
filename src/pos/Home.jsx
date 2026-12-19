@@ -59,7 +59,8 @@ async function loadHomeTable(transactions) {
   try {
     const suppliers = await db.suppliers.toArray();
     const rows = createPosTransactionRows(transactions, new Map(suppliers.map((supplier) => [supplier.id, supplier.name])));
-    return rows.slice(0, HOME_TABLE_LOADED_ROWS);
+    // An undone cash sale shows on 24 only (rules_global.undo_cash_sale point 7).
+    return rows.filter((row) => !row.undone).slice(0, HOME_TABLE_LOADED_ROWS);
   } catch (error) {
     console.error("Could not show today’s transactions on Home.", error);
     return null;

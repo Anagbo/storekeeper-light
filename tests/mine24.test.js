@@ -150,14 +150,15 @@ test("24: a salesperson's Mine is still only today", async () => {
   assert.ok(summary("money-in").includes(screenMoney(1000)));
 });
 
-test("24: a sale someone else reversed leaves Mine too", async () => {
+test("24: a sale someone else reversed leaves Mine's money too; its row stays, marked Undone and with no plus", async () => {
   await becomeRole(m, shopId, "salesperson");
   const record = await sale(1000);
   await sale(2000);
   await m.db.transactions.add({ id: "rev-1", type: "income_reversal", reversalOfTransactionId: record.id, amountPesewas: 1000, createdAt: Date.now(), actorId: "u-2" });
   await open("salesperson");
   await app.tap("Mine");
-  assert.deepEqual(amounts(), [plus(2000)]);
+  assert.deepEqual(amounts(), [plus(2000), screenMoney(1000)]);
+  assert.deepEqual(all(app.view.tree, (n) => n.type === "span" && n.props["data-chip"] === "undone").map(textOf), ["Undone"]);
   assert.ok(summary("money-in").includes(screenMoney(2000)));
 });
 

@@ -19,6 +19,7 @@ const CHIP_STYLES = {
   person: "py-0.5 bg-[#F1F5F9] text-[#0F172A]",
   category: "py-0.5 bg-[#FDE68A] text-[#0F172A]",
   reason: "py-0.5 bg-[#CBD5E1] text-[#0F172A]",
+  undone: "py-0.5 bg-[#E2E8F0] text-[#0F172A]",
   credit: "py-0.5 bg-[#F1F5F9] text-[#0F172A]"
 };
 const chipStyle = (chip) => CHIP_STYLES[chip.kind] ?? CHIP_STYLES.payment;
@@ -91,10 +92,12 @@ export function describeWideRow(row) {
   const stockOnCredit = row.kind === "credit";
   const supplierOwed = (row.kind === "credit" || row.kind === "spent") && row.owedPesewas > 0;
   const correction = row.kind === "adjustment";
-  const details = view.chips.filter((chip) => chip.kind === "payment" || chip.kind === "category" || chip.kind === "reason" || (supplierOwed && chip.kind === "person" && chip.owes));
+  const details = view.chips.filter((chip) => chip.kind === "payment" || chip.kind === "category" || chip.kind === "reason" || chip.kind === "undone" || (supplierOwed && chip.kind === "person" && chip.owes));
   // A balance correction moves no money and gives no credit: the amount it lowered the debt by is a plain grey
   // chip next to the reason chip, and its three amount cells are dashes (22 Nov 2026).
   if (correction) details.push({ kind: "reason", label: t("transactions.row.loweredByChip", { amount: formatGhs(view.amountPesewas) }) });
+  // An undone sale brought nothing in: its amount is a grey chip beside Undone, and its amount cells are dashes.
+  if (row.undone) details.push({ kind: "undone", label: formatGhs(view.amountPesewas) });
   return {
     ...cut,
     spentPesewas: stockOnCredit ? 0 : cut.spentPesewas,
@@ -165,7 +168,7 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
             // Rail: a "You owe {Supplier}" chip (24) or line (22) already names the supplier, so no grey name too.
             const supplierNamedBelow = compact ? row.kind === "credit" : view.details.some((chip) => chip.kind === "person");
             return (
-              <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} className="border-b border-slate-200 align-top">
+              <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} data-undone={row.undone ? "" : undefined} className={`border-b border-slate-200 align-top ${row.undone ? "text-[#475569]" : ""}`}>
                 <td className="whitespace-nowrap p-2 font-body text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time></td>
                 <td data-cell="what" className="min-w-0 p-2 font-name leading-snug [overflow-wrap:break-word]">
                   <WhatText text={view.title} masked={maskedAmount} />
