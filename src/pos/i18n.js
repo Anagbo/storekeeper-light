@@ -253,6 +253,7 @@ const ENGLISH = Object.freeze({
   "deliveries.arrived": "Arrived",
   "deliveries.costNotEntered": "Cost not entered",
   "deliveries.sold": "Sold",
+  "deliveries.lost": "Lost",
   "deliveries.left": "Left",
   "deliveries.sales": "Sales",
   "deliveries.profit": "Profit",

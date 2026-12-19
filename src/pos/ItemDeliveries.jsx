@@ -46,8 +46,10 @@ export function deliveryLines(batch, unit, seesCost) {
   const soldOut = batch.soldOutBy === "sale";
   const lines = [];
   if (seesCost) lines.push(batch.unitCostPesewas === null ? [t("deliveries.costNotEntered"), null] : [t("stock.paidForOne"), formatGhs(batch.unitCostPesewas)]);
+  lines.push([t("deliveries.sold"), formatQuantity(batch.soldMilli, unit)]);
+  // Lost goods are a quantity only, never money: Sold + Lost + Left is the delivery's quantity.
+  if (batch.lostMilli > 0) lines.push([t("deliveries.lost"), formatQuantity(batch.lostMilli, unit)]);
   lines.push(
-    [t("deliveries.sold"), formatQuantity(batch.soldMilli, unit)],
     [t("deliveries.left"), formatQuantity(batch.leftMilli, unit)],
     [t("deliveries.sales"), formatGhs(batch.salesPesewas)]
   );

@@ -156,7 +156,7 @@ test("cards: a loss has a minus; goods lost, not sold, are no Sold out; opening 
   await m.stock.recordStockAdjust({ productId: milk.id, signedQuantityMilli: -3000, reason: "damaged", now: at(4) });
   await m.stock.recordStockCount({ productId: milk.id, countedQuantityMilli: 5000, now: at(5) });
   await openDeliveries(milk);
-  assert.deepEqual(cards(), [["Arrived 02/11/2026", "4", "Paid for one₵6.00", "Sold1", "Left0", "Sales₵5.00", "Profit−₵1.00", "First sale03/11/2026"]]);
+  assert.deepEqual(cards(), [["Arrived 02/11/2026", "4", "Paid for one₵6.00", "Sold1", "Lost3", "Left0", "Sales₵5.00", "Profit−₵1.00", "First sale03/11/2026"]]);
 });
 
 const LOADING = /Loading this screen…/;
