@@ -138,7 +138,8 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
   const unreachable = useServerUnreachable();
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const owner = useIsOwner();
-  const accountLabel = accountName(auth, owner, useIsLocked());
+  const locked = useIsLocked();
+  const accountLabel = accountName(auth, owner, locked);
   // Below 400px (layout.js narrow) the grey and amber waiting chips use their short wording.
   const { narrow } = useLayoutContext();
   const [explained, setExplained] = useState(false);
@@ -167,6 +168,8 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
     <header data-pos-header="" className="sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-[#E2E8F0] bg-white px-4 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-[55px] min-w-0 max-w-6xl items-center gap-1">
         <p data-header-shop="" className="min-w-12 flex-1 truncate text-lg font-button text-slate-900">{shopName}</p>
+        {/* rules_global.owner_lock point 4: a lock on every page of a locked phone; its word is its name. */}
+        {locked && <span data-header-lock="" role="img" aria-label={t("ownerLock.locked")} className="grid h-12 w-6 shrink-0 place-items-center text-[#0F172A]"><Lock size={20} strokeWidth={2.4} aria-hidden="true" /></span>}
         {statusLabel ? (
           <p className="flex shrink-0 items-center gap-1 text-sm font-button text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
         ) : sync?.kind === "syncing" ? (

@@ -1367,6 +1367,7 @@ const ENGLISH = Object.freeze({
   "ownerLock.lock": "Lock",
   "ownerLock.lockHelp": "Hides money and costs until you unlock.",
   "ownerLock.unlock": "Unlock",
+  "ownerLock.locked": "Locked",
   "ownerLock.setTitle": "Set your lock PIN",
   "ownerLock.setBody": "Locking hides your money, profit and costs. If you forget the PIN, you must sign in again, and that needs internet.",
   "ownerLock.pin": "Lock PIN (4 digits)",

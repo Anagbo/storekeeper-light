@@ -7,7 +7,7 @@ import { switchSeller } from "../sync/sellingAs.js";
 import { useIsLocked } from "../sync/ownerLock.js";
 import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { ShopChevron } from "./PosComponents.jsx";
-import { accountName } from "./MenuAccount.jsx";
+import { accountName, AccountRole } from "./MenuAccount.jsx";
 import { useSellerList } from "./sellingAsHooks.js";
 import { LOCK_ROWS } from "./useLockRow.js";
 
@@ -44,7 +44,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
   const signedIn = auth.state === "signedIn";
   const locked = useIsLocked();
   const name = accountName(auth, owner, locked);
-  const role = signedIn ? (owner ? t("menu.roleOwner") : t("menu.roleSalesperson")) : "";
+  const role = signedIn ? <AccountRole owner={owner} locked={locked} /> : null;
   const panelRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);

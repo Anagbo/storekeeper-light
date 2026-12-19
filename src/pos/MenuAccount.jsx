@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { LogIn, LogOut, Users } from "lucide-react";
+import { Lock, LogIn, LogOut, Users } from "lucide-react";
 import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
@@ -16,6 +16,19 @@ export function accountName(auth, owner, locked) {
   return displayName(auth.name ?? "") || (owner && !locked && auth.phone ? formatPhoneForDisplay(auth.phone) : "");
 }
 
+// The role line of the account sheet and of this block. On a locked phone the owner's role is the marker Locked with
+// a lock (rules_global.owner_lock point 4). stacked: the rail, where the word is under the lock.
+export function AccountRole({ owner, locked, stacked = false }) {
+  if (!owner) return t("menu.roleSalesperson");
+  if (!locked) return t("menu.roleOwner");
+  return (
+    <span data-locked-mark="" className={`inline-flex items-center font-name text-[#0F172A] ${stacked ? "flex-col gap-0.5" : "gap-1.5"}`}>
+      <Lock size={stacked ? 22 : 18} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
+      {t("ownerLock.locked")}
+    </span>
+  );
+}
+
 // Wiring 23 "Account block in the Menu" (7 Dec 2026): at the bottom of the drawer, the sidebar and the
 // rail. Signed in: the name, the role in grey and Sign out (which asks first, SignOutDialog). Nobody
 // signed in: Sign in (74). It names the account signed in on the phone. On the rail the words are the
@@ -23,7 +36,8 @@ export function accountName(auth, owner, locked) {
 // Shared phone: no Sign out here (it would end the session for every seller; Settings keeps it). The
 // block names the phone's account and says where Sign out is. The rail shows an icon with the name,
 // cut to its width; the two lines are for screen readers and the title.
-// Locked (rules_global.owner_lock point 4): no Sign out, which would not unlock the phone.
+// Locked (rules_global.owner_lock point 4): no Sign out, which would not unlock the phone; the rail shows the marker
+// Locked in its place.
 export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const owner = useIsOwner();
@@ -44,12 +58,13 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
       </div>
     );
   }
+  const railMark = rail && owner && locked;
   return (
-    <div data-menu-account="" className={rail && signedIn && locked ? "sr-only" : `flex shrink-0 flex-col gap-1 border-t-2 border-slate-200 pt-2 ${rail ? "w-full items-center" : ""}`}>
+    <div data-menu-account="" className={rail && signedIn && locked && !railMark ? "sr-only" : `flex shrink-0 flex-col gap-1 border-t-2 border-slate-200 pt-2 ${rail ? "w-full items-center" : ""}`}>
       {signedIn && (
-        <p className={rail ? "sr-only" : "min-w-0 px-4"}>
-          {name && <span data-menu-account-name="" className="block truncate text-[17px] font-name text-[#0F172A]">{name}</span>}
-          <span data-menu-account-role="" className="block text-[15px] font-body text-[#475569]">{owner ? t("menu.roleOwner") : t("menu.roleSalesperson")}</span>
+        <p className={railMark ? "text-center" : rail ? "sr-only" : "min-w-0 px-4"}>
+          {name && <span data-menu-account-name="" className={railMark ? "sr-only" : "block truncate text-[17px] font-name text-[#0F172A]"}>{name}</span>}
+          <span data-menu-account-role="" className="block text-[15px] font-body text-[#475569]"><AccountRole owner={owner} locked={locked} stacked={rail} /></span>
         </p>
       )}
       {!(signedIn && locked) && <button
