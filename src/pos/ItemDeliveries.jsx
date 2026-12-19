@@ -1,12 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
+import { canSeeBatchCosts, loadStockBatches } from "../db/stockBatches.js";
+import { formatDate } from "../lib/formatDate.js";
 import { isRecordId } from "../lib/ids.js";
+import { formatGhs } from "../lib/money.js";
+import { formatQuantity } from "../lib/quantity.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { PosBackButton, PosCard, PosPage } from "./PosComponents.jsx";
 import { useOtherSellerChosen } from "./sellingAsHooks.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
@@ -26,6 +30,73 @@ export function DeliveriesRow({ item, pane = false, disabled, onOpen }) {
   );
 }
 
+// The item's deliveries, newest first (the engine gives them oldest first). Opening and found stock are
+// batches too, but not deliveries.
+export function deliveriesOf({ batches }) {
+  return batches.filter(({ source }) => source === "delivery").reverse();
+}
+
+// A loss has a real minus sign (U+2212), as on My money.
+const profitText = (pesewas) => (pesewas < 0 ? `−${formatGhs(-pesewas)}` : formatGhs(pesewas));
+
+// The lines of one delivery under its date: [label, value]. A line with no value is left out; a missing cost
+// is said in words and has no profit, never 0. seesCost false: nothing about cost or profit at all.
+// A delivery whose last goods were lost (not sold) has no Sold out.
+export function deliveryLines(batch, unit, seesCost) {
+  const soldOut = batch.soldOutBy === "sale";
+  const lines = [];
+  if (seesCost) lines.push(batch.unitCostPesewas === null ? [t("deliveries.costNotEntered"), null] : [t("stock.paidForOne"), formatGhs(batch.unitCostPesewas)]);
+  lines.push(
+    [t("deliveries.sold"), formatQuantity(batch.soldMilli, unit)],
+    [t("deliveries.left"), formatQuantity(batch.leftMilli, unit)],
+    [t("deliveries.sales"), formatGhs(batch.salesPesewas)]
+  );
+  if (seesCost && batch.profitPesewas !== null) lines.push([t("deliveries.profit"), profitText(batch.profitPesewas)]);
+  if (batch.firstSaleAt !== null) lines.push([t("deliveries.firstSale"), formatDate(batch.firstSaleAt)]);
+  if (soldOut) lines.push([t("deliveries.soldOut"), formatDate(batch.soldOutAt)], [t("deliveries.daysToSellOut"), String(batch.daysToSellOut)]);
+  return lines;
+}
+
+function DeliveryCard({ batch, unit, seesCost }) {
+  return (
+    <PosCard readOnly data-delivery={batch.id}>
+      <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[18px] font-title leading-snug text-[#0F172A]">
+        <span>{t("deliveries.arrived")} {formatDate(batch.arrivedAt)}</span>
+        <span data-delivery-quantity="" className="whitespace-nowrap font-amount tabular-nums">{formatQuantity(batch.quantityMilli, unit)}</span>
+      </h2>
+      <dl className="mt-2 flex flex-col gap-1">
+        {deliveryLines(batch, unit, seesCost).map(([label, value]) => (
+          <div key={label} data-delivery-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
+            <dt className="font-body">{label}</dt>
+            {value !== null && <dd className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</dd>}
+          </div>
+        ))}
+      </dl>
+    </PosCard>
+  );
+}
+
+// The figures, read once while the screen is open (nothing is stored): null until they are here. They are read
+// again when the right to see profit changes.
+function useItemBatches(itemId, ready) {
+  const seesProfit = useCan("view_profit");
+  const [loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    if (!ready) return undefined;
+    let live = true;
+    setLoaded(null);
+    (async () => {
+      const seesCost = await canSeeBatchCosts();
+      const result = (await loadStockBatches({ productIds: [itemId], withCost: seesCost })).get(itemId) ?? null;
+      if (live) setLoaded({ result, seesCost });
+    })().catch((error) => {
+      console.error(`Could not load the deliveries of item ${itemId}.`, error);
+    });
+    return () => { live = false; };
+  }, [itemId, ready, seesProfit]);
+  return loaded && { ...loaded, seesCost: loaded.seesCost && seesProfit };
+}
+
 export default function ItemDeliveries({ itemId, onBack }) {
   // undefined while it is read, null when there is none.
   const item = useLiveQuery(async () => (isRecordId(itemId) ? await db.products.get(itemId) : null) ?? null, [itemId], undefined);
@@ -34,6 +105,9 @@ export default function ItemDeliveries({ itemId, onBack }) {
   useEffect(() => { if (otherSeller === true) onBack(); }, [otherSeller]);
   const removed = item === null || (item !== undefined && isDeleted(item));
   const shown = Boolean(item) && !removed && otherSeller === false;
+  const loaded = useItemBatches(itemId, shown);
+  // rules_global.batch_engine point 7: no figures for an item whose unit changed after it was sold.
+  const deliveries = shown && loaded?.result && !loaded.result.unitChanged ? deliveriesOf(loaded.result) : [];
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -44,6 +118,7 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {removed && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t("items.notFound")}</p>}
       {shown && <p data-deliveries-item="" className="break-words text-[18px] font-name text-[#0F172A]">{item.name}</p>}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
+      {deliveries.map((batch) => <DeliveryCard key={batch.id} batch={batch} unit={loaded.result.unit} seesCost={loaded.seesCost} />)}
     </PosPage>
   );
 }

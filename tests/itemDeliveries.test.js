@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
-import { freshShop, goTo, has, openAs } from "./helpers/roleApp.js";
+import { saleLine } from "./helpers/builders.js";
+import { textOf, walk } from "./helpers/renderJsx.js";
+import { becomeRole, freshShop, goTo, has, openAs, reloadQueries } from "./helpers/roleApp.js";
 
 // The item's Deliveries (rules_global.analysis_screens points 3 and 4) on the real PosApp: the row on the item's
 // details, phone and wide, and the screen it opens. Records are made by the app's own saves.
@@ -74,6 +76,98 @@ for (const width of [undefined, 800, 1280]) {
     assert.equal(has(app, ROW), false);
   });
 }
+
+const at = (day, hour = 10) => new Date(2026, 10, day, hour).getTime();
+let attempts = 0;
+async function sell(day, item, units) {
+  attempts += 1;
+  await m.sales.recordCashSale({
+    amountPesewas: units * 500, attemptId: `item-deliveries-${attempts}`, now: at(day),
+    saleItems: [saleLine({ productId: item.id, name: item.name, unit: "piece", quantityMilli: units * 1000, unitPricePesewas: 500 }, { saved: true })]
+  });
+}
+const deliver = (day, item, units, unitCostPesewas = null) =>
+  m.stock.recordStockArrived({ lines: [{ productId: item.id, quantityMilli: units * 1000, unitCostPesewas }], now: at(day) });
+
+// By hand, sold at 5.00 each. 01/11: 10 arrive at 3.00. 03/11: 7 sold. 05/11: 10 arrive at 3.50.
+// 06/11: 5 sold, 3 from the first delivery (now sold out, 5 days after it came) and 2 from the second.
+// 08/11: a salesperson records 6, so no cost.
+async function riceShop() {
+  await deliver(1, rice, 10, 300);
+  await sell(3, rice, 7);
+  await deliver(5, rice, 10, 350);
+  await sell(6, rice, 5);
+  await becomeRole(m, shopId, "salesperson");
+  await deliver(8, rice, 6);
+  await becomeRole(m, shopId, "owner");
+}
+const NO_COST = ["Arrived 08/11/2026", "6", "Cost not entered", "Sold0", "Left6", "Sales₵0.00"];
+const PARTLY = ["Arrived 05/11/2026", "10", "Paid for one₵3.50", "Sold2", "Left8", "Sales₵10.00", "Profit₵3.00", "First sale06/11/2026"];
+const SOLD_OUT = ["Arrived 01/11/2026", "10", "Paid for one₵3.00", "Sold10", "Left0", "Sales₵50.00", "Profit₵20.00", "First sale03/11/2026", "Sold out06/11/2026", "Days to sell out5"];
+
+const nodes = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
+const cards = () => nodes("data-delivery").map((card) => {
+  const heading = [...walk(card)].find((node) => node.type === "h2");
+  return [...[...walk(heading)].filter((node) => node.type === "span").map(textOf), ...nodes("data-delivery-line", card).map(textOf)].map((text) => text.trim());
+});
+async function openDeliveries(item, options = {}) {
+  await open(options);
+  await details(item, options.width);
+  await app.tap(ROW);
+  assert.equal(app.route, "ItemDeliveries");
+}
+
+for (const width of [undefined, 800, 1280]) {
+  test(`cards, ${width ?? "phone"}: three deliveries worked out by hand, newest first`, async () => {
+    await riceShop();
+    await openDeliveries(rice, { width });
+    assert.deepEqual(cards(), [NO_COST, PARTLY, SOLD_OUT]);
+  });
+}
+
+test("cards: without view_profit, or with profit switched off, nothing about cost or profit", async () => {
+  await riceShop();
+  const withoutMoney = [NO_COST, PARTLY, SOLD_OUT].map((card) => card.filter((text) => !/^(Cost|Paid|Profit)/.test(text)));
+  await openDeliveries(rice, { without: ["view_profit"] });
+  assert.deepEqual(cards(), withoutMoney);
+  assert.doesNotMatch(app.text(), /cost|paid|profit/i);
+  app.unmount();
+  app.restoreConsole();
+  await m.preferences.setPreference("showEstimatedProfit", false);
+  await openDeliveries(rice);
+  assert.deepEqual(cards(), withoutMoney);
+});
+
+test("cards: a right to see profit that is taken away while the screen is open takes the figures away", async () => {
+  await riceShop();
+  await openDeliveries(rice);
+  assert.match(app.text(), /Profit/);
+  await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities: ALL.filter((name) => name !== "view_profit"), limits: {}, planId: "test" }, { replace: true });
+  await app.settle();
+  assert.equal(cards().length, 3);
+  assert.doesNotMatch(app.text(), /cost|paid|profit/i);
+});
+
+test("cards: a loss has a minus; goods lost, not sold, are no Sold out; opening and found stock are not listed", async () => {
+  const milk = await m.products.createProduct({ name: "Milk", pricePesewas: 500, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
+  await m.stock.recordStockCount({ productId: milk.id, countedQuantityMilli: 1000, now: at(1) });
+  await deliver(2, milk, 4, 600);
+  await sell(3, milk, 2);
+  await m.stock.recordStockAdjust({ productId: milk.id, signedQuantityMilli: -3000, reason: "damaged", now: at(4) });
+  await m.stock.recordStockCount({ productId: milk.id, countedQuantityMilli: 5000, now: at(5) });
+  await openDeliveries(milk);
+  assert.deepEqual(cards(), [["Arrived 02/11/2026", "4", "Paid for one₵6.00", "Sold1", "Left0", "Sales₵5.00", "Profit−₵1.00", "First sale03/11/2026"]]);
+});
+
+test("a removed item has no deliveries to see", async () => {
+  await riceShop();
+  await openDeliveries(rice);
+  await m.products.removeProduct(rice.id);
+  reloadQueries();
+  await app.settle();
+  assert.deepEqual(cards(), []);
+  assert.match(app.text(), /This item is no longer available\./);
+});
 
 test("row: typed values ask the leave question first", async () => {
   await open();
