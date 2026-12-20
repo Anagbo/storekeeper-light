@@ -81,7 +81,12 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
           assert.ok(page.toggle.height >= 48, `${at}: the button is 48px or taller (${page.toggle.height})`);
           assert.ok(page.toggle.size >= 17, `${at}: its text is 17px or larger (${page.toggle.size})`);
           assert.equal(page.toggle.icon, 1, `${at}: its chevron`);
-          assert.ok(Math.abs(page.toggle.width - page.grid.width) < 1, `${at}: as wide as the tiles`);
+          // sell_tiles_four point 9: full width on the phone; from 768px 240px at most, centred under the tiles.
+          if (width < 768) assert.ok(Math.abs(page.toggle.width - page.grid.width) < 1, `${at}: as wide as the tiles`);
+          else {
+            assert.ok(page.toggle.width <= 240.5, `${at}: 240px wide at most (${page.toggle.width})`);
+            assert.ok(Math.abs((page.toggle.left + page.toggle.right) - (page.grid.left + page.grid.right)) < 2, `${at}: centred under the tiles`);
+          }
           assert.ok(page.toggle.top >= page.grid.bottom, `${at}: below the tiles`);
         }
         return page;

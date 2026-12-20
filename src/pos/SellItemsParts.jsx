@@ -371,7 +371,8 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
 
 // The tiles of Sell (rules_global.sell_tiles_four): the few of useSellCart, and under the whole grid (so + New item
 // keeps its place) Show more for every item and Show less to go back. While something is typed in Find item every
-// match shows and there is no button; nor is there one when nothing is left out. Closed each time Sell opens: the
+// match shows and there is no button; nor is there one when nothing is left out. From 768px the button is 240px at
+// most, centred under the grid (point 9). Closed each time Sell opens: the
 // state lives here only. `sale` is useSellCart's; the rest goes to ItemTiles.
 export function SellTiles({ sale, ...tiles }) {
   const [open, setOpen] = useState(false);
@@ -382,7 +383,7 @@ export function SellTiles({ sale, ...tiles }) {
     <div className="flex flex-col gap-3" {...sale.pressHandlers}>
       <ItemTiles cart={sale.cart} products={closable && !open ? fewTiles : products} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} deferOffscreen {...tiles} />
       {closable && (
-        <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={() => setOpen(!open)} className="w-full">
+        <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={() => setOpen(!open)} className="w-full md:max-w-[240px] md:self-center">
           {t(open ? "sellItems.showLess" : "whatSells.showMore")}
           <Chevron size={24} aria-hidden="true" />
         </PosSecondaryButton>
