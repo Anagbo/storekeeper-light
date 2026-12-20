@@ -677,7 +677,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         <div data-check-circle="" className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-status-green-900 text-white">
           <Check size={56} strokeWidth={2.2} aria-hidden="true" />
         </div>
-        <h1 className="text-xl font-title">{undone ? t("collect.paymentUndone") : t("collect.paymentReceived")}</h1>
+        <ScreenHeader title={undone ? t("collect.paymentUndone") : t("collect.paymentReceived")} wide={wide} />
         {/* Wide: the one hero number, 56px bold 700 (still shrinking to fit, never clipped). */}
         <p data-result-amount="" className="amount-fit mx-auto font-amount-big" style={wide ? { fontSize: "min(56px, 12cqi)" } : undefined}>{formatGhs(result.amountPesewas)}</p>
         <p className="text-lg text-slate-800">{t("collect.fromLower", { name: displayName(result.customerName) })}</p>
