@@ -56,6 +56,7 @@
   --color-light-tile: #F1F5F9;
   --color-light-page: oklch(98.4% 0.003 247.858);
   --color-light-press: oklch(96.8% 0.007 247.896);
+  --color-light-selection: #D6ECDF;
   --color-on-light: #064E3B;
   --color-on-light-alt: #03543F;
   --color-on-light-tab: oklch(37.8% 0.077 168.94);
@@ -169,7 +170,7 @@ button {
 }
 
 ::selection {
-  background: #d6ecdf;
+  background: var(--color-light-selection);
 }
 
 .safe-bottom {

@@ -129,7 +129,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
                 className="min-h-[92px] gap-1.5! rounded-[18px]! px-2! text-[19px]! [&_[data-tile-tick]]:right-2.5 [&_[data-tile-tick]]:top-2"
               />
             ))}
-            <AddButton plus={false} size="tile" pressed={paymentMethod === "split"} aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} aria-describedby={!hasCart && !busy ? "items-done-why" : undefined} onClick={() => pay.choosePayment("split")} className={`${TILE_CLASS} px-2! text-[19px]! ${paymentMethod === "split" ? "bg-[#D1FAE5]!" : "hover:bg-light-hover"}`}>
+            <AddButton plus={false} size="tile" pressed={paymentMethod === "split"} aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} aria-describedby={!hasCart && !busy ? "items-done-why" : undefined} onClick={() => pay.choosePayment("split")} className={`${TILE_CLASS} px-2! text-[19px]! ${paymentMethod === "split" ? "bg-light!" : "hover:bg-light-hover"}`}>
               {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-2.5 top-2" />}
               <SplitIcons withOwe size={24} />
               <span className="w-full min-w-0 text-center">{t("review.split")}</span>

@@ -99,7 +99,7 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
   // A selected tile keeps its fill and gets the 2px dark-green border (was 3px) plus the x-N badge.
   assert.match(String(bread.props.className), /\bborder-2\b/);
   assert.match(String(bread.props.className), /border-emerald-900/);
-  assert.match(String(bread.props.className), /bg-green-100/);
+  assert.match(String(bread.props.className), /\bbg-light-tab\b/);
   const badge = () => nodes(tile(view.tree, "Bread")).find((node) => node.props["data-count-badge"] !== undefined);
   assert.equal(textOf(badge()), "×1");
 

@@ -60,7 +60,7 @@ test("45 picker: choosing a supplier checks only that row (green border, light g
   assert.equal(radio(view.tree, "s1").props["aria-checked"], false);
   assert.equal(radio(view.tree, "new").props["aria-checked"], false);
   assert.match(cls(chosen), /border-emerald-900/);
-  assert.match(cls(chosen), /bg-emerald-50/);
+  assert.match(cls(chosen), /(^|\s)bg-light-icon(\s|$)/);
   assert.equal(all(chosen, (n) => n.props["data-dot"] !== undefined).length, 1, "filled circle");
   assert.equal(all(radio(view.tree, "s1"), (n) => n.props["data-dot"] !== undefined).length, 0);
   all(view.tree, (n) => n.type === "button" && textOf(n) === "Save").at(-1).props.onClick();
@@ -80,7 +80,7 @@ test("45 picker: + New supplier shows the name and phone fields in the same card
   assert.equal(newRow.props["aria-checked"], true);
   // Point 13 supersedes "dashed green, never mint": chosen it is the selected look of the rows beside it (mint, 2px dark green, tick).
   assert.doesNotMatch(cls(newRow), /border-dashed/);
-  assert.match(cls(newRow), /bg-\[#D1FAE5\]/);
+  assert.match(cls(newRow), /(^|\s)bg-light(\s|$)/);
   assert.match(cls(newRow), /border-\[#03543F\]/);
   const card = all(view.tree, (n) => n.props["data-card"] === "supplier")[0];
   const fields = newFields(card);

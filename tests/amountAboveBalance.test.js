@@ -83,7 +83,7 @@ async function assertAllBlocked(app, where) {
     // (no tick, no mint); Split payment and Received are the disabled grey.
     if (CHIPS.has(name)) {
       const classes = new Set(String(button.props.className).split(/\s+/));
-      assert.ok(classes.has("border-[#CBD5E1]") && classes.has("text-[#94A3B8]") && !classes.has("bg-[#D1FAE5]"), `${where}: ${name} has the disabled chip look`);
+      assert.ok(classes.has("border-[#CBD5E1]") && classes.has("text-[#94A3B8]") && !classes.has("bg-light"), `${where}: ${name} has the disabled chip look`);
     } else if (name === "Split payment") {
       // Point 13 / button system (17 Dec 2026): Split payment is an add button, so disabled is the grey #E2E8F0 with a #64748B label (never dashed, never faded); Received too since run 3 (point 15b).
       assert.match(String(button.props.className), /disabled:bg-\[#E2E8F0\]/, `${where}: ${name} is the disabled grey`);

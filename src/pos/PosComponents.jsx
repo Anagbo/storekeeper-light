@@ -292,7 +292,7 @@ function TabSlot({ route, label, Icon, active, onOpen }) {
       data-tab={route}
       onClick={() => onOpen(route)}
       aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-emerald-900 bg-green-100 font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
+      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-emerald-900 bg-light-tab font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
     >
       <Icon size={20} aria-hidden="true" />
       <span>{label}</span>
@@ -365,7 +365,7 @@ const SIDE_ROW_MODES = {
   sidebar: "min-h-[54px] w-full gap-3 whitespace-nowrap px-3.5 text-left",
   rail: "h-[60px] w-[60px] justify-center"
 };
-const SIDE_ROW_ACTIVE = "border-[#03543F] bg-[#D1FAE5] text-[#03543F]";
+const SIDE_ROW_ACTIVE = "border-[#03543F] bg-light text-on-light-alt";
 const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-100";
 
 // detail: a helper line under the label (sidebar only; it may take two lines).
@@ -383,7 +383,7 @@ function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate, r
       title={mode === "rail" ? name : undefined}
       className={`${SIDE_ROW_BASE} ${SIDE_ROW_MODES[mode]} ${active ? SIDE_ROW_ACTIVE : SIDE_ROW_IDLE}`}
     >
-      <Icon size={mode === "rail" ? 26 : 24} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${active ? "text-[#03543F]" : "text-emerald-900"}`} />
+      <Icon size={mode === "rail" ? 26 : 24} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${active ? "text-on-light-alt" : "text-emerald-900"}`} />
       {mode === "sidebar" && !detail && <span className="min-w-0 truncate">{name}</span>}
       {mode === "sidebar" && detail && (
         <span className="min-w-0 flex-1 py-1.5">
@@ -568,7 +568,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
   // button (the tint, no outline); chosen (the Split tile pressed, a chosen "+ New supplier" row) it is the
   // selected look of every tile: mint, 2px #03543F border and the tick. Disabled is the disabled grey.
   const selected = (radio && checked) || Boolean(pressed);
-  const look = selected ? "border-[#03543F] bg-[#D1FAE5] text-[#064E3B]" : `border-transparent ${SECONDARY_TINT}`;
+  const look = selected ? "border-[#03543F] bg-light text-on-light" : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button
       type="button"
@@ -599,7 +599,7 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
   const look = disabled
     ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
     : selected
-      ? "border-[#03543F] bg-[#D1FAE5] text-[#03543F]"
+      ? "border-[#03543F] bg-light text-on-light-alt"
       : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button
@@ -677,7 +677,7 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
 // CUSTOM DATE RANGE: shown as selected exactly like a selected period button).
 // rules_global.visual_system point 14 (17 Dec 2026): the dark filled selected chip is removed; a selected view
 // chip is the same selected look as every chip (mint, 2px #03543F border, the tick).
-export const VIEW_SELECTED_LOOK = "border-[#03543F] bg-[#D1FAE5] text-[#0F172A]";
+export const VIEW_SELECTED_LOOK = "border-[#03543F] bg-light text-[#0F172A]";
 export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight";
 
 // tick={false}: the My money period row only. At 340px its three equal chips are 100px wide and the tick does

@@ -22,7 +22,7 @@ export const SECONDARY_FILL = "border! border-[#CBD5E1]! bg-white";
 export const SECONDARY_TINT = `${SECONDARY_FILL} text-[#064E3B]`;
 // The Sell item tile avatar (rules_global.visual_system point 7, 17 Dec 2026): a 34px circle in a light
 // green tint with the item's letter in #064E3B. The only colour added in run 2.
-export const AVATAR_TINT = "bg-[#E3F4EA] text-[#064E3B]";
+export const AVATAR_TINT = "bg-light-avatar text-on-light";
 // A disabled tinted control: the disabled grey with its muted text, clearly not the tint. Its reason line
 // (rules_global.disabled_control_reason) stays beside it. No hairline when disabled (the grey as before).
 export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:border-transparent! disabled:bg-[#E2E8F0] disabled:text-[#64748B]";

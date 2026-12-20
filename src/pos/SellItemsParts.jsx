@@ -188,8 +188,8 @@ export function ItemSearch({ query, onChange, onFocusChange }) {
 // stay on.
 // The colours of a tile in the sale (fill and border), and its dark green text. The summary row of 20
 // reuses them (wiring 20 rule 9 (6) ROW LOOK).
-export const SELECTED_TILE_COLOURS = "border-emerald-900 bg-green-100";
-export const SELECTED_TILE_TEXT = "text-emerald-900";
+export const SELECTED_TILE_COLOURS = "border-emerald-900 bg-light-tab";
+export const SELECTED_TILE_TEXT = "text-on-light-tab";
 
 const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, badgeSign, className }) {
   const unitPrice = itemPricePesewas(product);

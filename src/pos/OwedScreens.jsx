@@ -403,7 +403,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
                         aria-label={posText("person.openDetails", { name: shown })}
                         aria-current={current ? "true" : undefined}
                         onClick={() => onSelect(customer)}
-                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-3xl p-4 text-left ${current ? "border-2 border-emerald-900 bg-green-50 shadow-[inset_0_0_0_2px_#064E3B]" : "border border-[#E2E8F0] bg-white hover:border-slate-400"}`}
+                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-3xl p-4 text-left ${current ? "border-2 border-emerald-900 bg-light-row shadow-[inset_0_0_0_2px_#064E3B]" : "border border-[#E2E8F0] bg-white hover:border-slate-400"}`}
                       >
                         <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-name leading-tight">{shown}</span>
                         <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-amount leading-tight`}>{formatGhs(customer.balancePesewas)}</span>

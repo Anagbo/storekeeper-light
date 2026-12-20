@@ -79,7 +79,7 @@ test("AddButton is the secondary tint (never dashed); pressed (19 chosen) is min
     assert.ok(classes.includes("border-2"), `${name}: keeps its 2px frame (transparent unless chosen, so the size never changes)`);
     assert.equal(element.props["data-look"], "add", `${name}: data-look add`);
   }
-  assert.ok(pressed.props.className.split(/\s+/).includes("bg-[#D1FAE5]"), "pressed: the mint #D1FAE5 fill of the tiles beside it");
+  assert.ok(pressed.props.className.split(/\s+/).includes("bg-light"), "pressed: the mint #D1FAE5 fill of the tiles beside it");
   assert.ok(pressed.props.className.split(/\s+/).includes("border-[#03543F]"), "pressed: the 2px dark-green border");
   assert.ok(JSON.stringify(pressed.props.children).includes("data-add-tick"), "pressed: the tick (never colour alone)");
   for (const [name, element] of [["plain", plain], ["not pressed", notPressed]]) {

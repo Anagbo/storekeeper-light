@@ -94,7 +94,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
         aria-label={t("review.split")}
         data-split-55=""
         onClick={() => choosePayment("split")}
-        className={`relative min-h-[68px]! w-full ${paymentMethod === "split" ? "bg-[#D1FAE5]!" : ""}`}
+        className={`relative min-h-[68px]! w-full ${paymentMethod === "split" ? "bg-light!" : ""}`}
       >
         {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
         <SplitIcons withOwe size={18} /> {t("review.split")}

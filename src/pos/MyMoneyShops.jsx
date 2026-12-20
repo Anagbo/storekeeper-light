@@ -23,7 +23,7 @@ export function ShopSelector({ view, openName, onChoose, labelledBy, className =
         return (
           <button key={value} type="button" role="radio" aria-checked={selected} data-segment={value} data-selected={selected ? "true" : "false"}
             onClick={() => { if (!selected) onChoose(value); }}
-            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 text-[17px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-[#03543F] bg-[#D1FAE5] text-[#03543F]" : `border-transparent ${SECONDARY_TINT}`}`}>
+            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 text-[17px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-[#03543F] bg-light text-on-light-alt" : `border-transparent ${SECONDARY_TINT}`}`}>
             {selected && <Check size={18} aria-hidden="true" className="shrink-0" />}
             <span className="min-w-0 truncate">{label}</span>
           </button>

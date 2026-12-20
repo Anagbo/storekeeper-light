@@ -55,7 +55,7 @@ function SettingsGroup({ id, title, children }) {
 function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }) {
   return (
     <button type="button" onClick={onClick} aria-labelledby={`${id}-title`} aria-describedby={detail ? `${id}-detail` : undefined} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800">
-      {Icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-[#03543F]"><Icon size={22} aria-hidden="true" /></span>}
+      {Icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-light-icon text-on-light-alt"><Icon size={22} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
         <span id={`${id}-title`} className={`block text-lg ${action ? "font-button" : "font-name"}`}>{title}</span>
         {detail && <span id={`${id}-detail`} className="block text-sm text-slate-700">{detail}</span>}
@@ -78,7 +78,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       aria-labelledby={`settings-row-${id}-title`}
       aria-describedby={`settings-row-${id}-detail`}
       onClick={onClick}
-      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-emerald-900 bg-green-50" : "border border-[#E2E8F0] bg-white hover:bg-slate-50"}`}
+      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-emerald-900 bg-light-row" : "border border-[#E2E8F0] bg-white hover:bg-slate-50"}`}
     >
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-[#03543F]" />
       <span className="min-w-0 flex-1">

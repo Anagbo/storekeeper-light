@@ -56,7 +56,7 @@ test("24: Money in, Spent and Given on credit are soft tiles with a neutral icon
     // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline, and nothing else: no
     // other border, no coloured edge, no coloured fill.
     assert.match(cls(card), /(^|\s)border border-\[#E2E8F0\](\s|$)/, `${name}: the 1px #E2E8F0 hairline`);
-    assert.doesNotMatch(cls(card).replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|bg-rose|bg-amber|bg-pink|bg-status-|bg-primary|bg-\[#03543F\]|text-white|text-on-primary/, `${name}: no other border, edge or coloured fill`);
+    assert.doesNotMatch(cls(card).replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|bg-rose|bg-amber|bg-pink|bg-status-|bg-primary|bg-light(-tab|-strong|-row|-icon)?(?![-\w])|bg-\[#03543F\]|text-white|text-on-primary/, `${name}: no other border, edge or coloured fill`);
     assert.ok(all(card, (node) => node.props["data-summary-icon"] !== undefined && node.props.size === 22).length > 0, `${name}: a 22px icon`);
   }
   assert.doesNotMatch(cls(amountIn(tile(tree, "spent"))), /text-\[#92400E\]|amber|rose|text-status-/, "the Spent number is dark");

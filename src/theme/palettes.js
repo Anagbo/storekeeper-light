@@ -31,7 +31,8 @@ export const PALETTES = Object.freeze({
       "light-ring": "oklch(84.5% 0.143 164.978)",
       "light-tile": "#F1F5F9",
       "light-page": "oklch(98.4% 0.003 247.858)",
-      "light-press": "oklch(96.8% 0.007 247.896)"
+      "light-press": "oklch(96.8% 0.007 247.896)",
+      "light-selection": "#D6ECDF"
     }),
     // Text on a light surface.
     onLight: Object.freeze({
