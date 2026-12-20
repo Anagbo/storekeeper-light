@@ -244,7 +244,8 @@ button {
 }
 
 /* form_fields (polish 6): the grey example in a name or phone field stays readable (at least #64748B). */
-input[data-example-placeholder]::placeholder {
+input[data-example-placeholder]::placeholder,
+textarea[data-example-placeholder]::placeholder {
   color: #64748B;
   opacity: 1;
 }
