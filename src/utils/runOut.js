@@ -27,7 +27,7 @@ export function recentSales({ stockEvents, saleLines, reversedSaleIds, now }) {
   for (const { saleId, createdAt, quantityMilli } of saleLines) {
     if (reversedSaleIds.has(saleId) || !(createdAt >= since)) continue;
     windowSoldMilli += quantityMilli;
-    days.add(new Date(createdAt).toDateString());
+    days.add(new Date(createdAt).setHours(0, 0, 0, 0));
   }
   return { historyDays: Math.max(0, Math.floor((now - first) / DAY_MS)), windowSoldMilli, sellingDays: days.size };
 }
