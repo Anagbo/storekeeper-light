@@ -1283,7 +1283,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 </label>
               )}
               {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-status-amber-50 p-3 text-sm font-body text-status-amber-950">{correctionTargetGuidance}</p>}
-              <p className="text-base text-slate-800">No cash moves. Use Collect for money received.</p>
+              <p className="text-[17px] text-slate-800">No cash moves. Use Collect for money received.</p>
               {(correctionErrors.message || correctionError) && <p id={correctionErrors.message ? "correction-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{correctionErrors.message || correctionError}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <PosPrimaryButton type="submit" disabled={!correctionCanSave || !correctionHasSingleDebtTarget}>{correctionSaving ? "Saving…" : "Save correction"}</PosPrimaryButton>

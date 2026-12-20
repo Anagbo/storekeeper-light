@@ -53,9 +53,9 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}>
       <section role="dialog" aria-modal="true" aria-labelledby="contact-editor-title" className="safe-bottom max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
         <SheetHeader title={t("contact.title", { name: displayName(customer.name) })} titleId="contact-editor-title" onClose={onClose} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
-        <p className="mt-1 text-slate-700">{t("contact.explanation")}</p>
+        <p className="mt-1 text-[17px] text-slate-700">{t("contact.explanation")}</p>
         <form onSubmit={(event) => void submit(event)} className="mt-4 flex flex-col gap-3">
-          <label className="block font-name">
+          <label className="block text-[17px] font-name">
             {t("credit.phone")}
             <PhoneInput
               maxLength="30"
@@ -66,7 +66,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
             />
             <PhoneFieldMessage id="contact-phone-hint" check={phoneCheck} hint={t("contact.phoneHint")} />
           </label>
-          <label className="block font-name">
+          <label className="block text-[17px] font-name">
             {t("credit.ghanaCard")}
             <TextInput
               fieldType="freeText"
