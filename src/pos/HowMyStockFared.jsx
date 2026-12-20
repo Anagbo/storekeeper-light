@@ -13,8 +13,9 @@ import { useLayoutContext } from "./layout.js";
 import MoneyOnShelf from "./MoneyOnShelf.jsx";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { PosPage } from "./PosComponents.jsx";
 import RunningOutSoon from "./RunningOutSoon.jsx";
+import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SECONDARY_FILL } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
 
@@ -58,7 +59,7 @@ function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
   return (
     <button type="button" data-stock-row={batch.id} onClick={onOpen} className={`flex w-full min-w-0 flex-col gap-1 rounded-2xl ${SECONDARY_FILL} p-4 text-left text-[17px] font-body leading-snug text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
       <span className="flex w-full min-w-0 items-center justify-between gap-2">
-        <span data-stock-row-name="" className="min-w-0 flex-1 text-[18px] font-title [overflow-wrap:anywhere]">{name}</span>
+        <span data-stock-row-name="" className="min-w-0 flex-1 text-[18px] font-name [overflow-wrap:anywhere]">{name}</span>
         <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
       </span>
       <span className="flex w-full min-w-0 flex-wrap items-baseline justify-between gap-x-3">
@@ -121,13 +122,10 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <div data-screen-header="" className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.stock")}</h1>
-      </div>
+      <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} />
       {items && names && loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
       {items && names && <RunningOutSoon items={items} names={names} wide={wide} />}
-      <h2 id="stock-fared-heading" className="text-[20px] font-title leading-snug text-[#0F172A]">{t("stockFared.heading")}</h2>
+      <SectionHeading id="stock-fared-heading">{t("stockFared.heading")}</SectionHeading>
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>

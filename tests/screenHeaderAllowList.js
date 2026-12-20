@@ -12,8 +12,6 @@ export const NOT_CONVERTED = [
   // More details and its three groups.
   ...batch(2, [
     ["SpendingAgainst", "SpendingAgainst", "block"],
-    ["HowMyStockFared", "HowMyStockFared", "inner"],
-    ["HowMyStockFared", "DeliveryRow", "block"],
     ["CustomersAndSellers", "CustomersAndSellers", "inner"],
     ["SellersCard", "SellersCard", "block"],
     ["OwedByAge", "OwedByAge", "block"]
