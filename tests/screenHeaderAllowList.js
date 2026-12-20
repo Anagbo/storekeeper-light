@@ -9,10 +9,6 @@
 const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: file === "App" ? "App.jsx" : `pos/${file}.jsx`, name, kind, batch: number }));
 
 export const NOT_CONVERTED = [
-  // Stock, suppliers, customer and shop screens.
-  ...batch(3, [
-    ["AddShop", "AddShop", "inner"]
-  ]),
   // Credit, collecting and paying.
   ...batch(4, [
     ["CreditScreens", "NewPerson", "inner"],

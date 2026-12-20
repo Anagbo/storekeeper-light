@@ -9,7 +9,8 @@ import { AuthErrorLine, AuthTextField } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
-import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import { planLimitLine, planRefusalLine } from "./staff.js";
 import { ServerUnreachable, StaffLine } from "./StaffScreens.jsx";
@@ -72,10 +73,7 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
   const unreachable = online && failure === "offline";
   return (
     <PosPage className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight text-[#0F172A]">{t("shops.addTitle")}</h1>
-      </div>
+      <ScreenHeader title={t("shops.addTitle")} onBack={onBack} backProps={{ disabled: busy }} />
       {reached && <PlanLimitNotice line={failure === "limit" ? planLine : planLimitLine("max_shops", max)} />}
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
         <fieldset data-plan-fields="" disabled={reached} className={`flex min-w-0 flex-col gap-4${reached ? " opacity-50" : ""}`}>
