@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
 import { posText as t } from "./i18n.js";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 87 Who is selling? (shared phone, approved 5 Dec 2026): a bottom sheet on phone, the same list
@@ -62,12 +62,7 @@ export default function WhoIsSelling({ sellers, onChoose, onClose }) {
 
   const body = (
     <div data-who-is-selling="" className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <h2 id="who-selling-title" className="min-w-0 flex-1 text-[22px] font-title text-slate-950">{t("whoSelling.title")}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("whoSelling.close")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
-          <X size={24} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      </div>
+      <SheetHeader title={t("whoSelling.title")} titleId="who-selling-title" onClose={onClose} closeLabel={t("whoSelling.close")} closeRef={closeRef} />
       {sellers.length ? (
         <div role="list" aria-labelledby="who-selling-title" className="flex flex-col gap-2">
           {sellers.map((seller) => <div role="listitem" key={seller.userId}><PersonRow seller={seller} onChoose={onChoose} /></div>)}

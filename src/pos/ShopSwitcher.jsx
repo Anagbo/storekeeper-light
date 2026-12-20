@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import { AddButton, PosStatusTag } from "./PosComponents.jsx";
-import { SECONDARY_TINT } from "./softTile.js";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 85 Your shops (approved 2 Dec 2026): a bottom sheet over the Menu on phone; on the rail and the
@@ -73,12 +72,7 @@ export default function ShopSwitcher({ shops, currentId, onChoose, onAdd, onClos
 
   const body = (
     <div data-shop-switcher="" className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <h2 id="shop-switcher-title" className="min-w-0 flex-1 text-[22px] font-title text-slate-950">{t("shops.title")}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("shops.close")} className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${SECONDARY_TINT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
-          <X size={24} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      </div>
+      <SheetHeader title={t("shops.title")} titleId="shop-switcher-title" onClose={onClose} closeLabel={t("shops.close")} closeRef={closeRef} />
       <div role="radiogroup" aria-labelledby="shop-switcher-title" className="flex flex-col gap-2">
         {shops.map((shop) => <ShopRow key={shop.id} shop={shop} selected={shop.id === currentId} onChoose={onChoose} />)}
       </div>

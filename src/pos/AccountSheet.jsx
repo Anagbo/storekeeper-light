@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Lock, LockOpen, LogIn, LogOut, Settings, TrendingUp, UserRound, Users, X } from "lucide-react";
+import { Lock, LockOpen, LogIn, LogOut, Settings, TrendingUp, UserRound, Users } from "lucide-react";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
@@ -104,12 +105,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
         className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[85%] w-full max-w-[480px] flex-col rounded-t-[20px] bg-white text-slate-900"
         style={{ boxShadow: "0 -6px 24px rgba(15, 23, 42, 0.35)" }}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-edge py-2 pl-4 pr-3">
-          <p className="text-[19px] font-button">{t("app.menu")}</p>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
-            <X size={24} strokeWidth={2.2} aria-hidden="true" />
-          </button>
-        </div>
+        <SheetHeader title={t("app.menu")} onClose={onClose} closeLabel={t("nav.menuClose")} closeRef={closeRef} className="border-b border-edge py-2 pl-4 pr-3" />
         <nav aria-label={t("app.menu")} className="flex-1 overflow-y-auto py-1">
           {onOpenShops ? (
             // Wiring 85: an owner with two or more shops opens Your shops from here.
