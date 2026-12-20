@@ -1,6 +1,7 @@
 import { formatDayMonthRange } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import { PosCard } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { LoadLine, MoneyLine } from "./WhatSellsMoney.jsx";
 
 // rules_global.group_c point 2: the card Money spent against the period before. No arrow, no percentage and no
@@ -24,7 +25,7 @@ export function SpendingAgainst({ loaded, now, setting }) {
   );
   return (
     <PosCard readOnly data-money-card="spending" className="min-w-0 text-[17px] text-[#0F172A]">
-      <h2 className="text-[20px] font-title leading-snug">{t("details.spendingBefore")}</h2>
+      <CardTitle as="h2">{t("details.spendingBefore")}</CardTitle>
       <LoadLine loaded={loaded} failed={t("details.loadFailed")} />
       {loaded?.value && (rows.length === 0
         ? <p data-nothing-spent="" className="mt-2 font-body">{t("money.noMoneySpent")}</p>
@@ -32,12 +33,12 @@ export function SpendingAgainst({ loaded, now, setting }) {
           {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           {rows.map((row) => (
             <div key={row.category} data-money-row={row.category} className="mt-3 min-w-0">
-              <h3 className="font-name leading-snug">{row.label}</h3>
+              <CardTitle tight>{row.label}</CardTitle>
               {lines(row.shownPesewas, row.beforePesewas, true)}
             </div>
           ))}
           <div data-money-row="total" className="mt-3 min-w-0 border-t-2 border-edge-mid pt-2">
-            <h3 className="font-name leading-snug">{t("money.total")}</h3>
+            <CardTitle tight>{t("money.total")}</CardTitle>
             {lines(shownTotal, beforeTotal, false)}
           </div>
         </>)}

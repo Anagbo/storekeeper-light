@@ -2,6 +2,7 @@ import { displayName } from "../lib/displayName.js";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosCard } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
 // rules_global.group_c point 3: the card Sales by seller. Names, how many sales, what they came to, and what was
@@ -16,7 +17,7 @@ export function SellersCard({ loaded, setting, lockNote }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <PosCard readOnly data-money-card="sellers" className="min-w-0 text-[17px] text-[#0F172A]">
-        <h2 className="text-[20px] font-title leading-snug">{t("money.salesBySeller")}</h2>
+        <CardTitle as="h2">{t("money.salesBySeller")}</CardTitle>
         <LoadLine loaded={loaded} failed={t("details.loadFailed")} />
         {loaded?.value && <>
           {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}

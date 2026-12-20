@@ -3,6 +3,7 @@ import { formatDate } from "../lib/formatDate.js";
 import { FactRow, ListCard } from "./DetailsList.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
+import { CardTitle } from "./ScreenHeader.jsx";
 
 // rules_global.group_c point 5: the card Who owes you, by how long. What is owed now, whatever period is chosen:
 // the total, then four bands, the oldest first. A balance is split over the bands, so they add up to the total; a
@@ -35,10 +36,10 @@ export function OwedByAge({ loaded, setting, wide }) {
       groups={bands?.map((band) => ({
         id: band.id,
         head: (
-          <h3 className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 border-t-2 border-edge-mid pt-2 text-[17px] font-title leading-snug text-[#0F172A]">
+          <CardTitle tight className="flex flex-wrap items-baseline justify-between gap-x-3 border-t-2 border-edge-mid pt-2">
             <span className="min-w-0">{t(BAND_NAMES[band.id])}</span>{" "}
             <span data-band-total="" className="ml-auto whitespace-nowrap font-amount tabular-nums"><Amount pesewas={band.pesewas} hidden={hidden} /></span>
-          </h3>
+          </CardTitle>
         ),
         rows: band.people.map(({ id, name, pesewas, sinceDay }) => (
           <FactRow

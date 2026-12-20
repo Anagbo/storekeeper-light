@@ -16,7 +16,8 @@ import { useClosesForOtherSeller } from "./otherSeller.js";
 import { loadOwedByAge } from "./owed.js";
 import { OwedByAge } from "./OwedByAge.jsx";
 import { periodBefore } from "./periodBefore.js";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { PosPage } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { SellersCard } from "./SellersCard.jsx";
 import { sellerView } from "./sellerView.js";
 import { SpendingAgainst } from "./SpendingAgainst.jsx";
@@ -111,10 +112,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <div data-screen-header="" className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.customers")}</h1>
-      </div>
+      <ScreenHeader title={t("details.customers")} onBack={onBack} wide={wide} />
       {shown && (
         <>
           <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
