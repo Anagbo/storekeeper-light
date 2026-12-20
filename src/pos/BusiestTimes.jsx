@@ -2,6 +2,7 @@ import { formatTime, WEEKDAYS_SHORT_FROM_MONDAY } from "../lib/formatDate.js";
 import { ColumnChart } from "./ColumnChart.jsx";
 import { posText as t } from "./i18n.js";
 import { PosCard } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
 // rules_global.busiest_times: the last card of What sells, the number of sales on each day of the week and in
@@ -17,7 +18,7 @@ function CountChart({ name, heading, hint, rows, labelAt, wide }) {
   return (
     // relative: the list for screen readers is placed in here (see ColumnChart).
     <div data-busiest-chart={name} className="relative flex min-w-0 flex-col gap-2">
-      <h3 id={headingId} className="font-name leading-snug">{heading}</h3>
+      <CardTitle tight id={headingId}>{heading}</CardTitle>
       <ColumnChart rows={rows} format={salesText} labelAt={labelAt} chartName={heading} hint={hint} text={TEXT} small={TEXT} wide={wide} toggleOf={headingId} />
     </div>
   );
@@ -28,7 +29,7 @@ export function BusiestTimes({ loaded, wide = false, sideBySide = false }) {
   const { enough, weeks, weekdays, hours } = loaded?.value ?? {};
   return (
     <PosCard readOnly data-busiest="" className={`min-w-0 ${TEXT} text-[#0F172A]`}>
-      <h2 className="text-[20px] font-title leading-snug">{t("busiest.heading")}</h2>
+      <CardTitle as="h2">{t("busiest.heading")}</CardTitle>
       <LoadLine loaded={loaded} failed={t("busiest.failed")} />
       {loaded?.value && !enough && <p data-empty-hint="" className="mt-2 font-body">{t("busiest.notEnough")}</p>}
       {enough && (

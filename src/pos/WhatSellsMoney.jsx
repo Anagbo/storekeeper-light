@@ -2,6 +2,7 @@ import { formatDayMonthRange } from "../lib/formatDate.js";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosCard } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 
 // rules_global.analysis_5_6: the two money cards at the top of What sells. No arrow, no percentage, no word
 // for more or less and no profit: the amounts stand beside each other, each named in words, and the thin
@@ -22,11 +23,11 @@ export function LoadLine({ loaded, failed }) {
 function MoneyCard({ name, heading, loaded, setting, uncounted, uncountedPayments = 0, children }) {
   return (
     <PosCard readOnly data-money-card={name} className="min-w-0 text-[17px] text-[#0F172A]">
-      <h2 className="text-[20px] font-title leading-snug">{heading}</h2>
+      <CardTitle as="h2">{heading}</CardTitle>
       <LoadLine loaded={loaded} failed={t("whatSells.moneyFailed")} />
       {loaded?.value && (
         <>
-          {setting === true && <p data-amounts-hidden="" className="text-[15px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+          {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           {children}
           {uncounted > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncounted === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted })}</p>}
           {uncountedPayments > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedPayments === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncountedPayments })}</p>}
@@ -73,7 +74,7 @@ export function AgainstBefore({ loaded, now, setting }) {
         const biggest = Math.max(shown[figure], before[figure]);
         return (
           <div key={figure} data-money-row={figure} className="mt-3 min-w-0">
-            <h3 className="font-name leading-snug">{t(label)}</h3>
+            <CardTitle tight>{t(label)}</CardTitle>
             <ul className="flex min-w-0 flex-col">
               <MoneyLine id="shown" name={named("shown")} pesewas={shown[figure]} biggest={biggest} hidden={hidden} colour={SHOWN} />
               <MoneyLine id="before" name={named("before")} pesewas={before[figure]} biggest={biggest} hidden={hidden} colour={BEFORE} />

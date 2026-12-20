@@ -16,8 +16,9 @@ import { useLayoutContext } from "./layout.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
 import { periodBefore } from "./periodBefore.js";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { PosPage } from "./PosComponents.jsx";
 import { salesMoneyOf } from "./salesMoney.js";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { AgainstBefore, HowSalesWerePaid } from "./WhatSellsMoney.jsx";
 
 // rules_global.what_sells: Best sellers of the period, and the items not sold in 30 days whatever the period is;
@@ -26,7 +27,7 @@ import { AgainstBefore, HowSalesWerePaid } from "./WhatSellsMoney.jsx";
 // part has its own loading line and waits only for the records it needs, so a slow one never holds another: the
 // sales of the period are read once for three of them. No cost and no profit: the stock is read without its costs.
 
-const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
+const HELPER = "text-[17px] font-body leading-snug text-[#475569]";
 
 // Every item, the removed ones too. Live, so one that is removed while the screen is open leaves the lists.
 // null when they cannot be read.
@@ -138,10 +139,7 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <div data-screen-header="" className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.whatSells")}</h1>
-      </div>
+      <ScreenHeader title={t("details.whatSells")} onBack={onBack} wide={wide} />
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <div data-money-cards="" className={`grid min-w-0 gap-3 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
