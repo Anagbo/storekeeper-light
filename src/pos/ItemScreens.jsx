@@ -30,6 +30,7 @@ import { useLeaveGuard } from "./leaveGuard.js";
 import { useLayoutContext } from "./layout.js";
 import { useKeyboardInset } from "./useShowAboveKeyboard.js";
 import { useCan } from "../sync/role.js";
+import { useOtherSellerChosen } from "./otherSeller.js";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
 function productInputProblem(input) {
@@ -122,7 +123,7 @@ function itemPriceText(item, edits) {
 
 function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   const edits = useCan("edit_items");
-  const seesCost = useCan("set_costs");
+  const seesCost = useSeesRowCosts();
   const counts = useCan("count_stock");
   const [query, setQuery] = useState("");
   const result = useActiveProducts();
@@ -175,7 +176,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
             <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-3 text-left">
               <span className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate text-lg font-name">{item.name}</strong>
-                {seesCost && hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
+                {seesCost && <RowCostLines item={item} />}
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
                 <span className={`font-amount ${itemPricePesewas(item) !== null ? "text-emerald-900" : "text-[#0F172A]"}`}>
@@ -225,6 +226,18 @@ function costText(item) {
 // Wiring 39 COST NOT SET: the small grey line under the name when the item has no cost (0 is a cost).
 function hasNoCost(item) {
   return !Number.isSafeInteger(item?.cost_price_pesewas);
+}
+
+// rules_global.stock_leftovers point 3: the cost lines under a row's name (Cost not set, and the warning when
+// the item's current cost is at or above its price) are for set_costs with nobody else chosen on 87.
+function useSeesRowCosts() {
+  const seesCost = useCan("set_costs");
+  return useOtherSellerChosen() === false && seesCost;
+}
+
+function RowCostLines({ item }) {
+  if (hasNoCost(item)) return <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>;
+  return costNotBelowPrice(item.cost_price_pesewas, itemPricePesewas(item)) ? <CostPriceWarning plain className="pb-1" /> : null;
 }
 
 function itemValues(item) {
@@ -780,7 +793,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 // Without edit_items (a salesperson) the list is view only: no pane, no New item, no starter list.
 function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
   const edits = useCan("edit_items");
-  const seesCost = useCan("set_costs");
+  const seesCost = useSeesRowCosts();
   const counts = useCan("count_stock");
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState(null);
@@ -872,7 +885,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>
-                      {seesCost && hasNoCost(item) && <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>}
+                      {seesCost && <RowCostLines item={item} />}
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
                       <span className="text-[17px] font-amount text-[#0F172A]">
