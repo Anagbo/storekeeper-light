@@ -11,10 +11,7 @@ const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: 
 export const NOT_CONVERTED = [
   // Credit, collecting and paying.
   ...batch(4, [
-    ["ReviewAndPay", "ReviewAndPay", "inner"],
-    ["SplitPayment", "SplitPayment", "inner"],
     ["DebtCollection", "CollectPayPartScreen", "inner"],
-    ["DebtCollection", "CollectSplitPayment", "inner"],
     ["DebtCollection", "DebtorDetail", "inner"],
     ["PartyCard", "PartyCard", "block"]
   ]),
@@ -74,7 +71,9 @@ export const NOT_CONVERTED = [
     ["SellerPin", "SellerPinOwnerSets", "sheet"],
     ["SaleSheet", "SaleSheet", "sheet"],
     ["LargeAmountConfirm", "LargeAmountDialog", "sheet"],
-    ["LeaveDraftDialog", "LeaveDraftDialog", "sheet"]
+    ["LeaveDraftDialog", "LeaveDraftDialog", "sheet"],
+    // The page's header was converted in batch 4; what is left is the title of the phone sheet.
+    ["ReviewAndPay", "ReviewAndPay", "sheet"]
   ]),
   // Sheets and dialogs: My money's own, editors, reminders.
   ...batch(10, [

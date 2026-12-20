@@ -3,7 +3,8 @@ import { Banknote, Check, Pencil, Smartphone, UserRound, X } from "lucide-react"
 import { formatGhs } from "../lib/money.js";
 import { formatPesewasText, parseAmountToPesewas } from "../lib/parsePesewas.js";
 import { posText as t } from "./i18n.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { useLayoutContext } from "./layout.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
@@ -102,9 +103,8 @@ export default function SplitPayment({
 
   // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Done
   // (PosBottomRow), with the same handler (its leave question with a locked MoMo row is the caller's);
-  // wide layouts keep Back beside the title.
+  // wide layouts keep Back in the header.
   const { wide } = useLayoutContext();
-  const title = <h1 className="text-2xl font-title">{t("split.title")}</h1>;
   // rules_global.disabled_control_reason: Done off with money left (or no valid part) says so, in words the app already has.
   const doneReason = !busy && (leftPesewas !== 0 || parts.length === 0 || !partsValid)
     ? <p id="split-done-why" data-done-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("credit.paymentSplitRequired")}</p>
@@ -117,12 +117,7 @@ export default function SplitPayment({
 
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} disabled={busy} />
-          {title}
-        </div>
-      ) : title}
+      <ScreenHeader title={t("split.title")} onBack={wide ? onBack : undefined} backProps={{ disabled: busy }} />
       <div className="flex items-center justify-between gap-3 text-lg font-name">
         <span>{totalLabel}</span>
         <strong className="text-3xl font-amount-big">{formatGhs(totalPesewas)}</strong>

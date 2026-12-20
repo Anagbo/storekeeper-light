@@ -51,6 +51,7 @@ const files = ["App.jsx", ...readdirSync(new URL("pos/", src), { recursive: true
   .filter((file) => file.endsWith(".jsx") && !SHARED_FILES.includes(file)).sort();
 // A frame that is no screen, so it has no title to share. It still may not draw a heading of its own.
 const NO_TITLE = [
+  { key: "pos/DebtCollection.jsx CollectSplitPayment", reason: "the loading and error lines only; the screen is SplitPayment, with its own header" },
   { key: "pos/PosApp.jsx PosApp", reason: "the shell: the loading line, and the frame around a setup screen that has its own title" },
   { key: "pos/SellWithItems.jsx SellWithItems", reason: "no new text: the Sell tab root has no visible title, only a screen reader heading" }
 ];
