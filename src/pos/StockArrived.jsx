@@ -17,7 +17,7 @@ import { posText as t } from "./i18n.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
 import { useLayoutContext } from "./layout.js";
 import MoneyField from "./MoneyField.jsx";
-import { BOTTOM_ROW_PAGE, PosBackButton, PosBottomRow, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { BOTTOM_ROW_PAGE, PosBottomRow, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { ItemSearch, ItemTiles, useSellableProducts } from "./SellItemsParts.jsx";
@@ -202,12 +202,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
 
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} disabled={saving} />
-          <h1 className="min-w-0 text-2xl font-title leading-tight">{t("stock.arrived")}</h1>
-        </div>
-      ) : <ScreenHeader title={t("stock.arrived")} />}
+      <ScreenHeader title={t("stock.arrived")} onBack={wide ? onBack : undefined} backProps={{ disabled: saving }} />
       <p id="stock-arrived-why" className="text-[17px] font-body text-[#475569]">{t("stock.arrivedHint")}</p>
       {result !== undefined && !result.error && counted.length === 0 ? (
         <p data-nothing-counted="" className="text-[17px] font-body">{t("stock.nothingCounted")}</p>
