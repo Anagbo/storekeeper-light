@@ -80,7 +80,7 @@ export default function SaleStrip({ lastSale, shopName, onDetails }) {
         {line}
       </div>
       <div data-sale-strip-buttons="" className="flex min-w-0 justify-end gap-2">
-        {receiptsOn && <SendReceiptButton look="bare" className={`${look.send} ${undo.shown ? "gap-1! px-2!" : ""} max-w-[240px] flex-1`} onClick={() => { undo.clearFailure(); void actions.send(); }} />}
+        {receiptsOn && <SendReceiptButton look="bare" className={`${look.send} ${undo.shown ? "gap-1! px-2!" : ""} flex-1`} onClick={() => { undo.clearFailure(); void actions.send(); }} />}
         {undo.shown && (
           <button type="button" data-sale-undo="" aria-label={t("collect.undo")} disabled={undo.disabled} onClick={undo.undo} className={`${look.other} w-[68px] flex-col gap-0! px-2 leading-5`}>
             <span>{t("collect.undo")}</span>
