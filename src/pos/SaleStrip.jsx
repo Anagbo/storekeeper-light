@@ -36,6 +36,13 @@ const LOOKS = {
     tick: "bg-white text-status-green-900",
     send: `${BUTTON} border-white bg-white text-status-green-900 focus-visible:outline-white`,
     other: `${BUTTON} border-white text-white focus-visible:outline-white`
+  },
+  // top: a band in the light done tint with the done colour edge and text; all three buttons outlined.
+  top: {
+    block: "border-y-2 border-status-green-900 bg-status-green-100 py-2 text-status-green-900 [&_p]:text-status-green-950",
+    tick: "bg-status-green-900 text-white",
+    send: `${BUTTON} border-status-green-900 text-status-green-900 focus-visible:outline-status-green-900`,
+    other: `${BUTTON} border-status-green-900 text-status-green-900 focus-visible:outline-status-green-900`
   }
 };
 
