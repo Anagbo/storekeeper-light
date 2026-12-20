@@ -31,7 +31,7 @@ const RESULTS = [
   { name: "sale-recorded", title: "Sale recorded", steps: ["sell:amount", "^5$", "^Done"], ready: "[data-result-amount]" },
   { name: "credit-saved", title: "Saved as credit", steps: ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^Save · "], ready: "[data-saved-owes]" },
   { name: "debt-saved", title: "Saved as credit", steps: ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "], ready: "[data-saved-owes]" },
-  { name: "payment-received", title: "Payment received", steps: ["^Owed$", "^Collect from Amoto", "^Received$"], ready: "[data-add-phone]" }
+  { name: "payment-received", title: "Payment received", steps: ["^Owed$", "^Collect($| from Amoto)", "^Received$"], ready: "[data-add-phone]" }
 ];
 const NOTICES = ["Needs attention", "Your shop is only on this phone."];
 
