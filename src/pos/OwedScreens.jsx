@@ -14,7 +14,7 @@ import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
 import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
 import { useReminderCheck } from "./ReminderCheck.jsx";
-import { CardTitle } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { useCan } from "../sync/role.js";
 import { SOFT_TILE } from "./softTile.js";
@@ -329,12 +329,12 @@ const FILTERS = [["all", "All"], ["late", "Late"], ["soon", "Due soon"]];
 function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, isLoading, hasFailed, onRetry, customers, searching, totalPesewas, showMoreControl, selected, onSelect, renderDetail }) {
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
-      <div data-owed-top="" className="flex min-w-0 items-center justify-between gap-4">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="text-[30px] font-title leading-tight text-slate-900">Owed</h1>
-          {!isLoading && !hasFailed && <p data-owed-count="" className="text-[17px] text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p>}
+      <div data-owed-top="" className="flex min-w-0 flex-col gap-3">
+        <ScreenHeader wide title="Owed" />
+        <div className="flex min-w-0 items-center justify-between gap-4">
+          {!isLoading && !hasFailed ? <p data-owed-count="" className="text-[17px] text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p> : <span />}
+          <div className="w-auto shrink-0">{addDebtButton}</div>
         </div>
-        <div className="w-auto shrink-0">{addDebtButton}</div>
       </div>
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
         <section data-owed-list="" aria-label={posText("owed.stillOwedNow")} className="flex min-w-0 flex-col gap-4">

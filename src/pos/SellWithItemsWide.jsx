@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
-import { AddButton, PaymentTile, TickBadge, PosBackButton, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
+import { AddButton, PaymentTile, TickBadge, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { posText as t } from "./i18n.js";
 import { ItemSearch, OwnerNeedsItems, SellTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
@@ -70,10 +71,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
   const error = sale.error || pay.error;
   return (
     <PosPage wide rail={layout?.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sellItems.title")}</h1>
-      </div>
+      <ScreenHeader wide title={t("sellItems.title")} onBack={onBack} backProps={{ disabled: busy }} />
       {topNote}
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={{ gridTemplateColumns: layout?.mode === "rail" ? "minmax(0, 1fr) clamp(380px, 45%, 450px)" : "minmax(0, 1fr) clamp(440px, 40%, 520px)" }}>
         <div className="flex min-w-0 flex-col gap-3">
@@ -98,7 +96,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
         </div>
 
         <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-edge bg-white p-[17px]">
-          <h2 id="this-sale" className="text-[17px] font-name text-slate-600">{t("sellItems.thisSale")}</h2>
+          <CardTitle as="h2" id="this-sale">{t("sellItems.thisSale")}</CardTitle>
           {cart.length > 0
             ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} />
             : <p className="text-[17px] text-slate-600">{t("sellItems.emptySale")}</p>}

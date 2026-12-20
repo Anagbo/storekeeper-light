@@ -8,14 +8,5 @@
 // (Forgot your PIN, Connect my shop, Your recovery code and Not sent use AuthForm.jsx AuthPage).
 const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: file === "App" ? "App.jsx" : `pos/${file}.jsx`, name, kind, batch: number }));
 
-export const NOT_CONVERTED = [
-  // Drawn only on wide screens.
-  ...batch(13, [
-    ["ItemScreens", "ItemsWide", "wide"],
-    ["ItemScreens", "ItemEditor", "wide"],
-    ["OwedScreens", "WideOwed", "wide"],
-    ["SellWithItemsWide", "SellWithItemsWide", "wide"],
-    ["SettingsPane", "SettingsPane", "wide"],
-    ["TodaysTransactions", "WideTransactions", "wide"]
-  ])
-];
+// The roll-out is finished (batch 13): this list is EMPTY, and tests/screenHeaderScan.test.js fails on any entry.
+export const NOT_CONVERTED = [];

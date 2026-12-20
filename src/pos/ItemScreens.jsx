@@ -356,7 +356,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-edge-mid bg-white">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
           {/* shrink-0: line-clamp hides overflow, so without it the flex column squeezes the title away. */}
-          <h2 id="item-pane-title" className="line-clamp-2 shrink-0 break-words text-[24px] font-title leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
+          <CardTitle as="h2" id="item-pane-title" className="line-clamp-2 shrink-0 break-words">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</CardTitle>
           {fields}
         </div>
         <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-edge-soft px-6 py-4">
@@ -826,15 +826,14 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
 
   return (
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
-      <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("items.wideTitle")}</h1>
-          {count !== null && (
-            <p data-items-count="" className="whitespace-nowrap text-[17px] text-slate-600">
-              {rail ? <>{count}<span className="sr-only"> {t(count === 1 ? "items.countOne" : "items.countMany", { count }).replace(/^\d+ /, "")}</span></> : t(count === 1 ? "items.countOne" : "items.countMany", { count })}
-            </p>
-          )}
-        </div>
+      <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-col gap-3">
+        <ScreenHeader wide title={t("items.wideTitle")} />
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        {count !== null ? (
+          <p data-items-count="" className="whitespace-nowrap text-[17px] text-slate-600">
+            {rail ? <>{count}<span className="sr-only"> {t(count === 1 ? "items.countOne" : "items.countMany", { count }).replace(/^\d+ /, "")}</span></> : t(count === 1 ? "items.countOne" : "items.countMany", { count })}
+          </p>
+        ) : <span />}
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           {products.length > 0 && (
             <>
@@ -847,6 +846,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
           </PosSecondaryButton>}
           {/* Wide: + New item is the one solid green primary button; while its form is open it keeps a darker, ringed pressed look. */}
           {edits && <PosPrimaryButton type="button" aria-pressed={selected === "new"} onClick={() => choose("new")} className={`min-h-[52px]! w-auto! max-w-60 whitespace-nowrap ${selected === "new" ? "bg-primary-pressed! ring-4 ring-light-ring" : ""}`}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>}
+        </div>
         </div>
       </div>
       {!edits && <ViewOnlyNote className="max-w-[640px] shrink-0" />}

@@ -116,8 +116,11 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.ok(names.includes("Collect") && names.includes("Send reminder on WhatsApp") && names.includes("Call"), names.join(", "));
     assert.ok(names.includes("Edit contact") && names.includes("Correct balance") && names.includes("+ Add to debt"), names.join(" | "));
     const top = byData(app.view.tree, "data-owed-top")[0];
-    assert.match(top.props.className, /justify-between/, "title row, Add debt at the right");
+    // Batch 13: the shared header (title centred) is on top; the count and Add debt are on the row under it.
+    assert.ok(all(top).some((node) => /justify-between/.test(node?.props?.className ?? "")), "controls row under the title, Add debt at the right");
     assert.match(textOf(top), /^Owed/);
+    assert.equal(byData(top, "data-header-bar").length, 1, "the shared ScreenHeader");
+    assert.equal(controlNames(top).includes("Back"), false, "no Back on the wide page");
     assert.deepEqual(controlNames(top), ["+ Add debt"], "the add look; the + is hidden from screen readers");
     assert.ok(!all(app.view.tree).some((node) => node?.type?.name === "PosBackButton"), "no Back on the page");
   });

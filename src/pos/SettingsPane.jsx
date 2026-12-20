@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { CardTitle } from "./ScreenHeader.jsx";
 
 // Wide Settings (D13, wide_layout.screens["47 Settings"]): 63, 64 and 71 are drawn in the right pane of
 // Settings instead of a screen of their own. Settings says which mode the pane is in (the layout mode);
@@ -26,7 +27,7 @@ export function SettingsPane({ id, title, footer, grow = false, children }) {
   return (
     <section data-settings-pane={id} aria-labelledby={`settings-pane-${id}`} className={`flex min-w-0 flex-col rounded-[20px] border border-edge bg-white ${grow ? "shrink-0" : "max-h-full min-h-0"}`}>
       <div data-settings-pane-body="" className={`flex min-w-0 flex-col gap-4 ${grow ? "" : "min-h-0 flex-1 overflow-y-auto"} ${side} py-5 ${WIDE_PANE_TEXT}`}>
-        <h2 id={`settings-pane-${id}`} className="text-[24px] font-title leading-tight text-[#0F172A]">{title}</h2>
+        <CardTitle as="h2" id={`settings-pane-${id}`}>{title}</CardTitle>
         {children}
       </div>
       {footer && <div data-settings-pane-footer="" className={`flex shrink-0 flex-col items-end gap-2 border-t-2 border-edge-soft ${side} py-4 ${WIDE_PANE_TEXT}`}>{footer}</div>}

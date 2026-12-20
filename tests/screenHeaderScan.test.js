@@ -76,6 +76,10 @@ test("every screen uses the shared ScreenHeader, SectionHeading and CardTitle, o
   assert.deepEqual(problems, [], "use src/pos/ScreenHeader.jsx");
 });
 
+test("the allow-list is empty: the roll-out is finished, so no screen can drift back", () => {
+  assert.deepEqual(NOT_CONVERTED.map((entry) => `${entry.file} ${entry.name}`), [], "no entry at all; use the shared parts");
+});
+
 test("the allow-list only names files that exist", () => {
   assert.deepEqual(NOT_CONVERTED.filter(({ file }) => !existsSync(new URL(file, src))).map(({ file }) => file), []);
 });

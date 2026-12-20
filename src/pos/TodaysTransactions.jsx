@@ -178,9 +178,9 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
   const rail = layout.mode === "rail";
   return (
     <PosPage wide rail={rail} className="flex flex-col gap-5 tabular-nums">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-[30px] font-title leading-tight">{t("transactions.title")}</h1>
-        <p data-today-date="" className="text-[17px] font-body text-slate-800">{t("transactions.todayDate", { date })}</p>
+      <div className="flex min-w-0 flex-col gap-1">
+        <ScreenHeader wide title={t("transactions.title")} />
+        <p data-today-date="" className="text-center text-[17px] font-body text-slate-800">{t("transactions.todayDate", { date })}</p>
       </div>
       {data.status === "loading" ? (
         <section role="status" aria-label={t("transactions.loading")} className="h-40 animate-pulse rounded-[18px] bg-slate-200" />
