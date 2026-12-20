@@ -90,6 +90,7 @@ test("three shops in Edge at 340 and 1280: both cards fit, the days and the shop
       await app.open("three", width, height);
       await app.tab("Money");
       await app.click("^This week$");
+      await app.evaluate(`(document.querySelector("[data-shop-dropdown]").click(), true)`);
       await app.click("^All shops$");
       const look = async (state, ready) => {
         const at = `${width}px, ${state}`;
@@ -152,7 +153,7 @@ test("three shops of 20,000 sales each (timed at 6x slowdown)", { skip, timeout:
   await withEdgeApp({ seeds: { large: seed }, env: ENV, eachLoad: COUNT_OPENS }, async (app) => {
     await app.open("large", 390, 844);
     await app.tab("Money");
-    await app.shows("All shops");
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-dropdown]")`), "the shop dropdown");
     // From the tap to both cards painted with the new figures: the old ones go first (the loading line, or the open
     // shop's own page, which has no Sales by shop).
     const timed = async (tap) => {
@@ -175,7 +176,11 @@ test("three shops of 20,000 sales each (timed at 6x slowdown)", { skip, timeout:
       assert.ok(result.ms !== null, "both cards were drawn");
       return result;
     };
-    const segment = (name) => `document.querySelector("[data-segment=${name}]").click();`;
+    // "all", or "shop": the open shop, by the name the button shows before All shops is chosen.
+    // React draws the list in a microtask after the click, so the option is pressed in the one queued after it.
+    const openName = await app.evaluate(`document.querySelector("[data-shop-current]").textContent`);
+    const segment = (name) => `document.querySelector("[data-shop-dropdown]").click();
+        queueMicrotask(() => [...document.querySelectorAll("[data-shop-option]")].find((option) => option.textContent.trim() === ${JSON.stringify(name === "all" ? "All shops" : openName)}).click());`;
     const pad = (number) => String(number).padStart(2, "0");
     const key = (daysBack) => {
       const now = new Date();

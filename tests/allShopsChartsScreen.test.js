@@ -9,6 +9,7 @@ import { screenAllowed, screenCapability } from "../src/pos/ownerRoutes.js";
 import { POS_ROUTES } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { sale } from "./helpers/builders.js";
+import { chooseShop, shopDropdown } from "./helpers/shopDropdown.js";
 
 // rules_global.all_shops_charts on My money (33) while All shops is chosen: Sold each day summed over the
 // included shops and Sales by shop, after the profit cards. The figures are tested in allShopsCharts.test.js.
@@ -63,7 +64,7 @@ async function mount({ width = 340, shops = INFO, entries = ENTRIES, openCurrenc
   };
   await settle();
   if (choose) {
-    marked(view.tree, "data-segment", "all").props.onClick();
+    chooseShop(view, "all");
     await settle();
   }
   setLiveQuery(null);
@@ -158,7 +159,7 @@ test("the open shop's own page has no Sales by shop, and its Sold each day is it
 
 test("one shop only: no All shops, nothing of it is read, no Sales by shop", async () => {
   const { view, calls } = await mount({ shops: NO_COMBINED, choose: false });
-  assert.equal(marked(view.tree, "data-segment"), undefined);
+  assert.equal(shopDropdown(view.tree), undefined);
   assert.equal(calls.length, 0);
   assert.equal(card(view.tree, "sales-by-shop"), undefined);
   assert.ok(card(view.tree, "sold-each-day"));

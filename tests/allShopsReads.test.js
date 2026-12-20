@@ -10,6 +10,7 @@ import { loadCombinedMoney } from "../src/pos/combinedMoney.js";
 import { buildMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { flushEffects, loadJsx, render, setLiveQuery, walk } from "./helpers/renderJsx.js";
 import { sale } from "./helpers/builders.js";
+import { chooseShop } from "./helpers/shopDropdown.js";
 
 // rules_global.all_shops_charts point 4: the charts of All shops add no read of any shop database. The real
 // screen, loader and reader on real databases; the counts are the ones from before the charts (with N shops:
@@ -76,8 +77,7 @@ async function countReads(shopCount) {
   };
   await settle(0);
   const steps = [{ ...count }];
-  [...walk(view.tree)].find((node) => node?.props?.["data-segment"] === "all").props.onClick();
-  view.rerender();
+  chooseShop(view, "all");
   await settle(1);
   steps.push({ ...count });
   for (const [index, id] of queue.ids.entries()) {

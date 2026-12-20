@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // rules_global.combined_money on My money (33) in real Edge at 340, 393 and 1280: an owner with two shops
-// on this phone sees All shops | the open shop; All shops shows one hero (the total) and a row per shop.
-// Nothing overflows, the selector and the rows are 48px or taller, the selected segment has the mint look.
+// on this phone sees the shop dropdown; All shops shows one hero (the total) and a row per shop. Nothing
+// overflows, the dropdown and the rows are 48px or taller. The dropdown itself: moneyControlsEdge.test.js.
 
 const seeds = {
   twoShops: `
@@ -24,12 +24,13 @@ const seeds = {
 
 const MEASURE = `(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, height: r.height, overflow: el.scrollWidth > el.clientWidth + 1 }; };
-  const segments = [...document.querySelectorAll("[data-segment]")].map((el) => ({ ...box(el), selected: el.getAttribute("aria-checked") === "true", bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, text: el.textContent.trim() }));
+  const button = document.querySelector("[data-shop-dropdown]");
+  const dropdown = button && { ...box(button), text: button.textContent.trim() };
   const rows = [...document.querySelectorAll("[data-shop-row] > *")].map((el) => ({ ...box(el), text: el.innerText }));
   const big = [...document.querySelectorAll("main *")].filter((el) => el.children.length === 0 && el.textContent.trim() && parseFloat(getComputedStyle(el).fontSize) > 40).length;
   const note = document.querySelector("[data-all-shops-note]");
   return {
-    innerWidth, scrollWidth: document.documentElement.scrollWidth, segments, rows, big,
+    innerWidth, scrollWidth: document.documentElement.scrollWidth, dropdown, rows, big,
     heroes: document.querySelectorAll("[data-block=money-left]").length,
     noteSize: note ? parseFloat(getComputedStyle(note).fontSize) : 0,
     rowNameSizes: [...document.querySelectorAll("[data-shop-row] .truncate")].map((el) => parseFloat(getComputedStyle(el).fontSize)),
@@ -43,11 +44,11 @@ test("combined money at 340, 393 and 1280: selector, one hero, rows that fit", {
       const at = `${width}px`;
       await app.open("twoShops", width, height);
       await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
-      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-segment]").length === 2 && !!document.querySelector("[data-card=money-in]")`), `${at}: My money with the selector`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-dropdown]") && !!document.querySelector("[data-card=money-in]")`), `${at}: My money with the selector`);
       let m = await app.evaluate(MEASURE);
-      assert.deepEqual(m.segments.map((segment) => segment.selected), [false, true], `${at}: the open shop is selected by default`);
-      assert.equal(m.segments[1].text, "Kejetia shop");
+      assert.equal(m.dropdown.text, "Kejetia shop", `${at}: the open shop by default`);
 
+      await app.evaluate(`(document.querySelector("[data-shop-dropdown]").click(), true)`);
       await app.click("^All shops$");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-shop-row]").length === 2 && /Updated|Not updated yet/.test(document.querySelector("[data-shop-rows]").innerText)`), `${at}: the rows`);
       await sleep(300);
@@ -55,14 +56,9 @@ test("combined money at 340, 393 and 1280: selector, one hero, rows that fit", {
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth} > ${m.innerWidth})`);
       assert.equal(m.heroes, 1, `${at}: one hero`);
       if (width >= 1024) assert.equal(m.big, 1, `${at}: only the hero amount is above 40px`);
-      const [all, shop] = m.segments;
-      assert.ok(all.selected && !shop.selected, `${at}: All shops selected`);
-      assert.equal(all.bg, "rgb(209, 250, 229)", `${at}: mint #D1FAE5`);
-      assert.equal(all.border, "rgb(3, 84, 63)", `${at}: dark-green border`);
-      for (const segment of m.segments) {
-        assert.ok(segment.height >= 48, `${at}: segment ${segment.text} is ${segment.height}px`);
-        assert.ok(segment.right <= m.innerWidth, `${at}: segment ${segment.text} fits`);
-      }
+      assert.equal(m.dropdown.text, "All shops", `${at}: All shops chosen`);
+      assert.ok(m.dropdown.height >= 52, `${at}: the dropdown is ${m.dropdown.height}px`);
+      assert.ok(m.dropdown.right <= m.innerWidth, `${at}: the dropdown fits`);
       for (const row of m.rows) {
         assert.ok(row.height >= 48, `${at}: row ${row.text} is ${row.height}px`);
         assert.ok(row.right <= m.innerWidth && !row.overflow, `${at}: row ${row.text} fits`);

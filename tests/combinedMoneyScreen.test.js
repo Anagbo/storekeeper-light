@@ -6,6 +6,7 @@ import { buildMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { getLayout } from "../src/pos/layout.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { sale, saleLine } from "./helpers/builders.js";
+import { chooseShop, shopDropdown, shopOption } from "./helpers/shopDropdown.js";
 
 // rules_global.combined_money parts 1 to 5 and 10 on My money (33): the selector and the rows, for an
 // owner with 2 or more shops only. The figures come from combinedMoney.js (tested in combinedMoney.test.js).
@@ -70,8 +71,7 @@ async function mount({ shops = TWO_SHOPS, width = 393, report = ownReport(), com
   return { view, calls, settle };
 }
 
-const selector = (tree) => [...walk(tree)].find((node) => node?.props?.["data-shop-selector"] !== undefined);
-const segment = (tree, value) => [...walk(tree)].find((node) => node?.props?.["data-segment"] === value);
+const selector = shopDropdown;
 const shopRow = (tree, id) => [...walk(tree)].find((node) => node?.props?.["data-shop-row"] === id);
 
 test("one shop: no selector, no All shops read, the screen as before (part 10)", async () => {
@@ -83,19 +83,23 @@ test("one shop: no selector, no All shops read, the screen as before (part 10)",
   setLiveQuery(null);
 });
 
-test("2 or more shops: All shops | the open shop, the open shop selected by default; All shops shows the total, a row per shop and only the cards of part 2", async () => {
+test("2 or more shops: the dropdown shows the open shop by default; All shops shows the total, a row per shop and only the cards of part 2", async () => {
   const { view, calls, settle } = await mount();
   assert.ok(selector(view.tree), "the selector is shown");
-  assert.equal(segment(view.tree, "shop").props["aria-checked"], true, "default: the open shop");
-  assert.equal(segment(view.tree, "all").props["aria-checked"], false);
-  assert.match(textOf(segment(view.tree, "all")), /^All shops$/);
+  assert.doesNotMatch(textOf(selector(view.tree)), /All shops/, "default: the open shop");
   assert.equal(calls.combined.length, 0, "nothing is read for All shops until it is chosen");
 
-  segment(view.tree, "all").props.onClick();
+  chooseShop(view, "all");
   await settle();
   assert.equal(calls.combined.length, 1);
-  assert.equal(segment(view.tree, "all").props["aria-checked"], true);
-  assert.match(segment(view.tree, "all").props.className, /border-primary-alt bg-light text-on-light-alt/, "selected: dark-green border and mint");
+  assert.match(textOf(selector(view.tree)), /^All shops$/);
+  selector(view.tree).props.onClick();
+  view.rerender();
+  assert.equal(shopOption(view.tree, "all").props["aria-selected"], true);
+  assert.equal(shopOption(view.tree, "shop-b").props["aria-selected"], false);
+  assert.match(shopOption(view.tree, "all").props.className, /bg-light text-on-light-alt/, "selected: the light fill");
+  selector(view.tree).props.onClick();
+  view.rerender();
   const text = textOf(view.tree);
   assert.match(text, /Money left today/);
   assert.ok(text.includes(formatGhs(1000 + 500 + 2000)), "the hero: Accra and Kumasi only");
@@ -125,7 +129,7 @@ test("2 or more shops: All shops | the open shop, the open shop selected by defa
 
 test("All shops: tapping a row selects that shop; another shop opens on My money with the same period; a shop not on this phone is not a button", async () => {
   const { view, calls, settle } = await mount({ width: 1280 });
-  segment(view.tree, "all").props.onClick();
+  chooseShop(view, "all");
   await settle();
   findButton(view.tree, "This week").props.onClick();
   await settle();
@@ -136,14 +140,14 @@ test("All shops: tapping a row selects that shop; another shop opens on My money
   assert.equal([...walk(shopRow(view.tree, "shop-e"))].some((node) => node?.type === "button"), false);
   [...walk(shopRow(view.tree, "shop-a"))].find((node) => node?.type === "button").props.onClick();
   await settle();
-  assert.equal(segment(view.tree, "shop").props["aria-checked"], true, "the open shop's row selects the second segment");
+  assert.doesNotMatch(textOf(selector(view.tree)), /All shops/, "the open shop's row selects the open shop");
   assert.match(textOf(view.tree), /See who/);
   setLiveQuery(null);
 });
 
 test("All shops: Hide amounts hides every amount; no item-cost card when no line is counted", async () => {
   const { view, settle } = await mount({ report: ownReport({ hideAmounts: true }), combined: (period) => combinedFor(period, { itemCosts: false, hideAmounts: true }) });
-  segment(view.tree, "all").props.onClick();
+  chooseShop(view, "all");
   await settle();
   const text = textOf(view.tree);
   assert.doesNotMatch(text, /\d\.\d\d/, "no amount shows");
@@ -181,7 +185,7 @@ test("refresh (part 6): starts when All shops is chosen, for the other included 
   };
   await settle();
   assert.equal(refreshes.length, 0, "nothing is refreshed on the open shop's view");
-  segment(view.tree, "all").props.onClick();
+  chooseShop(view, "all");
   await settle();
   assert.equal(refreshes.length, 1);
   assert.deepEqual(refreshes[0].ids, ["shop-b", "shop-f"], "the other included shops: not the open one, not another currency, parked or not on this phone");
@@ -219,10 +223,10 @@ test("refresh: choosing the open shop again stops the queue", async () => {
     return queue;
   };
   const { view, settle } = await mount({ startRefresh });
-  segment(view.tree, "all").props.onClick();
+  chooseShop(view, "all");
   await settle();
   assert.equal(queues.length, 1);
-  segment(view.tree, "shop").props.onClick();
+  chooseShop(view, "shop-a");
   await settle();
   assert.equal(queues[0].stopped, true);
   assert.equal(queues.length, 1, "nothing new starts for the open shop");
