@@ -27,7 +27,8 @@ test("no screen writes its own green text or icon colour", () => {
 
 test("the selected tab follows the accent roles, and the ring of the Sell circle the light role", () => {
   const bar = readFileSync(new URL("../src/pos/PosComponents.jsx", import.meta.url), "utf8");
-  assert.match(bar, /active \? "border-accent bg-light-tab font-button text-accent"/);
+  assert.match(bar, /active \? "border-accent bg-light-tab font-button text-accent-word"/);
+  assert.doesNotMatch(bar, /text-accent[\s"]/, "the bar's colour is never a word's: charcoal's is too pale to read");
   assert.match(bar, /active \? "font-button text-accent-label"/);
   assert.match(bar, /boxShadow: active \? "0 0 0 3px var\(--color-light\)"/);
   assert.deepEqual(found(/0 0 0 3px #/), []);

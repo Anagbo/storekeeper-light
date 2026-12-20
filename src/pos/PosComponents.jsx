@@ -292,7 +292,7 @@ function TabSlot({ route, label, Icon, active, onOpen }) {
       data-tab={route}
       onClick={() => onOpen(route)}
       aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-accent bg-light-tab font-button text-accent" :"border-transparent font-button text-slate-800"}`}
+      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-accent bg-light-tab font-button text-accent-word" :"border-transparent font-button text-slate-800"}`}
     >
       <Icon size={20} aria-hidden="true" />
       <span>{label}</span>
