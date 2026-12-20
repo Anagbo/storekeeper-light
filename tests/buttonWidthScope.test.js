@@ -91,6 +91,9 @@ const allowed = {
   "DetailsList.jsx": [
     ["data-show-more=", "max-w-[240px]", "More details lists Show more"]
   ],
+  "DebtCollection.jsx": [
+    ["data-collect-main=", "max-w-[240px]", "wide Collect sheet Received, centred (owed_redesign)"]
+  ],
   "SetupScreens.jsx": [
     ["const ITEM_DIALOG_BUTTON", "max-w-[240px]", "wide price and quantity dialogs over Sell with items"],
     ["dialog ? ITEM_DIALOG_BUTTON", "ITEM_DIALOG_BUTTON", "price dialog Save price"],
