@@ -16,7 +16,8 @@ import {
 } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { useTodayRange } from "./useTodayRange.js";
-import { ChoiceChip, PosBackButton, PosPage } from "./PosComponents.jsx";
+import { ChoiceChip, PosPage } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { isOwner, useCan } from "../sync/role.js";
 import { askSellerFirst, chosenSeller } from "../sync/sellingAs.js";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
@@ -32,14 +33,14 @@ import { SECONDARY_FILL, SOFT_TILE } from "./softTile.js";
 // credit are soft tiles (#F1F5F9, no border, no coloured edge, dark text). Each label has a small neutral
 // 22px icon: arrow up for Money in, arrow down for Spent, card for Given on credit.
 const SUMMARY_ICONS = { "money-in": ArrowUp, spent: ArrowDown, "given-on-credit": CreditCard };
-function SummaryLabel({ kind, className = "" }) {
+function SummaryLabel({ kind }) {
   const Icon = SUMMARY_ICONS[kind];
   const key = { "money-in": "transactions.moneyIn", spent: "transactions.spent", "given-on-credit": "transactions.givenOnCredit" }[kind];
   return (
-    <p className={`flex min-w-0 items-center gap-1.5 font-name text-[#334155] ${className}`}>
-      <Icon data-summary-icon="" size={22} strokeWidth={2.2} className="shrink-0 text-[#334155] max-[359px]:hidden" aria-hidden="true" />
+    <CardTitle as="p" tight tone="text-[#334155]" className="flex items-center gap-1.5">
+      <Icon data-summary-icon="" size={22} strokeWidth={2.2} className="shrink-0 text-[#334155] max-[389px]:hidden" aria-hidden="true" />
       <span className="min-w-0">{t(key)}</span>
-    </p>
+    </CardTitle>
   );
 }
 
@@ -135,15 +136,15 @@ function WideSummary({ totals, rail, seesSpent }) {
   return (
     <section aria-label={t("transactions.summary")} className={`grid min-w-0 gap-4 ${rail ? "grid-cols-2" : seesSpent ? "grid-cols-[1.5fr_1fr_1fr]" : "grid-cols-[1.5fr_1fr]"}`}>
       <div data-summary="money-in" className={`amount-fit-container ${WIDE_CARD} ${rail && seesSpent ? "col-span-2" : ""}`}>
-        <SummaryLabel kind="money-in" className="text-[17px]" />
+        <SummaryLabel kind="money-in" />
         <p data-wide-amount="" className="block whitespace-nowrap text-[length:max(28px,min(56px,12.5cqi))] font-amount-big leading-none">{formatGhs(totals.cashInflow)}</p>
       </div>
       {seesSpent && <div data-summary="spent" className={`amount-fit-container ${WIDE_CARD}`}>
-        <SummaryLabel kind="spent" className="text-[17px]" />
+        <SummaryLabel kind="spent" />
         <p data-wide-amount="" className={WIDE_AMOUNT}>{formatGhs(totals.expenses)}</p>
       </div>}
       <div data-summary="given-on-credit" className={`amount-fit-container ${WIDE_CARD}`}>
-        <SummaryLabel kind="given-on-credit" className="text-[17px]" />
+        <SummaryLabel kind="given-on-credit" />
         <p data-credit-amount="" data-wide-amount="" className={WIDE_AMOUNT}>{formatGhs(totals.creditGiven)}</p>
         <CorrectedLine pesewas={totals.corrected} className="text-[17px]" />
       </div>
@@ -301,12 +302,9 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
 
   return (
     <PosPage className="flex flex-col gap-3 px-4 sm:px-6 lg:gap-5">
-      <div className="flex items-center gap-2.5">
-        {!tabDestination && <PosBackButton onClick={onBack} />}
-        <div className="min-w-0">
-          <h1 className="text-2xl font-title leading-tight">{t("transactions.title")}</h1>
-          <p data-today-date="" className="text-base font-body text-slate-800">{t("transactions.todayDate", { date: formatDate(range.start) })}</p>
-        </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <ScreenHeader title={t("transactions.title")} onBack={tabDestination ? undefined : onBack} />
+        <p data-today-date="" className="text-center text-[17px] font-body text-slate-600">{t("transactions.todayDate", { date: formatDate(range.start) })}</p>
       </div>
 
       {data.status === "loading" ? (
@@ -333,7 +331,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
         <>
           <section aria-label={t("transactions.summary")} className="flex flex-col gap-2 lg:gap-4">
             <div data-summary="money-in" className={`min-w-0 ${SOFT_TILE} px-4 py-3 text-[#0F172A]`}>
-              <SummaryLabel kind="money-in" className="text-base" />
+              <SummaryLabel kind="money-in" />
               <p className="whitespace-nowrap text-[34px] font-amount-big leading-tight">{formatGhs(data.totals.cashInflow)}</p>
             </div>
             <div className={seesSpent ? "grid grid-cols-2 gap-2" : "grid"}>
@@ -341,11 +339,11 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
                   red). The amount follows the tile width (22px at most), so a five-digit cedi amount is never
                   clipped at 340px. */}
               {seesSpent && <div data-summary="spent" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-1.5 py-2 sm:px-3 text-[#0F172A]`}>
-                <SummaryLabel kind="spent" className="text-base" />
+                <SummaryLabel kind="spent" />
                 <p className={TILE_AMOUNT}>{formatGhs(data.totals.expenses)}</p>
               </div>}
               <div data-summary="given-on-credit" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-1.5 py-2 sm:px-3 text-[#0F172A]`}>
-                <SummaryLabel kind="given-on-credit" className="text-base" />
+                <SummaryLabel kind="given-on-credit" />
                 <p data-credit-amount="" className={TILE_AMOUNT}>{formatGhs(data.totals.creditGiven)}</p>
                 <CorrectedLine pesewas={data.totals.corrected} className="text-base" />
               </div>
