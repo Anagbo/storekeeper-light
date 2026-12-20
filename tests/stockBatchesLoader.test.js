@@ -124,6 +124,51 @@ test("many items in one pass: the same as each item alone, and the sales are rea
   assert.equal(await transactionsRead(() => load([counted[0]])), records + reversals, "one item");
 });
 
+// Every record the loader reads, table by table.
+async function recordsRead(run) {
+  const tables = ["products", "stockEvents", "transactions"];
+  const reads = {};
+  const hooks = tables.map((name) => {
+    reads[name] = 0;
+    const count = (record) => {
+      reads[name] += 1;
+      return record;
+    };
+    db.table(name).hook("reading", count);
+    return [name, count];
+  });
+  try {
+    await run();
+  } finally {
+    for (const [name, count] of hooks) db.table(name).hook("reading").unsubscribe(count);
+  }
+  return reads;
+}
+
+test("the run-out figures cost no read: each product, stock event and sale once, and the reversals once more", async () => {
+  await seedShop();
+  const products = await db.products.toArray();
+  const counted = new Set(products.filter((product) => product.trackStock === true).map(({ id }) => id));
+  const events = (await db.stockEvents.toArray()).filter(({ productId }) => counted.has(productId)).length;
+  const sales = await db.transactions.count();
+  const reversals = await db.transactions.where("type").equals("income_reversal").count();
+  assert.deepEqual(await recordsRead(() => load(null)), { products: products.length, stockEvents: events, transactions: sales + reversals });
+});
+
+test("each item says what it sold in the last 30 days, on how many days, and how long its history is", async () => {
+  const { rice, sugar, soap } = await seedShop();
+  const all = await loadStockBatches({ withCost: false, now: at(20) });
+  const figures = (id) => {
+    const { windowSoldMilli, sellingDays, historyDays } = all.get(id);
+    return { windowSoldMilli, sellingDays, historyDays };
+  };
+  // Rice: 7 and 2 on day 4, 3 on day 9; the 8 of day 6 were undone. First delivery on day 1.
+  assert.deepEqual(figures(rice.id), { windowSoldMilli: 12_000, sellingDays: 2, historyDays: 19 });
+  assert.deepEqual(figures(sugar.id), { windowSoldMilli: 7_500, sellingDays: 2, historyDays: 19 });
+  // Soap: sold on day 5 with no stock event at all.
+  assert.deepEqual(figures(soap.id), { windowSoldMilli: 0, sellingDays: 0, historyDays: null });
+});
+
 test("lastSaleAt: the item's latest sale that was not undone, from the same one read of the sales", async () => {
   const { rice, sugar, milk, soap } = await seedShop();
   const unsold = await item("Salt");
