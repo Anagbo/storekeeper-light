@@ -102,16 +102,17 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await until(`document.querySelector('[data-stock-line="Sugar"]')`, "a delivery line");
       await check(`${width} 80`, 4);
       // Both stock forms have one column. Save lines up with its search field at every width.
-      const saveButton = async (where) => {
+      // beside: the room the bottom-row Back and its gap take (80 on the phone, back_button.bottom_rule).
+      const saveButton = async (where, beside = 0) => {
         const box = await app.evaluate(`(() => {
           const save = [...document.querySelectorAll("main button")].find((b) => b.offsetParent && /^Save/.test(b.textContent)).getBoundingClientRect();
           const search = document.querySelector("main input").closest("label").getBoundingClientRect();
           return { w: save.width, h: save.height, right: save.right - search.right, full: save.width - search.width };
         })()`);
         assert.ok(box.h >= 47.5 && Math.abs(box.right) <= 1, `${where}: Save at the right (${JSON.stringify(box)})`);
-        assert.ok(Math.abs(box.full) <= 1, `${where}: Save fills the column (${JSON.stringify(box)})`);
+        assert.ok(Math.abs(box.full + beside) <= 1, `${where}: Save fills the column (${JSON.stringify(box)})`);
       };
-      await saveButton(`${width} 80`);
+      await saveButton(`${width} 80`, wide ? 0 : 64);
       if (wide) {
         const tiles = await app.evaluate(`[...document.querySelectorAll("[data-item-tile]")].map((tile) => { const r = tile.getBoundingClientRect(); return { t: Math.round(r.top), h: Math.round(r.height) }; })`);
         assert.ok(new Set(tiles.map((tile) => tile.t)).size >= 2, `${width} 80: more than one row`);
