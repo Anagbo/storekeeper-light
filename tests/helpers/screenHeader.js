@@ -62,7 +62,8 @@ export function checkHeader(state, at, { back = true } = {}) {
     assert.ok(Math.abs(state.right.right - state.bar.right) <= 0.5, `${at}: the right button at the right`);
     assert.ok(state.text.right <= state.right.left + 0.5, `${at}: the title does not touch the right button`);
   }
-  const centredRoom = state.bar.width - 2 * (SLOT + GAP);
+  // With neither Back nor a right button both spacers give way equally, so a title stays centred up to the full bar.
+  const centredRoom = back || state.right ? state.bar.width - 2 * (SLOT + GAP) : state.bar.width;
   // The empty right spacer gives its room to a long title; a real button does not (nor does its gap).
   const leftRoom = state.bar.width - (back ? SLOT + GAP : 0) - (state.right ? SLOT + GAP : 0);
   if (state.natural <= centredRoom) {

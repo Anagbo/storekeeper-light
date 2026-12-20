@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { screenHeader } from "./helpers/screenHeader.js";
 import { posText } from "../src/pos/i18n.js";
 
 // rules_global.back_button.bottom_rule (14 Dec 2026), phase 1, phone: Back is not in the title row; it is the
@@ -37,6 +38,8 @@ test("55 Review and pay (phone): Back in the bottom row beside Done; disabled wi
   const view = render({ type: ReviewAndPay, props: { params: { amountPesewas: 500, saleItems: [] }, onBack: () => { backs += 1; }, onNavigate() {}, onUpdateParams() {}, onSaveSale: async () => ({}) } });
   flushEffects(view);
   const back = check(view.tree, /^Done$/, "55");
+  // The page's title is the shared header (screen_hierarchy); the app never draws this page on wide.
+  assert.equal(screenHeader(view.tree).title, "Review and pay");
   back.props.onClick();
   assert.equal(backs, 1, "the same Back handler");
 });
