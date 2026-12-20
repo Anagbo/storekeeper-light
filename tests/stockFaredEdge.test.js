@@ -147,7 +147,7 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
 });
 
 // The shop of stockBatchesLoaderEdge (20,000 sales, 60,000 lines, 200 items, 2,000 deliveries), with its last
-// 200 deliveries today: the screen opens on Today with 200 rows.
+// 200 deliveries today: the screen opens on Today with 200 deliveries, 10 rows at a time.
 async function seedLargeShop() {
   const { currentShopDatabase } = await import("./src/db/db.js");
   const shopId = await openFreshShop();
@@ -185,7 +185,7 @@ async function seedLargeShop() {
   });
 }
 
-test("the Stock screen of a large shop opens on its 200 deliveries of today (timed at 6x slowdown)", { skip, timeout: 600_000 }, async (t) => {
+test("the Stock screen of a large shop opens on the first 10 of its 200 deliveries of today (timed at 6x slowdown)", { skip, timeout: 600_000 }, async (t) => {
   await withEdgeApp({ seeds: { large: `await (${seedLargeShop})();` }, env: ENV }, async (app) => {
     await app.open("large", 390, 844);
     await app.openMenu();
@@ -201,13 +201,13 @@ test("the Stock screen of a large shop opens on its 200 deliveries of today (tim
         document.querySelector('[data-details-group="HowMyStockFared"]').click();
         const look = () => {
           if (loading === null && document.querySelector("main [role=status]")) loading = performance.now() - start;
-          if (document.querySelectorAll("[data-stock-row]").length === 200) requestAnimationFrame(() => resolve({ loading, rows: performance.now() - start }));
+          if (document.querySelectorAll("[data-stock-row]").length === 10) requestAnimationFrame(() => resolve({ loading, rows: performance.now() - start }));
           else if (performance.now() - start > 60000) resolve({ loading, rows: null });
           else requestAnimationFrame(look);
         };
         requestAnimationFrame(look);
       })`);
-      assert.notEqual(time.rows, null, "the 200 rows");
+      assert.notEqual(time.rows, null, "the first 10 rows");
       assert.notEqual(time.loading, null, "the loading line came first");
       times.push(time);
       await app.click("^Back$");
