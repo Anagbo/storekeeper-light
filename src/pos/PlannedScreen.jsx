@@ -1,7 +1,8 @@
 import { formatGhs } from "../lib/money.js";
 import { hasPosText, posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
-import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 
 const warned = new Set();
 
@@ -22,7 +23,7 @@ export default function PlannedScreen({ route, params, onBack, onOpenBackup }) {
   const title = plannedTitle(route);
   return (
     <PosPage className="space-y-4">
-      <h1 className="text-2xl font-title">{title}</h1>
+      <ScreenHeader title={title} onBack={onBack} backProps={{ "aria-label": t("planned.back") }} />
       <section className="rounded-2xl border-2 border-status-amber-800 bg-status-amber-100 p-4">
         <p className="text-base font-body">{t("planned.notReady", { title })}</p>
         {params?.customerName && <p className="mt-3 text-base font-name">{t("planned.customer", { name: displayName(params.customerName) })}</p>}
@@ -32,8 +33,6 @@ export default function PlannedScreen({ route, params, onBack, onOpenBackup }) {
             {t("planned.backup")}
           </PosPrimaryButton>
         )}
-      </section>
-      <PosBackButton onClick={onBack} aria-label={t("planned.back")} />
-    </PosPage>
+      </section>    </PosPage>
   );
 }
