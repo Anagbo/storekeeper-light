@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { connectNoticeDue, useShopConnection } from "../sync/connection.js";
 import { posText as t } from "./i18n.js";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
 
 // Wiring 22 (sign-in mock, 30 Nov 2026): the quiet amber notice "Your shop is only on this phone."
@@ -25,7 +26,7 @@ export default function ConnectNotice({ onNavigate, wide = false }) {
   return (
     <section data-connect-notice="" aria-labelledby="connect-notice-title" className={`flex gap-3 ${AMBER_NOTICE} p-4 ${wide ? "flex-row items-center justify-between" : "flex-col"}`}>
       <div className="min-w-0">
-        <h2 id="connect-notice-title" className="text-[18px] font-name text-[#0F172A]">{t("home.connectNoticeTitle")}</h2>
+        <CardTitle as="h2" id="connect-notice-title">{t("home.connectNoticeTitle")}</CardTitle>
         <p className={`text-[17px] ${AMBER_NOTICE_TEXT}`}>{t("home.connectNoticeLine")}</p>
       </div>
       <button

@@ -1,5 +1,6 @@
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { posText as t } from "./i18n.js";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
 
 const NAMES_SHOWN = 4;
@@ -31,7 +32,7 @@ export default function StockNotice({ attention, onNavigate, wide = false }) {
   return (
     <section data-stock-notice="" aria-labelledby="stock-notice-title" className={`flex gap-3 ${AMBER_NOTICE} p-4 ${wide ? "flex-row items-center justify-between" : "flex-col"}`}>
       <div className="min-w-0">
-        <h2 id="stock-notice-title" className="text-[18px] font-name text-[#0F172A]">{t("stock.attention")}</h2>
+        <CardTitle as="h2" id="stock-notice-title">{t("stock.attention")}</CardTitle>
         <p className={`text-[17px] [overflow-wrap:anywhere] ${AMBER_NOTICE_TEXT}`}>{attentionText(attention)}</p>
       </div>
       <button
