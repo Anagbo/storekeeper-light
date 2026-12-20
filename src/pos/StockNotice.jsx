@@ -1,7 +1,11 @@
 import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { posText as t } from "./i18n.js";
 import { CardTitle } from "./ScreenHeader.jsx";
+import { AlertTriangle } from "lucide-react";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
+
+// The slim banner's frame: the amber notice with a 1px border.
+const AMBER_SLIM = "rounded-[16px] border border-status-amber bg-status-amber-soft";
 
 const NAMES_SHOWN = 4;
 
@@ -25,15 +29,21 @@ function attentionText({ low, none, names }) {
 }
 
 // Wiring 22: the amber Needs attention card, below Money spent. Same look as the Connect my shop notice, which is last on Home.
-export default function StockNotice({ attention, onNavigate, wide = false }) {
+// slim (rules_global.home_layout point 3, Home on the phone and wide): a slim banner with a warning icon beside the
+// title and the line, a 1px border instead of 2px, and the same See low stock button under it (beside it on wide).
+export default function StockNotice({ attention, onNavigate, wide = false, slim = false }) {
   if (!attention || attention.low + attention.none === 0) return null;
   // Only finished items: None left, so the list that opens is never empty.
   const itemsFilter = attention.low > 0 ? "low" : "none";
+  const look = slim ? `${AMBER_SLIM} ${wide ? "px-4 py-3" : "px-3.5 py-3"}` : `${AMBER_NOTICE} p-4`;
   return (
-    <section data-stock-notice="" aria-labelledby="stock-notice-title" className={`flex gap-3 ${AMBER_NOTICE} p-4 ${wide ? "flex-row items-center justify-between" : "flex-col"}`}>
-      <div className="min-w-0">
-        <CardTitle as="h2" id="stock-notice-title">{t("stock.attention")}</CardTitle>
-        <p className={`text-[17px] [overflow-wrap:anywhere] ${AMBER_NOTICE_TEXT}`}>{attentionText(attention)}</p>
+    <section data-stock-notice="" data-slim={slim ? "" : undefined} aria-labelledby="stock-notice-title" className={`flex ${slim ? "gap-2.5" : "gap-3"} ${look} ${wide ? "flex-row items-center justify-between" : "flex-col"}`}>
+      <div className={`min-w-0 ${slim ? "flex items-start gap-2.5" : ""}`}>
+        {slim && <AlertTriangle data-stock-notice-icon="" size={22} strokeWidth={2.2} aria-hidden="true" className={`mt-0.5 shrink-0 ${AMBER_NOTICE_TEXT}`} />}
+        <div className="min-w-0">
+          <CardTitle as="h2" id="stock-notice-title">{t("stock.attention")}</CardTitle>
+          <p className={`text-[17px] [overflow-wrap:anywhere] ${AMBER_NOTICE_TEXT}`}>{attentionText(attention)}</p>
+        </div>
       </div>
       <button
         type="button"
