@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { ENV } from "./helpers/lookChecks.js";
 
 // The page is white again (owner, 20 Dec 2026; V2-1c had painted it #F1F5F9): the token page_bg is still painted
 // in ONE place, the page shell, and every white card on the white page keeps a visible line.
@@ -34,10 +36,14 @@ test("page_bg: one token in theme.js, painted once on .pos-app; no shell or scre
 
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const WHITE = "rgb(255, 255, 255)";
+// SHOTS=<folder> keeps pictures.
+const SHOTS = process.env.SHOTS;
 
 const SEEDS = {
   shop: `
+  await setPreference("posSetupCompleted", true);
   const shopId = await openFreshShop();
+  await becomeRole(shopId, "owner");
   const { saveShopName } = await import("./src/db/shops.js");
   await saveShopName("Accra Shop");
   await createProduct({ name: "Rice", price: "25.00" });
@@ -67,18 +73,48 @@ const CARDS = `(() => {
   return { cards, bare, shell: getComputedStyle(shell).backgroundColor, header: document.querySelector("header") ? getComputedStyle(document.querySelector("header")).backgroundColor : null, bar: document.querySelector("[data-tab-bar]") ? getComputedStyle(document.querySelector("[data-tab-bar]")).backgroundColor : null };
 })()`;
 
+// The two screens behind Money → More details.
+const details = (row) => async (app) => {
+  await app.tab("Money");
+  await press(app, "[data-more-details-row]");
+  await press(app, row);
+};
+const press = (app, selector) => waitFor(() => app.evaluate(`(() => {
+  const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((node) => node.offsetParent);
+  if (!el) return false;
+  el.click();
+  return true;
+})()`), selector);
+
+const SCREENS = [
+  ["Home", (app) => app.tab("Home")],
+  ["Items", (app) => app.tab("Items")],
+  ["Sell", (app) => app.tab("Sell")],
+  ["Owed", (app) => app.tab("Owed")],
+  ["Money", (app) => app.tab("Money")],
+  ["Stock", details('[data-details-group="HowMyStockFared"]')],
+  ["What sells", details('[data-details-group="WhatSells"]')],
+  ["Menu", async (app) => { await app.tab("Home"); await app.openMenu(); }]
+];
+
 test("the page, header and tab bar are white, and every white card on the page keeps its hairline (340, 360 and 1280)", { skip, timeout: 600_000 }, async () => {
-  await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 667], [360, 740], [1280, 800]]) {
-      await app.open("shop", width, height);
-      const tabs = width < 768 ? ["Home", "Items", "Sell", "Owed", "Money"] : ["Sell"];
-      for (const tab of tabs) {
-        if (width < 768) await app.tab(tab);
-        await sleep(300);
-        const at = `${width} ${tab}`;
+      for (const [name, reach] of SCREENS) {
+        await app.open("shop", width, height);
+        // Wide screens have no Home tab or account button of their own: Sell is the start there.
+        if (width >= 768 && (name === "Home" || name === "Menu")) continue;
+        await reach(app);
+        await sleep(600);
+        const at = `${width} ${name}`;
         const m = await waitFor(() => app.evaluate(CARDS), `${at}: the screen`);
+        if (SHOTS) {
+          const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+          writeFileSync(join(SHOTS, `${name.replaceAll(" ", "-")}-${width}.png`), Buffer.from(data, "base64"));
+        }
         assert.equal(m.shell, WHITE, `${at}: the page shell is the white page_bg`);
-        if (width < 768) {
+        // Stock and What sells are pages with Back: no header or tab bar of the shell to read there.
+        if (width < 768 && name !== "Stock" && name !== "What sells") {
           assert.equal(m.header, WHITE, `${at}: the header is white`);
           assert.equal(m.bar, WHITE, `${at}: the tab bar is white`);
         }
