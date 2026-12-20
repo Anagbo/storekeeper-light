@@ -6,7 +6,8 @@ import { clearResetNotice, clearTries, keepOwnPin, needsOwnPin, noteWrongTry, re
 import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
-import { PosBackButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, SheetHeader } from "./ScreenHeader.jsx";
 import { useKeyboardInset, useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -105,12 +106,12 @@ export default function SellerPin({
   }
 
   const seconds = Math.ceil(waitMs / 1000);
-  const back = <PosBackButton onClick={onBack} className="self-start" />;
+  // The sheet's one way out was a Back button: it stays the 48px button at the right, with the same accessible name.
+  const header = (title) => <SheetHeader title={title} titleId="seller-pin-title" onClose={onBack} closeLabel={t("items.back")} />;
 
   const body = mode === "use" ? (
     <form data-seller-pin-use="" onSubmit={(event) => { event.preventDefault(); if (full) void check(pin); }} className="flex flex-col gap-3" noValidate>
-      {back}
-      <h2 id="seller-pin-title" className="break-words text-xl font-title text-[#0F172A]">{t("sellerPin.useTitle", { name })}</h2>
+      {header(t("sellerPin.useTitle", { name }))}
       {resetNotice && <FieldHint>{t("sellerPin.resetByOwner")}</FieldHint>}
       <PinField label={t("sharedPhone.pin")} value={pin} onChange={typeUse} length={SELLER_PIN_LENGTH} autoFocus disabled={locked || busy} invalid={wrong && !locked} ariaInvalid={wrong || locked} describedBy={locked ? "seller-pin-wait" : wrong ? "seller-pin-wrong" : undefined} />
       {locked ? (
@@ -126,8 +127,7 @@ export default function SellerPin({
     </form>
   ) : (
     <form data-seller-pin-change="" data-thin-ring="" onSubmit={saveOwn} className="flex flex-col gap-3" noValidate>
-      {back}
-      <h2 id="seller-pin-title" className="break-words text-xl font-title text-[#0F172A]">{t("sellerPin.changeTitle", { name })}</h2>
+      {header(t("sellerPin.changeTitle", { name }))}
       <PinField label={t("sellerPin.newPin")} value={pin} onChange={setPin} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" autoFocus />
       <PinField label={t("sharedPhone.pinAgain")} value={again} onChange={setAgain} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
       {changeReason && <FieldHint>{changeReason}</FieldHint>}
@@ -176,7 +176,7 @@ export function SellerPinOwnerSets({ name, online, busy, error = "", wideDialog 
 
   return (
     <form data-seller-pin="" data-thin-ring="" onSubmit={submit} className="safe-bottom flex flex-col gap-3" noValidate>
-      <h2 id="seller-pin-title" className="break-words text-xl font-title text-[#0F172A]">{t("sharedPhone.pinTitle", { name })}</h2>
+      <CardTitle as="h2" id="seller-pin-title" className="[overflow-wrap:anywhere]">{t("sharedPhone.pinTitle", { name })}</CardTitle>
       <PinField label={t("sharedPhone.pin")} value={pin} onChange={setPin} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" autoFocus />
       <PinField label={t("sharedPhone.pinAgain")} value={again} onChange={setAgain} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
       {online && error && <AuthErrorLine id="seller-pin-failed">{error}</AuthErrorLine>}
