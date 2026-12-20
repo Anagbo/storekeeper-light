@@ -20,7 +20,6 @@ export const NOT_CONVERTED = [
     ["BusiestTimes", "BusiestTimes", "block"],
     ["HowMyStockFared", "HowMyStockFared", "inner"],
     ["HowMyStockFared", "DeliveryRow", "block"],
-    ["DetailsList", "ListCard", "block"],
     ["CustomersAndSellers", "CustomersAndSellers", "inner"],
     ["SellersCard", "SellersCard", "block"],
     ["OwedByAge", "OwedByAge", "block"]

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { posText as t } from "./i18n.js";
 import { PosCard, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
 // Shared by the screens of More details (What sells, Customers and sellers): the one-time read, the list card
 // with Show more, and its row.
-
-const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
 
 // What `read` gives, read once for each key while the screen is open: null while it is read, then { value }
 // or { failed: true }.
@@ -64,7 +63,7 @@ export function ListCard({ name, heading, loaded, empty, mark = "what-sells", fa
   const pageOf = (index) => groups[index].rows.slice(0, Math.max(0, groups.slice(0, index).reduce((left, group) => left - group.rows.length, shown)));
   return (
     <PosCard readOnly {...{ [`data-${mark}-list`]: name }}>
-      <h2 id={`${mark}-${name}`} className="text-[20px] font-title leading-snug text-[#0F172A]">{heading}</h2>
+      <CardTitle as="h2" id={`${mark}-${name}`}>{heading}</CardTitle>
       {note}
       <LoadLine loaded={loaded} failed={failed} />
       {loaded && !loaded.failed && (empty
