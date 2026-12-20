@@ -11,9 +11,6 @@ const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: 
 export const NOT_CONVERTED = [
   // Saved and result screens, and the notices on a page.
   ...batch(8, [
-    ["SaleRecorded", "SaleRecorded", "result"],
-    ["SaleRecorded", "SaleSaved", "result"],
-    ["SaleRecorded", "SaleRecordedView", "result"],
     ["CreditScreens", "CreditSaved", "result"],
     ["SavedCreditSummary", "SavedCreditSummary", "result"],
     ["ManualDebtScreens", "ManualDebtSaved", "result"],
