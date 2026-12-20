@@ -198,6 +198,38 @@ test("items with no cost: one, then two, are said and are in no row and not in t
   assert.deepEqual(rows(), ROWS);
 });
 
+const NOTHING_TO_VALUE = [
+  ["a shop with no items", async () => {}],
+  ["counted items with no stock", async () => {
+    await counted("Never arrived");
+    const soldOut = await stocked("Sold out", 3, 700);
+    await sell(soldOut, 3);
+  }]
+];
+
+for (const [layout, width] of WIDTHS) {
+  for (const [what, make] of NOTHING_TO_VALUE) {
+    test(`${layout}: ${what}: no card, and Running out soon stays above How my stock fared`, async () => {
+      await make();
+      await openStock({ width });
+      const text = app.text();
+      const places = ["Running out soon", "How my stock fared"].map((heading) => text.lastIndexOf(heading));
+      assert.ok(places[0] >= 0 && places[0] < places[1], `the order of the cards: ${places}`);
+      assert.equal(card(), undefined);
+      assert.ok(!text.includes(HEADING));
+      assert.deepEqual(total(), []);
+    });
+  }
+
+  test(`${layout}: only goods with no cost: the card with a total of 0 and the line, and no rows`, async () => {
+    await arrivedWithoutCost("Salt", 5);
+    await openStock({ width });
+    assert.deepEqual(total(), ["₵0.00"]);
+    assert.deepEqual(marked("data-shelf-no-cost").map(tidy), [ONE]);
+    assert.deepEqual(rows(), []);
+  });
+}
+
 test("Hide amounts: dots for the total and every row, and the line that says so; the names stay", async () => {
   await shop();
   await openStock();
