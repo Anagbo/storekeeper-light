@@ -44,7 +44,9 @@ const allowed = {
     ['pane ? "max-w-[240px]"', "max-w-[240px]", "wide Settings MoMo payments pane"]
   ],
   "MyMoney.jsx": [
-    ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"]
+    ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"],
+    ['wide ? "w-[240px] shrink-0"', "w-[240px]", "wide My money shop dropdown (money_controls)"],
+    ['wide ? "w-[240px] shrink-0"', "max-w-[240px]", "rail My money shop dropdown (money_controls)"]
   ],
   "MyMoneyDates.jsx": [
     ['wide ? "max-w-[240px]"', "max-w-[240px]", "wide Other dates dialog"]
