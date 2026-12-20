@@ -642,13 +642,13 @@ export function LeaveButton({ children, className = "", ...props }) {
 }
 
 // Back stays compact in screen headers to leave room for the title (wiring rules_global.back_button).
-// iconOnly: the arrow alone in a 48px box, for the shared ScreenHeader (rules_global.screen_hierarchy); the
-// accessible name stays Back.
+// iconOnly: the arrow alone in a 48px box, for the shared ScreenHeader (rules_global.screen_hierarchy), and a
+// 56px square in PosBottomRow (rules_global.back_button.icon_only_everywhere); the accessible name stays Back.
 export function PosBackButton({ iconOnly = false, className = "", ...props }) {
   return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex ${iconOnly ? "h-12 w-12" : "h-[52px] px-4"} shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] ${SECONDARY_TINT} text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{iconOnly ? null : t("items.back")}</button>;
 }
 
-// rules_global.back_button.bottom_rule (14 Dec 2026): the ONE bottom row with Back (56px) to the left of
+// rules_global.back_button.bottom_rule (14 Dec 2026): the ONE bottom row with Back (56px square) to the left of
 // the screen's main button (children), grid [auto_minmax(0,1fr)] gap-2, focus order Back then the main
 // button. Phone: pinned above the bottom edge (sticky, with the safe-area padding of the pinned bars), so
 // both stay in view while the page scrolls. inBar: the row sits inside a bar that is already pinned (20's
@@ -673,7 +673,7 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
   const pinned = !inBar && !wide && !taskColumn;
   return (
     <div data-pos-bottom-row="" className={`${BOTTOM_ROW_GRID} ${inBar ? "" : "mt-auto"} ${pinned ? BOTTOM_ROW_PINNED : ""} ${className}`}>
-      <PosBackButton ref={backRef} onClick={onBack} {...backProps} className="h-14!" />
+      <PosBackButton iconOnly ref={backRef} onClick={onBack} {...backProps} className="h-14! w-14!" />
       {children}
       {/* REASON LINE UNDER THE MAIN BUTTON (14 Dec 2026): in the main button’s column (the second), inside the pinned
           row, never under Back; it wraps inside the button’s width. A screen passes its disabled reason here. */}
