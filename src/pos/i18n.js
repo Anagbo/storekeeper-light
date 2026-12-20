@@ -570,6 +570,8 @@ const ENGLISH = Object.freeze({
   "sellItems.tileName": "{name}, {price}",
   "sellItems.tileNameInSale": "{name}, {price}, {count} in the sale",
   "sellItems.newItem": "New item",
+  // rules_global.sell_tiles_four: closes the tiles again; Show more is whatSells.showMore.
+  "sellItems.showLess": "Show less",
   "sellItems.setPrice": "Enter a price for {name}",
   "sellItems.cancel": "Cancel",
   "sellItems.savePrice": "Save price",

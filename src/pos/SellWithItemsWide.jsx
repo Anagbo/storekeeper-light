@@ -4,7 +4,7 @@ import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { AddButton, PaymentTile, TickBadge, PosBackButton, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, ItemTiles, OwnerNeedsItems, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, OwnerNeedsItems, SellTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { hasItemLine } from "./useRequireItems.js";
@@ -79,13 +79,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
         <div className="flex min-w-0 flex-col gap-3">
           {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onOtherAmount} />}
           <ItemSearch query={sale.query} onChange={sale.setQuery} />
-          <ItemTiles
-            cart={cart}
-            products={sale.products}
-            result={result}
-            normalizedQuery={sale.normalizedQuery}
-            deferOffscreen
-            onChoose={sale.chooseProduct}
+          <SellTiles
+            sale={sale}
             onNewItem={() => onNavigate("NewItem")}
             gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
             newItemClassName="hover:bg-light-hover"
@@ -98,7 +93,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
                 {t("sellItems.otherAmount")}
               </AddButton>
             )}
-          </ItemTiles>
+          </SellTiles>
           <p className="text-[17px] text-slate-600">{t("sellItems.tapToAdd")}</p>
         </div>
 

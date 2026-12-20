@@ -1,6 +1,6 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Search, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
 import { isSellableProduct } from "../db/products.js";
 import { formatGhs } from "../lib/money.js";
@@ -8,8 +8,9 @@ import { itemPricePesewas } from "../lib/itemPrice.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, formatQuantity, isTooSmallToSell, quantityText } from "../lib/quantity.js";
 import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction } from "../lib/units.js";
-import { AddButton } from "./PosComponents.jsx";
-import { bestSellerSince, orderByBestSellers, soldInWindow } from "./bestSellers.js";
+import { mostSold } from "../utils/mostSold.js";
+import { AddButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { bestSellerSince, orderByBestSellers, soldInWindow, soldLinesInWindow } from "./bestSellers.js";
 
 // Less and More (and a tap on a tile already in the sale) move a line by one whole unit (data
 // model 1E: 1000 thousandths): 1, 2, 3, or 0.5, 1.5, 2.5. Less is off at 1 or less.
@@ -64,31 +65,75 @@ export function getCart(params) {
   }, ...items]);
 }
 
-// layout_v2 point 7 BEST SELLERS: what each item sold in the last 30 days (bestSellers.js), read from the sales
-// this phone holds. A live query, so it is worked out when Sell opens and again after each recorded sale.
-// Off (enabled false): null, and nothing is read.
-function useSoldLast30Days(enabled) {
+// The sales of the last 30 days this phone holds (bestSellers.js): the lines, for the 4 most sold items
+// (rules_global.sell_tiles_four), and with withQuantities what each item sold, for the order of phone 20
+// (layout_v2 point 7). Undefined until read. Read once each time Sell opens (point 6): the answer is kept, so a sale
+// saved or pulled while Sell is open reads nothing again and moves no tile.
+function useRecentSales(withQuantities) {
+  const kept = useRef(null);
   return useLiveQuery(async () => {
-    if (!enabled) return null;
+    if (kept.current) return kept.current;
+    let recent = { lines: [], sold: new Map() };
     try {
       const now = Date.now();
-      return soldInWindow(await db.transactions.where("createdAt").aboveOrEqual(bestSellerSince(now)).toArray(), now);
+      const records = await db.transactions.where("createdAt").aboveOrEqual(bestSellerSince(now)).toArray();
+      recent = { lines: soldLinesInWindow(records, now), sold: withQuantities ? soldInWindow(records, now) : new Map() };
     } catch (error) {
-      console.error("Could not read the sales for the best-seller order.", error);
-      return new Map();
+      console.error("Could not read the sales for the order of the tiles.", error);
     }
-  }, [enabled], undefined);
+    kept.current = recent;
+    return recent;
+  }, [withQuantities], undefined);
 }
+
+// After a finger lifts, the click comes a moment later; only then may the tiles move.
+const PRESS_OVER_MS = 400;
+const isPressKey = (event) => event.key === "Enter" || event.key === " ";
+
+// sell_tiles_four point 6: `value` as it was when a press on the tiles began, until the press is over. Returns the
+// value to draw and the handlers for the element around the tiles. The finger may lift anywhere, so that is heard on
+// the window.
+function useHeldWhilePressed(value) {
+  const shown = useRef(value);
+  const pressed = useRef(false);
+  const timer = useRef(null);
+  const [, redraw] = useState(0);
+  if (!pressed.current) shown.current = value;
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function over() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      pressed.current = false;
+      redraw((count) => count + 1);
+    }, PRESS_OVER_MS);
+  }
+  function press() {
+    clearTimeout(timer.current);
+    pressed.current = true;
+  }
+  return [shown.current, {
+    onPointerDownCapture() {
+      press();
+      for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, over, { once: true });
+    },
+    onKeyDownCapture: (event) => { if (isPressKey(event)) press(); },
+    onKeyUpCapture: (event) => { if (isPressKey(event)) over(); }
+  }];
+}
+
+// sell_tiles_four point 1.
+const MOST_SOLD_TILES = 4;
 
 // The cart of 20 in its route params, the item list and Find item. Every change goes through
 // onUpdateParams (amountPesewas is the cart total), as on the phone.
 // bestSellersFirst (phone 20): the tiles, and Find item's results, in the best-seller order (layout_v2 point 7);
-// useSellableProducts stays A to Z for Stock arrived and Count stock. The list counts as loading until the order
-// is known, so the tiles never jump under the thumb.
+// useSellableProducts stays A to Z for Stock arrived and Count stock. The sales never hold the list back
+// (sell_tiles_four point 6): until they are read it is A to Z, then the order and the 4 change together, once.
+// fewTiles: what the closed grid shows (points 1 and 3), the 4 most sold, then the other items in the sale.
 export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSellersFirst = false }) {
-  const loaded = useSellableProducts();
-  const sold = useSoldLast30Days(bestSellersFirst);
-  const result = bestSellersFirst && sold === undefined ? undefined : loaded;
+  const result = useSellableProducts();
+  const [recent, pressHandlers] = useHeldWhilePressed(useRecentSales(bestSellersFirst));
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const cart = getCart(params);
@@ -96,11 +141,18 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
   const normalizedQuery = query.trim().toLowerCase();
   const ordered = useMemo(() => {
     const list = result?.products ?? [];
-    return bestSellersFirst && sold ? orderByBestSellers(list, sold) : list;
-  }, [bestSellersFirst, result, sold]);
+    return bestSellersFirst && recent ? orderByBestSellers(list, recent.sold) : list;
+  }, [bestSellersFirst, result, recent]);
   const products = useMemo(() => ordered.filter((product) =>
     product.name.toLowerCase().includes(normalizedQuery)
   ), [normalizedQuery, ordered]);
+  const mostSoldTiles = useMemo(() => {
+    const byId = new Map(ordered.map((product) => [product.id, product]));
+    return mostSold(ordered, recent?.lines).slice(0, MOST_SOLD_TILES).map((id) => byId.get(id));
+  }, [ordered, recent]);
+  const fewTiles = [...mostSoldTiles, ...ordered.filter((product) =>
+    !mostSoldTiles.includes(product) && cart.some((line) => line.productId === product.id)
+  )];
 
   function updateCart(nextCart) {
     try {
@@ -154,7 +206,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
     });
   }
 
-  return { result, query, setQuery, normalizedQuery, products, cart, total, error, updateCart, chooseProduct, openQuantity };
+  return { result, query, setQuery, normalizedQuery, products, fewTiles, pressHandlers, cart, total, error, updateCart, chooseProduct, openQuantity };
 }
 
 // rules_global.sell_items_first 4: the quiet tile a salesperson sees above the tiles when the owner
@@ -291,6 +343,28 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
             </>
           )}
         </p>
+      )}
+    </div>
+  );
+}
+
+// The tiles of Sell (rules_global.sell_tiles_four): the few of useSellCart, and under the whole grid (so + New item
+// keeps its place) Show more for every item and Show less to go back. While something is typed in Find item every
+// match shows and there is no button; nor is there one when nothing is left out. Closed each time Sell opens: the
+// state lives here only. `sale` is useSellCart's; the rest goes to ItemTiles.
+export function SellTiles({ sale, ...tiles }) {
+  const [open, setOpen] = useState(false);
+  const { products, fewTiles, normalizedQuery } = sale;
+  const closable = !normalizedQuery && fewTiles.length < products.length;
+  const Chevron = open ? ChevronUp : ChevronDown;
+  return (
+    <div className="flex flex-col gap-3" {...sale.pressHandlers}>
+      <ItemTiles cart={sale.cart} products={closable && !open ? fewTiles : products} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} deferOffscreen {...tiles} />
+      {closable && (
+        <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={() => setOpen(!open)} className="w-full">
+          {t(open ? "sellItems.showLess" : "whatSells.showMore")}
+          <Chevron size={24} aria-hidden="true" />
+        </PosSecondaryButton>
       )}
     </div>
   );

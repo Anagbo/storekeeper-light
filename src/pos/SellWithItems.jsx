@@ -6,7 +6,7 @@ import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage } from "./PosComponents.jsx";
 import SellBar from "./SellBar.jsx";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, ItemTiles, OwnerNeedsItems, SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, OwnerNeedsItems, SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT, SellTiles, useSellCart } from "./SellItemsParts.jsx";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { useTypingOnSell } from "./typingOnSell.js";
@@ -99,15 +99,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
         <ItemSearch query={sale.query} onChange={sale.setQuery} />
 
-        <ItemTiles
-          cart={cart}
-          products={sale.products}
-          result={result}
-          normalizedQuery={sale.normalizedQuery}
-          deferOffscreen
-          onChoose={sale.chooseProduct}
-          onNewItem={() => onNavigate("NewItem")}
-        />
+        <SellTiles sale={sale} onNewItem={() => onNavigate("NewItem")} />
 
         {error && !showSheet && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       </div>
