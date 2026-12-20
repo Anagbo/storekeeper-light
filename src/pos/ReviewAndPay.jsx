@@ -4,7 +4,7 @@ import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { getCart } from "./SellItemsParts.jsx";
 import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBottomRow, BOTTOM_ROW_PAGE, TickBadge } from "./PosComponents.jsx";
-import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import { useLayoutContext } from "./layout.js";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
@@ -124,7 +124,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
           className="fixed inset-x-0 bottom-0 z-[25] flex max-h-[85dvh] min-w-0 flex-col rounded-t-[28px] border-t border-edge bg-white shadow-2xl"
         >
           <div data-charge-body="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-3 pt-4">
-            <h1 ref={titleRef} id="charge-sheet-title" tabIndex={-1} className="text-2xl font-title outline-none">{t("review.title")}</h1>
+            <SheetHeader title={t("review.title")} titleId="charge-sheet-title" titleRef={titleRef} onClose={onBack} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
             {body}
           </div>
           {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}

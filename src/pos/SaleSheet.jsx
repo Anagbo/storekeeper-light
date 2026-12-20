@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PosSecondaryButton } from "./PosComponents.jsx";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { SaleLines } from "./SellItemsParts.jsx";
@@ -50,10 +50,7 @@ export default function SaleSheet({ cart, error, barRef, onUpdateCart, onQuantit
       className="absolute inset-x-0 bottom-full flex max-h-[70dvh] min-w-0 flex-col rounded-t-[28px] border-t border-edge bg-white shadow-2xl"
       style={maxHeight === null ? undefined : { maxHeight }}
     >
-      <div className="flex min-w-0 items-center justify-between gap-3 px-4 pb-2 pt-3">
-        <h2 id="sale-sheet-title" className="min-w-0 text-[22px] font-title leading-tight text-slate-950">{t("sellItems.thisSale")}</h2>
-        <PosSecondaryButton ref={closeRef} type="button" data-close-sale-sheet="" onClick={onClose} className="w-auto! min-h-12 shrink-0 px-5">{t("money.profitDetailsClose")}</PosSecondaryButton>
-      </div>
+      <SheetHeader title={t("sellItems.thisSale")} titleId="sale-sheet-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeRef={closeRef} closeProps={{ "data-close-sale-sheet": "" }} className="px-4 pb-2 pt-3" />
       <div data-sale-sheet-lines="" className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-3">
         <SaleLines cart={cart} onUpdateCart={onUpdateCart} onQuantity={onQuantity} />
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Banknote, Check, Smartphone, X } from "lucide-react";
+import { Banknote, Check, Smartphone } from "lucide-react";
 import { formatDate } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { getPreference } from "../db/preferences.js";
 import { appendPlanPayment, createPlanCashCode, getPlanLastUsedMethod, getPlanPaymentConfiguration, groupPlanPayments, listPlanPayments, PLAN_CONFIG, planMethodLabel, planPaymentRows, planStatusLabel } from "./planPayments.js";
 import { PHONE_REQUEST_ENABLED } from "./momoConfig.js";
-import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag } from "./PosComponents.jsx";
-import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { PosCard, PosPage, PosPrimaryButton, PosStatusTag } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { PhoneInput, TextInput } from "./fields.jsx";
@@ -133,7 +133,7 @@ export function PlanPayMethod({ onBack, onNavigate, dialog = false }) {
   </>;
   if (dialog) return <WideDialog labelledBy="plan-pay-title" onClose={onBack}>
     <div className="flex flex-col gap-3 [&_.text-base]:text-[17px] [&_.text-sm]:text-[17px]">
-      <div className="flex items-center gap-3"><PosSecondaryButton type="button" onClick={onBack}><X size={22} aria-hidden="true" />{t("collect.close")}</PosSecondaryButton><h2 id="plan-pay-title" className="min-w-0 text-2xl font-title">Pay for my plan</h2></div>
+      <SheetHeader title="Pay for my plan" titleId="plan-pay-title" onClose={onBack} closeLabel={t("collect.close")} />
       {body}
     </div>
   </WideDialog>;
