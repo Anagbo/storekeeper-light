@@ -43,7 +43,7 @@ function checkPanel(m, at) {
   assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth})`);
   assert.ok(m.panel.w <= 640.5, `${at}: panel 640px at most (${m.panel.w})`);
   assert.ok(Math.abs((m.panel.l + m.panel.r) / 2 - (m.area.l + m.area.r) / 2) < 1.5, `${at}: panel centred`);
-  assert.equal(m.bg, "rgb(241, 245, 249)", `${at}: grey page`);
+  assert.equal(m.bg, "rgb(255, 255, 255)", `${at}: white page`);
   for (const c of m.controls) {
     assert.ok(!c.overflow && c.r <= m.panel.r + 0.5, `${at}: "${c.label}" not clipped`);
     assert.ok(c.h >= 48, `${at}: "${c.label}" 48px or taller (${c.h})`);

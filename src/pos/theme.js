@@ -1,8 +1,9 @@
 const colors = Object.freeze({
   background: "#ffffff",
   // visual_system point 16: the page behind every screen. Written here once; theme.css paints it on the
-  // page shell (.pos-app) and nowhere else. Cards, tiles, fields, the header, the bars and sheets are white.
-  pageBg: "#F1F5F9",
+  // page shell (.pos-app) and nowhere else. White again (owner, 20 Dec 2026; it was #F1F5F9): white cards
+  // are told apart by their borders.
+  pageBg: "#ffffff",
   ink: "#0f172a",
   muted: "#334155",
   green: "#03543f",

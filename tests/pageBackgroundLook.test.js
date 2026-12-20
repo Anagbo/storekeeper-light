@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// V2-1c LOOK PASS: visual_system point 16 (the page is a soft grey #F1F5F9, token page_bg, painted in ONE place:
-// the page shell; cards, fields, the header, the bars are white and a white card on the grey keeps its 1px
-// #E2E8F0 hairline) and layout_v2 point 5 (the tab bar's inner spacing).
+// The page is white again (owner, 20 Dec 2026; V2-1c had painted it #F1F5F9): the token page_bg is still painted
+// in ONE place, the page shell, and every white card on the white page keeps a visible line.
+// Also layout_v2 point 5 (the tab bar's inner spacing).
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -13,7 +13,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 
 test("page_bg: one token in theme.js, painted once on .pos-app; no shell or screen sets its own page white", () => {
   const theme = read("src/pos/theme.js");
-  assert.match(theme, /pageBg: "#F1F5F9"/, "the token is written once, in theme.js");
+  assert.match(theme, /pageBg: "#ffffff"/, "the token is written once, in theme.js, and it is white");
   assert.match(theme, /"--pos-page-bg": colors\.pageBg/);
   const css = read("src/pos/theme.css");
   assert.match(css, /\.pos-app \{[^}]*background: var\(--pos-page-bg[^}]*\}/, "theme.css paints the token on the page shell");
@@ -25,14 +25,14 @@ test("page_bg: one token in theme.js, painted once on .pos-app; no shell or scre
     }
   }
   assert.doesNotMatch(read("src/pos/PosApp.jsx"), /DASHBOARD_BACKGROUND|backgroundColor/, "PosApp paints no page colour of its own");
-  // Fields are white on the grey (a base-layer rule, so a field's own bg utility still wins).
+  assert.match(css, /background: var\(--pos-page-bg, #ffffff\)/, "the fallback is white too");
+  // Fields are white (a base-layer rule, so a field's own bg utility still wins).
   assert.match(read("src/styles.css"), /\.pos-app :is\(input, textarea, select\)[^{]*\{\s*background-color: #fff;/);
 });
 
 // ---- Real Edge ----
 
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
-const GREY = "rgb(241, 245, 249)";
 const WHITE = "rgb(255, 255, 255)";
 
 const SEEDS = {
@@ -45,8 +45,8 @@ const SEEDS = {
   await recordCreditSale({ name: "Amoto", amountPesewas: 2700, creditReason: "Rice", now: Date.now() - 86_400_000 });`
 };
 
-// Every white box (radius 12px or more, 120 x 40 or larger) whose nearest painted ancestor is the grey page,
-// with no visible 1px border: a card that would melt into the grey.
+// Every white box (radius 12px or more, 120 x 40 or larger) whose nearest painted ancestor is the white page,
+// with no visible 1px border: a card that would melt into the page.
 const CARDS = `(() => {
   const area = document.querySelector("[data-page-area]");
   if (!area) return null;
@@ -67,7 +67,7 @@ const CARDS = `(() => {
   return { cards, bare, shell: getComputedStyle(shell).backgroundColor, header: document.querySelector("header") ? getComputedStyle(document.querySelector("header")).backgroundColor : null, bar: document.querySelector("[data-tab-bar]") ? getComputedStyle(document.querySelector("[data-tab-bar]")).backgroundColor : null };
 })()`;
 
-test("the page is grey, the header and tab bar are white, and every white card on the grey keeps its hairline (340, 360 and 1280)", { skip, timeout: 600_000 }, async () => {
+test("the page, header and tab bar are white, and every white card on the page keeps its hairline (340, 360 and 1280)", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
     for (const [width, height] of [[340, 667], [360, 740], [1280, 800]]) {
       await app.open("shop", width, height);
@@ -77,12 +77,12 @@ test("the page is grey, the header and tab bar are white, and every white card o
         await sleep(300);
         const at = `${width} ${tab}`;
         const m = await waitFor(() => app.evaluate(CARDS), `${at}: the screen`);
-        assert.equal(m.shell, GREY, `${at}: the page shell is the grey page_bg`);
+        assert.equal(m.shell, WHITE, `${at}: the page shell is the white page_bg`);
         if (width < 768) {
           assert.equal(m.header, WHITE, `${at}: the header is white`);
           assert.equal(m.bar, WHITE, `${at}: the tab bar is white`);
         }
-        assert.deepEqual(m.bare, [], `${at}: a white card on the grey has no hairline`);
+        assert.deepEqual(m.bare, [], `${at}: a white card on the white page has no hairline`);
       }
     }
   });

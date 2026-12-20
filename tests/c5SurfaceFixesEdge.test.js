@@ -42,21 +42,20 @@ const MEASURE = (ready) => `(() => {
   };
 })()`;
 
-const GREY = "rgb(241, 245, 249)";
 const WHITE = "rgb(255, 255, 255)";
 
 function checkPanel(m, width, at) {
   assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
   if (width < 768) {
     assert.equal(m.panel, null, `${at}: phone, no panel`);
-    // visual_system point 16: the page behind every phone screen is the soft grey too; the phone has no panel on it.
-    assert.equal(m.page, GREY, `${at}: phone, the page is the grey with no panel`);
+    // The page behind every phone screen is white (20 Dec 2026); the phone has no panel on it.
+    assert.equal(m.page, WHITE, `${at}: phone, the page is white with no panel`);
     return;
   }
   assert.ok(m.panel, `${at}: a panel`);
   assert.ok(m.panel.width <= 640 + 0.5, `${at}: the panel is 640px at most (${m.panel.width})`);
   assert.equal(m.panel.background, WHITE, `${at}: a white panel`);
-  assert.equal(m.page, GREY, `${at}: on the grey page`);
+  assert.equal(m.page, WHITE, `${at}: on the white page`);
 }
 
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";

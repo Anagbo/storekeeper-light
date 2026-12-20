@@ -57,11 +57,11 @@ function checkDone(m, label) {
   assert.ok(m.area.bottom - m.done.bottom >= 15.5, `${label}: a gap of at least 16px under Done (${m.area.bottom - m.done.bottom})`);
   assert.ok(Math.abs(m.row.bottom - m.area.bottom) < 1, `${label}: the pinned row ends at the bottom of the screen`);
   assert.ok(m.hits.length === 5 && m.hits.every(Boolean), `${label}: nothing covers Done (${m.hits})`);
-  // visual_system 16b (18 Dec 2026): every pinned bottom row stays white, on the grey page (not the page
-  // background), with the 1px #E2E8F0 hairline above it that screen 28 names (the line PosPinnedBar draws).
+  // visual_system 16b (18 Dec 2026): every pinned bottom row stays white. The page is white too (20 Dec 2026),
+  // so the 1px #E2E8F0 hairline above the row (the line PosPinnedBar draws) is what separates it.
   assert.deepEqual(m.row.borderTop, { width: "1px", style: "solid", color: "rgb(226, 232, 240)" }, `${label}: a 1px #E2E8F0 hairline above the Done row`);
   assert.equal(m.row.background, "rgb(255, 255, 255)", `${label}: the Done row is white`);
-  assert.notEqual(m.row.background, m.pageBackground, `${label}: the white row is not the grey page`);
+  assert.equal(m.pageBackground, "rgb(255, 255, 255)", `${label}: the page is white`);
   assert.ok(m.docScrollWidth <= m.innerWidth, `${label}: no sideways scroll`);
   assert.ok(m.docScrollHeight <= m.innerHeight, `${label}: the document never scrolls (the page area does)`);
 }

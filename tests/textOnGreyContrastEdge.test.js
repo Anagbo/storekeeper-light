@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { browser, sleep, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 
-// rules_global.visual_system 16b c (17 Dec 2026): text that sits directly on the grey page (#F1F5F9, and the
-// soft tiles that share that fill) uses #475569 or darker, never #64748B (4.34:1 on the grey). Real Edge:
+// rules_global.visual_system 16b c (17 Dec 2026): text on the soft grey (#F1F5F9: the soft tiles; the page
+// too until 20 Dec 2026, when it became white) uses #475569 or darker, never #64748B (4.34:1 on the grey). Real Edge:
 // every visible text node whose nearest painted background is #F1F5F9, on Sell, Items, Owed, Money and 24 at
 // 340 and 360px, measures at least 4.5:1 against that grey. Disabled controls are left out (their own rule).
 const SKIP = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";

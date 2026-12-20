@@ -143,8 +143,8 @@ function getSavedShopName() {
 // The screens before anyone has signed in (74, 77, 78): wide shows no navigation rows on them.
 const SIGN_IN_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin]);
 
-// visual_system point 16: every screen, phone and wide, sits on the one grey page background (theme.css
-// paints the token on .pos-app); the dashboard screens no longer set their own grey.
+// visual_system point 16: every screen, phone and wide, sits on the one page background (theme.css paints
+// the token on .pos-app; white since 20 Dec 2026); no screen sets its own.
 // wide_layout.page_types.task_column: every sale, collect, plan, MoMo, supplier, spent-money,
 // manual-debt, backup and plan-payment screen not given its own wide page type (15 is D2, 20/55 D9,
 // 46 D14, the Items and Settings screens D8 and D13, Owed and 29/43 D3). One 640px white panel on the

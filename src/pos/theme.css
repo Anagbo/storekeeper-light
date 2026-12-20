@@ -8,7 +8,7 @@
      stick inside it instead of to the screen (rules_global.header_always_visible). */
   overflow-x: clip;
   /* visual_system point 16: the ONE place the page background (token page_bg) is painted. */
-  background: var(--pos-page-bg, #F1F5F9);
+  background: var(--pos-page-bg, #ffffff);
   color: var(--pos-ink, #0f172a);
   font-family: var(--pos-font, "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
 }
