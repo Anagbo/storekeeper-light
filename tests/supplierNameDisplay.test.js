@@ -33,7 +33,7 @@ test("stored \"kofi wholesale\" shows as \"Kofi Wholesale\" on 46 (card, Pay, Ca
   const stored = { id: "s1", name: "kofi wholesale", phone: "0241234567", balancePesewas: 5000, nextDueDate: "" };
   setLiveQuery(() => [stored]);
   const view = render({ type: YouOweSuppliers, props: { onBack() {}, onPay() {} } });
-  assert.equal(textOf(all(view.tree, (n) => n.type === "h2")[0]), "Kofi Wholesale");
+  assert.equal(textOf(all(view.tree, (n) => n.props["data-party-name"] !== undefined)[0]), "Kofi Wholesale");
   assert.equal(all(view.tree, (n) => n.props["aria-label"] === "Call Kofi Wholesale").length, 1);
   const pay = all(view.tree, (n) => n.props["aria-label"] === "Pay Kofi Wholesale")[0];
   pay.props.onClick();

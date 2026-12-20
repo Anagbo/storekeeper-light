@@ -118,7 +118,7 @@ test("22 and 32: every area that opened the detail still opens it; buttons, head
       }
       // 22: the "Collect first" heading does nothing.
       await openScreen(app, "late", width, "22");
-      const heading = await app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-owed-card] p")].find((p) => /collect first/i.test(p.textContent)); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.left + 10, y: (r.top + r.bottom) / 2 }; })()`);
+      const heading = await app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-owed-card] [data-card-title]")].find((p) => /collect first/i.test(p.textContent)); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.left + 10, y: (r.top + r.bottom) / 2 }; })()`);
       await tap(app, heading);
       await sleep(400);
       assert.equal(await screen(app), "22", `22 ${width}px: the Collect first heading does not open the detail`);

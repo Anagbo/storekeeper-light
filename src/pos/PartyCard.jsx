@@ -113,7 +113,8 @@ export function PartyCard({
   const nameCell = `col-start-1 row-start-1 line-clamp-2 min-w-0 break-words ${cardWide ? "text-[21px]" : "text-[19px]"} leading-tight font-name`;
   const nameColumn = (
     <>
-      {framed ? <h2 className={nameCell}>{shown}</h2> : <span data-party-name="" className={nameCell}>{shown}</span>}
+      {/* screen_hierarchy (i): a person or supplier name in a card is not a heading. */}
+      <span data-party-name="" className={nameCell}>{shown}</span>
       {dueDate && (
         <div data-party-tag="" className={`${wide ? "col-start-1" : "col-span-full"} row-start-2 mt-1.5 whitespace-nowrap ${dateText ? (cardWide ? "flex flex-wrap items-center gap-x-3 gap-y-1" : "flex flex-col items-start gap-1") : ""}`}>
           <DueTag dueDate={dueDate} today={today} wording={wording} large={wide || cardWide} />

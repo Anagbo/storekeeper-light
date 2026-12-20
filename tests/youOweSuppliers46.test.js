@@ -124,7 +124,7 @@ test("46 long name and GH₵12,345.00 do not clip at 360px (class contract)", as
   const tree = (await mount([supplier({ name: longName, balancePesewas: 1234500, phone: "0241234567" })])).tree;
   const card = cardOf(tree, longName);
   assert.ok(card);
-  const nameNode = all(card, (n) => n.type === "h2")[0];
+  const nameNode = all(card, (n) => n.props["data-party-name"] !== undefined)[0];
   assert.match(cls(nameNode), /min-w-0/);
   assert.match(cls(nameNode), /line-clamp-2/);
   assert.match(cls(nameNode), /break-words/);

@@ -9,10 +9,6 @@
 const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: file === "App" ? "App.jsx" : `pos/${file}.jsx`, name, kind, batch: number }));
 
 export const NOT_CONVERTED = [
-  // Credit, collecting and paying.
-  ...batch(4, [
-    ["PartyCard", "PartyCard", "block"]
-  ]),
   // MoMo.
   ...batch(5, [
     ["MoMoScreens", "BackTitle", "inner"],
