@@ -11,6 +11,7 @@ import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { SellerPinOwnerSets } from "./SellerPin.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { reachProblem } from "./serverReach.js";
@@ -218,7 +219,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
     sheetTitle = "shared-phone-add-title";
     sheetBody = (
       <>
-        <h2 id={sheetTitle} className="text-xl font-title text-[#0F172A]">{t("sharedPhone.add")}</h2>
+        <CardTitle as="h2" id={sheetTitle}>{t("sharedPhone.add")}</CardTitle>
         {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
         {busy && <FieldHint>{t("sharedPhone.saving")}</FieldHint>}
         {ready && state.others.length === 0 && <p className="text-[17px] font-body text-[#475569]">{t("sharedPhone.nobodyToAdd")}</p>}
@@ -237,7 +238,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
     sheetRole = "alertdialog";
     sheetBody = (
       <>
-        <h2 id={sheetTitle} className="break-words text-xl font-title text-[#0F172A]">{t("sharedPhone.removeAsk", { name: displayName(sheet.seller.name) })}</h2>
+        <CardTitle as="h2" id={sheetTitle} className="break-words">{t("sharedPhone.removeAsk", { name: displayName(sheet.seller.name) })}</CardTitle>
         {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
         <div className="grid grid-cols-2 gap-2">
           <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
@@ -250,7 +251,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
     sheetRole = "alertdialog";
     sheetBody = (
       <>
-        <h2 id={sheetTitle} className="break-words text-xl font-title text-[#0F172A]">{t("sharedPhone.removePhoneAsk")}</h2>
+        <CardTitle as="h2" id={sheetTitle} className="break-words">{t("sharedPhone.removePhoneAsk")}</CardTitle>
         <p className="text-[17px] font-body text-[#0F172A]">{t("sharedPhone.removePhoneBody", { shop: currentShopName() || t("app.defaultShopName") })}</p>
         {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
         <div className="grid grid-cols-2 gap-2">
