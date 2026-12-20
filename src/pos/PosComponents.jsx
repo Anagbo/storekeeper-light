@@ -163,8 +163,8 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
   return (
     // rules_global.chrome_rules: a 1px #E2E8F0 line under the header; the 2px the old 3px bar took is
     // padding, so the header keeps its height and nothing moves.
-    // The 1px line under it is part of the 56px (box-border): 55px of row. The status message opens over the
-    // page under the header, so the header never grows.
+    // The 1px line under it is part of the 56px (box-border): 55px of row. The status message opens under the
+    // header (and the strip) in the page column, so the header never grows.
     <>
     <header data-pos-header="" className="sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-edge bg-white px-4 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-[55px] min-w-0 max-w-6xl items-center gap-1">
@@ -198,11 +198,6 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
           </button>
         )}
       </div>
-      {explained && !statusLabel && (
-        <p role="status" className="absolute inset-x-0 top-full z-30 border-b border-edge bg-white px-4 py-2 text-[17px] font-body text-slate-800 shadow-sm" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
-          {sync?.kind === "waiting" ? t("status.messageWaiting") : !online ? t("status.messageOffline") : sync?.kind === "saved" ? t("status.messageSynced") : t("status.messageOnline")}
-        </p>
-      )}
     </header>
     {attention && (
       // layout_v2 point 3: the sync words on a thin strip directly under the header: 28px, one line, ellipsis,
@@ -220,6 +215,14 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
+    )}
+    {explained && !statusLabel && (
+      // The full status a tap on the dot or the strip opens. rules_global.home_layout point 8: it is in the page
+      // column under the header and the strip (not laid over the page), so it pushes the page down while it shows
+      // and never covers Sell or anything else, scrolled or not; the header keeps its height.
+      <p role="status" data-sync-message="" className="box-border w-full flex-none border-b border-edge bg-white px-4 py-2 text-[17px] font-body text-slate-800" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
+        {sync?.kind === "waiting" ? t("status.messageWaiting") : !online ? t("status.messageOffline") : sync?.kind === "saved" ? t("status.messageSynced") : t("status.messageOnline")}
+      </p>
     )}
     </>
   );
