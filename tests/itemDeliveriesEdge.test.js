@@ -44,7 +44,7 @@ const SCREEN = `(() => {
   const cards = [...document.querySelectorAll("[data-delivery]")];
   if (cards.length !== 3) return null;
   const text = (el) => el.textContent.replace(/\\s+/g, " ").trim();
-  const back = [...main.querySelectorAll("button")].find((b) => text(b) === "Back").getBoundingClientRect();
+  const back = main.querySelector('button[aria-label="Back"]').getBoundingClientRect();
   const inside = (el, box) => { const r = el.getBoundingClientRect(); return r.left >= box.left - 0.5 && r.right <= box.right + 0.5; };
   const leaves = [...main.querySelectorAll("h1, h2, h2 span, p, dt, dd")];
   return {
