@@ -14,7 +14,8 @@ import CorrectDelivery from "./CorrectDelivery.jsx";
 import { focusElement } from "./dialogFocus.js";
 import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
-import { PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { useClosesForOtherSeller, useOtherSellerChosen } from "./otherSeller.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
@@ -82,10 +83,10 @@ function stockLines(batch, unit, seesCost, hidden) {
 function BatchCard({ data, heading, headingId, quantity, note = null, lines, children }) {
   return (
     <PosCard readOnly {...data}>
-      <h2 id={headingId} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[18px] font-title leading-snug text-[#0F172A]">
+      <CardTitle as="h2" id={headingId} className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span>{heading}</span>
         <span data-delivery-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{quantity}</span>
-      </h2>
+      </CardTitle>
       {note}
       <dl className="mt-2 flex flex-col gap-1">
         {lines.map(([label, value]) => (
@@ -193,10 +194,7 @@ export default function ItemDeliveries({ itemId, onBack }) {
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <div data-screen-header="" className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("deliveries.title")}</h1>
-      </div>
+      <ScreenHeader title={t("deliveries.title")} onBack={onBack} />
       {(removed || (shown && loaded?.failed)) && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t(removed ? "items.notFound" : "items.loadFailed")}</p>}
       {shown && <p data-deliveries-item="" className="break-words text-[18px] font-name text-[#0F172A]">{item.name}</p>}
       {openFailed && <AuthErrorLine>{t("deliveries.correctFailed")}</AuthErrorLine>}
