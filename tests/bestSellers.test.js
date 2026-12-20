@@ -84,6 +84,8 @@ test("5,000 sale lines: the order is worked out in well under 50 ms (the time is
 // ---- in the screens: phone 20 orders its tiles; Find item filters that order; Stock arrived keeps A to Z ----
 
 let liveResults = new Map();
+// The ranking is kept in memory (sell_tiles_four point 10): each test loads Sell anew, so it starts with none.
+let run = 0;
 const realLiveQuery = (deps, query) => {
   const key = `${String(query)}|${JSON.stringify(deps)}`;
   if (!liveResults.has(key)) {
@@ -99,6 +101,7 @@ after(async () => {
 });
 beforeEach(async () => {
   liveResults = new Map();
+  run += 1;
   setLiveQuery(realLiveQuery);
   await Promise.all([db.products, db.transactions].map((table) => table.clear()));
 });
@@ -123,7 +126,7 @@ async function seedShop() {
 }
 
 async function sellWithItems() {
-  const { default: SellWithItems } = await loadJsx("src/pos/SellWithItems.jsx");
+  const { default: SellWithItems } = await loadJsx("src/pos/SellWithItems.jsx", {}, run);
   const view = render({ type: SellWithItems, props: { params: {}, onBack() {}, onNavigate() {}, onUpdateParams() {} } });
   await settle(view);
   // rules_global.sell_tiles_four: this order is the order of all the items, behind Show more.

@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronDown, ChevronUp, Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
 import { isSellableProduct } from "../db/products.js";
+import { currentShopId } from "../db/shops.js";
 import { formatGhs } from "../lib/money.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
@@ -65,25 +66,43 @@ export function getCart(params) {
   }, ...items]);
 }
 
-// The sales of the last 30 days this phone holds (bestSellers.js): the lines, for the 4 most sold items
-// (rules_global.sell_tiles_four), and with withQuantities what each item sold, for the order of phone 20
-// (layout_v2 point 7). Undefined until read. Read once each time Sell opens (point 6): the answer is kept, so a sale
-// saved or pulled while Sell is open reads nothing again and moves no tile.
-function useRecentSales(withQuantities) {
-  const kept = useRef(null);
-  return useLiveQuery(async () => {
-    if (kept.current) return kept.current;
-    let recent = { lines: [], sold: new Map() };
-    try {
+// sell_tiles_four points 6 and 10: the sales behind the order of the tiles, kept per shop in memory only (ids and
+// quantities, no money). latest: the last read. shown: what was last drawn, which a sale in progress keeps.
+const keptRankings = new Map();
+const RANKING_KEPT_MS = 60_000;
+const NO_SALES = { lines: [], sold: new Map() };
+
+function keptRankingOf(shopId) {
+  if (!keptRankings.has(shopId)) keptRankings.set(shopId, { readAt: null, reading: null, latest: undefined, shown: NO_SALES });
+  return keptRankings.get(shopId);
+}
+
+// The sales of the last 30 days this phone holds (bestSellers.js): the lines, for the 4 most sold items, and what
+// each item sold, for the order of phone 20 (layout_v2 point 7). Undefined until the first read. Read only as Sell
+// opens with an empty cart, at most once a minute, so a sale saved or pulled while Sell is open moves no tile; with
+// something in the cart the answer is what was last drawn.
+function useRankingSales(kept, cartEmpty) {
+  const [due] = useState(() => cartEmpty && (kept.readAt === null || Date.now() - kept.readAt >= RANKING_KEPT_MS));
+  const started = useRef(false);
+  // The live query is only here to draw again when the read comes back; the value is the kept one.
+  useLiveQuery(async () => {
+    if (due && !started.current) {
+      started.current = true;
       const now = Date.now();
-      const records = await db.transactions.where("createdAt").aboveOrEqual(bestSellerSince(now)).toArray();
-      recent = { lines: soldLinesInWindow(records, now), sold: withQuantities ? soldInWindow(records, now) : new Map() };
-    } catch (error) {
-      console.error("Could not read the sales for the order of the tiles.", error);
+      kept.readAt = now;
+      kept.reading = (async () => {
+        try {
+          const records = await db.transactions.where("createdAt").aboveOrEqual(bestSellerSince(now)).toArray();
+          kept.latest = { lines: soldLinesInWindow(records, now), sold: soldInWindow(records, now) };
+        } catch (error) {
+          console.error("Could not read the sales for the order of the tiles.", error);
+        }
+      })();
     }
-    kept.current = recent;
-    return recent;
-  }, [withQuantities], undefined);
+    await kept.reading;
+    return kept.latest;
+  }, [], undefined);
+  return cartEmpty ? kept.latest : kept.shown;
 }
 
 // After a finger lifts, the click comes a moment later; only then may the tiles move.
@@ -133,10 +152,12 @@ const MOST_SOLD_TILES = 4;
 // fewTiles: what the closed grid shows (points 1 and 3), the 4 most sold, then the other items in the sale.
 export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSellersFirst = false }) {
   const result = useSellableProducts();
-  const [recent, pressHandlers] = useHeldWhilePressed(useRecentSales(bestSellersFirst));
+  const cart = getCart(params);
+  const kept = keptRankingOf(currentShopId());
+  const [recent, pressHandlers] = useHeldWhilePressed(useRankingSales(kept, !cart.length));
+  kept.shown = recent ?? NO_SALES;
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
-  const cart = getCart(params);
   const total = totalSaleItemsPesewas(cart);
   const normalizedQuery = query.trim().toLowerCase();
   const ordered = useMemo(() => {

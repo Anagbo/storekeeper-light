@@ -9,9 +9,10 @@ const shimPath = fileURLToPath(new URL("./reactShim.js", import.meta.url));
 const cache = new Map();
 
 // `env` sets import.meta.env for the compiled screen (for example a feature flag).
-export async function loadJsx(repoPath, env = {}) {
+// `fresh`: any value not used before gives a new copy of the modules, so what the app keeps in memory is empty.
+export async function loadJsx(repoPath, env = {}, fresh = "") {
   const entryPath = fileURLToPath(new URL(`../../${repoPath}`, import.meta.url));
-  const cacheKey = `${entryPath}|${JSON.stringify(env)}`;
+  const cacheKey = `${entryPath}|${JSON.stringify(env)}|${fresh}`;
   if (!cache.has(cacheKey)) {
     cache.set(cacheKey, (async () => {
       const result = await build({
@@ -32,7 +33,7 @@ export async function loadJsx(repoPath, env = {}) {
           }
         }]
       });
-      const code = result.outputFiles[0].text;
+      const code = `${result.outputFiles[0].text}\n// ${fresh}`;
       return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
     })());
   }

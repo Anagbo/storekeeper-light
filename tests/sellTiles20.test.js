@@ -27,6 +27,8 @@ const BY_QUANTITY = ["Bread", "Oil", "Sugar", "Salt", "Rice", "Coffee", "Eggs", 
 let answers = new Map();
 let salesReads = 0;
 let holdSales = null;
+// The ranking is kept in memory (sell_tiles_four point 10): each test loads the screen anew, so it starts with none.
+let run = 0;
 const liveQuery = (deps, query) => {
   const key = `${query}|${JSON.stringify(deps)}`;
   if (!answers.has(key)) {
@@ -41,6 +43,7 @@ beforeEach(async () => {
   answers = new Map();
   salesReads = 0;
   holdSales = null;
+  run += 1;
   setLiveQuery(liveQuery);
   await Promise.all([db.products.clear(), db.transactions.clear()]);
   await db.products.bulkAdd(ITEMS.map((entry) => ({ ...entry, active: true, trackStock: true })));
@@ -59,7 +62,7 @@ const settle = async (view) => {
 };
 const SCREENS = [["phone", "src/pos/SellWithItems.jsx", {}], ["wide", "src/pos/SellWithItemsWide.jsx", { layout: { mode: "wide", wide: true } }]];
 async function open([, file, props], saleItems = []) {
-  const { default: Screen } = await loadJsx(file);
+  const { default: Screen } = await loadJsx(file, {}, run);
   const view = render({ type: Screen, props: { ...props, params: { saleItems }, onBack() {}, onNavigate() {}, onUpdateParams() {}, onOtherAmount() {}, onSaveSale() {} } });
   await settle(view);
   return view;
@@ -94,6 +97,7 @@ for (const screen of SCREENS) {
 
   test(`${screen[0]}: an item in the sale outside the 4 stays visible with its badge, after the 4`, async () => {
     await db.transactions.bulkAdd(SALES());
+    await open(screen);
     const view = await open(screen, [line("Milk", 2_000), line("Salt")]);
     assert.deepEqual(tiles(view), [...MOST_SOLD, "Milk"]);
     const milk = nodes(view, (node) => node.props?.["data-item-tile"] === "Milk")[0];

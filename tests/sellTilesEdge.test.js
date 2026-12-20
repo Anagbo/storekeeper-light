@@ -28,11 +28,18 @@ async function seedTiles() {
     id: id(index + 1), shopId, name: "Item " + String(index + 1).padStart(3, "0"), active: true, unit: "piece", defaultPricePesewas: 500, createdAt: now, updatedAt: now
   })));
   await database.transactions.bulkAdd([...most.map((number, index) => sale(index, number, 1_000)), sale(2999, 10, 5_000_000)]);
+  // For the press test: 4,000 sales of one item arrive, and more than a minute goes by.
+  const realNow = Date.now.bind(Date);
+  let ahead = 0;
+  Date.now = () => realNow() + ahead;
+  window.__sold = async (number) => {
+    await database.transactions.bulkAdd(Array.from({ length: 4000 }, (_, index) => ({ ...sale(number * 10_000 + index, number, 1_000), createdAt: now - 60_000 })));
+    ahead += 61_000;
+    return true;
+  };
 }
 const SEEDS = { tiles: `await (${seedTiles})();` };
 const FOUR = ["Item 150", "Item 120", "Item 090", "Item 060"];
-const FIRST = ["Item 001", "Item 002", "Item 003", "Item 004"];
-
 const STATE = `(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
   const tiles = [...document.querySelectorAll("[data-item-tile]")];
@@ -126,9 +133,11 @@ test("a tile that is pressed while the ranking arrives does not move; the tap op
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const tiles = () => app.evaluate(`[...document.querySelectorAll("[data-item-tile]")].map((el) => el.dataset.itemTile)`);
     const mouse = (type, { x, y }) => app.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
-    // Opens Sell slowed down, so the press comes before the ranking, and holds the first tile until it has surely come.
-    const pressFirst = async () => {
+    // The kept ranking shows as Sell opens; the new read is slowed, so the press comes before it is back, and the
+    // first tile is held until it has surely come.
+    const pressFirst = async (sold, before) => {
       await app.tab("Home");
+      await app.evaluate(`window.__sold(${sold})`);
       await app.send("Emulation.setCPUThrottlingRate", { rate: 20 });
       await app.evaluate(`(document.querySelector('[data-tab-bar] button[data-tab="Sell"]').click(), true)`);
       const at = await waitFor(() => app.evaluate(`(() => {
@@ -138,23 +147,25 @@ test("a tile that is pressed while the ranking arrives does not move; the tap op
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       })()`), "the first tile");
       await mouse("mousePressed", at);
-      assert.deepEqual(await tiles(), FIRST, "control: pressed before the ranking");
+      assert.deepEqual(await tiles(), before, "control: pressed before the new ranking");
       await sleep(3000);
       await app.send("Emulation.setCPUThrottlingRate", { rate: 1 });
       await sleep(300);
-      assert.deepEqual(await tiles(), FIRST, "held: no tile moved");
+      assert.deepEqual(await tiles(), before, "held: no tile moved");
       return at;
     };
     await app.open("tiles", 340, 667);
+    await waitFor(async () => (await tiles()).join() === FOUR.join(), "the first ranking");
     // Slid off the tile and lifted: no tap, and the ranking that was waiting shows.
-    await pressFirst();
+    await pressFirst(200, FOUR);
     await mouse("mouseMoved", { x: 170, y: 90 });
     await mouse("mouseReleased", { x: 170, y: 90 });
-    await waitFor(async () => (await tiles()).join() === FOUR.join(), "the four most sold once the press is over", 1500);
+    const second = ["Item 200", ...FOUR.slice(0, 3)];
+    await waitFor(async () => (await tiles()).join() === second.join(), "the new ranking once the press is over", 1500);
     // Lifted on the tile: the item that was pressed.
-    const at = await pressFirst();
+    const at = await pressFirst(199, second);
     await mouse("mouseReleased", at);
     await app.shows("Delete last digit");
-    assert.match(await app.evaluate(`document.body.innerText`), /Item 001/);
+    assert.match(await app.evaluate(`document.body.innerText`), /Item 200/);
   });
 });
