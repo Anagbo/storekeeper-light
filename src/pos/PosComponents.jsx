@@ -568,9 +568,7 @@ export function PosSecondaryButton({ children, tone = "other", className = "", .
 const ADD_SIZES = {
   standard: "min-h-[52px] w-full justify-center px-4 py-1.5 text-center",
   compact: "h-[44px] w-full justify-center px-4 text-center",
-  tile: "min-h-[72px] justify-center px-2 text-center",
-  // 39 title row (2 Dec 2026): 48px, only as wide as its words, on white.
-  title: "h-12 shrink-0 justify-center whitespace-nowrap text-center"
+  tile: "min-h-[72px] justify-center px-2 text-center"
 };
 
 // pressed (split_payment_look, 21 Nov 2026): a choice tile with a selected state (Split payment on 19)

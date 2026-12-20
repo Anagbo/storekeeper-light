@@ -24,7 +24,7 @@ const VISITS = [
   // 45: "+ New supplier" is the add radio variant (60px like the rows), "Show all 5 suppliers" is other.
   { name: "45 Stock on credit", seed: "suppliers", steps: ["tab:Home", "^Money spent", "type:10", "^Stock$", "^No$"], add: [{ text: "+ New supplier", height: 60, sameWidthAs: "Kofi Wholesale" }], other: ["Show all 5 suppliers"] },
   // 39: both actions add (no solid green button on 39, accepted 17 Nov 2026).
-  { name: "39 My items", seed: "base", steps: ["tab:Items"], add: [{ text: "+ New", height: 48, white: true }, { text: "+ Add from starter list", height: 52, full: true }] },
+  { name: "39 My items", seed: "base", steps: ["tab:Items"], add: [{ text: "+ New item", height: 52, full: true }, { text: "+ Add from starter list", height: 52, full: true }] },
   // 28 (receipts on, no phone saved): "+ Add phone number".
   { name: "28 Payment received", seed: "base", steps: ["^Owed$", "^Collect from Amoto", "^Received$"], add: [{ text: "+ Add phone number", height: 52, full: true }] },
   // 29: "+ Add to debt" on its own line under What happened; GH₵27 is under the signature threshold.

@@ -35,7 +35,8 @@ const allowed = {
     ["data-delete-item=", "max-w-[240px]", "wide Items detail pane Delete item"],
     ["@[440px]:min-w-[160px]", "max-w-[240px]", "wide Items detail pane Save"],
     ['wide ? "max-w-[240px] self-end"', "max-w-[240px]", "wide starter list footer"],
-    ["choose(\"new\")", "max-w-60", "wide Items header New item"]
+    ["choose(\"new\")", "max-w-60", "wide Items header New item"],
+    ["data-new-item=", "max-w-60", "wide My items New item under the header (screen_hierarchy g)"]
   ],
   "LocalRecordsNote.jsx": [
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home local-records notice"]

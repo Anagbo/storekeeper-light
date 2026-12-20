@@ -5,18 +5,17 @@ import { test } from "node:test";
 import { shortSaveName } from "../src/pos/saveLabel.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor } from "./helpers/builders.js";
+import { screenHeader } from "./helpers/screenHeader.js";
 
 // Screens 29, 40, 42: a long name must never push the title past two lines at 360px.
 const LONG = "Nana Akosua Frimpomaa-Boateng Asantewaa Special Groundnut Paste Large";
-const has = (node, cls) => (node.props?.className ?? "").split(/\s+/).includes(cls);
 
-test("42 Delete item: the title beside Back is limited to two lines with an ellipsis", async () => {
+// rules_global.screen_hierarchy (20 Dec 2026): a header title is never cut off; it wraps from the left.
+test("42 Delete item: the whole name is the shared header's title, never cut off", async () => {
   const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
   const view = render({ type: ItemScreens, props: { route: "DeleteItem", params: { itemId: productIdFor(1), itemName: LONG }, onBack() {}, onNavigate() {}, onReturnToItems() {} } });
-  const nodes = [...walk(view.tree)];
-  const title = nodes.find((node) => node.type === "h1");
-  assert.ok(title, "title");
-  assert.ok(has(title, "line-clamp-2") && has(title, "break-words") && has(title, "min-w-0"));
+  assert.equal(screenHeader(view.tree).title, LONG);
+  assert.ok(![...walk(screenHeader(view.tree).bar)].some((node) => /line-clamp|truncate/.test(node.props?.className ?? "")));
 });
 
 test("42 Delete item: the Keep button uses the short name, so it stays within two lines", async () => {
@@ -30,14 +29,14 @@ test("42 Delete item: the Keep button uses the short name, so it stays within tw
   assert.ok([...walk(view.tree)].some((node) => node.type === "h2" && textOf(node).includes(LONG)), "full name in the question");
 });
 
-test("40 Edit item: the title is limited to two lines and the full name stays in the Name field", async () => {
+test("40 Edit item: the shared header shows the whole name, which also stays in the Name field", async () => {
   const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
   setLiveQuery(() => product({ id: productIdFor(1), name: LONG, defaultPricePesewas: 500 }));
   try {
     const view = render({ type: ItemScreens, props: { route: "EditItem", params: { itemId: productIdFor(1) }, onBack() {}, onNavigate() {} } });
     const nodes = [...walk(view.tree)];
-    const title = nodes.find((node) => node.type === "h1");
-    assert.ok(title && has(title, "line-clamp-2") && has(title, "break-words"));
+    assert.equal(screenHeader(view.tree).title, LONG);
+    assert.ok(screenHeader(view.tree).back, "Back by its accessible name");
     assert.ok(nodes.some((node) => node.type === "input" && node.props.value === LONG), "full name is in the Name input");
   } finally {
     setLiveQuery(null);

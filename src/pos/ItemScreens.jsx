@@ -14,7 +14,8 @@ import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
-import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosBackButton, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
@@ -40,18 +41,6 @@ function productInputProblem(input) {
   } catch (validationError) {
     return validationError.message;
   }
-}
-
-// action (39): a compact button at the right end of the title row; the row's gap is then 8px so Back,
-// the title and the button stay on one line at 340px.
-function ScreenHeader({ title, onBack, action }) {
-  return (
-    <div data-screen-header="" className={`flex items-center ${action ? "gap-2" : "gap-3"}`}>
-      <PosBackButton onClick={onBack} />
-      <h1 className={`line-clamp-2 min-w-0 break-words text-2xl font-title leading-tight${action ? " flex-1" : ""}`}>{title}</h1>
-      {action}
-    </div>
-  );
 }
 
 function useActiveProducts() {
@@ -130,15 +119,11 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   const products = result?.products ?? NO_PRODUCTS;
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
 
-  // PHONE LAYOUT (39, 2 Dec 2026): with items, "+ New item" is a compact button in the title row ("+ New"
-  // below 400px), then Find item, the filters, the list, "+ Add from starter list".
-  // Empty list on 39 (17 Nov 2026): with no items the hint is plain text (17px, no box) right under the title
-  // row, then Find item, a full-width "+ New item" and "+ Add from starter list"; the title row has no button.
-  const { narrow } = useLayoutContext();
-  // rules_global.button_system.open_text_sweep: "+ New item" is the add look (was solid green).
-  const newItemButton = (
-    <AddButton size="title" className={narrow ? "px-1.5" : "px-3"} aria-label={t("items.new")} onClick={() => onNavigate("NewItem")}>{narrow ? t("items.newShort") : t("items.new")}</AddButton>
-  );
+  // PHONE LAYOUT (39): with items, "+ New item" is a full-width button directly under the header
+  // (screen_hierarchy g, 240px at most on wide), then Find item, the filters, the list, "+ Add from starter list".
+  // Empty list on 39 (17 Nov 2026): with no items the hint is plain text (17px, no box) right under the
+  // header, then Find item, a full-width "+ New item" and "+ Add from starter list"; nothing under the header.
+  const { wide } = useLayoutContext();
   const empty = Boolean(result) && !result.error && result.products.length === 0;
   const starterButton = (
     // rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look.
@@ -153,7 +138,9 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
 
   return (
     <PosPage className={`flex flex-col gap-3 ${products.length > 0 ? BOTTOM_ROW_PAGE : ""}`}>
-      <ScreenHeader title={t("items.title")} onBack={onBack} action={empty || !edits ? null : newItemButton} />
+      <ScreenHeader title={t("items.title")} onBack={onBack} wide={wide} />
+      {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look. */}
+      {!empty && edits && <AddButton data-new-item="" aria-label={t("items.new")} className={wide ? "max-w-60 self-center" : ""} onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>}
       {!edits && <ViewOnlyNote />}
       {empty && <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>}
       {/* Find item and the filters are one group: nothing sits between them. */}
@@ -468,6 +455,7 @@ const GROUP_PREVIEW_COUNT = 3;
 
 function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }) {
   const result = useActiveProducts();
+  const { wide } = useLayoutContext();
   const isSetup = params.setupFlow === true && params.starterCategories?.length > 0;
   const merged = useMemo(() => (isSetup
     ? mergeStarterItems(params.starterCategories)
@@ -547,7 +535,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <ScreenHeader title={t("items.starterTitle")} onBack={onBack} />
+      <ScreenHeader title={t("items.starterTitle")} onBack={onBack} wide={wide} />
       <p className="text-base text-slate-800">{t("items.starterHint")}</p>
       {result === undefined ? <p role="status">{t("items.loading")}</p> : (
         <div className="flex flex-col gap-2">
@@ -563,7 +551,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
             return (
               <section key={category} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xl font-name">{category}</h2>
+                  <SectionHeading className="min-w-0">{category}</SectionHeading>
                   <span className="text-base text-slate-700">{t("items.groupCount", { count: items.length })}</span>
                 </div>
                 {(expanded ? items : items.slice(0, GROUP_PREVIEW_COUNT)).map(renderItem)}

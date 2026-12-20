@@ -9,13 +9,6 @@
 const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: file === "App" ? "App.jsx" : `pos/${file}.jsx`, name, kind, batch: number }));
 
 export const NOT_CONVERTED = [
-  // The tabs, and the Items screens that share one header helper.
-  ...batch(1, [
-    ["ItemScreens", "ScreenHeader", "inner"],
-    ["ItemScreens", "MyItems", "tab"],
-    ["ItemScreens", "EditItem", "inner"],
-    ["ItemScreens", "StarterList", "inner"]
-  ]),
   // More details and its three groups.
   ...batch(2, [
     ["MoreDetails", "MoreDetails", "inner"],
