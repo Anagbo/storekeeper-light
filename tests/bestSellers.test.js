@@ -126,6 +126,9 @@ async function sellWithItems() {
   const { default: SellWithItems } = await loadJsx("src/pos/SellWithItems.jsx");
   const view = render({ type: SellWithItems, props: { params: {}, onBack() {}, onNavigate() {}, onUpdateParams() {} } });
   await settle(view);
+  // rules_global.sell_tiles_four: this order is the order of all the items, behind Show more.
+  [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["data-sell-tiles-toggle"] !== undefined).props.onClick();
+  await settle(view);
   return view;
 }
 

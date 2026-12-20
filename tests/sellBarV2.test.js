@@ -19,7 +19,7 @@ const OPENS_55 = `document.querySelector("[data-charge-sheet] h1")?.textContent 
 const openSell = async (app, width, height) => {
   await app.open("shop", width, height);
   await app.toSell();
-  await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length === 12 && !!document.querySelector("[data-sell-bar]")`), "20 with its bar");
+  await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length === 4 && !!document.querySelector("[data-sell-bar]")`), "20 with its bar");
 };
 
 test("20: the bar, empty and with 3 items; the summary opens the sale sheet; Next opens 55 (340x667, 360x740)", { skip, timeout: 600_000 }, async () => {

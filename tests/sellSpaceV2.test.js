@@ -20,10 +20,11 @@ test("20: four full tile rows at 340x667 and five at 360x740, with and without t
         await app.send("Network.enable");
         await app.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
         await app.toSell();
+        await app.allItems();
         await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length === 30`), `${at}: 30 tiles`);
         if (offline) await waitFor(() => app.evaluate(`!!document.querySelector("[data-sync-strip]")`), `${at}: the strip`);
         for (const items of [0, 2]) {
-          if (items) { await addItem(app, "Item 01"); await addItem(app, "Item 02"); }
+          if (items) { await addItem(app, "Item 01"); await addItem(app, "Item 02"); await app.allItems(); }
           await app.evaluate(`(document.querySelector("[data-page-area]").scrollTop = 0, true)`);
           const s = await readSell(app);
           const what = `${at}, ${items} in the sale`;

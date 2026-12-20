@@ -60,7 +60,8 @@ async function cashSale(app) {
   await app.click("^Cash$");
   await app.click("^Done$");
   await waitFor(() => has(app, "[data-sale-strip] [data-sale-undo]"), "Undo on the strip");
-  await waitFor(() => has(app, "[data-item-tile]"), "the tiles behind the strip");
+  // Every item showing (rules_global.sell_tiles_four), so the tile rows behind the strip can be counted.
+  await app.allItems();
 }
 
 function fits(m, at) {

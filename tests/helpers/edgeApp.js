@@ -203,10 +203,22 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
         const re = new RegExp(${JSON.stringify(source)});
         const name = (el) => (el.getAttribute("aria-label") || el.textContent).replace(/\\s+/g, " ").trim();
         const el = [...document.querySelectorAll("button, a[href]")].find((b) => (re.test(b.textContent.replace(/\\s+/g, " ").trim()) || re.test(name(b))) && b.offsetParent && !b.disabled);
-        if (!el) return false;
+        if (!el) {
+          // rules_global.sell_tiles_four: an item tile ("^Rice, ") that is not among the four is behind Show more, as for a person.
+          const more = document.querySelector("[data-sell-tiles-toggle]");
+          if (${/^\^.+, $/.test(source)} && more?.offsetParent && more.textContent.trim() === "Show more") more.click();
+          return false;
+        }
         el.click();
         return true;
       })()`), `a control ${source}`),
+      // Sell with every item tile showing (Show more pressed, when there are items behind it): for a check of the grid.
+      async allItems() {
+        const toggle = `document.querySelector("[data-sell-tiles-toggle]")`;
+        await waitFor(() => evaluate(`!!document.querySelector("[data-item-tile]")`), "the item tiles");
+        await evaluate(`(${toggle}?.textContent.trim() === "Show more" && ${toggle}.click(), true)`);
+        await waitFor(() => evaluate(`(!${toggle} || ${toggle}.textContent.trim() === "Show less") && [...document.querySelectorAll("main button")].some((b) => /New item$/.test(b.textContent))`), "every item tile");
+      },
       // Waits until a visible control matches (without clicking).
       shows: (source) => waitFor(() => evaluate(`(() => {
         const re = new RegExp(${JSON.stringify(source)});

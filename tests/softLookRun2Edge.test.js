@@ -67,6 +67,7 @@ test("Sell item tiles: hairline, 34px tinted avatar, nowrap stock chip, names ne
     for (const width of WIDTHS) {
       await app.open("shop", width, 740);
       await app.toSell();
+      await app.allItems();
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length >= 6`), "the item tiles");
       await sleep(300);
       const tiles = await app.evaluate(TILE_PROBE);

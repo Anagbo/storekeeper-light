@@ -32,7 +32,7 @@ for (const how of ["resize", "overlay"]) {
     await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
       await app.open("shop", 340, 667);
       await app.toSell();
-      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length === 30`), "30 tiles");
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length === 4`), "the four tiles");
       await addItem(app, "Item 02");
       const before = await readSell(app);
       assert.ok(before.tabs && before.bar && before.switch, `before: the tab bar, the bar and the switch show (${JSON.stringify([before.tabs, before.bar, before.switch])})`);

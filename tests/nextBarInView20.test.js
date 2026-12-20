@@ -76,6 +76,8 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       const at = `${width}x${height}`;
       await app.open("many", width, height);
       await app.toSell();
+      // rules_global.sell_tiles_four: four tiles until Show more.
+      await app.click("^Show more$");
       await until(`document.querySelectorAll("[data-item-tile]").length === 200`, `${at}: the 200 tiles`);
 
       // Next (disabled with an empty sale) is fully in view without scrolling, above any bottom navigation.
@@ -92,10 +94,10 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       const side = await app.evaluate(`parseFloat(getComputedStyle(${BAR}).paddingLeft)`);
       assert.equal(side, 16, `${at}: 16px side padding`);
 
-      // Scrolled to the very end, the last tile is above the bar, not under it.
+      // Scrolled to the very end, the last thing on the page (Show less, under the tiles) is above the bar, not under it.
       await app.evaluate(`(() => { const a = ${AREA}; a.scrollTop = a.scrollHeight; return true; })()`);
       await app.evaluate(`new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))`);
-      const lastTile = await app.evaluate(rect(`[...document.querySelectorAll("[data-item-tile]")].at(-1).parentElement.lastElementChild`));
+      const lastTile = await app.evaluate(rect(`document.querySelector("[data-sell-tiles-toggle]")`));
       const barEnd = await app.evaluate(rect(BAR));
       assert.ok(lastTile.bottom <= barEnd.top + 0.5, `${at}: the last tile (${lastTile.bottom}) is above the bar (${barEnd.top})`);
       next = await app.evaluate(rect(NEXT));

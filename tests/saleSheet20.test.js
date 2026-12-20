@@ -240,6 +240,8 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
     };
     const frames = () => app.evaluate(`new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))`);
     const addNew = async (item) => {
+      // rules_global.sell_tiles_four: an item outside the four tiles is behind Show more.
+      if (!(await app.evaluate(`!!document.querySelector('[data-item-tile="${item}"]')`))) await app.click("^Show more$");
       await app.click(`^${item}, `);
       await app.shows("Delete last digit");
       await app.click("^1$");
@@ -378,7 +380,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
     // Thirty lines: the sheet stays at most 70% high and scrolls inside; Next stays in view and works.
     await app.open("thirty", 390, 844);
     await app.toSell();
-    await until(`document.querySelectorAll("[data-item-tile]").length === 30`, "30 tiles");
+    await until(`document.querySelectorAll("[data-item-tile]").length === 4`, "4 tiles of 30");
     for (let n = 1; n <= 30; n += 1) await addNew(`Thing ${String(n).padStart(2, "0")}`);
     assert.equal(await text(ROW), "30 items in this sale");
     await app.click("^Show this sale$");
@@ -396,8 +398,10 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
     // 200 items: the row and Next stay in view while the tiles scroll.
     await app.open("many", 340, 640);
     await app.toSell();
-    await until(`document.querySelectorAll("[data-item-tile]").length === 200`, "200 tiles");
+    await until(`document.querySelectorAll("[data-item-tile]").length === 4`, "4 tiles of 200");
     await addNew("Item 001");
+    await app.click("^Show more$");
+    await until(`document.querySelectorAll("[data-item-tile]").length === 200`, "200 tiles");
     for (const share of [0.5, 1]) {
       await app.evaluate(`(() => { const a = document.querySelector("[data-page-area]"); a.scrollTop = a.scrollHeight * ${share}; return true; })()`);
       await frames();

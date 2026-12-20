@@ -78,6 +78,8 @@ async function cashSale(app, item = "Rice") {
   await app.click("^Cash$");
   await app.click("^Done$");
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip]")`), "the strip");
+  // The tile rows are counted with every item showing (rules_global.sell_tiles_four: four until Show more).
+  await app.allItems();
   await sleep(300);
 }
 
@@ -108,7 +110,7 @@ test("the strip after a cash sale: two rows above the Sell bar, the amount read 
       const at = (what) => `${width}x${height} ${what}`;
       await app.open("shop", width, height);
       await app.toSell();
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
+      await app.allItems();
       await sleep(300);
       const before = await app.evaluate(MEASURE_STRIP);
       assert.equal(before.strip, null, at("no strip before a sale"));
