@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { loadHideAmounts } from "../db/preferences.js";
+import { ShowMore, usePaged } from "./DetailsList.jsx";
 import { formatDate } from "../lib/formatDate.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { posText as t } from "./i18n.js";
@@ -75,6 +76,17 @@ function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
   );
 }
 
+// The deliveries of the period, 10 at a time. start: how many were showing when a row was opened, for Back.
+function DeliveryList({ rows, start, seesCost, hidden, wide, onOpen }) {
+  const { shown, more, listRef, showMore } = usePaged(rows.length, "[data-stock-row]", start);
+  return (
+    <div ref={listRef} className="flex min-w-0 flex-col gap-3">
+      {rows.slice(0, shown).map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />)}
+      {more && <ShowMore onClick={showMore} describedBy="stock-fared-heading" />}
+    </div>
+  );
+}
+
 // Items that are not removed. Live, so one that is removed while the screen is open leaves the list.
 const loadItemNames = async () => (await db.products.toArray()).filter((item) => !isDeleted(item)).map(({ id, name }) => [id, name]);
 
@@ -88,14 +100,18 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
   // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
   const hidden = useLiveQuery(loadHideAmounts, [], undefined) !== false;
   const items = shown && loaded && !loaded.failed ? loaded.items : null;
-  const deliveries = useMemo(() => (items && itemNames ? deliveriesOf(items, new Map(itemNames)) : null), [items, itemNames]);
+  const names = useMemo(() => itemNames && new Map(itemNames), [itemNames]);
+  const deliveries = useMemo(() => (items && names ? deliveriesOf(items, names) : null), [items, names]);
   const { start, end } = period.periodObject;
   const rows = deliveries?.filter(({ batch }) => batch.arrivedAt >= start && batch.arrivedAt < end);
   const failed = shown && loaded?.failed === true;
 
-  // The period goes with the screen, so Back from the item shows the same deliveries.
-  function open(itemId) {
-    onUpdateParams({ moneyChoice: period.choice });
+  // A new period starts at the first 10 again.
+  const periodKey = `${start}-${end}`;
+
+  // The period and the page go with the screen, so Back from the item shows the same deliveries.
+  function open(itemId, shownRows) {
+    onUpdateParams({ moneyChoice: period.choice, stockPage: { periodKey, shownRows } });
     onNavigate("ItemDeliveries", { itemId });
   }
 
@@ -105,14 +121,15 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
         <PosBackButton onClick={onBack} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.stock")}</h1>
       </div>
-      <h2 className="text-[20px] font-title leading-snug text-[#0F172A]">{t("stockFared.heading")}</h2>
+      <h2 id="stock-fared-heading" className="text-[20px] font-title leading-snug text-[#0F172A]">{t("stockFared.heading")}</h2>
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
       {failed && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{t("items.loadFailed")}</p>}
       {!rows && !failed && <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
       {rows?.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("stockFared.empty")}</p>}
-      {rows?.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={loaded.seesCost} hidden={hidden} wide={wide} onOpen={() => open(row.itemId)} />)}
+      {rows?.length > 0 && <DeliveryList key={periodKey} rows={rows} start={params.stockPage?.periodKey === periodKey ? params.stockPage.shownRows : undefined}
+        seesCost={loaded.seesCost} hidden={hidden} wide={wide} onOpen={open} />}
     </PosPage>
   );
 }
