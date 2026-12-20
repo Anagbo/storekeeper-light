@@ -1,0 +1,41 @@
+import { PosBackButton } from "./PosComponents.jsx";
+
+// rules_global.screen_hierarchy (20 Dec 2026): the header row and the two heading levels of every screen, in this
+// one file. tests/screenHeaderScan.test.js fails when a screen draws its own (tests/screenHeaderAllowList.js names
+// the screens not converted yet).
+
+// An empty slot as wide as a 48px button and its 12px gap. Its huge shrink makes it give up its room before the
+// title loses any, so a title too long to be centred moves left over it and stays on one line.
+function Spacer({ side }) {
+  return <span data-header-spacer={side} aria-hidden="true" className="h-12 w-[60px] min-w-0 shrink-[1000000]" />;
+}
+
+/**
+ * Back (icon only, 48px, accessible name Back) | title | right slot (a 48px button, or an empty spacer).
+ * The title is centred in the bar when it fits on one line; a longer one starts right after Back and uses the empty
+ * spacer too; only one that still does not fit wraps, from the left, never cut off. No measuring: the h1 grows and
+ * centres its words, and is never wider than it needs once the room runs out.
+ * onBack: left out on a screen that has no Back (a tab, a wide page the sidebar reaches).
+ * titleProps: id, ref or tabIndex for the h1.
+ */
+export function ScreenHeader({ title, onBack, backProps, right = null, wide = false, titleProps, className = "" }) {
+  return (
+    <div data-header-bar="" className={`flex min-w-0 items-center ${className}`}>
+      {onBack ? <PosBackButton iconOnly onClick={onBack} {...backProps} className="mr-3" /> : <Spacer side="left" />}
+      <h1 {...titleProps} className={`flex min-w-0 grow justify-center font-title leading-tight text-[#0F172A] outline-none ${wide ? "text-[30px]" : "text-2xl"}`}>
+        <span data-header-title="" className="min-w-0 text-left [overflow-wrap:anywhere]">{title}</span>
+      </h1>
+      {right ? <div data-header-right="" className="ml-3 flex shrink-0 items-center">{right}</div> : <Spacer side="right" />}
+    </div>
+  );
+}
+
+// Level (a): outside and above the cards. The padding and the page's own gap (10 to 12px) make about 20px above.
+export function SectionHeading({ children, className = "", ...props }) {
+  return <h2 data-section-heading="" {...props} className={`px-1 pb-2 pt-2.5 text-[22px] font-title leading-tight text-[#0F172A] ${className}`}>{children}</h2>;
+}
+
+// Level (b): inside a card, heavier than the rows under it. `as`: h3 under a section heading, h2 where there is none.
+export function CardTitle({ as: Tag = "h3", tone = "text-[#0F172A]", children, className = "", ...props }) {
+  return <Tag data-card-title="" {...props} className={`min-w-0 text-[18px] font-title leading-snug ${tone} ${className}`}>{children}</Tag>;
+}

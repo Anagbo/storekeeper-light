@@ -642,8 +642,10 @@ export function LeaveButton({ children, className = "", ...props }) {
 }
 
 // Back stays compact in screen headers to leave room for the title (wiring rules_global.back_button).
-export function PosBackButton({ className = "", ...props }) {
-  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] ${SECONDARY_TINT} px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
+// iconOnly: the arrow alone in a 48px box, for the shared ScreenHeader (rules_global.screen_hierarchy); the
+// accessible name stays Back.
+export function PosBackButton({ iconOnly = false, className = "", ...props }) {
+  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex ${iconOnly ? "h-12 w-12" : "h-[52px] px-4"} shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] ${SECONDARY_TINT} text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{iconOnly ? null : t("items.back")}</button>;
 }
 
 // rules_global.back_button.bottom_rule (14 Dec 2026): the ONE bottom row with Back (56px) to the left of
