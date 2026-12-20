@@ -36,6 +36,7 @@ export function SectionHeading({ children, className = "", ...props }) {
 }
 
 // Level (b): inside a card, heavier than the rows under it. `as`: h3 under a section heading, h2 where there is none.
-export function CardTitle({ as: Tag = "h3", tone = "text-[#0F172A]", children, className = "", ...props }) {
-  return <Tag data-card-title="" {...props} className={`min-w-0 text-[18px] font-title leading-snug ${tone} ${className}`}>{children}</Tag>;
+// tight: 17px and a little closer, for a narrow card in a row (it still wraps when it must, never cut off).
+export function CardTitle({ as: Tag = "h3", tone = "text-[#0F172A]", tight = false, children, className = "", ...props }) {
+  return <Tag data-card-title="" {...props} className={`min-w-0 ${tight ? "text-[17px] tracking-tight" : "text-[18px]"} font-title leading-snug ${tone} ${className}`}>{children}</Tag>;
 }

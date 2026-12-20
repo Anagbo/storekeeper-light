@@ -18,7 +18,8 @@ import { ProfitCountsRow, ProfitDetailsSheet } from "./ProfitDetails.jsx";
 import { SalesByShop, SalesBySeller, SoldEachDay, WhereMoneyWent } from "./MyMoneyBreakdowns.jsx";
 import { loadStaffNames as defaultLoadStaffNames } from "./staffNames.js";
 import { sellerBreakdown } from "./myMoneyBreakdowns.js";
-import { PosBackButton, PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED } from "./combinedMoney.js";
 import { ShopRows, ShopSelector, shopLabel } from "./MyMoneyShops.jsx";
@@ -40,37 +41,38 @@ const WIDE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white p-[25px]";
 const WIDE_AMOUNT = "whitespace-nowrap text-[40px] font-amount-big leading-tight text-[#0F172A]";
 // Wide hero (D7): white card, 2px #CBD5E1 border, 20px radius, as on Home. Every wide card label is dark, name weight, 17px or more.
 const WIDE_HERO_CARD = "rounded-[20px] border-2 border-edge-strong bg-white text-[#0F172A]";
-const WIDE_LABEL = "text-[18px] font-name leading-snug text-[#0F172A]";
 const WIDE_NOTE = "text-[17px] leading-snug";
 
-// One label and amount on a line; the amount never wraps or shrinks. `tone` colours the whole row and
-// makes the label the name weight (Debts paid, On credit; otherwise body): text only, no fill and no border.
+// One label and amount on a line; the amount never wraps or shrinks. The label is grey and the value heavier
+// (rules_global.screen_hierarchy 2c). `tone` colours the whole row and makes the label the name weight (Debts paid,
+// On credit; otherwise body): text only, no fill and no border.
 function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }) {
   return (
-    <p {...rest} className={`flex min-w-0 items-baseline justify-between gap-3 text-base sm:text-lg ${tone}`}>
-      <span className={`min-w-0 ${tone ? "font-name" : "font-body"}`}>{label}</span>
+    <p {...rest} className={`flex min-w-0 items-baseline justify-between gap-3 text-[17px] sm:text-lg ${tone}`}>
+      <span className={`min-w-0 ${tone ? "font-name" : "font-body text-[#475569]"}`}>{label}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount">{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={amountPesewas} /></strong>
     </p>
   );
 }
 
-// V2-5b (wiring 33 REGROUPED): a one-line plain title (the title style of the cards below it: not a button,
-// not sticky) over its cards. A section with no card draws nothing: no heading, no placeholder. A later
-// section is one more <MoneySection> in the phone list.
+// V2-5b (wiring 33 REGROUPED): the shared one-line section heading (not a button, not sticky) over its cards. A
+// section with no card draws nothing: no heading, no placeholder. A later section is one more <MoneySection> in
+// the phone list.
 function MoneySection({ heading, children }) {
   if (!(Array.isArray(children) ? children : [children]).some(Boolean)) return null;
   return (
-    <div data-my-money-section={heading} className="flex min-w-0 flex-col gap-2.5">
-      <h2 className="whitespace-nowrap px-1 text-base font-name text-[#0F172A] sm:text-lg">{heading}</h2>
-      {children}
+    <div data-my-money-section={heading} className="flex min-w-0 flex-col">
+      <SectionHeading className="whitespace-nowrap">{heading}</SectionHeading>
+      <div className="flex min-w-0 flex-col gap-2.5">{children}</div>
     </div>
   );
 }
 
-function CardTitle({ children, amountPesewas, hidden, wide = false, stacked = wide }) {
+// The card title and, beside or under it, the card's total.
+function TitleAndTotal({ children, amountPesewas, hidden, wide = false, stacked = wide }) {
   return (
     <div className={stacked ? "flex min-w-0 flex-col" : "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3"}>
-      <p className={wide ? "flex items-center gap-1 whitespace-nowrap text-[17px] font-name text-[#0F172A]" : "flex items-center gap-1 text-base font-name sm:text-lg"}>{children}</p>
+      <CardTitle as="p" tight={wide}>{children}</CardTitle>
       {amountPesewas !== undefined && <p className={wide ? "whitespace-nowrap text-2xl font-amount text-[#0F172A]" : "whitespace-nowrap text-xl font-amount"}><Amount hidden={hidden} pesewas={amountPesewas} /></p>}
     </div>
   );
@@ -179,11 +181,14 @@ export default function MyMoney({
       .catch((error) => console.warn("The shop could not be opened.", error?.message ?? error));
   };
   const titleRow = (
-      <div data-title-row="" className="flex items-center gap-3">
-        {!layout.wide && <PosBackButton onClick={onBack} aria-label={t("money.back")} />}
-        <h1 id={shopsInfo.combine ? "my-money-title" : undefined} className={layout.wide ? "min-w-0 text-[30px] font-title leading-tight" : "min-w-0 text-xl font-title sm:text-2xl"}>{t("money.title")}</h1>
-        <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT} ${w("ml-0", "ml-auto")}`} />
-      </div>
+    <ScreenHeader
+      title={t("money.title")}
+      titleProps={{ id: shopsInfo.combine ? "my-money-title" : undefined }}
+      onBack={layout.wide ? undefined : onBack}
+      wide={layout.wide}
+      right={<HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT}`} />}
+      className={w("flex-1")}
+    />
   );
   // Wiring 33 SALES BY SELLER: owners only (a salesperson has no view_reports and never reaches 33);
   // drawn only when two or more real names have sales (Name not recorded never counts). The Total is
@@ -234,7 +239,7 @@ export default function MyMoney({
           {/* (1) The soft hero; on wide it is the full row 1 (one shop and All shops, blended_profit build
               decision 1: the profit block comes under the money cards). */}
           const heroEl = (<section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w("order-1 col-span-2 flex flex-col justify-start gap-2 p-6", "amount-fit-hero")}`}>
-            <p className={wide ? WIDE_LABEL : `text-base font-name sm:text-lg ${SOFT_HERO_LABEL}`}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</p>
+            <CardTitle as="p" tone={wide ? undefined : SOFT_HERO_LABEL}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</CardTitle>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
             <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
           </section>);
@@ -259,7 +264,7 @@ export default function MyMoney({
           // each row only when above zero.
           const moneyInCard = (
             <section data-card="money-in" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
-              <CardTitle wide={wide} hidden={hidden} amountPesewas={summary.moneyIn}>{t("money.moneyIn")}</CardTitle>
+              <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneyIn}>{t("money.moneyIn")}</TitleAndTotal>
               <Row data-row="cash-in" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashIn} />
               <Row data-row="momo-in" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoIn} />
               {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0) && (
@@ -275,7 +280,7 @@ export default function MyMoney({
           // (3) Money spent: Paid in cash + Paid by MoMo + Method not recorded = Money spent.
           const moneySpentCard = (
             <section data-card="money-spent" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
-              <CardTitle wide={wide} hidden={hidden} amountPesewas={summary.moneySpent}>{t("money.moneySpent")}</CardTitle>
+              <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneySpent}>{t("money.moneySpent")}</TitleAndTotal>
               <Row data-row="cash-spent" label={t("money.paidInCash")} hidden={hidden} amountPesewas={summary.spentCash} />
               <Row data-row="momo-spent" label={t("money.paidByMomo")} hidden={hidden} amountPesewas={summary.spentMomo} />
               {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-spent" label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
@@ -285,7 +290,7 @@ export default function MyMoney({
           const shouldCard = (
             <section data-card="should-have-left" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
               {/* The total (Cash + MoMo) is on its own line under the heading, on the phone and on wide. */}
-              <CardTitle wide={wide} stacked hidden={hidden} amountPesewas={shouldBeTotal}>{t("money.shouldHaveLeft")}</CardTitle>
+              <TitleAndTotal wide={wide} stacked hidden={hidden} amountPesewas={shouldBeTotal}>{t("money.shouldHaveLeft")}</TitleAndTotal>
               <Row data-row="cash-left" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashShouldHave} />
               <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
               {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
@@ -302,7 +307,7 @@ export default function MyMoney({
             <div data-all-shops-profit={allShops ? "" : undefined} data-profit-block="" className={`grid min-w-0 ${w(`order-5 col-span-2 items-stretch gap-6 ${items ? "grid-cols-2" : "grid-cols-1"}`, "gap-2.5")}`}>
               {items && (
                 <section data-card={allShops ? "profit-items" : "profit"} data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-1")} ${card}`}>
-                  <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.profitFromItems")}</p>
+                  <CardTitle as="p">{t("money.profitFromItems")}</CardTitle>
                   <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={items.profitPesewas} /></p>
                   {allShops ? (
                     <p data-profit-counts="" className="text-[17px] font-name leading-snug text-[#0F172A]">{countsText}</p>
@@ -320,7 +325,7 @@ export default function MyMoney({
                 </section>
               )}
               <section data-card={allShops ? "profit-estimated" : "profit"} data-profit-view="estimated" data-profit-method={estimated.method} className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-0.5")} ${card}`}>
-                <p className={`text-lg font-name ${wide ? "text-[#0F172A]" : ""}`}>{t("money.estimatedProfit")}</p>
+                <CardTitle as="p">{t("money.estimatedProfit")}</CardTitle>
                 <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>
                 {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
                 {estimated.method === "cash" && (
@@ -357,17 +362,18 @@ export default function MyMoney({
             ].map(([route, label, pesewas, link]) => wide ? (
               // Wide (D7): a white card with the label, the amount and a full-width 52px outlined button; the whole card opens the screen too.
               <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border border-edge bg-white p-[25px] text-slate-950">
-                <span className={WIDE_LABEL}>{t(label)}</span>
+                <CardTitle as="span">{t(label)}</CardTitle>
                 <span className={`block ${WIDE_AMOUNT}`}><Amount hidden={hidden} pesewas={pesewas} /></span>
                 <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className={`h-[52px] w-full rounded-[14px] ${SECONDARY_TINT} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>{t(link)}</button>
               </div>
             ) : (
               // Wiring 33 BACK FROM OWED AND SUPPLIERS: on the phone, Back from 32 or 46 returns here (routes.js
               // VIA_SIDEBAR). The rail also draws these tiles and is wide, so it is unchanged.
-              <button key={route} type="button" onClick={() => (layout.wide ? onNavigate(route) : onNavigate(route, { [VIA_SIDEBAR]: true }))} className={`amount-fit-container min-w-0 rounded-[16px] border-2 border-transparent ${SECONDARY_TINT} text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring px-2.5 py-2 sm:px-3`}>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-name leading-snug sm:text-[17px]">{t(label)}</span>
-                  <span className="amount-fit block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>
+              <button key={route} type="button" onClick={() => (layout.wide ? onNavigate(route) : onNavigate(route, { [VIA_SIDEBAR]: true }))} className={`amount-fit-container flex min-w-0 flex-col rounded-[16px] border-2 border-transparent ${SECONDARY_TINT} text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring px-2.5 py-2 sm:px-3`}>
+                {/* The amount sits at the bottom, so the two amounts line up when one title takes two lines. */}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <CardTitle as="span" className="block">{t(label)}</CardTitle>
+                  <span className="amount-fit mt-auto block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>
                   <span className="block text-base font-button text-primary sm:text-[17px]">{t(link)}</span>
                 </span>
               </button>

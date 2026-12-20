@@ -2,6 +2,7 @@ import { posText as t } from "./i18n.js";
 import { ColumnChart, NAMED_COLUMNS } from "./ColumnChart.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { shopLabel } from "./MyMoneyShops.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
@@ -14,17 +15,18 @@ const PHONE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white px-[15px]
 const WIDE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white p-[25px]";
 const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
 
-function Heading({ children, wide, order = true, phoneText = "text-base sm:text-lg" }) {
+// The card title: an h3 under the phone's section headings, an h2 on wide, which has none.
+function Heading({ children, wide, order = true }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <h2 className={wide ? "text-[18px] font-name leading-snug text-[#0F172A]" : `${phoneText} font-name`}>{children}</h2>
+      <CardTitle as={wide ? "h2" : "h3"}>{children}</CardTitle>
       {order && <p className={HELPER}>{t("money.biggestFirst")}</p>}
     </div>
   );
 }
 
 function rowText(wide) {
-  return wide ? "text-[18px]" : "text-base sm:text-lg";
+  return wide ? "text-[18px]" : "text-[17px] sm:text-lg";
 }
 
 function TotalRow({ pesewas, hidden, wide, text = rowText(wide), ...rest }) {
@@ -66,7 +68,7 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
     // against the page, where it made the whole document taller than the window.
     <section data-card="sold-each-day" className={`relative flex flex-col gap-2 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
       <div className="flex min-w-0 flex-col">
-        <h2 className={wide ? "text-[18px] font-name leading-snug text-[#0F172A]" : "text-base font-name sm:text-lg"}>{t("money.soldEachDay")}</h2>
+        <CardTitle as={wide ? "h2" : "h3"}>{t("money.soldEachDay")}</CardTitle>
         <p className={HELPER}>{t("money.soldEachDayLine")}</p>
       </div>
       <ColumnChart
@@ -114,7 +116,7 @@ export function SalesByShop({ breakdown, hidden, wide = false, className = "" })
   const biggest = breakdown.rows.reduce((max, row) => Math.max(max, row.pesewas), 0);
   return (
     <section data-card="sales-by-shop" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
-      <Heading wide={wide} phoneText={text}>{t("money.salesByShop")}</Heading>
+      <Heading wide={wide}>{t("money.salesByShop")}</Heading>
       {hidden && <p data-amounts-hidden="" className={HELPER}>{t("money.amountsHidden")}</p>}
       <ul className="flex min-w-0 flex-col">
         {breakdown.rows.map((row) => (
