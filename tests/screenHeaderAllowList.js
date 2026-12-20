@@ -9,16 +9,6 @@
 const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: file === "App" ? "App.jsx" : `pos/${file}.jsx`, name, kind, batch: number }));
 
 export const NOT_CONVERTED = [
-  // My plan.
-  ...batch(6, [
-    ["PlanScreens", "BackTitle", "inner"],
-    ["PlanScreens", "MyPlan", "inner"],
-    ["PlanScreens", "PlanPayMethod", "inner"],
-    ["PlanScreens", "PlanPayCash", "inner"],
-    ["PlanScreens", "PlanPayMoMo", "inner"],
-    ["PlanScreens", "PlanPayPhone", "inner"],
-    ["PlanScreens", "PlanPaymentResult", "result"]
-  ]),
   // Settings, staff, backup.
   ...batch(7, [
     ["SettingsScreens", "SettingsProfitTools", "inner"],
@@ -55,7 +45,9 @@ export const NOT_CONVERTED = [
     ["LargeAmountConfirm", "LargeAmountDialog", "sheet"],
     ["LeaveDraftDialog", "LeaveDraftDialog", "sheet"],
     // The page's header was converted in batch 4; what is left is the title of the phone sheet.
-    ["ReviewAndPay", "ReviewAndPay", "sheet"]
+    ["ReviewAndPay", "ReviewAndPay", "sheet"],
+    // The page's header was converted in batch 6; what is left is the title of the wide dialog.
+    ["PlanScreens", "PlanPayMethod", "sheet"]
   ]),
   // Sheets and dialogs: My money's own, editors, reminders.
   ...batch(10, [
