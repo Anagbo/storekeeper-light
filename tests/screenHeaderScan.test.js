@@ -33,10 +33,13 @@ export function ownHeadings(source) {
   // Only a component imported from ScreenHeader.jsx is the shared one: a local ScreenHeader is a screen's own.
   const imported = source.match(/import \{([^}]*)\} from "\.\/ScreenHeader\.jsx"/)?.[1] ?? "";
   const all = parts(source);
+  // The Saved as credit block draws the shared header for the two screens that show it (it is scanned itself).
+  const summary = /import SavedCreditSummary\b[^;]*from "\.\/SavedCreditSummary\.jsx"/.test(source);
   const shares = (part, seen = new Set()) => {
     if (seen.has(part.name)) return false;
     seen.add(part.name);
     if (imported && USES_SHARED.test(part.body)) return true;
+    if (summary && /<SavedCreditSummary\b/.test(part.body)) return true;
     return all.some((other) => other !== part && new RegExp(`<${other.name}\\b`).test(part.body) && shares(other, seen));
   };
   return all.map((part) => {
@@ -98,5 +101,7 @@ test("the scan sees an own Back, heading, title text, a bare page and a local Sc
   assert.deepEqual(names(`const TITLE = "text-xl font-title";`), ["TITLE"]);
   assert.deepEqual(names(`export function C() {\n return <PosPage>Hello</PosPage>;\n}`), ["C"]);
   assert.deepEqual(names(`function ScreenHeader() {\n return <h1>x</h1>;\n}\nfunction D() {\n return <PosPage><ScreenHeader /></PosPage>;\n}`), ["ScreenHeader", "D"]);
+  assert.deepEqual(names(`import SavedCreditSummary from "./SavedCreditSummary.jsx";\nfunction F() {\n return <PosPage><SavedCreditSummary /></PosPage>;\n}`), []);
+  assert.deepEqual(names(`function G() {\n return <PosPage><SavedCreditSummary /></PosPage>;\n}`), ["G"]);
   assert.deepEqual(names(`${shared}function Top() {\n return <ScreenHeader title="x" />;\n}\nfunction E() {\n // <h1>\n return <PosPage><Top /></PosPage>;\n}`), []);
 });

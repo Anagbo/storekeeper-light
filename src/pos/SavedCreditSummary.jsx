@@ -3,6 +3,8 @@ import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+import { useTaskColumn } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 
 // rules_global.saved_credit_layout (25 Nov 2026): one layout for Saved as credit after a sale on credit
 // and after Add debt. The tick, "Saved as credit", one large line "{name} owes GH₵X" (the name appears once),
@@ -19,11 +21,12 @@ export function paidTodayLabel(parts, fallbackMethod = "cash") {
 }
 
 export default function SavedCreditSummary({ name, owesPesewas, subline, beforePesewas, addedLabel, addedPesewas, paidPesewas = 0, parts, fallbackMethod, planLine }) {
+  const wide = Boolean(useTaskColumn());
   return (
     <>
       <div className="pt-2 text-center">
         <div className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-status-green-900 text-white"><Check size={44} aria-hidden="true" /></div>
-        <h1 className="text-xl font-title">{t("credit.saved")}</h1>
+        <ScreenHeader title={t("credit.saved")} wide={wide} />
         <p data-saved-owes="" className="mt-1 min-w-0 text-2xl font-amount leading-tight text-[#0F172A] [overflow-wrap:anywhere] sm:text-4xl">{t("credit.customerOwes", { name, amount: formatGhs(owesPesewas) })}</p>
         {subline && <p data-saved-subline="" className="mt-1 text-[17px] text-slate-700">{subline}</p>}
       </div>
