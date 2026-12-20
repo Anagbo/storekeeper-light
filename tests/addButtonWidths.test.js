@@ -34,8 +34,8 @@ const VISITS = [
   { name: "43 Debtor detail (late)", seed: "base", steps: ["^Owed$", "^Kwabena"], add: [{ text: "+ Add to debt", height: 52, full: true }, { text: "Get signature", height: 52 }], other: ["Correct balance", "Show Kwabena Asamoah-Boateng the record"] },
   // 22 Home: "+ Add contact" beside Collect (the late person has no phone); Collect still fits on one line.
   { name: "22 Home", seed: "base", steps: ["tab:Home"], add: [{ text: "+ Add contact", height: 52 }], fit: ["Collect"] },
-  // 25: Split payment is a dashed tile in the row of payment tiles: the joined Cash + MoMo icons above the words (the measured text "+Split payment" is the plus between the icons, so 2 text lines: icons row and label; the label is truncate, never wrapped).
-  { name: "25 Collect", seed: "base", steps: ["^Owed$", "^Collect from Amoto"], add: [{ text: "+Split payment", height: 56, atLeast: true, lines: 2, label: "Split payment" }] },
+  // 25: since owed_redesign (20 Dec 2026) Split payment on the Collect sheet is an option card, not an add
+  // button; its size and look are checked in tests/owedRedesignEdge.test.js.
   // split_payment_look (21 Nov 2026): 15, 55 and 19 are the add look too. 15: "Split" under the joined
   // Cash + MoMo + Owe icons (two plus signs) in the four-tile row, the 56px tile height; 55: the icons
   // beside "Split payment", full width under the three tiles; 19: Cash + MoMo icons above "Split payment".

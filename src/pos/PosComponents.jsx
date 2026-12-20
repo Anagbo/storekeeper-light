@@ -635,6 +635,33 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
   );
 }
 
+// rules_global.owed_redesign (Collect sheet, 20 Dec 2026): a choice as a full-width option card, 56px or taller.
+// The same looks as PaymentTile (one selected look for every chooser): selected = 2px #03543F border, mint fill
+// and the one tick, here at the right; unselected = the white secondary with its hairline; disabled = the
+// disabled grey. `media` is the icon (or the joined Split icons) before the label.
+export function OptionCard({ media = null, label, selected = false, disabled = false, className = "", ...props }) {
+  const look = disabled
+    ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
+    : selected
+      ? "border-primary-alt bg-light text-on-light-alt"
+      : `border-transparent ${SECONDARY_TINT}`;
+  return (
+    <button
+      type="button"
+      data-option-card=""
+      aria-pressed={selected}
+      aria-disabled={disabled || undefined}
+      disabled={disabled}
+      {...props}
+      className={`flex min-h-14 w-full min-w-0 items-center gap-3 rounded-[14px] border-2 px-4 py-2 text-left text-[17px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
+    >
+      {media}
+      <span data-option-label="" className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
+      {selected && !disabled && <TickBadge data-tile-tick="" data-option-tick="" />}
+    </button>
+  );
+}
+
 // The "leave" look (rules_global.button_system.leave): grey outline (2px #64748B border), #334155 bold
 // text, white fill, full width and 52px. Skip for now, Not now: lower priority than the main action but a
 // real button.

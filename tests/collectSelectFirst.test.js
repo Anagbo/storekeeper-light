@@ -99,7 +99,8 @@ for (const [screen, to, route, amount] of [["25", to25, "CollectPayment", 1000],
     assert.doesNotMatch(String(split().props.className), /border-dashed/);
     assert.match(String(split().props.className), /\bborder-primary-alt\b/);
     assert.match(String(split().props.className), /(^|\s)bg-light!?(\s|$)/);
-    assert.ok(nodes(split()).some((node) => node.props["data-add-tick"] !== undefined), "the tick shows");
+    // owed_redesign: on 25 the choice is an option card (data-option-tick); 26 keeps the add tile (data-add-tick).
+    assert.ok(nodes(split()).some((node) => node.props["data-add-tick"] !== undefined || node.props["data-option-tick"] !== undefined), "the tick shows");
   });
 
   test(`${screen}: Next with MoMo opens 61 with the amount; Back returns with MoMo still selected and the same amount`, async () => {

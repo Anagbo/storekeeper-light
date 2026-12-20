@@ -27,7 +27,7 @@ import { NoteInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
-import { AddButton, ChoiceChip, PaymentTile, TickBadge, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, OptionCard, PaymentTile, TickBadge, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -131,9 +131,46 @@ function useCollectionDebt(debtId, customerName) {
 // rules_global.one_path_select_first_collect 1 (ITEM 33, 14 Dec 2026): Cash, MoMo and Split payment only SELECT
 // (the shared PaymentTile as on 55; Split keeps the dashed add look and adds the mint fill and the tick when
 // selected); nothing navigates and nothing is saved on the tap. The main button continues (collectButtonLabel).
-function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled = false, zeroAmount = false, reasonId }) {
+// cards (rules_global.owed_redesign, the Collect sheet 25 only): the question is a 20px heading and each choice
+// is a full-width option card (OptionCard); the same choices, order, disabled rules, reasons and handlers.
+function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled = false, zeroAmount = false, reasonId, cards = false }) {
   const splitOff = disabled || zeroAmount || splitDisabled;
   const splitSelected = value === "split";
+  if (cards) {
+    return (
+      <fieldset data-collect-choices="">
+        <legend className="mb-2 w-full"><CardTitle as="h3" className="text-[20px]!">{t("collect.howPaying")}</CardTitle></legend>
+        <div className="flex flex-col gap-2">
+          {PAYMENT_METHODS.map(({ value: method, label, icon: Icon }) => {
+            const off = disabled || (zeroAmount && method === "momo");
+            return (
+              <OptionCard
+                key={method}
+                data-payment-tile=""
+                media={<Icon size={24} className="shrink-0" aria-hidden="true" />}
+                label={t(label)}
+                selected={value === method}
+                disabled={off}
+                aria-describedby={off && reasonId ? reasonId : undefined}
+                onClick={() => { if (!off) onChange(method); }}
+              />
+            );
+          })}
+          {/* split_icons: the joined Cash + MoMo icons before the label, never a separate "+". */}
+          <OptionCard
+            data-split-tile=""
+            media={<SplitIcons size={20} />}
+            label={t("collect.splitPayment")}
+            aria-label={t("collect.splitPayment")}
+            selected={splitSelected}
+            disabled={splitOff}
+            aria-describedby={splitOff && reasonId ? reasonId : undefined}
+            onClick={() => { if (!splitOff) onChange("split"); }}
+          />
+        </div>
+      </fieldset>
+    );
+  }
   return (
     <fieldset>
       <legend className="mb-2 text-lg font-name">{t("collect.howPaying")}</legend>
@@ -319,6 +356,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         {aboveBalance && <div className="mt-2"><CollectionError id="collect-why">{t("collect.amountTooHigh")}</CollectionError></div>}
         <div className="mt-4">
           <PaymentMethodPicker
+            cards
             reasonId={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined}
             value={choice}
             disabled={aboveBalance}
@@ -333,7 +371,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         </div>
         <CollectionError>{error}</CollectionError>
         <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />
-        <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} aria-describedby={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined} className="mt-4 h-[68px] min-h-0 rounded-[20px] text-2xl">
+        <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} aria-describedby={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined} data-collect-main="" className={`mt-4 h-14 min-h-0 w-full rounded-[20px] text-2xl${wideDialog ? " mx-auto max-w-[240px]" : ""}`}>
           <CollectButtonLabel choice={choice} busy={busy} />
         </PosPrimaryButton>
         {!busy && !aboveBalance && amountPesewas <= 0 && <p id="collect-why" data-field-reason="" className="mt-2 text-center text-[15px] font-body text-[#475569]">{t("collect.enterAmount")}</p>}
