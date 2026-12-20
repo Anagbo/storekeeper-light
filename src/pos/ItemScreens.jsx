@@ -171,21 +171,25 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
         <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>
       ) : filteredItems.length ? (
         <div className="flex flex-col gap-2">
-          {filteredItems.map((item) => (
-            // rules_global.visual_system point 4 (run 3): an Items row is a card, a 1px #E2E8F0 hairline (no 2px outline).
-            <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-3 text-left">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <strong className="truncate text-lg font-name">{item.name}</strong>
-                {seesCost && <RowCostLines item={item} />}
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
-                <span className={`font-amount ${itemPricePesewas(item) !== null ? "text-emerald-900" : "text-[#0F172A]"}`}>
-                  {itemPriceText(item, edits)}
+          {filteredItems.map((item) => {
+            const warns = seesCost && warnsOfCost(item);
+            return (
+              // rules_global.visual_system point 4 (run 3): an Items row is a card, a 1px #E2E8F0 hairline (no 2px outline).
+              <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className={`flex min-h-[60px] items-center gap-x-3 rounded-2xl border border-[#E2E8F0] bg-white px-3 text-left ${warns ? "flex-wrap" : ""}`}>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <strong className="truncate text-lg font-name">{item.name}</strong>
+                  {seesCost && hasNoCost(item) && <CostNotSetLine />}
                 </span>
-                <StockChip product={item} showUncounted />
-              </span>
-            </ItemRow>
-          ))}
+                <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
+                  <span className={`font-amount ${itemPricePesewas(item) !== null ? "text-emerald-900" : "text-[#0F172A]"}`}>
+                    {itemPriceText(item, edits)}
+                  </span>
+                  <StockChip product={item} showUncounted />
+                </span>
+                {warns && <CostPriceWarning plain className="basis-full pb-2" />}
+              </ItemRow>
+            );
+          })}
         </div>
       ) : (
         <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{noItemsText(query, filter)}</p>
@@ -235,9 +239,14 @@ function useSeesRowCosts() {
   return useOtherSellerChosen() === false && seesCost;
 }
 
-function RowCostLines({ item }) {
-  if (hasNoCost(item)) return <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>;
-  return costNotBelowPrice(item.cost_price_pesewas, itemPricePesewas(item)) ? <CostPriceWarning plain className="pb-1" /> : null;
+function CostNotSetLine() {
+  return <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>;
+}
+
+// The warning has its own full-width line under the name and the price (the row wraps): beside them, in the
+// rail's 260px list, it broke into a word a line.
+function warnsOfCost(item) {
+  return costNotBelowPrice(item.cost_price_pesewas, itemPricePesewas(item));
 }
 
 function itemValues(item) {
@@ -874,6 +883,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
             <div data-items-rows="" className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
               {filteredItems.map((item) => {
                 const current = selected === item.id;
+                const warns = seesCost && warnsOfCost(item);
                 return (
                   <ItemRow
                     key={item.id}
@@ -881,11 +891,11 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
                     data-item-row={item.id}
                     aria-current={current ? "true" : undefined}
                     onOpen={() => choose(item.id)}
-                    className={`flex min-h-[60px] shrink-0 items-center gap-3 rounded-2xl px-3 text-left ${current ? "border-[3px] border-emerald-900 bg-green-50" : `border-2 border-slate-300 bg-white ${edits ? "hover:bg-slate-50" : ""}`}`}
+                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-emerald-900 bg-green-50" : `border-2 border-slate-300 bg-white ${edits ? "hover:bg-slate-50" : ""}`}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>
-                      {seesCost && <RowCostLines item={item} />}
+                      {seesCost && hasNoCost(item) && <CostNotSetLine />}
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
                       <span className="text-[17px] font-amount text-[#0F172A]">
@@ -893,6 +903,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
                       </span>
                       <StockChip product={item} showUncounted />
                     </span>
+                    {warns && <CostPriceWarning plain className="basis-full pb-2" />}
                   </ItemRow>
                 );
               })}
