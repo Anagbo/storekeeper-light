@@ -6,7 +6,8 @@ import { loadCustomerHistory } from "../utils/loadCustomerDebtHistory.js";
 import { groupCollectionHistory } from "./historyRows.js";
 import EventRows from "./EventRows.jsx";
 import { posText as t } from "./i18n.js";
-import { PosBackButton, PosPage, useTaskColumn } from "./PosComponents.jsx";
+import { PosPage, useTaskColumn } from "./PosComponents.jsx";
+import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SOFT_TILE } from "./softTile.js";
 
 // Wiring 73 "Show {Name} the record" (rules_global.customer_proof, 16 Nov 2026). Look-only, for the
@@ -43,10 +44,7 @@ export default function CustomerRecordView({ params = {}, onBack, onBackToShop }
   );
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 truncate text-[28px] font-title leading-tight">{data ? displayName(data.name) : ""}</h1>
-      </div>
+      <ScreenHeader title={data ? displayName(data.name) : ""} onBack={onBack} />
       {data === undefined ? (
         <p role="status" className="text-lg">{t("app.loadingScreen")}</p>
       ) : !data ? (
@@ -59,8 +57,8 @@ export default function CustomerRecordView({ params = {}, onBack, onBackToShop }
           </section>
           {/* Wiring 73 notice (16 Nov 2026): one plain line right under You owe, so a long history never
               pushes it off screen. */}
-          <p data-record-notice="" className="text-base text-slate-600">{t("record.notice")}</p>
-          <h2 className="text-2xl font-name">{t("collect.onTimeHistory")}</h2>
+          <p data-record-notice="" className="text-[17px] text-slate-600">{t("record.notice")}</p>
+          <SectionHeading>{t("collect.onTimeHistory")}</SectionHeading>
           {data.rows.length ? (
             <ul className="flex flex-col gap-2.5">
               {data.rows.map((event) => <EventRows key={event.id} event={event} creditTitle={t("record.tookOnCredit")} />)}
