@@ -51,7 +51,7 @@ test("30, receipts on, offline: Send receipt, offline line, Copy receipt, Done, 
     const name = textOf(button).trim();
     assert.match(cls(button), /(^|\s)w-full(\s|$)/, `${name}: full width`);
     assert.equal(button.props["data-look"], name === "New sale" ? "main" : "other", `${name}: its look`);
-    if (name !== "New sale") assert.doesNotMatch(cls(button), /border-emerald/, `${name}: not green outline`);
+    if (name !== "New sale") assert.doesNotMatch(cls(button), /border-(emerald|primary|status-green)/, `${name}: not green outline`);
   }
   const send = buttons(view.tree).find((node) => textOf(node).trim() === "Send receipt");
   assert.ok([...walk(send)].some((node) => node.type === "svg"), "Send receipt keeps the WhatsApp icon");

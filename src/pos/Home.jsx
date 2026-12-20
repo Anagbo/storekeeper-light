@@ -113,7 +113,7 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesTod
 
 function SellButton({ onNavigate, className = "", wide = false }) {
   return (
-    <button type="button" data-home-sell="" onClick={() => onNavigate("Sell")} className={`flex w-full items-center justify-center gap-3 ${wide ? "max-w-60 rounded-2xl text-[28px] font-button" : "rounded-[20px] text-[30px] font-button"} bg-emerald-900 px-4 text-white ${FOCUS} focus-visible:outline-emerald-800 ${className}`}>
+    <button type="button" data-home-sell="" onClick={() => onNavigate("Sell")} className={`flex w-full items-center justify-center gap-3 ${wide ? "max-w-60 rounded-2xl text-[28px] font-button" : "rounded-[20px] text-[30px] font-button"} bg-primary px-4 text-on-primary ${FOCUS} focus-visible:outline-emerald-800 ${className}`}>
       <ShoppingCart size={28} aria-hidden="true" /> {t("app.sell")}
     </button>
   );

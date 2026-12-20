@@ -187,14 +187,14 @@ test("D13d Backup pane: two flat sections with the phone's arrows, green Downloa
     assert.deepEqual(tiles.map((tile) => nodes(tile).find((node) => node.type === "svg")?.props["data-icon"]), ["download", "upload"], `${width}: the phone's arrows`);
     const [download, choose] = tiles.map((tile) => nodes(tile).find((node) => node.type === "button"));
     assert.equal(textOf(download), "Download backup");
-    assert.match(download.props.className, /bg-\[#03543F\]/);
+    assert.match(download.props.className, /(^|\s)bg-primary-alt(\s|$)/);
     assert.equal(textOf(choose), "Choose backup file");
     // rules_global.visual_system point 2 (soft look run 3): Choose backup file is the secondary button, so the
     // tint (#EEF5F0, #064E3B text) with no dark 2px outline at rest; the rule kept: it is never the green primary.
     const chooseClasses = choose.props.className.split(/\s+/);
     // 16b a (17 Dec 2026): the secondary look is now white with the 1px #CBD5E1 hairline.
     assert.ok(chooseClasses.includes("bg-white") && chooseClasses.includes("border-[#CBD5E1]!") && chooseClasses.includes("text-[#064E3B]"), `${width}: Choose backup file is the secondary look`);
-    assert.ok(!chooseClasses.includes("border-[#0F172A]") && !chooseClasses.includes("bg-[#03543F]"), `${width}: Choose backup file has no dark outline and is not the green primary`);
+    assert.ok(!chooseClasses.includes("border-[#0F172A]") && !chooseClasses.some((name) => /^bg-(\[#03543F\]|primary)/.test(name)), `${width}: Choose backup file has no dark outline and is not the green primary`);
     for (const button of [download, choose]) assert.match(button.props.className, /max-w-\[240px\]/);
 
     const input = nodes(app.view.tree).find((node) => node.type === "input" && node.props.type === "file");

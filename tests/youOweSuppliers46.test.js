@@ -99,7 +99,7 @@ test("46 Call only with a valid number; never a disabled Call; Pay always; acces
   const payNames = all(tree, (n) => n.type === "button" && /^Pay /.test(n.props["aria-label"] ?? "")).map((n) => n.props["aria-label"]);
   assert.deepEqual(payNames, ["Pay Kofi Wholesale", "Pay Madam Ama", "Pay Bad Number"]);
   const pay = all(tree, (n) => n.type === "button" && n.props["aria-label"] === "Pay Kofi Wholesale")[0];
-  assert.match(cls(pay), /bg-emerald-/);
+  assert.match(cls(pay), /(^|\s)bg-primary(\s|$)/);
   assert.match(cls(pay), /h-\[52px\]/);
   assert.ok(textOf(pay).includes("Pay"));
 });
@@ -181,11 +181,11 @@ test("46 Pay sheet: Record payment (green) and Cancel (outlined) are both full w
     assert.ok(c.includes("h-[52px]"), `${textOf(button)} 52px`);
     assert.ok(!c.some((x) => /^min-h-/.test(x)), `${textOf(button)} has no taller minimum`);
   }
-  assert.match(cls(record), /bg-emerald-900/);
+  assert.match(cls(record), /(^|\s)bg-primary(\s|$)/);
   // Soft look run 3 (rules_global.visual_system point 2): Cancel is a secondary button, the tint with no outline
   // (was white with a 2px dark outline); still a real button, not plain text, and clearly not the green action.
   assert.match(cls(cancel), /border-\[#CBD5E1\]! bg-white/); // 16b a: white with the hairline
-  assert.doesNotMatch(cls(cancel), /border-2|bg-emerald-900/);
+  assert.doesNotMatch(cls(cancel), /border-2|bg-emerald-900|bg-primary/);
 });
 
 test("46 Pay sheet: an amount above what is owed says why Record payment is off", async () => {
@@ -245,11 +245,11 @@ test("46 Pay is solid green only for Late and Due in 3 days or less, outlined gr
     supplier({ name: "Nodate" })
   ])).tree;
   const pay = (name) => cls(all(tree, (n) => n.type === "button" && n.props["aria-label"] === `Pay ${name}`)[0]);
-  for (const name of ["Late", "Today", "Three"]) assert.match(pay(name), /bg-emerald-900/, name);
+  for (const name of ["Late", "Today", "Three"]) assert.match(pay(name), /(^|\s)bg-primary(\s|$)/, name);
   for (const name of ["Four", "Nodate"]) {
     assert.match(pay(name), /border-\[#CBD5E1\]! bg-white/, name);
     assert.match(pay(name), /text-\[#064E3B\]/, name);
-    assert.ok(!/bg-emerald-900/.test(pay(name)), name);
+    assert.ok(!/bg-emerald-900|bg-primary/.test(pay(name)), name);
   }
 });
 

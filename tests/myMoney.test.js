@@ -291,7 +291,7 @@ test("3.11: only Money left is a soft tile on the phone (Where your money should
   // 16b b (17 Dec 2026): the Money left hero on the grey page has the 1px #E2E8F0 hairline and no other border.
   for (const node of soft) {
     assert.match(node.props.className, /(^|\s)border border-\[#E2E8F0\](\s|$)/, "the hero's hairline");
-    assert.doesNotMatch(node.props.className.replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|text-white/);
+    assert.doesNotMatch(node.props.className.replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|text-white|text-on-primary/);
   }
   // Soft look run 3: the two debt tiles are buttons, so the secondary look; the read-only cards stay white.
   // 16b a: the secondary look is white too, told apart by its 1px #CBD5E1 hairline.

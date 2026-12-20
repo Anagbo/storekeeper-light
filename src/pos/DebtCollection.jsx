@@ -50,7 +50,7 @@ import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT
 // rules_global.visual_system (run 3): the action buttons keep their 2px frame, transparent, so every button keeps
 // its size. Collect is the one filled dark-green button (no outline); Reminder and Call are the tint; a disabled
 // action is the disabled grey. HAIRLINE is the 1px #E2E8F0 card edge.
-const ACTION_PRIMARY = `border-transparent bg-emerald-900 text-white ${SECONDARY_DISABLED}`;
+const ACTION_PRIMARY = `border-transparent bg-primary text-on-primary ${SECONDARY_DISABLED}`;
 const ACTION_SECONDARY = `border-transparent ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
 const HAIRLINE = "border border-[#E2E8F0]";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
@@ -1017,7 +1017,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               unchanged from before Back was added. D3: no Back (nothing was left). */}
           {!embedded && <PosBackButton onClick={onBack} className="self-start" />}
           {!embedded && <section data-row="debtor-header" className={`flex items-center gap-3 rounded-[20px] ${HAIRLINE} bg-white px-3 py-3`}>
-            <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-emerald-900 text-2xl font-button text-white">{displayName(data.name).slice(0, 1).toUpperCase()}</span>
+            <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-primary text-2xl font-button text-on-primary">{displayName(data.name).slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
               <strong className="line-clamp-2 break-words text-[22px] font-name leading-tight">{displayName(data.name)}</strong>
               {data.ghanaCardNumber && <span className="text-base text-slate-800">{t("collect.customerId", { number: maskGhanaCard(data.ghanaCardNumber) })}</span>}
@@ -1134,9 +1134,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 aria-valuemax={100}
                 aria-valuenow={Math.round(installmentProgress)}
                 data-meter=""
-                className="h-3.5 w-full overflow-hidden rounded-md border-2 border-emerald-900 bg-white"
+                className="h-3.5 w-full overflow-hidden rounded-md border-2 border-primary bg-white"
               >
-                <span className="block h-full bg-emerald-900" style={{ width: `${installmentProgress}%` }} />
+                <span className="block h-full bg-primary" style={{ width: `${installmentProgress}%` }} />
               </div>
               {/* Wiring 29/43/54 "Plan card rows" (21 Nov 2026): under the bar, Paid and Still needed for the current
                   period (like the 53 card), Payments left (the one shared function), then "Next payment" (29) or

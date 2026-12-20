@@ -172,5 +172,5 @@ test("45 layout order: totals card (Still owed dark red), Paid now card, supplie
   const nodes = [...walk(view.tree)];
   const save = nodes.filter((n) => n.type === "button" && textOf(n) === "Save").at(-1);
   assert.ok(nodes.indexOf(save) > nodes.indexOf(payBy), "Save is at the end");
-  assert.match(cls(save), /bg-emerald-900/);
+  assert.match(cls(save), /(^|\s)bg-primary(\s|$)/);
 });

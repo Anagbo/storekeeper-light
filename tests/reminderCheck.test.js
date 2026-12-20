@@ -203,8 +203,8 @@ test("Send again is the strong primary button; Not now is the grey leave look", 
   const { view, find } = await SCREENS["29 debtor detail"]({ lastReminderAt: Date.now() - DAY });
   await find().props.onClick(freshTap());
   view.rerender();
-  assert.match(inSheet(view, "Send again").props.className, /bg-emerald-900/);
-  assert.match(inSheet(view, "Send again").props.className, /text-white/);
+  assert.match(inSheet(view, "Send again").props.className, /(^|\s)bg-primary(\s|$)/);
+  assert.match(inSheet(view, "Send again").props.className, /(^|\s)text-on-primary(\s|$)/);
   // Soft look (17 Dec 2026): Not now is the secondary tint, not white and not an outline; grey is for disabled only.
   assert.match(inSheet(view, "Not now").props.className, /border-\[#CBD5E1\]! bg-white/); // 16b a: white with the hairline
   // 16b a: white again, but with the 1px #CBD5E1 hairline, never the old 2px grey outline.

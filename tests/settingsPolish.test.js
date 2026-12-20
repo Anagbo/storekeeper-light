@@ -43,7 +43,7 @@ test("47 Save: grey and disabled while the name is unchanged", async () => {
   assert.equal(save.props.disabled, true);
   assert.match(save.props.className, SAVE_GREY);
   assert.match(save.props.className, /text-\[#64748B\]/);
-  assert.doesNotMatch(save.props.className, /03543F|text-white/);
+  assert.doesNotMatch(save.props.className, /03543F|text-white|bg-primary|text-on-primary/);
   type(view, "Ama Stores");
   assert.equal(saveButton(view.tree).props.disabled, true, "typing the same name changes nothing");
   type(view, "  Ama Stores  ");
@@ -65,8 +65,8 @@ test("47 Save: green (#03543F) with white bold text and tappable as soon as the 
   type(view, "Ama Stores 2");
   const save = saveButton(view.tree);
   assert.equal(save.props.disabled, false);
-  assert.match(save.props.className, /bg-\[#03543F\]/);
-  assert.match(save.props.className, /text-white/);
+  assert.match(save.props.className, /(^|\s)bg-primary-alt(\s|$)/);
+  assert.match(save.props.className, /(^|\s)text-on-primary(\s|$)/);
   assert.doesNotMatch(save.props.className, /bg-\[#E2E8F0\]|text-\[#64748B\]/);
   assert.equal(weightRole(save), "button", "the button weight (600) from the class, no global rule overrides it");
   assert.equal(save.props.style, undefined);
@@ -82,7 +82,7 @@ test("47 Save: grey again after saving, green again on the next change", async (
   assert.match(saveButton(view.tree).props.className, SAVE_GREY);
   assert.equal(shopInput(view.tree).props.value, "Ama Stores 2", "the field keeps the saved name");
   type(view, "Third name");
-  assert.match(saveButton(view.tree).props.className, /bg-\[#03543F\]/);
+  assert.match(saveButton(view.tree).props.className, /(^|\s)bg-primary-alt(\s|$)/);
 });
 
 // ---- The Shop name field --------------------------------------------------------------------------
@@ -178,5 +178,5 @@ test("47 Done: the button weight from the shared primary button; Back is the sha
   assert.match(components, /danger: DANGER_BUTTON_CLASS/);
   assert.match(components, /export function PosSecondaryButton[\s\S]*?OTHER_BUTTON_CLASS/);
   assert.match(components, /export function PosBackButton/);
-  assert.match(components, /export function PosPrimaryButton[\s\S]*?text-lg font-\S+ text-white/);
+  assert.match(components, /export function PosPrimaryButton[\s\S]*?text-lg font-\S+ text-on-primary/);
 });

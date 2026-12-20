@@ -179,7 +179,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
             </section>
             <LastSaleBox load={loadLastSale} />
             <div className="mt-auto flex flex-col gap-2 pt-2">
-              <PosPrimaryButton type="button" onClick={finish} disabled={nextDisabled} aria-describedby={nextDisabled ? "sell-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
+              <PosPrimaryButton type="button" onClick={finish} disabled={nextDisabled} aria-describedby={nextDisabled ? "sell-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-primary-pressed">
                 {finishLabel}
               </PosPrimaryButton>
               <p id="sell-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{nextDisabled ? t("sell.doneWhy") : ""}</p>

@@ -68,7 +68,7 @@ export default function CustomerRecordView({ params = {}, onBack, onBackToShop }
           ) : <p className="text-lg text-slate-800">{t("record.nothingYet")}</p>}
         </>
       )}
-      <button type="button" onClick={onBackToShop ?? onBack} className={`h-[60px] ${taskColumn ? "w-60 self-center" : "w-full"} rounded-2xl border-[3px] border-transparent bg-emerald-900 px-3 text-xl font-button text-white`}>
+      <button type="button" onClick={onBackToShop ?? onBack} className={`h-[60px] ${taskColumn ? "w-60 self-center" : "w-full"} rounded-2xl border-[3px] border-transparent bg-primary px-3 text-xl font-button text-on-primary`}>
         {t("record.backToShop")}
       </button>
     </PosPage>

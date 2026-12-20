@@ -150,7 +150,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
         </div>
       ) : title}
       <div className={`flex min-h-12 items-center gap-3 ${SOFT_TILE} px-3`}>
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-900 font-button text-white">{displayName(params.customer?.name).slice(0, 1)}</span>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary font-button text-on-primary">{displayName(params.customer?.name).slice(0, 1)}</span>
         <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
       </div>
       <div data-debt-amount="" className="rounded-2xl border border-[#E2E8F0] bg-white px-4 py-2 text-right">
@@ -213,9 +213,9 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
                 aria-valuemax={debt.installmentAmount}
                 aria-valuenow={existingInstallmentCarry}
                 data-meter=""
-                className="my-2 h-4 overflow-hidden rounded-full border-2 border-emerald-900 bg-white"
+                className="my-2 h-4 overflow-hidden rounded-full border-2 border-primary bg-white"
               >
-                <div className="h-full bg-emerald-900" style={{ width: `${cycleProgress}%` }} />
+                <div className="h-full bg-primary" style={{ width: `${cycleProgress}%` }} />
               </div>
               <KeyValueRows name="existing-progress">
                 <EventDetail amount label={t("kv.paid")} name="paid">{formatGhs(existingInstallmentCarry)}</EventDetail>

@@ -234,10 +234,10 @@ test("71: two cards, Save a backup (green Download backup) and Restore from a ba
   assert.match(text, /Restore from a backup/);
   const download = button(view.tree, "Download backup");
   const choose = button(view.tree, "Choose backup file");
-  assert.match(download.props.className, /bg-\[#03543F\]/, "green");
+  assert.match(download.props.className, /(^|\s)bg-primary-alt(\s|$)/, "green");
   // Soft look run 3: "outlined" became the secondary tint (point 2); still the secondary, not the green.
   assert.match(choose.props.className, /border-\[#CBD5E1\]! bg-white/, "the secondary look (16b a: white, hairline)");
-  assert.doesNotMatch(choose.props.className, /bg-\[#03543F\]/);
+  assert.doesNotMatch(choose.props.className, /bg-\[#03543F\]|bg-primary/);
   nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Back")[0].props.onClick();
   assert.equal(calls.back, 1);
 });

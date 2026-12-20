@@ -127,7 +127,7 @@ function CategoryTile({ category, checked, disabled, onToggle }) {
       onClick={() => onToggle(category.id)}
       className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${checked ? "border-emerald-900 bg-green-200" : `border-transparent ${SECONDARY_TINT}`}`}
     >
-      <span data-tick-box="" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500"}`}>
+      <span data-tick-box="" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500"}`}>
         {checked && <Check size={19} aria-hidden="true" />}
       </span>
       {category.name}

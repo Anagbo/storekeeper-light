@@ -508,7 +508,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
     const checked = selected.has(name.toLowerCase());
     return (
       <button key={name} type="button" aria-pressed={checked} onClick={() => toggle(name)} className={`flex min-h-14 items-center gap-3 rounded-2xl ${STARTER_ROW} px-3 text-left text-lg font-name`}>
-        <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
+        <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500 bg-white"}`}>
           {checked && <Check size={21} aria-hidden="true" />}
         </span>{name}
       </button>
@@ -740,7 +740,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
             const checked = selected.has(item.name.toLowerCase());
             return (
               <button key={item.name} type="button" aria-pressed={checked} onClick={() => toggle(item)} className={`flex min-h-14 items-center gap-3 rounded-2xl ${STARTER_ROW} px-3 text-left text-lg font-name`}>
-                <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-500 bg-white"}`}>
+                <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500 bg-white"}`}>
                   {checked && <Check size={21} aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1 break-words">{item.name}</span>
@@ -861,7 +861,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
             {rail ? t("items.starterShort") : t("items.starterList")}
           </PosSecondaryButton>}
           {/* Wide: + New item is the one solid green primary button; while its form is open it keeps a darker, ringed pressed look. */}
-          {edits && <PosPrimaryButton type="button" aria-pressed={selected === "new"} onClick={() => choose("new")} className={`min-h-[52px]! w-auto! max-w-60 whitespace-nowrap ${selected === "new" ? "bg-emerald-950! ring-4 ring-emerald-300" : ""}`}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>}
+          {edits && <PosPrimaryButton type="button" aria-pressed={selected === "new"} onClick={() => choose("new")} className={`min-h-[52px]! w-auto! max-w-60 whitespace-nowrap ${selected === "new" ? "bg-primary-pressed! ring-4 ring-emerald-300" : ""}`}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>}
         </div>
       </div>
       {!edits && <ViewOnlyNote className="max-w-[640px] shrink-0" />}

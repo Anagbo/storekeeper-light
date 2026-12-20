@@ -250,7 +250,7 @@ const TAB_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:-
 // right; it stays inside the float clearance (its top is the circle's top).
 function SellBadge({ badge }) {
   return (
-    <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute right-[-6px] top-0 grid place-items-center rounded-full bg-emerald-900 text-[15px] font-button leading-none text-white ring-2 ring-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
+    <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute right-[-6px] top-0 grid place-items-center rounded-full bg-primary text-[15px] font-button leading-none text-on-primary ring-2 ring-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
       {badge.kind === "items" ? badge.count : ""}
     </span>
   );
@@ -274,7 +274,7 @@ function SellSlot({ label, Icon, active, badge, badgeWords, onOpen }) {
     >
       <span
         data-sell-circle=""
-        className="absolute left-1/2 grid -translate-x-1/2 place-items-center rounded-full border-[3px] border-white bg-[#064E3B] text-white"
+        className="absolute left-1/2 grid -translate-x-1/2 place-items-center rounded-full border-[3px] border-white bg-primary-ink text-on-primary"
         style={{ top: -(SELL_FLOAT_PX + 1), width: SELL_CIRCLE_PX, height: SELL_CIRCLE_PX, boxShadow: active ? "0 0 0 3px #D1FAE5" : undefined }}
       >
         <Icon size={24} aria-hidden="true" />
@@ -439,7 +439,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
         {onOpenShops ? (
           // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.
           <button type="button" data-side-shop-block="" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className={`flex min-h-12 min-w-0 items-center gap-3 rounded-[14px] text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A] ${rail ? "" : "flex-1"}`}>
-            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-emerald-900 text-white">
+            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-primary text-on-primary">
               <Store size={26} strokeWidth={2.2} />
             </span>
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
@@ -450,7 +450,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
           </button>
         ) : (
           <>
-            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-emerald-900 text-white">
+            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-primary text-on-primary">
               <Store size={26} strokeWidth={2.2} />
             </span>
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
@@ -522,7 +522,7 @@ function SideConnectionStatus({ rail = false, sync = null }) {
 // Primary actions fill their container by default, including bounded form columns on wide screens.
 // Disabled (point 15b, run 3): the one disabled grey (#E2E8F0, text #64748B), never a faded green.
 export function PosPrimaryButton({ children, className = "", ...props }) {
-  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 px-4 text-lg font-button text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
+  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
 }
 
 // The "other" look (rules_global.button_system.other and .secondary_component): 2px #0F172A border,
@@ -592,7 +592,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
 // The one selected tick (rules_global.selected_states, ONE TICK MARK): a 16px #03543F filled circle with a
 // white tick. Used by the tiles (top-right corner) and the chips (inline before the label).
 export function TickBadge({ className = "", ...props }) {
-  return <span aria-hidden="true" className={`grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#03543F] text-white ${className}`} {...props}><Check size={11} strokeWidth={3.5} /></span>;
+  return <span aria-hidden="true" className={`grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary-alt text-on-primary ${className}`} {...props}><Check size={11} strokeWidth={3.5} /></span>;
 }
 
 export function PaymentTile({ icon: Icon, label, selected = false, disabled = false, iconSize = 24, className = "", children, ...props }) {

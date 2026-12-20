@@ -229,7 +229,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       </span>
       {/* The badge hangs over the corner so it clears the name and price. The accessible name also says the count. */}
       {inSaleLine && (
-        <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-emerald-900 px-1.5 text-sm font-button leading-none tabular-nums text-white ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
+        <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-sm font-button leading-none tabular-nums text-on-primary ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
       )}
     </button>
   );

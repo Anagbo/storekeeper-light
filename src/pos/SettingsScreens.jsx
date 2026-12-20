@@ -154,7 +154,7 @@ function AccountRows({ onNavigate, wide = false }) {
 const SECTIONS = ["shop", "momo", "plan", "backup"];
 // Save (63, 71): green with no outline once something changes; the one disabled grey (#E2E8F0, text #64748B)
 // while there is nothing to save (rules_global.visual_system, soft look run 3).
-const SAVE_ON = "bg-[#03543F] text-white";
+const SAVE_ON = "bg-primary-alt text-on-primary";
 const SAVE_OFF = "cursor-not-allowed bg-[#E2E8F0] text-[#64748B]";
 
 export function SettingsProfitTools({

@@ -42,7 +42,7 @@ function TitleRow({ title, amount, amountClass }) {
 // the green card on 56: white text, the line in white at about 35% opacity.
 const ROW_TONES = {
   light: { row: "border-slate-300", label: "text-slate-700" },
-  onDark: { row: "border-white/35", label: "text-white" }
+  onDark: { row: "border-white/35", label: "text-on-primary" }
 };
 
 // `valueClass` colours the value (the 16/27 "Received ✓" is green); dark by default.

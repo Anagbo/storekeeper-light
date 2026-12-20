@@ -46,7 +46,7 @@ for (const screen of ["29", "43"]) {
     // The card as it was before Back: circle, name, Edit contact, in one flex row.
     assert.match(card.props.className, /^flex items-center gap-3 /);
     const [circle, nameBlock, edit] = childrenOf(card);
-    assert.match(circle.props.className, /rounded-full bg-emerald-900/, "the initial circle comes first");
+    assert.match(circle.props.className, /rounded-full bg-primary(\s|$)/, "the initial circle comes first");
     assert.equal(textOf(circle), "A");
     assert.match(textOf(nameBlock), /Ama/);
     assert.equal(edit.type, "button");

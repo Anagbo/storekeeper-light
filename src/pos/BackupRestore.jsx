@@ -130,7 +130,7 @@ export default function BackupRestore({ onBack }) {
         <div data-backup-box={boxed ? "save" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.saveHelp")}</p>
         <p className={textClass}>{t("backup.privacy")}</p>
-        <button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} ${paneButton} bg-[#03543F] text-white`}>
+        <button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} ${paneButton} bg-primary-alt text-on-primary`}>
           {busy ? t("backup.working") : t("backup.download")}
         </button>
         </div>

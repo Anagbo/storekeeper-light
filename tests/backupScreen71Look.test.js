@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { hasRole } from "./helpers/themeColours.js";
 import { weightRole } from "./helpers/weights.js";
 
 after(async () => {
@@ -67,15 +68,15 @@ test("71 look: both buttons are 56px, bold 800 18px, with the right colours and 
     assert.match(cls(item), /text-\[18px\]/);
     assert.doesNotMatch(cls(item), /min-h-/);
   }
-  assert.match(cls(download), /bg-\[#03543F\]/);
-  assert.match(cls(download), /text-white/);
+  assert.ok(hasRole(download, "bg-primary-alt"), "the green fill");
+  assert.ok(hasRole(download, "text-on-primary"), "white text");
   // Soft look run 3 (rules_global.visual_system point 2): Choose backup file is a secondary button, the tint with no
   // outline (was white with a 2px #0F172A border); still clearly not the green action.
   assert.match(cls(choose), /bg-white text-\[#064E3B\]/); // 16b a: the secondary look is white
   assert.match(cls(choose), /border-\[#CBD5E1\]!/);
   assert.match(cls(choose), /text-\[#064E3B\]/);
   assert.match(cls(choose), /border-transparent/);
-  assert.doesNotMatch(cls(choose), /bg-\[#03543F\]|(bg|border|text)-emerald/);
+  assert.doesNotMatch(cls(choose), /bg-\[#03543F\]|(bg|border|text)-(emerald|primary)/);
   for (const item of [download, choose]) for (const svg of icons(item)) assert.equal(svg.props["aria-hidden"], "true");
 });
 

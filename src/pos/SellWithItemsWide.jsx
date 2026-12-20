@@ -88,13 +88,13 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
             onChoose={sale.chooseProduct}
             onNewItem={() => onNavigate("NewItem")}
             gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
-            newItemClassName="hover:bg-green-50"
+            newItemClassName="hover:bg-light-hover"
             emptyClassName="col-span-full rounded-xl border-2 border-slate-300 bg-white p-3 text-[17px]"
             tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[15px]"
           >
             {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
             {!itemsRequired && (
-              <AddButton size="tile" data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={onOtherAmount} className="hover:bg-green-50">
+              <AddButton size="tile" data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={onOtherAmount} className="hover:bg-light-hover">
                 {t("sellItems.otherAmount")}
               </AddButton>
             )}
@@ -129,7 +129,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
                 className="min-h-[92px] gap-1.5! rounded-[18px]! px-2! text-[19px]! [&_[data-tile-tick]]:right-2.5 [&_[data-tile-tick]]:top-2"
               />
             ))}
-            <AddButton plus={false} size="tile" pressed={paymentMethod === "split"} aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} aria-describedby={!hasCart && !busy ? "items-done-why" : undefined} onClick={() => pay.choosePayment("split")} className={`${TILE_CLASS} px-2! text-[19px]! ${paymentMethod === "split" ? "bg-[#D1FAE5]!" : "hover:bg-green-50"}`}>
+            <AddButton plus={false} size="tile" pressed={paymentMethod === "split"} aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} aria-describedby={!hasCart && !busy ? "items-done-why" : undefined} onClick={() => pay.choosePayment("split")} className={`${TILE_CLASS} px-2! text-[19px]! ${paymentMethod === "split" ? "bg-[#D1FAE5]!" : "hover:bg-light-hover"}`}>
               {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-2.5 top-2" />}
               <SplitIcons withOwe size={24} />
               <span className="w-full min-w-0 text-center">{t("review.split")}</span>
@@ -140,7 +140,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           <SaveAttemptNotice saveAttempt={pay.saveAttempt} busy={busy} onTryAgain={() => void pay.saveSale(true)} />
           <div className="flex flex-col gap-2 pt-2">
             {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
-            <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-emerald-950">
+            <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-primary-pressed">
               {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={30} aria-hidden="true" /> {t("sell.done")}</> : t("credit.next")}
             </PosPrimaryButton>
             <p id="items-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>

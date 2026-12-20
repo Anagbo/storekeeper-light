@@ -254,7 +254,7 @@ test("Money spent is the shared outlined dark other button on the phone and on w
     // Soft look (17 Dec 2026): the shared secondary tint, no dark outline.
     assert.match(spent.props.className, /border-\[#CBD5E1\]! bg-white/); // 16b a: white with the hairline
     assert.doesNotMatch(spent.props.className, /0F172A|border-2/);
-    assert.doesNotMatch(spent.props.className, /amber|bg-emerald/);
+    assert.doesNotMatch(spent.props.className, /amber|bg-emerald|bg-primary/);
     assert.equal(buttonName(spent), "Money spent");
   }
 });
@@ -310,12 +310,12 @@ for (const width of [768, 1280]) {
 test("wide Home: Money left is a white bordered card and Sell is the only strong green block", async () => {
   await seedOwing();
   const app = await open(1280);
-  const green = within(homeNode(app), (node) => typeof node.type === "string" && node.type !== "button" && /(^|\s)bg-emerald-900(\s|$)/.test(node.props?.className ?? ""));
+  const green = within(homeNode(app), (node) => typeof node.type === "string" && node.type !== "button" && /(^|\s)bg-(emerald-900|status-green-900|primary(-alt|-ink)?)(\s|$)/.test(node.props?.className ?? ""));
   assert.deepEqual(green, [], "no block (only buttons) is solid green");
-  assert.match(within(homeNode(app), (node) => node.props?.["data-home-sell"] === "")[0].props.className, /(^|\s)bg-emerald-900(\s|$)/);
+  assert.match(within(homeNode(app), (node) => node.props?.["data-home-sell"] === "")[0].props.className, /(^|\s)bg-primary(\s|$)/);
   const hero = within(homeNode(app), (node) => node.props?.["data-block"] === "money-left")[0];
   for (const part of ["bg-white", "border-2", "border-[#CBD5E1]", "rounded-[20px]", "text-[#0F172A]"]) assert.ok(hero.props.className.split(/\s+/).includes(part), part);
-  assert.ok(!/text-white/.test(hero.props.className), "no white text");
+  assert.ok(!/text-white|text-on-primary/.test(hero.props.className), "no white text");
 });
 
 test("wide Home stores nothing and changes no stored value", async () => {

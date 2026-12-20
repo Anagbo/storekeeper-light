@@ -96,7 +96,7 @@ function CustomerChoice({ customer, selected, onSelect }) {
       // its selected fill with the 2px dark-green border.
       className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${selected ? "border-2 border-emerald-900 bg-green-200" : "border border-[#E2E8F0] bg-white"}`}
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-900 text-lg font-button text-white">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-lg font-button text-on-primary">
         {displayName(customer.name).charAt(0)}
       </span>
       <span className="min-w-0 flex-1 truncate text-lg font-name">{displayName(customer.name)}</span>
