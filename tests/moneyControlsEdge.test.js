@@ -113,6 +113,8 @@ test("three shops: order, list, totals, keyboard, outside tap, long name", { ski
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-dropdown]")`), `${at}: the shop row`);
       let m = await app.evaluate(MEASURE);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
+      // The width first: a wider button also wraps the row, and the width is what is wrong then.
+      if (width >= 768) assert.ok(m.shop.width <= 240 && m.shop.width >= 200, `${at}: the button is ${m.shop.width}px`);
       assert.ok(m.periods.top >= m.title.bottom - 0.5, `${at}: the period row under the title`);
       if (width >= 1024) {
         assert.ok(m.periods.right <= m.shop.left && m.shop.right <= m.other.left, `${at}: period, shop, Other dates from left to right`);
@@ -127,7 +129,6 @@ test("three shops: order, list, totals, keyboard, outside tap, long name", { ski
         assert.ok(m.first.top >= m.other.bottom, `${at}: the first section after Other dates`);
       }
       assert.equal(m.shop.height, 52, `${at}: a 52px button`);
-      if (width >= 768) assert.ok(m.shop.width <= 240 && m.shop.width >= 200, `${at}: the button is ${m.shop.width}px`);
       assert.equal(m.popup, "listbox");
       assert.equal(m.label, null, `${at}: the name is the visible text`);
       assert.equal(m.shopText, LONG);
