@@ -151,7 +151,7 @@ function lockSteps(app, width) {
     await click(wide ? `[data-side-lock="${row}"]` : `[data-account-row="${row}"]`, `the ${row} row`);
   };
   const header = async (words, name) => {
-    await is(`!!document.querySelector('[role="dialog"][aria-labelledby="owner-lock-title"] [data-sheet-header]')`, `the ${name} sheet`);
+    await is(`!!document.querySelector('[role="dialog"][aria-labelledby="owner-lock-title"] ${BEFORE ? "h2" : "[data-sheet-header]"}')`, `the ${name} sheet`);
     await sleep(300);
     if (width === 340) await shoot(app, `batch11-lock-${name.toLowerCase()}`);
     if (!BEFORE) checkSheetHeader(await app.evaluate(SHEET_HEADER), `${width}px ${name}`, words);
@@ -236,7 +236,7 @@ test("batch 11 at 340, 800 and 1280: the access-lost screen uses the shared head
   await withEdgeApp({ seeds: { removed } }, async (app) => {
     for (const [width, height] of WIDTHS) {
       await app.open("removed", width, height);
-      await waitFor(() => has(app, "[data-access-lost] [data-header-bar]"), `${width}px: the screen`);
+      await waitFor(() => has(app, BEFORE ? "[data-access-lost] h1" : "[data-access-lost] [data-header-bar]"), `${width}px: the screen`);
       await sleep(300);
       if (width === 340) await shoot(app, "batch11-access-lost");
       if (BEFORE) continue;
