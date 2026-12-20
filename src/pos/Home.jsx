@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTodayRange } from "./useTodayRange.js";
 import { useLiveQuery } from "dexie-react-hooks";
-import { CirclePlus, ShoppingCart } from "lucide-react";
+import { ChevronRight, CirclePlus, ShoppingCart } from "lucide-react";
+import { homeTransactionsPlacement } from "../config/homeTransactions.js";
 import { db } from "../db/db.js";
 import { loadHideAmounts, saveHideAmounts } from "../db/preferences.js";
 import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
@@ -87,7 +88,8 @@ const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outli
 // A salesperson sees Money in only: money left would tell what was spent.
 // Cash left today (and its Money spent tile) is view_today_spent; Money in today and the Money in tile
 // are view_today. Neither: no block.
-function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesToday }) {
+// footer (phone, rules_global.home_layout point 5 ROW): the last row of the card, under a thin line.
+function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesToday, footer = null }) {
   if (!seesSpent && !seesToday) return null;
   const label = t(seesSpent ? "home.cashLeftToday" : "home.moneyInToday");
   const heroPesewas = seesSpent ? data.totals.cashLeft : data.totals.moneyIn;
@@ -108,7 +110,19 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesTod
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneySpent} /></p>
         </div>
       </div>}
+      {footer && <div data-home-today-footer="" className="-mx-[18px] -mb-[18px] mt-3 border-t border-edge px-[18px]">{footer}</div>}
     </section>
+  );
+}
+
+// rules_global.home_layout point 5 ROW: Today’s transactions as one row with a chevron, the whole row the target
+// (52px or taller), opening the same list as the old button did.
+function TransactionsRow({ onNavigate }) {
+  return (
+    <button type="button" data-home-transactions-row="" onClick={() => onNavigate("TodaysTransactions")} className={`flex min-h-[52px] w-full min-w-0 items-center justify-between gap-2 rounded-lg text-left text-[18px] font-button text-[#0F172A] ${FOCUS} focus-visible:outline-primary-ring`}>
+      <span className="min-w-0">{t("home.transactionsLink")}</span>
+      <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" className="shrink-0" />
+    </button>
   );
 }
 
@@ -312,7 +326,8 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
 // layout comes from PosApp (layout.js, the one decision). Phone: the layout as built (unchanged).
 // Wide (D1 on the sidebar, D6 on the rail): the same pieces in cards; only one strong green block
 // (Money left; Sell is a button).
-export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null }) {
+// transactionsPlacement: where the phone shows Today’s transactions (VITE_HOME_TRANSACTIONS, src/config/homeTransactions.js).
+export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null, transactionsPlacement = homeTransactionsPlacement() }) {
   const seesToday = useCan("view_today");
   const seesSpent = useCan("view_today_spent");
   // The Money spent button opens Spent money (record_expenses).
@@ -385,6 +400,9 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const showConnect = useConnectNotice(Boolean(data?.hasSale));
 
   if (!wide) {
+    // ROW: the last row of the Today card; someone with no Today card gets the row alone in a card.
+    const transactionsRow = transactionsPlacement === "row" ? <TransactionsRow onNavigate={onNavigate} /> : null;
+    const hasTodayCard = seesSpent || seesToday;
     return (
       <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 px-4 sm:px-6">
         {topNote}
@@ -393,16 +411,14 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
           <>
             {/* rules_global.home_layout points 1 to 4: the Today card, the actions row, Needs attention (only when
                 needed), the Still owed card. */}
-            <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} />
+            <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} footer={transactionsRow} />
+            {transactionsRow && !hasTodayCard && <section data-home-transactions-row-card="" className="rounded-[18px] border border-edge bg-white px-[17px]">{transactionsRow}</section>}
             <Uncounted data={data} />
             <PhoneActions onNavigate={onNavigate} recordsSpent={recordsSpent} narrow={layout.narrow} />
             <StockNotice slim attention={data.stock} onNavigate={onNavigate} />
-            {/* "Nobody owes" (14 Nov 2026): no Owed card; Spent money is followed by Today's transactions. */}
+            {/* "Nobody owes" (14 Nov 2026): no Owed card. */}
             {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} />}
-            {/* rules_global.button_system.open_text_sweep: "Today’s transactions" is an other button (22 only). */}
-            <PosSecondaryButton type="button" onClick={() => onNavigate("TodaysTransactions")} className="w-full">
-              {t("home.transactionsLink")}
-            </PosSecondaryButton>
+            {/* rules_global.home_layout point 5: no separate Today’s transactions button any more (ROW or LATEST above). */}
             {/* layout_v2 point 10 (V2-3b): no My money button here; the Money slot of the bar opens it. */}
             {/* Last in the Home stack (wiring, 1 and 2 Dec 2026). */}
             {showConnect && <ConnectNotice onNavigate={onNavigate} />}

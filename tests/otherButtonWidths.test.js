@@ -21,7 +21,8 @@ const VISITS = [
   { name: "29 Edit contact", seed: "base", steps: ["^Owed$", "^Amoto", "^Edit contact"], expect: ["Cancel"] },
   { name: "54 Correct balance", seed: "base", steps: ["^Owed$", "^Amoto", "^Correct balance"], expect: ["Cancel"] },
   // The app opens on Sell (layout_v2 point 2); Home's content is the Home slot.
-  { name: "22 Home", seed: "base", steps: ["tab:Home"], expect: ["Today’s transactions"] },
+  // rules_global.home_layout point 5: Today’s transactions is no button any more; Money spent is Home’s other button.
+  { name: "22 Home", seed: "base", steps: ["tab:Home"], expect: ["Money spent"] },
   // 15 and 55: Split payment is the add look since split_payment_look (21 Nov 2026), checked in
   // tests/addButtonWidths.test.js.
   // The large amount dialog: Change amount is the main button, Yes, save the other (both 60px).

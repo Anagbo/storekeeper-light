@@ -101,7 +101,8 @@ const ACTIONS = [
   ["28 + Add phone", "DebtCollection.jsx", "AddButton", /setContactEditorOpen/, /t\("collect\.addPhoneForReceipt"\)/],
   ["39 + New item", "ItemScreens.jsx", "AddButton", /"NewItem"/, /t\("items\.new"\)/],
   ["39 + Add from starter list", "ItemScreens.jsx", "AddButton", /"YourStarterList"/, /t\("items\.starterList"\)/],
-  ["22 Today’s transactions", "Home.jsx", "PosSecondaryButton", /"TodaysTransactions"/, /t\("home\.transactionsLink"\)/],
+  // 22 Today’s transactions: no button any more (rules_global.home_layout point 5, 20 Dec 2026): a row of the Today
+  // card or the Latest card instead (homeLayout.test.js).
   ["25 See {Name}’s details", "DebtCollection.jsx", "PosSecondaryButton", /debtId: debt\.id/, /t\("collect\.seeDetails"/],
   ["28 See {Name}’s details", "DebtCollection.jsx", "PosSecondaryButton", /debtId: result\.debtId/, /t\("collect\.seeDetails"/],
   ["Debt saved See {Name}’s details", "ManualDebtScreens.jsx", "PosSecondaryButton", /"DebtorDetail"/, /t\("credit\.seeDetails"/],
