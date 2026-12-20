@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatGhs, toPesewas } from "../lib/money.js";
 import { normalizeSaleItems, saleLineCount, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { saleStripPlacement } from "../config/saleStrip.js";
 import { BOTTOM_ROW_PAGE, PosCard, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import SellBar from "./SellBar.jsx";
 import { useChargeSheet } from "./useChargeSheet.js";
@@ -149,6 +150,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   const modeSwitch = <SellModeSwitch mode="amount" count={lineCount} onChange={openItems} className={layout.wide ? "" : "-mb-1"} />;
 
   const nextDisabled = !canGoOn;
+  const topStrip = saleStripPlacement() === "top" ? strip : null;
 
   if (layout.wide) {
     // Wide 15 (D2, D15; wide_layout.screens["15 Sell"]; one_path_select_first 6): left, the amount and a
@@ -198,6 +200,8 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
     // This replaces wiring 15 "Done on 15" (Next NOT pinned, at the end of the content).
     <PosPage style={{ paddingTop: 14 }} className={`flex flex-col gap-3 ${BOTTOM_ROW_PAGE}`}>
       <h1 className="sr-only">{t("sell.title")}</h1>
+      {/* rules_global.sale_strip_placement 2: the top placement, directly under the header above the inputs. */}
+      {topStrip && <div data-sale-strip-top="" className="-mt-[14px]">{topStrip}</div>}
       {/* Wiring 91 (V2): the records note scrolls with the page, above the Items/Amount switch, never in the bar. */}
       {topNote}
       <div className="flex flex-col gap-3">
@@ -218,7 +222,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
         nextDisabled={nextDisabled}
         nextDescribedBy={nextDisabled ? "sell-done-why" : undefined}
         onNext={finish}
-        strip={strip}
+        strip={topStrip ? null : strip}
       />
     </PosPage>
   );

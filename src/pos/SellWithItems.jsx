@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { saleLineCount } from "../lib/saleItems.js";
+import { saleStripPlacement } from "../config/saleStrip.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage } from "./PosComponents.jsx";
 import SellBar from "./SellBar.jsx";
@@ -28,6 +29,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   // KEYBOARD (layout_v2 point 7): while Find item has focus the switch, the bar and the tab bar are hidden.
   const [typing, typingHandlers] = useTypingOnSell();
   const count = saleLineCount(cart);
+  const topStrip = saleStripPlacement() === "top" ? strip : null;
   const [sheetOpen, setSheetOpen] = useState(() => Boolean(params.saleSheetOpen));
   const showSheet = sheetOpen && count > 0;
   const barRef = useRef(null);
@@ -95,6 +97,9 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {/* layout_v2 point 7: no title row on the Sell tab root (the tab is the title); the heading stays for a
             screen reader, visually hidden, with its existing words. */}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">{t("sellItems.title")}</h1>
+        {/* rules_global.sale_strip_placement 2: the top placement, under the header above the inputs. It hides
+            while Find item has focus, as the bottom one does with its bar. */}
+        {topStrip && <div data-sale-strip-top="" className={typing ? "hidden" : "-mt-5"}>{topStrip}</div>}
         {topNote}
         {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
         <ItemSearch query={sale.query} onChange={sale.setQuery} />
@@ -113,7 +118,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         nextDisabled={nextDisabled}
         nextDescribedBy={nextReason ? "items-next-why" : undefined}
         onNext={openCharge}
-        strip={strip}
+        strip={topStrip ? null : strip}
       >
         {showSheet && <SaleSheet cart={cart} error={error} barRef={barRef} onUpdateCart={sale.updateCart} onQuantity={quantityFromSheet} onClose={closeSheet} />}
       </SellBar>
