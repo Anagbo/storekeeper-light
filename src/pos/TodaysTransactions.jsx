@@ -25,7 +25,8 @@ import { createPosTransactionRows, describeTransactionRow, filterPosTransactionR
 import { rememberedSaleSellers } from "../db/saleSellers.js";
 import { refreshStaffNamesIfDue, rememberedStaffNames } from "./staffNames.js";
 import { useOnline } from "./useOnline.js";
-import { Chip, hasSoldByTag, SoldByTag, sumWideRows, TransactionTable } from "./TransactionTable.jsx";
+import { Chip, hasSoldByTag, SoldByTag, sumWideRows, TransactionTable, WhatText } from "./TransactionTable.jsx";
+import { HiddenAmount } from "./HiddenAmount.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { SECONDARY_FILL, SOFT_TILE } from "./softTile.js";
 
@@ -83,19 +84,22 @@ const AMOUNT_TONES = {
 // and is not a button: no chevron, no hover, not focusable. Wide (the table) has no tappable rows.
 // An undone cash sale (rules_global.undo_cash_sale point 7) is the same button with every word muted (#475569), the
 // Undone chip and its amount with no sign; it still opens Details.
-function TransactionRow({ row, onOpen }) {
+// hidden (Home's Latest card, rules_global.home_layout point 5, with Hide amounts on): every amount of the row (the
+// amount, an amount in the title or a chip) is the masked form, and no accessible name carries a number.
+export function TransactionRow({ row, onOpen, hidden = false }) {
   const view = describeTransactionRow(row);
   const tone = AMOUNT_TONES[view.tone] ?? AMOUNT_TONES.neutral;
-  const label = view.ariaLabel ? `${view.ariaLabel}. ${formatTime(row.timestamp)}` : undefined;
+  const label = view.ariaLabel && !hidden ? `${view.ariaLabel}. ${formatTime(row.timestamp)}` : undefined;
+  const masked = hidden ? <HiddenAmount /> : null;
   const lines = (
     <>
       <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <b data-row-title="" className="min-w-0 text-lg font-name leading-tight [overflow-wrap:anywhere]">{view.title}</b>
-        <b data-row-amount="" className={`shrink-0 whitespace-nowrap text-[22px] font-amount leading-tight ${tone.className}`}>{`${tone.sign}${formatGhs(view.amountPesewas)}`}</b>
+        <b data-row-title="" className="min-w-0 text-lg font-name leading-tight [overflow-wrap:anywhere]">{hidden ? <WhatText text={view.title} masked={masked} /> : view.title}</b>
+        <b data-row-amount="" className={`shrink-0 whitespace-nowrap text-[22px] font-amount leading-tight ${tone.className}`}>{hidden ? <>{tone.sign}{masked}</> : `${tone.sign}${formatGhs(view.amountPesewas)}`}</b>
       </div>
       <div className="flex min-w-0 items-end justify-between gap-2">
         <span className="flex min-w-0 flex-wrap gap-1.5">
-          {view.chips.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} />)}
+          {view.chips.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} masked={masked} />)}
           {hasSoldByTag(row) && <SoldByTag name={row.soldByName} />}
         </span>
         <time className="shrink-0 whitespace-nowrap text-base font-body text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>

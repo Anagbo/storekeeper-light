@@ -24,11 +24,12 @@ const CHIP_STYLES = {
 };
 const chipStyle = (chip) => CHIP_STYLES[chip.kind] ?? CHIP_STYLES.payment;
 
-export function Chip({ chip, nowrap = false, wordWrap = false }) {
+// masked (Home with Hide amounts on, rules_global.hide_amounts): every amount in the label is drawn as masked.
+export function Chip({ chip, nowrap = false, wordWrap = false, masked = null }) {
   return (
     <span data-chip={chip.kind} data-owes={chip.kind === "person" ? String(Boolean(chip.owes)) : undefined} className={`inline-flex max-w-full items-center gap-1 rounded-[10px] px-2 text-base font-button ${nowrap ? "whitespace-nowrap" : wordWrap ? "min-w-0 whitespace-normal [overflow-wrap:break-word]" : "[overflow-wrap:anywhere]"} ${chipStyle(chip)}`}>
       {chip.kind === "person" && <UserRound size={16} aria-hidden="true" className="shrink-0" />}
-      {chip.label}
+      {masked ? <span className="min-w-0"><WhatText text={chip.label} masked={masked} /></span> : chip.label}
     </span>
   );
 }

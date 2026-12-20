@@ -33,6 +33,7 @@ import { phoneHeroSize, SOFT_HERO, SOFT_HERO_EYE, SOFT_HERO_LABEL, WIDE_HERO } f
 import { useCan } from "../sync/role.js";
 import { createPosTransactionRows, withoutMoneySpent } from "./transactionFeed.js";
 import { compactLine, describeWideRow, TransactionTable, WhatText } from "./TransactionTable.jsx";
+import { TransactionRow } from "./TodaysTransactions.jsx";
 
 // The quiet "not counted" line counts only the skipped records that fall in the period Home shows
 // (today); a reversal from another day that the totals query also reads is not counted here.
@@ -54,15 +55,17 @@ export const COLLECT_FIRST_WIDE = 2;
 export const HOME_TABLE_ROWS = 5;
 // The narrow card fits what the height allows, so it is given every row of today (Today’s transactions shows 24).
 const HOME_TABLE_LOADED_ROWS = 24;
+// The phone's Latest card (rules_global.home_layout point 5): the last three of today.
+export const HOME_LATEST_ROWS = 3;
 
-// Wide Home's small table (D1): read-only, from the same rows as Today's transactions (24). A row that
-// cannot be read must not stop Home loading: the card then says so and See all still opens 24.
-async function loadHomeTable(transactions) {
+// Wide Home's small table (D1) and the phone's Latest card: read-only, from the same rows as Today's transactions
+// (24). A row that cannot be read must not stop Home loading: the card then says so and See all still opens 24.
+async function loadHomeTable(transactions, limit = HOME_TABLE_LOADED_ROWS) {
   try {
     const suppliers = await db.suppliers.toArray();
     const rows = createPosTransactionRows(transactions, new Map(suppliers.map((supplier) => [supplier.id, supplier.name])));
     // An undone cash sale shows on 24 only (rules_global.undo_cash_sale point 7).
-    return rows.filter((row) => !row.undone).slice(0, HOME_TABLE_LOADED_ROWS);
+    return rows.filter((row) => !row.undone).slice(0, limit);
   } catch (error) {
     console.error("Could not show today’s transactions on Home.", error);
     return null;
@@ -278,6 +281,28 @@ function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = 
   );
 }
 
+// rules_global.home_layout point 5 LATEST (phone): Today’s transactions with See all and the last three rows of today,
+// in the row style of the list (24's TransactionRow; Hide amounts masks every amount, as the wide card does). The
+// rows are those of the list for this person (no money spent without view_today_spent). None: no card.
+function LatestTransactions({ rows, hidden, onNavigate }) {
+  if (rows && rows.length === 0) return null;
+  return (
+    <section data-home-latest="" aria-label={t("home.transactionsLink")} className="flex min-w-0 flex-col gap-2 rounded-[18px] border border-edge bg-white px-[17px] pb-[15px] pt-1">
+      <button type="button" data-home-latest-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-primary-ring`}>
+        <CardTitle as="span" tight className="min-w-0">{t("home.transactionsLink")}</CardTitle>
+        <span data-home-latest-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
+      </button>
+      {rows === null ? (
+        <p className="text-[17px] text-slate-700">{t("home.tableLoadFailed")}</p>
+      ) : (
+        <div role="list" aria-label={t("home.transactionsLink")} className="flex flex-col gap-2">
+          {rows.slice(0, HOME_LATEST_ROWS).map((row) => <TransactionRow key={row.id} row={row} hidden={hidden} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // The width of one element, measured (not a window width): Home's lower row asks how much room it has.
 // No ResizeObserver (tests, old browsers) reads as 0, which is the one-column layout.
 function useMeasuredWidth() {
@@ -333,6 +358,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   // The Money spent button opens Spent money (record_expenses).
   const recordsSpent = useCan("record_expenses");
   const wide = layout.wide;
+  const latest = !wide && transactionsPlacement === "latest";
   const range = useTodayRange();
   const [lowerRef, lowerWidth] = useMeasuredWidth();
   const data = useLiveQuery(async () => {
@@ -371,9 +397,9 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       // Wiring 22: the Connect my shop notice waits for the first sale.
       hasSale: Boolean(await db.transactions.where("type").equals("sale").first()),
       stock: await loadStockAttention(),
-      table: wide ? await loadHomeTable(transactions.filter(({ id }) => !skippedIds.has(id))) : undefined
+      table: wide || latest ? await loadHomeTable(transactions.filter(({ id }) => !skippedIds.has(id)), wide ? HOME_TABLE_LOADED_ROWS : HOME_LATEST_ROWS) : undefined
     };
-  }, [range.start, range.end, wide, seesSpent], null);
+  }, [range.start, range.end, wide, seesSpent, latest], null);
   // rules_global.reminders: every WhatsApp button goes through the shared check and records the reminder;
   // rules_global.whatsapp_links: it opens WhatsApp through the shared opener. rules_global.person_row:
   // WhatsApp and Call with any saved number; the text names the real shop, as on 32, 29/43 and Debt saved.
@@ -415,6 +441,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
             {transactionsRow && !hasTodayCard && <section data-home-transactions-row-card="" className="rounded-[18px] border border-edge bg-white px-[17px]">{transactionsRow}</section>}
             <Uncounted data={data} />
             <PhoneActions onNavigate={onNavigate} recordsSpent={recordsSpent} narrow={layout.narrow} />
+            {latest && <LatestTransactions rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} />}
             <StockNotice slim attention={data.stock} onNavigate={onNavigate} />
             {/* "Nobody owes" (14 Nov 2026): no Owed card. */}
             {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} />}
