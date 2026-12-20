@@ -9,7 +9,8 @@ import { buildDebtAddedReceipt, isReceiptTemplatesEnabled } from "./receiptTempl
 import { db } from "../db/db.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { getPlanPeriodFigures, isValidInstallmentPlanForBalance, localDateString } from "../utils/installments.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, useTaskColumn } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, useTaskColumn } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { useLayoutContext } from "./layout.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { getDebtDueLabel } from "./money.js";
@@ -131,8 +132,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   }
 
   // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
-  // (PosBottomRow); wide layouts keep Back beside the title.
-  const title = <h1 className="min-w-0 text-2xl font-title">How much do they owe?</h1>;
+  // (PosBottomRow); wide layouts keep Back in the header.
   // rules_global.disabled_control_reason: Next off for want of an amount says so, in the existing words.
   const needsAmount = !saving && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0);
   const amountReason = needsAmount ? <p id="manual-debt-next-why" data-field-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
@@ -143,12 +143,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   );
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          {title}
-        </div>
-      ) : title}
+      <ScreenHeader title="How much do they owe?" onBack={wide ? onBack : undefined} />
       <div className={`flex min-h-12 items-center gap-3 ${SOFT_TILE} px-3`}>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary font-button text-on-primary">{displayName(params.customer?.name).slice(0, 1)}</span>
         <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
@@ -186,7 +181,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={continueFlow} />
       {(hasPlanRecord || hasDueDate) && (
         <section className={`min-w-0 ${SOFT_TILE} p-4`}>
-          <strong className="block text-lg font-name">{t("manualDebt.existingTerms")}</strong>
+          <CardTitle as="h2">{t("manualDebt.existingTerms")}</CardTitle>
           {/* Contract 53 existing_terms_card.rows_final (17 Nov 2026): label-value rows like the card on 72, short
               labels (rules_global.kv_labels), the period only in the Payment value. Debt replaces the line
               "Plan for the debt of …". The bar sits between Due and Paid. */}
