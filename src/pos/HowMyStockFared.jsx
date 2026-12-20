@@ -13,6 +13,7 @@ import { useLayoutContext } from "./layout.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import RunningOutSoon from "./RunningOutSoon.jsx";
 import { SECONDARY_FILL } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
 
@@ -121,6 +122,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
         <PosBackButton onClick={onBack} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.stock")}</h1>
       </div>
+      {items && names && <RunningOutSoon items={items} names={names} wide={wide} />}
       <h2 id="stock-fared-heading" className="text-[20px] font-title leading-snug text-[#0F172A]">{t("stockFared.heading")}</h2>
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
