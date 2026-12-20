@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Banknote, Check, Phone, Plus, ReceiptText, Smartphone, Undo2, UserRoundPen, X } from "lucide-react";
+import { Banknote, Check, Phone, Plus, ReceiptText, Smartphone, Undo2, UserRoundPen } from "lucide-react";
 import { db } from "../db/db.js";
 import { COLLECTION_UNDO_WINDOW_MS, undoDebtCollection } from "../db/debts.js";
 import { correctDebtBalance } from "../db/debtLedger.js";
@@ -292,17 +292,12 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
   // Escape and a scrim click are Close, not while the payment is saving.
   const body = (
     <>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 id="collect-title" className="text-2xl font-title">{t("collect.from", { name: displayName(debt.customerName) })}</h1>
-            <p className="mt-1 text-base font-body">{t("collect.owes")} <strong className="font-amount text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
-            <div className="mt-1"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
-              {getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate)}
-            </PosStatusTag></div>
-          </div>
-          <button type="button" disabled={busy} onClick={onClose} aria-label={t("collect.close")} className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}>
-            <X size={25} aria-hidden="true" />
-          </button>
+        <SheetHeader title={t("collect.from", { name: displayName(debt.customerName) })} titleId="collect-title" onClose={onClose} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
+        <div className="min-w-0">
+          <p className="mt-1 text-[17px] font-body">{t("collect.owes")} <strong className="font-amount text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
+          <div className="mt-1"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
+            {getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate)}
+          </PosStatusTag></div>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2">

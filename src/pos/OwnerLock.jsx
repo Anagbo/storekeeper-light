@@ -6,6 +6,7 @@ import { FOCUSABLE, focusElement, returnFocusTarget, trapTabTarget } from "./dia
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import { useOnline } from "./useOnline.js";
 import { useKeyboardInset,useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -42,8 +43,6 @@ export function LockSheet({ titleId, mark = "data-owner-lock-sheet", onClose, ch
     </div>
   );
 }
-
-const TITLE = "break-words text-xl font-title text-[#0F172A]";
 
 function CancelButton(props) {
   const wide = useWideDialogs();
@@ -99,7 +98,7 @@ export function SetLockPin({ onCancel, save = setLockPin }) {
   return (
     <LockSheet titleId="owner-lock-title" onClose={cancel}>
       <form data-owner-lock-set="" data-thin-ring="" onSubmit={submit} className="flex flex-col gap-3" noValidate>
-        <h2 id="owner-lock-title" className={TITLE}>{t("ownerLock.setTitle")}</h2>
+        <SheetHeader title={t("ownerLock.setTitle")} titleId="owner-lock-title" onClose={cancel} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
         <p className="text-[17px] font-body text-[#0F172A]">{t("ownerLock.setBody")}</p>
         <PinField id="owner-lock-pin" label={t("ownerLock.pin")} value={pin} onChange={change(setPin)} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" autoFocus />
         <PinField id="owner-lock-pin-again" label={t("sharedPhone.pinAgain")} value={again} onChange={change(setAgain)} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
@@ -189,7 +188,7 @@ export function UnlockPhone({ onCancel, onUnlocked, onForgot, check = unlock, re
   return (
     <LockSheet titleId="owner-lock-title" onClose={onCancel}>
       <form data-owner-lock-unlock="" onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-3" noValidate>
-        <h2 id="owner-lock-title" className={TITLE}>{t("ownerLock.unlockTitle")}</h2>
+        <SheetHeader title={t("ownerLock.unlockTitle")} titleId="owner-lock-title" onClose={onCancel} closeLabel={t("collect.close")} />
         <PinField id="owner-lock-pin" label={t("ownerLock.pin")} value={pin} onChange={type} length={SELLER_PIN_LENGTH} autoFocus disabled={waiting} invalid={wrong && !waiting} ariaInvalid={wrong || waiting} describedBy={waiting ? "owner-lock-wait" : wrong ? "owner-lock-wrong" : undefined} />
         {waiting ? (
           <WaitLines seconds={seconds} />
@@ -275,7 +274,7 @@ export function ChangeLockPin({ onCancel, onDone, change = changeLockPin, readWa
   return (
     <LockSheet titleId="owner-lock-title" onClose={cancel}>
       <form data-owner-lock-change="" data-thin-ring="" onSubmit={(event) => { event.preventDefault(); if (ready) void yours.submit(); }} className="flex flex-col gap-3" noValidate>
-        <h2 id="owner-lock-title" className={TITLE}>{t("ownerLock.changePin")}</h2>
+        <SheetHeader title={t("ownerLock.changePin")} titleId="owner-lock-title" onClose={cancel} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
         {yours.field}
         <PinField id="owner-lock-pin" label={t("ownerLock.newPin")} value={next} onChange={type(setNext)} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
         <PinField id="owner-lock-pin-again" label={t("sharedPhone.pinAgain")} value={again} onChange={type(setAgain)} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
@@ -302,7 +301,7 @@ export function RemoveLockPin({ onCancel, onDone, remove = removeLockPin, readWa
   return (
     <LockSheet titleId="owner-lock-title" onClose={cancel}>
       <form data-owner-lock-remove="" data-thin-ring="" onSubmit={(event) => { event.preventDefault(); if (ready) void yours.submit(); }} className="flex flex-col gap-3" noValidate>
-        <h2 id="owner-lock-title" className={TITLE}>{t("ownerLock.removeAsk")}</h2>
+        <SheetHeader title={t("ownerLock.removeAsk")} titleId="owner-lock-title" onClose={cancel} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
         {yours.field}
         {yours.failedLine}
         {busy ? <FieldHint>{t("sellerPin.checking")}</FieldHint> : reason && !blockedBy && <FieldHint id="owner-lock-reason">{reason}</FieldHint>}

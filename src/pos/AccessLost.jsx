@@ -7,6 +7,7 @@ import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { StandaloneLayout } from "./layout.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { gotNoAnswer, reachProblem } from "./serverReach.js";
 import { SOFT_TILE } from "./softTile.js";
 import { POS_THEME } from "./theme.js";
@@ -157,7 +158,7 @@ export function AccessLostScreen({ lost, onSignIn = nothing, tryAgain = tryAgain
             style={POS_THEME.cssVariables}
           >
             <div className={`safe-bottom mx-auto flex min-h-full w-full flex-col gap-4 ${wide ? "max-w-[560px] justify-center px-8 py-12" : "max-w-md px-6 py-10"}`}>
-              <h1 id="access-lost-title" ref={headingRef} tabIndex={-1} className={`font-title leading-tight text-slate-950 outline-none ${wide ? "text-[28px]" : "text-[24px]"}`}>{title}</h1>
+              <ScreenHeader title={title} wide={wide} titleProps={{ id: "access-lost-title", ref: headingRef, tabIndex: -1 }} />
               <p data-access-lost-line="" className="text-[17px] font-body text-[#0F172A]">{line}</p>
               {note && <p data-access-lost-unsent={unsent} className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#0F172A]`}>{note}</p>}
               {/* Why the last button did not finish; the buttons wait (with their own label) while one runs. */}

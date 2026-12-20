@@ -9,21 +9,6 @@
 const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: file === "App" ? "App.jsx" : `pos/${file}.jsx`, name, kind, batch: number }));
 
 export const NOT_CONVERTED = [
-  // Sheets and dialogs: My money's own, editors, reminders.
-  // Sheets and dialogs: Collect, the phone lock, records and access questions.
-  ...batch(11, [
-    ["DebtCollection", "CollectionSheet", "sheet"],
-    ["DebtCollection", "CollectionSheetError", "sheet"],
-    ["OwnerLock", "LockSheet", "sheet"],
-    ["OwnerLock", "TITLE", "sheet"],
-    ["OwnerLock", "SetLockPin", "sheet"],
-    ["OwnerLock", "UnlockPhone", "sheet"],
-    ["OwnerLock", "ChangeLockPin", "sheet"],
-    ["OwnerLock", "RemoveLockPin", "sheet"],
-    ["LocalRecordsQuestion", "LocalRecordsQuestionDialog", "sheet"],
-    ["AccessLost", "AccessLostScreen", "sheet"],
-    ["PlanLimitNotice", "PlanLimitNotice", "block"]
-  ]),
   // Start, sign-in and Setup.
   ...batch(12, [
     ["App", "StartProblem", "signin"],

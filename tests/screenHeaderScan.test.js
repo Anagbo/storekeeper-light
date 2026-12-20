@@ -57,6 +57,8 @@ const NO_TITLE = [
   { key: "pos/DebtCollection.jsx CollectSplitPayment", reason: "the loading and error lines only; the screen is SplitPayment, with its own header" },
   { key: "pos/PosApp.jsx PosApp", reason: "the shell: the loading line, and the frame around a setup screen that has its own title" },
   { key: "pos/SellWithItems.jsx SellWithItems", reason: "no new text: the Sell tab root has no visible title, only a screen reader heading" },
+  { key: "pos/DebtCollection.jsx CollectionSheetError", reason: "no new text: the Collect sheet's loading and not-found line has no title, only its Close button" },
+  { key: "pos/OwnerLock.jsx LockSheet", reason: "the frame only (phone sheet or wide dialog); each lock sheet draws its own SheetHeader inside it" },
   // Owner decision 20 Dec (batch 4 report): the person page has no title, so there is no header to share. Its Back stays
   // the 48px arrow alone on its own row; "allow" names the one own part it may keep.
   { key: "pos/DebtCollection.jsx DebtorDetail", allow: ["its own Back button"], reason: "no new text: the person page has no title; its Back is the 48px arrow alone on its own row" }

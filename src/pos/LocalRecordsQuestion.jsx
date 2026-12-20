@@ -6,6 +6,7 @@ import { reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -69,7 +70,7 @@ export function LocalRecordsQuestionDialog({ question, busy = null, blocked = ""
   const reason = blocked || failure;
   const body = (
     <div data-local-records-question="" className="flex min-w-0 flex-col gap-4">
-      <h2 id="local-records-title" className="text-[22px] font-title leading-tight text-slate-950">{t("localRecords.title")}</h2>
+      <CardTitle as="h2" id="local-records-title">{t("localRecords.title")}</CardTitle>
       <p id="local-records-line" data-local-records-line="" className="text-[17px] font-body text-[#0F172A]">{countLine(question.counts)}</p>
       <p data-local-records-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("localRecords.note")}</p>
       {reason && <p id="local-records-keep-reason" role="status" data-local-records-reason="" className="text-[17px] font-body text-[#0F172A]">{reason}</p>}
