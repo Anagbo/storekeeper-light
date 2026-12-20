@@ -11,9 +11,6 @@ const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: 
 export const NOT_CONVERTED = [
   // Stock, suppliers, customer and shop screens.
   ...batch(3, [
-    ["SupplierScreens", "SpentMoney", "inner"],
-    ["SupplierScreens", "StockOnCredit", "inner"],
-    ["SupplierScreens", "YouOweSuppliers", "inner"],
     ["CustomerRecordView", "CustomerRecordView", "inner"],
     ["CustomerSignature", "CustomerSignature", "inner"],
     ["AddShop", "AddShop", "inner"]
@@ -100,7 +97,9 @@ export const NOT_CONVERTED = [
     ["SupplierEditor", "SupplierEditor", "sheet"],
     ["CustomerContactEditor", "CustomerContactEditor", "sheet"],
     ["ItemScreens", "DeleteItem", "sheet"],
-    ["ItemScreens", "StarterBrowse", "sheet"]
+    ["ItemScreens", "StarterBrowse", "sheet"],
+    // The screen's header was converted in batch 3; what is left is the title of its Pay sheet.
+    ["SupplierScreens", "YouOweSuppliers", "sheet"]
   ]),
   // Sheets and dialogs: Collect, the phone lock, records and access questions.
   ...batch(11, [

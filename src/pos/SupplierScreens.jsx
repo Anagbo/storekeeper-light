@@ -12,7 +12,7 @@ import { NoteInput, PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import MoneyField from "./MoneyField.jsx";
 import { PartyCard, callHrefFor, dueTag } from "./PartyCard.jsx";
-import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosBackButton, PosBottomRow, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosBottomRow, PosCard,PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -22,7 +22,7 @@ import { findDuplicatePerson, suppliersWithBalances } from "./duplicatePerson.js
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
 import SupplierEditor from "./SupplierEditor.jsx";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { ScreenHeader } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 
@@ -118,12 +118,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          <h1 className="text-2xl font-title">{t("expense.title")}</h1>
-        </div>
-      ) : <ScreenHeader title={t("expense.title")} />}
+      <ScreenHeader title={t("expense.title")} onBack={wide ? onBack : undefined} />
       <AmountInput label={t("expense.amount")} {...fieldErrorProps(formErrors.field === "amount", "expense-error")} value={amount} onChange={(value) => {
         // Wiring rules_global.amount_entry: the typed field follows the shared rules (AmountTextInput).
         setAmount(value);
@@ -287,12 +282,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          <h1 className="text-2xl font-title">{t("expense.stockTitle")}</h1>
-        </div>
-      ) : <ScreenHeader title={t("expense.stockTitle")} />}
+      <ScreenHeader title={t("expense.stockTitle")} onBack={wide ? onBack : undefined} />
       <section data-card="totals" className={`flex flex-col gap-2 ${SOFT_TILE} p-4`}>
         <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stockTotal")}</span><strong className="whitespace-nowrap text-xl font-amount">{formatGhs(amountPesewas ?? 0)}</strong></div>
         <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stillOwed")}</span><strong data-still-owed="" className={`whitespace-nowrap text-xl font-amount ${owedPesewas > 0 ? "text-[#0F172A]" : "text-status-green-900"}`}>{formatGhs(owedPesewas)}</strong></div>
@@ -312,7 +302,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
       {owedPesewas > 0 && (
         <>
           <section data-card="supplier" className={`flex flex-col gap-2.5 ${card}`}>
-            <h2 id="who-do-you-owe" className="text-base font-name">{t("expense.whoDoYouOwe")}</h2>
+            <CardTitle as="h2" id="who-do-you-owe">{t("expense.whoDoYouOwe")}</CardTitle>
             <div role="radiogroup" aria-labelledby="who-do-you-owe" className="flex flex-col gap-2">
               {visible.map((supplier) => {
                 const checked = !isNew && supplierId === supplier.id;
@@ -394,10 +384,7 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
 
   return (
     <PosPage className="flex max-w-3xl flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("supplier.title")}</h1>
-      </div>
+      <ScreenHeader title={t("supplier.title")} onBack={onBack} />
       {!suppliers ? <p role="status">{t("supplier.loading")}</p> : suppliers.length === 0 ? (
         <PosCard><p className="font-body">{t("supplier.empty")}</p></PosCard>
       ) : (
