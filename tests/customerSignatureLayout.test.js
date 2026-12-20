@@ -66,7 +66,7 @@ test("72 at 340, 360 and 393px: Back and title on top, Done above Clear, both fu
     assert.equal(result.pageOverflow, false, `${where}: no sideways scroll`);
     // Top row: Back first, then the title, on the same row.
     assert.ok(back.first, `${where}: Back is the first control`);
-    assert.ok(Math.abs(back.height - 52) < 0.5, `${where}: Back is the 52px PosBackButton (${back.height})`);
+    assert.ok(Math.abs(back.height - 48) < 0.5, `${where}: Back is the shared header's 48px box (${back.height})`);
     assert.ok(title.left >= back.right, `${where}: the title is right of Back`);
     assert.ok(title.top < back.bottom && title.bottom > back.top, `${where}: Back and the title share the top row`);
     assert.equal(title.text, "Please sign");
@@ -91,7 +91,8 @@ test("72 at 340, 360 and 393px: Back and title on top, Done above Clear, both fu
     );
     assert.equal(result.amountLines, 1, `${where}: the amount is one line`);
     for (const button of result.buttons) {
-      assert.equal(button.lines, 1, `${where}: "${button.name}" is one line`);
+      // The shared header's Back is the arrow alone: it has no text line.
+      assert.equal(button.lines, button.name === "Back" ? 0 : 1, `${where}: "${button.name}" is one line`);
       assert.equal(button.clipped, false, `${where}: "${button.name}" is not clipped`);
       assert.ok(button.left >= -0.5 && button.right <= result.width + 0.5, `${where}: "${button.name}" is on screen`);
     }

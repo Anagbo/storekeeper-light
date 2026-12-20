@@ -9,7 +9,8 @@ import { formatGhs } from "../lib/money.js";
 import { isValidDateString } from "../utils/installments.js";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
-import { LeaveButton, PosBackButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { LeaveButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import SignatureBox from "./SignatureBox.jsx";
 import { SOFT_TILE } from "./softTile.js";
 
@@ -75,10 +76,7 @@ export default function CustomerSignature({ params = {}, onFinish, shopName }) {
 
   return (
     <PosPage className="flex flex-col gap-3 text-lg">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={skip} disabled={saving} />
-        <h1 className="min-w-0 text-[26px] font-title leading-tight">{t("signature.title")}</h1>
-      </div>
+      <ScreenHeader title={t("signature.title")} onBack={skip} backProps={{ disabled: saving }} />
       {data === undefined ? (
         <p role="status" className="text-lg">{t("app.loadingScreen")}</p>
       ) : event ? (
