@@ -99,7 +99,7 @@ function screen19(a) {
     // Selected choice chip (rules_global.selected_states): mint #D1FAE5, 2px #03543F border, the tick inline.
     todaySelectedStyle: (() => {
       const classes = new Set(String(today.props.className).split(/\s+/));
-      return ["bg-light","border-[#03543F]", "border-2"].every((c) => classes.has(c)) &&
+      return ["bg-light", "border-primary-alt","border-2"].every((c) => classes.has(c)) &&
         [...walk(today)].some((node) => node.props?.["data-chip-tick"] !== undefined);
     })(),
     nextPressed: next.props["aria-pressed"],

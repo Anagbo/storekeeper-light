@@ -24,3 +24,8 @@ test("no screen writes its own light green surface", () => {
 test("no screen writes its own green text or icon colour", () => {
   assert.deepEqual(found(/^(?!.*border-t-\[3px\]).*\btext-((emerald|green)-\d+\b|\[#03543F\])/i), []); // the tab slot is item 3b
 });
+
+// PinField's active box and the textarea's focus:border are focus rings (run 3).
+test("no screen writes its own green border of a selected state", () => {
+  assert.deepEqual(found(/^(?!.*border-t-\[3px\]).*(?<![:!\w-])border-(emerald-\d+|\[#(03543F|064E3B)\])|shadow-\[[^\]]*#(03543F|064E3B)/i), []);
+});

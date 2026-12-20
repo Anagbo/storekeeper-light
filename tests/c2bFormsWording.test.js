@@ -39,7 +39,7 @@ test("3: no Town field and no town shown", () => {
 
 test("5: the Add a person card has the thin green border of the PIN card", () => {
   const card = source("src/pos/StaffPhone.jsx").match(/data-shared-sheet=\{sheet\.kind\} className="([^"]+)"/)?.[1] ?? "";
-  assert.match(card, /border-2 border-emerald-900/);
+  assert.match(card, /border-2 border-primary(?![-\w])/);
   assert.doesNotMatch(card, /border-slate-900/);
 });
 

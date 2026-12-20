@@ -95,7 +95,7 @@ test("2 or more shops: All shops | the open shop, the open shop selected by defa
   await settle();
   assert.equal(calls.combined.length, 1);
   assert.equal(segment(view.tree, "all").props["aria-checked"], true);
-  assert.match(segment(view.tree, "all").props.className, /border-\[#03543F\] bg-light text-on-light-alt/, "selected: dark-green border and mint");
+  assert.match(segment(view.tree, "all").props.className, /border-primary-alt bg-light text-on-light-alt/, "selected: dark-green border and mint");
   const text = textOf(view.tree);
   assert.match(text, /Money left today/);
   assert.ok(text.includes(formatGhs(1000 + 500 + 2000)), "the hero: Accra and Kumasi only");

@@ -90,7 +90,7 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
   assert.equal(rice.props["aria-label"], `Rice, ${screenMoney(500)}`);
   assert.equal(nodes(rice).some((node) => node.props["data-count-badge"] !== undefined), false, "not in the sale: no badge");
   // Point 7 (17 Dec 2026): an unselected tile is a 1px #E2E8F0 hairline, never a 2px or 3px dark border.
-  assert.doesNotMatch(String(rice.props.className), /border-\[3px\]|border-2|border-emerald-900/);
+  assert.doesNotMatch(String(rice.props.className), /border-\[3px\]|border-2|border-primary/);
   assert.match(String(rice.props.className), /border-\[#E2E8F0\]/);
 
   let bread = tile(view.tree, "Bread");
@@ -98,7 +98,7 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
   assert.equal(bread.props["aria-pressed"], undefined, "the state is in the name, not a toggle");
   // A selected tile keeps its fill and gets the 2px dark-green border (was 3px) plus the x-N badge.
   assert.match(String(bread.props.className), /\bborder-2\b/);
-  assert.match(String(bread.props.className), /border-emerald-900/);
+  assert.match(String(bread.props.className), /\bborder-primary(?![-\w])/);
   assert.match(String(bread.props.className), /\bbg-light-tab\b/);
   const badge = () => nodes(tile(view.tree, "Bread")).find((node) => node.props["data-count-badge"] !== undefined);
   assert.equal(textOf(badge()), "×1");

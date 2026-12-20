@@ -365,7 +365,7 @@ const SIDE_ROW_MODES = {
   sidebar: "min-h-[54px] w-full gap-3 whitespace-nowrap px-3.5 text-left",
   rail: "h-[60px] w-[60px] justify-center"
 };
-const SIDE_ROW_ACTIVE = "border-[#03543F] bg-light text-on-light-alt";
+const SIDE_ROW_ACTIVE = "border-primary-alt bg-light text-on-light-alt";
 const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-100";
 
 // detail: a helper line under the label (sidebar only; it may take two lines).
@@ -568,7 +568,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
   // button (the tint, no outline); chosen (the Split tile pressed, a chosen "+ New supplier" row) it is the
   // selected look of every tile: mint, 2px #03543F border and the tick. Disabled is the disabled grey.
   const selected = (radio && checked) || Boolean(pressed);
-  const look = selected ? "border-[#03543F] bg-light text-on-light" : `border-transparent ${SECONDARY_TINT}`;
+  const look = selected ? "border-primary-alt bg-light text-on-light" : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button
       type="button"
@@ -599,7 +599,7 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
   const look = disabled
     ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
     : selected
-      ? "border-[#03543F] bg-light text-on-light-alt"
+      ? "border-primary-alt bg-light text-on-light-alt"
       : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button
@@ -677,7 +677,7 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
 // CUSTOM DATE RANGE: shown as selected exactly like a selected period button).
 // rules_global.visual_system point 14 (17 Dec 2026): the dark filled selected chip is removed; a selected view
 // chip is the same selected look as every chip (mint, 2px #03543F border, the tick).
-export const VIEW_SELECTED_LOOK = "border-[#03543F] bg-light text-[#0F172A]";
+export const VIEW_SELECTED_LOOK = "border-primary-alt bg-light text-[#0F172A]";
 export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight";
 
 // tick={false}: the My money period row only. At 340px its three equal chips are 100px wide and the tick does

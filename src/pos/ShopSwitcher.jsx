@@ -22,7 +22,7 @@ function ShopRow({ shop, selected, onChoose }) {
       aria-checked={selected}
       data-shop-row={shop.id}
       onClick={() => onChoose(shop.id)}
-      className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-2 border-emerald-900 bg-light-icon" : "border border-[#E2E8F0] bg-white"}`}
+      className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${selected ? "border-2 border-primary bg-light-icon" : "border border-[#E2E8F0] bg-white"}`}
     >
       <span aria-hidden="true" data-radio-dot="" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-primary" : "border-slate-500"}`}>
         {selected && <span className="h-3 w-3 rounded-full bg-primary" />}

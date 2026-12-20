@@ -97,7 +97,7 @@ for (const [screen, to, route, amount] of [["25", to25, "CollectPayment", 1000],
     assert.doesNotMatch(String(split().props.className), /(^|\s)bg-light!?(\s|$)/);
     await app.tap(SPLIT);
     assert.doesNotMatch(String(split().props.className), /border-dashed/);
-    assert.match(String(split().props.className), /border-\[#03543F\]/);
+    assert.match(String(split().props.className), /\bborder-primary-alt\b/);
     assert.match(String(split().props.className), /(^|\s)bg-light!?(\s|$)/);
     assert.ok(nodes(split()).some((node) => node.props["data-add-tick"] !== undefined), "the tick shows");
   });

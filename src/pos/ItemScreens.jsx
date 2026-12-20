@@ -891,7 +891,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
                     data-item-row={item.id}
                     aria-current={current ? "true" : undefined}
                     onOpen={() => choose(item.id)}
-                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-emerald-900 bg-light-row" : `border-2 border-slate-300 bg-white ${edits ? "hover:bg-slate-50" : ""}`}`}
+                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : `border-2 border-slate-300 bg-white ${edits ? "hover:bg-slate-50" : ""}`}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>

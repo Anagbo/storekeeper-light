@@ -26,7 +26,7 @@ export default function SellModeSwitch({ mode, onChange, count = 0, className = 
         return (
           <button key={value} ref={selected ? selectedRef : undefined} type="button" role="radio" aria-checked={selected} tabIndex={selected ? 0 : -1}
             aria-label={value === "items" && count > 0 ? t("sell.itemsBadge", { count }) : t(value === "items" ? "sell.withItems" : "sell.byAmount")}
-            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 font-button ${selected ? "border-emerald-900 bg-light-tab text-on-light-deep" : `border-transparent ${SECONDARY_TINT}`}`}
+            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 font-button ${selected ? "border-primary bg-light-tab text-on-light-deep" : `border-transparent ${SECONDARY_TINT}`}`}
             onClick={() => { if (!selected) onChange(); }}
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;

@@ -328,7 +328,7 @@ for (const mode of ["sidebar", "rail"]) {
       assert.equal(row.props["aria-current"], active ? "page" : undefined);
       assert.ok(classes.includes("border-2"), "every row has the 2px border, so nothing moves");
       assert.equal(classes.includes("bg-light"), active, `${row.props["data-side-row"]}: background`);
-      assert.equal(classes.includes("border-[#03543F]"), active, `${row.props["data-side-row"]}: outline`);
+      assert.equal(classes.includes("border-primary-alt"), active, `${row.props["data-side-row"]}: outline`);
       if (!active) assert.ok(classes.includes("border-transparent"));
     }
   });
