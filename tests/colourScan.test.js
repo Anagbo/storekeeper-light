@@ -22,6 +22,7 @@ const ALLOWED = [
   { token: /^rgba\(15, 23, 42, 0\.(35|55)\)$/, reason: "dark scrim behind a sheet or dialog, and the sheet's shadow" },
   { token: /^(border-white(\/35)?|ring-white)$/, files: ["pos/EventRows.jsx", "pos/PosComponents.jsx", "pos/SellItemsParts.jsx"], reason: "a white line on a filled block or count badge" },
   { token: /^text-white$/, files: ["pos/DebtCollection.jsx", "pos/SaleRecorded.jsx", "pos/SavedCreditSummary.jsx"], reason: "the white tick on a status-green circle" },
+  { token: /^(text-white|border-white|outline-white)$/, files: ["pos/SaleStrip.jsx"], reason: "white text, tick and outlines on the solid status-green strip (sale_strip_placement 1)" },
   { token: /^#fff$/, files: ["pos/DebtCollection.jsx", "pos/PartyCard.jsx", "pos/ReceiptActions.jsx"], reason: "the white handset inside the WhatsApp icon" },
   { token: /^bg-\[#E2E8F0\]$/, files: ["pos/CustomerSignature.jsx", "pos/DebtCollection.jsx", "pos/SaleRecorded.jsx", "pos/SettingsScreens.jsx", "pos/softTile.js", "pos/StockChip.jsx", "pos/TransactionTable.jsx"], reason: "the disabled grey, and the neutral grey chip (no stock, undone)" },
   { token: /^bg-\[#CBD5E1\]$/, files: ["pos/TransactionTable.jsx"], reason: "the grey payment and reason chips (wiring soft_tiles)" },

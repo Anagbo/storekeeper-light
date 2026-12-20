@@ -86,7 +86,8 @@ test("a cash sale: saved once as today, Sell with the cart empty and the strip, 
   assert.ok(strip(app), "the strip shows");
   assert.match(stripText(app), /^Sale recorded · ₵8\.00/);
   assert.deepEqual(stripButtons(app).map((text) => text.replace(/\d+s$/, "")), ["Send receipt", "Undo", "Details"]);
-  assert.match(app.text(), /Next · ₵0\.00/, "the keypad is empty");
+  assert.doesNotMatch(app.text(), /Next · /, "bottom placement: the strip takes the Next bar's place");
+  assert.match(app.text(), /₵0\.00/, "the keypad is empty");
   const saved = await sales();
   assert.equal(saved.length, 1, "saved once");
   assert.deepEqual([saved[0].amountPesewas, saved[0].cashReceivedPesewas, saved[0].momoReceivedPesewas, saved[0].payment_method], [800, 800, 0, "cash"], "the money is unchanged");
@@ -101,6 +102,7 @@ test("the strip goes when an amount is typed, and does not come back", async () 
   await app.tap("5");
   assert.equal(strip(app), null, "typing an amount ends it");
   assert.equal(lastSale(), null);
+  assert.match(app.text(), /Next · ₵5\.00/, "the Next bar is back");
 });
 
 test("the strip goes when an item is added, and stays while How many? is open", async () => {

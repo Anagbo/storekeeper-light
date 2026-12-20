@@ -74,8 +74,10 @@ export function SendReceiptButton({ onClick, disabled = false, label = t("saleRe
       </PosSecondaryButton>
     );
   }
+  // look="bare": no look of its own (the sale strip paints its buttons in the done colours).
+  const painted = look === "bare" ? "" : `${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
   return (
-    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl ${SECONDARY_TINT} px-3 text-center text-[17px] font-button ${SECONDARY_DISABLED} ${className}`}>
+    <button type="button" data-send-receipt={look === "bare" ? "" : undefined} aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl ${painted} px-3 text-center text-[17px] font-button ${className}`}>
       <WhatsAppIcon size={26} />
       <span>{label}</span>
     </button>

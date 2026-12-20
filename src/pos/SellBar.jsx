@@ -9,20 +9,15 @@ import { PosPinnedBar, PosPrimaryButton } from "./PosComponents.jsx";
 export const SELL_BAR_PX = 72;
 
 // nextRef: the main button (focus comes back to it when the Review and pay sheet closes).
-// strip (layout_v2 point 9, V2-4): the strip after a sale (SaleStrip), drawn in the same pinned row directly above
-// the bar, so it sticks with it above the tab bar and hides with it while the keyboard rule hides the bar.
+// strip (rules_global.sale_strip_placement 1, the bottom placement): the strip after a sale (SaleStrip) takes the
+// bar's place in the pinned row, so it sticks above the tab bar and hides while the keyboard rule hides the bar. The
+// bar is back as soon as the strip ends. The top placement passes no strip here: the screen draws it under the header.
 export default function SellBar({ barRef, nextRef, hidden = false, left = null, nextLabel, nextDisabled, nextDescribedBy, onNext, strip = null, children }) {
   if (strip) {
     return (
       <PosPinnedBar ref={barRef} aboveTabBar data-sell-stack="" className={`${hidden ? "hidden" : "flex"} flex-col border-t-0! py-0! pb-0!`}>
+        {children}
         {strip}
-        <div data-next-bar="" data-sell-bar="" className="-mx-4 box-border flex h-[72px] items-center gap-2 border-t border-edge px-4 py-2 sm:-mx-6 sm:px-6">
-          {children}
-          <div data-sell-bar-left="" className="flex h-full min-w-0 flex-1 items-center">{left}</div>
-          <PosPrimaryButton ref={nextRef} type="button" disabled={nextDisabled} aria-describedby={nextDescribedBy} onClick={onNext} className="h-14 min-h-14 w-auto! shrink-0 whitespace-nowrap">
-            {nextLabel}
-          </PosPrimaryButton>
-        </div>
       </PosPinnedBar>
     );
   }
