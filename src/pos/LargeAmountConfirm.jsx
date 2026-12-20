@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { getLargeAmountLimitPesewas, isLargeAmount, largeAmountLimitOf } from "./largeAmount.js";
 import { getShopRecord } from "../db/shops.js";
 import { useBackHandler } from "./browserBack.js";
@@ -90,7 +91,7 @@ function LargeAmountDialog({ amountPesewas, momo = false, onChange, onConfirm })
 
   const body = (
     <>
-        <h2 id="large-amount-title" className="text-2xl font-title">{t("largeAmount.title")}</h2>
+        <CardTitle as="h2" id="large-amount-title">{t("largeAmount.title")}</CardTitle>
         <p id="large-amount-body" className="text-lg font-body text-slate-900">{t(momo ? "largeAmount.momoBody" : "largeAmount.body", { amount: formatGhs(amountPesewas) })}</p>
         {/* open_text_sweep (17 Nov 2026): the shared main and other buttons, kept 60px. */}
         <PosPrimaryButton ref={changeRef} type="button" autoFocus onClick={onChange} className="min-h-[60px]!">

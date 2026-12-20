@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { LeaveButton, PosPrimaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 16 (11 Nov 2026): leaving a sale draft that holds MoMo money already received asks first.
@@ -39,9 +40,9 @@ export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, 
 
   const body = (
     <>
-        <p id="leave-draft-question" className="text-xl font-title text-slate-950 [overflow-wrap:anywhere]">
+        <CardTitle as="h2" id="leave-draft-question" className="[overflow-wrap:anywhere]">
           {question ?? t("leaveDraft.receivedMomo", { amount: formatGhs(amountPesewas) })}
-        </p>
+        </CardTitle>
         {/* open_text_sweep (17 Nov 2026): the shared main and leave buttons (Leave goes without doing it), kept 60px. */}
         <PosPrimaryButton ref={stayRef} type="button" autoFocus onClick={onStay} className="min-h-[60px]!">
           {stayLabel ?? t("leaveDraft.stay")}

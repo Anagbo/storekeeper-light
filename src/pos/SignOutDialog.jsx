@@ -4,6 +4,7 @@ import { getAuthState, logout } from "../sync/auth.js";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { useSellerList } from "./sellingAsHooks.js";
 import { useOnline } from "./useOnline.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -54,9 +55,9 @@ export default function SignOutDialog({ onStay, onSignedOut }) {
 
   const body = (
     <>
-      <h2 id="sign-out-title" className="text-xl font-title text-slate-950 [overflow-wrap:anywhere]">
+      <CardTitle as="h2" id="sign-out-title" className="[overflow-wrap:anywhere]">
         {name ? t("signOut.title", { name }) : t("signOut.titleNoName")}
-      </h2>
+      </CardTitle>
       <div id="sign-out-text" className="flex flex-col gap-2 text-[17px] font-body text-slate-900">
         <p>{t("signOut.text")}</p>
         {shared && <p data-sign-out-shared="">{t("signOut.shared")}</p>}
