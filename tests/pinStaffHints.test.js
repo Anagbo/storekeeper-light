@@ -192,7 +192,7 @@ for (const [name, line] of [["kofi boateng", "Signed in as Kofi boateng · Sales
     await signedIn("salesperson", { name });
     const view = render({ type: app.SettingsProfitTools, props: { shopName: "My shop", onBack() {}, onNavigate() {} } });
     await until(view, () => /Sign out/.test(textOf(view.tree)), "the account rows");
-    const titles = nodes(view).filter((node) => typeof node.props?.title === "string").map((node) => node.props.title);
+    const titles = nodes(view).filter((node) => node.type?.name === "SettingsGroup").map((node) => node.props.title);
     assert.deepEqual(titles, ["Account"]);
     const text = textOf(view.tree);
     assert.ok(text.toLowerCase().includes(line.toLowerCase()), text);
