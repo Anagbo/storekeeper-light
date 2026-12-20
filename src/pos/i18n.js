@@ -638,6 +638,9 @@ const ENGLISH = Object.freeze({
   "owed.stillOwedNow": "Still owed to you now",
   "owed.noOneOwes": "No one owes you right now.",
   "owed.noSearchMatches": "No one matches that search.",
+  // rules_global.owed_redesign 3: the late tag of a customer card on the Owed list (CONFIRMED, layout-v2-words.md).
+  "owed.lateDays": "Late {days} days",
+  "owed.lateOneDay": "Late 1 day",
   // Wide Owed (32), the right pane with nobody to show (C2a).
   "owed.pickPerson": "Pick a person to see what they owe.",
   "credit.noDebtors": "No existing debtors yet. Add a new person to continue.",

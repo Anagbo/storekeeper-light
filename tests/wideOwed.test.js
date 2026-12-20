@@ -92,7 +92,7 @@ async function search(app, text) {
 }
 
 for (const width of [768, 1024, 1280, 1440]) {
-  test(`${width}px: D3, the list on the left, the first person on the right, Add debt at the top right, no Back or Done`, async () => {
+  test(`${width}px: D3, the list on the left, the first person on the right, Add debt in the summary card, no Back or Done`, async () => {
     await seed();
     const app = await openOwed(width);
     const columns = byData(app.view.tree, "data-owed-columns")[0];
@@ -100,13 +100,16 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.match(columns.props.style.gridTemplateColumns, /^min\(400px, 44%\) minmax\(0, 1fr\)$/, "the list about 400px");
     const list = listColumn(app);
     assert.ok(all(list).some((node) => node?.type === "input" && node.props["aria-label"] === "Search by name or phone"), "search");
-    assert.deepEqual(all(list).filter((node) => node?.type === "button" && node.props.role === "tab").map((tab) => textOf(tab)), ["All", "Late", "Due soon"]);
+    // owed_redesign 2: the count tiles keep the chips' labels as their accessible names.
+    assert.deepEqual(all(list).filter((node) => node?.type === "button" && node.props.role === "tab").map(accessibleName), ["All", "Late", "Due soon"]);
     const summary = byData(list, "data-owed-summary")[0];
-    assert.equal(textOf(summary).trim(), `${posText("owed.stillOwedNow")}${screenMoney(4100)}`, "the plain summary card");
+    assert.equal(textOf(byData(summary, "data-owed-figure")[0]).trim(), `${posText("owed.stillOwedNow")}${screenMoney(4100)}`, "the plain summary card");
+    // owed_redesign 1: Add debt is inside the summary card on wide too.
+    assert.deepEqual(controlNames(summary), ["+ Add debt"], "Add debt inside the summary card");
     assert.match(summary.props.className, /bg-light-tile/);
     assert.doesNotMatch(summary.props.className, /rose|pink|status-red|border-l-/, "no pink block, no coloured edge");
     // A row is name, tag and amount only: one button, no Collect, WhatsApp, Call or Add contact.
-    assert.deepEqual(controlNames(list).filter((name) => !name.startsWith("input:") && !["All", "Late", "Due soon"].includes(name)), ["Open Sera’s details", "Open Amoto’s details", "Open Kofi’s details"]);
+    assert.deepEqual(controlNames(list).filter((name) => !name.startsWith("input:") && !["All", "Late", "Due soon", "+ Add debt"].includes(name)), ["Open Sera’s details", "Open Amoto’s details", "Open Kofi’s details"]);
     assert.equal(rowButton(app, "Sera").props["aria-current"], "true", "the first person is selected on open");
     assert.equal(app.params.owedSelected !== undefined, true, "kept in Owed's own params");
     const detail = detailColumn(app);
@@ -116,12 +119,13 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.ok(names.includes("Collect") && names.includes("Send reminder on WhatsApp") && names.includes("Call"), names.join(", "));
     assert.ok(names.includes("Edit contact") && names.includes("Correct balance") && names.includes("+ Add to debt"), names.join(" | "));
     const top = byData(app.view.tree, "data-owed-top")[0];
-    // Batch 13: the shared header (title centred) is on top; the count and Add debt are on the row under it.
-    assert.ok(all(top).some((node) => /justify-between/.test(node?.props?.className ?? "")), "controls row under the title, Add debt at the right");
+    // Batch 13: the shared header (title centred) is on top with the count under it; owed_redesign 1 moved Add
+    // debt from this row into the summary card.
     assert.match(textOf(top), /^Owed/);
     assert.equal(byData(top, "data-header-bar").length, 1, "the shared ScreenHeader");
+    assert.equal(byData(top, "data-owed-count").length, 1, "the count line under the title");
     assert.equal(controlNames(top).includes("Back"), false, "no Back on the wide page");
-    assert.deepEqual(controlNames(top), ["+ Add debt"], "the add look; the + is hidden from screen readers");
+    assert.deepEqual(controlNames(top), [], "no control in the top row");
     assert.ok(!all(app.view.tree).some((node) => node?.type?.name === "PosBackButton"), "no Back on the page");
   });
 }

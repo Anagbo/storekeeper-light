@@ -21,8 +21,10 @@ const dayOffset = (days) => {
   date.setDate(date.getDate() + days);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
-const tile = (tree) => textOf([...walk(tree)].find((node) => node.props?.["data-owed-summary"] !== undefined)).replace(/\s+/g, " ").trim();
-const filterButton = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && textOf(node).trim() === label);
+// owed_redesign (20 Dec 2026): the label and total sit in data-owed-figure (Add debt is in the same card), and
+// the filters are count tiles whose accessible name is the label.
+const tile = (tree) => textOf([...walk(tree)].find((node) => node.props?.["data-owed-figure"] !== undefined)).replace(/\s+/g, " ").trim();
+const filterButton = (tree, label) => [...walk(tree)].find((node) => node.type === "button" && node.props?.["aria-label"] === label);
 
 async function owedList() {
   const owing = (id, name, amountPesewas, days) => debt({ id, amountPesewas, dueDate: dayOffset(days) }, person({ id: `c-${id}`, name }));

@@ -70,6 +70,18 @@ export function isDebtDueSoon(debt, today = new Date()) {
   return days !== null && days >= 0 && days <= 7;
 }
 
+// rules_global.owed_redesign 2: the counts on the All / Late / Due soon tiles, from the people already
+// loaded (the same list and the same tests as the filter), never a new read.
+export const OWED_FILTERS = ["all", "late", "soon"];
+export function matchesOwedFilter(customer, filter, today = new Date()) {
+  if (filter === "late") return isDebtLate(customer.debt, today);
+  if (filter === "soon") return isDebtDueSoon(customer.debt, today);
+  return true;
+}
+export function owedFilterCounts(customers = [], today = new Date()) {
+  return Object.fromEntries(OWED_FILTERS.map((filter) => [filter, customers.filter((customer) => matchesOwedFilter(customer, filter, today)).length]));
+}
+
 export function getOwedCursor(debt) {
   const amountPesewas = getDebtBalance(debt);
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas < 0 || debt?.id === undefined) {

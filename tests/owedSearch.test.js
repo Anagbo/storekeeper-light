@@ -65,7 +65,8 @@ async function openOwed() {
 const searchField = (view) => [...walk(view.tree)].find((node) => node.type === "input" && node.props["aria-label"] === posText("credit.searchLabel"));
 const type = (view, value) => { searchField(view).props.onChange({ target: { value } }); view.rerender(); };
 const names = (view) => [...walk(view.tree)].filter((node) => node.type === "article").map((node) => textOf([...walk(node)].find((child) => child.props?.["data-party-name"] !== undefined)));
-const tab = (view, label) => [...walk(view.tree)].find((node) => node.props?.role === "tab" && textOf(node) === label);
+// owed_redesign 2: the filters are count tiles; the accessible name is the label.
+const tab = (view, label) => [...walk(view.tree)].find((node) => node.props?.role === "tab" && node.props["aria-label"] === label);
 const pick = (view, label) => { tab(view, label).props.onClick(); view.rerender(); };
 const showMore = async (view) => { await findButton(view.tree, "Show more").props.onClick(); await settle(); view.rerender(); };
 const rowCount = (view) => names(view).length;

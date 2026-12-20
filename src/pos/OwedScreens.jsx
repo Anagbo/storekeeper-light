@@ -6,10 +6,10 @@ import { formatGhs, getOutstandingDebtPesewas } from "../lib/money.js";
 import { hasSearchText, squashSearchText } from "../lib/searchMatch.js";
 import { posText } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
-import { getDebtDueDate, groupUnpaidDebts, isDebtDueSoon, isDebtLate, loadAllUnpaidDebts, loadUnpaidDebtPage, matchesOwedSearch, OWED_PAGE_SIZE } from "./owed.js";
+import { getDebtDueDate, groupUnpaidDebts, isDebtDueSoon, isDebtLate, loadAllUnpaidDebts, loadUnpaidDebtPage, matchesOwedSearch, OWED_PAGE_SIZE, owedFilterCounts } from "./owed.js";
 import SearchField from "./SearchField.jsx";
 import { DueTag, hasSavedPhone, PersonRow } from "./PartyCard.jsx";
-import { AddButton, ChoiceChip, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, PosPage, PosSecondaryButton, TickBadge } from "./PosComponents.jsx";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
 import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
@@ -17,7 +17,7 @@ import { useReminderCheck } from "./ReminderCheck.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { useCan } from "../sync/role.js";
-import { SOFT_TILE } from "./softTile.js";
+import { phoneHeroSize, SOFT_TILE } from "./softTile.js";
 
 // wide_layout.screens "32, 29, 43 Owed" (D3, list_with_detail): on wide layouts (layout.js, the one
 // decision) the list sits on the left and the selected person on the right. The selection lives in
@@ -34,10 +34,6 @@ function filterTileLabel(filter, searching) {
 function owedTileName(filter, searching, totalPesewas) {
   const label = filterTileLabel(filter, searching);
   return label ? `${label} · ${formatGhs(totalPesewas)}` : posText("owed.stillOwedNow");
-}
-function OwedTileLabel({ filter, searching, Heading, className }) {
-  const label = filterTileLabel(filter, searching);
-  return <Heading data-owed-tile-label="" className={`${className}${label ? " inline" : ""}`}>{label ? `${label} · ` : posText("owed.stillOwedNow")}</Heading>;
 }
 
 export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopName, layout = PHONE_LAYOUT, params = {}, onUpdateParams, renderDetail }) {
@@ -97,11 +93,12 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   const searchKey = `${filter}|${squashSearchText(query)}`;
   const [searchPaging, setSearchPaging] = useState({ key: "", extra: 0 });
   const searchLimit = OWED_PAGE_SIZE + (searchPaging.key === searchKey ? searchPaging.extra : 0);
-  const searchMatches = useMemo(() => {
+  const searchAll = useMemo(() => {
     if (!searching || searchSource?.status !== "ready" || customerResult.status !== "ready") return [];
     return groupUnpaidDebts(searchSource.debts, customerResult.customers)
-      .filter((customer) => matchesOwedSearch(customer, query) && matchesFilter(customer));
-  }, [searching, searchSource, customerResult, filter, query]);
+      .filter((customer) => matchesOwedSearch(customer, query));
+  }, [searching, searchSource, customerResult, query]);
+  const searchMatches = useMemo(() => searchAll.filter(matchesFilter), [searchAll, filter]);
   const searchLoading = searching && (!searchSource || customerResult.status === "loading");
   const searchFailed = searching && (searchSource?.status === "error" || customerResult.status === "error");
   const visibleCustomers = useMemo(() => {
@@ -123,6 +120,8 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   const totalPesewas = !searching && filter === "all" && allOwed.status === "ready" && Number.isSafeInteger(allOwed.pesewas) ? allOwed.pesewas : listedPesewas;
   const isLoading = searching ? searchLoading : firstPage.status === "loading" || customerResult.status === "loading";
   const hasFailed = searching ? searchFailed : firstPage.status === "error" || customerResult.status === "error";
+  // owed_redesign 2: the tile counts come from the people already loaded (the search matches while searching).
+  const counts = isLoading || hasFailed ? null : owedFilterCounts(searching ? searchAll : data ?? []);
 
   async function loadMore() {
     if (loadingMore || !hasMore || !nextCursor) return;
@@ -182,9 +181,10 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     onNavigate("WhoOwesYou", { manualDebt: true });
   }
 
-  // Salesperson limits: a debt that is not a sale is the owner's to add.
+  // Salesperson limits: a debt that is not a sale is the owner's to add. owed_redesign 1: inside the summary
+  // card, the card's full width and 56px (240px at most on wide, button_width_scope C).
   const addDebtButton = useCan("add_manual_debt") && (
-    <AddButton onClick={openAddDebt}>Add debt</AddButton>
+    <AddButton onClick={openAddDebt} className={wide ? "min-h-14! max-w-[240px]" : "min-h-14!"}>Add debt</AddButton>
   );
 
   // D3: the person shown on the right. The chosen one while listed; otherwise the first listed person.
@@ -203,6 +203,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         addDebtButton={addDebtButton}
         filter={filter}
         setFilter={setFilter}
+        counts={counts}
         query={query}
         setQuery={setQuery}
         isLoading={isLoading}
@@ -221,40 +222,12 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
 
   return (
     <PosPage className="mx-auto flex max-w-2xl flex-col gap-4">
-      {addDebtButton}
-      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Debt filters">
-        {[
-          ["all", "All"],
-          ["late", "Late"],
-          ["soon", "Due soon"]
-        ].map(([value, label]) => (
-          <ChoiceChip
-            kind="view"
-            key={value}
-            role="tab"
-            aria-pressed={undefined}
-            aria-selected={value === filter}
-            selected={value === filter}
-            onClick={() => setFilter(value)}
-            className="min-h-14 px-2 text-base"
-          >
-            {label}
-          </ChoiceChip>
-        ))}
-      </div>
+      <OwedSummary filter={filter} searching={searching} totalPesewas={totalPesewas} showTotal={listed.length > 0} addDebtButton={addDebtButton} />
+      <OwedFilterTiles filter={filter} setFilter={setFilter} counts={counts} />
       <SearchField value={query} onChange={setQuery} />
       {isLoading ? (
-        <section role="status" aria-label="Loading outstanding balances" className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-2">
-            {[1, 2, 3].map((filterButton) => <div key={filterButton} className="h-14 animate-pulse rounded-2xl bg-slate-200" />)}
-          </div>
-          <div className="flex flex-col gap-3">
-            <div className="rounded-[20px] border border-edge bg-white px-4 py-3">
-              <div className="mb-2 h-4 w-40 animate-pulse rounded bg-slate-200" />
-              <div className="h-8 w-40 animate-pulse rounded bg-slate-200" />
-            </div>
-            {[1, 2].map((customer) => <div key={customer} className="h-24 animate-pulse rounded-3xl border border-edge bg-white" />)}
-          </div>
+        <section role="status" aria-label="Loading outstanding balances" className="flex flex-col gap-3">
+          {[1, 2].map((customer) => <div key={customer} className="h-24 animate-pulse rounded-[20px] border border-edge bg-white" />)}
         </section>
       ) : hasFailed ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
@@ -279,12 +252,6 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         </section>
       ) : (
         <section className="box-border flex min-w-0 w-full flex-col gap-3" aria-label={owedTileName(filter, searching, totalPesewas)}>
-          <div data-owed-summary className={`box-border min-w-0 w-full ${SOFT_TILE} px-4 py-3`}>
-            <CardTitle as="h2" tight tone="text-slate-600" data-owed-tile-label="" className={filterTileLabel(filter, searching) ? "inline" : ""}>{filterTileLabel(filter, searching) ? `${filterTileLabel(filter, searching)} · ` : posText("owed.stillOwedNow")}</CardTitle>
-            <p data-owed-total className={`break-words text-[30px] font-amount-big leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>
-              {formatGhs(totalPesewas)}
-            </p>
-          </div>
           <div className="flex flex-col gap-3" role="list">
           {visibleCustomers.map((customer) => {
             const dueDate = getDebtDueDate(customer.debt);
@@ -294,11 +261,12 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
               ? buildWhatsAppReminderText(customer.customerName, customer.balancePesewas, shopName)
               : null;
             return (
-              <article key={customer.id} role="listitem" className="min-w-0 w-full rounded-3xl border border-edge bg-white p-4">
+              <article key={customer.id} role="listitem" data-owed-person={customer.id} className="min-w-0 w-full rounded-[20px] border border-edge bg-white p-4">
                 <PersonRow
                   name={customer.customerName}
                   amountPesewas={customer.balancePesewas}
                   dueDate={dueDate}
+                  wording="owed"
                   phone={customer.phone}
                   onOpen={() => openDetails(customer)}
                   collectLabel={`Collect from ${displayName(customer.customerName)}`}
@@ -323,47 +291,82 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
 const FILTERS = [["all", "All"], ["late", "Late"], ["soon", "Due soon"]];
 // The wide focus ring is one rule in styles.css (.pos-app:not([data-layout="phone"])).
 
-// D3 on wide layouts. Left (about 400px): search, All / Late / Due soon, the plain summary card, the
-// people rows (name, tag and amount only: Collect, WhatsApp and Call are in the detail, same_as_phone
-// (c)) and Show more. Right: the selected person (29/43). Add debt at the top right of the page.
-function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, isLoading, hasFailed, onRetry, customers, searching, totalPesewas, showMoreControl, selected, onSelect, renderDetail }) {
+// rules_global.owed_redesign 1 (phone and wide): the summary card at the top, the existing label and total
+// (the large amount style, Late · or Due soon · before it while filtered, phone review item 6) and Add debt
+// INSIDE it. The total shows while people are listed, as before; Add debt is always in the card (salesperson
+// without add_manual_debt and nobody listed: no card). Read-only, so the soft tile (rules_global.soft_tiles).
+function OwedSummary({ filter, searching, totalPesewas, showTotal, addDebtButton, wide = false }) {
+  if (!showTotal && !addDebtButton) return null;
+  const label = filterTileLabel(filter, searching);
+  return (
+    <div data-owed-summary="" className={`box-border flex min-w-0 w-full flex-col gap-3 ${SOFT_TILE} px-4 py-4`}>
+      {showTotal && (
+        <div data-owed-figure="" className="amount-fit-container">
+          <CardTitle as={wide ? "h1" : "h2"} tight tone="text-slate-600" data-owed-tile-label="" className={label ? "inline" : ""}>{label ? `${label} · ` : posText("owed.stillOwedNow")}</CardTitle>
+          <p data-owed-total="" className={`${wide ? "whitespace-nowrap text-[40px]" : "break-words"} font-amount-big leading-tight text-[#0F172A]${label ? " inline" : ""}`} style={wide ? undefined : { fontSize: phoneHeroSize(totalPesewas) }}>
+            {formatGhs(totalPesewas)}
+          </p>
+        </div>
+      )}
+      {addDebtButton && <div data-owed-add="" className="min-w-0">{addDebtButton}</div>}
+    </div>
+  );
+}
+
+// rules_global.owed_redesign 2: three count tiles in place of the chips, the same state, filter and default
+// (All). Each shows the count in the big number style and the existing label under it; the selected look of
+// every chip (mint, 2px dark-green border, the tick top-right as on the payment tiles). The accessible name
+// stays the label. 56px or taller, three across at 340 (labels wrap, never cut off).
+// Wide: each tile sizes to its words and the three fill the row, so "Due soon" keeps one line in the 768 rail
+// list column (equal thirds were too narrow for it, as with the chips before).
+function OwedFilterTiles({ filter, setFilter, counts, wide = false }) {
+  return (
+    <div data-owed-tiles="" className={wide ? "flex gap-2" : "grid grid-cols-3 gap-2"} role="tablist" aria-label="Debt filters">
+      {FILTERS.map(([value, label]) => {
+        const selected = value === filter;
+        return (
+          <ChoiceChip
+            kind="view"
+            key={value}
+            role="tab"
+            aria-pressed={undefined}
+            aria-selected={selected}
+            aria-label={label}
+            data-owed-filter={value}
+            selected={selected}
+            tick={false}
+            onClick={() => setFilter(value)}
+            className={`relative min-h-14 flex-col gap-0.5! py-2 text-[17px] ${wide ? "flex-auto px-3" : "px-1.5"}`}
+          >
+            {selected && <TickBadge data-chip-tick="" className="absolute right-1 top-1" />}
+            {counts && <span data-owed-filter-count="" className="text-[28px] font-amount-big leading-none tabular-nums">{counts[value]}</span>}
+            <span data-owed-filter-label="" className={`min-w-0 max-w-full text-center ${wide ? "whitespace-nowrap" : "[overflow-wrap:anywhere]"}`}>{label}</span>
+          </ChoiceChip>
+        );
+      })}
+    </div>
+  );
+}
+
+// D3 on wide layouts. Left (about 400px): the summary card with Add debt, search, the count tiles, the
+// people cards (name, tag and amount only: Collect, WhatsApp and Call are in the detail, same_as_phone (c))
+// and Show more. Right: the selected person (29/43).
+function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, searching, totalPesewas, showMoreControl, selected, onSelect, renderDetail }) {
+  const listed = !isLoading && !hasFailed && customers.length > 0;
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
       <div data-owed-top="" className="flex min-w-0 flex-col gap-3">
         <ScreenHeader wide title="Owed" />
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          {!isLoading && !hasFailed ? <p data-owed-count="" className="text-[17px] text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p> : <span />}
-          <div className="w-auto shrink-0">{addDebtButton}</div>
-        </div>
+        {!isLoading && !hasFailed && <p data-owed-count="" className="text-[17px] text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p>}
       </div>
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
         <section data-owed-list="" aria-label={posText("owed.stillOwedNow")} className="flex min-w-0 flex-col gap-4">
+          <OwedSummary wide filter={filter} searching={searching} totalPesewas={totalPesewas} showTotal={listed} addDebtButton={addDebtButton} />
+          <OwedFilterTiles wide filter={filter} setFilter={setFilter} counts={counts} />
           <SearchField value={query} onChange={setQuery} wide />
-          {/* Each chip sizes to its words and the three fill the row, so "Due soon" keeps the same 8px
-              padding as the others at 768px with Inter (equal thirds were too narrow for it). */}
-          <div className="flex gap-2" role="tablist" aria-label="Debt filters">
-            {FILTERS.map(([value, label]) => (
-              <ChoiceChip
-                kind="view"
-                key={value}
-                role="tab"
-                aria-pressed={undefined}
-                aria-selected={value === filter}
-                selected={value === filter}
-                onClick={() => setFilter(value)}
-                className="min-h-14 flex-auto whitespace-nowrap px-2 text-base"
-              >
-                {label}
-              </ChoiceChip>
-            ))}
-          </div>
           {isLoading ? (
             <section role="status" aria-label="Loading outstanding balances" className="flex flex-col gap-3">
-              <div className="rounded-[20px] border border-edge bg-white px-4 py-3">
-                <div className="mb-2 h-4 w-40 animate-pulse rounded bg-slate-200" />
-                <div className="h-8 w-40 animate-pulse rounded bg-slate-200" />
-              </div>
-              {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-3xl border border-edge bg-white" />)}
+              {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-[20px] border border-edge bg-white" />)}
             </section>
           ) : hasFailed ? (
             <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
@@ -383,18 +386,13 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
             </section>
           ) : (
             <>
-              {/* 16b b: the soft tile on the grey page, with the 1px #E2E8F0 hairline (SOFT_TILE). */}
-              <div data-owed-summary="" className={`box-border min-w-0 w-full ${SOFT_TILE} px-4 py-3`}>
-                <OwedTileLabel filter={filter} searching={searching} Heading="h1" className="text-[17px] font-name text-slate-600" />
-                <p data-owed-total="" className={`whitespace-nowrap text-[30px] font-amount-big leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>{formatGhs(totalPesewas)}</p>
-              </div>
               <div className="flex flex-col gap-3" role="list">
                 {customers.map((customer) => {
                   const current = customer.id === selected?.id;
                   const shown = displayName(customer.customerName);
                   const dueDate = getDebtDueDate(customer.debt);
                   return (
-                    <article key={customer.id} role="listitem" className="min-w-0">
+                    <article key={customer.id} role="listitem" data-owed-person={customer.id} className="min-w-0">
                       {/* rules_global.person_row: the same accessible name as the phone row's tap-through.
                           Selecting stays on this page; the chosen row has a light green fill AND a green
                           border (never colour alone) and aria-current. */}
@@ -404,11 +402,11 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
                         aria-label={posText("person.openDetails", { name: shown })}
                         aria-current={current ? "true" : undefined}
                         onClick={() => onSelect(customer)}
-                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-3xl p-4 text-left ${current ? "border-2 border-primary bg-light-row shadow-[inset_0_0_0_2px_var(--color-primary-ink)]" : "border border-edge bg-white hover:border-edge-dim"}`}
+                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-[20px] p-4 text-left ${current ? "border-2 border-primary bg-light-row shadow-[inset_0_0_0_2px_var(--color-primary-ink)]" : "border border-edge bg-white hover:border-edge-dim"}`}
                       >
                         <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-name leading-tight">{shown}</span>
                         <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-amount leading-tight`}>{formatGhs(customer.balancePesewas)}</span>
-                        {dueDate && <span data-party-tag="" className="col-span-full row-start-2 mt-1.5 whitespace-nowrap"><DueTag dueDate={dueDate} /></span>}
+                        {dueDate && <span data-party-tag="" className="col-span-full row-start-2 mt-1.5 whitespace-nowrap"><DueTag dueDate={dueDate} wording="owed" /></span>}
                       </button>
                     </article>
                   );

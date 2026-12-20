@@ -58,10 +58,9 @@ const allowed = {
     ["const buttonWidth = useButtonWidth()", "useButtonWidth", "Not sent wide empty state"]
   ],
   "OwedScreens.jsx": [
-    ["h-4 w-40 animate-pulse", "w-40", "phone Owed skeleton"],
-    ["h-8 w-40 animate-pulse", "w-40", "phone Owed skeleton"],
-    ["h-4 w-40 animate-pulse", "w-40", "wide Owed skeleton"],
-    ["h-8 w-40 animate-pulse", "w-40", "wide Owed skeleton"]
+    // owed_redesign (20 Dec 2026): the summary skeletons went with the summary card moving to the top; Add debt
+    // sits inside the summary card, the card's width on the phone, 240px at most on wide.
+    ["onClick={openAddDebt}", "max-w-[240px]", "wide Owed Add debt in the summary card (owed_redesign 1)"]
   ],
   "OwnerLock.jsx": [
     ['staff.cancel")', "max-w-[240px]", "wide owner lock dialogs Cancel"]

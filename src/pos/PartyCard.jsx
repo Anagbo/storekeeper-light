@@ -23,6 +23,9 @@ export function dueTag(dueDate, { today = localDateString(), wording = "person" 
   const keys = wording === "supplier"
     ? { late: "supplier.late", today: "supplier.dueToday", tomorrow: "supplier.dueTomorrow", soon: "supplier.dueInDays" }
     : { late: "debt.lateDays", today: "debt.dueToday", tomorrow: "debt.dueTomorrow", soon: "debt.inDays" };
+  // rules_global.owed_redesign 3 (20 Dec 2026): a late customer card on the Owed list (32) says "Late {n} days"
+  // ("Late 1 day" for exactly one day); every other wording (Home 22, suppliers 46) keeps its own late words.
+  if (days < 0 && wording === "owed") return { tone: "red", days, label: days === -1 ? t("owed.lateOneDay") : t("owed.lateDays", { days: -days }) };
   if (days < 0) return { tone: "red", days, label: t(keys.late, { days: -days, plural: plural(-days) }) };
   if (days === 0) return { tone: "amber", days, label: t(keys.today) };
   if (days === 1) return { tone: "amber", days, label: t(keys.tomorrow) };
@@ -168,7 +171,7 @@ export function PartyCard({
 // and Call buttons when any number is saved, or "+ Add contact" when none is. The top row opens the
 // detail (43 when late, 29 otherwise: one DebtorDetail route); the buttons never do.
 // `onWhatsApp` gets the click event (the shared reminder check, rules_global.reminders).
-export function PersonRow({ name, amountPesewas, dueDate, today, phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, maskedAmount = null, ...rest }) {
+export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, maskedAmount = null, ...rest }) {
   const shown = displayName(name);
   const saved = hasSavedPhone(phone);
   return (
@@ -184,6 +187,7 @@ export function PersonRow({ name, amountPesewas, dueDate, today, phone, onOpen, 
       amountSize={wide ? 28 : 22}
       dueDate={dueDate}
       today={today}
+      wording={wording}
       action={{ label: t("home.collect"), ariaLabel: collectLabel ?? t("home.collectPayment", { name: shown }), icon: Banknote, onClick: onCollect }}
       whatsapp={saved ? { onClick: onWhatsApp, label: t("home.whatsappCustomer", { name: shown }), icon: <WhatsAppIcon size={24} /> } : null}
       phone={phone}

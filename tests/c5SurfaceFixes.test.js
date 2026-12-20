@@ -86,7 +86,8 @@ test("D6, 32: the wide All, Late and Due soon chips are the shared view chips, a
     resetBrowserBack();
     const app = await openOwed({ width });
     const found = chips(app);
-    assert.deepEqual(found.map((chip) => textOf(chip)), ["All", "Late", "Due soon"], `${width}`);
+    // owed_redesign 2: count tiles now; the accessible name stays the label.
+    assert.deepEqual(found.map((chip) => chip.props["aria-label"]), ["All", "Late", "Due soon"], `${width}`);
     assert.deepEqual(found.map((chip) => chip.props["data-chip"]), ["view", "view", "view"], `${width}`);
     assert.deepEqual(found.map((chip) => chip.props["aria-selected"]), [true, false, false], `${width}`);
     assert.deepEqual(found.map((chip) => chip.props["aria-pressed"]), [undefined, undefined, undefined], `${width}`);

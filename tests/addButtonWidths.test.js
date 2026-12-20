@@ -18,7 +18,8 @@ const GREEN = /^(oklch\(0\.378 0\.077 168\.94\)|rgb\(6, 78, 59\))$/;
 // (text as shown, height, and whether it spans the screen's content width).
 const VISITS = [
   { name: "20 Sell with items", seed: "base", steps: ["sell:amount", "Sell with items"], add: [{ text: "+ New item", height: 72, atLeast: true }] },
-  { name: "32 People who owe you", seed: "base", steps: ["^Owed$"], add: [{ text: "+ Add debt", height: 52, full: true }] },
+  // owed_redesign 1: Add debt is inside the summary card (56px, the card's full width: tests/owedRedesignEdge.test.js).
+  { name: "32 People who owe you", seed: "base", steps: ["^Owed$"], add: [{ text: "+ Add debt", height: 56 }] },
   { name: "17 Who owes you", seed: "base", steps: ["sell:amount", "^5$", "^Owe$"], add: [{ text: "+ New person", height: 52, full: true }] },
   { name: "17 Who owes you (Add debt)", seed: "base", steps: ["^Owed$", "Add debt$"], add: [{ text: "+ New person", height: 52, full: true }] },
   // 45: "+ New supplier" is the add radio variant (60px like the rows), "Show all 5 suppliers" is other.

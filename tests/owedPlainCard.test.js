@@ -48,7 +48,8 @@ test("32: no pink block; the summary card is plain white with the label and the 
   const total = [...walk(card)].find((node) => node.props?.["data-owed-total"] !== undefined);
   assert.equal(textOf(total), `${screenMoney(5500)}`);
   assert.match(cls(total), /text-\[#0F172A\]/);
-  assert.match(cls(total), /text-\[30px\]/);
+  // owed_redesign 1 (20 Dec 2026): the large amount style, the phone hero size (44px at most, smaller for a long figure).
+  assert.match(String(total.props.style?.fontSize), /^clamp\(0\.75rem, min\(14cqi, [\d.]+cqi\), 2\.75rem\)$/);
 });
 
 test("32: person rows are white cards on the page, not inside a coloured panel", async () => {
