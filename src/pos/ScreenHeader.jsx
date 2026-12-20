@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { PosBackButton } from "./PosComponents.jsx";
 
 // rules_global.screen_hierarchy (20 Dec 2026): the header row and the two heading levels of every screen, in this
@@ -26,6 +27,22 @@ export function ScreenHeader({ title, onBack, backProps, right = null, wide = fa
         <span data-header-title="" className="min-w-0 text-left [overflow-wrap:anywhere]">{title}</span>
       </h1>
       {right ? <div data-header-right="" className="ml-3 flex shrink-0 items-center">{right}</div> : <Spacer side="right" />}
+    </div>
+  );
+}
+
+/**
+ * rules_global.screen_hierarchy (d): the one header of a sheet or dialog. Title on the left (20px, an h2, wraps and is
+ * never cut off), a 48px Close on the right (icon only; closeLabel is its accessible name). Not the centred header.
+ * titleId / titleRef: for aria-labelledby and focus. closeRef: focus starts on Close. closeProps: data attributes.
+ */
+export function SheetHeader({ title, onClose, closeLabel, titleId, titleRef, closeRef, closeProps, className = "" }) {
+  return (
+    <div data-sheet-header="" className={`flex min-w-0 items-center gap-3 ${className}`}>
+      <h2 id={titleId} ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="min-w-0 flex-1 text-[20px] font-title leading-tight text-[#0F172A] outline-none [overflow-wrap:anywhere]">{title}</h2>
+      <button ref={closeRef} type="button" data-look="other" onClick={onClose} aria-label={closeLabel} {...closeProps} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:opacity-50">
+        <X size={24} strokeWidth={2.2} aria-hidden="true" />
+      </button>
     </div>
   );
 }
