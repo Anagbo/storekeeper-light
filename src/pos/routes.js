@@ -774,6 +774,10 @@ const BACK_TO_HOME = new Set([POS_ROUTES.CollectPayment, POS_ROUTES.PeopleWhoOwe
 // (wiring 33 BACK FROM OWED AND SUPPLIERS); the Menu and the Owed tab never do.
 export const VIA_SIDEBAR = "viaSidebar";
 
+// bottom_bar_today (20 Dec 2026): set on 24 when it was opened by its own tab. As a tab destination it has no
+// Back button; opened from Home it keeps it.
+export const VIA_TAB = "viaTab";
+
 export function backGoesHome(state) {
   return BACK_TO_HOME.has(state.current) && state.params?.[VIA_SIDEBAR] !== true;
 }

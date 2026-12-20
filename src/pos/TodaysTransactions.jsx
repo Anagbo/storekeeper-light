@@ -217,9 +217,12 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
 }
 
 // onOpenSale(id): a tappable row (phone only) opens 30 in view mode; restoreScroll: the page's scroll when 24 was
-// left for it, given back on return (Back from 30 shows 24 where it was).
-export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOpenSale, restoreScroll }) {
+// left for it, given back on return (Back from 30 shows 24 where it was). fromTab: opened by its own tab
+// (bottom_bar_today), which exists only without view_reports; then there is no Back button.
+export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOpenSale, restoreScroll, fromTab = false }) {
   const seesSpent = useCan("view_today_spent");
+  const seesReports = useCan("view_reports");
+  const tabDestination = fromTab && !seesReports;
   const [picked, setFilter] = useState("all");
   const [reloadKey, setReloadKey] = useState(0);
   const range = useTodayRange();
@@ -299,7 +302,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
   return (
     <PosPage className="flex flex-col gap-3 px-4 sm:px-6 lg:gap-5">
       <div className="flex items-center gap-2.5">
-        <PosBackButton onClick={onBack} />
+        {!tabDestination && <PosBackButton onClick={onBack} />}
         <div className="min-w-0">
           <h1 className="text-2xl font-title leading-tight">{t("transactions.title")}</h1>
           <p data-today-date="" className="text-base font-body text-slate-800">{t("transactions.todayDate", { date: formatDate(range.start) })}</p>

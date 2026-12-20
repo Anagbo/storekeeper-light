@@ -30,6 +30,7 @@ import {
   phoneBackState,
   signedState,
   VIA_SIDEBAR,
+  VIA_TAB,
   backFromCombinedSale,
   combinedSaleOn20,
   updateCombinedSaleParams,
@@ -571,7 +572,7 @@ export default function PosApp() {
       return;
     }
     const openRoot = () => {
-      commit(createRouteState(route));
+      commit(createRouteState(route, route === POS_ROUTES.TodaysTransactions ? { [VIA_TAB]: true } : {}));
       setNotice("");
     };
     // layout_v2 point 6 (the 25 case): on 25 a kept received MoMo part (collectSplitDraft, in the route
@@ -1179,6 +1180,7 @@ export default function PosApp() {
       onBack={navigateBack}
       layout={layout}
       restoreScroll={routeState.params.scrollTop}
+      fromTab={routeState.params[VIA_TAB] === true}
       onOpenSale={(saleId) => {
         const scrollTop = globalThis.document?.querySelector?.("[data-page-area]")?.scrollTop ?? 0;
         updateCurrentParams({ scrollTop });

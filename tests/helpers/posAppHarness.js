@@ -280,7 +280,12 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
       if (label === "My money") return app.tab("Money");
       if (/^Today/.test(label)) {
         await app.goHome();
-        return app.tap(new RegExp(`^${label}`));
+        // Home's own button, not the Today tab that has the same name (bottom_bar_today).
+        const named = new RegExp(`^${label}`);
+        const own = [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["data-tab"] === undefined && (named.test(textOf(node).trim()) || named.test(node.props?.["aria-label"] ?? "")));
+        if (!own) return app.tap(named);
+        await own.props.onClick({ preventDefault() {}, stopPropagation() {} });
+        return app.settle();
       }
       return app.menu(label);
     },
