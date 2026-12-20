@@ -2,7 +2,13 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App.jsx";
+import { applyPalette } from "./theme/applyPalette.js";
+import { devPalette } from "./theme/devPalette.js";
+import { ACTIVE_PALETTE } from "./theme/palettes.js";
 import "./styles.css";
+
+// The colours (VITE_PALETTE). Only in development can the address pick others: ?palette=mint.
+applyPalette(import.meta.env.DEV ? devPalette() : ACTIVE_PALETTE);
 
 if ("serviceWorker" in navigator) {
   if (import.meta.env.PROD) {
