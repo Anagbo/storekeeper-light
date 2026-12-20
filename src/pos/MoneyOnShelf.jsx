@@ -15,6 +15,8 @@ const MARK = "shelf";
 export default function MoneyOnShelf({ items, names, setting, wide }) {
   const hidden = setting !== false;
   const { totalPesewas, rows, noCostItems } = shelfValue(items, names);
+  // Nothing to value and nothing to say is missing: no card (a total of 0 would be a figure about nothing).
+  if (rows.length === 0 && noCostItems === 0) return null;
   return (
     <ListCard
       name="value"
