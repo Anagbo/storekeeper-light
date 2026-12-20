@@ -32,7 +32,7 @@ test("salesperson in the browser: the Menu and Home", { skip: !browser && "no br
       if (width < 768) {
         // layout_v2 points 4 and 5 replace the Menu drawer: the account sheet lists only Settings and the sign
         // rows (Home, Today’s transactions and Items are slots or live in one), and the bar has no Money slot.
-        assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-tab-bar] button")].filter((b) => b.offsetParent).map((b) => b.getAttribute("data-tab"))`), ["Home", "MyItems", "Sell", "PeopleWhoOweYou"], `${width}: the bar`);
+        assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-tab-bar] button")].filter((b) => b.offsetParent).map((b) => b.getAttribute("data-tab"))`), ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"], `${width}: the bar`);
         await app.openMenu();
         await waitFor(() => app.evaluate("!!document.querySelector('[data-account-sheet] button[data-account-row]')"), "the account sheet");
         assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-account-sheet] button[data-account-row]")].map((b) => b.getAttribute("data-account-row"))`), ["SettingsProfitTools", "sign-in"], `${width}: the account sheet`);

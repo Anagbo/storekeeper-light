@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Lock, LockOpen, Menu as MenuIcon, Package, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Lock, LockOpen, Menu as MenuIcon, Package, Receipt, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
@@ -232,13 +232,23 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
 // A slot shows only if can() allows its root: Items needs view_items, Owed view_owed, Money (My money 33)
 // view_reports; Home and Sell always. `covers` are the screens the slot covers (Home also covers Today's
 // transactions 24 and the Collect sheet 25 opened from it). `side`: which side of Sell the tab sits on.
+// bottom_bar_today (20 Dec 2026): where Money is not allowed, Today (24) takes the empty place, before Owed.
+// `name`: the accessible name where it says more than the word.
 export const TABS = Object.freeze([
   { route: "Home", label: "nav.home", icon: HomeIcon, covers: ["Home", "TodaysTransactions", "CollectPayment"], side: "left" },
   { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems"], side: "left" },
   { route: "Sell", label: "nav.sell", icon: ShoppingCart, covers: ["Sell", "SellWithItems", "ReviewAndPay"], side: "centre" },
+  { route: "TodaysTransactions", label: "nav.today", name: "transactions.title", icon: Receipt, covers: ["TodaysTransactions"], side: "right" },
   { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound, covers: ["PeopleWhoOweYou"], side: "right" },
   { route: "MyMoney", label: "nav.money", icon: Banknote, covers: ["MyMoney"], side: "right" }
 ]);
+
+// The slots a person sees. allowed: can() from src/sync/role.js.
+export function barTabs(allowed) {
+  const tabs = rowsFor(TABS, allowed);
+  const money = tabs.some((tab) => tab.route === "MyMoney");
+  return money ? tabs.filter((tab) => tab.route !== "TodaysTransactions") : tabs;
+}
 
 // The Sell circle (layout_v2 point 5): 44px across with its 3px white ring, floating SELL_FLOAT_PX above the top
 // edge of the bar. Shared with the float clearance above the bar (TabFloatSpace) and the tests.
@@ -285,14 +295,15 @@ function SellSlot({ label, Icon, active, badge, badgeWords, onOpen }) {
   );
 }
 
-function TabSlot({ route, label, Icon, active, onOpen }) {
+function TabSlot({ route, label, name, Icon, active, onOpen }) {
   return (
     <button
       type="button"
       data-tab={route}
       onClick={() => onOpen(route)}
       aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-accent bg-light-tab font-button text-accent-word" :"border-transparent font-button text-slate-800"}`}
+      aria-label={name}
+      className={`relative flex min-h-12 min-w-12 w-1/2 flex-none flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-accent bg-light-tab font-button text-accent-word" :"border-transparent font-button text-slate-800"}`}
     >
       <Icon size={20} aria-hidden="true" />
       <span>{label}</span>
@@ -310,19 +321,22 @@ function TabFloatSpace() {
 
 // badge: the sale in progress (saleDraft.js saleDraftProgress), shown on the Sell circle while the person is on
 // another slot: the number of items, or a dot for a keypad amount (no text).
-// Sell stays exactly in the centre: it takes a fifth of the row; the visible tabs on each side share that side's
-// two fifths equally, and a side with no tab is left empty (no empty tab is shown and Sell never moves).
+// Sell stays exactly in the centre: it takes a fifth of the row, and every other tab takes a fifth too (half of
+// its side's two fifths), so all tabs are the same width even where a side has only one; a side with no tab is
+// left empty (no empty tab is shown and Sell never moves).
 export function PosBottomNav({ current, onNavigate, badge = null }) {
   const allowed = useCanCheck();
-  const tabs = rowsFor(TABS, allowed);
+  const tabs = barTabs(allowed);
+  // The screen's own tab is the selected one; a screen with no tab is held by the slot that covers it.
+  const holder = tabs.find((tab) => tab.route === current) ?? tabs.find((tab) => tab.covers.includes(current));
   const sell = TABS.find((tab) => tab.side === "centre");
   const onSellTab = sell.covers.includes(current);
   const showBadge = badge && !onSellTab ? badge : null;
   const badgeWords = showBadge?.kind === "items" ? t(showBadge.count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count: showBadge.count }) : "";
   const side = (where) => (
-    <div data-tab-side={where} className="flex min-w-0 flex-1 items-stretch">
-      {tabs.filter((tab) => tab.side === where).map(({ route, label, icon }) => (
-        <TabSlot key={route} route={route} label={t(label)} Icon={icon} active={TABS.find((tab) => tab.route === route).covers.includes(current)} onOpen={onNavigate} />
+    <div data-tab-side={where} className="flex min-w-0 flex-1 items-stretch justify-center">
+      {tabs.filter((tab) => tab.side === where).map(({ route, label, name, icon }) => (
+        <TabSlot key={route} route={route} label={t(label)} name={name ? t(name) : undefined} Icon={icon} active={holder?.route === route} onOpen={onNavigate} />
       ))}
     </div>
   );

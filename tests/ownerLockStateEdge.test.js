@@ -25,7 +25,7 @@ const eachLoad = `window.__ownerLock = await import("./src/sync/ownerLock.js"); 
 const TABS = `[...document.querySelectorAll("[data-tab-bar] button")].filter((b) => b.offsetParent).map((b) => b.getAttribute("data-tab"))`;
 const TEXT = `document.querySelector("main").innerText`;
 const OPEN_TABS = ["Home", "MyItems", "Sell", "PeopleWhoOweYou", "MyMoney"];
-const LOCKED_TABS = ["Home", "MyItems", "Sell", "PeopleWhoOweYou"];
+const LOCKED_TABS = ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"];
 
 test("340px: the lock survives a reload: owner screens closed, Sell works; unlocked and reloaded, they open", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds, startUp: true, eachLoad }, async (app) => {

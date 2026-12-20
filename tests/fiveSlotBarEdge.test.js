@@ -111,11 +111,11 @@ test("V2-3b: the five slots, the Sell circle, and the float never covers anythin
   });
 });
 
-// A salesperson has view_owed (Owed to you on Home, wiring 22) but not view_reports: Home, Items, Sell, Owed.
-test("V2-3b: a salesperson and a Free owner have no Money, a role without Owed and Money sees Home, Items, Sell; Sell stays in the centre (340x667, 360x740)", { skip, timeout: 600_000 }, async () => {
+// A salesperson has view_owed (Owed to you on Home, wiring 22) but not view_reports: Home, Items, Sell, Today, Owed.
+test("V2-3b: a salesperson and a Free owner have Today and no Money, a role without Owed and Money sees Home, Items, Sell, Today; Sell stays in the centre (340x667, 360x740)", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 667], [360, 740]]) {
-      for (const [seed, tabs] of [["salesperson", ["Home", "MyItems", "Sell", "PeopleWhoOweYou"]], ["free", ["Home", "MyItems", "Sell", "PeopleWhoOweYou"]], ["noRight", ["Home", "MyItems", "Sell"]]]) {
+      for (const [seed, tabs] of [["salesperson", ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"]], ["free", ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"]], ["noRight", ["Home", "MyItems", "Sell", "TodaysTransactions"]]]) {
         await app.open(seed, width, height);
         await settle(app, "Sell", `document.querySelectorAll("[data-item-tile]").length > 0`);
         await shot(app, `${width}-${seed}-sell`);

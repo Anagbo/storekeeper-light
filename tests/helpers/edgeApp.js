@@ -283,7 +283,7 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
           return;
         }
         const word = name;
-        const route = { Home: "Home", Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "MyMoney" }[word];
+        const route = { Home: "Home", Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "MyMoney", Today: "TodaysTransactions" }[word];
         await waitFor(() => evaluate(`(() => {
           const tab = [...document.querySelectorAll("[data-tab-bar] button")].find((b) => b.getAttribute("data-tab") === ${JSON.stringify(route)} && b.offsetParent);
           if (!tab) return false;

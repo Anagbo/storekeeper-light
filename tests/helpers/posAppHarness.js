@@ -287,7 +287,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     // A slot of the bottom bar (layout_v2 point 5): Home, Items, Sell, Owed or Money (My money 33). On wide
     // screens (no bar) the sidebar row for the same place.
     async tab(name) {
-      const route = { Home: "Home", Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "MyMoney" }[name];
+      const route = { Home: "Home", Sell: "Sell", Items: "MyItems", Owed: "PeopleWhoOweYou", Money: "MyMoney", Today: "TodaysTransactions" }[name];
       if (!route) throw new Error(`No tab "${name}"`);
       if (app.sideNav()) return app.side(route);
       const bar = [...walk(view.tree)].find((node) => node.type === "nav" && node.props?.["data-tab-bar"] !== undefined);

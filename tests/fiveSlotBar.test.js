@@ -72,10 +72,10 @@ test("five slots in this order: Home, Items, Sell, Owed, Money; Home and Items l
 });
 
 test("a slot shows only if can() allows its root: Money needs view_reports, Items view_items, Owed view_owed; Home and Sell always", async () => {
-  assert.deepEqual(slots((await ownerWith(allBut("view_reports"), "free")).app), ["Home", "MyItems", "Sell", "PeopleWhoOweYou"], "a Free owner: no Money");
+  assert.deepEqual(slots((await ownerWith(allBut("view_reports"), "free")).app), ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"], "a Free owner: Today where Money is not");
   assert.deepEqual(slots((await ownerWith(allBut("view_items"))).app), ["Home", "Sell", "PeopleWhoOweYou", "MyMoney"], "no view_items: no Items");
   assert.deepEqual(slots((await ownerWith(allBut("view_owed"))).app), ["Home", "MyItems", "Sell", "MyMoney"], "no view_owed: no Owed");
-  const bare = (await ownerWith(allBut("view_owed", "view_reports", "view_items"))).app;
+  const bare = (await ownerWith(allBut("view_owed", "view_reports", "view_items", "view_today"))).app;
   assert.deepEqual(slots(bare), ["Home", "Sell"], "Home and Sell always");
   assert.deepEqual(sides(bare), { left: ["Home"], right: [] }, "an empty side stays as a side (Sell never moves), no empty tab");
   const { m, shopId } = await freshShop();

@@ -332,7 +332,7 @@ test("locked: owner tabs and routes closed, Sell works, and no Your shops", asyn
   assert.equal(find("data-account-row", "shop").type, "button", "Your shops opens");
   await tapRow("lock");
   await setPin();
-  assert.deepEqual(tabs(), ["Home", "MyItems", "Sell", "PeopleWhoOweYou"]);
+  assert.deepEqual(tabs(), ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"]);
   await app.openMenu();
   assert.notEqual(find("data-account-row", "shop").type, "button", "Your shops is gone");
   await tapRow("SettingsProfitTools");
