@@ -12,7 +12,7 @@ import { NoteInput, PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import MoneyField from "./MoneyField.jsx";
 import { PartyCard, callHrefFor, dueTag } from "./PartyCard.jsx";
-import { AddButton, ChoiceChip, PosBackButton, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosBackButton, PosBottomRow, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -22,6 +22,7 @@ import { findDuplicatePerson, suppliersWithBalances } from "./duplicatePerson.js
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
 import SupplierEditor from "./SupplierEditor.jsx";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 
@@ -104,12 +105,25 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
     }
   }
 
+  // rules_global.back_button.bottom_rule: on the phone Back is in the bottom row beside Save, its reason line under
+  // Save; wide as before.
+  const { wide } = useLayoutContext();
+  const noAmount = !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0;
+  const saveButton = (
+    <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || noAmount} aria-describedby={!saving && noAmount ? "expense-save-why" : undefined} className={wide ? "" : "h-14 min-h-0"}>
+      {saving ? t("expense.saving") : t("expense.save")}
+    </PosPrimaryButton>
+  );
+  const hint = noAmount && <p id="expense-save-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[15px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
+
   return (
-    <PosPage className="flex max-w-2xl flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("expense.title")}</h1>
-      </div>
+    <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          <h1 className="text-2xl font-title">{t("expense.title")}</h1>
+        </div>
+      ) : <ScreenHeader title={t("expense.title")} />}
       <AmountInput label={t("expense.amount")} {...fieldErrorProps(formErrors.field === "amount", "expense-error")} value={amount} onChange={(value) => {
         // Wiring rules_global.amount_entry: the typed field follows the shared rules (AmountTextInput).
         setAmount(value);
@@ -143,10 +157,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       {/* Wiring 44: Paid with under Paid all now?, for Yes (Save). No asks it on 45 or at Pay on 46. */}
       <PaidWithChoice value={paidWith} onChange={(method) => { setPaidWith(method); onUpdateParams?.({ expensePaidWith: method }); }} />
       {(formErrors.message || error) && <p id={formErrors.message ? "expense-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-      <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} aria-describedby={!saving && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) ? "expense-save-why" : undefined}>
-        {saving ? t("expense.saving") : t("expense.save")}
-      </PosPrimaryButton>
-      {(!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) && <p id="expense-save-why" data-save-hint="" className="-mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
+      {wide ? <>{saveButton}{hint}</> : <PosBottomRow onBack={onBack} reason={hint || null}>{saveButton}</PosBottomRow>}
     </PosPage>
   );
 }

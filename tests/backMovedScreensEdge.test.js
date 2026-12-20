@@ -37,7 +37,7 @@ const SCREENS = {
 
 // The screens that moved; each has its own assertion test below. count-stock is not one: at 340 “Save count · 99
 // changes” needs 214px and there are 212px beside Back, so it keeps Back in the header.
-const MOVED = ["stock-arrived"];
+const MOVED = ["stock-arrived", "spent-money"];
 
 const MEASURE = (screen) => `(() => {
   const h1 = [...document.querySelectorAll("h1")].find((h) => h.offsetParent && new RegExp(${JSON.stringify(screen.title)}).test(h.textContent.trim()));
