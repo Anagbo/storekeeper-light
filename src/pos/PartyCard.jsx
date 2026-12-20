@@ -64,7 +64,7 @@ const AMOUNT_SIZES = { 22: "text-[22px]", 24: "text-[24px]", 26: "text-[26px]", 
 // Soft look (rules_global.visual_system, run 3): WhatsApp and Call are secondary buttons (the tint, a transparent
 // 2px frame keeps their 52px), the green action is the one filled button with no outline, an outlined Pay (46, not
 // urgent) is the tint, and a framed card is the 1px #E2E8F0 hairline.
-const SQUARE = `grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`;
+const SQUARE = `grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`;
 
 // Top row: the name (bold 19px, up to 2 lines, capital first letter) and the amount (bold, never
 // shrunk or clipped) on the right; the due tag under the name. Bottom row: the green action (52px,
@@ -126,14 +126,14 @@ export function PartyCard({
   const top = onNameClick ? (
     // rules_global.person_row: the whole top row (name, tag, amount and the space between) opens the
     // detail; a light grey tint while pressed, nothing at rest.
-    <button type="button" data-person-open="" onClick={onNameClick} aria-label={nameLabel} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg text-left active:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800">
+    <button type="button" data-person-open="" onClick={onNameClick} aria-label={nameLabel} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg text-left active:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
       {nameColumn}{amount}
     </button>
   ) : (
     // `onEdit` (46): a button laid over the whole top row (48px or taller), so the name stays a heading.
     <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 ${onEdit ? "relative min-h-12 content-start" : ""}`}>
       {nameColumn}{amount}
-      {onEdit && <button type="button" data-party-edit="" onClick={onEdit} aria-label={editLabel} className="absolute inset-0 rounded-lg active:bg-slate-900/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800" />}
+      {onEdit && <button type="button" data-party-edit="" onClick={onEdit} aria-label={editLabel} className="absolute inset-0 rounded-lg active:bg-slate-900/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring" />}
     </div>
   );
   const Frame = framed ? "section" : "div";
@@ -141,7 +141,7 @@ export function PartyCard({
     <Frame {...rest} className={`flex min-w-0 ${wide ? "flex-row items-center gap-4" : "flex-col gap-3"} ${framed ? "rounded-[20px] border border-edge bg-white p-4" : ""}`}>
       {wide ? <div className="min-w-0 flex-1">{top}</div> : top}
       <div className={`flex min-w-0 ${wide ? "shrink-0 gap-3" : "gap-2"} ${cardWide ? "mt-auto justify-end" : ""}`}>
-        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-[14px] border-2 border-transparent px-4 text-lg font-button ${action.outlined ? SECONDARY_TINT : "bg-primary text-on-primary"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-[14px] border-2 border-transparent px-4 text-lg font-button ${action.outlined ? SECONDARY_TINT : "bg-primary text-on-primary"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
           {ActionIcon && <ActionIcon size={22} aria-hidden="true" />}{action.label}
         </button>
         {/* rules_global.whatsapp_links: a button that calls the shared opener (src/lib/openWhatsApp.js). */}

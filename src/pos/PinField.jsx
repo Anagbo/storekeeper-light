@@ -99,7 +99,7 @@ export default function PinField({ label, value, onChange, invalid = false, aria
                 aria-hidden="true"
                 data-pin-box=""
                 data-pin-active={active ? "" : undefined}
-                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 text-[22px] font-input text-[#0F172A] ${disabled ? "bg-slate-100" : "bg-white"} ${filled || invalid ? boxBorder : "border-edge-strong"}${active ? (thinRing ? " !border-[#064E3B] ring-1 ring-[#064E3B]" : " ring-2 ring-[#0F172A] ring-offset-2") : ""}`}
+                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 text-[22px] font-input text-[#0F172A] ${disabled ? "bg-slate-100" : "bg-white"} ${filled || invalid ? boxBorder : "border-edge-strong"}${active ? (thinRing ? " !border-primary-ink ring-1 ring-primary-ink" : " ring-2 ring-[#0F172A] ring-offset-2") : ""}`}
               >
                 {filled ? (shown ? digit : <span className="block h-3.5 w-3.5 rounded-full bg-[#0F172A]" />) : null}
               </span>
@@ -141,7 +141,7 @@ export default function PinField({ label, value, onChange, invalid = false, aria
           aria-pressed={shown}
           aria-controls={inputId}
           onClick={() => setShown((open) => !open)}
-          className="flex min-h-12 w-16 shrink-0 items-center justify-center rounded-[12px] border-2 border-[#0F172A] bg-white text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+          className="flex min-h-12 w-16 shrink-0 items-center justify-center rounded-[12px] border-2 border-[#0F172A] bg-white text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring"
         >
           {shown ? t("auth.hide") : t("auth.show")}
         </button>

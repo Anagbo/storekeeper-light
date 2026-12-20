@@ -56,7 +56,7 @@ function rowLines({ batch, unit }, seesCost, hidden) {
 function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
   const { batch, name, unit, unitChanged } = row;
   return (
-    <button type="button" data-stock-row={batch.id} onClick={onOpen} className={`flex w-full min-w-0 flex-col gap-1 rounded-2xl ${SECONDARY_FILL} p-4 text-left text-[17px] font-body leading-snug text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+    <button type="button" data-stock-row={batch.id} onClick={onOpen} className={`flex w-full min-w-0 flex-col gap-1 rounded-2xl ${SECONDARY_FILL} p-4 text-left text-[17px] font-body leading-snug text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
       <span className="flex w-full min-w-0 items-center justify-between gap-2">
         <span data-stock-row-name="" className="min-w-0 flex-1 text-[18px] font-title [overflow-wrap:anywhere]">{name}</span>
         <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />

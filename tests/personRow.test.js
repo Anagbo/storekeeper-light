@@ -90,8 +90,8 @@ test("22: Home's buttons are unchanged (Collect, icon-only WhatsApp and Call, or
   // The class strings and order as built before chunk C (PartyCard, 11-17 Nov 2026), with the soft look of run 3
   // (rules_global.visual_system points 1, 2 and 11): the same shapes and sizes; Collect is the filled button with no
   // outline (its 2px frame is transparent), WhatsApp and Call are the tint (transparent 2px frame).
-  const COLLECT = "flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-transparent bg-primary px-4 text-lg text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
-  const SQUARE = "grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-transparent border! border-edge-strong! bg-white text-primary-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+  const COLLECT = "flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-transparent bg-primary px-4 text-lg text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
+  const SQUARE = "grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-transparent border! border-edge-strong! bg-white text-primary-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
   const withPhone = await renderHome({ debtId: "d1", customerName: "sera", amountPesewas: 2000, dueDate: realDay(-1), phone: "0244123456" });
   const row = all(withPhone.tree, (n) => n.props["data-urgent-debtor"] !== undefined && n.type === "div")[0];
   const controls = all(row, (n) => (n.type === "button" || n.type === "a") && n.props["data-person-open"] === undefined);

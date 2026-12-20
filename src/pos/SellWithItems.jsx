@@ -82,7 +82,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       aria-haspopup="dialog"
       aria-expanded={showSheet}
       onClick={() => setSheetOpen(true)}
-      className={`flex h-14 w-full min-w-0 items-center justify-between gap-1 rounded-[14px] border-2 ${SELECTED_TILE_COLOURS} pl-3 pr-2 text-left ${SELECTED_TILE_TEXT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}
+      className={`flex h-14 w-full min-w-0 items-center justify-between gap-1 rounded-[14px] border-2 ${SELECTED_TILE_COLOURS} pl-3 pr-2 text-left ${SELECTED_TILE_TEXT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
     >
       {nextReason ? reasonLine : <span data-sale-summary-count="" className="line-clamp-2 min-w-0 text-[17px] font-button leading-tight">{t(count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count })}</span>}
       <ChevronUp size={24} aria-hidden="true" className="shrink-0" />

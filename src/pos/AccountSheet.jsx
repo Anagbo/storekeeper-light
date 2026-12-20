@@ -24,7 +24,7 @@ export const ACCOUNT_ROWS = Object.freeze([
   { route: "SettingsProfitTools", label: "menu.settings", icon: Settings }
 ]);
 
-const ROW = "flex min-h-14 w-full items-center gap-3.5 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800";
+const ROW = "flex min-h-14 w-full items-center gap-3.5 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring";
 
 // The buttons Tab moves between inside the sheet (the focus stays in it).
 function focusables(root) {
@@ -106,7 +106,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
       >
         <div className="flex items-center justify-between gap-2 border-b border-edge py-2 pl-4 pr-3">
           <p className="text-[19px] font-button">{t("app.menu")}</p>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
             <X size={24} strokeWidth={2.2} aria-hidden="true" />
           </button>
         </div>

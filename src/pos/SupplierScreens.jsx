@@ -157,7 +157,7 @@ function SupplierRadio({ checked, onSelect, children, ...rest }) {
   // 2px dark-green border with the filled radio.
   const tone = checked ? "border-2 border-primary bg-light-icon" : "border border-edge bg-white";
   return (
-    <button type="button" role="radio" aria-checked={checked} onClick={onSelect} {...rest} className={`flex min-h-[60px] w-full min-w-0 items-center gap-3 rounded-[14px] border-solid px-3.5 py-2 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${tone}`}>
+    <button type="button" role="radio" aria-checked={checked} onClick={onSelect} {...rest} className={`flex min-h-[60px] w-full min-w-0 items-center gap-3 rounded-[14px] border-solid px-3.5 py-2 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${tone}`}>
       {children}
     </button>
   );
@@ -434,10 +434,10 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
             {!saving && !(toPesewas(amount) > selectedSupplier.balancePesewas) && (!Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) && <FieldHint id="supplier-pay-why">{t("expense.enterAmountHint")}</FieldHint>}
             {error &&<p role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
             {/* 46 Pay sheet: Record payment (green) and Cancel (outlined) below it, both full width and 52px. */}
-            <button type="button" onClick={() => void submitPayment(selectedSupplier)} aria-describedby={!saving && (toPesewas(amount) > selectedSupplier.balancePesewas || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) ? "supplier-pay-why" : undefined} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className={`flex h-[52px] w-full items-center justify-center rounded-2xl bg-primary px-4 text-lg font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`}>
+            <button type="button" onClick={() => void submitPayment(selectedSupplier)} aria-describedby={!saving && (toPesewas(amount) > selectedSupplier.balancePesewas || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) ? "supplier-pay-why" : undefined} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className={`flex h-[52px] w-full items-center justify-center rounded-2xl bg-primary px-4 text-lg font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`}>
               {saving ? t("expense.saving") : t("supplier.recordPayment")}
             </button>
-            <button type="button" onClick={() => setSelectedSupplier(null)} className={`flex h-[52px] w-full items-center justify-center rounded-2xl ${SECONDARY_TINT} px-4 text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>{t("expense.cancel")}</button>
+            <button type="button" onClick={() => setSelectedSupplier(null)} className={`flex h-[52px] w-full items-center justify-center rounded-2xl ${SECONDARY_TINT} px-4 text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>{t("expense.cancel")}</button>
           </>
         );
         // wide_layout.page_types.dialog: on wide the shared WideDialog; Escape and a scrim click are

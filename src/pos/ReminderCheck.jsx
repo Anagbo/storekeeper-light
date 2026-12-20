@@ -106,7 +106,7 @@ export function useReminderCheck({ record = recordReminderSent, now = () => Date
   return { onReminder, sheet, pending };
 }
 
-const STRONG = "flex min-h-[60px] w-full items-center justify-center rounded-[18px] border-[3px] border-primary bg-primary px-4 text-xl font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+const STRONG = "flex min-h-[60px] w-full items-center justify-center rounded-[18px] border-[3px] border-primary bg-primary px-4 text-xl font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 
 // "Send another reminder?": a bottom sheet on a phone, a centred dialog on wide screens.
 export function ReminderAgainSheet({ text, onSendAgain, onNotNow }) {

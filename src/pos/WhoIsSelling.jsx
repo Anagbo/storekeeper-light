@@ -18,7 +18,7 @@ function PersonRow({ seller, onChoose }) {
       disabled={!ready}
       aria-describedby={ready ? undefined : reasonId}
       onClick={() => onChoose(seller)}
-      className={`flex min-h-[64px] w-full flex-col justify-center rounded-2xl border-2 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${ready ? "border-edge-mid bg-white" : "cursor-not-allowed border-slate-200 bg-slate-50"}`}
+      className={`flex min-h-[64px] w-full flex-col justify-center rounded-2xl border-2 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${ready ? "border-edge-mid bg-white" : "cursor-not-allowed border-slate-200 bg-slate-50"}`}
     >
       <span className={`block break-words text-[19px] font-button ${ready ? "text-slate-900" : "text-slate-500"}`}>{seller.name}</span>
       {!ready && <span id={reasonId} className="block text-[15px] font-body text-[#475569]">{t("whoSelling.noPin")}</span>}
@@ -64,7 +64,7 @@ export default function WhoIsSelling({ sellers, onChoose, onClose }) {
     <div data-who-is-selling="" className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-3">
         <h2 id="who-selling-title" className="min-w-0 flex-1 text-[22px] font-title text-slate-950">{t("whoSelling.title")}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("whoSelling.close")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("whoSelling.close")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
           <X size={24} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>

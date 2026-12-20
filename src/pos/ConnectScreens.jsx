@@ -228,7 +228,7 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
       {copyFailed && <p role="status" data-copy-failed="" className="text-[15px] font-body text-[#475569]">{t("auth.copyCodeFailed")}</p>}
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-name text-[#0F172A]">
         <input data-field-exempt="checkbox" type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
-        <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800 ${written ? "border-primary-alt bg-primary-alt text-on-primary" : "border-[#0F172A] bg-white"}`}>
+        <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-ring ${written ? "border-primary-alt bg-primary-alt text-on-primary" : "border-[#0F172A] bg-white"}`}>
           {written && <Check size={24} strokeWidth={3} />}
         </span>
         {t("auth.writtenDown")}

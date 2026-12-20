@@ -29,7 +29,7 @@ export function DeliveriesRow({ item, pane = false, disabled, onOpen }) {
   const otherSeller = useOtherSellerChosen();
   if (item?.trackStock !== true || !reports || otherSeller !== false) return null;
   return (
-    <button type="button" data-deliveries-row="" disabled={disabled} onClick={onOpen} className={`flex min-h-14 w-full shrink-0 items-center gap-2 rounded-2xl ${SECONDARY_TINT} px-3 text-left text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}${pane ? " @[440px]:w-1/2" : ""}`}>
+    <button type="button" data-deliveries-row="" disabled={disabled} onClick={onOpen} className={`flex min-h-14 w-full shrink-0 items-center gap-2 rounded-2xl ${SECONDARY_TINT} px-3 text-left text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}${pane ? " @[440px]:w-1/2" : ""}`}>
       <span className="min-w-0 flex-1">{t("deliveries.title")}</span>
       <ChevronRight size={22} aria-hidden="true" className="shrink-0" />
     </button>

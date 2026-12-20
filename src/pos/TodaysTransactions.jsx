@@ -111,7 +111,7 @@ function TransactionRow({ row, onOpen }) {
           data-row-open=""
           aria-label={label}
           onClick={() => onOpen(row.id)}
-          className={`flex min-h-14 w-full min-w-0 flex-col gap-1.5 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left ${row.undone ? "text-[#475569]" : "text-[#0F172A]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}
+          className={`flex min-h-14 w-full min-w-0 flex-col gap-1.5 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left ${row.undone ? "text-[#475569]" : "text-[#0F172A]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
         >
           {lines}
         </button>

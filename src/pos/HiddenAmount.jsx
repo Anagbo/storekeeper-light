@@ -45,7 +45,7 @@ export function HideAmountsButton({ hidden, onToggle, disabled = false, classNam
       onClick={onToggle}
       disabled={disabled}
       aria-label={hidden ? t("amounts.show") : t("amounts.hide")}
-      className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50 ${className}`}
+      className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:opacity-50 ${className}`}
     >
       <Icon size={26} strokeWidth={2.2} aria-hidden="true" />
     </button>

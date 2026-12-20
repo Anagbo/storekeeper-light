@@ -49,13 +49,13 @@ export function SyncChip({ sync, onClick, rail = false, narrow = false, closed =
   const shown = syncChipShownLabel(sync, narrow);
   if (rail) {
     return (
-      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-status-amber bg-status-amber-soft text-status-brown focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-status-amber bg-status-amber-soft text-status-brown focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
         <AlertTriangle size={24} aria-hidden="true" />
       </button>
     );
   }
   return (
-    <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+    <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
       <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-status-amber bg-status-amber-soft ${narrow ? "px-2" : "px-2.5"} text-[15px] font-button text-status-brown`}>
         <span className="min-w-0 truncate whitespace-nowrap">{shown}</span>
       </span>
@@ -182,17 +182,17 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         ) : deviceOnly ? (
           // On this device (calm, no strip): the square grey shape alone; its words are the button's name, for a
           // screen reader (and the full status shows on a tap, as for the dot).
-          <button type="button" data-sync-dot="device" onClick={toggleExplained} aria-label={t("status.savedOnDevice")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button type="button" data-sync-dot="device" onClick={toggleExplained} aria-label={t("status.savedOnDevice")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
             <DeviceDot />
           </button>
         ) : (
           // All is fine: the dot alone. Its words are the button's name, for a screen reader (and shown on a tap).
-          <button type="button" data-sync-dot="saved" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button type="button" data-sync-dot="saved" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
             <OnlineDot />
           </button>
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" />
             {accountLabel && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{accountLabel}</span>}
           </button>
@@ -216,7 +216,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         onClick={attention.onOpen}
         aria-label={attention.label}
         aria-disabled={(locked && attention.chip === "notSent") || undefined}
-        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
+        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
@@ -244,7 +244,7 @@ export const TABS = Object.freeze([
 // edge of the bar. Shared with the float clearance above the bar (TabFloatSpace) and the tests.
 export const SELL_CIRCLE_PX = 44;
 export const SELL_FLOAT_PX = 8;
-const TAB_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800";
+const TAB_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring";
 
 // The sale-in-progress mark: the number of items, or a dot for a keypad amount (no text). On the circle's top
 // right; it stays inside the float clearance (its top is the circle's top).
@@ -522,7 +522,7 @@ function SideConnectionStatus({ rail = false, sync = null }) {
 // Primary actions fill their container by default, including bounded form columns on wide screens.
 // Disabled (point 15b, run 3): the one disabled grey (#E2E8F0, text #64748B), never a faded green.
 export function PosPrimaryButton({ children, className = "", ...props }) {
-  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
+  return <button data-look="main" {...props} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
 }
 
 // The "other" look (rules_global.button_system.other and .secondary_component): 2px #0F172A border,
@@ -531,7 +531,7 @@ export function PosPrimaryButton({ children, className = "", ...props }) {
 // Soft look (rules_global.visual_system, 17 Dec 2026): the "other" button is the secondary tint with
 // dark-green bold text and no outline. Disabled is the disabled grey (never the tint), its reason line beside it.
 // The danger tone keeps its red outline (red means danger).
-const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
 const DANGER_BUTTON_CLASS = `${OTHER_SHAPE} border-2 border-status-red-900 bg-white text-status-red-900 disabled:cursor-not-allowed disabled:opacity-50`;
 // tone="danger" (rules_global.button_system.danger, 17 Nov 2026): the same shape with a red border and
@@ -576,7 +576,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
       {...(radio ? { role: "radio", "aria-checked": checked } : {})}
       {...(pressed !== undefined ? { "aria-pressed": Boolean(pressed) } : {})}
       {...props}
-      className={`relative flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 ${look} ${layout} text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}
+      className={`relative flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 ${look} ${layout} text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}
     >
       {selected && <TickBadge data-add-tick="" className="absolute right-1 top-1" />}
       {plus && <span aria-hidden="true" className="shrink-0">+</span>}
@@ -609,7 +609,7 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border-2 px-1 text-[15px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
+      className={`relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border-2 px-1 text-[15px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
     >
       {selected && !disabled && (
         <TickBadge data-tile-tick="" className="absolute right-1 top-1" />
@@ -624,12 +624,12 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
 // text, white fill, full width and 52px. Skip for now, Not now: lower priority than the main action but a
 // real button.
 export function LeaveButton({ children, className = "", ...props }) {
-  return <button type="button" data-look="leave" {...props} className={`flex min-h-[52px] w-full items-center justify-center rounded-[14px] ${SECONDARY_TINT} px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
+  return <button type="button" data-look="leave" {...props} className={`flex min-h-[52px] w-full items-center justify-center rounded-[14px] ${SECONDARY_TINT} px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}>{children}</button>;
 }
 
 // Back stays compact in screen headers to leave room for the title (wiring rules_global.back_button).
 export function PosBackButton({ className = "", ...props }) {
-  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] ${SECONDARY_TINT} px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
+  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex h-[52px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] ${SECONDARY_TINT} px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{t("items.back")}</button>;
 }
 
 // rules_global.back_button.bottom_rule (14 Dec 2026): the ONE bottom row with Back (56px) to the left of
@@ -699,7 +699,7 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`flex min-h-12 min-w-0 items-center justify-center gap-1 ${CHIP_FRAME} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed ${look} ${className}`}
+      className={`flex min-h-12 min-w-0 items-center justify-center gap-1 ${CHIP_FRAME} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
     >
       {tick && selected && !disabled && (
         <TickBadge data-chip-tick="" />

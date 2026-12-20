@@ -28,8 +28,8 @@ import { useCan } from "../sync/role.js";
 
 // The − + keys are the secondary look (16b a: white, 1px #CBD5E1 hairline); the bin keeps its red icon on the
 // same white and hairline. No dark outline, same 48px.
-const STEP_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`;
-const BIN_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_FILL} text-status-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`;
+const STEP_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;
+const BIN_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_FILL} text-status-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;
 
 export function useSellableProducts() {
   return useLiveQuery(async () => {
@@ -213,7 +213,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       // Soft look (rules_global.visual_system point 7, 17 Dec 2026): a 1px #E2E8F0 hairline, about 62px high, a
       // 34px tinted avatar. In the sale: the existing selected fill, a 2px dark-green border and the x-N badge.
       // The padding is one px larger unselected so the 1px/2px border never changes the tile's size.
-      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
+      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
     >
       <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-base font-button ${AVATAR_TINT}`}>
         {product.name.charAt(0).toUpperCase()}
@@ -343,7 +343,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className={`flex min-h-12 w-28 shrink-0 items-center justify-center rounded-[12px] border-0 ${SECONDARY_TINT} px-1 text-center text-lg leading-tight font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 sm:order-3 sm:w-36 sm:text-[22px]`}
+                className={`flex min-h-12 w-28 shrink-0 items-center justify-center rounded-[12px] border-0 ${SECONDARY_TINT} px-1 text-center text-lg leading-tight font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring sm:order-3 sm:w-36 sm:text-[22px]`}
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>
@@ -424,7 +424,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
                 type="button"
                 aria-label={t("sellItems.quantity", { name: line.name })}
                 onClick={() => onQuantity(line)}
-                className={`flex min-h-12 w-36 shrink-0 items-center justify-center rounded-[12px] border-0 ${SECONDARY_TINT} px-1 text-center text-[22px] leading-tight font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`}
+                className={`flex min-h-12 w-36 shrink-0 items-center justify-center rounded-[12px] border-0 ${SECONDARY_TINT} px-1 text-center text-[22px] leading-tight font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`}
               >
                 {formatQuantity(line.quantityMilli, line.unit)}
               </button>

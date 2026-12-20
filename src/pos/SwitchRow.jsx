@@ -10,7 +10,7 @@ export default function SwitchRow({ id, label, helper, checked, onChange, wide =
       </span>
       <span className={`relative inline-flex h-8 w-14 shrink-0 items-center${disabled ? " opacity-50" : ""}`}>
         <input data-field-exempt="switch" id={id} type="checkbox" role="switch" aria-checked={checked} aria-labelledby={`${id}-label`} aria-describedby={describedBy ? `${id}-help ${describedBy}` : `${id}-help`} checked={checked} disabled={disabled} onChange={onChange} className="peer sr-only" />
-        <span aria-hidden="true" className="h-8 w-14 rounded-full bg-slate-400 transition-colors peer-checked:bg-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800" />
+        <span aria-hidden="true" className="h-8 w-14 rounded-full bg-slate-400 transition-colors peer-checked:bg-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-ring" />
         <span aria-hidden="true" className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white transition-transform ${checked ? "translate-x-6" : ""}`} />
       </span>
     </label>

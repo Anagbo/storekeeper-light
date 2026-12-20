@@ -90,7 +90,7 @@ export function AuthNotice({ children }) {
 
 // A Forgot your PIN? style text link: 48px target, green, no fill.
 export function TextLink({ children, ...props }) {
-  return <button type="button" {...props} className="flex min-h-12 w-full items-center justify-center rounded-lg px-3 text-[18px] font-button text-primary-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
+  return <button type="button" {...props} className="flex min-h-12 w-full items-center justify-center rounded-lg px-3 text-[18px] font-button text-primary-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">{children}</button>;
 }
 
 // UI polish 3, item 7: the one failure line of 74, 75, 77, 78 and the new recovery code PIN step
@@ -167,7 +167,7 @@ export function AuthPhoneField({ label, value, onChange, check, errorId }) {
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-800 ${check.showError ? "border-status-red-900" : "border-[#0F172A]"}`}>
+      <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-ring ${check.showError ? "border-status-red-900" : "border-[#0F172A]"}`}>
         <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-edge pr-3 text-[19px] font-input text-[#0F172A]">{country.code} +{country.callingCode}</span>
         <PhoneInput
           prefixed

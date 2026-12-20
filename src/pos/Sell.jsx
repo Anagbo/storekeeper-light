@@ -138,7 +138,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   const sellerChip = seller ? (
     <div data-selling-as="" className="flex min-h-[64px] items-center gap-3 rounded-[16px] border border-edge bg-white py-[7px] pl-[17px] pr-[7px]">
       <p className="min-w-0 flex-1 break-words text-[17px] font-name text-[#0F172A]">{t("sell.sellingAs", { name: seller.name })}</p>
-      <button type="button" onClick={switchSeller} className={`min-h-12 shrink-0 rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} px-5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+      <button type="button" onClick={switchSeller} className={`min-h-12 shrink-0 rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} px-5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
         {t("sell.switchSeller")}
       </button>
     </div>

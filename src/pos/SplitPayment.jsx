@@ -159,7 +159,7 @@ export default function SplitPayment({
                 {locked ? (
                   <strong data-row-amount="" className="shrink-0 whitespace-nowrap text-[21px] font-amount text-[#0F172A]">{formatGhs(part.amountPesewas)}</strong>
                 ) : editable ? (
-                  <button type="button" disabled={busy} aria-label={t("split.editAmount", { method: name })} onClick={() => startEdit(part)} className={`${editChipClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
+                  <button type="button" disabled={busy} aria-label={t("split.editAmount", { method: name })} onClick={() => startEdit(part)} className={`${editChipClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
                     <span className={busy ? "" : "text-[#0F172A]"}>{formatGhs(part.amountPesewas)}</span>
                     <Pencil data-pencil="" size={16} className="shrink-0 text-primary" aria-hidden="true" />
                   </button>

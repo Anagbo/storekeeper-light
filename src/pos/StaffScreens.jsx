@@ -73,7 +73,7 @@ function Row({ title, line, note, tag, onClick, label, chevron = true }) {
   );
   if (!onClick) return <div data-staff-row="" className={`flex min-h-16 items-center gap-3 ${pad}`}>{body}</div>;
   return (
-    <button type="button" data-staff-row="" aria-label={label} onClick={onClick} className={`flex min-h-16 w-full items-center gap-3 ${pad} text-left hover:bg-light-page focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800`}>
+    <button type="button" data-staff-row="" aria-label={label} onClick={onClick} className={`flex min-h-16 w-full items-center gap-3 ${pad} text-left hover:bg-light-page focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring`}>
       {body}
     </button>
   );
@@ -404,7 +404,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       <h2 id="staff-move-title" className="text-xl font-title text-[#0F172A]">{t("staff.moveTitle", { name })}</h2>
       <div className="flex flex-col gap-2">
         {otherShops.map((shop) => (
-          <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-edge bg-white px-[17px] py-[9px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-edge bg-white px-[17px] py-[9px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
             <span className="min-w-0 flex-1">
               <span className="block break-words text-[17px] font-name text-[#0F172A]">{shopLabel(shop)}</span>            </span>
             <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />

@@ -113,7 +113,7 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesTod
 
 function SellButton({ onNavigate, className = "", wide = false }) {
   return (
-    <button type="button" data-home-sell="" onClick={() => onNavigate("Sell")} className={`flex w-full items-center justify-center gap-3 ${wide ? "max-w-60 rounded-2xl text-[28px] font-button" : "rounded-[20px] text-[30px] font-button"} bg-primary px-4 text-on-primary ${FOCUS} focus-visible:outline-emerald-800 ${className}`}>
+    <button type="button" data-home-sell="" onClick={() => onNavigate("Sell")} className={`flex w-full items-center justify-center gap-3 ${wide ? "max-w-60 rounded-2xl text-[28px] font-button" : "rounded-[20px] text-[30px] font-button"} bg-primary px-4 text-on-primary ${FOCUS} focus-visible:outline-primary-ring ${className}`}>
       <ShoppingCart size={28} aria-hidden="true" /> {t("app.sell")}
     </button>
   );
@@ -153,7 +153,7 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
   ].filter(Boolean).join(" · ");
   return (
     <section data-owed-card="" aria-label={t("home.owedToYou")} className={`flex min-w-0 flex-col gap-2.5 rounded-[18px] border border-edge bg-white ${wide ? "px-[21px] py-[17px]" : "px-[17px] py-[15px]"}`}>
-      <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-label={t("home.owedSeeAllAria")} className="flex w-full min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800">
+      <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-label={t("home.owedSeeAllAria")} className="flex w-full min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
         <span className="min-w-0">
           <span className="block text-[17px] font-name text-slate-600">{t("home.owedToYou")}</span>
           <b data-owed-total="" className={`block whitespace-nowrap leading-tight text-[#0F172A] ${wide ? "text-[40px] font-amount-big" : "text-[30px] font-amount-big"}`}><Amount hidden={hidden} pesewas={data.debtPesewas} /></b>
@@ -225,7 +225,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
       <ul ref={measureRef} aria-hidden="true" inert="" data-home-compact-measure="" className="pointer-events-none invisible absolute inset-x-0 top-0">{rows.map((row) => <CompactTransactionRow key={row.id} row={row} hidden={hidden} measure />)}</ul>
       <ul data-home-compact="" className="min-w-0">{rows.slice(0, shown).map((row) => <CompactTransactionRow key={row.id} row={row} hidden={hidden} />)}</ul>
       {more > 0 && (
-        <button type="button" data-home-more="" onClick={() => onNavigate("TodaysTransactions")} className={`flex min-h-12 w-full items-center rounded-lg text-left text-[15px] font-button text-primary-alt ${FOCUS} focus-visible:outline-emerald-800`}>{t("home.moreSeeAll", { count: more })}</button>
+        <button type="button" data-home-more="" onClick={() => onNavigate("TodaysTransactions")} className={`flex min-h-12 w-full items-center rounded-lg text-left text-[15px] font-button text-primary-alt ${FOCUS} focus-visible:outline-primary-ring`}>{t("home.moreSeeAll", { count: more })}</button>
       )}
     </div>
   );
@@ -234,7 +234,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
 function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = false, narrow = false }) {
   return (
     <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-edge bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
-      <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-emerald-800`}>
+      <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-primary-ring`}>
         <span data-home-transactions-title="" className="min-w-0 truncate text-[17px] font-name text-slate-600">{t("home.transactionsLink")}</span>
         <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
       </button>

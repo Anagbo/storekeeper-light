@@ -187,7 +187,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
     <section className="flex flex-col gap-1.5 rounded-[18px] border border-edge bg-white px-3.5 py-3">
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 text-[17px] font-name text-slate-600">Send to my number</span>
-        <button type="button" aria-label="Copy number" disabled={!settings.number} onClick={() => void copyNumber()} className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl ${SECONDARY_TINT} px-3.5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`}>
+        <button type="button" aria-label="Copy number" disabled={!settings.number} onClick={() => void copyNumber()} className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl ${SECONDARY_TINT} px-3.5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`}>
           {copied ? <Check size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}{copied ? "Copied" : "Copy"}
         </button>
       </div>

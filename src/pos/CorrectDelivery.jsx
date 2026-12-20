@@ -96,7 +96,7 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected, onR
               value={quantity}
               onChange={(change) => setQuantity(cleanQuantityText(change.target.value, item.unit))}
               {...fieldErrorProps(!quantityValid, "correct-delivery-why")}
-              className="h-12 w-20 min-w-0 rounded-[12px] border border-slate-500 bg-transparent px-1 text-center text-lg font-input tabular-nums outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
+              className="h-12 w-20 min-w-0 rounded-[12px] border border-slate-500 bg-transparent px-1 text-center text-lg font-input tabular-nums outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring"
             />
             <button type="button" aria-label={t("sellItems.more", { name: item.name })} disabled={saving} onClick={() => step(1)} className={STEP}>+</button>
           </div>

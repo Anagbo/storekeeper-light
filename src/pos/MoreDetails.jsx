@@ -9,7 +9,7 @@ import { SECONDARY_TINT } from "./softTile.js";
 // the row in the Menu (account sheet, sidebar). Owner only: view_reports, and on a shared phone nobody else
 // chosen on 87.
 
-const ROW = `flex min-h-14 w-full shrink-0 items-center gap-2 rounded-2xl ${SECONDARY_TINT} px-4 text-left text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`;
+const ROW = `flex min-h-14 w-full shrink-0 items-center gap-2 rounded-2xl ${SECONDARY_TINT} px-4 text-left text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`;
 
 function Row({ label, className = "", ...props }) {
   return (

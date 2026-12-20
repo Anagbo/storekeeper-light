@@ -54,7 +54,7 @@ function SettingsGroup({ id, title, children }) {
 // name what they open and keep the name weight.
 function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }) {
   return (
-    <button type="button" onClick={onClick} aria-labelledby={`${id}-title`} aria-describedby={detail ? `${id}-detail` : undefined} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800">
+    <button type="button" onClick={onClick} aria-labelledby={`${id}-title`} aria-describedby={detail ? `${id}-detail` : undefined} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring">
       {Icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-light-icon text-on-light-alt"><Icon size={22} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
         <span id={`${id}-title`} className={`block text-lg ${action ? "font-button" : "font-name"}`}>{title}</span>
@@ -78,7 +78,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       aria-labelledby={`settings-row-${id}-title`}
       aria-describedby={`settings-row-${id}-detail`}
       onClick={onClick}
-      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-primary bg-light-row" : "border border-edge bg-white hover:bg-light-page"}`}
+      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${current ? "border-2 border-primary bg-light-row" : "border border-edge bg-white hover:bg-light-page"}`}
     >
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary-alt" />
       <span className="min-w-0 flex-1">
@@ -392,7 +392,7 @@ export function SettingsProfitTools({
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? SAVE_ON : SAVE_OFF}`}
+            className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
           >
             {t("settings.save")}
           </button>
@@ -450,7 +450,7 @@ export function SettingsProfitTools({
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-12 shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${nameChanged ? SAVE_ON : SAVE_OFF}`}
+            className={`flex min-h-12 shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
           >
             {t("settings.save")}
           </button>

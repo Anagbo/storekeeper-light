@@ -25,7 +25,7 @@ import { useFormErrors } from "./formErrors.js";
 // Soft look run 3 (rules_global.visual_system points 2 and 3): a sell-mode tile is the tint at rest; chosen it
 // keeps its green fill with the 2px dark-green border and a tick. A 2px frame and 1px more padding keep the inside
 // where it was with the old 3px border.
-const MODE_TILE = "flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-2 px-[17px] py-[13px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800";
+const MODE_TILE = "flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-2 px-[17px] py-[13px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring";
 const MODE_CHOSEN = "border-primary bg-light-strong";
 const MODE_REST = `border-transparent ${SECONDARY_TINT}`;
 
@@ -125,7 +125,7 @@ function CategoryTile({ category, checked, disabled, onToggle }) {
       aria-pressed={checked}
       disabled={disabled}
       onClick={() => onToggle(category.id)}
-      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${checked ? "border-primary bg-light-strong" :`border-transparent ${SECONDARY_TINT}`}`}
+      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${checked ? "border-primary bg-light-strong" :`border-transparent ${SECONDARY_TINT}`}`}
     >
       <span data-tick-box="" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500"}`}>
         {checked && <Check size={19} aria-hidden="true" />}

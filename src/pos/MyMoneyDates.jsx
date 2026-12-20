@@ -14,7 +14,7 @@ import { SECONDARY_TINT } from "./softTile.js";
 export const QUICK_RANGES = [["yesterday", "money.yesterday"], ["lastWeek", "money.lastWeek"], ["lastMonth", "money.lastMonth"]];
 
 const PROBLEM_LINES = { missing: "money.rangeMissing", future: "money.rangeFuture", order: "money.rangeOrder", tooLong: "money.rangeTooLong" };
-const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 
 // A text row, 48px high, no button outline. Also the Show as a list row of Sold each day.
 export const TEXT_ROW = `flex h-12 min-w-0 items-center gap-2 rounded-[14px] px-1 text-left text-[17px] font-name text-[#0F172A] ${FOCUS_RING}`;

@@ -11,7 +11,7 @@ import { PosSecondaryButton } from "./PosComponents.jsx";
 // wide) with the counted items, the items not counted and the amounts typed without an item, for the
 // same period as the card. Hide amounts hides every money figure; names and quantities stay.
 
-const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
 
 // The line on the card. It wraps at 340px and stays 48px or taller; the chevron says it opens.
