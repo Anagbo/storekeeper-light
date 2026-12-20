@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App.jsx";
+import { BUILT_PLACEMENT, devSaleStrip, setSaleStripPlacement } from "./config/saleStrip.js";
 import { applyPalette } from "./theme/applyPalette.js";
 import { devPalette } from "./theme/devPalette.js";
 import { ACTIVE_PALETTE } from "./theme/palettes.js";
@@ -9,6 +10,8 @@ import "./styles.css";
 
 // The colours (VITE_PALETTE). Only in development can the address pick others: ?palette=mint.
 applyPalette(import.meta.env.DEV ? devPalette() : ACTIVE_PALETTE);
+// Where the sale strip sits (VITE_SALE_STRIP). Only in development can the address pick: ?saleStrip=top.
+setSaleStripPlacement(import.meta.env.DEV ? devSaleStrip() : BUILT_PLACEMENT);
 
 if ("serviceWorker" in navigator) {
   if (import.meta.env.PROD) {
