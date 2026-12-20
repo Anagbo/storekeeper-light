@@ -16,15 +16,20 @@ const SKIP = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER
 const SIZES = [[340, 667], [360, 740]];
 const ROWS_WITH_STRIP = { 340: 3, 360: 4 };
 const ROWS_WITHOUT = { 340: 4, 360: 5 };
-const STRIP_PX = 93; // about 92px, with its 1px hairline
-const STRIP_MESSAGE_PX = 133; // about 132px at most while a message shows
+const STRIP_PX = 99; // 94px at the bottom; 98px at the top, with its two 2px done edges
+const STRIP_MESSAGE_PX = 139; // about 132 to 138px while a message shows
+// rules_global.sale_strip_placement: the bottom strip takes the Sell bar's place, the top one is under the header.
+const PLACEMENTS = ["bottom", "top"];
 const SHOTS = process.env.STRIP_SHOTS || "";
 const ITEMS = ["Bread", "Coffee", "Soap", "Rice", "Milo", "Eggs", "Sardine", "Tomato", "Onion", "Oil", "Salt", "Sugar", "Gari", "Beans"];
 // Rice costs ₵12,345.00: the longest amount a shop sees on a phone must still be read in full on row 1.
 const SEED = `
   await setPreference("posSetupCompleted", true);
   ${ITEMS.map((name, index) => `await createProduct({ name: "${name}", pricePesewas: ${name === "Rice" ? 1234500 : 500 + index * 100} });`).join("\n  ")}`;
-const SEEDS = { shop: SEED };
+const FEW = `
+  await setPreference("posSetupCompleted", true);
+  ${ITEMS.slice(0, 4).map((name, index) => `await createProduct({ name: "${name}", pricePesewas: ${name === "Rice" ? 1234500 : 500 + index * 100} });`).join("\n  ")}`;
+const SEEDS = { shop: SEED, few: FEW };
 // The large-amount question is not part of this check: its limit is set above the sale.
 const STRIP_ENV = { ...ENV, VITE_LARGE_AMOUNT_CONFIRM_PESEWAS: "100000000" };
 const RECEIPTS_OFF = { ...STRIP_ENV, VITE_ENABLE_POS_RECEIPTS: "false" };
@@ -52,10 +57,19 @@ const MEASURE_STRIP = `(() => {
       text: line.textContent.replace(/\\s+/g, " ").trim(),
       lineTop: box(line).top, lineBottom: box(line).bottom,
       lineCut: line.scrollWidth > line.clientWidth + 0.5 || line.getClientRects().length !== 1 || box(line).height > 30,
-      aboveBar: Math.abs(box(strip).bottom - box(bar).top) < 1,
+      placement: strip.dataset.saleStrip,
+      top: box(strip).top, bottom: box(strip).bottom, pageTop: top,
+      // The bottom strip ends where the Sell bar ended: at the foot of the page area's pinned row.
+      atFoot: Math.abs(box(strip).bottom - box(area).bottom) < 1,
+      inputTop: Math.min(...[...document.querySelectorAll("[data-page-area] [role=radio], [data-page-area] input, [data-page-area] [data-item-tile]")].filter((el) => el.offsetParent && !strip.contains(el)).map((el) => box(el).top)),
+      background: getComputedStyle(strip).backgroundColor,
+      colour: getComputedStyle(line).color,
+      secondsPx: strip.querySelector("[data-sale-undo-seconds]") ? parseFloat(getComputedStyle(strip.querySelector("[data-sale-undo-seconds]")).fontSize) : null,
+      whatsApp: Boolean(strip.querySelector("[data-send-receipt] svg")),
       message: [...strip.querySelectorAll("[role=alert], [data-receipt-offline]")].map((p) => p.textContent.trim())
     } : null,
     buttons,
+    nextBar: shown(bar),
     fullRows: [...rows.values()].filter(Boolean).length,
     overflow: document.documentElement.scrollWidth > innerWidth
   };
@@ -83,11 +97,23 @@ async function cashSale(app, item = "Rice") {
   await sleep(300);
 }
 
-function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true }) {
+function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true, placement = "bottom", minRows = ROWS_WITH_STRIP[width] }) {
   assert.ok(m.strip, at("the strip shows"));
   assert.match(m.strip.text, /^Sale recorded · ₵12,345\.00$/, at("row 1: today's words and the amount"));
   assert.equal(m.strip.lineCut, false, at("row 1 is one line, never cut: the amount is read in full"));
-  assert.equal(m.strip.aboveBar, true, at("the strip sits directly above the Sell bar"));
+  assert.equal(m.strip.placement, placement, at("the placement"));
+  if (placement === "bottom") {
+    assert.equal(m.nextBar, false, at("the strip replaces the Sell bar"));
+    assert.equal(m.strip.atFoot, true, at("the strip is where the Sell bar was"));
+    assert.equal(m.strip.colour, "rgb(255, 255, 255)", at("white text on the solid done block"));
+  } else {
+    assert.equal(m.nextBar, true, at("the Sell bar stays"));
+    assert.ok(Math.abs(m.strip.top - m.strip.pageTop) < 1, at(`the band is directly under the header (${m.strip.top} vs ${m.strip.pageTop})`));
+    assert.ok(m.strip.bottom <= m.strip.inputTop, at("the band is above the inputs"));
+    assert.notEqual(m.strip.colour, "rgb(255, 255, 255)", at("done-colour text on the light tint"));
+  }
+  if (m.strip.secondsPx !== null) assert.ok(m.strip.secondsPx >= 17, at(`the seconds are 17px or larger (${m.strip.secondsPx})`));
+  assert.equal(m.strip.whatsApp, receipts, at("Send receipt keeps the WhatsApp mark"));
   assert.ok(m.strip.height <= maxHeight, at(`the strip is ${maxHeight}px or less (${m.strip.height})`));
   // The owner's Undo of a cash sale (V2-6) sits between them, with its seconds while they run.
   assert.deepEqual(m.buttons.map((b) => b.text.replace(/\d+s$/, "")), receipts ? ["Send receipt", "Undo", "Details"] : ["Undo", "Details"], at("the strip's buttons"));
@@ -100,14 +126,19 @@ function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true }) {
     assert.ok(m.buttons.every((b) => b.top === m.buttons[0].top), at("row 2: the buttons side by side"));
     assert.ok(m.buttons[0].top >= m.strip.lineBottom, at("row 2 is under the sale line"));
   }
-  assert.ok(m.fullRows >= ROWS_WITH_STRIP[width], at(`${ROWS_WITH_STRIP[width]} full tile rows with the strip (${m.fullRows})`));
+  assert.ok(m.fullRows >= minRows, at(`${minRows} full tile rows with the strip (${m.fullRows})`));
   assert.equal(m.overflow, false, at("nothing overflows sideways"));
 }
 
-test("the strip after a cash sale: two rows above the Sell bar, the amount read in full, buttons 48px, the tile rows, the circle covers nothing (340x667, 360x740)", { skip: SKIP, timeout: 600_000 }, async () => {
-  await withEdgeApp({ seeds: SEEDS, env: STRIP_ENV }, async (app) => {
+for (const placement of PLACEMENTS) test(`the ${placement} strip after a cash sale: two rows, the amount read in full, buttons 48px, the tile rows, the circle covers nothing (340x667, 360x740)`, { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: { ...STRIP_ENV, VITE_SALE_STRIP: placement } }, async (app) => {
     for (const [width, height] of SIZES) {
-      const at = (what) => `${width}x${height} ${what}`;
+      const at = (what) => `${placement} ${width}x${height} ${what}`;
+      // Four tiles, for the picture.
+      await app.open("few", width, height);
+      await cashSale(app);
+      checkStrip(await app.evaluate(MEASURE_STRIP), at, { width, placement, minRows: 2 });
+      await shot(app, `${placement}-4-tiles-${width}`);
       await app.open("shop", width, height);
       await app.toSell();
       await app.allItems();
@@ -118,8 +149,8 @@ test("the strip after a cash sale: two rows above the Sell bar, the amount read 
       await cashSale(app);
       const after = await app.evaluate(MEASURE_STRIP);
       console.log(at(JSON.stringify(after)));
-      await shot(app, `strip-cash-${width}`);
-      checkStrip(after, at, { width });
+      await shot(app, `${placement}-many-tiles-${width}`);
+      checkStrip(after, at, { width, placement });
       const circle = await app.evaluate(CIRCLE_STATE);
       assert.deepEqual(circle.covered, [], at("the Sell circle covers nothing"));
       // The keyboard rule: Find item has focus, the bar hides and the strip with it.
@@ -138,6 +169,30 @@ test("the strip after a cash sale: two rows above the Sell bar, the amount read 
       await shot(app, `30-view-from-strip-${width}`);
       await app.click("^Done$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip]")`), at("Done returns to Sell with the strip"));
+      // The next item ends the strip; the Sell bar is back as before.
+      await app.click("^Bread, ");
+      await app.click("^Add \\d");
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-sale-strip]")`), at("the next item ends the strip"));
+      const gone = await app.evaluate(MEASURE_STRIP);
+      assert.equal(gone.nextBar, true, at("the Sell bar is there"));
+      assert.equal(await app.evaluate(`document.querySelector("[data-sell-bar]").getBoundingClientRect().height`), 72, at("the Sell bar as before"));
+    }
+    // Wide keeps 30 after a sale, with either setting: there is no strip.
+    for (const [width, height] of [[800, 900], [1280, 800]]) {
+      const at = (what) => `${placement} ${width}x${height} ${what}`;
+      await app.open("few", width, height);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), at("Sell"));
+      await app.click("^Bread, ");
+      await sleep(300);
+      if (await app.evaluate(`[...document.querySelectorAll("button")].some((b) => /^Add 1$/.test(b.textContent.trim()) && b.offsetParent)`)) {
+        await app.click("^1$");
+        await app.click("^Add 1$");
+      }
+      await app.click("^Cash$");
+      await app.click("^Done$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-result-amount]")`), at("30 Sale recorded"));
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-sale-strip]")`), false, at("no strip on wide"));
+      assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, at("nothing overflows"));
     }
   });
 });
