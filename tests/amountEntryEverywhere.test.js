@@ -257,6 +257,10 @@ const TIMES_100_ALLOWED = [
   ["pos/DebtCollection.jsx", "planProgress.progress * 100", "a percentage"],
   ["pos/ManualDebtScreens.jsx", "debt.installmentAmount) * 100", "a percentage"]
 ];
+// The one parseInt in src that is not an amount.
+const PARSE_ALLOWED = [
+  ["theme/colourMath.js", "parseInt(value.slice(i, i + 2), 16)", "two hex digits of a palette colour"]
+];
 
 test("no file in src converts a typed amount with parseFloat, parseInt, Number or * 100 (only reviewed non-amount uses remain)", () => {
   const root = fileURLToPath(new URL("../src", import.meta.url));
@@ -267,7 +271,7 @@ test("no file in src converts a typed amount with parseFloat, parseInt, Number o
     readFileSync(path, "utf8").split(/\r?\n/).forEach((line, index) => {
       const code = line.replace(/\/\/.*$/, "");
       const where = `${name}:${index + 1}: ${code.trim().slice(0, 100)}`;
-      if (/\bparseFloat\s*\(|\bparseInt\s*\(|Number\.parse(Float|Int)/.test(code)) problems.push(where);
+      if (/\bparseFloat\s*\(|\bparseInt\s*\(|Number\.parse(Float|Int)/.test(code) && !PARSE_ALLOWED.some(([file, text]) => name === file && code.includes(text))) problems.push(where);
       if (/(?<![\w.])Number\s*\(/.test(code) && !NUMBER_ALLOWED.some(([file, text]) => name === file && code.includes(text))) problems.push(where);
       if (/\*\s*100\b|\b100\s*\*/.test(code) && !TIMES_100_ALLOWED.some(([file, text]) => name === file && code.includes(text))) problems.push(where);
     });
