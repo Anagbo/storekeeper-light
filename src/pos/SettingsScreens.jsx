@@ -12,7 +12,8 @@ import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
-import { PosPage, PosPrimaryButton, PosBackButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { LockPinSettings } from "./OwnerLock.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
 import { useShopConnection } from "../sync/connection.js";
@@ -43,7 +44,7 @@ function shopDetailsOf(record) {
 function SettingsGroup({ id, title, children }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="mb-1.5 px-1 text-xs font-name uppercase tracking-wider text-slate-700">{title}</h2>
+      <SectionHeading id={id}>{title}</SectionHeading>
       <div className={`divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
     </section>
   );
@@ -344,7 +345,7 @@ export function SettingsProfitTools({
   if (!changesSettings) {
     return wide ? (
       <PosPage wide rail={layoutMode === "rail"} className="flex flex-col gap-5">
-        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("settings.title")}</h1>
+        <ScreenHeader wide title={t("settings.title")} />
         <div className="w-full max-w-[640px]">
           <SettingsPaneContext.Provider value={layoutMode}>
             <SettingsPane id="shop" title={t("settings.groupAccount")}><AccountRows wide onNavigate={onNavigate} /></SettingsPane>
@@ -353,10 +354,7 @@ export function SettingsProfitTools({
       </PosPage>
     ) : (
       <PosPage className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          <h1 className="text-2xl font-title">{t("settings.title")}</h1>
-        </div>
+        <ScreenHeader title={t("settings.title")} onBack={onBack} />
         <SettingsGroup id="settings-shop" title={t("settings.groupAccount")}><AccountRows onNavigate={onNavigate} /></SettingsGroup>
         <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
       </PosPage>
@@ -404,7 +402,7 @@ export function SettingsProfitTools({
         </div>
         {(seesProfit || owner) && (
           <div className="border-t-2 border-edge pt-4">
-            <h3 id="settings-preferences" className="text-[15px] font-name uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
+            <CardTitle id="settings-preferences">{t("settings.groupPreferences")}</CardTitle>
             {/* The thin row line of the phone's Settings cards between the two switches. */}
             <div data-preferences-rows="" className="divide-y divide-edge-soft">
               {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
@@ -416,7 +414,7 @@ export function SettingsProfitTools({
     );
     return (
       <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5">
-        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("settings.title")}</h1>
+        <ScreenHeader wide title={t("settings.title")} />
         <div data-settings-columns="" className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "280px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
@@ -433,10 +431,7 @@ export function SettingsProfitTools({
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("settings.title")}</h1>
-      </div>
+      <ScreenHeader title={t("settings.title")} onBack={onBack} />
 
       <SettingsGroup id="settings-shop" title={t("settings.groupShop")}>
         <form onSubmit={saveShopName} className="flex flex-col gap-3 px-4 py-3">

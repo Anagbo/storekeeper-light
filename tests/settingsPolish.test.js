@@ -5,6 +5,7 @@ import { after, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { weightRole } from "./helpers/weights.js";
+import { findBack } from "./helpers/screenHeader.js";
 
 // Wiring 47 (polish): Save is grey until the name changes then green; the Shop name field starts with
 // the saved name (or shows My shop as a grey placeholder); the Payments and plan and Your records rows
@@ -164,7 +165,7 @@ test("47 Done: the button weight from the shared primary button; Back is the sha
   const done = nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Done").at(-1);
   assert.equal(weightRole(done), "button", "type weights: the button role (600) from the shared primary button class");
   assert.equal(done.props.style, undefined);
-  const back = nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Back")[0];
+  const back = findBack(view.tree);
   assert.equal(back.props.style, undefined, "Back is the shared PosBackButton");
   assert.equal(weightRole(back), "button", "Back: the button role");
   const components = read("src/pos/PosComponents.jsx");
