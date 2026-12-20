@@ -103,7 +103,7 @@ for (const width of [768, 1024, 1280, 1440]) {
     assert.deepEqual(all(list).filter((node) => node?.type === "button" && node.props.role === "tab").map((tab) => textOf(tab)), ["All", "Late", "Due soon"]);
     const summary = byData(list, "data-owed-summary")[0];
     assert.equal(textOf(summary).trim(), `${posText("owed.stillOwedNow")}${screenMoney(4100)}`, "the plain summary card");
-    assert.match(summary.props.className, /bg-\[#F1F5F9\]/);
+    assert.match(summary.props.className, /bg-light-tile/);
     assert.doesNotMatch(summary.props.className, /rose|pink|status-red|border-l-/, "no pink block, no coloured edge");
     // A row is name, tag and amount only: one button, no Collect, WhatsApp, Call or Add contact.
     assert.deepEqual(controlNames(list).filter((name) => !name.startsWith("input:") && !["All", "Late", "Due soon"].includes(name)), ["Open Sera’s details", "Open Amoto’s details", "Open Kofi’s details"]);

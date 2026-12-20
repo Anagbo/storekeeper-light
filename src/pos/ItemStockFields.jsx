@@ -61,7 +61,7 @@ export default function ItemStockFields({ values, onChange, pane = false, errorF
   const units = moreOpen ? [...UNIT_CHIPS, ...MORE_UNIT_CHIPS] : UNIT_CHIPS;
   return (
     <>
-      <div className={`rounded-[20px] bg-[#F1F5F9]${pane ? " px-4" : ""}`}>
+      <div className={`rounded-[20px] bg-light-tile${pane ? " px-4" : ""}`}>
         <SwitchRow id={`item-counting${pane ? "-pane" : ""}`} wide={pane} label={t("stock.countSwitch")} helper={t("stock.countSwitchHelp")} checked={values.counting} onChange={(event) => set({ counting: event.target.checked })} />
       </div>
       {values.counting && (

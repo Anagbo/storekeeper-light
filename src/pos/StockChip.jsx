@@ -3,10 +3,10 @@ import { onHandOf, stockLevel } from "../lib/stockLevel.js";
 import { posText as t } from "./i18n.js";
 
 const LOOKS = {
-  ok: "bg-[#F1F5F9] text-[#0F172A]",
+  ok: "bg-light-tile text-[#0F172A]",
   low: "bg-status-amber-soft text-status-brown ring-2 ring-inset ring-status-amber",
   none: "bg-[#E2E8F0] text-[#0F172A]",
-  uncounted: "bg-[#F1F5F9] text-[#475569]"
+  uncounted: "bg-light-tile text-[#475569]"
 };
 
 // "3 left", "2.5 kg left", "None left"; "" for an item that is not counted.

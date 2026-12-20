@@ -166,7 +166,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
         {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
       </div>
       {empty ? (edits && emptyAddButtons) : result === undefined ? (
-        <p role="status" className="rounded-xl bg-slate-100 p-3 font-body">{t("items.loading")}</p>
+        <p role="status" className="rounded-xl bg-light-press p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
         <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{result.error}</p>
       ) : filteredItems.length ? (
@@ -731,7 +731,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
             if (isAdded(item)) {
               return (
                 // Not a control: already in My items, so it cannot be ticked again.
-                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border border-edge bg-slate-50 px-3 text-lg font-name text-slate-700">
+                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border border-edge bg-light-page px-3 text-lg font-name text-slate-700">
                   <span className="min-w-0 flex-1 break-words">{item.name}</span>
                   <span className="shrink-0 rounded-full bg-slate-200 px-3 py-0.5 text-base font-button text-slate-800">{t("items.added")}</span>
                 </div>
@@ -874,7 +874,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
           </label>
           {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
           {result === undefined ? (
-            <p role="status" className="rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("items.loading")}</p>
+            <p role="status" className="rounded-xl bg-light-press p-3 text-[17px] font-body">{t("items.loading")}</p>
           ) : result.error ? (
             <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{result.error}</p>
           ) : products.length === 0 ? (
@@ -891,7 +891,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
                     data-item-row={item.id}
                     aria-current={current ? "true" : undefined}
                     onOpen={() => choose(item.id)}
-                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : `border-2 border-edge-mid bg-white ${edits ? "hover:bg-slate-50" : ""}`}`}
+                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : `border-2 border-edge-mid bg-white ${edits ? "hover:bg-light-page" : ""}`}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>

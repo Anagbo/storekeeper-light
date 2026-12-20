@@ -34,7 +34,7 @@ test("46 summary: count is plural and singular, total is amount-big, neutral sof
   assert.ok(text.includes(`${screenMoney(28000)}`));
   const card = all(two, (n) => n.type === "section" && n.props["data-summary"] === "suppliers")[0];
   assert.ok(card, "summary card");
-  assert.match(cls(card), /bg-\[#F1F5F9\]/);
+  assert.match(cls(card), /bg-light-tile/);
   assert.ok(!/amber/.test(cls(card)), "never amber");
   assert.ok(all(card, (n) => weightRole(cls(n)) === "amountBig" && textOf(n) === `${screenMoney(28000)}`).length > 0, "the total in the amount-big weight");
   const one = (await mount([supplier({ name: "Kofi Wholesale" })])).tree;
@@ -59,8 +59,8 @@ test("46 due tag wording and colour for every case", async () => {
     assert.equal(textOf(tag), label, name);
     assert.match(cls(tag), colour, name);
   };
-  expectTag("Far", "Due in 10 days", /bg-slate-100/);
-  expectTag("Four", "Due in 4 days", /bg-slate-100/);
+  expectTag("Far", "Due in 10 days", /bg-light-press/);
+  expectTag("Four", "Due in 4 days", /bg-light-press/);
   expectTag("Three", "Due in 3 days", /bg-status-amber-100/);
   expectTag("One", "Due tomorrow", /bg-status-amber-100/);
   expectTag("Today", "Due today", /bg-status-amber-100/);

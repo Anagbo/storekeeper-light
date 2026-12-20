@@ -305,7 +305,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
               const pinLine = seller.pinSet ? t("sharedPhone.pinSet") : t("sharedPhone.pinNotSet");
               return (
                 <div key={seller.userId} data-staff-row="" data-seller-row={seller.userId} className="flex min-h-16 items-center gap-2">
-                  <button type="button" data-seller-open="" data-thin-ring="inset" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || (wide && Boolean(plan))} aria-describedby={offlineReason ?? (wide ? planReason : undefined)}className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 ${wide ? "px-1" : "px-4"}`}>
+                  <button type="button" data-seller-open="" data-thin-ring="inset" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || (wide && Boolean(plan))} aria-describedby={offlineReason ?? (wide ? planReason : undefined)}className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-light-page focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 ${wide ? "px-1" : "px-4"}`}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-[17px] font-name text-[#0F172A]">{name}</span>
                       <span className="block text-[15px] font-body text-[#475569]">{pinLine}</span>

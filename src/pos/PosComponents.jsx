@@ -366,7 +366,7 @@ const SIDE_ROW_MODES = {
   rail: "h-[60px] w-[60px] justify-center"
 };
 const SIDE_ROW_ACTIVE = "border-primary-alt bg-light text-on-light-alt";
-const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-edge-mid hover:bg-slate-100";
+const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-edge-mid hover:bg-light-press";
 
 // detail: a helper line under the label (sidebar only; it may take two lines).
 // rowProps: more attributes for a row that is not a route (Lock, data-side-lock).
@@ -422,7 +422,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   // Sidebar mode only (layout.js decides): a 48px button folds the sidebar into the 84px rail (same rail
   // component and styles) and back. Expanded it ends the brand row; folded it sits under the logo.
   const toggle = collapsible && onToggleCollapse ? (
-    <button type="button" data-side-toggle="" onClick={onToggleCollapse} aria-expanded={!collapsed} aria-label={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} title={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-edge-strong bg-white text-slate-900 hover:bg-slate-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]">
+    <button type="button" data-side-toggle="" onClick={onToggleCollapse} aria-expanded={!collapsed} aria-label={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} title={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-edge-strong bg-white text-slate-900 hover:bg-light-press focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]">
       <PanelLeft size={26} strokeWidth={2.2} aria-hidden="true" />
     </button>
   ) : null;
@@ -744,7 +744,7 @@ export function SplitIcons({ withOwe = false, size = 20, className = "" }) {
 
 export function PosStatusTag({ children, tone = "neutral", compact = false, large = false }) {
   const styles = {
-    neutral: "border-slate-700 bg-slate-100 text-slate-950",
+    neutral: "border-slate-700 bg-light-press text-slate-950",
     green: "border-status-green-900 bg-status-green-100 text-status-green-950",
     amber: "border-status-amber-800 bg-status-amber-100 text-status-amber-950",
     red: "border-status-red-900 bg-status-red-100 text-status-red-950"

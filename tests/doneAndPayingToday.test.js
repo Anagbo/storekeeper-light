@@ -182,7 +182,7 @@ test("31 shows the payment taken today: Before, This sale, Paid today (the total
   // rules_global.soft_tiles (23 Nov 2026): the block is the soft tile (no mint fill, no green border),
   // with #E2E8F0 dividers between the rows.
   const classes = new Set(String(box.props.className).split(/\s+/));
-  assert.ok(classes.has("bg-[#F1F5F9]"), "soft tile fill");
+  assert.ok(classes.has("bg-light-tile"), "soft tile fill");
   // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline ("border border-[#E2E8F0]"),
   // never a 2px or slate border and no green.
   assert.ok(classes.has("border") && classes.has("border-edge"), `the 1px #E2E8F0 hairline (${box.props.className})`);

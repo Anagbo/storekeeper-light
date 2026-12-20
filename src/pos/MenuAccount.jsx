@@ -74,7 +74,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
         aria-label={rail ? label : undefined}
         title={rail ? label : undefined}
         onClick={signedIn ? onSignOut : onSignIn}
-        className={`flex min-h-12 items-center gap-3.5 rounded-[14px] text-[18px] font-button text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${rail ? "w-12 justify-center" : "w-full px-4 text-left"}`}
+        className={`flex min-h-12 items-center gap-3.5 rounded-[14px] text-[18px] font-button text-slate-900 hover:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${rail ? "w-12 justify-center" : "w-full px-4 text-left"}`}
       >
         <Icon size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary" />
         {!rail && <span className="min-w-0">{label}</span>}

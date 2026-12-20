@@ -40,7 +40,7 @@ test("16 chips: Cash and MoMo have a pencil chip with its accessible name; Owe s
     // Soft look run 3 (rules_global.visual_system point 2): the editable chip is a button, so it is the secondary
     // tint with a transparent 2px frame (same size) instead of the grey chip; its amount stays #0F172A.
     for (const want of ["min-h-12", "border-2", "border-transparent", "border-edge-strong!", "bg-white", "text-[21px]", "whitespace-nowrap", "shrink-0"]) assert.ok(c.includes(want), `${method} chip ${want}`);
-    assert.ok(!c.includes("bg-slate-100"), `${method} chip: no grey fill on a tappable chip`);
+    assert.ok(!c.includes("bg-light-press"), `${method} chip: no grey fill on a tappable chip`);
     assert.ok(all(node, (n) => n.type === "span" && /text-\[#0F172A\]/.test(n.props.className ?? "")).length === 1, `${method} chip: the amount is #0F172A`);
     assert.equal(weightRole(node), "amount", `${method} chip: the amount weight role (600)`);
   }

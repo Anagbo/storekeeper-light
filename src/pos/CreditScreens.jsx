@@ -198,7 +198,7 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
               onSelect={() => { setSelectedCustomer(customer); onUpdateParams?.({ selectedCustomer: customer }); }}
             />
           ))}
-          {!filteredCustomers.length && <p className="rounded-xl bg-slate-100 p-3">{hasSearchText(query) ? t("credit.noMatches") : t("credit.noDebtors")}</p>}
+          {!filteredCustomers.length && <p className="rounded-xl bg-light-press p-3">{hasSearchText(query) ? t("credit.noMatches") : t("credit.noDebtors")}</p>}
         </div>
       )}
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
@@ -492,7 +492,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
 // Wiring 18 cases B and C, and 19: what the credit is for, read-only ("For" on the left).
 function ReasonForRow({ text }) {
   return (
-    <p data-credit-for="" className="flex min-w-0 items-baseline gap-3 rounded-2xl bg-slate-100 px-3 py-2.5 text-lg">
+    <p data-credit-for="" className="flex min-w-0 items-baseline gap-3 rounded-2xl bg-light-press px-3 py-2.5 text-lg">
       <span className="shrink-0 font-name text-slate-700">{t("signature.for")}</span>
       <span className="min-w-0 font-name text-slate-950 [overflow-wrap:anywhere]">{text}</span>
     </p>

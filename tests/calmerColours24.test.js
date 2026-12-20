@@ -50,7 +50,7 @@ test("24: Money in, Spent and Given on credit are soft tiles with a neutral icon
   const tree = await mountToday();
   for (const name of ["money-in", "spent", "given-on-credit"]) {
     const card = tile(tree, name);
-    for (const part of ["bg-[#F1F5F9]", "text-[#0F172A]"]) {
+    for (const part of ["bg-light-tile", "text-[#0F172A]"]) {
       assert.ok(cls(card).split(/\s+/).includes(part), `${name}: ${part} (${cls(card)})`);
     }
     // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline, and nothing else: no
@@ -81,10 +81,10 @@ test("24: every person chip is the soft grey chip with the icon, owing or not", 
   const paid = chips.find((chip) => textOf(chip) === "Ama");
   assert.ok(owes && paid, chips.map(textOf).join(" | "));
   assert.equal(owes.props["data-owes"], "true");
-  assert.match(cls(owes), /bg-\[#F1F5F9\]/, "owes: soft tile fill, not pink");
+  assert.match(cls(owes), /bg-light-tile/, "owes: soft tile fill, not pink");
   assert.equal(paid.props["data-owes"], "false");
   // Person chip (24 Nov 2026): the soft grey chip at every width, owing or not.
-  assert.match(cls(paid), /bg-\[#F1F5F9\]/, "paid only: the same soft grey chip");
+  assert.match(cls(paid), /bg-light-tile/, "paid only: the same soft grey chip");
   assert.doesNotMatch(cls(paid), /border|FECDD3|rose|pink|status-red/, "paid only: no outline, no pink");
   assert.ok(all(paid, (node) => typeof node.type === "function" || node.type === "svg").length > 0, "the small person icon stays");
   // Payment chips are unchanged.

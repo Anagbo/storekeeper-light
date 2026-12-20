@@ -286,7 +286,7 @@ test("3.11: only Money left is a soft tile on the phone (Where your money should
   const { view } = await mountMyMoney(reportFor());
   const cards = [...walk(view.tree)].filter((node) => node.type === "section" || (node.type === "button" && /rounded-\[1[68]px\]/.test(node.props.className ?? "")));
   assert.equal(cards.filter((node) => /bg-(emerald|green)-(8|9)00|bg-primary|bg-status-/.test(node.props.className)).length, 0, "no strong colour block");
-  const soft = cards.filter((node) => /bg-\[#F1F5F9\]/.test(node.props.className));
+  const soft = cards.filter((node) => /bg-light-tile/.test(node.props.className));
   assert.deepEqual(soft.map((node) => node.props["data-block"] ?? node.props["data-card"]), ["money-left"]);
   // 16b b (17 Dec 2026): the Money left hero on the grey page has the 1px #E2E8F0 hairline and no other border.
   for (const node of soft) {

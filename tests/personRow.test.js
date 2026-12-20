@@ -72,7 +72,7 @@ test("22 and 32: the top row is one button named Open {Name}’s details, with a
     assert.equal(open.length, 1, `${screen}: one open button`);
     assert.equal(open[0].type, "button", `${screen}: a button, not a text link`);
     assert.equal(open[0].props["aria-label"], "Open Sera’s details", screen);
-    assert.match(cls(open[0]), /(^|\s)active:bg-slate-100(\s|$)/, `${screen}: visible pressed state`);
+    assert.match(cls(open[0]), /(^|\s)active:bg-light-press(\s|$)/, `${screen}: visible pressed state`);
     assert.doesNotMatch(cls(open[0]).replace(/active:\S+|focus-visible:\S+/g, ""), /\bbg-|underline/, `${screen}: no fill or underline at rest`);
     // Name, tag and amount are all inside the one open button.
     const text = textOf(open[0]);

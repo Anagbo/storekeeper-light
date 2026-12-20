@@ -138,7 +138,7 @@ export default function SplitPayment({
         // chip has a green pencil and opens the editor; Owe shows the chip with no pencil. A locked
         // MoMo row (money received) shows a plain amount, a green "received ✓" line, and no buttons.
         const chipShape = "flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 px-2 text-[21px] font-amount";
-        const chipClass = `${chipShape} border-edge-dim bg-slate-100 text-[#0F172A]`;
+        const chipClass = `${chipShape} border-edge-dim bg-light-press text-[#0F172A]`;
         // Soft look (run 3): the editable chip is a button, so it is the tint (a transparent frame keeps its size);
         // its amount stays the neutral dark #0F172A (rules_global.neutral_amounts). The Owe chip only shows the
         // amount (not a control) and keeps the grey chip.

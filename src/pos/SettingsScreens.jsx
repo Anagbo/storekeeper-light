@@ -78,7 +78,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       aria-labelledby={`settings-row-${id}-title`}
       aria-describedby={`settings-row-${id}-detail`}
       onClick={onClick}
-      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-primary bg-light-row" : "border border-edge bg-white hover:bg-slate-50"}`}
+      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-primary bg-light-row" : "border border-edge bg-white hover:bg-light-page"}`}
     >
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary-alt" />
       <span className="min-w-0 flex-1">

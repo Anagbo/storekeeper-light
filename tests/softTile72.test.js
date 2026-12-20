@@ -22,7 +22,7 @@ const find = (tree, attr) => [...walk(tree)].find((node) => node.props?.[attr] !
 test("72: the balance block is the soft tile with a neutral amount", async () => {
   const tree = await signature();
   const card = find(tree, "data-sign-card").props.className;
-  assert.match(card, /bg-\[#F1F5F9\]/);
+  assert.match(card, /bg-light-tile/);
   // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline and no other border.
   assert.match(card, /(^|\s)border border-edge(\s|$)/);
   assert.doesNotMatch(card.replace(/(^|\s)border border-edge(?=\s|$)/, " "), /FFE4E9|\bborder\b|rose|status-red/);

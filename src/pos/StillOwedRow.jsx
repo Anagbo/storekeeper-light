@@ -12,7 +12,7 @@ import { posText as t } from "./i18n.js";
 export default function StillOwedRow({ amountPesewas, customerName, neutral = false }) {
   if (!(amountPesewas > 0)) return null;
   const name = displayName(customerName ?? "");
-  const look = neutral ? "bg-white px-3 py-2 font-name text-[#0F172A]" : "bg-[#F1F5F9] px-3 py-2 font-name text-[#0F172A]";
+  const look = neutral ? "bg-white px-3 py-2 font-name text-[#0F172A]" : "bg-light-tile px-3 py-2 font-name text-[#0F172A]";
   return (
     <div data-still-owed="" className={`mt-2 flex min-w-0 items-center justify-between gap-3 rounded-xl ${look}`}>
       <span className="flex min-w-0 items-center gap-2">

@@ -73,7 +73,7 @@ function Row({ title, line, note, tag, onClick, label, chevron = true }) {
   );
   if (!onClick) return <div data-staff-row="" className={`flex min-h-16 items-center gap-3 ${pad}`}>{body}</div>;
   return (
-    <button type="button" data-staff-row="" aria-label={label} onClick={onClick} className={`flex min-h-16 w-full items-center gap-3 ${pad} text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800`}>
+    <button type="button" data-staff-row="" aria-label={label} onClick={onClick} className={`flex min-h-16 w-full items-center gap-3 ${pad} text-left hover:bg-light-page focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800`}>
       {body}
     </button>
   );

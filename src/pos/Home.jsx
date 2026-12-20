@@ -98,11 +98,11 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesTod
       </div>
       <p className={wide ? "mt-0.5 block whitespace-nowrap text-[56px] font-amount-big leading-none tracking-tight" : "amount-fit mt-1.5 font-amount-big tracking-tight"} style={wide || hidden ? undefined : { fontSize: phoneHeroSize(heroPesewas) }}><Amount hidden={hidden} pesewas={heroPesewas} /></p>
       {seesSpent && <div className={`flex ${wide ? "mt-auto gap-4 pt-3" : "mt-2.5 gap-2"}`}>
-        {seesToday && <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-[#F1F5F9] px-4 py-2" : "bg-white px-3 py-2"}`}>
+        {seesToday && <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-light-tile px-4 py-2" : "bg-white px-3 py-2"}`}>
           <p className={`font-name ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneyIn")}</p>
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneyIn} /></p>
         </div>}
-        <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-[#F1F5F9] px-4 py-2" : "bg-white px-3 py-2"}`}>
+        <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-light-tile px-4 py-2" : "bg-white px-3 py-2"}`}>
           <p className={`font-name ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneySpent")}</p>
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneySpent} /></p>
         </div>

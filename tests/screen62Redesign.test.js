@@ -104,7 +104,7 @@ test("62: the amount is the hero at 42px through formatGhs; the number at 34px; 
   const amount = nodes(view.tree).find((node) => textOf(node) === formatGhs(1300) && classOf(node).includes("text-[42px]"));
   assert.ok(amount, "amount at 42px");
   const hero = nodes(view.tree).find((node) => node.type === "section" && textOf(node).startsWith("Ask the customer to send"));
-  assert.match(classOf(hero), /bg-\[#F1F5F9\]/, "a soft tile: Received is the one saturated block");
+  assert.match(classOf(hero), /bg-light-tile/, "a soft tile: Received is the one saturated block");
   assert.doesNotMatch(classOf(hero), /bg-emerald|bg-primary|bg-status-/);
   const number = nodes(view.tree).find((node) => textOf(node) === "024 123 4567");
   assert.match(classOf(number), /text-\[34px\]/);

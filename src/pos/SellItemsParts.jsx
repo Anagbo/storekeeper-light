@@ -161,7 +161,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
 // needs items on every sale (no colour block, no button: it only says why there is no Amount).
 export function OwnerNeedsItems() {
   return (
-    <p data-owner-needs-items="" className="w-full max-w-[480px] rounded-xl border-2 border-edge-mid bg-slate-50 px-3 py-2 text-[17px] text-[#0F172A]">
+    <p data-owner-needs-items="" className="w-full max-w-[480px] rounded-xl border-2 border-edge-mid bg-light-page px-3 py-2 text-[17px] text-[#0F172A]">
       {t("sellItems.ownerNeedsItems")}
     </p>
   );

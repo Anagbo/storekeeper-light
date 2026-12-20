@@ -89,7 +89,7 @@ test("5: Customer sends has a soft hero tile and the header status reads as on H
     assert.equal(app.route, "MoMoDirect");
     assert.equal(words(), onHome, `${width}: the same words on Customer sends`);
     const hero = [...walk(app.view.tree)].find((node) => node.type === "section" && textOf(node).startsWith("Ask the customer to send"));
-    assert.match(hero.props.className, /bg-\[#F1F5F9\]/);
+    assert.match(hero.props.className, /bg-light-tile/);
     assert.doesNotMatch(hero.props.className, /bg-emerald|bg-primary|bg-status-|text-white|text-on-primary/);
   }
 });

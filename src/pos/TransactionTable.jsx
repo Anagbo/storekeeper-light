@@ -16,11 +16,11 @@ import { describeHomeTableRow, describeTransactionRow } from "./transactionFeed.
 // chip (#F1F5F9, no border, dark text, the small person icon) at every width. Payment chips are unchanged.
 const CHIP_STYLES = {
   payment: "py-0.5 bg-[#CBD5E1] text-[#0F172A]",
-  person: "py-0.5 bg-[#F1F5F9] text-[#0F172A]",
+  person: "py-0.5 bg-light-tile text-[#0F172A]",
   category: "py-0.5 bg-status-category text-[#0F172A]",
   reason: "py-0.5 bg-[#CBD5E1] text-[#0F172A]",
   undone: "py-0.5 bg-[#E2E8F0] text-[#0F172A]",
-  credit: "py-0.5 bg-[#F1F5F9] text-[#0F172A]"
+  credit: "py-0.5 bg-light-tile text-[#0F172A]"
 };
 const chipStyle = (chip) => CHIP_STYLES[chip.kind] ?? CHIP_STYLES.payment;
 

@@ -12,7 +12,7 @@ const BEFORE = "bg-chart-before";
 
 // A card of What sells while its figures are read, and when they cannot be.
 export function LoadLine({ loaded, failed }) {
-  if (!loaded) return <p role="status" className="mt-2 rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>;
+  if (!loaded) return <p role="status" className="mt-2 rounded-xl bg-light-press p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>;
   if (loaded.failed) return <p role="alert" className="mt-2 rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{failed}</p>;
   return null;
 }

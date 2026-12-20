@@ -86,7 +86,7 @@ test("71 look (phone): boxed sections, heading and text sizes, gap between secti
   const { tree } = await mount();
   for (const id of ["backup-save-title", "backup-restore-title"]) {
     const card = section(tree, id);
-    assert.doesNotMatch(cls(card), /rounded-|bg-\[#F1F5F9\]|border-edge-strong|\bp-4\b/, "the section itself carries no card");
+    assert.doesNotMatch(cls(card), /rounded-|bg-light-tile|border-edge-strong|\bp-4\b/, "the section itself carries no card");
     // Soft look run 3: the Settings list card edge is the 1px #E2E8F0 hairline (was 2px slate-300); still a bordered box.
     const box = all(card, (n) => /rounded-\[18px\]/.test(cls(n)) && /\bborder border-edge(?![-\w])/.test(cls(n)) && /p-\[14px\]/.test(cls(n)))[0];
     assert.ok(box, "a bordered box (the Settings list card look) with 14px padding");

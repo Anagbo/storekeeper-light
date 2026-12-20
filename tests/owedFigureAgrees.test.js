@@ -186,7 +186,7 @@ test("(c) collect part of a debt on 25/26/27: 26 Left to pay, 27 Still owed line
   assert.ok(line27, "27 from 26: Still owed line");
   assert.equal(line27.text, `Still owed · Kofi${screenMoney(600)}`);
   // Phone sweep (24 Nov 2026): the soft fill and neutral dark text, no pink.
-  assert.match(line27.className, /bg-\[#F1F5F9\]/);
+  assert.match(line27.className, /bg-light-tile/);
   assert.match(line27.className, /text-\[#0F172A\]/);
   assert.doesNotMatch(line27.className, /rose|status-red|status-error/);
   await app.tap("Edit Cash amount");

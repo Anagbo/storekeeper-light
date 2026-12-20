@@ -4,7 +4,7 @@ import { posText as t } from "./i18n.js";
 // Try again (which repeats the same save, so it reuses the same attempt key).
 export default function SaveAttemptNotice({ saveAttempt, onTryAgain, busy = false }) {
   if (saveAttempt.checking) {
-    return <p role="status" className="rounded-xl border-2 border-slate-500 bg-slate-100 p-3 text-base font-body text-slate-900">{t("save.checking")}</p>;
+    return <p role="status" className="rounded-xl border-2 border-slate-500 bg-light-press p-3 text-base font-body text-slate-900">{t("save.checking")}</p>;
   }
   if (!saveAttempt.unknown) return null;
   return (

@@ -91,7 +91,7 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     assert.equal(panels.length, 1, `${width}: exactly one Paying today panel`);
     assert.ok(byAttr(summary, "data-paying-today").length === 1, `${width}: the panel is in the summary`);
     const paying = panels[0];
-    assert.match(classOf(paying), /bg-\[#F1F5F9\]/, `${width}: soft tile fill`);
+    assert.match(classOf(paying), /bg-light-tile/, `${width}: soft tile fill`);
     assert.doesNotMatch(classOf(paying), /emerald|border-2|status-green|primary|(^|\s)bg-light(-tab|-strong|-row|-icon)?!?(\s|$)/, `${width}: no mint fill, no green border`);
     assert.match(classOf(one(paying, "data-total-today")), /\bborder-edge(?![-\w])/);
     assert.match(textOf(one(paying, "data-total-today")), /Total today\s*(?<!GH)₵2\.00/);
@@ -104,7 +104,7 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     const owedTile = one(summary, "data-owed-tile");
     assert.ok(owedTile, `${width}: Owed at the top of the summary`);
     assert.equal(nodes(summary).indexOf(owedTile) < nodes(summary).indexOf(paying), true);
-    assert.match(classOf(owedTile), /bg-\[#F1F5F9\]/);
+    assert.match(classOf(owedTile), /bg-light-tile/);
     assert.match(textOf(owedTile), /Owed(?<!GH)₵8\.00/);
 
     const summaryControls = controlNames(summary);
@@ -125,7 +125,7 @@ test("D10 has the phone's controls and accessible names (Back moves to the top l
   assert.equal(one(phone.view.tree, "data-d10"), null);
   const phonePanel = byAttr(phone.view.tree, "data-paying-today");
   assert.equal(phonePanel.length, 1);
-  assert.match(classOf(phonePanel[0]), /bg-\[#F1F5F9\]/, "phone: the same soft tile (24 Nov 2026)");
+  assert.match(classOf(phonePanel[0]), /bg-light-tile/, "phone: the same soft tile (24 Nov 2026)");
   assert.doesNotMatch(classOf(one(phonePanel[0], "data-still-owed")), /rose|status-red/, "phone: neutral Still owed row");
   const phoneInputs = nodes(phonePage).filter((node) => node.type === "input").map((node) => node.props["aria-label"] ?? node.props.type);
   for (const width of WIDTHS) {

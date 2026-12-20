@@ -138,7 +138,7 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
     await app.side("SettingsProfitTools");
     await row(app, "plan");
     const card = nodes(pane(app)).find((node) => node.props["data-plan-card"] !== undefined);
-    assert.match(card.props.className, /bg-\[#F1F5F9\]/, `${width}: the plan card is a soft tile`);
+    assert.match(card.props.className, /bg-light-tile/, `${width}: the plan card is a soft tile`);
     // visual_system point 16b (b): a soft tile equal to the page grey has a 1px #E2E8F0 hairline, never a heavy edge.
     assert.match(card.props.className, /(^|\s)border(\s|$)/, `${width}: a 1px border`);
     assert.match(card.props.className, /\bborder-edge(?![-\w])/, `${width}: the #E2E8F0 hairline`);
@@ -182,7 +182,7 @@ test("D13d Backup pane: two flat sections with the phone's arrows, green Downloa
     await row(app, "backup");
     const tiles = nodes(pane(app)).filter((node) => node.props["data-backup-tile"]);
     assert.deepEqual(tiles.map((node) => node.props["data-backup-tile"]), ["save", "restore"]);
-    for (const tile of tiles) assert.doesNotMatch(tile.props.className, /bg-\[#F1F5F9\]/, `${width}: flat, no soft tile`);
+    for (const tile of tiles) assert.doesNotMatch(tile.props.className, /bg-light-tile/, `${width}: flat, no soft tile`);
     assert.match(tiles[1].props.className, /border-t-2/, `${width}: divider between the sections`);
     assert.deepEqual(tiles.map((tile) => nodes(tile).find((node) => node.type === "svg")?.props["data-icon"]), ["download", "upload"], `${width}: the phone's arrows`);
     const [download, choose] = tiles.map((tile) => nodes(tile).find((node) => node.type === "button"));

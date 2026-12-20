@@ -62,7 +62,7 @@ test("due tag colours render as grey, amber and red tags", async () => {
   };
   assert.match(tagClass(0), /bg-status-amber-100/);
   assert.match(tagClass(3), /bg-status-amber-100/);
-  assert.match(tagClass(4), /bg-slate-100/);
+  assert.match(tagClass(4), /bg-light-press/);
   assert.match(tagClass(-1), /bg-status-red-100/);
 });
 

@@ -23,7 +23,7 @@ test("page_bg: one token in theme.js, painted once on .pos-app; no shell or scre
   for (const file of ["src/pos/PosApp.jsx", "src/pos/AccessLost.jsx", "src/pos/PendingRecordsQuestion.jsx", "src/App.jsx"]) {
     const source = read(file);
     for (const line of source.split("\n").filter((text) => /\bpos-app\b|min-h-screen|data-page-area/.test(text))) {
-      assert.doesNotMatch(line, /\bbg-white\b|bg-\[#(fff|ffffff|F1F5F9)\]/i, `${file}: a page shell sets its own background: ${line.trim().slice(0, 120)}`);
+      assert.doesNotMatch(line, /\bbg-white\b|bg-\[#(fff|ffffff|F1F5F9)\]|\bbg-light-tile\b/i, `${file}: a page shell sets its own background: ${line.trim().slice(0, 120)}`);
     }
   }
   assert.doesNotMatch(read("src/pos/PosApp.jsx"), /DASHBOARD_BACKGROUND|backgroundColor/, "PosApp paints no page colour of its own");

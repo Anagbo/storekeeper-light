@@ -12,7 +12,7 @@ test("the loading state is one grey tile with no pink or mint fill", () => {
   assert.ok(start > 0, "CollectionLoading exists");
   const tile = source.slice(start, source.indexOf("\n}", start));
   assert.match(tile, /SOFT_TILE/);
-  assert.match(soft, /bg-\[#F1F5F9\]/);
+  assert.match(soft, /bg-light-tile/);
   assert.doesNotMatch(tile, /(bg|border)-((red|rose|pink|green|emerald|teal)-|status-|primary|light(-strong|-hover|-row|-icon|-tab)?\b(?!-))/);
   assert.equal(source.includes('<p role="status">{t("collect.loading")}</p>'), false, "no plain loading line is left");
 });
