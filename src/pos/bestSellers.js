@@ -1,4 +1,5 @@
-import { addSoldMilliByProduct, collectSaleReversals } from "../utils/derivedStock.js";
+import { saleLines } from "../lib/itemProfit.js";
+import { addSoldMilliByProduct, collectSaleReversals, STOCK_SALE_TYPES } from "../utils/derivedStock.js";
 
 // layout_v2 point 7 BEST SELLERS (V2-2): the item grid of Sell is ordered by the quantity sold over the last
 // 30 days; ties and items with no sales A to Z. Nothing is stored: it is worked out on the phone from the sales
@@ -28,7 +29,17 @@ export function soldInWindow(transactions = [], now = Date.now()) {
   }
 }
 
-const byName = (left, right) => left.name.localeCompare(right.name);
+// rules_global.sell_tiles_four point 1: every line sold in the window as { saleId, productId }, for mostSold. The same
+// sales as above (undone ones left out); ids only, no quantity and no money.
+export function soldLinesInWindow(transactions = [], now = Date.now()) {
+  const since = bestSellerSince(now);
+  const reversed = collectSaleReversals(transactions);
+  return transactions
+    .filter((record) => record?.createdAt >= since && STOCK_SALE_TYPES.includes(record.type) && !reversed.has(record.id))
+    .flatMap((sale) => saleLines(sale).map((line) => ({ saleId: sale.id, productId: line?.productId ?? null })));
+}
+
+const byName =(left, right) => left.name.localeCompare(right.name);
 
 // A new array: most sold first, then A to Z. Products with no sales keep A to Z after the ones that sold.
 export function orderByBestSellers(products = [], sold = new Map()) {
