@@ -14,7 +14,8 @@ import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import PinField, { isFullPin } from "./PinField.jsx";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
-import { AddButton, PosBackButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, phoneSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
@@ -34,10 +35,7 @@ export function useWide() {
 export function StaffPage({ title, onBack, busy = false, children }) {
   return (
     <PosPage className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight text-[#0F172A]">{title}</h1>
-      </div>
+      <ScreenHeader title={title} onBack={onBack} backProps={{ disabled: busy }} />
       {children}
     </PosPage>
   );
@@ -47,7 +45,7 @@ export function StaffList({ id, title, children }) {
   const wide = useWide();
   return (
     <section aria-labelledby={id} data-staff-list={id}>
-      <h2 id={id} className={`mb-1.5 px-1 font-name uppercase tracking-wider text-slate-700 ${wide ? "text-[15px]" : "text-xs"}`}>{title}</h2>
+      <SectionHeading id={id}>{title}</SectionHeading>
       <div className={wide ? "divide-y divide-edge border-y border-edge" : `divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
     </section>
   );
@@ -389,7 +387,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
   ];
   const ask = (
     <>
-      <h2 id="staff-remove-title" className="text-xl font-title text-[#0F172A]">{t("staff.removeAsk", { name })}</h2>
+      <CardTitle as="h2" id="staff-remove-title" className="break-words">{t("staff.removeAsk", { name })}</CardTitle>
       {/* The wide dialog covers the page's offline line, so it says why Remove is disabled itself. */}
       {wideDialog && !online && <FieldHint>{t("staff.removeOffline", { name })}</FieldHint>}
       <div className="grid grid-cols-2 gap-2">
@@ -401,7 +399,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
   // The move sheet: first the owner's other shops, then the question for the one chosen.
   const moveSheet = moving === "pick" ? (
     <>
-      <h2 id="staff-move-title" className="text-xl font-title text-[#0F172A]">{t("staff.moveTitle", { name })}</h2>
+      <CardTitle as="h2" id="staff-move-title" className="break-words">{t("staff.moveTitle", { name })}</CardTitle>
       <div className="flex flex-col gap-2">
         {otherShops.map((shop) => (
           <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-edge bg-white px-[17px] py-[9px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
@@ -415,7 +413,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
     </>
   ) : moving ? (
     <>
-      <h2 id="staff-move-title" className="text-xl font-title text-[#0F172A]">{t("staff.moveAsk", { name, shop: shopLabel(moving) })}</h2>
+      <CardTitle as="h2" id="staff-move-title" className="break-words">{t("staff.moveAsk", { name, shop: shopLabel(moving) })}</CardTitle>
       {wideDialog && !online && <FieldHint>{t("staff.moveOffline", { name })}</FieldHint>}
       <div className="grid grid-cols-2 gap-2">
         <PosSecondaryButton type="button" autoFocus onClick={() => setMoving(null)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
