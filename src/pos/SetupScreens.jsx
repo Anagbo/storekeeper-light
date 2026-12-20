@@ -288,19 +288,30 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
     }
   }
 
+  // rules_global.back_button.bottom_rule: on the phone Back is in the bottom row beside Save price; wide and the
+  // dialog over D9 keep Back beside the title.
+  const { wide } = useLayoutContext();
+  const bottomRow = !dialog && !wide;
+  const title = t("setup.priceTitle", { name: product?.name ?? "" });
+  const saveButton = (
+    <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className={bottomRow ? "h-14 min-h-0" : `mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
+  );
+
   return (
-    <Page className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("setup.priceTitle", { name: product?.name ?? "" })}</h1>
-      </div>
+    <Page className={`flex flex-col gap-3 ${bottomRow ? BOTTOM_ROW_PAGE : ""}`}>
+      {bottomRow ? <ScreenHeader title={title} /> : (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          <h1 className="text-2xl font-title">{title}</h1>
+        </div>
+      )}
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
         <p className="text-[17px] font-name text-slate-800">{t("setup.priceFor")}</p>
         <output aria-live="polite" className="block text-5xl font-amount-big">{formatGhs(pricePesewas)}</output>
       </PosCard>
       <AmountKeypad disabled={saving} onKey={(key) => { setPriceText((current) => pressAmountKey(current, key, MONEY_KEYPAD)); setError(""); }} />
       {(priceErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{priceErrors.message || error}</p>}
-      <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className={`mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
+      {bottomRow ? <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow> : saveButton}
     </Page>
   );
 }

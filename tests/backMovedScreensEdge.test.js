@@ -38,7 +38,7 @@ const SCREENS = {
 // The screens that moved; each has its own assertion test below. count-stock is not one: at 340 “Save count · 99
 // changes” needs 214px and there are 212px beside Back, so it keeps Back in the header. Nor is what-do-you-sell:
 // beside Back, “Skip for now” wraps to two lines at 340 and 360.
-const MOVED = ["stock-arrived", "spent-money", "stock-on-credit", "more-categories"];
+const MOVED = ["stock-arrived", "spent-money", "stock-on-credit", "more-categories", "how-much-is"];
 
 const MEASURE = (screen) => `(() => {
   const h1 = [...document.querySelectorAll("h1")].find((h) => h.offsetParent && new RegExp(${JSON.stringify(screen.title)}).test(h.textContent.trim()));
@@ -117,7 +117,9 @@ for (const name of MOVED) {
         assert.equal(m.back.words, "", `${at}: Back shows no word`);
         assert.ok(Math.abs(m.back.width - 56) < 0.6 && Math.abs(m.back.height - 56) < 0.6, `${at}: Back is 56x56 (${m.back.width} x ${m.back.height})`);
         assert.ok(Math.abs(m.main.height - 56) < 0.6 && m.back.right <= m.main.left, `${at}: the main button beside it, 56px (${m.main.height})`);
-        assert.ok(m.spacer >= 48, `${at}: the header keeps its left spacer (${m.spacer})`);
+        assert.ok(m.spacer !== null, `${at}: the header keeps its left spacer`);
+        // A long title (a name in it) takes the spacers' room and stays on one line (the shared long-title rule).
+        if (name !== "how-much-is") assert.ok(m.spacer >= 48, `${at}: the spacer is 48px or more (${m.spacer})`);
         assert.ok(Math.abs(m.titleOff) <= 1, `${at}: the title stays centred (${m.titleOff})`);
         assert.ok(m.main.lines === 1 && !m.main.cut && m.labels.every((fit) => fit.lines === 1 && !fit.cut), `${at}: the label stays on one line, also the longest (${m.room}px of room: ${JSON.stringify(m.labels)})`);
         for (const other of m.others) assert.ok(other.lines === 1 && !other.cut, `${at}: ${other.text} stays on one line (${other.width}px)`);
