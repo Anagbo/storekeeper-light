@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Lock, LockOpen, Menu as MenuIcon, Package, Receipt, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Lock, LockOpen, Menu as MenuIcon, Package, ReceiptText, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
@@ -238,7 +238,7 @@ export const TABS = Object.freeze([
   { route: "Home", label: "nav.home", icon: HomeIcon, covers: ["Home", "TodaysTransactions", "CollectPayment"], side: "left" },
   { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems"], side: "left" },
   { route: "Sell", label: "nav.sell", icon: ShoppingCart, covers: ["Sell", "SellWithItems", "ReviewAndPay"], side: "centre" },
-  { route: "TodaysTransactions", label: "nav.today", name: "transactions.title", icon: Receipt, covers: ["TodaysTransactions"], side: "right" },
+  { route: "TodaysTransactions", label: "nav.today", name: "transactions.title", icon: ReceiptText, covers: ["TodaysTransactions"], side: "right" },
   { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound, covers: ["PeopleWhoOweYou"], side: "right" },
   { route: "MyMoney", label: "nav.money", icon: Banknote, covers: ["MyMoney"], side: "right" }
 ]);
