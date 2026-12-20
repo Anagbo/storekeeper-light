@@ -14,8 +14,8 @@ import { PLAN_ERROR } from "../lib/planErrors.js";
 import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, isValidDateString, localDateString, PAYMENT_FREQUENCIES, prepareInstallmentPlan } from "../utils/installments.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
-import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
-import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
@@ -298,16 +298,10 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
   ) : null;
 
   // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
-  // (PosBottomRow); wide layouts keep Back beside the title.
-  const title = <h1 className="text-2xl font-title">{t("credit.newPerson")}</h1>;
+  // (PosBottomRow); wide layouts keep Back in the header.
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          {title}
-        </div>
-      ) : title}
+      <ScreenHeader title={t("credit.newPerson")} onBack={wide ? onBack : undefined} />
       <form onSubmit={continueWithNewCustomer} className="flex flex-1 flex-col gap-3">
         {!params.manualDebt && <OwesFromSale amountPesewas={amountOwedPesewas} />}
         <label className="block">
@@ -423,7 +417,6 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
   // wide layouts keep Back beside the title. The page fills the shell's page area
   // (rules_global.shell_height), so a page that fits ends exactly at the bottom of the screen and a
   // longer one scrolls with the row stuck to the bottom.
-  const title = <h1 className="min-w-0 text-2xl font-title leading-tight">{t("credit.whenPay", { name: customerName })}</h1>;
   const saveButton = (
     <PosPrimaryButton type="button" disabled={saving} onClick={() => void save()} aria-label={saving ? undefined : t("credit.saveAmount", { name: shortSaveName(customerName), amount: formatGhs(totalAfterSalePesewas) })} data-save-18="" className={wide ? "h-auto min-h-14 flex-col gap-0 px-3 py-1.5 leading-tight" : "h-14 min-h-0 flex-col gap-0! px-3 py-0 leading-tight"}>
       {/* Phone: exactly 56px like Back beside it (bottom_rule): the two lines sit tight (same text sizes). */}
@@ -437,12 +430,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
   );
   return (
     <PosPage className={`flex flex-col gap-2.5 overflow-visible! pt-4! ${wide ? "pb-4!" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex min-w-0 items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          {title}
-        </div>
-      ) : title}
+      <ScreenHeader title={t("credit.whenPay", { name: customerName })} onBack={wide ? onBack : undefined} />
       {reasonCase.kind === "field" ? (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="credit-reason" className="-mb-0.5 text-[17px] font-name text-slate-950">{t("credit.whatFor")}</label>
@@ -565,7 +553,7 @@ function PayingTodayPanel({ wide, single = false, totalPesewas, stillOwedPesewas
     : `${single ? "mt-3 " : ""}${SOFT_TILE} p-3`;
   return (
     <div {...(single ? { "data-single-method-panel": "" } : {})} data-paying-today="" className={box} aria-live="polite">
-      <p className={wide ? "mb-2 text-[19px] font-name text-[#0F172A]" : "mb-2 font-name text-[#0F172A]"}>{t("credit.payingToday")}</p>
+      <CardTitle as="h2" className="mb-2">{t("credit.payingToday")}</CardTitle>
       <div className="flex flex-col gap-2">{children}</div>
       <div data-total-today="" className={wide
         ? "mt-2 flex items-center justify-between gap-3 border-t border-edge px-3 pt-2 text-[19px] font-name text-[#0F172A]"
@@ -1067,10 +1055,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     // The panel is a container: below about 820px of room (768px rail) the summary stacks under the form.
     return (
       <PosPage taskWidth={WIDE_TASK_COLUMN_WIDTH_PX} className="flex flex-col gap-4">
-        <div className="flex items-center gap-4">
-          <PosBackButton onClick={onBack} className="h-14!" />
-          <h1 className="min-w-0 text-2xl font-title">{t("credit.aLittleAtATime")}</h1>
-        </div>
+        <ScreenHeader title={t("credit.aLittleAtATime")} onBack={onBack} />
         <div className="@container flex min-w-0 flex-1 flex-col">
           <div data-d10="" className="grid min-w-0 flex-1 grid-cols-1 gap-6 @min-[820px]:grid-cols-[minmax(0,1fr)_380px]">
             <div data-d10-form="" className="grid min-w-0 grid-cols-2 content-start gap-x-4 gap-y-4">{form}</div>
@@ -1089,7 +1074,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
 
   return (
     <PosPage className={`flex flex-col gap-3 ${BOTTOM_ROW_PAGE}`}>
-      <h1 className="text-2xl font-title">{t("credit.aLittleAtATime")}</h1>
+      <ScreenHeader title={t("credit.aLittleAtATime")} />
       <CreditAmount amountPesewas={maxCreditPesewas} />
       {form}
       {notices}
