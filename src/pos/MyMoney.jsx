@@ -189,7 +189,7 @@ export default function MyMoney({
         .map((shop) => ({ value: shop.id, label: shop.id === shopsInfo.openId ? openName : shopLabel(shop.name, shop.parked) }))
         .sort((a, b) => a.label.localeCompare(b.label))]}
       onChoose={(value) => (value === "all" ? setView("all") : chooseShopRow({ id: value, open: value === shopsInfo.openId }))}
-      className={layout.wide ? "w-full max-w-[240px]" : "w-full"}
+      className={wide ? "w-[240px] shrink-0" : layout.wide ? "w-full max-w-[240px]" : "w-full"}
     />
   );
   const titleRow = (
@@ -199,7 +199,6 @@ export default function MyMoney({
       onBack={layout.wide ? undefined : onBack}
       wide={layout.wide}
       right={<HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT}`} />}
-      className={w("flex-1")}
     />
   );
   // Wiring 33 SALES BY SELLER: owners only (a salesperson has no view_reports and never reaches 33);
@@ -224,14 +223,14 @@ export default function MyMoney({
   const showSellers = Boolean(sellers && sellers.nameCount >= 2);
 
   return (
-    // Wide layout (D7): the title with the period selector at the top right; Money left and
-    // the profit card side by side; the three cards Money in, Money spent and Where your money should be
-    // in one row; then the two balance tiles. Same content and order of reading as the phone.
+    // Wide layout (D7): the title bar across the page and the period, shop and Other dates controls on a row
+    // under it; Money left across; the three cards Money in, Money spent and Where your money should be in
+    // one row; then the profit block and the two balance tiles. Same content and order of reading as the phone.
     <PosPage wide={layout.wide} rail={layout.mode === "rail"} style={layout.wide ? undefined : { paddingTop: 10 }} className={`${w("grid min-h-0 grid-cols-2 content-start items-stretch gap-5", "flex flex-col gap-2.5")} ${layout.wide ? "tabular-nums" : ""}`}>
-      <div data-wide-header="" className={w("col-span-2 flex flex-row items-center justify-between gap-5", "flex flex-col gap-2.5")}>
+      <div data-wide-header="" className={`flex min-w-0 flex-col ${w("col-span-2 gap-4", "gap-2.5")}`}>
       {titleRow}
       {/* rules_global.money_controls: the period row, then the shop row, then Other dates. */}
-      <PeriodChoice period={periodChoice} onOtherDates={() => setSheetOpen(true)} shopRow={shopRow} className={w("w-[420px] shrink-0")} />
+      <PeriodChoice period={periodChoice} onOtherDates={() => setSheetOpen(true)} shopRow={shopRow} inRow={wide} />
       </div>
       {sheetOpen && <OtherDatesSheet wide={wide} onChoose={chooseRange} onClose={() => setSheetOpen(false)} />}
 

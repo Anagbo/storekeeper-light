@@ -408,7 +408,7 @@ const WIDE_MEASURE = `(frame, win, doc) => {
 
 // Since 21 Nov 2026 the layout is decided by layout.js and passed down (no lg: classes): each width is
 // rendered with the layout PosApp would pass at that width, then measured in a frame of that width.
-test("33 wide (D7) at 1024, 1280 and 1440px: selector top right, Money left across row 1, three cards in one row, then the profit block; 768px keeps the phone layout", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {
+test("33 wide (D7) at 1024, 1280 and 1440px: selector under the title, Money left across row 1, three cards in one row, then the profit block; 768px keeps the phone layout", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {
   const css = await appCss();
   const results = [];
   for (const width of [768, 1024, 1280, 1440]) {
@@ -426,9 +426,10 @@ test("33 wide (D7) at 1024, 1280 and 1440px: selector top right, Money left acro
       assert.ok(r.moneySpent.top < r.shouldHave.top && r.shouldHave.top < r.moneyIn.top, `${where}: cards stacked`);
       continue;
     }
-    assert.ok(r.periods.left > r.title.right, `${where}: selector to the right of the title`);
+    // rules_global.money_controls (20 Dec 2026): the title bar is full width, the selector on its own row under it.
+    assert.ok(r.periods.top >= r.title.bottom, `${where}: selector under the title`);
     assert.ok(r.periods.top < r.moneyLeft.top, `${where}: selector at the top`);
-    assert.ok(r.periods.right >= r.moneyIn.left + 2 * r.moneyIn.width, `${where}: selector at the right`);
+    assert.equal(r.periods.left, r.moneyIn.left, `${where}: selector starts at the row's left`);
     // rules_global.blended_profit build decision 1 (15 Dec 2026): Money left is the whole of row 1; the
     // profit block (here Estimated profit alone, N 0, across the row) comes under the three money cards.
     assert.equal(r.moneyLeft.left, r.moneyIn.left, `${where}: Money left starts at the row's left`);

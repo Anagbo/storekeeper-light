@@ -84,15 +84,21 @@ export function usePeriodChoice(params) {
 // While a range shows, none is highlighted and the chip with its dates sits above them; the quiet
 // Other dates row sits under them (wiring 33 CUSTOM DATE RANGE). period: what usePeriodChoice gives.
 // shopRow: My money's shop dropdown, between the buttons and Other dates (rules_global.money_controls).
-export function PeriodChoice({ period, onOtherDates, shopRow = null, className = "" }) {
-  return (
-    <div data-period-choice="" className={`flex min-w-0 flex-col gap-1 ${className}`}>
+// inRow (My money on wide): the three controls side by side, the range chip still above the buttons.
+export function PeriodChoice({ period, onOtherDates, shopRow = null, inRow = false, className = "" }) {
+  const periods = (
+    <>
       {!period.isButtonPeriod && <RangeChip dates={period.rangeDates} onClear={period.clearRange} />}
       <div data-periods="" className="grid grid-cols-3 gap-1 sm:gap-2" role="group" aria-label={t("money.choosePeriod")}>
         {MY_MONEY_PERIODS.map(([value, label]) => (
           <ChoiceChip kind="view" key={value} tick={false} selected={period.choice.kind === value} onClick={() => period.chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
         ))}
       </div>
+    </>
+  );
+  return (
+    <div data-period-choice="" className={`flex min-w-0 ${inRow ? "flex-row flex-wrap items-end gap-x-5 gap-y-2" : "flex-col gap-1"} ${className}`}>
+      {inRow ? <div className="flex w-[420px] min-w-0 flex-col gap-1">{periods}</div> : periods}
       {shopRow}
       <OtherDatesRow onOpen={onOtherDates} />
     </div>
