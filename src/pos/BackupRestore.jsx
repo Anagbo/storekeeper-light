@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { BackupIncompleteError, BackupShopError, BackupVersionError, exportDatabaseToJson, importDatabaseFromJson, validateBackupData } from "../utils/backup.js";
 import { posText as t } from "./i18n.js";
-import { PosPage, PosSecondaryButton, PosBackButton } from "./PosComponents.jsx";
+import { PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import { PANE_BUTTON, SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
@@ -14,7 +15,6 @@ import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 // Flat sections on the white pane (Settings panes, decided 2 Dec 2026): no card, no fill; a thin divider between the two.
 const saveClass = "flex flex-col gap-[10px] pb-5";
 const restoreClass = "flex flex-col gap-[10px] border-t-2 border-edge pt-5";
-const headingClass = "text-[19px] font-name text-[#0F172A]";
 // The two card icons are the prototype's own drawings (26px, 2.2 stroke), green.
 function CardIcon({ name, path }) {
   return (
@@ -40,6 +40,9 @@ export default function BackupRestore({ onBack }) {
   // Phone only (below 768px, layout.js): each section is a bordered box with its title above it (decided 11 Dec 2026).
   const boxed = useLayoutContext().mode === "phone" && !pane;
   const boxClass = boxed ? `flex flex-col gap-[10px] ${SETTINGS_CARD} p-[14px]` : null;
+  // rules_global.screen_hierarchy: above a phone box the title is a section heading, inside the flat pane a card title.
+  const Heading = boxed ? SectionHeading : CardTitle;
+  const headingProps = boxed ? { className: "min-w-0" } : { as: "h2" };
   const fileInput = useRef(null);
   // A ref as well as the state, so a second tap in the same frame sees the first one.
   const busyRef = useRef(false);
@@ -125,7 +128,7 @@ export default function BackupRestore({ onBack }) {
       <section aria-labelledby="backup-save-title" data-backup-tile="save" className={boxed ? "flex flex-col gap-2" : saveClass}>
         <div className="flex items-center gap-[10px]">
           <CardIcon name="download" path="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" />
-          <h2 id="backup-save-title" className={boxed ? "text-[15px] font-name text-[#0F172A]" : headingClass}>{t("backup.saveTitle")}</h2>
+          <Heading id="backup-save-title" {...headingProps}>{t("backup.saveTitle")}</Heading>
         </div>
         <div data-backup-box={boxed ? "save" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.saveHelp")}</p>
@@ -139,7 +142,7 @@ export default function BackupRestore({ onBack }) {
       <section aria-labelledby="backup-restore-title" data-backup-tile="restore" className={boxed ? "mt-1 flex flex-col gap-2" : restoreClass}>
         <div className="flex items-center gap-[10px]">
           <CardIcon name="upload" path="M12 21V9m0 0l-4 4m4-4l4 4M4 4h16" />
-          <h2 id="backup-restore-title" className={boxed ? "text-[15px] font-name text-[#0F172A]" : headingClass}>{t("backup.restoreTitle")}</h2>
+          <Heading id="backup-restore-title" {...headingProps}>{t("backup.restoreTitle")}</Heading>
         </div>
         <div data-backup-box={boxed ? "restore" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.restoreHelp")}</p>
@@ -158,7 +161,7 @@ export default function BackupRestore({ onBack }) {
       {pending && (() => {
         const confirmBody = (
           <>
-          <h2 id="backup-confirm-title" className="text-xl font-title">{t("backup.confirmTitle")}</h2>
+          <CardTitle as="h2" id="backup-confirm-title">{t("backup.confirmTitle")}</CardTitle>
           <p className="text-base font-body">{pending.count === 1 ? t("backup.foundOne") : t("backup.foundMany", { count: pending.count })}</p>
           <p className="text-base text-slate-800">{t("backup.confirmBody")}</p>
           <div className="grid grid-cols-2 gap-2">
@@ -188,10 +191,7 @@ export default function BackupRestore({ onBack }) {
   if (pane) return <SettingsPane id="backup" title={t("backup.title")}>{content}</SettingsPane>;
   return (
     <PosPage className="flex flex-col gap-[14px]">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={busy} />
-        <h1 className="text-2xl font-title">{t("backup.title")}</h1>
-      </div>
+      <ScreenHeader title={t("backup.title")} onBack={onBack} backProps={{ disabled: busy }} />
       {content}
     </PosPage>
   );

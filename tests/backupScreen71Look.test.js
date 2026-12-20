@@ -92,8 +92,9 @@ test("71 look (phone): boxed sections, heading and text sizes, gap between secti
     assert.ok(box, "a bordered box (the Settings list card look) with 14px padding");
     assert.equal(all(box, (n) => n.type === "h2").length, 0, "the title sits outside the box");
     const heading = all(card, (n) => n.type === "h2")[0];
-    assert.match(cls(heading), /text-\[15px\]/);
-    assert.equal(weightRole(cls(heading)), "name", "the card heading: the name weight");
+    // rules_global.screen_hierarchy: the title above the box is the shared section heading.
+    assert.notEqual(heading.props["data-section-heading"], undefined, "the shared SectionHeading");
+    assert.match(cls(heading), /text-\[22px\]/);
     assert.match(cls(all(card, (n) => n.type === "p")[0]), /text-base[^"]*text-\[#475569\]|text-\[#475569\][^"]*text-base/);
   }
   const wrapper = all(tree, (n) => /gap-\[14px\]/.test(cls(n)));
