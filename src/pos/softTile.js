@@ -48,7 +48,7 @@ export function wideHeroSize(pesewas) {
 // with a 2px #CBD5E1 border and 20px radius; the Money in and Spent chips inside are #F1F5F9.
 export const WIDE_HERO = "flex flex-col rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4 text-[#0F172A]";
 // The soft amber notice (sync notices: Home 22 "Your shop is only on this phone.", the sign-in
-// "Could not reach the server." line): fill #FEF3C7, 2px #F59E0B border, 20px radius, text #92400E.
+// "Could not reach the server." line): fill status-amber-soft, 2px status-amber border, 20px radius, text status-brown.
 // Amber is a notice, never an error (errors are red).
-export const AMBER_NOTICE = "rounded-[20px] border-2 border-[#F59E0B] bg-[#FEF3C7]";
-export const AMBER_NOTICE_TEXT = "text-[#92400E]";
+export const AMBER_NOTICE = "rounded-[20px] border-2 border-status-amber bg-status-amber-soft";
+export const AMBER_NOTICE_TEXT = "text-status-brown";

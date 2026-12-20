@@ -87,7 +87,7 @@ export function StockLine({ line, product, showCost, showPrice = false, busy, on
           />
           <button type="button" aria-label={t("sellItems.more", { name: product.name })} disabled={busy} onClick={() => step(1)} className={STEP}>+</button>
         </div>
-        <button type="button" aria-label={t("sellItems.remove", { name: product.name })} disabled={busy} onClick={onRemove} className={`${STEP} text-rose-900!`}>
+        <button type="button" aria-label={t("sellItems.remove", { name: product.name })} disabled={busy} onClick={onRemove} className={`${STEP} text-status-red-900!`}>
           <Trash2 size={22} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>
@@ -224,7 +224,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
         </section>
       )}
       {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
-      {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
       {quantityReason && <FieldHint id="stock-arrived-qty-why">{quantityReason}</FieldHint>}
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">

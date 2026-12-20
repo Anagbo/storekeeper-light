@@ -181,8 +181,8 @@ export default function BackupRestore({ onBack }) {
         );
       })()}
 
-      {message && <p role="status" className="rounded-xl border-2 border-emerald-900 bg-emerald-50 p-3 text-base font-body text-emerald-950">{message}</p>}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-base font-name text-rose-950">{error}</p>}
+      {message && <p role="status" className="rounded-xl border-2 border-status-green-900 bg-status-green-50 p-3 text-base font-body text-status-green-950">{message}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-base font-name text-status-red-950">{error}</p>}
     </>
   );
   if (pane) return <SettingsPane id="backup" title={t("backup.title")}>{content}</SettingsPane>;

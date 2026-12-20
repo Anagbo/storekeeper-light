@@ -56,11 +56,11 @@ test("24: Money in, Spent and Given on credit are soft tiles with a neutral icon
     // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline, and nothing else: no
     // other border, no coloured edge, no coloured fill.
     assert.match(cls(card), /(^|\s)border border-\[#E2E8F0\](\s|$)/, `${name}: the 1px #E2E8F0 hairline`);
-    assert.doesNotMatch(cls(card).replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|bg-rose|bg-amber|bg-pink|bg-\[#03543F\]|text-white/, `${name}: no other border, edge or coloured fill`);
+    assert.doesNotMatch(cls(card).replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|bg-rose|bg-amber|bg-pink|bg-status-|bg-primary|bg-\[#03543F\]|text-white|text-on-primary/, `${name}: no other border, edge or coloured fill`);
     assert.ok(all(card, (node) => node.props["data-summary-icon"] !== undefined && node.props.size === 22).length > 0, `${name}: a 22px icon`);
   }
-  assert.doesNotMatch(cls(amountIn(tile(tree, "spent"))), /text-\[#92400E\]|amber|rose/, "the Spent number is dark");
-  assert.doesNotMatch(cls(amountIn(tile(tree, "given-on-credit"))), /7F1D1D|rose/, "Given on credit above zero is not red");
+  assert.doesNotMatch(cls(amountIn(tile(tree, "spent"))), /text-\[#92400E\]|amber|rose|text-status-/, "the Spent number is dark");
+  assert.doesNotMatch(cls(amountIn(tile(tree, "given-on-credit"))), /7F1D1D|rose|text-status-/, "Given on credit above zero is not red");
   assert.equal(textOf(amountIn(tile(tree, "given-on-credit"))), `${screenMoney(800)}`);
 });
 
@@ -68,7 +68,7 @@ test("24: Given on credit at zero is a dark number", async () => {
   await recordCashSale({ amountPesewas: 500, cashReceivedPesewas: 500, momoReceivedPesewas: 0, parts: [{ paymentMethod: "cash", amountPesewas: 500 }], saleItems: [] });
   const tree = await mountToday();
   assert.equal(textOf(amountIn(tile(tree, "given-on-credit"))), `${screenMoney(0)}`);
-  assert.doesNotMatch(cls(amountIn(tile(tree, "given-on-credit"))), /7F1D1D|rose/);
+  assert.doesNotMatch(cls(amountIn(tile(tree, "given-on-credit"))), /7F1D1D|rose|text-status-/);
 });
 
 test("24: every person chip is the soft grey chip with the icon, owing or not", async () => {
@@ -85,7 +85,7 @@ test("24: every person chip is the soft grey chip with the icon, owing or not", 
   assert.equal(paid.props["data-owes"], "false");
   // Person chip (24 Nov 2026): the soft grey chip at every width, owing or not.
   assert.match(cls(paid), /bg-\[#F1F5F9\]/, "paid only: the same soft grey chip");
-  assert.doesNotMatch(cls(paid), /border|FECDD3|rose|pink/, "paid only: no outline, no pink");
+  assert.doesNotMatch(cls(paid), /border|FECDD3|rose|pink|status-red/, "paid only: no outline, no pink");
   assert.ok(all(paid, (node) => typeof node.type === "function" || node.type === "svg").length > 0, "the small person icon stays");
   // Payment chips are unchanged.
   const payment = all(tree, (node) => node.type === "span" && node.props["data-chip"] === "payment")[0];

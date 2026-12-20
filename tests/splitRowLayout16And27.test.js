@@ -137,7 +137,7 @@ test("16/27 rows: a locked MoMo row still has no pencil and no x, and its status
   assert.equal(all(row, (node) => node.type === "button").length, 0, "nothing in the row is tappable");
   assert.deepEqual(pairsOf(statusOf(row)), [["Status", "Received ✓"]]);
   const value = all(statusOf(row), (node) => node.type === "dd")[0];
-  assert.ok(cls(value).includes("text-emerald-900"), "Received ✓ is green");
+  assert.ok(cls(value).includes("text-status-green-900"), "Received ✓ is green");
   // Cash beside it keeps its accessible names.
   const cash = rowOf(view.tree, "cash");
   assert.equal(all(cash, label("Edit Cash amount")).length, 1);

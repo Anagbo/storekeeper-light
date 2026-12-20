@@ -187,7 +187,7 @@ test("5: wrong phone or PIN on Sign in: the red line, and under it the line for 
   // colour, not red (before, it was a block inside the red line).
   assert.equal(textOf(note), REMOVED, "a second line in the same alert region");
   assert.match(note.props.className, /text-\[#0F172A\]/);
-  assert.doesNotMatch(note.props.className, /B91C1C|rose/);
+  assert.doesNotMatch(note.props.className, /B91C1C|rose|status-red|status-error/);
   app.restoreConsole();
 });
 

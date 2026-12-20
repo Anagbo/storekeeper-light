@@ -59,7 +59,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
             <span className="min-w-0 flex-1">
               <span className="block truncate font-name">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
               {item.subtitle && <span className="block text-sm text-slate-700">{item.subtitle}</span>}
-              {overStock(item) && <span data-over-stock="" className="block text-[15px] font-body text-[#92400E]">{overStock(item)}</span>}
+              {overStock(item) && <span data-over-stock="" className="block text-[15px] font-body text-status-brown">{overStock(item)}</span>}
             </span>
             {/* Wiring 55 "Amounts on Review and pay" (16 Nov 2026): every line amount keeps GH₵. */}
             <strong className="shrink-0 whitespace-nowrap font-amount">{formatGhs(item.total_amount)}</strong>
@@ -100,7 +100,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
         <SplitIcons withOwe size={18} /> {t("review.split")}
       </AddButton>
 
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void saveSale(true)} />
     </>

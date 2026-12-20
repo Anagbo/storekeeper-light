@@ -4,7 +4,7 @@ import { posText as t } from "./i18n.js";
 
 const LOOKS = {
   ok: "bg-[#F1F5F9] text-[#0F172A]",
-  low: "bg-[#FEF3C7] text-[#92400E] ring-2 ring-inset ring-[#F59E0B]",
+  low: "bg-status-amber-soft text-status-brown ring-2 ring-inset ring-status-amber",
   none: "bg-[#E2E8F0] text-[#0F172A]",
   uncounted: "bg-[#F1F5F9] text-[#475569]"
 };

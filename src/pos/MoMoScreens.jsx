@@ -165,7 +165,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
   // right, both 56px), the notices above it and the quiet line under it. Wide is unchanged.
   const title = <h1 className="min-w-0 text-2xl font-title leading-tight">Customer sends</h1>;
   const notices = <>
-    {saveError && <p role="alert" className={`w-full text-base font-name text-rose-900 ${wide ? "" : "order-first col-span-2"}`}>{saveError}</p>}
+    {saveError && <p role="alert" className={`w-full text-base font-name text-status-red-900 ${wide ? "" : "order-first col-span-2"}`}>{saveError}</p>}
     {/* Only "Still saving…" here: after a failure the text above says to tap Received again. */}
     {saveAttempt.checking && <div className={wide ? "contents" : "order-first col-span-2"}><SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void confirmReceived()} /></div>}
   </>;
@@ -180,7 +180,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       <p className="mt-0.5 overflow-hidden whitespace-nowrap text-[42px] font-amount-big leading-[1.1]" style={{ fontSize: heroAmountSize(formatGhs(paymentAmountPesewas)) }}>{formatGhs(paymentAmountPesewas)}</p>
     </section>
     {isSplitPart && <p className="-mt-1 text-base font-body text-slate-600">MoMo part of a {formatGhs(splitTotalPesewas)} {partOf}</p>}
-    {noNumber ? <section data-card="no-momo-number" className="flex flex-col gap-3 rounded-[18px] border-2 border-amber-500 bg-amber-50 px-3.5 py-3">
+    {noNumber ? <section data-card="no-momo-number" className="flex flex-col gap-3 rounded-[18px] border-2 border-status-amber-500 bg-status-amber-50 px-3.5 py-3">
       <h2 id="momo-no-number-why" className="text-lg font-name">Your MoMo number is not set up yet</h2>
       {setsUp && <PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton>}
     </section> : <>
@@ -193,12 +193,12 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       </div>
       <p className="whitespace-nowrap text-[34px] font-amount-big leading-tight tracking-[0.5px] text-slate-900">{formatPhoneForDisplay(settings.number) || "—"}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {settings.network && <span className="rounded-[10px] bg-amber-200 px-2.5 py-0.5 text-base font-button text-slate-900">{settings.network}</span>}
+        {settings.network && <span className="rounded-[10px] bg-status-amber-200 px-2.5 py-0.5 text-base font-button text-slate-900">{settings.network}</span>}
         {accountName && <span className="min-w-0 text-[19px] font-name">{accountName}</span>}
       </div>
       {accountName && <p className="text-[15px] text-slate-600">The customer will see this name when they send.</p>}
     </section>
-    <section className="flex flex-col gap-3 rounded-[18px] border-2 border-amber-500 bg-amber-50 p-3.5">
+    <section className="flex flex-col gap-3 rounded-[18px] border-2 border-status-amber-500 bg-status-amber-50 p-3.5">
       <h2 className="text-lg font-name">Before you tap Received</h2>
       <ol className="flex flex-col gap-3">
         {steps.map((step, index) => <li key={step} className="flex items-start gap-3">
@@ -318,8 +318,8 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   const tapOptions = [["ask", "Ask me each time"], ["direct", "Always: customer sends to my number"], ...(PHONE_REQUEST_ENABLED ? [["phone", "Always: phone request"]] : [])];
   // Settings panes (decided 2 Dec 2026): flat rows separated by thin dividers, no bordered cards.
   const feedback = <>
-    {confirming && !wideDialog && <PosCard readOnly className="border-amber-700 bg-amber-50">{confirmBody}</PosCard>}
-    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p id={numberErrors.message ? "momo-number-error" : undefined} role="alert" className="text-base font-name text-rose-900">{numberErrors.message || error}</p>}
+    {confirming && !wideDialog && <PosCard readOnly className="border-status-amber-700 bg-status-amber-50">{confirmBody}</PosCard>}
+    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p id={numberErrors.message ? "momo-number-error" : undefined} role="alert" className="text-base font-name text-status-red-900">{numberErrors.message || error}</p>}
   </>;
   const customerSendsRow = <div data-row="customer-sends" className={boxed ? "px-[14px] py-[14px]" : "pb-4"}>
       <div className="flex min-h-12 items-center justify-between gap-3">
@@ -331,7 +331,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       {enabled && <>
         <label className="mt-2 block font-name">My MoMo number<PhoneInput aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} autoComplete="tel" {...fieldErrorProps(Boolean(numberErrors.message), "momo-number-error")} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>
         {/* Phone boxes: the number error sits right under the field it names. */}
-        {boxed && numberErrors.message && <p id="momo-number-error" role="alert" className="mt-2 text-base font-name text-rose-900">{numberErrors.message}</p>}
+        {boxed && numberErrors.message && <p id="momo-number-error" role="alert" className="mt-2 text-base font-name text-status-red-900">{numberErrors.message}</p>}
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-name">Network</legend>
           <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl px-1 text-sm font-button ${networkLook(settings.network === item)}`}>{item}</button>)}</div>
@@ -472,17 +472,17 @@ export function MoMoWaiting({ params = {}, onCancel }) {
   const network = params.network ?? MOMO_CONFIG.defaultNetwork;
   return <PosPage className="flex flex-col gap-3">
     <div className="pt-1 text-center">
-      <div className="mx-auto mb-2 grid h-24 w-24 place-items-center rounded-full border-[3px] border-amber-700 bg-amber-100 text-amber-800"><Clock3 size={56} aria-hidden="true" /></div>
+      <div className="mx-auto mb-2 grid h-24 w-24 place-items-center rounded-full border-[3px] border-status-amber-700 bg-status-amber-100 text-status-amber-800"><Clock3 size={56} aria-hidden="true" /></div>
       <h1 className="text-[26px] font-title">Waiting for customer</h1>
       <p className="mt-1 text-lg text-slate-700">We sent a request to {formatPhoneForDisplay(phone) || "the customer’s number"} ({network}). Ask the customer to approve it on their phone.</p>
       <p className="mt-2 text-4xl font-amount-big">{formatGhs(paymentAmountPesewas)}</p>
-      <span className="mt-1 inline-block rounded-xl border-2 border-amber-700 bg-amber-100 px-3 py-1 text-lg font-button text-amber-800">Expires in {minutes}:{seconds}</span>
+      <span className="mt-1 inline-block rounded-xl border-2 border-status-amber-700 bg-status-amber-100 px-3 py-1 text-lg font-button text-status-amber-800">Expires in {minutes}:{seconds}</span>
     </div>
     <div className="grid grid-cols-2 gap-2">
       {/* E11: looks disabled only while disabled. Restarting the wait is all it can do until a
           backend sends the request again; it stays disabled while Phone request is off. */}
       <button type="button" disabled={secondsRemaining > 0 || !PHONE_REQUEST_ENABLED} onClick={() => { setExpiresAt(Date.now() + MOMO_WAIT_SECONDS * 1000); setNow(Date.now()); }} className={`min-h-14 rounded-2xl ${SECONDARY_TINT} px-2 font-button ${SECONDARY_DISABLED}`}>Resend request</button>
-      <button type="button" onClick={onCancel} className="min-h-14 rounded-2xl border-2 border-rose-900 bg-white px-2 font-button text-rose-900">Cancel request</button>
+      <button type="button" onClick={onCancel} className="min-h-14 rounded-2xl border-2 border-status-red-900 bg-white px-2 font-button text-status-red-900">Cancel request</button>
     </div>
     <p className="text-center text-base text-slate-700">Nothing is recorded until Paystack confirms the payment.</p>
   </PosPage>;

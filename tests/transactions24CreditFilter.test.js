@@ -88,7 +88,7 @@ test("rendered Credit list shows the correction row with no sign and no green or
   assert.ok(correction, "the correction row is under Credit");
   const amount = [...walk(correction)].find((node) => node.props && "data-row-amount" in node.props);
   assert.equal(textOf(amount), `${screenMoney(600)}`);
-  assert.doesNotMatch(amount.props.className, /03543F|92400E|7F1D1D|emerald|rose|red|green/);
+  assert.doesNotMatch(amount.props.className, /03543F|92400E|7F1D1D|emerald|rose|red|green|text-status-/);
   assert.match(correction.props["aria-label"], /Balance corrected, lowered by (?<!GH)₵6\.00/);
   assert.match(textOf(correction), /Kojo owes (?<!GH)₵0\.00 now/);
   assert.match(textOf(correction), /Wrong amount entered/);

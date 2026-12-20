@@ -107,7 +107,7 @@ export function SalesBySeller({ breakdown, hidden, wide = false, className = "" 
 }
 
 // rules_global.all_shops_charts point 3, SALES BY SHOP (All shops only): one row per included shop with its Sales
-// and a thin bar (#03543F) scaled to the biggest, biggest first; the Total is the Sales of All shops. Shops that
+// and a thin bar (chart-main) scaled to the biggest, biggest first; the Total is the Sales of All shops. Shops that
 // are not included are not here (their rows under the hero say why). With Hide amounts on: dots and no bars.
 export function SalesByShop({ breakdown, hidden, wide = false, className = "" }) {
   const text = wide ? "text-[18px]" : "text-[17px] sm:text-lg";
@@ -123,7 +123,7 @@ export function SalesByShop({ breakdown, hidden, wide = false, className = "" })
               <span className="min-w-0 break-words font-body">{shopLabel(row.name)}</span>
               <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
             </span>
-            {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-[#03543F]" />}
+            {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-chart-main" />}
           </li>
         ))}
       </ul>
@@ -132,7 +132,7 @@ export function SalesByShop({ breakdown, hidden, wide = false, className = "" })
   );
 }
 
-// WHERE THE MONEY WENT: one row per category with spending, biggest first; a thin bar (8px, #92400E)
+// WHERE THE MONEY WENT: one row per category with spending, biggest first; a thin bar (8px, chart-spent)
 // scaled to the biggest row, never under 2px; rows 48px or taller; the Total is Money spent. No
 // percentages. With Hide amounts on: dots and no bars, and one grey line in their place.
 export function WhereMoneyWent({ spending, hidden, wide = false, className = "" }) {
@@ -153,7 +153,7 @@ export function WhereMoneyWent({ spending, hidden, wide = false, className = "" 
                   <span className="min-w-0 break-words font-body">{t(`expense.category.${row.category}`)}</span>
                   <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
                 </span>
-                {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-[#92400E]" />}
+                {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-chart-spent" />}
               </li>
             ))}
           </ul>

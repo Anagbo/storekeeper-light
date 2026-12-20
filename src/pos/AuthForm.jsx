@@ -63,7 +63,7 @@ export function AuthTextField({ label, value, onChange, fieldType, inputProps = 
 export function AuthErrorLine({ id, children, notes = [] }) {
   if (!notes.length) {
     return (
-      <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-name text-[#B91C1C]">
+      <p id={id} role="alert" data-auth-error="" className="flex items-start gap-2 text-[17px] font-name text-status-error">
         <AlertCircle size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
         <span>{children}</span>
       </p>
@@ -71,7 +71,7 @@ export function AuthErrorLine({ id, children, notes = [] }) {
   }
   return (
     <div id={id} role="alert" data-auth-error="" className="flex flex-col gap-1">
-      <p data-auth-error-first="" className="flex items-start gap-2 text-[17px] font-name text-[#B91C1C]">
+      <p data-auth-error-first="" className="flex items-start gap-2 text-[17px] font-name text-status-error">
         <AlertCircle size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
         <span>{children}</span>
       </p>
@@ -167,7 +167,7 @@ export function AuthPhoneField({ label, value, onChange, check, errorId }) {
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-800 ${check.showError ? "border-rose-900" : "border-[#0F172A]"}`}>
+      <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-800 ${check.showError ? "border-status-red-900" : "border-[#0F172A]"}`}>
         <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-[#E2E8F0] pr-3 text-[19px] font-input text-[#0F172A]">{country.code} +{country.callingCode}</span>
         <PhoneInput
           prefixed

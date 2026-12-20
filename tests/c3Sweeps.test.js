@@ -138,7 +138,7 @@ test("Add a person and Sign in: a server line about the phone or PIN is linked",
   const pin = inputs(pinField.tree)[0];
   assert.equal(pin.props["aria-invalid"], true);
   assert.equal(pin.props["aria-describedby"], "choose-pin-error");
-  assert.ok(nodes(pinField.tree).filter((node) => node.props["data-pin-box"] !== undefined).every((box) => !box.props.className.includes("#B91C1C")), "the boxes look as before");
+  assert.ok(nodes(pinField.tree).filter((node) => node.props["data-pin-box"] !== undefined).every((box) => !/#B91C1C|status-error|status-red/.test(box.props.className)), "the boxes look as before");
 
   const { refusedField } = await loadJsx("src/pos/AuthForm.jsx");
   assert.equal(refusedField({ kind: "field", field: "newPin" }, "pin", "newPin"), true);

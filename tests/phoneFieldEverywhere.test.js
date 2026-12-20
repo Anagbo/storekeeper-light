@@ -57,7 +57,7 @@ for (const [name, open] of Object.entries(FORMS)) {
     const input = phoneInput(view.tree);
     assert.equal(input.props["aria-invalid"], true);
     assert.equal(input.props["aria-describedby"], phoneError(view.tree).props.id, "message linked to the field");
-    assert.match(input.props.className, /border-rose-900/);
+    assert.match(input.props.className, /border-status-red-900/);
     assert.equal(input.props.inputMode, "tel", "keypad stays numeric");
 
     type(view, "369999955258444785");
@@ -69,7 +69,7 @@ for (const [name, open] of Object.entries(FORMS)) {
 
     type(view, "024 123 4567");
     assert.equal(phoneError(view.tree), undefined, "gone as soon as it is valid");
-    assert.doesNotMatch(phoneInput(view.tree).props.className, /border-rose-900/);
+    assert.doesNotMatch(phoneInput(view.tree).props.className, /border-(rose|status-red)-900/);
   });
 }
 

@@ -92,14 +92,14 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     assert.ok(byAttr(summary, "data-paying-today").length === 1, `${width}: the panel is in the summary`);
     const paying = panels[0];
     assert.match(classOf(paying), /bg-\[#F1F5F9\]/, `${width}: soft tile fill`);
-    assert.doesNotMatch(classOf(paying), /emerald|border-2/, `${width}: no mint fill, no green border`);
+    assert.doesNotMatch(classOf(paying), /emerald|border-2|status-green|primary/, `${width}: no mint fill, no green border`);
     assert.match(classOf(one(paying, "data-total-today")), /border-\[#E2E8F0\]/);
     assert.match(textOf(one(paying, "data-total-today")), /Total today\s*(?<!GH)₵2\.00/);
     const owed = one(paying, "data-still-owed");
     assert.equal(textOf(owed).replace(/\s+/g, " ").trim(), `Still owed · Kofi Mensah${screenMoney(600)}`);
     assert.match(classOf(owed), /\bbg-white\b/);
     assert.match(classOf(owed), /text-\[#0F172A\]/);
-    assert.doesNotMatch(classOf(owed), /rose|extrabold/, `${width}: neutral Still owed row`);
+    assert.doesNotMatch(classOf(owed), /rose|status-red|extrabold/, `${width}: neutral Still owed row`);
 
     const owedTile = one(summary, "data-owed-tile");
     assert.ok(owedTile, `${width}: Owed at the top of the summary`);
@@ -126,7 +126,7 @@ test("D10 has the phone's controls and accessible names (Back moves to the top l
   const phonePanel = byAttr(phone.view.tree, "data-paying-today");
   assert.equal(phonePanel.length, 1);
   assert.match(classOf(phonePanel[0]), /bg-\[#F1F5F9\]/, "phone: the same soft tile (24 Nov 2026)");
-  assert.doesNotMatch(classOf(one(phonePanel[0], "data-still-owed")), /rose/, "phone: neutral Still owed row");
+  assert.doesNotMatch(classOf(one(phonePanel[0], "data-still-owed")), /rose|status-red/, "phone: neutral Still owed row");
   const phoneInputs = nodes(phonePage).filter((node) => node.type === "input").map((node) => node.props["aria-label"] ?? node.props.type);
   for (const width of WIDTHS) {
     const app = await open(width);

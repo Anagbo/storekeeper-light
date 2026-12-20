@@ -381,7 +381,7 @@ test("89 Remove this phone: there for the owner on another phone, not on This ph
   assert.equal(textOf(removeOpen(view)), REMOVE_PHONE);
   // The same outlined danger button as Remove {name} on 83.
   assert.equal(removeOpen(view).props["data-look"], "danger");
-  assert.match(removeOpen(view).props.className, /border-rose/);
+  assert.match(removeOpen(view).props.className, /border-status-red/);
   const own = await openPhoneWith({ ...PHONE, thisOne: true, title: "This phone" });
   assert.equal(removeOpen(own.view), undefined);
 });
@@ -406,7 +406,7 @@ test("89 Remove this phone: the question, Cancel keeps it, Remove phone posts on
   assert.ok(has(view, "It will stop working with"));
   assert.ok(has(view, "Sales it has not sent yet stay on the phone and cannot be sent. Past sales stay in your records."));
   assert.equal(textOf(removeConfirmButton(view)), "Remove phone");
-  assert.match(removeConfirmButton(view).props.className, /rose/);
+  assert.match(removeConfirmButton(view).props.className, /status-red/);
   press(view, "Cancel");
   assert.deepEqual(posts(), []);
   removeOpen(view).props.onClick();

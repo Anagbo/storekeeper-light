@@ -182,7 +182,7 @@ export default function SplitPayment({
             {rows.length > 0 && (
               <KeyValueRows name="split-status" size="base" data-row-status="" className={`w-full${busy ? " opacity-50" : ""}`}>
                 {rows.map((row) => (
-                  <EventDetail key={row.name} label={row.label} name={row.name} valueClass={row.received ? "text-emerald-900" : ""}>{row.value}</EventDetail>
+                  <EventDetail key={row.name} label={row.label} name={row.name} valueClass={row.received ? "text-status-green-900" : ""}>{row.value}</EventDetail>
                 ))}
               </KeyValueRows>
             )}
@@ -192,7 +192,7 @@ export default function SplitPayment({
       {/* Brief 3.8 rule 12: a change to Left to pay is announced ("Left to pay GH₵5.00"). */}
       {/* Shown only while something is left (23 Nov 2026); Done is the signal that nothing is. */}
       {leftPesewas > 0 && (
-        <div role="status" aria-live="polite" aria-atomic="true" className="flex items-center justify-between gap-3 rounded-[18px] border-[3px] border-amber-700 bg-amber-100 px-4 py-3">
+        <div role="status" aria-live="polite" aria-atomic="true" className="flex items-center justify-between gap-3 rounded-[18px] border-[3px] border-status-amber-700 bg-status-amber-100 px-4 py-3">
           <span className="text-xl font-name">{t("split.leftToPay")}</span>
           <strong className="text-3xl font-amount-big">{formatGhs(leftPesewas)}</strong>
         </div>
@@ -239,14 +239,14 @@ export default function SplitPayment({
             boxClassName="h-14 rounded-xl border border-slate-500 px-3"
             textClassName="text-2xl font-input"
           />
-          {draftErrors.message && <p id="split-draft-error" role="alert" className="font-name text-rose-900">{draftErrors.message}</p>}
+          {draftErrors.message && <p id="split-draft-error" role="alert" className="font-name text-status-red-900">{draftErrors.message}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" onClick={() => { setDraft(null); draftErrors.clear(); }}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="button" onClick={() => confirmDraft()}>{t("split.save")}</PosPrimaryButton>
           </div>
         </section>
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {notice}
       <div className="flex-1" />
       {wide ? <>{doneButton}{doneReason}</> : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }} reason={doneReason}>{doneButton}</PosBottomRow>}

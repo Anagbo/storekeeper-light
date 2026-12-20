@@ -33,7 +33,7 @@ function RowList({ rows, format, text, id, className = "" }) {
  * the rows and of the labels. toggleOf: the id of the heading that tells two list buttons on one card apart.
  * Put it in a card with position relative: the screen-reader list is placed in the card, not against the page.
  *
- * One column per row (single colour #03543F, 4px rounded top, on the baseline, scaled to the biggest; a zero is
+ * One column per row (single colour chart-main, 4px rounded top, on the baseline, scaled to the biggest; a zero is
  * a 2px grey line). The picked one (tap, or arrow keys on the focused chart) is full colour and the others dim;
  * the line under the chart reads its name and value. Before a pick no bar is dim and the line is the hint; a
  * second tap on the picked one (Enter or Space on the chart) clears the pick. Every column is a hit area of the
@@ -99,12 +99,12 @@ export function ColumnChart({ rows, format, labelAt = [], chartName, hint, text,
                     <span className="block w-full" style={{ flexGrow: biggest - row.value, flexBasis: 0 }} />
                     <span
                       data-bar=""
-                      className={`block min-h-1 w-full rounded-t-[4px] bg-[#03543F] ${selected < 0 || index === selected ? "" : "opacity-40"}`}
+                      className={`block min-h-1 w-full rounded-t-[4px] bg-chart-main ${selected < 0 || index === selected ? "" : "opacity-40"}`}
                       style={{ flexGrow: row.value, flexBasis: 0 }}
                     />
                   </>
                 ) : (
-                  <span data-bar="" data-empty-day="" className="block h-[2px] w-full bg-[#94A3B8]" />
+                  <span data-bar="" data-empty-day="" className="block h-[2px] w-full bg-chart-empty" />
                 )}
               </div>
             ))}

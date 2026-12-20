@@ -94,7 +94,7 @@ test("Cash 4.00 + MoMo 3.00 + Owe 1.00: two payment rows, Total today 7.00, a pi
   assert.equal(shown.owedText, `Still owed · Juju${screenMoney(1100)}`);
   assert.equal(shown.owedPesewas, 1000 + 100);
   assert.match(shown.owedClass, /bg-white/, "neutral Still owed row inside the soft tile (24 Nov 2026)");
-  assert.doesNotMatch(shown.owedClass, /rose|pink/);
+  assert.doesNotMatch(shown.owedClass, /rose|pink|status-red/);
 });
 
 test("saved amounts are unchanged: Cash 4.00 + MoMo 3.00 paid, GH₵1.00 added to Juju", async () => {

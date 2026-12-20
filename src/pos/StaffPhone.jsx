@@ -314,7 +314,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
                   </button>
                   {/* Phone: no Remove beside the row's own tap area; it is at the bottom of 88. */}
                   {wide && (
-                    <button type="button" data-seller-remove="" data-thin-ring="" data-look="danger-quiet" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 min-w-12 shrink-0 rounded-[10px] px-3 text-[17px] font-button text-rose-900 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" data-seller-remove="" data-thin-ring="" data-look="danger-quiet" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 min-w-12 shrink-0 rounded-[10px] px-3 text-[17px] font-button text-status-red-900 hover:bg-status-red-50 disabled:cursor-not-allowed disabled:opacity-50">
                       {t("staff.removeConfirm")}
                     </button>
                   )}

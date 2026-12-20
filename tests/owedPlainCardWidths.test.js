@@ -18,7 +18,7 @@ const MEASURE = `(() => {
   const summary = document.querySelector("[data-owed-summary]");
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
-    pink: [...document.querySelectorAll("main [class*='bg-rose-']")].filter((el) => !el.closest("[data-party-tag]")).map((el) => el.className),
+    pink: [...document.querySelectorAll("main [class*='bg-rose-'], main [class*='bg-status-red-']")].filter((el) => !el.closest("[data-party-tag]")).map((el) => el.className),
     summary: summary && { ...box(summary), text: summary.textContent, color: getComputedStyle(summary.querySelector("[data-owed-total]")).color },
     rows: [...document.querySelectorAll("main article")].map((card) => {
       const name = card.querySelector("[data-party-name]");

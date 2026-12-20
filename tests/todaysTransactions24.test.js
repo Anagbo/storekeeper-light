@@ -90,7 +90,7 @@ test("24: Sale of GH₵8.00 with Cash GH₵4.00 and GH₵4.00 owed by Juju", asy
   const [row] = rowViews((await mount(rows, totals)).tree);
   assert.equal(row.title, `Sale of ${screenMoney(800)}`);
   assert.equal(row.amount, `+${screenMoney(400)}`);
-  assert.match(cls(row.amountNode), /text-\[#03543F\]/);
+  assert.match(cls(row.amountNode), /text-status-money-in/);
   assert.deepEqual(row.chips, [{ kind: "payment", text: `Cash ${screenMoney(400)}` }, { kind: "person", text: `Juju owes ${screenMoney(400)}` }]);
   const personChip = all(row.node, (n) => n.props["data-chip"] === "person" && n.type === "span")[0];
   assert.match(cls(personChip), /bg-\[#F1F5F9\]/, "soft tile person chip");

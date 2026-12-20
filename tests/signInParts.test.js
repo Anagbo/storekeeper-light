@@ -38,7 +38,7 @@ test("PinField: masked boxes show dots, never the digits", async () => {
 
 test("PinField: invalid outlines the boxes red and links the message", async () => {
   const tree = await pinField({ value: "123456", invalid: true, describedBy: "err" });
-  for (const box of boxesOf(tree)) assert.match(box.props.className, /border-\[#B91C1C\]/);
+  for (const box of boxesOf(tree)) assert.match(box.props.className, /border-status-error/);
   assert.equal(inputOf(tree).props["aria-invalid"], true);
   assert.equal(inputOf(tree).props["aria-describedby"], "err");
 });

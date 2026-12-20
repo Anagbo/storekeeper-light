@@ -67,7 +67,7 @@ const TILE_AMOUNT = "whitespace-nowrap text-[length:min(22px,14.3cqi)] font-amou
 // Amount colours (wiring 24): money in green with +, spent amber-brown with −, credit-only dark red
 // with no sign (nothing was received).
 const AMOUNT_TONES = {
-  in: { className: "text-[#03543F]", sign: "+" },
+  in: { className: "text-status-money-in", sign: "+" },
   spent: { className: "text-[#0F172A]", sign: "−" },
   credit: { className: "text-[#0F172A]", sign: "" },
   neutral: { className: "text-slate-800", sign: "" },
@@ -184,9 +184,9 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
       {data.status === "loading" ? (
         <section role="status" aria-label={t("transactions.loading")} className="h-40 animate-pulse rounded-[18px] bg-slate-200" />
       ) : data.status === "error" ? (
-        <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="text-[17px] font-name text-rose-950">{t("transactions.loadFailed")}</p>
-          <button type="button" onClick={onRetry} className="min-h-12 rounded-xl border-2 border-rose-900 bg-white px-4 font-button text-rose-900">{t("transactions.retry")}</button>
+        <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
+          <p className="text-[17px] font-name text-status-red-950">{t("transactions.loadFailed")}</p>
+          <button type="button" onClick={onRetry} className="min-h-12 rounded-xl border-2 border-status-red-900 bg-white px-4 font-button text-status-red-900">{t("transactions.retry")}</button>
         </section>
       ) : (
         <>
@@ -320,9 +320,9 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
           </div>
         </section>
       ) : data.status === "error" ? (
-        <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="font-name text-rose-950">{t("transactions.loadFailed")}</p>
-          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="min-h-11 rounded-xl border-2 border-rose-900 bg-white px-4 font-button text-rose-900">
+        <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
+          <p className="font-name text-status-red-950">{t("transactions.loadFailed")}</p>
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="min-h-11 rounded-xl border-2 border-status-red-900 bg-white px-4 font-button text-status-red-900">
             {t("transactions.retry")}
           </button>
         </section>

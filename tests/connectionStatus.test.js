@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { hasRole } from "./helpers/themeColours.js";
 
 // rules_global.connection_status: the phone header shows a green dot and "Saved ✓" online, a crossed
 // Wi-Fi icon and "Offline" (amber-brown, never red) offline; a tap explains it; the sidebar shows
@@ -45,7 +46,7 @@ test("online: a bright green dot with a soft ring, then Saved ✓, named Online.
   // layout_v2 point 3: when all is fine the status is the dot alone; its words are the button's name.
   assert.equal(textOf(button), "");
   assert.equal(button.props["data-sync-dot"], "saved");
-  const dot = shapes(button).find((node) => node.type === "span" && /#22C55E/i.test(JSON.stringify(node.props.style ?? {})));
+  const dot = shapes(button).find((node) => node.type === "span" && node.props.style?.backgroundColor === "var(--color-status-online)");
   assert.ok(dot, "the green dot");
   assert.match(JSON.stringify(dot.props.style), /box-?shadow|boxShadow/);
   assert.ok(!shapes(button).some((node) => node.type?.displayName === "WifiOff" || node.type?.render?.displayName === "WifiOff"));
@@ -58,10 +59,10 @@ test("offline: a crossed-out Wi-Fi icon and Offline in amber-brown, never red", 
   assert.equal(button.props["aria-label"], OFFLINE_NAME);
   // layout_v2 point 3: the word is on the strip under the header (amber-brown text), the header keeps the icon.
   assert.equal(textOf(button), "Offline");
-  assert.match(button.props.className, /text-\[#92400E\]/i);
+  assert.ok(hasRole(button, "text-status-brown"), button.props.className);
   const icon = shapes(tree).find((node) => node.props?.["data-status-icon"] === "wifi-off");
   assert.ok(icon, "the crossed Wi-Fi icon, in the header");
-  assert.doesNotMatch(JSON.stringify(shapes(tree).map((node) => [node.props?.style, node.props?.className])), /red|rose|#[Ee][Ff]4444|#[Dd][Cc]2626/);
+  assert.doesNotMatch(JSON.stringify(shapes(tree).map((node) => [node.props?.style, node.props?.className])), /red|rose|status-error|#[Ee][Ff]4444|#[Dd][Cc]2626/);
 });
 
 test("the online and offline events switch the status without a reload", async () => {

@@ -5,9 +5,9 @@ import { posText as t } from "./i18n.js";
 
 const formatCount = (count = 0) => String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const looks = {
-  running: { icon: CloudUpload, colour: "bg-emerald-50 text-emerald-950", text: "status.resendRunning" },
-  paused: { icon: CloudOff, colour: "bg-[#FEF3C7] text-[#92400E]", text: "status.resendPaused" },
-  done: { icon: Check, colour: "bg-emerald-50 text-emerald-950", text: "status.resendDone" }
+  running: { icon: CloudUpload, colour: "bg-status-green-50 text-status-green-950", text: "status.resendRunning" },
+  paused: { icon: CloudOff, colour: "bg-status-amber-soft text-status-brown", text: "status.resendPaused" },
+  done: { icon: Check, colour: "bg-status-green-50 text-status-green-950", text: "status.resendDone" }
 };
 
 export default function ResendProgressLine({ progress, visible = true }) {
@@ -44,8 +44,8 @@ export default function ResendProgressLine({ progress, visible = true }) {
             <p className="min-w-0">{words}</p>
           </div>
           {phase === "running" && (
-            <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-emerald-200">
-              <div className="h-full origin-left bg-emerald-800" style={{ transform: `scaleX(${progress.sent / progress.total})` }} />
+            <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-status-green-200">
+              <div className="h-full origin-left bg-status-green-800" style={{ transform: `scaleX(${progress.sent / progress.total})` }} />
             </div>
           )}
         </div>

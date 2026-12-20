@@ -37,7 +37,7 @@ async function open() {
 test("32: no pink block; the summary card is plain white with the label and the dark red total", async () => {
   const view = await open();
   const nodes = [...walk(view.tree)];
-  assert.ok(!nodes.some((node) => /bg-rose-200|bg-pink|border-l-/.test(cls(node))), "no pink block or coloured edge");
+  assert.ok(!nodes.some((node) => /bg-(rose|status-red)-200|bg-pink|border-l-/.test(cls(node))), "no pink block or coloured edge");
   const card = nodes.find((node) => node.props?.["data-owed-summary"] !== undefined);
   assert.ok(card);
   // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline and no other border.

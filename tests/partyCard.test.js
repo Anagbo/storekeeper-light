@@ -60,10 +60,10 @@ test("due tag colours render as grey, amber and red tags", async () => {
     const view = render({ type: DueTag, props: { dueDate: day(offset), today: TODAY } });
     return cls(all(view.tree, (n) => n.type === "span")[0]);
   };
-  assert.match(tagClass(0), /bg-amber-100/);
-  assert.match(tagClass(3), /bg-amber-100/);
+  assert.match(tagClass(0), /bg-status-amber-100/);
+  assert.match(tagClass(3), /bg-status-amber-100/);
   assert.match(tagClass(4), /bg-slate-100/);
-  assert.match(tagClass(-1), /bg-rose-100/);
+  assert.match(tagClass(-1), /bg-status-red-100/);
 });
 
 // ---- Call by phone number ---------------------------------------------------------------------------------------
@@ -123,7 +123,7 @@ test("22 Owed card: white card, 2px grey border, no coloured left edge; the top 
   assert.ok(!/(^|\s)border-l-/.test(cls(card)), "no coloured left edge");
   const seeAll = all(card, (n) => n.props["data-owed-see-all"] !== undefined)[0];
   assert.match(cls(seeAll), /(^|\s)min-h-12(\s|$)/, "See all is at least 48px high");
-  assert.ok(!/bg-rose-200|bg-pink/.test(cls(card)), "not a pink block");
+  assert.ok(!/bg-(rose|status-red)-200|bg-pink/.test(cls(card)), "not a pink block");
   const top = all(card, (n) => n.type === "button" && n.props["aria-label"] === posText("home.owedSeeAllAria"))[0];
   assert.ok(top);
   assert.ok(textOf(top).includes(posText("home.owedToYou")));
@@ -132,7 +132,7 @@ test("22 Owed card: white card, 2px grey border, no coloured left edge; the top 
   assert.equal(textOf(total), `${screenMoney(282281)}`);
   assert.match(cls(total), /text-\[30px\]/);
   assert.match(cls(total), /text-\[#0F172A\]/);
-  assert.doesNotMatch(cls(total), /rose|red|pink/);
+  assert.doesNotMatch(cls(total), /rose|red|pink|status-error/);
   assert.equal(textOf(all(top, (n) => n.props["data-owed-count"] !== undefined)[0]), "5 people · 1 late");
   top.props.onClick();
   assert.deepEqual(navigated.at(-1), ["PeopleWhoOweYou"]);
@@ -161,7 +161,7 @@ test("22 Collect first: capitalised name opens 43, Collect opens 25, tag colour 
   const nameButton = all(debtor, (n) => n.type === "button" && textOf(n).includes("Sera") && textOf(n).includes(`${screenMoney(2000)}`))[0];
   nameButton.props.onClick();
   assert.equal(navigated.at(-1)[0], "DebtorDetail");
-  assert.match(cls(all(debtor, (n) => n.type === "span" && textOf(n) === "Late by 1 day" &&/rounded-lg/.test(cls(n)))[0]), /bg-rose-100/);
+  assert.match(cls(all(debtor, (n) => n.type === "span" && textOf(n) === "Late by 1 day" &&/rounded-lg/.test(cls(n)))[0]), /bg-status-red-100/);
   const amount = all(debtor, (n) => n.props["data-party-amount"] !== undefined && n.type === "span")[0];
   assert.match(cls(amount), /text-\[22px\]/);
   assert.match(cls(amount), /whitespace-nowrap/);

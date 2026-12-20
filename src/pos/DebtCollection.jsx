@@ -86,7 +86,7 @@ const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center
 function WhatsAppIcon({ size = 28 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" fill="#25D366" />
+      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" className="fill-whatsapp" />
       <path d="M8.5 7.2c.3-.5.8-.5 1.1-.3l1 2c.1.3 0 .6-.2.8l-.6.7c.7 1.3 1.7 2.3 3 3l.8-.6c.2-.2.5-.2.8-.1l1.9 1c.3.2.4.6.2 1-.4 1-1.4 1.6-2.4 1.4-3.2-.7-6-3.4-6.8-6.5-.1-.6.1-1.1.3-1.6z" fill="#fff" />
     </svg>
   );
@@ -202,7 +202,7 @@ function CollectButtonLabel({ choice, busy }) {
 }
 
 function CollectionError({ children, id }) {
-  return children ? <p id={id} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{children}</p> : null;
+  return children ? <p id={id} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{children}</p> : null;
 }
 
 function SheetAmount({ amountPesewas }) {
@@ -678,7 +678,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
     // so nothing ends up hidden behind it. No bottom bar on 28.
     <PosPage className="overflow-visible! pb-0! mx-auto flex max-w-xl flex-col gap-3 px-4 sm:px-6">
       <section className="amount-fit-container pt-2 text-center">
-        <div data-check-circle="" className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-emerald-900 text-white">
+        <div data-check-circle="" className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-status-green-900 text-white">
           <Check size={56} strokeWidth={2.2} aria-hidden="true" />
         </div>
         <h1 className="text-xl font-title">{undone ? t("collect.paymentUndone") : t("collect.paymentReceived")}</h1>
@@ -1267,7 +1267,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               {/* Wiring 54 (16 Nov 2026): no line when the sheet first opens (until the value changes) and
                   none for an empty field; Save correction is only disabled. */}
               {correctionChanged && correctionAmount.trim() !== "" && (
-                <p className={`text-lg font-amount ${correctionNewBalancePesewas < correctionCurrentBalancePesewas ? "text-emerald-900" : "text-slate-700"}`}>
+                <p className={`text-lg font-amount ${correctionNewBalancePesewas < correctionCurrentBalancePesewas ? "text-status-green-900" : "text-slate-700"}`}>
                   {Number.isSafeInteger(correctionNewBalancePesewas) && correctionNewBalancePesewas < correctionCurrentBalancePesewas
                     ? `This lowers the debt by ${formatGhs(correctionCurrentBalancePesewas - correctionNewBalancePesewas)}`
                     : correctionNewBalancePesewas > correctionCurrentBalancePesewas
@@ -1296,9 +1296,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                   <NoteInput multiline id="pos-correction-note" rows="3" value={correctionNote} onChange={(event) => setCorrectionNote(event.target.value)} {...fieldErrorProps(correctionErrors.field === "note", "correction-error")} className="mt-1 w-full rounded-xl border border-slate-500 px-3 py-2 outline-none focus:border-emerald-800" />
                 </label>
               )}
-              {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-amber-50 p-3 text-sm font-body text-amber-950">{correctionTargetGuidance}</p>}
+              {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-status-amber-50 p-3 text-sm font-body text-status-amber-950">{correctionTargetGuidance}</p>}
               <p className="text-base text-slate-800">No cash moves. Use Collect for money received.</p>
-              {(correctionErrors.message || correctionError) && <p id={correctionErrors.message ? "correction-error" : undefined} role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{correctionErrors.message || correctionError}</p>}
+              {(correctionErrors.message || correctionError) && <p id={correctionErrors.message ? "correction-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{correctionErrors.message || correctionError}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <PosPrimaryButton type="submit" disabled={!correctionCanSave || !correctionHasSingleDebtTarget}>{correctionSaving ? "Saving…" : "Save correction"}</PosPrimaryButton>
                 <PosSecondaryButton type="button" onClick={() => setCorrectionOpen(false)} disabled={correctionSaving}>Cancel</PosSecondaryButton>

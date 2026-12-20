@@ -218,7 +218,7 @@ test("30 with an earlier balance: a \"Total owed\" key-value row under the owe r
   assert.equal(textOf(labelNode), "Now owes");
   assert.equal(amountNode.type, "strong", "the amount is bold");
   assert.equal(textOf(amountNode), `${screenMoney(1500)}`);
-  assert.doesNotMatch(amountNode.props.className, /rose/, "the total is not the red owed colour");
+  assert.doesNotMatch(amountNode.props.className, /rose|status-red|status-error/, "the total is not the red owed colour");
 });
 
 test("30: no Total owed row when it would equal the owed amount, or without an earlier balance", async () => {

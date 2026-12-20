@@ -287,7 +287,7 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
         {line && <span data-cell="what-line2" className="block text-[15px] leading-tight text-slate-600">{line}</span>}
       </span>
       <span className="shrink-0 text-right">
-        {moneyIn && <span data-cell="money-in" className="block whitespace-nowrap text-[17px] font-amount text-[#03543F]">+{amount(view.moneyInPesewas)}</span>}
+        {moneyIn && <span data-cell="money-in" className="block whitespace-nowrap text-[17px] font-amount text-status-money-in">+{amount(view.moneyInPesewas)}</span>}
         {spent && <span data-cell="spent" className="block whitespace-nowrap text-[17px] font-amount text-[#0F172A]">−{amount(view.spentPesewas)}</span>}
         {credit && <span data-cell="owed" className="block whitespace-nowrap text-[17px] font-amount text-[#0F172A]">{amount(view.owedPesewas)}</span>}
         {moneyIn && view.owedPesewas > 0 && <span data-cell="on-credit" className="block whitespace-nowrap text-[15px] leading-snug text-slate-600">{t("home.onCreditLine", { amount: "{amount}" }).split("{amount}").flatMap((part, index) => (index === 0 ? [part] : [<Fragment key={index}>{amount(view.owedPesewas)}</Fragment>, part]))}</span>}
@@ -367,7 +367,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   // Hidden until the setting is known to be false (wiring 22 Hide amounts): a real amount never flashes.
   const hidden = data?.hideAmounts !== false;
   const toggleHidden = () => saveHideAmounts(!hidden).catch(() => {});
-  const noticeLine = notice && <p role="status" className="rounded-xl border-2 border-emerald-900 bg-emerald-100 p-3 text-base font-body text-emerald-950">{notice}</p>;
+  const noticeLine = notice && <p role="status" className="rounded-xl border-2 border-status-green-900 bg-status-green-100 p-3 text-base font-body text-status-green-950">{notice}</p>;
   const loading = <PosCard><p className="text-base font-body">{t("home.loading")}</p></PosCard>;
   const showConnect = useConnectNotice(Boolean(data?.hasSale));
 

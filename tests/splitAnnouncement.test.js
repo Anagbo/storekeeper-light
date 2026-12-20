@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const split = readFileSync(new URL("../src/pos/SplitPayment.jsx", import.meta.url), "utf8");
 // The Left to pay bar: its opening tag (found from its unique class text) to the end of its amount.
-const classAt = split.indexOf("rounded-[18px] border-[3px] border-amber-700 bg-amber-100 px-4 py-3");
+const classAt = split.indexOf("rounded-[18px] border-[3px] border-status-amber-700 bg-status-amber-100 px-4 py-3");
 const barStart = split.lastIndexOf("<div", classAt);
 const bar = split.slice(barStart, split.indexOf("{leftPesewas > 0 && !draft"));
 

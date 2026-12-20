@@ -47,7 +47,7 @@ test("39 chips: text on every one, units, Not counted; amber only for low; never
     assert.deepEqual(chips(view).map((node) => textOf(node)), ["20 left", "3 left", "None left", "Not counted", "2.5 kg left", "None left"]);
     for (const chip of chips(view)) {
       const classes = new Set(chip.props.className.split(/\s+/));
-      assert.equal(classes.has("bg-[#FEF3C7]"), chip.props["data-stock-chip"] === "low");
+      assert.equal(classes.has("bg-status-amber-soft"), chip.props["data-stock-chip"] === "low");
       assert.doesNotMatch(chip.props.className, /rose|red/);
     }
   }

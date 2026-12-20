@@ -32,7 +32,7 @@ export default function ConnectNotice({ onNavigate, wide = false }) {
         type="button"
         data-look="other"
         onClick={() => onNavigate("ConnectShop")}
-        className={`flex min-h-12 shrink-0 items-center justify-center rounded-[14px] border-2 border-[#92400E] bg-white px-4 text-[18px] font-button text-[#92400E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${wide ? "min-w-[200px] max-w-60" : "w-full"}`}
+        className={`flex min-h-12 shrink-0 items-center justify-center rounded-[14px] border-2 border-status-brown bg-white px-4 text-[18px] font-button text-status-brown focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${wide ? "min-w-[200px] max-w-60" : "w-full"}`}
       >
         {t("auth.connect")}
       </button>

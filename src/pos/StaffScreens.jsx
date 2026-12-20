@@ -63,7 +63,7 @@ function Row({ title, line, note, tag, onClick, label, chevron = true }) {
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {title && <span className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{title}</span>}
-          {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-2 text-[15px] font-button text-emerald-950">{tag}</span>}
+          {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-50 px-2 text-[15px] font-button text-status-green-950">{tag}</span>}
         </span>
         {line && <span className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{line}</span>}
         {note && <span data-staff-row-note="" className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{note}</span>}
@@ -123,8 +123,8 @@ function phoneLine(phone, shared) {
 export function StaffNotice({ text, added }) {
   const [faded, setFaded] = useState(false);
   return (
-    <p role="status" data-staff-notice="" onAnimationEnd={() => setFaded(true)} className={faded ? "sr-only" : `flex items-start gap-2 text-[17px] font-button text-emerald-900${added ? " pos-notice-fade" : ""}`}>
-      {added && <Check size={22} aria-hidden="true" data-staff-tick="" className="mt-0.5 shrink-0 text-emerald-700" />}
+    <p role="status" data-staff-notice="" onAnimationEnd={() => setFaded(true)} className={faded ? "sr-only" : `flex items-start gap-2 text-[17px] font-button text-status-green-900${added ? " pos-notice-fade" : ""}`}>
+      {added && <Check size={22} aria-hidden="true" data-staff-tick="" className="mt-0.5 shrink-0 text-status-green-700" />}
       <span className="min-w-0 break-words">{text}</span>
     </p>
   );

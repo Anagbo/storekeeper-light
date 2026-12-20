@@ -46,7 +46,7 @@ test("5: the Add a person card has the thin green border of the PIN card", () =>
 test("6: the capped installment notice is amber, not red", () => {
   const line = source("src/pos/CreditScreens.jsx").split("\n").find((text) => text.includes("data-installment-capped="));
   assert.match(line, /\$\{AMBER_NOTICE\} \$\{AMBER_NOTICE_TEXT\}/);
-  assert.doesNotMatch(line, /rose/);
+  assert.doesNotMatch(line, /rose|status-red|status-error/);
 });
 
 test("8: an older backup has its own sentence; a newer one keeps the old one", () => {

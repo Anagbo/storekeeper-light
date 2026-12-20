@@ -148,7 +148,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     </div>
   ) : hasMore && (
     <div className="mt-3 flex w-full flex-col gap-2">
-      {loadError && <p role="alert" className="text-sm font-name text-rose-900">{loadError}</p>}
+      {loadError && <p role="alert" className="text-sm font-name text-status-red-900">{loadError}</p>}
       <PosSecondaryButton type="button" onClick={loadMore} disabled={loadingMore} className="w-full">
         {loadingMore ? "Loading…" : loadError ? "Try again" : "Show more"}
       </PosSecondaryButton>
@@ -256,8 +256,8 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
           </div>
         </section>
       ) : hasFailed ? (
-        <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-          <p className="font-name text-rose-950">Outstanding balances could not be loaded. Try again.</p>
+        <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
+          <p className="font-name text-status-red-950">Outstanding balances could not be loaded. Try again.</p>
           <PosSecondaryButton type="button" onClick={() => {
             setLoadError("");
             setReloadKey((key) => key + 1);
@@ -365,8 +365,8 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, query, setQuery, i
               {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-3xl border border-[#E2E8F0] bg-white" />)}
             </section>
           ) : hasFailed ? (
-            <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 text-center">
-              <p className="font-name text-rose-950">Outstanding balances could not be loaded. Try again.</p>
+            <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
+              <p className="font-name text-status-red-950">Outstanding balances could not be loaded. Try again.</p>
               <PosSecondaryButton type="button" onClick={onRetry}>Retry</PosSecondaryButton>
             </section>
           ) : customers.length === 0 ? (

@@ -56,7 +56,7 @@ export default function SaleSheet({ cart, error, barRef, onUpdateCart, onQuantit
       </div>
       <div data-sale-sheet-lines="" className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-3">
         <SaleLines cart={cart} onUpdateCart={onUpdateCart} onQuantity={onQuantity} />
-        {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+        {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       </div>
     </section>
   );

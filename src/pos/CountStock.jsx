@@ -41,7 +41,7 @@ function CountRow({ product, entry, busy, onChange, errorShown }) {
           <span className="block text-[15px] font-body text-[#475569]">{t("stock.weHave", { quantity: formatQuantity(onHandOf(product), product.unit) })}</span>
         </span>
         {difference !== 0 && (
-          <span data-difference="" className="shrink-0 whitespace-nowrap rounded-[10px] bg-[#FEF3C7] px-2 py-0.5 text-[15px] font-button tabular-nums text-[#92400E] ring-2 ring-inset ring-[#F59E0B]">
+          <span data-difference="" className="shrink-0 whitespace-nowrap rounded-[10px] bg-status-amber-soft px-2 py-0.5 text-[15px] font-button tabular-nums text-status-brown ring-2 ring-inset ring-status-amber">
             {t(lower ? "stock.less" : "stock.more", { quantity: formatQuantity(Math.abs(difference), product.unit) })}
           </span>
         )}
@@ -136,7 +136,7 @@ export default function CountStock({ onBack, onSaved }) {
       {result === undefined ? (
         <p role="status">{t("items.loading")}</p>
       ) : result.error ? (
-        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>
+        <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{result.error}</p>
       ) : counted.length === 0 ? (
         <p data-nothing-counted="" className="text-[17px] font-body">{t("stock.nothingCounted")}</p>
       ) : (
@@ -148,7 +148,7 @@ export default function CountStock({ onBack, onSaved }) {
           </div>
         </>
       )}
-      {(formErrors.message || error) && <p id={formErrors.message ? "count-stock-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p id={formErrors.message ? "count-stock-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
       {offReason && <FieldHint id="count-stock-off-why">{offReason}</FieldHint>}
       <PosPrimaryButton type="button" disabled={saving || !changes.length} aria-describedby={!saving && !changes.length ? (offReason ? "count-stock-off-why" : "count-stock-why") : undefined} onClick={() => void save()} className="mt-auto">
         {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}

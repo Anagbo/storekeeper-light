@@ -138,7 +138,7 @@ test("47: My plan is one row with the status in words (dd/mm/yyyy) and a green A
   const active = await mountSettings({ subscriptionEnabled: true, hasActiveSubscription: true, subscriptionExpiry: PLAN_END_ISO });
   const planRow = row(active.view.tree, "My plan");
   assert.match(textOf(planRow), new RegExp(`Active until ${PLAN_END_SHOWN}`));
-  const tag = nodes(planRow, (node) => /bg-(emerald|green)-/.test(node.props.className ?? "") && textOf(node).trim() === "Active");
+  const tag = nodes(planRow, (node) => /bg-status-green-/.test(node.props.className ?? "") && textOf(node).trim() === "Active");
   assert.equal(tag.length, 1, "a green Active tag");
   planRow.props.onClick();
   assert.equal(active.calls.plan, 1);

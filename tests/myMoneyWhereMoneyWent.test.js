@@ -165,7 +165,7 @@ test("33: Where the money went comes after the existing cards: heading, Biggest 
     const [fill] = bar.props.children;
     assert.match(fill.props.className, /\bh-2\b/, "8px");
     assert.match(fill.props.className, /min-w-\[2px\]/, "never under 2px");
-    assert.match(fill.props.className, /bg-\[#92400E\]/);
+    assert.match(fill.props.className, /(^|\s)bg-chart-spent(\s|$)/);
   }
   for (const row of [...walk(section(view))].filter((node) => node.props?.["data-spent-row"])) assert.match(row.props.className, /\bmin-h-12\b/, "rows 48px or taller");
 });

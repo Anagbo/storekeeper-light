@@ -182,7 +182,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           className="h-14 w-full rounded-2xl border border-slate-500 bg-white px-3 text-lg"
         />
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={continueFlow} />
       {(hasPlanRecord || hasDueDate) && (
         <section className={`min-w-0 ${SOFT_TILE} p-4`}>
@@ -196,7 +196,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
               <>
                 <EventDetail amount label={t("kv.payment")} name="payment">{t(`kv.paymentEvery.${frequencyKey}`, { amount: formatGhs(debt.installmentAmount) })}</EventDetail>
                 <EventDetail label={planDueTag.startsWith(t("kv.due")) ? "" : t("kv.due")} name="due">
-                  <span data-status-tag="plan-due" className="inline-flex min-h-8 items-center rounded-xl border-2 border-emerald-900 bg-white px-2 font-button text-emerald-950">
+                  <span data-status-tag="plan-due" className="inline-flex min-h-8 items-center rounded-xl border-2 border-status-green-900 bg-white px-2 font-button text-status-green-950">
                     {planDueTag}
                   </span>
                 </EventDetail>
@@ -225,7 +225,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
               </KeyValueRows>
             </>
           ) : hasPlanRecord && (
-            <p className="mt-2 text-lg font-name text-rose-950">{t("manualDebt.invalidTerms")}</p>
+            <p className="mt-2 text-lg font-name text-status-red-950">{t("manualDebt.invalidTerms")}</p>
           )}
           {/* Change at the bottom of the card, full width, 52px, the "other" look; disabled until an amount is
               typed; goes to 18 with the amount and note. */}

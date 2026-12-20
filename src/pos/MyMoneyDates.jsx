@@ -171,7 +171,7 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
                 <DateField data-range-to="" min={from || undefined} max={today} value={to} aria-describedby={line ? "range-problem" : undefined} onChange={(event) => setTo(event.target.value)} className={fieldClass} />
               </label>
             </div>
-            {line && <p id="range-problem" role="alert" className="text-[17px] font-name leading-snug text-rose-900">{line}</p>}
+            {line && <p id="range-problem" role="alert" className="text-[17px] font-name leading-snug text-status-red-900">{line}</p>}
             <PosPrimaryButton type="button" data-show-dates="" onClick={show} className={wide ? "max-w-[240px]" : ""}>{t("money.showTheseDates")}</PosPrimaryButton>
           </div>
         )}

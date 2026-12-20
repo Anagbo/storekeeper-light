@@ -97,10 +97,10 @@ export default function CustomerSignature({ params = {}, onFinish, shopName }) {
           </dl>
         </section>
       ) : (
-        <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-lg font-name text-rose-950">{t("signature.notFound")}</p>
+        <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-lg font-name text-status-red-950">{t("signature.notFound")}</p>
       )}
       <SignatureBox strokes={strokes} onChange={setStrokes} disabled={saving || !event} />
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-lg font-name text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-lg font-name text-status-red-950">{error}</p>}
       {/* Wiring 72 rules.8 (owner's choice, 16 Nov 2026): Done, then Clear, both full width, 60px.
           Done: disabled until there is ink. */}
       <button type="button" onClick={() => void done()} disabled={!hasInk || saving || !event} className="h-[60px] w-full rounded-2xl border-[3px] border-transparent bg-emerald-900 px-2 text-xl font-button text-white disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B]">

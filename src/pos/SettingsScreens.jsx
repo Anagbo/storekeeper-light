@@ -336,7 +336,7 @@ export function SettingsProfitTools({
   // “Shop details saved.” directly under Save, inside the Shop card, after a save of name, address or
   // phone; gone at the next edit of any of the three (rules_global.receipt_identity SAVED MESSAGE).
   const shopSavedLine = saved && (
-    <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-emerald-900">{t("settings.shopDetailsSaved")}</p>
+    <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-status-green-900">{t("settings.shopDetailsSaved")}</p>
   );
 
   // Without change_shop_settings (a salesperson): only sign-in and sign-out; no shop name, profit, MoMo,
@@ -374,7 +374,7 @@ export function SettingsProfitTools({
     const rows = {
       shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit || owner ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
-      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-[15px] font-button text-emerald-950">{t("settings.planActiveTag")}</span> },
+      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-[15px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> },
       backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") }
     };
     const pane = section === "momo" ? (
@@ -398,7 +398,7 @@ export function SettingsProfitTools({
           </button>
           {shopSavedLine}
         </form>
-        {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{shopNameErrors.message || error}</p>}
+        {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{shopNameErrors.message || error}</p>}
         <div className="border-t-2 border-[#E2E8F0] pt-2">
           <AccountRows wide onNavigate={onNavigate} />
         </div>
@@ -475,7 +475,7 @@ export function SettingsProfitTools({
             icon={CreditCard}
             title={t("settings.myPlan")}
             detail={planDetail}
-            tag={hasActiveSubscription ? <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-2 text-sm font-button text-emerald-950">{t("settings.planActiveTag")}</span> : null}
+            tag={hasActiveSubscription ? <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-sm font-button text-status-green-950">{t("settings.planActiveTag")}</span> : null}
             onClick={onOpenPlan}
           />
         )}
@@ -498,7 +498,7 @@ export function SettingsProfitTools({
         </SettingsGroup>
       )}
 
-      {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{shopNameErrors.message || error}</p>}
+      {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{shopNameErrors.message || error}</p>}
       <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
     </PosPage>
   );

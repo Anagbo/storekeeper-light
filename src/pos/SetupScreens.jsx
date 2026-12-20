@@ -101,7 +101,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
         {sellMode === "items" && <TickBadge data-mode-tick="" />}
       </button>
       <p className="text-[17px] text-slate-800">{t("setup.laterHint")}</p>
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {loading && <p role="status">{t("app.loadingScreen")}</p>}
       <PosPrimaryButton type="button" disabled={saving || loading || !sellMode || Boolean(error)} onClick={() => void continueSetup()} className="mt-auto h-[68px] rounded-[20px] text-2xl">
         {saving ? t("sell.saving") : t("setup.continue")}
@@ -194,7 +194,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
           {tile(STARTER_CATEGORIES.at(-1))}
         </>
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       <div className="mt-auto grid grid-cols-2 gap-2">
         {/* rules_global.button_system.leave: Skip for now is the grey leave look, in its place beside Continue. */}
         <LeaveButton disabled={saving} onClick={() => void skipSetup()}>{t("setup.skip")}</LeaveButton>
@@ -293,7 +293,7 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
         <output aria-live="polite" className="block text-5xl font-amount-big">{formatGhs(pricePesewas)}</output>
       </PosCard>
       <AmountKeypad disabled={saving} onKey={(key) => { setPriceText((current) => pressAmountKey(current, key, MONEY_KEYPAD)); setError(""); }} />
-      {(priceErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{priceErrors.message || error}</p>}
+      {(priceErrors.message || error) && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{priceErrors.message || error}</p>}
       <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className={`mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
     </Page>
   );
@@ -409,7 +409,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
         </div>
       )}
       <AmountKeypad decimalDisabled={!decimals} onKey={(key) => { pressCount(key); setError(""); }} />
-      {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {bottomRow ? <PosBottomRow onBack={onBack}>{addButton}</PosBottomRow> : addButton}
     </Page>
   );

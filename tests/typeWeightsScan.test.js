@@ -37,12 +37,12 @@ test("no bare weight class and no numeric inline font weight in src", () => {
 });
 
 // Error lines take the name weight (decided 10 Dec 2026), notice body text stays body. An error line is a
-// role="alert" element (or a phone or sign-in error) drawn in the error colours (rose or #B91C1C).
+// role="alert" element (or a phone or sign-in error) drawn in the error colours (status-red or status-error).
 test("error lines use the name weight, not body", () => {
   const found = [];
   for (const file of sourceFiles(src)) {
     readFileSync(file, "utf8").split(/\r?\n/).forEach((line, index) => {
-      const errorElement = /(role="alert"|data-auth-error|data-phone-error)[^>]*(text-rose-9\d\d|text-\[#B91C1C\])/.test(line);
+      const errorElement = /(role="alert"|data-auth-error|data-phone-error)[^>]*(text-(rose|status-red)-9\d\d|text-status-error|text-\[#B91C1C\])/.test(line);
       if (errorElement && /\bfont-body\b/.test(line)) found.push(`${relative(root, file)}:${index + 1}`);
     });
   }

@@ -135,7 +135,7 @@ test("17 person row amount: 17px neutral on wide, phone unchanged", async () => 
       const classes = amount.props.className;
       for (const want of ["text-[17px]", "text-[#0F172A]", "whitespace-nowrap"]) assert.ok(classes.split(/\s+/).includes(want), want);
       assert.equal(weightRole(classes), "amount", "the person row amount: the amount weight");
-      assert.doesNotMatch(classes, /rose|extrabold|amount-fit/);
+      assert.doesNotMatch(classes, /rose|status-red|extrabold|amount-fit/);
     } finally {
       app.restoreConsole();
     }

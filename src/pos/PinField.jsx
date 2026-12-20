@@ -83,7 +83,7 @@ export default function PinField({ label, value, onChange, invalid = false, aria
     target?.focus();
   }, [digits]);
   const activeIndex = Math.min(digits.length, length - 1);
-  const boxBorder = invalid ? "border-[#B91C1C]" : "border-[#0F172A]";
+  const boxBorder = invalid ? "border-status-error" : "border-[#0F172A]";
   return (
     <div data-pin-field="" className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-[17px] font-name text-[#334155]">{label}</label>

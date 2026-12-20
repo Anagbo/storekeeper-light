@@ -57,10 +57,10 @@ export default function SupplierEditor({ supplier, onClose, onSave }) {
       {taken && <p data-duplicate-rename="" role="status" className="text-[15px] font-body text-[#475569]">{t("duplicate.rename")}</p>}
       <label className="block">
         <span className="mb-1.5 block text-[15px] font-name text-slate-600">{t("expense.supplierPhone")}</span>
-        <PhoneInput value={phone} onChange={(event) => { setPhone(event.target.value); setError(""); }} {...phoneInputProps(phoneCheck, "edit-supplier-phone-message")} className={phoneCheck.showError ? FIELD.replace("border-slate-500", "border-rose-900") : FIELD} />
+        <PhoneInput value={phone} onChange={(event) => { setPhone(event.target.value); setError(""); }} {...phoneInputProps(phoneCheck, "edit-supplier-phone-message")} className={phoneCheck.showError ? FIELD.replace("border-slate-500", "border-status-red-900") : FIELD} />
         <PhoneFieldMessage id="edit-supplier-phone-message" check={phoneCheck} />
       </label>
-      {(formErrors.message || error) && <p id={formErrors.message ? "edit-supplier-error" : undefined} role="alert" className="rounded-xl bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+      {(formErrors.message || error) && <p id={formErrors.message ? "edit-supplier-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
       <PosPrimaryButton type="submit" disabled={busy} className="w-full">{busy ? t("expense.saving") : t("expense.save")}</PosPrimaryButton>
       <PosSecondaryButton type="button" disabled={busy} onClick={onClose} className="w-full">{t("expense.cancel")}</PosSecondaryButton>
     </form>

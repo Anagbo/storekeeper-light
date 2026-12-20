@@ -264,7 +264,7 @@ export default function MyMoney({
               <Row data-row="momo-in" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoIn} />
               {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0) && (
                 <div data-line="money-in-extras" className="mt-1 flex flex-col gap-1 border-t-[3px] border-slate-300 pt-1.5">
-                  {summary.collectedIn > 0 && <Row data-row="debts-paid" tone="text-emerald-900" label={t("money.debtsPaid")} hidden={hidden} amountPesewas={summary.collectedIn} />}
+                  {summary.collectedIn > 0 && <Row data-row="debts-paid" tone="text-status-green-900" label={t("money.debtsPaid")} hidden={hidden} amountPesewas={summary.collectedIn} />}
                   {summary.givenOnCredit > 0 && <Row data-row="on-credit" tone="text-[#475569]" label={t("money.onCredit")} hidden={hidden} amountPesewas={summary.givenOnCredit} />}
                   {/* money_rules.corrected: debts lowered by a correction in the period; not money, never in the total. */}
                   {summary.corrected > 0 && <Row data-row="corrected" tone="text-[#475569]" label={t("money.corrected")} hidden={hidden} amountPesewas={summary.corrected} />}

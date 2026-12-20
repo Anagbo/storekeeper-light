@@ -7,13 +7,13 @@ import { PosCard } from "./PosComponents.jsx";
 // for more or less and no profit: the amounts stand beside each other, each named in words, and the thin
 // bars only repeat them.
 
-const SHOWN = "bg-[#03543F]";
-const BEFORE = "bg-[#64748B]";
+const SHOWN = "bg-chart-main";
+const BEFORE = "bg-chart-before";
 
 // A card of What sells while its figures are read, and when they cannot be.
 export function LoadLine({ loaded, failed }) {
   if (!loaded) return <p role="status" className="mt-2 rounded-xl bg-slate-100 p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>;
-  if (loaded.failed) return <p role="alert" className="mt-2 rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{failed}</p>;
+  if (loaded.failed) return <p role="alert" className="mt-2 rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{failed}</p>;
   return null;
 }
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { hasRole } from "./helpers/themeColours.js";
 
 // Wiring 74, rule “Wrong PIN, unknown number and locked user…”, COLOUR (phone test 1, 12 Dec 2026):
 // after a wrong PIN only the first line is red with its icon; the helper lines ("If you were removed…",
@@ -29,14 +30,14 @@ test("a non-owner number: the first line red with its icon, two helper lines dar
   assert.equal(region.props.id, "sign-in-error", "the PIN boxes still point at the whole region");
   assert.equal(textOf(region), FIRST + REMOVED + RESET);
   assert.equal(textOf(first), FIRST);
-  assert.match(first.props.className, /text-\[#B91C1C\]/);
+  assert.ok(hasRole(first, "text-status-error"));
   assert.ok(icons(first).length >= 1, "the first line has its icon");
   assert.deepEqual(helpers.map(textOf), [REMOVED, RESET]);
   for (const helper of helpers) {
     assert.match(helper.props.className, /text-\[#0F172A\]/, "dark body text");
     assert.match(helper.props.className, /text-\[17px\]/, "same size");
     assert.match(helper.props.className, /\bfont-body\b/);
-    assert.doesNotMatch(helper.props.className, /B91C1C|rose/, "not red");
+    assert.doesNotMatch(helper.props.className, /B91C1C|rose|status-red|status-error/, "not red");
     assert.equal(icons(helper).length, 0, "no icon");
   }
   assert.match(region.props.className, /\bgap-1\b/, "4px between lines");
@@ -45,13 +46,13 @@ test("a non-owner number: the first line red with its icon, two helper lines dar
 test("the owner's number: one helper line (the reconnect block is the screen's own, unchanged)", () => {
   const { region, first, helpers } = lines({});
   assert.equal(textOf(region), FIRST + REMOVED);
-  assert.match(first.props.className, /text-\[#B91C1C\]/);
+  assert.ok(hasRole(first, "text-status-error"));
   assert.deepEqual(helpers.map(textOf), [REMOVED]);
 });
 
 test("other failures keep one red line with no helper lines", () => {
   const view = render({ type: AuthFailureLine, props: { failure: { kind: "tooManyAttempts" }, id: "x", refused: "auth.refused.signIn", wrongNote: "auth.removedAskOwner", wrongExtraNote: "auth.resetAskOwner" } });
   const alert = [...walk(view.tree)].find((node) => node.props?.role === "alert");
-  assert.match(alert.props.className, /text-\[#B91C1C\]/);
+  assert.ok(hasRole(alert, "text-status-error"));
   assert.equal([...walk(view.tree)].some((node) => node.props?.["data-auth-helper-note"] !== undefined), false);
 });

@@ -135,7 +135,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
               <span className="w-full min-w-0 text-center">{t("review.split")}</span>
             </AddButton>
           </div>
-          {error && <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 text-[17px] font-name text-rose-950">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{error}</p>}
           {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
           <SaveAttemptNotice saveAttempt={pay.saveAttempt} busy={busy} onTryAgain={() => void pay.saveSale(true)} />
           <div className="flex flex-col gap-2 pt-2">

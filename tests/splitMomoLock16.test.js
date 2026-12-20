@@ -105,7 +105,7 @@ function assertLocked(tree, amount) {
   // Status rows (17 Nov 2026): Status / Received ✓, the value in green.
   assert.equal(textOf(status), "StatusReceived ✓");
   const value = [...walk(status)].find((node) => node.type === "dd");
-  assert.match(String(value.props.className), /text-emerald-900/);
+  assert.match(String(value.props.className), /text-status-green-900/);
 }
 
 test("16: a Direct MoMo confirmed on 62 after Done is locked, and stays locked on 16 after the commit fails", async () => {

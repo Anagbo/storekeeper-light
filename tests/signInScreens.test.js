@@ -618,7 +618,7 @@ test("74: an offline failure renders the amber notice; a wrong PIN renders the r
   const amber = notice(offline.view);
   assert.ok(amber, "the notice is shown");
   assert.notEqual(amber.props["data-amber-notice"], undefined, "it is the amber notice");
-  for (const name of ["bg-[#FEF3C7]", "border-[#F59E0B]", "text-[#92400E]"]) assert.ok(classSet(amber).has(name), `${name} in ${[...classSet(amber)]}`);
+  for (const name of ["bg-status-amber-soft", "border-status-amber", "text-status-brown"]) assert.ok(classSet(amber).has(name), `${name} in ${[...classSet(amber)]}`);
   assert.equal(textOf(amber), "Could not reach the server. Check your connection and try again.");
   assert.equal(errorLine(offline.view), undefined);
 

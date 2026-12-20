@@ -188,7 +188,7 @@ test("(c) collect part of a debt on 25/26/27: 26 Left to pay, 27 Still owed line
   // Phone sweep (24 Nov 2026): the soft fill and neutral dark text, no pink.
   assert.match(line27.className, /bg-\[#F1F5F9\]/);
   assert.match(line27.className, /text-\[#0F172A\]/);
-  assert.doesNotMatch(line27.className, /rose/);
+  assert.doesNotMatch(line27.className, /rose|status-red|status-error/);
   await app.tap("Edit Cash amount");
   await app.type("split-draft-amount", "2.00");
   await app.tap(/^Save$/);

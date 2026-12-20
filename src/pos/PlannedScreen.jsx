@@ -23,7 +23,7 @@ export default function PlannedScreen({ route, params, onBack, onOpenBackup }) {
   return (
     <PosPage className="space-y-4">
       <h1 className="text-2xl font-title">{title}</h1>
-      <section className="rounded-2xl border-2 border-amber-800 bg-amber-100 p-4">
+      <section className="rounded-2xl border-2 border-status-amber-800 bg-status-amber-100 p-4">
         <p className="text-base font-body">{t("planned.notReady", { title })}</p>
         {params?.customerName && <p className="mt-3 text-base font-name">{t("planned.customer", { name: displayName(params.customerName) })}</p>}
         {params?.amountPesewas > 0 && <p className="mt-3 text-base font-amount">{t("planned.saleAmount", { amount: formatGhs(params.amountPesewas) })}</p>}

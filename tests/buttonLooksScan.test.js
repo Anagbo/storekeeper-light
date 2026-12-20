@@ -62,7 +62,7 @@ test("no screen draws its own add (dashed green), leave (grey outline) or underl
       if (tokens.includes("border-dashed") && /emerald|green/.test(text)) problems.push(`${file}:${line} its own dashed green (add) look: ${text.slice(0, 90)}`);
       if (/border-\[#64748B\]/i.test(text)) problems.push(`${file}:${line} its own grey-outline (leave) look: ${text.slice(0, 90)}`);
       // The danger look comes only from PosSecondaryButton tone="danger" (button_system.danger).
-      if (tokens.some((token) => /^border-rose-\d+!?$/.test(token)) && tokens.some((token) => /^text-rose-\d+!?$/.test(token)) && tokens.some((token) => /!$/.test(token))) problems.push(`${file}:${line} its own red (danger) override: ${text.slice(0, 90)}`);
+      if (tokens.some((token) => /^border-(rose|status-red)-\d+!?$/.test(token)) && tokens.some((token) => /^text-(rose|status-red)-\d+!?$/.test(token)) && tokens.some((token) => /!$/.test(token))) problems.push(`${file}:${line} its own red (danger) override: ${text.slice(0, 90)}`);
     }
   }
   assert.deepEqual(problems, []);
@@ -77,7 +77,7 @@ test("no tappable plain green text: a <button> or <a> with green text has a bord
         const className = text.match(/className=(?:"([^"]*)"|\{`([^`]*)`\})/);
         if (!className) continue;
         const classes = className[1] ?? className[2];
-        const green = /\btext-emerald-\d+\b|\btext-green-\d+\b/.test(classes);
+        const green = /\btext-emerald-\d+\b|\btext-green-\d+\b|\btext-status-(green-\d+|money-in)\b/.test(classes);
         // Any border class counts (a shared class constant like ${SQUARE} carries its own width).
         const outlined = /(^|\s)border(\s|$|-(?!0\b|transparent\b|none\b))/.test(classes);
         const filled = /\bbg-(?!transparent)/.test(classes);

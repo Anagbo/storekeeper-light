@@ -165,7 +165,7 @@ function useSavePlanPayment(onNavigate) {
       setError("Could not save the payment. Please try again.");
     }
   }
-  const errorMessage = error ? <p role="alert" className="text-base font-name text-rose-900">{error}</p> : null;
+  const errorMessage = error ? <p role="alert" className="text-base font-name text-status-red-900">{error}</p> : null;
   return { saving, save, errorMessage };
 }
 
@@ -198,5 +198,5 @@ export function PlanPayPhone({ onBack, onNavigate }) {
 
 export function PlanPaymentResult({ params = {}, onNavigate }) {
   const waiting = params.state === "waiting";
-  return <PosPage className="flex flex-col gap-3"><h1 className="text-2xl font-title">{waiting ? planStatusLabel("waiting") : "Plan paid"}</h1><PosCard readOnly>{waiting ? <><h2 className="text-xl font-name">We have your payment details</h2><p>Waiting for confirmation. Your plan starts when we confirm. You can keep selling.</p></> : <><h2 className="text-2xl font-amount text-emerald-900">✓ {formatGhs(params.payment?.amountPesewas ?? PLAN_CONFIG.amountPesewas)} received</h2>{planPaymentRows(params.payment).length > 0 && <KeyValueRows name="plan-paid">{planPaymentRows(params.payment).map((row) => <EventDetail key={row.name} label={row.label} name={row.name}>{row.value}</EventDetail>)}</KeyValueRows>}</>}</PosCard><PosPrimaryButton type="button" onClick={() => onNavigate("MyPlan")}> <Check size={24} aria-hidden="true" />Done</PosPrimaryButton></PosPage>;
+  return <PosPage className="flex flex-col gap-3"><h1 className="text-2xl font-title">{waiting ? planStatusLabel("waiting") : "Plan paid"}</h1><PosCard readOnly>{waiting ? <><h2 className="text-xl font-name">We have your payment details</h2><p>Waiting for confirmation. Your plan starts when we confirm. You can keep selling.</p></> : <><h2 className="text-2xl font-amount text-status-green-900">✓ {formatGhs(params.payment?.amountPesewas ?? PLAN_CONFIG.amountPesewas)} received</h2>{planPaymentRows(params.payment).length > 0 && <KeyValueRows name="plan-paid">{planPaymentRows(params.payment).map((row) => <EventDetail key={row.name} label={row.label} name={row.name}>{row.value}</EventDetail>)}</KeyValueRows>}</>}</PosCard><PosPrimaryButton type="button" onClick={() => onNavigate("MyPlan")}> <Check size={24} aria-hidden="true" />Done</PosPrimaryButton></PosPage>;
 }

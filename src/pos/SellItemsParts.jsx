@@ -29,7 +29,7 @@ import { useCan } from "../sync/role.js";
 // The − + keys are the secondary look (16b a: white, 1px #CBD5E1 hairline); the bin keeps its red icon on the
 // same white and hairline. No dark outline, same 48px.
 const STEP_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`;
-const BIN_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_FILL} text-rose-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`;
+const BIN_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_FILL} text-status-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800`;
 
 export function useSellableProducts() {
   return useLiveQuery(async () => {
@@ -254,7 +254,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
   const mountedProducts = allMounted ? products : products.slice(0, tileLimit);
 
   if (result === undefined) return <p role="status">{t("items.loading")}</p>;
-  if (result.error) return <p role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{result.error}</p>;
+  if (result.error) return <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{result.error}</p>;
   return (
     <div className={gridClassName ?? "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
       {mountedProducts.map((product) => (
@@ -447,7 +447,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
             </button>
           </div>
           {/* Under the controls (as on Review and pay), so Less and More never move when it appears. */}
-          {overStock(line) && <p data-over-stock="" className="text-[15px] font-body text-[#92400E]">{overStock(line)}</p>}
+          {overStock(line) && <p data-over-stock="" className="text-[15px] font-body text-status-brown">{overStock(line)}</p>}
         </div>
       ))}
     </section>

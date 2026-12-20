@@ -139,7 +139,7 @@ test("20 the bin is the Lucide trash-2 at 22px, stroke 2.2, crimson on the tint"
   const tree = await show();
   for (const name of ["Other amount", "Bread", LONG]) {
     const bin = byLabel(tree, `Remove ${name}`);
-    for (const cls of ["bg-white", "border-[#CBD5E1]!", "text-rose-900"]) assert.ok(classes(bin).includes(cls), cls); // 16b a
+    for (const cls of ["bg-white", "border-[#CBD5E1]!", "text-status-red-900"]) assert.ok(classes(bin).includes(cls), cls); // 16b a
     assert.ok(!classes(bin).includes("border-slate-500"), "no grey outline");
     const icon = kids(bin)[0];
     assert.equal(icon.props.size, 22);

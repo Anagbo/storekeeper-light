@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
 import { walk } from "./helpers/renderJsx.js";
+import { hasRole, THEME_COLOURS } from "./helpers/themeColours.js";
 
 // rules_global.cost_price_check (decided 16 Dec 2026), the cases that need the full app: who sees the New selling
 // price field, Save never blocked by the warning on Stock arrived (80), Edit item (40) and New item (41).
@@ -136,8 +137,10 @@ for (const [route, params, label] of [["EditItem", () => ({ itemId: sugar.id }),
 test("the warning has the amber notice look on 80, 40 and 41: not red, 4.5:1, with the words", async () => {
   const { AMBER_NOTICE, AMBER_NOTICE_TEXT } = await import("../src/pos/softTile.js");
   const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
-  const text = AMBER_NOTICE_TEXT.match(/#[0-9A-F]{6}/i)[0];
-  const fill = AMBER_NOTICE.match(/bg-\[(#[0-9A-F]{6})\]/i)[1];
+  // The classes name the fixed amber colours; their values are read from styles.css.
+  const text = THEME_COLOURS[`--color-${AMBER_NOTICE_TEXT.match(/text-([a-z-]+)/)[1]}`];
+  const fill = THEME_COLOURS[`--color-${AMBER_NOTICE.match(/bg-([a-z-]+)/)[1]}`];
+  for (const value of [text, fill]) assert.match(value, /^#[0-9A-F]{6}$/i);
   const [hi, lo] = [luminance(text), luminance(fill)].sort((a, b) => b - a);
   assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, "text on the amber fill is at least 4.5:1");
   const seen = [];
@@ -149,8 +152,8 @@ test("the warning has the amber notice look on 80, 40 and 41: not red, 4.5:1, wi
     const [warning] = [...walk(app.view.tree)].filter((node) => node.props?.["data-cost-price-warning"] !== undefined);
     assert.ok(warning, `${route}: the warning shows`);
     seen.push(warning.props.className.replace(/\bmt-\d+\b/, "").replace(/\s+/g, " ").trim()); // only the margin may differ
-    assert.match(warning.props.className, new RegExp(AMBER_NOTICE.replace(/[[\]]/g, "\\$&").split(" ")[2]), `${route}: the amber fill`);
-    assert.doesNotMatch(warning.props.className, /rose|red/, `${route}: never red`);
+    assert.ok(hasRole(warning, "bg-status-amber-soft"), `${route}: the amber fill`);
+    assert.doesNotMatch(warning.props.className, /rose|red|status-error/, `${route}: never red`);
     assert.match(app.text(), /Selling price is not above the cost\./, `${route}: the words carry the meaning`);
     app.unmount();
   }

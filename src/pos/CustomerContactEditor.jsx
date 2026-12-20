@@ -61,7 +61,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
               value={phone}
               onChange={(event) => { setPhone(event.target.value); setError(""); }}
               {...phoneInputProps(phoneCheck, "contact-phone-hint", { hint: true })}
-              className={`mt-1 h-14 w-full rounded-2xl border px-3 text-lg font-input ${phoneCheck.showError ? "border-rose-900" : "border-slate-500"}`}
+              className={`mt-1 h-14 w-full rounded-2xl border px-3 text-lg font-input ${phoneCheck.showError ? "border-status-red-900" : "border-slate-500"}`}
             />
             <PhoneFieldMessage id="contact-phone-hint" check={phoneCheck} hint={t("contact.phoneHint")} />
           </label>
@@ -79,7 +79,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
             />
             <span className="block text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
-          {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-rose-900 bg-rose-100 p-3 font-name text-rose-950">{formErrors.message || error}</p>}
+          {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" disabled={busy} onClick={onClose}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>

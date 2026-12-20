@@ -111,7 +111,7 @@ test("34 sale on credit: one read-only line with the sale's amount, and Next ope
   const line = owesLine(app.view.tree);
   assert.equal(textOf(line).replace(/\s+/g, " ").trim(), `Owes from this sale: ${screenMoney(800)}`);
   assert.match(line.props.className, /bg-\[#F1F5F9\]/, "soft tile background (24 Nov 2026)");
-  assert.doesNotMatch(line.props.className, /rose|pink/);
+  assert.doesNotMatch(line.props.className, /rose|pink|status-red|status-error/);
   const amount = [...walk(line)].find((node) => node.type === "strong");
   assert.equal(textOf(amount), `${screenMoney(800)}`);
   assert.match(amount.props.className, /text-\[#0F172A\]/, "amount neutral dark");

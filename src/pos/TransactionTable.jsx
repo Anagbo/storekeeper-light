@@ -17,7 +17,7 @@ import { describeHomeTableRow, describeTransactionRow } from "./transactionFeed.
 const CHIP_STYLES = {
   payment: "py-0.5 bg-[#CBD5E1] text-[#0F172A]",
   person: "py-0.5 bg-[#F1F5F9] text-[#0F172A]",
-  category: "py-0.5 bg-[#FDE68A] text-[#0F172A]",
+  category: "py-0.5 bg-status-category text-[#0F172A]",
   reason: "py-0.5 bg-[#CBD5E1] text-[#0F172A]",
   undone: "py-0.5 bg-[#E2E8F0] text-[#0F172A]",
   credit: "py-0.5 bg-[#F1F5F9] text-[#0F172A]"
@@ -65,7 +65,7 @@ export const DASH = <span className="font-body text-slate-500">—</span>;
 // 24's amount colours and signs (TodaysTransactions AMOUNT_TONES): money in green with +, spent
 // amber-brown with −, credit dark red with no sign, a correction plain dark with no sign.
 const CELL_TONES = {
-  in: { className: "text-[#03543F]", sign: "+" },
+  in: { className: "text-status-money-in", sign: "+" },
   spent: { className: "text-[#0F172A]", sign: "−" },
   credit: { className: "text-[#0F172A]", sign: "" },
   neutral: { className: "text-slate-800", sign: "" }

@@ -104,7 +104,7 @@ test("Sales by shop: the included shops only, biggest first, then Total; the bar
   assert.deepEqual(rows.map(grow), [[6000, 0], [1500, 4500], [6000]]);
   const colours = [...walk(byShop)].map((node) => node?.props?.className).filter((name) => /\bh-2\b.*rounded-full/.test(name ?? ""));
   assert.equal(colours.length, 2);
-  for (const name of colours) assert.match(name, /bg-\[#03543F\]/);
+  for (const name of colours) assert.match(name, /(^|\s)bg-chart-main(\s|$)/);
   // The shops left out keep their rows with the reason, under the hero.
   assert.deepEqual(["lagos", "old", "takoradi"].map((id) => textOf(marked(view.tree, "data-shop-row", id))), ["LagosDifferent currency", "Old localOnly on this phone", "TakoradiNot on this phone"]);
 });

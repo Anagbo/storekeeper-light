@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { hasRole } from "./helpers/themeColours.js";
 
 // Sign-in item 5: the header sync status (rules_global.sync_status), in today's "Saved" spot on the
 // phone header and at the bottom of the sidebar or rail.
@@ -50,8 +51,8 @@ test("phone header: the chip words are on a 28px strip under the header, amber, 
     // layout_v2 point 3: one line, 28px (h-7) or less, full width, ellipsis; a shape in the header (never colour alone).
     assert.match(chip.props.className, /\bh-7\b/);
     assert.match(chip.props.className, /\bw-full\b/);
-    assert.match(chip.props.className, /#F59E0B/);
-    assert.doesNotMatch(chip.props.className, /rose|red/);
+    assert.ok(hasRole(chip, "border-status-amber"), chip.props.className);
+    assert.doesNotMatch(chip.props.className, /rose|red|status-error/);
     assert.ok([...walk(tree.tree)].some((node) => node.props?.["data-sync-shape"] === sync.kind), "the header keeps the shape");
     assert.ok(![...walk(shopOf(tree))].some((node) => textOf(node) === label), "no words beside the shop name");
     assert.match(shopOf(tree).props.className, /min-w-12/);

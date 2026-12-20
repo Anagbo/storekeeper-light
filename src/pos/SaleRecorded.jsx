@@ -43,7 +43,7 @@ function SaleSaved({ onDone }) {
   return (
     <PosPage className="flex flex-col gap-3">
       <section className="pt-2 text-center">
-        <div data-check-circle="" className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full bg-emerald-900 text-white">
+        <div data-check-circle="" className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full bg-status-green-900 text-white">
           <Check size={56} aria-hidden="true" />
         </div>
         <h1 className="text-2xl font-title">{t("saleRecorded.savedFallback")}</h1>
@@ -153,7 +153,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
     <PosPage className="flex flex-col gap-3">
       <section className="pt-2 text-center">
         {/* Undone: the owner's label takes the place of Sale recorded, and the green tick goes. */}
-        <div data-check-circle="" className={`mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full ${undo.undone ? "bg-[#E2E8F0] text-[#475569]" : "bg-emerald-900 text-white"}`}>
+        <div data-check-circle="" className={`mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full ${undo.undone ? "bg-[#E2E8F0] text-[#475569]" : "bg-status-green-900 text-white"}`}>
           {undo.undone ? <Undo2 size={48} aria-hidden="true" /> : <Check size={56} aria-hidden="true" />}
         </div>
         <h1 data-sale-undone={undo.undone ? "" : undefined} className="text-xl font-title">{t(undo.undone ? "saleUndo.undone" : "saleRecorded.title")}</h1>

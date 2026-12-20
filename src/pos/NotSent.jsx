@@ -135,8 +135,8 @@ function Card({ card, now, onTryAgain, onGotIt, sending, sent, fadeDelayMs, mess
     return (
       <li data-not-sent-card="" data-not-sent-sent="" className="pos-notice-fade flex flex-col gap-2 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4" style={{ animationDelay: `${fadeDelayMs}ms` }}>
         <CardHead card={card} />
-        <p role="status" className="flex items-center gap-2 text-[17px] font-button text-emerald-900">
-          <Check size={22} aria-hidden="true" data-not-sent-tick="" className="shrink-0 text-emerald-700" />
+        <p role="status" className="flex items-center gap-2 text-[17px] font-button text-status-green-900">
+          <Check size={22} aria-hidden="true" data-not-sent-tick="" className="shrink-0 text-status-green-700" />
           <span>{t("notSent.sent")}</span>
         </p>
       </li>
@@ -186,7 +186,7 @@ function EmptyList({ allSent, onHome }) {
   return (
     <>
       <div role="status" data-not-sent-empty="" className="flex flex-col items-center gap-3 py-4 text-center">
-        {allSent && <Check size={48} aria-hidden="true" data-not-sent-tick="" className="shrink-0 text-emerald-700" />}
+        {allSent && <Check size={48} aria-hidden="true" data-not-sent-tick="" className="shrink-0 text-status-green-700" />}
         <p className="text-[19px] font-name text-[#0F172A]">{t(allSent ? "notSent.allSent" : "notSent.nothingWaiting")}</p>
       </div>
       <PosPrimaryButton type="button" onClick={onHome} className={buttonWidth}>{t("notSent.goHome")}</PosPrimaryButton>

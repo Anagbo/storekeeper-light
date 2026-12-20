@@ -42,7 +42,7 @@ test("Sold each day, week: 7 columns with the day names, single colour, 4px roun
   const bars = find(view, "data-bar").filter((bar) => bar.props["data-empty-day"] === undefined);
   assert.equal(bars.length, 3);
   for (const bar of bars) {
-    assert.match(bar.props.className, /bg-\[#03543F\]/);
+    assert.match(bar.props.className, /(^|\s)bg-chart-main(\s|$)/);
     assert.match(bar.props.className, /rounded-t-\[4px\]/);
   }
   // Scaled to the biggest day by flex shares of whole pesewas: the bar and the space above it.

@@ -16,13 +16,13 @@ import { LOCK_ROWS } from "./useLockRow.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
 
 // rules_global.connection_status: offline is normal for this app, so it is amber-brown, never red.
-const ONLINE_GREEN = "#22C55E";
-const OFFLINE_BROWN = "#92400E";
-const AMBER = "#F59E0B";
+const ONLINE_GREEN = "var(--color-status-online)";
+const OFFLINE_BROWN = "var(--color-status-brown)";
+const AMBER = "var(--color-status-amber)";
 const STATUS_MESSAGE_MS = 6000;
 
 function OnlineDot() {
-  return <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: ONLINE_GREEN, boxShadow: "0 0 0 3px rgba(34, 197, 94, 0.25)" }} />;
+  return <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: ONLINE_GREEN, boxShadow: "0 0 0 3px var(--color-status-online-halo)" }} />;
 }
 
 // Browser online but the server did not answer: a triangle, in the amber of the chips (layout_v2 point 3: a
@@ -49,14 +49,14 @@ export function SyncChip({ sync, onClick, rail = false, narrow = false, closed =
   const shown = syncChipShownLabel(sync, narrow);
   if (rail) {
     return (
-      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-status-amber bg-status-amber-soft text-status-brown focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
         <AlertTriangle size={24} aria-hidden="true" />
       </button>
     );
   }
   return (
     <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
-      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-[#F59E0B] bg-[#FEF3C7] ${narrow ? "px-2" : "px-2.5"} text-[15px] font-button text-[#92400E]`}>
+      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-status-amber bg-status-amber-soft ${narrow ? "px-2" : "px-2.5"} text-[15px] font-button text-status-brown`}>
         <span className="min-w-0 truncate whitespace-nowrap">{shown}</span>
       </span>
     </button>
@@ -172,7 +172,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         {/* rules_global.owner_lock point 4: a lock on every page of a locked phone; its word is its name. */}
         {locked && <span data-header-lock="" role="img" aria-label={t("ownerLock.locked")} className="grid h-12 w-6 shrink-0 place-items-center text-[#0F172A]"><Lock size={20} strokeWidth={2.4} aria-hidden="true" /></span>}
         {statusLabel ? (
-          <p className="flex shrink-0 items-center gap-1 text-sm font-button text-emerald-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
+          <p className="flex shrink-0 items-center gap-1 text-sm font-button text-status-green-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
         ) : sync?.kind === "syncing" ? (
           <SyncingLine resend={sync.resend?.phase === "running"} iconOnly />
         ) : attention ? (
@@ -216,7 +216,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         onClick={attention.onOpen}
         aria-label={attention.label}
         aria-disabled={(locked && attention.chip === "notSent") || undefined}
-        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${attention.amber ? "border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]" : "border-[#E2E8F0] bg-white text-slate-700"}`}
+        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-[#E2E8F0] bg-white text-slate-700"}`}
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
@@ -470,7 +470,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
       <div className={`mt-auto flex flex-col gap-1.5 pt-4 ${rail ? "items-center" : ""}`}>
         {bottom.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
         {!bare && lockRow && <SideRow {...LOCK_ROWS[lockRow]} icon={lockRow === "unlock" ? LockOpen : Lock} mode={mode} active={false} onNavigate={() => onLock()} rowProps={{ "data-side-lock": lockRow, "aria-haspopup": "dialog" }} />}
-        {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-button text-emerald-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
+        {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-button text-status-green-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
         {!statusLabel && sync?.kind === "syncing" && (
           <SyncingLine className={rail && !sync.resend ? "sr-only" : "px-1"} resend={sync.resend?.phase === "running"} iconOnly={rail} />
@@ -512,7 +512,7 @@ function SideConnectionStatus({ rail = false, sync = null }) {
     <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-1 flex items-start gap-3 border-t-2 border-slate-200 pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
       <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
       <span className={rail ? "sr-only" : "flex flex-col text-[15px]"}>
-        <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "#14532D" }}>{word}</span>
+        <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "var(--color-status-online-text)" }}>{word}</span>
         <span className="text-slate-700">{savedWords}</span>
       </span>
     </div>
@@ -533,7 +533,7 @@ export function PosPrimaryButton({ children, className = "", ...props }) {
 // The danger tone keeps its red outline (red means danger).
 const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
 export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
-const DANGER_BUTTON_CLASS = `${OTHER_SHAPE} border-2 border-rose-900 bg-white text-rose-900 disabled:cursor-not-allowed disabled:opacity-50`;
+const DANGER_BUTTON_CLASS = `${OTHER_SHAPE} border-2 border-status-red-900 bg-white text-status-red-900 disabled:cursor-not-allowed disabled:opacity-50`;
 // tone="danger" (rules_global.button_system.danger, 17 Nov 2026): the same shape with a red border and
 // red bold text, only for actions that remove or reverse something (Delete on 40, Undo on 28).
 const SECONDARY_TONES = { other: OTHER_BUTTON_CLASS, danger: DANGER_BUTTON_CLASS };
@@ -745,9 +745,9 @@ export function SplitIcons({ withOwe = false, size = 20, className = "" }) {
 export function PosStatusTag({ children, tone = "neutral", compact = false, large = false }) {
   const styles = {
     neutral: "border-slate-700 bg-slate-100 text-slate-950",
-    green: "border-emerald-900 bg-emerald-100 text-emerald-950",
-    amber: "border-amber-800 bg-amber-100 text-amber-950",
-    red: "border-rose-900 bg-rose-100 text-rose-950"
+    green: "border-status-green-900 bg-status-green-100 text-status-green-950",
+    amber: "border-status-amber-800 bg-status-amber-100 text-status-amber-950",
+    red: "border-status-red-900 bg-status-red-100 text-status-red-950"
   };
   return <span data-status-tag={tone} className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 ${large ? "text-[15px]" : "text-sm"} font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
 }

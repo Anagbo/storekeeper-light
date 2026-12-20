@@ -55,7 +55,7 @@ function CancelButton(props) {
 export function LockFailedLine({ wide = false }) {
   return (
     <div data-owner-lock-failed="" className={`pointer-events-none absolute z-20 ${wide ? "right-8 top-6 max-w-[560px]" : "left-4 right-4 top-3.5 sm:left-6 sm:right-6"}`}>
-      <div className="rounded-[14px] border-2 border-[#B91C1C] bg-white px-4 py-3"><AuthErrorLine>{t("ownerLock.failed")}</AuthErrorLine></div>
+      <div className="rounded-[14px] border-2 border-status-error bg-white px-4 py-3"><AuthErrorLine>{t("ownerLock.failed")}</AuthErrorLine></div>
     </div>
   );
 }

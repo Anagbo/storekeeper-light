@@ -8,9 +8,9 @@ export default function SaveAttemptNotice({ saveAttempt, onTryAgain, busy = fals
   }
   if (!saveAttempt.unknown) return null;
   return (
-    <div role="alert" className="flex flex-col gap-2 rounded-xl border-2 border-amber-800 bg-amber-50 p-3 text-base font-body text-amber-950">
+    <div role="alert" className="flex flex-col gap-2 rounded-xl border-2 border-status-amber-800 bg-status-amber-50 p-3 text-base font-body text-status-amber-950">
       <p>{t("save.outcomeUnknown")}</p>
-      <button type="button" disabled={busy} onClick={onTryAgain} className="min-h-12 rounded-xl border-2 border-amber-900 bg-white px-3 font-button text-amber-950 disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={onTryAgain} className="min-h-12 rounded-xl border-2 border-status-amber-900 bg-white px-3 font-button text-status-amber-950 disabled:opacity-50">
         {t("save.tryAgain")}
       </button>
     </div>

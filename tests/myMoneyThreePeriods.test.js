@@ -240,7 +240,7 @@ test("33: Money in card: Cash and MoMo rows, then Debts paid (dark green) and On
   assert.match(extras.props.className, /border-t-\[3px\]/, "a thicker line above the two rows");
   const paid = rowOf(view, "debts-paid");
   const credit = rowOf(view, "on-credit");
-  assert.match(paid.props.className, /text-emerald-900/);
+  assert.match(paid.props.className, /text-status-green-900/);
   assert.match(credit.props.className, /text-\[#475569\]/, "On credit, not paid is grey #475569, not red (24 Nov 2026)");
   const cash = rowOf(view, "cash-in");
   for (const extra of [paid, credit]) {

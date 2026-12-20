@@ -6,8 +6,8 @@ import { LoadLine, MoneyLine } from "./WhatSellsMoney.jsx";
 // rules_global.group_c point 2: the card Money spent against the period before. No arrow, no percentage and no
 // word for more or less: each category has two lines named by their dates, and the bars only repeat them.
 
-const SHOWN = "bg-[#92400E]";
-const BEFORE = "bg-[#64748B]";
+const SHOWN = "bg-chart-spent";
+const BEFORE = "bg-chart-before";
 
 // loaded.value: { days, rows, shownTotal, beforeTotal, uncounted }: what periodBefore and spendingAgainst give.
 // setting: the Hide amounts setting, undefined while it is read (then the amounts are hidden).

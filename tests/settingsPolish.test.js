@@ -174,7 +174,7 @@ test("47 Done: the button weight from the shared primary button; Back is the sha
   assert.doesNotMatch(components.match(/OTHER_SHAPE = "[^"]*"/)[0], /border-2|bg-white/);
   assert.match(components, /OTHER_BUTTON_CLASS = `\$\{OTHER_SHAPE\} \$\{SECONDARY_TINT\} \$\{SECONDARY_DISABLED\}`/);
   // rules_global.button_system.danger: the same shape, red border and text (red still means danger).
-  assert.match(components, /DANGER_BUTTON_CLASS = `\$\{OTHER_SHAPE\} border-2 border-rose-900 bg-white text-rose-900/);
+  assert.match(components, /DANGER_BUTTON_CLASS = `\$\{OTHER_SHAPE\} border-2 border-status-red-900 bg-white text-status-red-900/);
   assert.match(components, /danger: DANGER_BUTTON_CLASS/);
   assert.match(components, /export function PosSecondaryButton[\s\S]*?OTHER_BUTTON_CLASS/);
   assert.match(components, /export function PosBackButton/);
