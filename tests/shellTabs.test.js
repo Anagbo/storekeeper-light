@@ -161,7 +161,7 @@ test("Owed tab is hidden for a plan without view_owed; Items without view_items;
   const noItems = await owner(allBut("view_items"));
   assert.deepEqual(tabLabels(noItems), ["Home", "Sell", "PeopleWhoOweYou", "MyMoney"]);
   const noReports = await owner(allBut("view_reports"));
-  assert.deepEqual(tabLabels(noReports), ["Home", "MyItems", "Sell", "PeopleWhoOweYou"]);
+  assert.deepEqual(tabLabels(noReports), ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"]);
   const all = await owner(ALL);
   assert.deepEqual(tabLabels(all), ["Home", "MyItems", "Sell", "PeopleWhoOweYou", "MyMoney"]);
 });
