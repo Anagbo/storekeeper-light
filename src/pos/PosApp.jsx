@@ -976,7 +976,9 @@ export default function PosApp() {
     // the dark background is Back. D9 behind is the screen below, drawn inert.
     <>
       <div inert aria-hidden="true" className="contents">
-        {combinedSale(combinedBelow.params, { background: true })}
+        {/* With its draft: with an empty cart it would read the order of the tiles again during a sale
+            (rules_global.sell_tiles_four point 10). */}
+        {combinedSale(withSaleDraft({ current: combinedBelow.current, params: combinedBelow.params ?? {} }).params, { background: true })}
       </div>
       <WideDialog
         label={t(route === POS_ROUTES.HowMuchIsItem ? "setup.priceTitle" : quantityTitleKey(routeState.params.product), { name: routeState.params.product?.name ?? "" })}

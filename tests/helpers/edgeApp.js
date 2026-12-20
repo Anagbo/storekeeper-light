@@ -202,7 +202,7 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
       click: (source) => waitFor(() => evaluate(`(() => {
         const re = new RegExp(${JSON.stringify(source)});
         const name = (el) => (el.getAttribute("aria-label") || el.textContent).replace(/\\s+/g, " ").trim();
-        const el = [...document.querySelectorAll("button, a[href]")].find((b) => (re.test(b.textContent.replace(/\\s+/g, " ").trim()) || re.test(name(b))) && b.offsetParent && !b.disabled);
+        const el = [...document.querySelectorAll("button, a[href]")].find((b) => (re.test(b.textContent.replace(/\\s+/g, " ").trim()) || re.test(name(b))) && b.offsetParent && !b.disabled && !b.closest("[inert]"));
         if (!el) {
           // rules_global.sell_tiles_four: an item tile ("^Rice, ") that is not among the four is behind Show more, as for a person.
           const more = document.querySelector("[data-sell-tiles-toggle]");
