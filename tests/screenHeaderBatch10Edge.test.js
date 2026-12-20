@@ -279,7 +279,7 @@ test("batch 9 sheets without an Edge run, at 340, 800 and 1280: Who is selling, 
     for (const [width, height] of [[340, 740], [800, 1000], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("shared", width, height);
-      await app.click("^Sell$");
+      await app.toSell();
       await app.steps(["^1$", "^2$", "^Next · "]);
       await waitFor(() => has(app, "[data-who-is-selling]"), `${at}: Who is selling`);
       await sleep(300);
