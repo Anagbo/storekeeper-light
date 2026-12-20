@@ -15,6 +15,7 @@ import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, is
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
 import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
+import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
@@ -184,10 +185,11 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
 
   return (
     <PosPage className={`flex flex-col gap-3 ${wideLayout ? "" : BOTTOM_ROW_PAGE}`}>
-      <h1 className="text-2xl font-title">{t("credit.whoOwes")}</h1>
+      {/* screen_hierarchy f: Back sits in the bottom row, so the header has none. */}
+      <ScreenHeader title={t("credit.whoOwes")} wide={wideLayout} />
       {!params.manualDebt && <CreditAmount amountPesewas={amountOwedPesewas} />}
       <SearchField value={query} onChange={(next) => { setQuery(next); onUpdateParams?.({ customerSearch: next }); }} />
-      <h2 className="text-lg font-name text-slate-800">{hasSearchText(query) ? t("credit.searchResults") : t("credit.topDebtors")}</h2>
+      <SectionHeading>{hasSearchText(query) ? t("credit.searchResults") : t("credit.topDebtors")}</SectionHeading>
       {loading ? <p role="status">{t("credit.loading")}</p> : (
         <div className="flex flex-col gap-2">
           {filteredCustomers.map((customer) => (

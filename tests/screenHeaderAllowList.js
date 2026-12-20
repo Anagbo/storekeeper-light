@@ -11,7 +11,6 @@ const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: 
 export const NOT_CONVERTED = [
   // The tabs, and the Items screens that share one header helper.
   ...batch(1, [
-    ["CreditScreens", "WhoOwesYou", "inner"],
     ["ItemScreens", "ScreenHeader", "inner"],
     ["ItemScreens", "MyItems", "tab"],
     ["ItemScreens", "EditItem", "inner"],
