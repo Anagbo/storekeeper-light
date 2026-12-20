@@ -23,6 +23,7 @@ import {
 import { Amount, HiddenAmount, HideAmountsButton } from "./HiddenAmount.jsx";
 import { hasSavedPhone, PersonRow } from "./PartyCard.jsx";
 import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { useReminderCheck } from "./ReminderCheck.jsx";
 import ConnectNotice, { useConnectNotice } from "./ConnectNotice.jsx";
 import StockNotice, { stockAttention } from "./StockNotice.jsx";
@@ -155,14 +156,14 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
     <section data-owed-card="" aria-label={t("home.owedToYou")} className={`flex min-w-0 flex-col gap-2.5 rounded-[18px] border border-edge bg-white ${wide ? "px-[21px] py-[17px]" : "px-[17px] py-[15px]"}`}>
       <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-label={t("home.owedSeeAllAria")} className="flex w-full min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
         <span className="min-w-0">
-          <span className="block text-[17px] font-name text-slate-600">{t("home.owedToYou")}</span>
+          <CardTitle as="span" tight className="block">{t("home.owedToYou")}</CardTitle>
           <b data-owed-total="" className={`block whitespace-nowrap leading-tight text-[#0F172A] ${wide ? "text-[40px] font-amount-big" : "text-[30px] font-amount-big"}`}><Amount hidden={hidden} pesewas={data.debtPesewas} /></b>
           {owedPeople > 0 && <span data-owed-count="" className={`mt-0.5 block text-slate-600 ${wide ? "text-[17px]" : "text-[15px]"}`}>{owedCountLine}</span>}
         </span>
         <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
       </button>
       <div className="h-px bg-edge-soft" />
-      <p className={`uppercase tracking-[0.06em] text-slate-600 ${wide ? "text-[17px] font-name" : "text-[13px] font-name"}`}>{t("home.collectFirst")}</p>
+      <CardTitle tight>{t("home.collectFirst")}</CardTitle>
       {urgent.map((entry, index) => (
         <Fragment key={entry.debt.debtId}>
           {index > 0 && <div aria-hidden="true" className="h-px bg-edge-soft" />}
@@ -235,7 +236,7 @@ function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = 
   return (
     <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-edge bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
       <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-primary-ring`}>
-        <span data-home-transactions-title="" className="min-w-0 truncate text-[17px] font-name text-slate-600">{t("home.transactionsLink")}</span>
+        <CardTitle as="span" tight data-home-transactions-title="" className="truncate">{t("home.transactionsLink")}</CardTitle>
         <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
       </button>
       {rows === null ? (
@@ -407,10 +408,10 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   return (
     // Money on wide screens uses equal-width digits (wide_layout.sizes), so the whole page is tabular-nums.
     <PosPage wide rail={!sidebar} className="flex flex-col gap-5 tabular-nums">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("home.title")}</h1>
-        {/* The rail has no room for the date under the shop name (D6): it sits beside the title. */}
-        {!sidebar && <p data-home-date="" className="text-[17px] font-body text-slate-700">{formatWeekdayDate(range.start)}</p>}
+      <div className="flex min-w-0 flex-col gap-1">
+        <ScreenHeader title={t("home.title")} wide />
+        {/* The rail has no room for the date under the shop name (D6): it sits on a row under the header. */}
+        {!sidebar && <p data-home-date="" className="text-center text-[17px] font-body text-slate-600">{formatWeekdayDate(range.start)}</p>}
       </div>
       {topNote}
       {noticeLine}
