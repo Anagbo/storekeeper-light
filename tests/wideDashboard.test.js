@@ -148,7 +148,7 @@ test("rail only (768 to 1279): page side padding 20px and table card padding 12p
     assert.equal(sides.length, 1, `one side padding on the table card: ${card.join(" ")}`);
     return border + sides[0];
   };
-  const hairline = (card, width) => assert.ok(card.includes("border") && card.includes("border-[#E2E8F0]") && !card.includes("border-2"), `${width}: table card is the 1px #E2E8F0 hairline`);
+  const hairline = (card, width) => assert.ok(card.includes("border") && card.includes("border-edge") && !card.includes("border-2"), `${width}: table card is the 1px #E2E8F0 hairline`);
   for (const width of [768, 1024, 1279]) {
     const { page, card } = await classesAt(width);
     assert.ok(page.includes("px-5") && !page.includes("px-8"), `${width}: page 20px`);
@@ -252,7 +252,7 @@ test("Money spent is the shared outlined dark other button on the phone and on w
     const spent = byData(homeNode(app), "data-home-spent").find((n) => n.type === "button");
     assert.equal(spent.props["data-look"], "other", String(width));
     // Soft look (17 Dec 2026): the shared secondary tint, no dark outline.
-    assert.match(spent.props.className, /border-\[#CBD5E1\]! bg-white/); // 16b a: white with the hairline
+    assert.match(spent.props.className, /border-edge-strong! bg-white/); // 16b a: white with the hairline
     assert.doesNotMatch(spent.props.className, /0F172A|border-2/);
     assert.doesNotMatch(spent.props.className, /amber|bg-emerald|bg-primary/);
     assert.equal(buttonName(spent), "Money spent");
@@ -314,7 +314,7 @@ test("wide Home: Money left is a white bordered card and Sell is the only strong
   assert.deepEqual(green, [], "no block (only buttons) is solid green");
   assert.match(within(homeNode(app), (node) => node.props?.["data-home-sell"] === "")[0].props.className, /(^|\s)bg-primary(\s|$)/);
   const hero = within(homeNode(app), (node) => node.props?.["data-block"] === "money-left")[0];
-  for (const part of ["bg-white", "border-2", "border-[#CBD5E1]", "rounded-[20px]", "text-[#0F172A]"]) assert.ok(hero.props.className.split(/\s+/).includes(part), part);
+  for (const part of ["bg-white", "border-2", "border-edge-strong", "rounded-[20px]", "text-[#0F172A]"]) assert.ok(hero.props.className.split(/\s+/).includes(part), part);
   assert.ok(!/text-white|text-on-primary/.test(hero.props.className), "no white text");
 });
 

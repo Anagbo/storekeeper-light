@@ -177,7 +177,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
             <strong className="font-amount">{formatGhs(details.amountPesewas)}</strong>
           </div>
         )}
-        <div className="border-t-2 border-dashed border-slate-400 pt-2">
+        <div className="border-t-2 border-dashed border-edge-dim pt-2">
           {/* A split, or a sale with a part on credit (Owe on 16): each paid part, then what is still owed.
               A zero part is left out unless the sale is a Cash + MoMo split. */}
           {isSplit || owedPesewas > 0 ? (
@@ -195,7 +195,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
                 </div>
               )}
               {owedPesewas > 0 && (
-                <div className={paidPesewas > 0 || isSplit ? "border-t-2 border-dashed border-slate-400 pt-1" : undefined}>
+                <div className={paidPesewas > 0 || isSplit ? "border-t-2 border-dashed border-edge-dim pt-1" : undefined}>
                   {/* Owe line on 30 (final, 17 Nov 2026): the last row of the sale card. Label "{Name} owes" (name cut
                       at 10 characters with an ellipsis, one line) with "from this sale" small and grey under it;
                       the amount bold dark red on the right, centred against the two lines. */}
@@ -212,7 +212,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
                       dashed divider, only when the customer had an earlier balance (otherwise it would equal the
                       owed amount above it). */}
                   {earlierBalance && creditResult.totalDebtPesewas !== owedPesewas && (
-                    <div data-total-owed="" className="mt-1 flex justify-between gap-2 border-t-2 border-dashed border-slate-400 pt-1">
+                    <div data-total-owed="" className="mt-1 flex justify-between gap-2 border-t-2 border-dashed border-edge-dim pt-1">
                       <span>{t("saleRecorded.totalOwed")}</span>
                       <strong data-total-owed-amount="" className="shrink-0 whitespace-nowrap font-amount">{formatGhs(creditResult.totalDebtPesewas)}</strong>
                     </div>

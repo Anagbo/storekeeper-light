@@ -141,8 +141,8 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
     assert.match(card.props.className, /bg-\[#F1F5F9\]/, `${width}: the plan card is a soft tile`);
     // visual_system point 16b (b): a soft tile equal to the page grey has a 1px #E2E8F0 hairline, never a heavy edge.
     assert.match(card.props.className, /(^|\s)border(\s|$)/, `${width}: a 1px border`);
-    assert.match(card.props.className, /border-\[#E2E8F0\]/, `${width}: the #E2E8F0 hairline`);
-    assert.doesNotMatch(card.props.className, /border-2|border-\[#0F172A\]|border-\[#CBD5E1\]/, `${width}: no heavy or dark edge`);
+    assert.match(card.props.className, /\bborder-edge(?![-\w])/, `${width}: the #E2E8F0 hairline`);
+    assert.doesNotMatch(card.props.className, /border-2|border-\[#0F172A\]|border-edge-strong/, `${width}: no heavy or dark edge`);
     assert.match(textOf(card), /^Shop planLate(?<!GH)₵15\.00a month/);
     const green = nodes(pane(app)).filter((node) => node.type === "button" && node.props["data-look"] === "main");
     assert.deepEqual(green.map((node) => textOf(node)), ["Pay now"], `${width}: Pay now is the only green button`);
@@ -193,7 +193,7 @@ test("D13d Backup pane: two flat sections with the phone's arrows, green Downloa
     // tint (#EEF5F0, #064E3B text) with no dark 2px outline at rest; the rule kept: it is never the green primary.
     const chooseClasses = choose.props.className.split(/\s+/);
     // 16b a (17 Dec 2026): the secondary look is now white with the 1px #CBD5E1 hairline.
-    assert.ok(chooseClasses.includes("bg-white") && chooseClasses.includes("border-[#CBD5E1]!") && chooseClasses.includes("text-primary-ink"), `${width}: Choose backup file is the secondary look`);
+    assert.ok(chooseClasses.includes("bg-white") && chooseClasses.includes("border-edge-strong!") && chooseClasses.includes("text-primary-ink"), `${width}: Choose backup file is the secondary look`);
     assert.ok(!chooseClasses.includes("border-[#0F172A]") && !chooseClasses.some((name) => /^bg-(\[#03543F\]|primary)/.test(name)), `${width}: Choose backup file has no dark outline and is not the green primary`);
     for (const button of [download, choose]) assert.match(button.props.className, /max-w-\[240px\]/);
 

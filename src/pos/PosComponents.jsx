@@ -90,7 +90,7 @@ export function useTaskColumn() {
 // The phone page's own width, margin, padding and overflow classes are the panel's business on wide.
 // The one card look (rules_global.visual_system point 4): a 1px #E2E8F0 hairline on white, no 2px outline.
 // The task column panel and PosCard both use it.
-const CARD_LOOK = "border border-[#E2E8F0] bg-white";
+const CARD_LOOK = "border border-edge bg-white";
 const PHONE_PAGE_BOX =/^(?:[a-z]+:)*!?(?:p[xytrbl]?|m[xy]?|max-w|overflow(?:-[xy])?)-\S+$/;
 function TaskColumnPage({ mode, className, style, width = TASK_COLUMN_WIDTH_PX, children }) {
   const kept = className.split(/\s+/).filter((token) => token && !PHONE_PAGE_BOX.test(token)).join(" ");
@@ -166,7 +166,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
     // The 1px line under it is part of the 56px (box-border): 55px of row. The status message opens over the
     // page under the header, so the header never grows.
     <>
-    <header data-pos-header="" className="sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-[#E2E8F0] bg-white px-4 pt-[env(safe-area-inset-top)]">
+    <header data-pos-header="" className="sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-edge bg-white px-4 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-[55px] min-w-0 max-w-6xl items-center gap-1">
         <p data-header-shop="" className="min-w-12 flex-1 truncate text-lg font-button text-slate-900">{shopName}</p>
         {/* rules_global.owner_lock point 4: a lock on every page of a locked phone; its word is its name. */}
@@ -199,7 +199,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         )}
       </div>
       {explained && !statusLabel && (
-        <p role="status" className="absolute inset-x-0 top-full z-30 border-b border-[#E2E8F0] bg-white px-4 py-2 text-[17px] font-body text-slate-800 shadow-sm" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
+        <p role="status" className="absolute inset-x-0 top-full z-30 border-b border-edge bg-white px-4 py-2 text-[17px] font-body text-slate-800 shadow-sm" style={online || sync?.kind === "waiting" ? undefined : { color: OFFLINE_BROWN }}>
           {sync?.kind === "waiting" ? t("status.messageWaiting") : !online ? t("status.messageOffline") : sync?.kind === "saved" ? t("status.messageSynced") : t("status.messageOnline")}
         </p>
       )}
@@ -216,7 +216,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         onClick={attention.onOpen}
         aria-label={attention.label}
         aria-disabled={(locked && attention.chip === "notSent") || undefined}
-        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-[#E2E8F0] bg-white text-slate-700"}`}
+        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
@@ -333,7 +333,7 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
           A tab inside (layout_v2 point 5): the 3px active bar, 8px, the 20px icon, 2px, the 12px label (14px
           line), 8px; the safe area is added under that. No side padding: five slots of 68px at 340.
           In the page column under the page area (flex-none), not over it. */}
-      <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-[#E2E8F0] bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-edge bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex h-[55px] max-w-3xl items-stretch">
           {side("left")}
           <SellSlot label={t(sell.label)} Icon={sell.icon} active={onSellTab} badge={showBadge} badgeWords={badgeWords} onOpen={onNavigate} />
@@ -366,7 +366,7 @@ const SIDE_ROW_MODES = {
   rail: "h-[60px] w-[60px] justify-center"
 };
 const SIDE_ROW_ACTIVE = "border-primary-alt bg-light text-on-light-alt";
-const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-100";
+const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-edge-mid hover:bg-slate-100";
 
 // detail: a helper line under the label (sidebar only; it may take two lines).
 // rowProps: more attributes for a row that is not a route (Lock, data-side-lock).
@@ -422,7 +422,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   // Sidebar mode only (layout.js decides): a 48px button folds the sidebar into the 84px rail (same rail
   // component and styles) and back. Expanded it ends the brand row; folded it sits under the logo.
   const toggle = collapsible && onToggleCollapse ? (
-    <button type="button" data-side-toggle="" onClick={onToggleCollapse} aria-expanded={!collapsed} aria-label={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} title={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-[#CBD5E1] bg-white text-slate-900 hover:bg-slate-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]">
+    <button type="button" data-side-toggle="" onClick={onToggleCollapse} aria-expanded={!collapsed} aria-label={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} title={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-edge-strong bg-white text-slate-900 hover:bg-slate-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]">
       <PanelLeft size={26} strokeWidth={2.2} aria-hidden="true" />
     </button>
   ) : null;
@@ -433,9 +433,9 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   const sidePad = rail ? "items-center px-3" : "px-4";
   const bottomPad = "pb-[max(1rem,env(safe-area-inset-bottom))]";
   return (
-    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`flex h-full shrink-0 flex-col border-r-2 border-slate-200 bg-white ${rail ? "w-[84px]" : "w-[300px]"}`}>
+    <nav aria-label={t("nav.main")} data-side-nav={mode} className={`flex h-full shrink-0 flex-col border-r-2 border-edge-soft bg-white ${rail ? "w-[84px]" : "w-[300px]"}`}>
       <div data-side-scroll="" className={`relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-[max(1rem,env(safe-area-inset-top))] ${sidePad} ${bare ? bottomPad : ""}`}>
-      <div data-side-brand="" className={`flex items-center gap-3 border-b-2 border-slate-200 pb-3 ${rail ? "justify-center" : "px-1"}`}>
+      <div data-side-brand="" className={`flex items-center gap-3 border-b-2 border-edge-soft pb-3 ${rail ? "justify-center" : "px-1"}`}>
         {onOpenShops ? (
           // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.
           <button type="button" data-side-shop-block="" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className={`flex min-h-12 min-w-0 items-center gap-3 rounded-[14px] text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A] ${rail ? "" : "flex-1"}`}>
@@ -509,7 +509,7 @@ function SideConnectionStatus({ rail = false, sync = null }) {
   const savedWords = sync?.kind === "saved" ? t("status.savedCheck") : t("status.savedOnDevice");
   const word = !online ? t("status.offlineWord") : unreachable ? t("status.serverUnreachable") : t("status.onlineWord");
   return (
-    <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-1 flex items-start gap-3 border-t-2 border-slate-200 pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
+    <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-1 flex items-start gap-3 border-t-2 border-edge-soft pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
       <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
       <span className={rail ? "sr-only" : "flex flex-col text-[15px]"}>
         <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "var(--color-status-online-text)" }}>{word}</span>
@@ -645,7 +645,7 @@ export const BOTTOM_ROW_PAGE = "overflow-x-clip! overflow-y-visible! pb-0! lg:pb
 // area (PosApp data-page-area), never position fixed. The tab bar is the next item of the page column, so a
 // pinned row always sits directly above it, nothing overlaps, and the page's content ends above the row.
 // aboveTabBar: the tab bar shows under the row and already carries the safe area, so the row adds none.
-const PINNED_BAR = "sticky bottom-0 z-10 -mx-4 border-t border-[#E2E8F0] bg-white px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
+const PINNED_BAR = "sticky bottom-0 z-10 -mx-4 border-t border-edge bg-white px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
 const pinnedBottom = (aboveTabBar) => aboveTabBar ? "pb-3" : "pb-[calc(env(safe-area-inset-bottom)+12px)]";
 export function PosPinnedBar({ aboveTabBar = false, className = "", children, ...props }) {
   return <div data-pinned-bar="" {...props} className={`${PINNED_BAR} mt-auto ${pinnedBottom(aboveTabBar)} ${className}`}>{children}</div>;

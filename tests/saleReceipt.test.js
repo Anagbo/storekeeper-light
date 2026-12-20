@@ -68,5 +68,5 @@ test("sell result renders split entries like the collection result", () => {
   // Owe line on 30 (17 Nov 2026): a label-value row, "{Name} owes" over "from this sale".
   assert.match(source, /t\("saleRecorded\.owesLabel", \{ name: shortName\(displayName\(customerName\)\) \}\)/);
   assert.match(source, /t\("saleRecorded\.fromThisSale"\)/);
-  assert.match(source, /border-t-2 border-dashed border-slate-400/);
+  assert.match(source, /border-t-2 border-dashed border-edge-dim/);
 });

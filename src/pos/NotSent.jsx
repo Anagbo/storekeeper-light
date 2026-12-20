@@ -133,7 +133,7 @@ function Card({ card, now, onTryAgain, onGotIt, sending, sent, fadeDelayMs, mess
   const messageId = `not-sent-message-${card.row.id}`;
   if (sent) {
     return (
-      <li data-not-sent-card="" data-not-sent-sent="" className="pos-notice-fade flex flex-col gap-2 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4" style={{ animationDelay: `${fadeDelayMs}ms` }}>
+      <li data-not-sent-card="" data-not-sent-sent="" className="pos-notice-fade flex flex-col gap-2 rounded-[20px] border-2 border-edge-strong bg-white p-4" style={{ animationDelay: `${fadeDelayMs}ms` }}>
         <CardHead card={card} />
         <p role="status" className="flex items-center gap-2 text-[17px] font-button text-status-green-900">
           <Check size={22} aria-hidden="true" data-not-sent-tick="" className="shrink-0 text-status-green-700" />
@@ -143,7 +143,7 @@ function Card({ card, now, onTryAgain, onGotIt, sending, sent, fadeDelayMs, mess
     );
   }
   return (
-    <li data-not-sent-card="" data-reason={card.kind} className="flex flex-col gap-2 rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4">
+    <li data-not-sent-card="" data-reason={card.kind} className="flex flex-col gap-2 rounded-[20px] border-2 border-edge-strong bg-white p-4">
       <CardHead card={card} />
       <p className="text-[17px] text-[#0F172A]">{reasonText(card.kind, now)}</p>
       {message && <p id={messageId} role="status" data-not-sent-message="" className="text-[17px] text-[#0F172A]">{message}</p>}

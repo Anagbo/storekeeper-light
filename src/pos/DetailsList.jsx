@@ -76,11 +76,11 @@ export function ListCard({ name, heading, loaded, empty, mark = "what-sells", fa
               {groups.map((group, index) => (
                 <div key={group.id} {...{ [`data-${mark}-group`]: group.id }} className="mt-3 min-w-0">
                   {group.head}
-                  {pageOf(index).length > 0 && <ol className="flex min-w-0 flex-col divide-y divide-[#E2E8F0]">{pageOf(index)}</ol>}
+                  {pageOf(index).length > 0 && <ol className="flex min-w-0 flex-col divide-y divide-edge">{pageOf(index)}</ol>}
                 </div>
               ))}
             </div>
-            : <ol ref={listRef} className="mt-1 flex min-w-0 flex-col divide-y divide-[#E2E8F0]">{rows.slice(0, shown)}{!more && last}</ol>}
+            : <ol ref={listRef} className="mt-1 flex min-w-0 flex-col divide-y divide-edge">{rows.slice(0, shown)}{!more && last}</ol>}
           {more && <ShowMore onClick={showMore} describedBy={`${mark}-${name}`} />}
         </>)}
       {loaded && !loaded.failed && below}

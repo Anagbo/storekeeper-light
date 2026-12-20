@@ -20,7 +20,7 @@ export function SellersCard({ loaded, setting, lockNote }) {
         <LoadLine loaded={loaded} failed={t("details.loadFailed")} />
         {loaded?.value && <>
           {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
-          <ul className="mt-1 flex min-w-0 flex-col divide-y divide-[#E2E8F0]">
+          <ul className="mt-1 flex min-w-0 flex-col divide-y divide-edge">
             {rows.map((row) => {
               const id = row.sellerId ?? row.group;
               return (

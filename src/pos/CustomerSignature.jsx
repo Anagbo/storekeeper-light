@@ -90,7 +90,7 @@ export default function CustomerSignature({ params = {}, onFinish, shopName }) {
           {/* Wiring 72 rules.1 (16 Nov 2026): three label-value rows under a thin line. The label is grey,
               regular weight, on the left; the value is bold and right-aligned, and wraps inside its own
               column (even one long word), so it never pushes the label. */}
-          <dl data-sign-details="" className="mt-2 flex flex-col gap-1.5 border-t border-[#E2E8F0] pt-2 text-lg">
+          <dl data-sign-details="" className="mt-2 flex flex-col gap-1.5 border-t border-edge pt-2 text-lg">
             <SignDetail label={t("signature.for")} value={reason || t("creditRow.noReason")} />
             <SignDetail label={t("signature.taken")} value={takenDate(event)} />
             {payBy && <SignDetail label={t("signature.payBy")} value={payBy} />}

@@ -116,7 +116,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       <div className="flex flex-col gap-3">
         <AuthHelper>{t("auth.noInternetHelper")}</AuthHelper>
         {owner && (
-          <section aria-labelledby="reconnect-offer-title" className="flex flex-col gap-2 border-t border-[#E2E8F0] pt-2.5">
+          <section aria-labelledby="reconnect-offer-title" className="flex flex-col gap-2 border-t border-edge pt-2.5">
             <h2 id="reconnect-offer-title" className="text-[17px] font-name">{t("auth.reconnectOfferTitle")}</h2>
             <p className="text-[15px] text-slate-600">{t("auth.reconnectOfferBody")}</p>
             <PosSecondaryButton type="button" className="min-h-12! w-full" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>

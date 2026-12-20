@@ -65,7 +65,7 @@ test("ROW LOOK (14 Dec 2026): the row looks like a tile in the sale, with the Ne
   // V2-2: 56px (h-14) beside Next; the weight token is on the count words inside it.
   for (const name of `${SELECTED_TILE_COLOURS} ${SELECTED_TILE_TEXT} border-2 rounded-[14px] h-14`.split(" ")) assert.ok(classes(row).includes(name), name);
   assert.ok(classes(find(row, "data-sale-summary-count")).includes("font-button"), "the count words have the Next label's weight token");
-  for (const name of ["bg-white", "border-slate-300", "text-[#0F172A]"]) assert.ok(!classes(row).includes(name), `no longer ${name}`);
+  for (const name of ["bg-white", "border-edge-mid", "text-[#0F172A]"]) assert.ok(!classes(row).includes(name), `no longer ${name}`);
   const next = [...walk(view.tree)].find((node) => node.props?.["data-look"] === "main");
   assert.ok(classes(next).includes("font-button"), "the Next label has the same weight token");
 });

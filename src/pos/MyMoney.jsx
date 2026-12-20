@@ -34,12 +34,12 @@ const PERIOD_WORDS = { day: "money.periodToday", week: "money.periodThisWeek", m
 const capitalize = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 // Soft look run 3 (rules_global.visual_system point 15c): the cards change only their outline, to the 1px
 // #E2E8F0 hairline; 1px more padding keeps every line inside exactly where it was.
-const cardClass = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white px-[15px] py-[13px]";
+const cardClass = "min-w-0 rounded-[18px] border border-edge bg-white px-[15px] py-[13px]";
 // Wide (D7): one inner padding (24px inside the old 2px edge) and 8px-grid gaps for every card; neutral dark amounts at 700.
-const WIDE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white p-[25px]";
+const WIDE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white p-[25px]";
 const WIDE_AMOUNT = "whitespace-nowrap text-[40px] font-amount-big leading-tight text-[#0F172A]";
 // Wide hero (D7): white card, 2px #CBD5E1 border, 20px radius, as on Home. Every wide card label is dark, name weight, 17px or more.
-const WIDE_HERO_CARD = "rounded-[20px] border-2 border-[#CBD5E1] bg-white text-[#0F172A]";
+const WIDE_HERO_CARD = "rounded-[20px] border-2 border-edge-strong bg-white text-[#0F172A]";
 const WIDE_LABEL = "text-[18px] font-name leading-snug text-[#0F172A]";
 const WIDE_NOTE = "text-[17px] leading-snug";
 
@@ -263,7 +263,7 @@ export default function MyMoney({
               <Row data-row="cash-in" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashIn} />
               <Row data-row="momo-in" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoIn} />
               {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0) && (
-                <div data-line="money-in-extras" className="mt-1 flex flex-col gap-1 border-t-[3px] border-slate-300 pt-1.5">
+                <div data-line="money-in-extras" className="mt-1 flex flex-col gap-1 border-t-[3px] border-edge-mid pt-1.5">
                   {summary.collectedIn > 0 && <Row data-row="debts-paid" tone="text-status-green-900" label={t("money.debtsPaid")} hidden={hidden} amountPesewas={summary.collectedIn} />}
                   {summary.givenOnCredit > 0 && <Row data-row="on-credit" tone="text-[#475569]" label={t("money.onCredit")} hidden={hidden} amountPesewas={summary.givenOnCredit} />}
                   {/* money_rules.corrected: debts lowered by a correction in the period; not money, never in the total. */}
@@ -356,7 +356,7 @@ export default function MyMoney({
               ["YouOweSuppliers", "money.supplierBalances", report.supplierBalancePesewas, "money.seeList"]
             ].map(([route, label, pesewas, link]) => wide ? (
               // Wide (D7): a white card with the label, the amount and a full-width 52px outlined button; the whole card opens the screen too.
-              <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border border-[#E2E8F0] bg-white p-[25px] text-slate-950">
+              <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border border-edge bg-white p-[25px] text-slate-950">
                 <span className={WIDE_LABEL}>{t(label)}</span>
                 <span className={`block ${WIDE_AMOUNT}`}><Amount hidden={hidden} pesewas={pesewas} /></span>
                 <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className={`h-[52px] w-full rounded-[14px] ${SECONDARY_TINT} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>{t(link)}</button>

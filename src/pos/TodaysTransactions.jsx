@@ -119,7 +119,7 @@ function TransactionRow({ row, onOpen }) {
     );
   }
   return (
-    <article role="listitem" aria-label={label} data-row-tone={view.tone} className="flex min-w-0 flex-col gap-1.5 rounded-[18px] border border-[#E2E8F0] bg-white px-[15px] py-[11px]">
+    <article role="listitem" aria-label={label} data-row-tone={view.tone} className="flex min-w-0 flex-col gap-1.5 rounded-[18px] border border-edge bg-white px-[15px] py-[11px]">
       {lines}
     </article>
   );

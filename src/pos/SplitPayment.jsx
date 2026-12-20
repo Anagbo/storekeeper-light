@@ -138,7 +138,7 @@ export default function SplitPayment({
         // chip has a green pencil and opens the editor; Owe shows the chip with no pencil. A locked
         // MoMo row (money received) shows a plain amount, a green "received ✓" line, and no buttons.
         const chipShape = "flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 px-2 text-[21px] font-amount";
-        const chipClass = `${chipShape} border-slate-400 bg-slate-100 text-[#0F172A]`;
+        const chipClass = `${chipShape} border-edge-dim bg-slate-100 text-[#0F172A]`;
         // Soft look (run 3): the editable chip is a button, so it is the tint (a transparent frame keeps its size);
         // its amount stays the neutral dark #0F172A (rules_global.neutral_amounts). The Owe chip only shows the
         // amount (not a control) and keeps the grey chip.
@@ -149,7 +149,7 @@ export default function SplitPayment({
           // short name, chip and x; line 2 = the status across the full card width (at most 2 lines).
           // The name never breaks ("MoMo" stays whole). Only an amount too long for the phone
           // (GH₵12,345.00 at 360px) moves the chip and x under the name, so neither is clipped.
-          <div key={part.paymentMethod} data-split-row={part.paymentMethod} className="flex min-h-16 min-w-0 flex-col justify-center gap-1 rounded-2xl border border-[#E2E8F0] bg-white px-2 py-2">
+          <div key={part.paymentMethod} data-split-row={part.paymentMethod} className="flex min-h-16 min-w-0 flex-col justify-center gap-1 rounded-2xl border border-edge bg-white px-2 py-2">
             <div data-row-line="" className="flex min-w-0 flex-wrap items-center gap-1.5">
               <Icon size={22} className="shrink-0 text-primary" aria-hidden="true" />
               {/* rules_global.button_system.open_text_sweep (17 Nov 2026): the method name is plain text,
@@ -227,7 +227,7 @@ export default function SplitPayment({
         </>
       )}
       {draft && (
-        <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-3">
+        <section aria-label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })} className="space-y-2 rounded-2xl border border-edge bg-white p-3">
           <label className="block text-lg font-name" htmlFor="split-draft-amount">{t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}</label>
           <MoneyField
             label={t("split.howMuch", { method: t(`sell.${draft.paymentMethod}`) })}

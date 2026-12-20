@@ -10,8 +10,8 @@ import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../
 // thin border as Money in and Money spent; the Total row is the figure already on the screen.
 
 // Soft look run 3: the 1px #E2E8F0 hairline, 1px more padding so the inside stays where it was.
-const PHONE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white px-[15px] py-[13px]";
-const WIDE_CARD = "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white p-[25px]";
+const PHONE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white px-[15px] py-[13px]";
+const WIDE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white p-[25px]";
 const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
 
 function Heading({ children, wide, order = true, phoneText = "text-base sm:text-lg" }) {
@@ -29,7 +29,7 @@ function rowText(wide) {
 
 function TotalRow({ pesewas, hidden, wide, text = rowText(wide), ...rest }) {
   return (
-    <p {...rest} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 border-t-2 border-slate-300 pt-1 ${text}`}>
+    <p {...rest} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 border-t-2 border-edge-mid pt-1 ${text}`}>
       <span className="min-w-0 font-name">{t("money.total")}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={pesewas} /></strong>
     </p>

@@ -175,7 +175,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
             const warns = seesCost && warnsOfCost(item);
             return (
               // rules_global.visual_system point 4 (run 3): an Items row is a card, a 1px #E2E8F0 hairline (no 2px outline).
-              <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className={`flex min-h-[60px] items-center gap-x-3 rounded-2xl border border-[#E2E8F0] bg-white px-3 text-left ${warns ? "flex-wrap" : ""}`}>
+              <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className={`flex min-h-[60px] items-center gap-x-3 rounded-2xl border border-edge bg-white px-3 text-left ${warns ? "flex-wrap" : ""}`}>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <strong className="truncate text-lg font-name">{item.name}</strong>
                   {seesCost && hasNoCost(item) && <CostNotSetLine />}
@@ -192,14 +192,14 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
           })}
         </div>
       ) : (
-        <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{noItemsText(query, filter)}</p>
+        <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
       {!empty && edits && starterButton}
       {/* The phone bottom bar (as 56 and 63), in the page column (PosPinnedBar): it sticks to the bottom of the
           page area, directly above the tab bar, and the list's end scrolls clear above it. */}
       {products.length > 0 && (
-        <PosPinnedBar aboveTabBar data-stock-buttons="" className="border-t border-[#E2E8F0] pt-3">
-          <StockUndoStrip className="-mx-4 -mt-3 mb-3 border-b border-[#E2E8F0] px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" />
+        <PosPinnedBar aboveTabBar data-stock-buttons="" className="border-t border-edge pt-3">
+          <StockUndoStrip className="-mx-4 -mt-3 mb-3 border-b border-edge px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" />
           <div className={`mx-auto grid max-w-3xl ${counts ? "grid-cols-2" : ""} gap-2`}>
             <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.arrived")}</PosSecondaryButton>
             {counts && <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.count")}</PosSecondaryButton>}
@@ -366,13 +366,13 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   // outlined red at the left (not on New item), Save at the right. Save is first in the DOM, the row reverses.
   if (pane) {
     return (
-      <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-slate-300 bg-white">
+      <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-edge-mid bg-white">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
           {/* shrink-0: line-clamp hides overflow, so without it the flex column squeezes the title away. */}
           <h2 id="item-pane-title" className="line-clamp-2 shrink-0 break-words text-[24px] font-title leading-tight text-[#0F172A]">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</h2>
           {fields}
         </div>
-        <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-slate-200 px-6 py-4">
+        <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-edge-soft px-6 py-4">
           <div data-items-pane-buttons="" className="flex flex-col gap-4 @[440px]:flex-row-reverse @[440px]:items-center @[440px]:justify-between">
             <PosPrimaryButton type="submit" disabled={saving} className="w-full @[440px]:w-auto @[440px]:min-w-[160px] @[440px]:max-w-[240px]">
               <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
@@ -457,7 +457,7 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={itemName} onBack={onBack} />
-      <section role="alertdialog" aria-modal="true" aria-labelledby="delete-item-title" data-delete-item-block="" className="mt-auto flex flex-col gap-4 rounded-3xl border border-[#E2E8F0] bg-white p-5 text-center">
+      <section role="alertdialog" aria-modal="true" aria-labelledby="delete-item-title" data-delete-item-block="" className="mt-auto flex flex-col gap-4 rounded-3xl border border-edge bg-white p-5 text-center">
         {body}
       </section>
     </PosPage>
@@ -600,9 +600,9 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
               )}
             </>
           )}
-          {!availableItems.length && <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.starterEmpty")}</p>}
+          {!availableItems.length && <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{t("items.starterEmpty")}</p>}
           {availableItems.length > 0 && !visibleCore.length && !visibleMore.length && searchText && (
-            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.starterNoMatch")}</p>
+            <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{t("items.starterNoMatch")}</p>
           )}
         </div>
       )}
@@ -731,7 +731,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
             if (isAdded(item)) {
               return (
                 // Not a control: already in My items, so it cannot be ticked again.
-                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-slate-50 px-3 text-lg font-name text-slate-700">
+                <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border border-edge bg-slate-50 px-3 text-lg font-name text-slate-700">
                   <span className="min-w-0 flex-1 break-words">{item.name}</span>
                   <span className="shrink-0 rounded-full bg-slate-200 px-3 py-0.5 text-base font-button text-slate-800">{t("items.added")}</span>
                 </div>
@@ -747,7 +747,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
               </button>
             );
           })}
-          {!items.length && searchText && <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("items.starterNoMatch")}</p>}
+          {!items.length && searchText && <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{t("items.starterNoMatch")}</p>}
         </div>
       )}
       <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
@@ -757,7 +757,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
       <div
         data-pinned-add=""
         style={!dialog && keyboard ? { bottom: keyboard, marginBottom: keyboard } : undefined}
-        className={`flex shrink-0 flex-col gap-1 border-t border-[#E2E8F0] bg-white pt-2 ${dialog ? "" : "safe-bottom sticky bottom-0 z-10 -mx-4 mt-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}`}
+        className={`flex shrink-0 flex-col gap-1 border-t border-edge bg-white pt-2 ${dialog ? "" : "safe-bottom sticky bottom-0 z-10 -mx-4 mt-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}`}
       >
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
         {needsTick && <p id="starter-add-reason" className={`text-[15px] font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("items.tickToAdd")}</p>}
@@ -891,7 +891,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
                     data-item-row={item.id}
                     aria-current={current ? "true" : undefined}
                     onOpen={() => choose(item.id)}
-                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : `border-2 border-slate-300 bg-white ${edits ? "hover:bg-slate-50" : ""}`}`}
+                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : `border-2 border-edge-mid bg-white ${edits ? "hover:bg-slate-50" : ""}`}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>
@@ -909,10 +909,10 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
               })}
             </div>
           ) : (
-            <p className="rounded-xl border-2 border-slate-300 bg-white p-4 text-[17px] font-body">{noItemsText(query, filter)}</p>
+            <p className="rounded-xl border-2 border-edge-mid bg-white p-4 text-[17px] font-body">{noItemsText(query, filter)}</p>
           )}
           {/* An open item may hold typed values, which the Undo's cost and price would make out of date. */}
-          <StockUndoStrip className="shrink-0 rounded-2xl border border-[#E2E8F0] px-3" askFirst={isRecordId(selected) ? askFirst : undefined} onSettled={reopenPane} />
+          <StockUndoStrip className="shrink-0 rounded-2xl border border-edge px-3" askFirst={isRecordId(selected) ? askFirst : undefined} onSettled={reopenPane} />
         </section>
         {edits && <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (

@@ -44,7 +44,7 @@ export default function SignedInLine({ wide = false, ready = true, onSignInScree
   return (
     <div role="status" aria-live="polite" data-signed-in-line="" className={`pointer-events-none absolute z-20 flex ${wide ? "right-8 top-6 max-w-[560px] justify-end" : "left-4 right-4 top-3.5 sm:left-6 sm:right-6"}`}>
       {shown && (
-        <p key={shown.key} className="pos-notice-fade flex w-full min-w-0 items-center gap-2 rounded-[14px] border-2 border-[#CBD5E1] bg-white px-4 py-3 text-[17px] font-button text-status-green-900" style={{ animationDelay: `${SIGNED_IN_MS - FADE_MS}ms` }}>
+        <p key={shown.key} className="pos-notice-fade flex w-full min-w-0 items-center gap-2 rounded-[14px] border-2 border-edge-strong bg-white px-4 py-3 text-[17px] font-button text-status-green-900" style={{ animationDelay: `${SIGNED_IN_MS - FADE_MS}ms` }}>
           <Check size={22} aria-hidden="true" className="shrink-0 text-status-green-700" />
           <span className="min-w-0 [overflow-wrap:anywhere]">{shown.text}</span>
         </p>

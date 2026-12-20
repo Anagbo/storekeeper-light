@@ -24,13 +24,13 @@ test("72: the balance block is the soft tile with a neutral amount", async () =>
   const card = find(tree, "data-sign-card").props.className;
   assert.match(card, /bg-\[#F1F5F9\]/);
   // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline and no other border.
-  assert.match(card, /(^|\s)border border-\[#E2E8F0\](\s|$)/);
-  assert.doesNotMatch(card.replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /FFE4E9|\bborder\b|rose|status-red/);
+  assert.match(card, /(^|\s)border border-edge(\s|$)/);
+  assert.doesNotMatch(card.replace(/(^|\s)border border-edge(?=\s|$)/, " "), /FFE4E9|\bborder\b|rose|status-red/);
   const amount = find(tree, "data-sign-amount").props.className;
   assert.match(amount, /text-\[#0F172A\]/);
   assert.equal(weightRole(amount), "amountBig", "the 40px amount: amount-big weight (700)");
   assert.doesNotMatch(amount, /rose|status-red|extrabold/);
-  assert.match(find(tree, "data-sign-details").props.className, /border-\[#E2E8F0\]/);
+  assert.match(find(tree, "data-sign-details").props.className, /border-edge/);
   assert.equal(find(tree, "data-task-column"), null, "phone: no panel");
 });
 

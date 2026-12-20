@@ -15,7 +15,7 @@ import { SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
 // 16b b: on the grey page the card has the soft tile's 1px #E2E8F0 hairline; on a white card (the wide
 // detail pane, onWhite) and as the dashed corrected card it keeps only the fill.
 function Card({ kind, dashed = false, onWhite = false, rowProps, children }) {
-  const look = dashed ? `${SOFT_TILE_FILL} border-2 border-dashed border-[#CBD5E1]` : onWhite ? SOFT_TILE_FILL : SOFT_TILE;
+  const look = dashed ? `${SOFT_TILE_FILL} border-2 border-dashed border-edge-strong` : onWhite ? SOFT_TILE_FILL : SOFT_TILE;
   return (
     <li
       data-record-row={kind}
@@ -41,7 +41,7 @@ function TitleRow({ title, amount, amountClass }) {
 // bold on the right (wraps inside its own column), a thin line above each row. `tone="onDark"` is the light-on-dark variant for
 // the green card on 56: white text, the line in white at about 35% opacity.
 const ROW_TONES = {
-  light: { row: "border-slate-300", label: "text-slate-700" },
+  light: { row: "border-edge-mid", label: "text-slate-700" },
   onDark: { row: "border-white/35", label: "text-on-primary" }
 };
 

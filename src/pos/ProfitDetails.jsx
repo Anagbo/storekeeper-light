@@ -32,7 +32,7 @@ function Signed({ pesewas, hidden, minus = pesewas < 0 }) {
 // One row: the name and quantity (a long name wraps), a small line under it, and the right side.
 function DetailRow({ name, quantityMilli, unit, line, right, ...rest }) {
   return (
-    <li {...rest} className="flex min-h-12 min-w-0 items-center gap-3 border-t border-slate-200 py-2 first:border-t-0">
+    <li {...rest} className="flex min-h-12 min-w-0 items-center gap-3 border-t border-edge-soft py-2 first:border-t-0">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="break-words text-[17px] font-name leading-snug text-[#0F172A]">
           {name}{quantityMilli !== undefined && <span className="whitespace-nowrap font-body">{` × ${formatQuantity(quantityMilli, unit)}`}</span>}
@@ -102,7 +102,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
           </section>
         )}
 
-        <ul className="flex min-w-0 flex-col border-t-[3px] border-slate-300">
+        <ul className="flex min-w-0 flex-col border-t-[3px] border-edge-mid">
           {rows && details.corrected > 0 && (
             <DetailRow data-row="corrected" name={t("money.profitDetailsCorrected")} right={<strong className="shrink-0 whitespace-nowrap text-[17px] font-amount"><Signed hidden={hidden} pesewas={details.corrected} minus /></strong>} />
           )}
@@ -116,7 +116,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
           <section aria-labelledby="profit-details-not-counted" className="flex min-w-0 flex-col">
             {/* Wiring 33: the quiet 1px line of the Not counted rows between Profit counted and this heading,
                 16px above (row padding 8 + gap 8) and below (12 + the heading's 4). */}
-            <hr data-profit-details-divider="" aria-hidden="true" className="m-0 mb-3 border-0 border-t border-slate-200" />
+            <hr data-profit-details-divider="" aria-hidden="true" className="m-0 mb-3 border-0 border-t border-edge-soft" />
             <SectionTitle id="profit-details-not-counted">{t("money.profitDetailsNotCounted")}</SectionTitle>
             <ul className="flex min-w-0 flex-col">
               {details.notCounted.map((row) => (

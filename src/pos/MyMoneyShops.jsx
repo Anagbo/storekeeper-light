@@ -74,7 +74,7 @@ export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoo
         );
         // Soft look run 3 (rules_global.visual_system point 4): a shop row is the 1px #E2E8F0 hairline; 1px more
         // padding keeps the inside where it was.
-        const frame = "flex min-h-12 w-full min-w-0 flex-col justify-center gap-0.5 rounded-[16px] border border-[#E2E8F0] bg-white px-[15px] py-[9px] text-left";
+        const frame = "flex min-h-12 w-full min-w-0 flex-col justify-center gap-0.5 rounded-[16px] border border-edge bg-white px-[15px] py-[9px] text-left";
         return (
           <li key={row.id} data-shop-row={row.id} data-reason={row.reason ?? ""} className="min-w-0">
             {tappable ? (

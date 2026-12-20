@@ -186,7 +186,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
       {searchText ? (
         found.length
           ? <div className="grid grid-cols-2 gap-2">{found.map(tile)}</div>
-          : <p className="rounded-xl border-2 border-slate-300 bg-white p-4 font-body">{t("setup.noCategoryMatch")}</p>
+          : <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{t("setup.noCategoryMatch")}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2">{getPopularCategories().map(tile)}</div>

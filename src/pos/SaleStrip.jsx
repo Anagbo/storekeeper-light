@@ -51,7 +51,7 @@ export default function SaleStrip({ lastSale, shopName, onDetails }) {
   // show at 340x667 (measured, tests/saleStripEdge.test.js). Offline the strip stays 87px. Receipts off:
   // the same two rows with Details only (on one row the sale line was cut at 340 for a five-digit amount).
   return (
-    <div data-sale-strip="" className="-mx-4 flex flex-col gap-1 border-t border-[#E2E8F0] bg-white px-4 py-1.5 sm:-mx-6 sm:px-6">
+    <div data-sale-strip="" className="-mx-4 flex flex-col gap-1 border-t border-edge bg-white px-4 py-1.5 sm:-mx-6 sm:px-6">
       <div data-sale-strip-row="" className="flex min-w-0">{line}</div>
       <div data-sale-strip-buttons="" className="flex min-w-0 justify-end gap-2">
         {receiptsOn && <SendReceiptButton className={`${STRIP_BUTTON} ${undo.shown ? "gap-1! px-2!" : "px-3"} flex-1`} onClick={() => { undo.clearFailure(); void actions.send(); }} />}

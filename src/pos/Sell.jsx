@@ -136,7 +136,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
   }
 
   const sellerChip = seller ? (
-    <div data-selling-as="" className="flex min-h-[64px] items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-white py-[7px] pl-[17px] pr-[7px]">
+    <div data-selling-as="" className="flex min-h-[64px] items-center gap-3 rounded-[16px] border border-edge bg-white py-[7px] pl-[17px] pr-[7px]">
       <p className="min-w-0 flex-1 break-words text-[17px] font-name text-[#0F172A]">{t("sell.sellingAs", { name: seller.name })}</p>
       <button type="button" onClick={switchSeller} className={`min-h-12 shrink-0 rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} px-5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
         {t("sell.switchSeller")}
@@ -163,7 +163,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             {modeSwitch}
             {sellerChip}
-            <section className="amount-fit-container rounded-[20px] border border-[#E2E8F0] bg-white px-[25px] py-[17px] text-right">
+            <section className="amount-fit-container rounded-[20px] border border-edge bg-white px-[25px] py-[17px] text-right">
               <p className="text-[17px] font-name text-slate-600">{amountLabel}</p>
               <output aria-live="polite" className="block min-w-0 whitespace-nowrap text-[#0F172A]" style={{ fontSize: "clamp(28px, 11.5cqi, 56px)", fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(amountPesewas ?? 0)}</output>
             </section>
@@ -171,7 +171,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
             {!hasSaleItems && <p className="mt-auto text-center text-[15px] font-body text-[#475569]">{t("sell.keyboardHint")}</p>}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="flex flex-col gap-1 rounded-[20px] border border-[#E2E8F0] bg-white px-[17px] py-[15px]">
+            <section className="flex flex-col gap-1 rounded-[20px] border border-edge bg-white px-[17px] py-[15px]">
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 text-[17px] font-name text-slate-600">{t("sell.items")}</p>
               </div>

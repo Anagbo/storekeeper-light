@@ -36,7 +36,7 @@ export function SpendingAgainst({ loaded, now, setting }) {
               {lines(row.shownPesewas, row.beforePesewas, true)}
             </div>
           ))}
-          <div data-money-row="total" className="mt-3 min-w-0 border-t-2 border-slate-300 pt-2">
+          <div data-money-row="total" className="mt-3 min-w-0 border-t-2 border-edge-mid pt-2">
             <h3 className="font-name leading-snug">{t("money.total")}</h3>
             {lines(shownTotal, beforeTotal, false)}
           </div>

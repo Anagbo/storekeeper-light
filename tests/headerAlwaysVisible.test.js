@@ -115,7 +115,7 @@ test("the header has no ancestor that clips or scrolls (Home, Sell, Owed list, P
     assert.match(header.props.className, /(^|\s)z-30(\s|$)/, `${route}: above content (z-30), below the drawer (z-40) and dialogs (z-50+)`);
     // rules_global.chrome_rules: a 1px #E2E8F0 line (the 3px dark bar is gone; its 2px became padding).
     const classes = new Set(header.props.className.split(/\s+/));
-    for (const name of ["border-b", "border-[#E2E8F0]", "box-border"]) assert.ok(classes.has(name), `${route}: header has ${name}`);
+    for (const name of ["border-b", "border-edge", "box-border"]) assert.ok(classes.has(name), `${route}: header has ${name}`);
     assert.match(header.props.className, /env\(safe-area-inset-top\)/, `${route}: safe-area inset`);
     for (const ancestor of trail.slice(0, -1)) {
       const className = ancestor.props?.className ?? "";

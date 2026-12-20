@@ -155,7 +155,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
 function SupplierRadio({ checked, onSelect, children, ...rest }) {
   // Soft look (run 3): a supplier row is a card row, the 1px #E2E8F0 hairline; chosen it keeps its fill and the
   // 2px dark-green border with the filled radio.
-  const tone = checked ? "border-2 border-primary bg-light-icon" : "border border-[#E2E8F0] bg-white";
+  const tone = checked ? "border-2 border-primary bg-light-icon" : "border border-edge bg-white";
   return (
     <button type="button" role="radio" aria-checked={checked} onClick={onSelect} {...rest} className={`flex min-h-[60px] w-full min-w-0 items-center gap-3 rounded-[14px] border-solid px-3.5 py-2 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${tone}`}>
       {children}
@@ -451,7 +451,7 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
         }
         return (
           <section role="dialog" aria-modal="true" aria-labelledby="supplier-payment-title" className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 p-3 sm:items-center">
-            <div className="w-full min-w-0 max-w-md space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4">{payBody}</div>
+            <div className="w-full min-w-0 max-w-md space-y-3 rounded-2xl border border-edge bg-white p-4">{payBody}</div>
           </section>
         );
       })()}

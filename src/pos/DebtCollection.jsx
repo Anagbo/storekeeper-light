@@ -52,7 +52,7 @@ import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT
 // action is the disabled grey. HAIRLINE is the 1px #E2E8F0 card edge.
 const ACTION_PRIMARY = `border-transparent bg-primary text-on-primary ${SECONDARY_DISABLED}`;
 const ACTION_SECONDARY = `border-transparent ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
-const HAIRLINE = "border border-[#E2E8F0]";
+const HAIRLINE = "border border-edge";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
@@ -349,7 +349,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
   if (wideDialog) return <WideDialog labelledBy="collect-title" onClose={() => { if (!busy) onClose(); }}>{body}</WideDialog>;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="collect-title" className="safe-bottom max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t border-[#E2E8F0] bg-white p-4 shadow-2xl sm:rounded-[28px] sm:border">
+      <section role="dialog" aria-modal="true" aria-labelledby="collect-title" className="safe-bottom max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t border-edge bg-white p-4 shadow-2xl sm:rounded-[28px] sm:border">
         <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-500" aria-hidden="true" />
         {body}
       </section>
@@ -692,7 +692,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       <section className={`flex flex-col gap-2 rounded-[18px] ${HAIRLINE} bg-white px-[17px] py-[13px] text-lg`}>
         {totalCash > 0 && <div className="flex justify-between"><span>{t("collect.cash")}</span><strong className="font-amount">{formatGhs(totalCash)}</strong></div>}
         {totalMomo > 0 && <div className="flex justify-between"><span>{result.momoVerification ? getMomoDisplayLabel(result) : t("collect.momo")}</span><strong className="font-amount">{formatGhs(totalMomo)}</strong></div>}
-        <div className="border-t-2 border-dashed border-slate-400 pt-2">
+        <div className="border-t-2 border-dashed border-edge-dim pt-2">
           <div className="flex justify-between gap-2">
             <span>{t("collect.customerStillOwes", { name: displayName(result.customerName) })}</span>
             <strong className="font-amount text-[#0F172A]">{formatGhs(Number.isSafeInteger(result.personOwedPesewas) ? result.personOwedPesewas : result.remainingPesewas)}</strong>
@@ -744,7 +744,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         {t("collect.seeDetails", { name: displayName(result.customerName) })}
       </PosSecondaryButton>
       {/* Wide D11: Done is not sticky inside the panel; it sits at the bottom of the panel. */}
-      <div data-bottom-row="" className={wide ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-[#E2E8F0] bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6"}>
+      <div data-bottom-row="" className={wide ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6"}>
         <PosPrimaryButton type="button" onClick={onHome} className="h-[68px] min-h-0 rounded-[20px] text-2xl">{t("collect.done")}</PosPrimaryButton>
       </div>
       {contactEditorOpen && (
@@ -1159,7 +1159,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                   // Each entry shows its own reason, generated words hidden, or "No reason written".
                   const detail = (data.entryReasons ? data.entryReasons[debt.id] : getDebtEntryReason(debt)) || t("creditRow.noReason");
                   return (
-                    <li key={debt.id} className="flex flex-wrap items-center gap-3 border-b-2 border-slate-300 px-3.5 py-3 last:border-b-0">
+                    <li key={debt.id} className="flex flex-wrap items-center gap-3 border-b-2 border-edge-mid px-3.5 py-3 last:border-b-0">
                       <span className="min-w-0 flex-1">
                         <strong className="block text-lg font-amount">{formatGhs(amountPesewas)}</strong>
                         <span className="block text-sm text-slate-800">

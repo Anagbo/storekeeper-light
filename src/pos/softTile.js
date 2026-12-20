@@ -6,10 +6,10 @@ import { formatGhs } from "../lib/money.js";
 // 16b b (17 Dec 2026): the page is the same grey, so a soft tile on the page gains the 1px #E2E8F0 hairline
 // (the same edge as the read-only cards of point 15c, CARD_LOOK); its content and inside look are unchanged.
 // A soft tile that sits on a white card, sheet or dashed frame uses SOFT_TILE_FILL (no hairline).
-export const SOFT_TILE_EDGE = "border border-[#E2E8F0]";
+export const SOFT_TILE_EDGE = "border border-edge";
 export const SOFT_TILE_FILL = "rounded-[20px] bg-[#F1F5F9]";
 export const SOFT_TILE = `${SOFT_TILE_FILL} ${SOFT_TILE_EDGE}`;
-export const SOFT_TILE_DIVIDERS = "[&>div]:border-[#E2E8F0]";
+export const SOFT_TILE_DIVIDERS = "[&>div]:border-edge";
 export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
 // The secondary look (rules_global.visual_system 16b a, 17 Dec 2026, the owner chose white): the fill,
 // line and text of every tappable secondary control (secondary and Back buttons, Menu, unselected chips and
@@ -18,7 +18,7 @@ export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
 // The hairline is important (!) on purpose: many controls keep a 2px or 3px transparent frame so the
 // selected state (2px dark-green border) does not move them; at rest the 1px line wins over that frame
 // without each call site restructuring its widths. With border-box the outer size is unchanged.
-export const SECONDARY_FILL = "border! border-[#CBD5E1]! bg-white";
+export const SECONDARY_FILL = "border! border-edge-strong! bg-white";
 export const SECONDARY_TINT = `${SECONDARY_FILL} text-primary-ink`;
 // The Sell item tile avatar (rules_global.visual_system point 7, 17 Dec 2026): a 34px circle in a light
 // green tint with the item's letter in #064E3B. The only colour added in run 2.
@@ -31,7 +31,7 @@ export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:border-t
 // the eye button is white with a 2px #94A3B8 border. 16b b: on the grey page it has the 1px #E2E8F0 hairline.
 export const SOFT_HERO = `rounded-[24px] bg-[#F1F5F9] ${SOFT_TILE_EDGE} text-[#0F172A]`;
 export const SOFT_HERO_LABEL = "text-[#334155]";
-export const SOFT_HERO_EYE = "border-[#94A3B8] bg-white text-[#0F172A]";
+export const SOFT_HERO_EYE = "border-edge-deep bg-white text-[#0F172A]";
 // The soft hero amount on the phone (Home 22, My money 33): the .amount-fit-hero size (14cqi, 44px at
 // most), smaller when a long figure (GH₵1,000,045.00) would not fit the tile width, so it is never cut
 // off. Short figures are unchanged. Takes the pesewas; the size comes from the formatted length.
@@ -46,7 +46,7 @@ export function wideHeroSize(pesewas) {
 }
 // Wide Home hero (rules_global.soft_tiles, 24 Nov 2026): on the grey wide page the hero is a white card
 // with a 2px #CBD5E1 border and 20px radius; the Money in and Spent chips inside are #F1F5F9.
-export const WIDE_HERO = "flex flex-col rounded-[20px] border-2 border-[#CBD5E1] bg-white p-4 text-[#0F172A]";
+export const WIDE_HERO = "flex flex-col rounded-[20px] border-2 border-edge-strong bg-white p-4 text-[#0F172A]";
 // The soft amber notice (sync notices: Home 22 "Your shop is only on this phone.", the sign-in
 // "Could not reach the server." line): fill status-amber-soft, 2px status-amber border, 20px radius, text status-brown.
 // Amber is a notice, never an error (errors are red).

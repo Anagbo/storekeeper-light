@@ -16,7 +16,7 @@ export default function SellBar({ barRef, nextRef, hidden = false, left = null, 
     return (
       <PosPinnedBar ref={barRef} aboveTabBar data-sell-stack="" className={`${hidden ? "hidden" : "flex"} flex-col border-t-0! py-0! pb-0!`}>
         {strip}
-        <div data-next-bar="" data-sell-bar="" className="-mx-4 box-border flex h-[72px] items-center gap-2 border-t border-[#E2E8F0] px-4 py-2 sm:-mx-6 sm:px-6">
+        <div data-next-bar="" data-sell-bar="" className="-mx-4 box-border flex h-[72px] items-center gap-2 border-t border-edge px-4 py-2 sm:-mx-6 sm:px-6">
           {children}
           <div data-sell-bar-left="" className="flex h-full min-w-0 flex-1 items-center">{left}</div>
           <PosPrimaryButton ref={nextRef} type="button" disabled={nextDisabled} aria-describedby={nextDescribedBy} onClick={onNext} className="h-14 min-h-14 w-auto! shrink-0 whitespace-nowrap">
@@ -32,7 +32,7 @@ export default function SellBar({ barRef, nextRef, hidden = false, left = null, 
       aboveTabBar
       data-next-bar=""
       data-sell-bar=""
-      className={`${hidden ? "hidden" : "flex"} box-border h-[72px] items-center gap-2 border-t border-[#E2E8F0] py-2!`}
+      className={`${hidden ? "hidden" : "flex"} box-border h-[72px] items-center gap-2 border-t border-edge py-2!`}
     >
       {children}
       <div data-sell-bar-left="" className="flex h-full min-w-0 flex-1 items-center">{left}</div>

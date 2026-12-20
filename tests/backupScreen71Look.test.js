@@ -73,7 +73,7 @@ test("71 look: both buttons are 56px, bold 800 18px, with the right colours and 
   // Soft look run 3 (rules_global.visual_system point 2): Choose backup file is a secondary button, the tint with no
   // outline (was white with a 2px #0F172A border); still clearly not the green action.
   assert.match(cls(choose), /bg-white text-primary-ink/); // 16b a: the secondary look is white
-  assert.match(cls(choose), /border-\[#CBD5E1\]!/);
+  assert.match(cls(choose), /border-edge-strong!/);
   assert.match(cls(choose), /\btext-primary-ink\b/);
   assert.match(cls(choose), /border-transparent/);
   assert.doesNotMatch(cls(choose), /bg-\[#03543F\]|(bg|border)-(emerald|primary)|text-(emerald|on-primary)/);
@@ -86,9 +86,9 @@ test("71 look (phone): boxed sections, heading and text sizes, gap between secti
   const { tree } = await mount();
   for (const id of ["backup-save-title", "backup-restore-title"]) {
     const card = section(tree, id);
-    assert.doesNotMatch(cls(card), /rounded-|bg-\[#F1F5F9\]|border-\[#CBD5E1\]|\bp-4\b/, "the section itself carries no card");
+    assert.doesNotMatch(cls(card), /rounded-|bg-\[#F1F5F9\]|border-edge-strong|\bp-4\b/, "the section itself carries no card");
     // Soft look run 3: the Settings list card edge is the 1px #E2E8F0 hairline (was 2px slate-300); still a bordered box.
-    const box = all(card, (n) => /rounded-\[18px\]/.test(cls(n)) && /\bborder border-\[#E2E8F0\]/.test(cls(n)) && /p-\[14px\]/.test(cls(n)))[0];
+    const box = all(card, (n) => /rounded-\[18px\]/.test(cls(n)) && /\bborder border-edge(?![-\w])/.test(cls(n)) && /p-\[14px\]/.test(cls(n)))[0];
     assert.ok(box, "a bordered box (the Settings list card look) with 14px padding");
     assert.equal(all(box, (n) => n.type === "h2").length, 0, "the title sits outside the box");
     const heading = all(card, (n) => n.type === "h2")[0];

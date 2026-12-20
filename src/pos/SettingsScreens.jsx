@@ -44,7 +44,7 @@ function SettingsGroup({ id, title, children }) {
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="mb-1.5 px-1 text-xs font-name uppercase tracking-wider text-slate-700">{title}</h2>
-      <div className={`divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
+      <div className={`divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
     </section>
   );
 }
@@ -78,7 +78,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       aria-labelledby={`settings-row-${id}-title`}
       aria-describedby={`settings-row-${id}-detail`}
       onClick={onClick}
-      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-primary bg-light-row" : "border border-[#E2E8F0] bg-white hover:bg-slate-50"}`}
+      className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-primary bg-light-row" : "border border-edge bg-white hover:bg-slate-50"}`}
     >
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary-alt" />
       <span className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ function AccountRows({ onNavigate, wide = false }) {
     );
   }
   return (
-    <div data-settings-account="" className={wide ? "" : "divide-y divide-slate-200"}>
+    <div data-settings-account="" className={wide ? "" : "divide-y divide-edge-soft"}>
       {!connected && <LinkRow action id="settings-connect" icon={Cloud} title={t("auth.connect")} onClick={() => onNavigate("ConnectShop")} />}
       <LinkRow action id="settings-sign-in" icon={LogIn} title={t("auth.signIn")} onClick={() => onNavigate("SignIn")} />
     </div>
@@ -399,14 +399,14 @@ export function SettingsProfitTools({
           {shopSavedLine}
         </form>
         {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{shopNameErrors.message || error}</p>}
-        <div className="border-t-2 border-[#E2E8F0] pt-2">
+        <div className="border-t-2 border-edge pt-2">
           <AccountRows wide onNavigate={onNavigate} />
         </div>
         {(seesProfit || owner) && (
-          <div className="border-t-2 border-[#E2E8F0] pt-4">
+          <div className="border-t-2 border-edge pt-4">
             <h3 id="settings-preferences" className="text-[15px] font-name uppercase tracking-wider text-slate-700">{t("settings.groupPreferences")}</h3>
             {/* The thin row line of the phone's Settings cards between the two switches. */}
-            <div data-preferences-rows="" className="divide-y divide-slate-200">
+            <div data-preferences-rows="" className="divide-y divide-edge-soft">
               {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
               {requireItemsRow}
             </div>

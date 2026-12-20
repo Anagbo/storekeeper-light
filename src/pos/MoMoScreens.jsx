@@ -184,7 +184,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       <h2 id="momo-no-number-why" className="text-lg font-name">Your MoMo number is not set up yet</h2>
       {setsUp && <PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton>}
     </section> : <>
-    <section className="flex flex-col gap-1.5 rounded-[18px] border border-[#E2E8F0] bg-white px-3.5 py-3">
+    <section className="flex flex-col gap-1.5 rounded-[18px] border border-edge bg-white px-3.5 py-3">
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 text-[17px] font-name text-slate-600">Send to my number</span>
         <button type="button" aria-label="Copy number" disabled={!settings.number} onClick={() => void copyNumber()} className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl ${SECONDARY_TINT} px-3.5 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${SECONDARY_DISABLED}`}>
@@ -210,14 +210,14 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
     </>}
     {wide ? (
       /* Wide task column: the footer is the bottom of the panel, not pinned to the window. */
-      <div className={taskColumn ? "mt-auto pt-2.5" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-2 border-slate-300 bg-white px-4 pt-2.5 lg:left-60"}>
+      <div className={taskColumn ? "mt-auto pt-2.5" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-2 border-edge-mid bg-white px-4 pt-2.5 lg:left-60"}>
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-1.5">
           {notices}
           {receivedButton}
           {recordedAs}
         </div>
       </div>
-    ) : <PosBottomRow onBack={onBack} className="gap-y-1.5 border-t-2 border-slate-300">{receivedButton}{notices}{recordedAs}</PosBottomRow>}
+    ) : <PosBottomRow onBack={onBack} className="gap-y-1.5 border-t-2 border-edge-mid">{receivedButton}{notices}{recordedAs}</PosBottomRow>}
   </PosPage>;
 }
 
@@ -339,7 +339,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         {maskedLine && <p className="mt-2 text-base font-body text-primary">{maskedLine}</p>}
       </>}
     </div>;
-  const phoneRequestRow = <div className={boxed ? "border-t border-[#E2E8F0] px-[14px] py-[14px]" : "border-t-2 border-[#E2E8F0] py-4"}>
+  const phoneRequestRow = <div className={boxed ? "border-t border-edge px-[14px] py-[14px]" : "border-t-2 border-edge py-4"}>
       <div data-row="phone-request" className="flex min-h-12 items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-name">Phone request</h2>
@@ -350,13 +350,13 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       {/* rules_global.button_system.open_text_sweep: "Set up" is an other button on its own line under the card text. */}
       {PHONE_REQUEST_ENABLED && <PosSecondaryButton type="button" aria-label="Phone request: set up" onClick={() => onNavigate("MoMoSetup")} className="mt-2 w-full">Set up</PosSecondaryButton>}
     </div>;
-  const tapTitle = <h2 className={boxed ? "text-[15px] font-name text-[#0F172A]" : "border-t-2 border-[#E2E8F0] pt-4 text-lg font-name"}>When I tap MoMo</h2>;
+  const tapTitle = <h2 className={boxed ? "text-[15px] font-name text-[#0F172A]" : "border-t-2 border-edge pt-4 text-lg font-name"}>When I tap MoMo</h2>;
   const tapGroup = <div>
       <div role="radiogroup" aria-label="When I tap MoMo">
         {tapOptions.map(([value, label]) => {
           const chosen = settings.defaultMethod === value;
           const blocked = value === "phone" && !settings.phoneRequestAvailable;
-          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex ${boxed ? "min-h-12 rounded-none" : "min-h-20 rounded-[14px]"} w-full items-center gap-3 px-4 py-3 text-left text-lg font-button ${boxed && value !== tapOptions[0][0] ? "border-t border-[#E2E8F0]" : ""} ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-light-tab text-slate-950" : "bg-white text-slate-950"}`}>
+          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex ${boxed ? "min-h-12 rounded-none" : "min-h-20 rounded-[14px]"} w-full items-center gap-3 px-4 py-3 text-left text-lg font-button ${boxed && value !== tapOptions[0][0] ? "border-t border-edge" : ""} ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-light-tab text-slate-950" : "bg-white text-slate-950"}`}>
             <span aria-hidden="true" data-radio-dot="" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${chosen ? "border-primary bg-primary" : "border-slate-500 bg-white"}`}>{chosen && <span className="h-2 w-2 rounded-full bg-on-primary" />}</span>
             <span className="min-w-0"><span className="block">{label}</span>{blocked && <span className="block text-sm font-body">Set up phone request first</span>}</span>
           </button>;
@@ -384,7 +384,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
     <BackTitle title="MoMo payments" onBack={onBack} />
     {content}
     {confirmDialog}
-    <div className={taskColumn ? "mt-auto pt-3" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-4 pt-3 lg:left-60"}>
+    <div className={taskColumn ? "mt-auto pt-3" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-white px-4 pt-3 lg:left-60"}>
       <div className="mx-auto max-w-3xl">{saveButton}</div>
     </div>
   </PosPage>;

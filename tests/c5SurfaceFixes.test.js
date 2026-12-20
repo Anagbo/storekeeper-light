@@ -65,7 +65,7 @@ test("D1, 29 on the phone: with a valid number Call is the secondary tint, not t
   await app.tap("Open Sera’s details");
   const call = callControl(app);
   assert.equal(call.type, "a");
-  assert.match(call.props.className, /border-\[#CBD5E1\]! bg-white text-primary-ink/); // 16b a: white with the hairline
+  assert.match(call.props.className, /border-edge-strong! bg-white text-primary-ink/); // 16b a: white with the hairline
   assert.doesNotMatch(call.props.className, /bg-slate-300|bg-slate-100|(?<!disabled:)bg-\[#E2E8F0\]/);
 });
 
@@ -114,7 +114,7 @@ test("D2, 46: the supplier card has the same 1px #E2E8F0 hairline and 20px radiu
   for (const cardWide of [false, true]) {
     const { tree } = render({ type: PartyCard, props: { name: "Kofi Wholesale", amountPesewas: 20000, action: { label: "Pay", onClick() {} }, cardWide } });
     const card = [...walk(tree)].find((node) => node.type === "section");
-    assert.match(card.props.className, /rounded-\[20px\] border border-\[#E2E8F0\] bg-white p-4/, `cardWide ${cardWide}`);
+    assert.match(card.props.className, /rounded-\[20px\] border border-edge bg-white p-4/, `cardWide ${cardWide}`);
     assert.doesNotMatch(card.props.className, /border-slate-600|rounded-2xl/, `cardWide ${cardWide}`);
   }
 });

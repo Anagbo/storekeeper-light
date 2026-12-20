@@ -107,7 +107,7 @@ export default function WideDialog({ label, labelledBy, describedBy, role = "dia
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         data-wide-dialog=""
-        className="flex max-h-[calc(100dvh-32px)] w-[520px] max-w-full flex-col overflow-y-auto rounded-[24px] border-2 border-slate-300 bg-white p-6 shadow-2xl"
+        className="flex max-h-[calc(100dvh-32px)] w-[520px] max-w-full flex-col overflow-y-auto rounded-[24px] border-2 border-edge-mid bg-white p-6 shadow-2xl"
       >
         {children}
       </section>

@@ -89,7 +89,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
             onNewItem={() => onNavigate("NewItem")}
             gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
             newItemClassName="hover:bg-light-hover"
-            emptyClassName="col-span-full rounded-xl border-2 border-slate-300 bg-white p-3 text-[17px]"
+            emptyClassName="col-span-full rounded-xl border-2 border-edge-mid bg-white p-3 text-[17px]"
             tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[15px]"
           >
             {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
@@ -102,14 +102,14 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           <p className="text-[17px] text-slate-600">{t("sellItems.tapToAdd")}</p>
         </div>
 
-        <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-[#E2E8F0] bg-white p-[17px]">
+        <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-edge bg-white p-[17px]">
           <h2 id="this-sale" className="text-[17px] font-name text-slate-600">{t("sellItems.thisSale")}</h2>
           {cart.length > 0
             ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} />
             : <p className="text-[17px] text-slate-600">{t("sellItems.emptySale")}</p>}
           {/* Total: label and amount side by side while they fit; a long amount wraps the label above it, and
               the amount shrinks (never below 28px) so it is never clipped. */}
-          <div data-sale-total="" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t-2 border-slate-200 pt-3">
+          <div data-sale-total="" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t-2 border-edge-soft pt-3">
             <strong className="text-[21px] font-name text-[#0F172A]">{t("review.total")}</strong>
             <output aria-live="polite" className="ml-auto whitespace-nowrap text-right text-[#0F172A]" style={{ fontSize: totalFontSize(formatGhs(total)), fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(total)}</output>
           </div>

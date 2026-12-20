@@ -83,7 +83,7 @@ test("AddButton is the secondary tint (never dashed); pressed (19 chosen) is min
   assert.ok(pressed.props.className.split(/\s+/).includes("border-primary-alt"), "pressed: the 2px dark-green border");
   assert.ok(JSON.stringify(pressed.props.children).includes("data-add-tick"), "pressed: the tick (never colour alone)");
   for (const [name, element] of [["plain", plain], ["not pressed", notPressed]]) {
-    assert.ok(element.props.className.includes("border-[#CBD5E1]! bg-white") && element.props.className.includes("text-primary-ink"), `${name}: the secondary look (16b a: white, hairline)`);
+    assert.ok(element.props.className.includes("border-edge-strong! bg-white") && element.props.className.includes("text-primary-ink"), `${name}: the secondary look (16b a: white, hairline)`);
   }
   assert.equal(pressed.props["aria-pressed"], true);
   assert.equal(notPressed.props["aria-pressed"], false);

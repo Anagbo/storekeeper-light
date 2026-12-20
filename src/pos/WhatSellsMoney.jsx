@@ -97,7 +97,7 @@ export function HowSalesWerePaid({ loaded, setting }) {
         {rows.map(([id, label]) => <MoneyLine key={id} id={id} name={t(label)} pesewas={mix[id]} biggest={biggest} hidden={hidden} colour={SHOWN} />)}
       </ul>
       {mix && (
-        <p data-money-total="" className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 border-t-2 border-slate-300 pt-1">
+        <p data-money-total="" className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 border-t-2 border-edge-mid pt-1">
           <span className="font-name">{t("money.total")}</span>{" "}
           <strong className="ml-auto whitespace-nowrap font-amount tabular-nums"><Amount pesewas={mix.total} hidden={hidden} /></strong>
         </p>

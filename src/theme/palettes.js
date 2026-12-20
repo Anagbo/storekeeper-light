@@ -41,11 +41,14 @@ export const PALETTES = Object.freeze({
       "on-light-tab": "oklch(37.8% 0.077 168.94)",
       "on-light-deep": "oklch(26.2% 0.051 172.552)"
     }),
-    // Lines of cards, tiles, chips and secondary buttons.
+    // Lines of cards, tiles, chips, dividers and secondary buttons. soft, mid and dim are the slate 200, 300 and 400 steps.
     edge: Object.freeze({
       edge: "#E2E8F0",
       "edge-strong": "#CBD5E1",
-      "edge-deep": "#94A3B8"
+      "edge-deep": "#94A3B8",
+      "edge-soft": "oklch(92.9% 0.013 255.508)",
+      "edge-mid": "oklch(86.9% 0.022 252.894)",
+      "edge-dim": "oklch(70.4% 0.04 256.788)"
     }),
     // The bar of the selected tab and its word; accent-label is the word under the Sell circle.
     accent: Object.freeze({ accent: "oklch(37.8% 0.077 168.94)", "accent-label": "#064E3B" })

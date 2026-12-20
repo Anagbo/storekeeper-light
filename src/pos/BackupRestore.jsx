@@ -13,7 +13,7 @@ import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 // be used shows one plain message and changes nothing, never the raw error.
 // Flat sections on the white pane (Settings panes, decided 2 Dec 2026): no card, no fill; a thin divider between the two.
 const saveClass = "flex flex-col gap-[10px] pb-5";
-const restoreClass = "flex flex-col gap-[10px] border-t-2 border-[#E2E8F0] pt-5";
+const restoreClass = "flex flex-col gap-[10px] border-t-2 border-edge pt-5";
 const headingClass = "text-[19px] font-name text-[#0F172A]";
 // The two card icons are the prototype's own drawings (26px, 2.2 stroke), green.
 function CardIcon({ name, path }) {
@@ -177,7 +177,7 @@ export default function BackupRestore({ onBack }) {
           );
         }
         return (
-          <section aria-labelledby="backup-confirm-title" className="flex flex-col gap-2 rounded-[18px] border border-[#E2E8F0] bg-white p-4">{confirmBody}</section>
+          <section aria-labelledby="backup-confirm-title" className="flex flex-col gap-2 rounded-[18px] border border-edge bg-white p-4">{confirmBody}</section>
         );
       })()}
 

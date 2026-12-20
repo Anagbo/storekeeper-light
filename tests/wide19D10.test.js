@@ -93,7 +93,7 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     const paying = panels[0];
     assert.match(classOf(paying), /bg-\[#F1F5F9\]/, `${width}: soft tile fill`);
     assert.doesNotMatch(classOf(paying), /emerald|border-2|status-green|primary|(^|\s)bg-light(-tab|-strong|-row|-icon)?!?(\s|$)/, `${width}: no mint fill, no green border`);
-    assert.match(classOf(one(paying, "data-total-today")), /border-\[#E2E8F0\]/);
+    assert.match(classOf(one(paying, "data-total-today")), /\bborder-edge(?![-\w])/);
     assert.match(textOf(one(paying, "data-total-today")), /Total today\s*(?<!GH)₵2\.00/);
     const owed = one(paying, "data-still-owed");
     assert.equal(textOf(owed).replace(/\s+/g, " ").trim(), `Still owed · Kofi Mensah${screenMoney(600)}`);

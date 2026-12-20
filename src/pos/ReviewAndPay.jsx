@@ -65,7 +65,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
             <strong className="shrink-0 whitespace-nowrap font-amount">{formatGhs(item.total_amount)}</strong>
           </div>
         ))}
-        <div className="flex justify-between gap-3 border-t-2 border-dashed border-slate-400 pt-2 text-xl">
+        <div className="flex justify-between gap-3 border-t-2 border-dashed border-edge-dim pt-2 text-xl">
           <strong className="font-name">{t("review.total")}</strong>
           <strong className="font-amount">{formatGhs(totalPesewas)}</strong>
         </div>
@@ -121,14 +121,14 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
           aria-modal="true"
           aria-labelledby="charge-sheet-title"
           data-charge-sheet=""
-          className="fixed inset-x-0 bottom-0 z-[25] flex max-h-[85dvh] min-w-0 flex-col rounded-t-[28px] border-t border-[#E2E8F0] bg-white shadow-2xl"
+          className="fixed inset-x-0 bottom-0 z-[25] flex max-h-[85dvh] min-w-0 flex-col rounded-t-[28px] border-t border-edge bg-white shadow-2xl"
         >
           <div data-charge-body="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-3 pt-4">
             <h1 ref={titleRef} id="charge-sheet-title" tabIndex={-1} className="text-2xl font-title outline-none">{t("review.title")}</h1>
             {body}
           </div>
           {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
-          <div data-charge-row="" className="border-t border-[#E2E8F0] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2">
+          <div data-charge-row="" className="border-t border-edge bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2">
             <PosBottomRow inBar onBack={onBack} backProps={{ disabled: busy }}>{mainButton}</PosBottomRow>
           </div>
         </section>

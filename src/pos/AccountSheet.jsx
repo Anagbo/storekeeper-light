@@ -104,7 +104,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
         className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[85%] w-full max-w-[480px] flex-col rounded-t-[20px] bg-white text-slate-900"
         style={{ boxShadow: "0 -6px 24px rgba(15, 23, 42, 0.35)" }}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] py-2 pl-4 pr-3">
+        <div className="flex items-center justify-between gap-2 border-b border-edge py-2 pl-4 pr-3">
           <p className="text-[19px] font-button">{t("app.menu")}</p>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t("nav.menuClose")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <X size={24} strokeWidth={2.2} aria-hidden="true" />

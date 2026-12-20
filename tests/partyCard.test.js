@@ -82,7 +82,7 @@ test("PartyCard: Call only with a valid phone number, never a greyed disabled Ca
   assert.match(cls(valid[0]), /h-\[52px\]/);
   // Soft look run 3 (rules_global.visual_system point 2): Call is a secondary button, the tint (was the 2px dark
   // outline); it is still a real, enabled 52px link.
-  assert.match(cls(valid[0]), /border-\[#CBD5E1\]! bg-white/); // 16b a: white with the hairline (was the tint)
+  assert.match(cls(valid[0]), /border-edge-strong! bg-white/); // 16b a: white with the hairline (was the tint)
   assert.doesNotMatch(cls(valid[0]), /border-\[#0F172A\]/);
   for (const phone of ["", "12", undefined, "not a number"]) {
     const tree = card(phone);
@@ -119,7 +119,7 @@ test("22 Owed card: white card, 2px grey border, no coloured left edge; the top 
   const card = all(tree, (n) => n.props["data-owed-card"] !== undefined)[0];
   assert.ok(card);
   // Soft look run 3 (point 4): the card edge is the 1px #E2E8F0 hairline (was 2px slate-300); still a white card.
-  for (const want of ["bg-white", "border", "border-[#E2E8F0]"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
+  for (const want of ["bg-white", "border", "border-edge"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
   assert.ok(!/(^|\s)border-l-/.test(cls(card)), "no coloured left edge");
   const seeAll = all(card, (n) => n.props["data-owed-see-all"] !== undefined)[0];
   assert.match(cls(seeAll), /(^|\s)min-h-12(\s|$)/, "See all is at least 48px high");

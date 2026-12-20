@@ -213,7 +213,7 @@ test("30 with an earlier balance: a \"Total owed\" key-value row under the owe r
   assert.ok(row, "the Total owed row");
   assert.equal(row.type, "div", "a row, not a paragraph line");
   const classes = row.props.className.split(/\s+/);
-  for (const name of ["flex", "justify-between", "border-t-2", "border-dashed", "border-slate-400"]) assert.ok(classes.includes(name), `row class ${name}`);
+  for (const name of ["flex", "justify-between", "border-t-2", "border-dashed", "border-edge-dim"]) assert.ok(classes.includes(name), `row class ${name}`);
   const [labelNode, amountNode] = row.props.children.filter((child) => child && typeof child === "object");
   assert.equal(textOf(labelNode), "Now owes");
   assert.equal(amountNode.type, "strong", "the amount is bold");

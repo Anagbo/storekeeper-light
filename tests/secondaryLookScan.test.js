@@ -16,7 +16,7 @@ const sources = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entr
 
 test("16b a: the secondary look is white with the 1px #CBD5E1 hairline and dark-green text, written once", () => {
   const classes = SECONDARY_TINT.split(/\s+/);
-  for (const cls of ["bg-white", "border!", "border-[#CBD5E1]!", "text-primary-ink"]) assert.ok(classes.includes(cls), cls);
+  for (const cls of ["bg-white", "border!", "border-edge-strong!", "text-primary-ink"]) assert.ok(classes.includes(cls), cls);
   assert.ok(SECONDARY_TINT.startsWith(SECONDARY_FILL), "the bin and the other controls share one fill and line");
   assert.match(SECONDARY_DISABLED, /disabled:bg-\[#E2E8F0\]/, "disabled stays the grey");
   assert.match(SECONDARY_DISABLED, /disabled:border-transparent!/, "disabled shows no hairline");

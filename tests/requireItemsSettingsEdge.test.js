@@ -39,7 +39,7 @@ const ROW = `(() => {
     // (Tailwind 4's divide-y is the bottom border of every row but the last.)
     line: (() => { const profit = document.getElementById("settings-profit")?.closest("label"); return profit ? getComputedStyle(profit).borderBottomWidth + " " + getComputedStyle(profit).borderBottomColor : "none"; })(),
     lastRowLine: getComputedStyle(row).borderBottomWidth,
-    cardLine: (() => { const first = document.querySelector(".divide-y.divide-slate-200 > :not(:last-child)"); return first ? getComputedStyle(first).borderBottomWidth + " " + getComputedStyle(first).borderBottomColor : null; })()
+    cardLine: (() => { const first = document.querySelector(".divide-y.divide-edge-soft> :not(:last-child)"); return first ? getComputedStyle(first).borderBottomWidth + " " + getComputedStyle(first).borderBottomColor : null; })()
   };
 })()`;
 

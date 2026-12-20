@@ -11,7 +11,7 @@ const fillKeyClass = `min-h-14 h-[var(--key-max,100%)] ${keyShape} hover:brightn
 // rules_global.visual_system points 4 and 10 (run 3): a digit key is white with the 1px #E2E8F0 hairline (no 2px
 // outline); Delete keeps its fill, in the pale green tint (not grey: grey means disabled). Same sizes.
 const looks = (base) => ({
-  digit: `${base} border border-[#E2E8F0] bg-white text-slate-950`,
+  digit: `${base} border border-edge bg-white text-slate-950`,
   delete: `${base} flex items-center justify-center ${SECONDARY_TINT}`
 });
 const KEY_LOOKS = looks(keyClass);

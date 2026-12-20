@@ -157,8 +157,8 @@ test("every pad: keys 1 to 9 and the same last row of four keys '. 0 00 Delete'"
     // (was a 2px slate outline) and Delete is the secondary look (16b a: white with the #CBD5E1 hairline; it was the
     // pale green tint, and grey before that: grey now means disabled).
     // The rule kept: Delete differs from the other keys only in its fill and line.
-    assert.equal(new Set(first.map((key) => key.className.replace(/border border-\[#E2E8F0\] bg-white text-slate-950|border! border-\[#CBD5E1\]! bg-white text-primary-ink/, ""))).size, 2, "Delete differs only in its fill and line");
-    assert.match(first[3].className, /border-\[#CBD5E1\]! bg-white/, "Delete is the secondary look (16b a: white, #CBD5E1 hairline)");
+    assert.equal(new Set(first.map((key) => key.className.replace(/border border-edge bg-white text-slate-950|border! border-edge-strong! bg-white text-primary-ink/, ""))).size, 2, "Delete differs only in its fill and line");
+    assert.match(first[3].className, /border-edge-strong! bg-white/, "Delete is the secondary look (16b a: white, #CBD5E1 hairline)");
     for (const [name, row] of rows) assert.deepEqual(row, first, `${name}: the last row is identical`);
   } finally {
     setLiveQuery(null);

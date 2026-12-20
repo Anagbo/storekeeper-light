@@ -275,7 +275,7 @@ test("3.11: the two debt tiles are white pressed buttons with a border, no colou
   // Soft look run 3 (rules_global.visual_system point 2): a tappable tile is the secondary tint with no outline
   // (was white with a 2px slate-300 border); still a real pressed button, no coloured edge, neutral amounts.
   // 16b a (17 Dec 2026): the secondary look is white with the 1px #CBD5E1 hairline (was the tint #EEF5F0).
-  assert.match(owed.props.className, /border! border-\[#CBD5E1\]! bg-white text-primary-ink/);
+  assert.match(owed.props.className, /border! border-edge-strong! bg-white text-primary-ink/);
   assert.doesNotMatch(owed.props.className, /border-l-/, "no coloured left edge (24 Nov 2026)");
   for (const node of [...walk(owed)].filter((child) => typeof child.props?.className === "string")) assert.doesNotMatch(node.props.className, /text-(rose|amber|status)-/, "neutral amount");
 });
@@ -290,13 +290,13 @@ test("3.11: only Money left is a soft tile on the phone (Where your money should
   assert.deepEqual(soft.map((node) => node.props["data-block"] ?? node.props["data-card"]), ["money-left"]);
   // 16b b (17 Dec 2026): the Money left hero on the grey page has the 1px #E2E8F0 hairline and no other border.
   for (const node of soft) {
-    assert.match(node.props.className, /(^|\s)border border-\[#E2E8F0\](\s|$)/, "the hero's hairline");
-    assert.doesNotMatch(node.props.className.replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " "), /(^|\s)border|text-white|text-on-primary/);
+    assert.match(node.props.className, /(^|\s)border border-edge(\s|$)/, "the hero's hairline");
+    assert.doesNotMatch(node.props.className.replace(/(^|\s)border border-edge(?=\s|$)/, " "), /(^|\s)border|text-white|text-on-primary/);
   }
   // Soft look run 3: the two debt tiles are buttons, so the secondary look; the read-only cards stay white.
   // 16b a: the secondary look is white too, told apart by its 1px #CBD5E1 hairline.
   for (const card of cards.filter((node) => !soft.includes(node))) {
-    assert.match(card.props.className, isDebtTile(card) ? /border-\[#CBD5E1\]! bg-white/ : /bg-white/, `card is white (tile: the secondary look): ${textOf(card).slice(0, 30)}`);
+    assert.match(card.props.className, isDebtTile(card) ? /border-edge-strong! bg-white/ : /bg-white/, `card is white (tile: the secondary look): ${textOf(card).slice(0, 30)}`);
     assert.doesNotMatch(card.props.className, /bg-(rose|amber|green|emerald)-\d+|bg-primary|bg-status-/);
   }
 });

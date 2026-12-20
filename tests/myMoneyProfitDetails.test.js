@@ -198,7 +198,7 @@ test("Profit details sheet: a quiet 1px line between Profit counted and Not coun
   const divider = nodes.find((node) => node.props?.["data-profit-details-divider"] !== undefined);
   assert.ok(divider, "the divider is there");
   assert.equal(divider.type, "hr");
-  assert.match(divider.props.className, /(^| )border-t border-slate-200( |$)/);
+  assert.match(divider.props.className, /(^| )border-t border-edge-soft( |$)/);
   assert.doesNotMatch(divider.props.className, /border-t-\[/);
   const profitList = nodes.find((node) => node.type === "ul" && /border-t-\[3px\]/.test(node.props?.className ?? ""));
   assert.ok(profitList, "the heavier line above Profit counted stays");

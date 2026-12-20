@@ -94,7 +94,7 @@ function CustomerChoice({ customer, selected, onSelect }) {
       onClick={onSelect}
       // rules_global.visual_system point 4 (run 3): a person row is a card, the 1px #E2E8F0 hairline; chosen it keeps
       // its selected fill with the 2px dark-green border.
-      className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${selected ? "border-2 border-primary bg-light-strong" : "border border-[#E2E8F0] bg-white"}`}
+      className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${selected ? "border-2 border-primary bg-light-strong" : "border border-edge bg-white"}`}
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-lg font-button text-on-primary">
         {displayName(customer.name).charAt(0)}
@@ -480,7 +480,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
           Phone: Back beside it in the pinned PosBottomRow. Wide: as before (Back in the title row; in the
           task column Save sits at the bottom of the panel, not pinned). */}
       {wide ? (
-        <div data-bottom-row="" className={taskColumn ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-[#E2E8F0] bg-white px-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}>
+        <div data-bottom-row="" className={taskColumn ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}>
           {saveButton}
         </div>
       ) : <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow>}
@@ -566,8 +566,8 @@ function PayingTodayPanel({ wide, single = false, totalPesewas, stillOwedPesewas
       <p className={wide ? "mb-2 text-[19px] font-name text-[#0F172A]" : "mb-2 font-name text-[#0F172A]"}>{t("credit.payingToday")}</p>
       <div className="flex flex-col gap-2">{children}</div>
       <div data-total-today="" className={wide
-        ? "mt-2 flex items-center justify-between gap-3 border-t border-[#E2E8F0] px-3 pt-2 text-[19px] font-name text-[#0F172A]"
-        : "mt-2 flex items-center justify-between gap-3 border-t border-[#E2E8F0] px-3 pt-2 font-name text-[#0F172A]"}>
+        ? "mt-2 flex items-center justify-between gap-3 border-t border-edge px-3 pt-2 text-[19px] font-name text-[#0F172A]"
+        : "mt-2 flex items-center justify-between gap-3 border-t border-edge px-3 pt-2 font-name text-[#0F172A]"}>
         <span>{t("credit.totalToday")}</span>
         <span data-paying-today-amount="" className="shrink-0 whitespace-nowrap font-amount tabular-nums">{formatGhs(totalPesewas)}</span>
       </div>

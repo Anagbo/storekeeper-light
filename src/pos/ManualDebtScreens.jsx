@@ -153,7 +153,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary font-button text-on-primary">{displayName(params.customer?.name).slice(0, 1)}</span>
         <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
       </div>
-      <div data-debt-amount="" className="rounded-2xl border border-[#E2E8F0] bg-white px-4 py-2 text-right">
+      <div data-debt-amount="" className="rounded-2xl border border-edge bg-white px-4 py-2 text-right">
         <span className="sr-only">Amount owed</span>
         <strong className={`block text-4xl font-amount-big sm:text-5xl ${amountPesewas > 0 ? "text-[#0F172A]" : "text-[#64748B]"}`}>{formatGhs(amountPesewas)}</strong>
       </div>

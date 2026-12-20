@@ -73,7 +73,7 @@ test("47: four groups, each a white card with a small uppercase heading", async 
   for (const title of titles) assert.match(title.props.className, /uppercase/, "a small uppercase heading");
   const cards = nodes(view.tree, (node) => node.type === "div" && /bg-white/.test(node.props.className ?? "") && /border/.test(node.props.className ?? ""));
   assert.ok(cards.length >= 4, "one white bordered card per group");
-  for (const card of cards) assert.match(card.props.className, /divide-y|border-slate-300/, "rows are separated by a thin line, not boxes");
+  for (const card of cards) assert.match(card.props.className, /divide-y|border-edge-mid/, "rows are separated by a thin line, not boxes");
 });
 
 test("47: Shop name has Save beside it, disabled until the name changed and is not empty", async () => {
@@ -236,7 +236,7 @@ test("71: two cards, Save a backup (green Download backup) and Restore from a ba
   const choose = button(view.tree, "Choose backup file");
   assert.match(download.props.className, /(^|\s)bg-primary-alt(\s|$)/, "green");
   // Soft look run 3: "outlined" became the secondary tint (point 2); still the secondary, not the green.
-  assert.match(choose.props.className, /border-\[#CBD5E1\]! bg-white/, "the secondary look (16b a: white, hairline)");
+  assert.match(choose.props.className, /border-edge-strong! bg-white/, "the secondary look (16b a: white, hairline)");
   assert.doesNotMatch(choose.props.className, /bg-\[#03543F\]|bg-primary/);
   nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Back")[0].props.onClick();
   assert.equal(calls.back, 1);

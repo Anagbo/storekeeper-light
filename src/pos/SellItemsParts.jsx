@@ -161,7 +161,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
 // needs items on every sale (no colour block, no button: it only says why there is no Amount).
 export function OwnerNeedsItems() {
   return (
-    <p data-owner-needs-items="" className="w-full max-w-[480px] rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-[17px] text-[#0F172A]">
+    <p data-owner-needs-items="" className="w-full max-w-[480px] rounded-xl border-2 border-edge-mid bg-slate-50 px-3 py-2 text-[17px] text-[#0F172A]">
       {t("sellItems.ownerNeedsItems")}
     </p>
   );
@@ -213,7 +213,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       // Soft look (rules_global.visual_system point 7, 17 Dec 2026): a 1px #E2E8F0 hairline, about 62px high, a
       // 34px tinted avatar. In the sale: the existing selected fill, a 2px dark-green border and the x-N badge.
       // The padding is one px larger unselected so the 1px/2px border never changes the tile's size.
-      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-[#E2E8F0] bg-white px-[9px] py-[9px]"} text-left ${className}`}
+      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800 ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
     >
       <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-base font-button ${AVATAR_TINT}`}>
         {product.name.charAt(0).toUpperCase()}
@@ -282,7 +282,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           the first one; "No items match that search." only when something typed matches nothing.
           "+ New item" is a <strong> in the tile label's dark green; the rest is regular weight. */}
       {!products.length && (
-        <p className={emptyClassName ?? "col-span-2 sm:col-span-3 rounded-xl border-2 border-slate-300 bg-white p-3"}>
+        <p className={emptyClassName ?? "col-span-2 sm:col-span-3 rounded-xl border-2 border-edge-mid bg-white p-3"}>
           {normalizedQuery ? t("sellItems.noMatches") : !edits ? t("items.emptyForSalesperson") : (
             <>
               {t("sellItems.noItemsYetStart")}{" "}
@@ -299,11 +299,11 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
 // The lines of the sale with their controls (wiring 20 "Line controls and amounts"): below 640px an item
 // line has two rows; from 640px (and so on every wide layout) one row: name, Less, quantity, More, the
 // amount, the bin. The Other amount line has no stepper.
-export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y-2 rounded-[18px] border border-[#E2E8F0] bg-white p-[13px]" }) {
+export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y-2 rounded-[18px] border border-edge bg-white p-[13px]" }) {
   return (
     <section className={className}>
       {cart.map((line) => line.productId === null ? (
-        <div key="other-amount" className="flex min-h-12 items-center gap-2 border-b border-slate-200 pb-2 last:border-b-0 last:pb-0">
+        <div key="other-amount" className="flex min-h-12 items-center gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0">
           <span className="min-w-0 flex-1">
             <strong className="block truncate text-base font-name text-slate-900 sm:text-[19px]">{line.name}</strong>
             <span className="block text-sm text-slate-700">{line.subtitle}</span>
@@ -321,7 +321,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
           </button>
         </div>
       ) : (
-        <div key={line.productId} className="flex flex-col gap-2 border-b border-slate-200 pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-center">
+        <div key={line.productId} className="flex flex-col gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-center">
           <div className="flex items-start justify-between gap-2 sm:contents">
             <strong className="min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900 sm:order-1 sm:text-[19px]">{line.name}</strong>
             <b className="shrink-0 whitespace-nowrap text-right text-base font-amount tabular-nums text-slate-900 sm:order-5 sm:ml-auto sm:min-w-20 sm:text-[19px]">
@@ -376,7 +376,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
 // left and the bin at the right. The same controls, labels and accessible names as phone 20.
 const LINE_NAME = "min-w-[40%] flex-1 [overflow-wrap:break-word] text-[19px] font-name leading-tight text-slate-900";
 const LINE_AMOUNT = "shrink-0 whitespace-nowrap text-right text-[19px] font-amount tabular-nums text-slate-900";
-const LINE_CLASS = "flex flex-col gap-2 border-b border-slate-200 pb-2 last:border-b-0 last:pb-0";
+const LINE_CLASS = "flex flex-col gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0";
 
 // products: the items on offer; D9 is also Review and pay, so a line shows the "Only 3 were in stock" line.
 export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = [], className = "space-y-2" }) {

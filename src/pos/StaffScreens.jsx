@@ -48,7 +48,7 @@ export function StaffList({ id, title, children }) {
   return (
     <section aria-labelledby={id} data-staff-list={id}>
       <h2 id={id} className={`mb-1.5 px-1 font-name uppercase tracking-wider text-slate-700 ${wide ? "text-[15px]" : "text-xs"}`}>{title}</h2>
-      <div className={wide ? "divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]" : `divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
+      <div className={wide ? "divide-y divide-edge border-y border-edge" : `divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
     </section>
   );
 }
@@ -404,7 +404,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       <h2 id="staff-move-title" className="text-xl font-title text-[#0F172A]">{t("staff.moveTitle", { name })}</h2>
       <div className="flex flex-col gap-2">
         {otherShops.map((shop) => (
-          <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-[17px] py-[9px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          <button key={shop.id} type="button" data-staff-move-shop={shop.id} onClick={() => setMoving(shop)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-edge bg-white px-[17px] py-[9px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
             <span className="min-w-0 flex-1">
               <span className="block break-words text-[17px] font-name text-[#0F172A]">{shopLabel(shop)}</span>            </span>
             <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
@@ -429,7 +429,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
   const tryAgain = () => retryRef.current?.();
   return (
     <StaffPage title={name} onBack={onBack} busy={busy}>
-      <dl data-staff-details="" className={wide ? "divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]" : `divide-y divide-slate-200 overflow-hidden ${SETTINGS_CARD}`}>
+      <dl data-staff-details="" className={wide ? "divide-y divide-edge border-y border-edge" : `divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>
         {details.map(([label, value]) => (
           <div key={label} className={`flex min-h-16 flex-col justify-center ${wide ? "px-1 py-3" : "px-4 py-3"}`}>
             <dt className="text-[15px] font-body text-[#475569]">{label}</dt>
@@ -451,7 +451,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
           <div className="flex flex-col gap-3">{moveSheet}</div>
         </WideDialog>
       ) : (
-        <section role="dialog" aria-labelledby="staff-move-title" data-staff-move-sheet="" className="flex flex-col gap-3 rounded-[18px] border border-[#E2E8F0] bg-white p-4">{moveSheet}</section>
+        <section role="dialog" aria-labelledby="staff-move-title" data-staff-move-sheet="" className="flex flex-col gap-3 rounded-[18px] border border-edge bg-white p-4">{moveSheet}</section>
       ))}
       {offline && <StaffLine>{t("staff.removeOffline", { name })}</StaffLine>}
       {failure === "failed" && <AuthErrorLine id="staff-remove-failed">{t("staff.removeFailed", { name })}</AuthErrorLine>}
@@ -465,7 +465,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
           <div className="flex flex-col gap-3">{ask}</div>
         </WideDialog>
       ) : (
-        <section role="alertdialog" aria-labelledby="staff-remove-title" className="flex flex-col gap-3 rounded-[18px] border border-[#E2E8F0] bg-white p-4">{ask}</section>
+        <section role="alertdialog" aria-labelledby="staff-remove-title" className="flex flex-col gap-3 rounded-[18px] border border-edge bg-white p-4">{ask}</section>
       ))}
     </StaffPage>
   );

@@ -78,6 +78,6 @@ test("the status row labels keep text-slate-700 and the page keeps text-slate-95
   const rows = readFileSync(new URL("../src/pos/EventRows.jsx", import.meta.url), "utf8");
   const app = readFileSync(new URL("../src/pos/PosApp.jsx", import.meta.url), "utf8");
   // Status rows (17 Nov 2026) use the shared row: grey label (slate-700), dark bold value.
-  assert.match(rows, /light: \{ row: "border-slate-300", label: "text-slate-700" \}/);
+  assert.match(rows, /light: \{ row: "border-edge-mid", label: "text-slate-700" \}/);
   assert.match(app, /pos-app [^"]*text-slate-950/);
 });

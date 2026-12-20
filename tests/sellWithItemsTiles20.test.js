@@ -91,7 +91,7 @@ test("20 tiles: the price is GH₵x.xx; a tile in the sale is selected with a ×
   assert.equal(nodes(rice).some((node) => node.props["data-count-badge"] !== undefined), false, "not in the sale: no badge");
   // Point 7 (17 Dec 2026): an unselected tile is a 1px #E2E8F0 hairline, never a 2px or 3px dark border.
   assert.doesNotMatch(String(rice.props.className), /border-\[3px\]|border-2|border-primary/);
-  assert.match(String(rice.props.className), /border-\[#E2E8F0\]/);
+  assert.match(String(rice.props.className), /\bborder-edge(?![-\w])/);
 
   let bread = tile(view.tree, "Bread");
   assert.equal(bread.props["aria-label"], `Bread, ${screenMoney(200)}, 1 in the sale`);
@@ -162,7 +162,7 @@ test("20 new item: a newly created item appears as a tile and selects like any o
 const classes = (node) => node.props.className.split(/\s+/);
 // Point 13 (17 Dec 2026): the add look is the secondary tint, never dashed; same 72px height, 2px (clear) frame and corners.
 // 16b a (17 Dec 2026): white with the 1px #CBD5E1 hairline (important, over the clear 2px frame).
-const SAME_LOOK = ["min-h-[72px]", "border-2", "border-transparent", "border!", "border-[#CBD5E1]!", "bg-white", "text-primary-ink","rounded-[14px]"];
+const SAME_LOOK = ["min-h-[72px]", "border-2", "border-transparent", "border!", "border-edge-strong!", "bg-white", "text-primary-ink","rounded-[14px]"];
 const notDashed = (node) => assert.ok(!classes(node).includes("border-dashed"), "never dashed");
 const SUGAR = product({ id: productIdFor(3), name: "Sugar", defaultPricePesewas: 500 });
 const OIL = product({ id: productIdFor(4), name: "Oil", defaultPricePesewas: 3000 });

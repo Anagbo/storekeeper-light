@@ -142,7 +142,7 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
         aria-modal="true"
         aria-labelledby="other-dates-title"
         onKeyDown={handleKeyDown}
-        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border border-[#E2E8F0]" : "rounded-t-[28px] border-t border-[#E2E8F0]"}`}
+        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border border-edge" : "rounded-t-[28px] border-t border-edge"}`}
       >
         <div className="flex items-center justify-between gap-2">
           <h2 id="other-dates-title" className="text-[22px] font-title leading-tight text-slate-950">{t("money.otherDatesTitle")}</h2>

@@ -41,8 +41,8 @@ test("32: no pink block; the summary card is plain white with the label and the 
   const card = nodes.find((node) => node.props?.["data-owed-summary"] !== undefined);
   assert.ok(card);
   // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline and no other border.
-  assert.match(cls(card), /(^|\s)border border-\[#E2E8F0\](\s|$)/, "soft tile on the grey: the hairline");
-  assert.ok(!/(^|\s)border/.test(cls(card).replace(/(^|\s)border border-\[#E2E8F0\](?=\s|$)/, " ")), "soft tile: no other border");
+  assert.match(cls(card), /(^|\s)border border-edge(\s|$)/, "soft tile on the grey: the hairline");
+  assert.ok(!/(^|\s)border/.test(cls(card).replace(/(^|\s)border border-edge(?=\s|$)/, " ")), "soft tile: no other border");
   for (const want of ["bg-[#F1F5F9]", "rounded-[20px]"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
   assert.ok(textOf(card).includes(posText("owed.stillOwedNow")));
   const total = [...walk(card)].find((node) => node.props?.["data-owed-total"] !== undefined);
@@ -58,7 +58,7 @@ test("32: person rows are white cards on the page, not inside a coloured panel",
   assert.equal(rows.length, 2);
   // Soft look run 3 (rules_global.visual_system point 4): still a white card with its own edge, now the 1px
   // #E2E8F0 hairline instead of the 2px light border.
-  for (const row of rows) for (const want of ["bg-white", "border", "border-[#E2E8F0]", "w-full"]) assert.ok(cls(row).split(/\s+/).includes(want), want);
+  for (const row of rows) for (const want of ["bg-white", "border", "border-edge", "w-full"]) assert.ok(cls(row).split(/\s+/).includes(want), want);
   const list = nodes.find((node) => node.props?.role === "list");
   assert.ok(!/bg-/.test(cls(list)));
   const section = nodes.find((node) => node.type === "section" && node.props["aria-label"] === posText("owed.stillOwedNow"));

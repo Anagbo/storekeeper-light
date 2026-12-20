@@ -152,7 +152,7 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
     owedLate > 0 ? t("home.lateCount", { n: owedLate }) : ""
   ].filter(Boolean).join(" · ");
   return (
-    <section data-owed-card="" aria-label={t("home.owedToYou")} className={`flex min-w-0 flex-col gap-2.5 rounded-[18px] border border-[#E2E8F0] bg-white ${wide ? "px-[21px] py-[17px]" : "px-[17px] py-[15px]"}`}>
+    <section data-owed-card="" aria-label={t("home.owedToYou")} className={`flex min-w-0 flex-col gap-2.5 rounded-[18px] border border-edge bg-white ${wide ? "px-[21px] py-[17px]" : "px-[17px] py-[15px]"}`}>
       <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-label={t("home.owedSeeAllAria")} className="flex w-full min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800">
         <span className="min-w-0">
           <span className="block text-[17px] font-name text-slate-600">{t("home.owedToYou")}</span>
@@ -161,11 +161,11 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
         </span>
         <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
       </button>
-      <div className="h-px bg-slate-200" />
+      <div className="h-px bg-edge-soft" />
       <p className={`uppercase tracking-[0.06em] text-slate-600 ${wide ? "text-[17px] font-name" : "text-[13px] font-name"}`}>{t("home.collectFirst")}</p>
       {urgent.map((entry, index) => (
         <Fragment key={entry.debt.debtId}>
-          {index > 0 && <div aria-hidden="true" className="h-px bg-slate-200" />}
+          {index > 0 && <div aria-hidden="true" className="h-px bg-edge-soft" />}
           <PersonRow
             data-urgent-debtor=""
             wide={wide}
@@ -233,7 +233,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
 
 function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = false, narrow = false }) {
   return (
-    <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-[#E2E8F0] bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
+    <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-edge bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
       <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-emerald-800`}>
         <span data-home-transactions-title="" className="min-w-0 truncate text-[17px] font-name text-slate-600">{t("home.transactionsLink")}</span>
         <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
@@ -280,7 +280,7 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
   const credit = !moneyIn && !spent && view.owedPesewas > 0;
   const line = compactLine(row, amount);
   return (
-    <li {...(measure ? {} : { "data-wide-row": "", "data-home-row": "", "data-home-compact-row": "", "data-row-kind": row.kind, "data-row-id": row.id })} className="flex items-start justify-between gap-3 border-b border-slate-200 py-2 last:border-b-0">
+    <li {...(measure ? {} : { "data-wide-row": "", "data-home-row": "", "data-home-compact-row": "", "data-row-kind": row.kind, "data-row-id": row.id })} className="flex items-start justify-between gap-3 border-b border-edge-soft py-2 last:border-b-0">
       <span className="min-w-0">
         <span data-cell="what" className="block text-[17px] font-name leading-tight [overflow-wrap:break-word]"><WhatText text={view.title} masked={hidden ? <HiddenAmount /> : null} /></span>
         <span data-cell="when" className="block text-[15px] leading-tight text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time>{view.person ? ` · ${view.person}` : ""}</span>

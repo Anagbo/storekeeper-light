@@ -50,7 +50,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
   if (signedIn && shared) {
     const words = [name, t("staff.sharedPhoneName"), t("menu.signOutInSettings")].filter(Boolean);
     return (
-      <div data-menu-account="" data-menu-account-shared="" title={rail ? words.join(" · ") : undefined} className={`flex shrink-0 flex-col border-t-2 border-slate-200 pt-2 ${rail ? "w-14 items-center gap-1" : "min-w-0 px-4"}`}>
+      <div data-menu-account="" data-menu-account-shared="" title={rail ? words.join(" · ") : undefined} className={`flex shrink-0 flex-col border-t-2 border-edge-soft pt-2 ${rail ? "w-14 items-center gap-1" : "min-w-0 px-4"}`}>
         {rail && <Users size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary" />}
         {name && <p data-menu-account-name="" className={`truncate font-name text-[#0F172A] ${rail ? "w-full text-center text-[15px]" : "text-[17px]"}`}>{name}</p>}
         <p data-menu-account-note="" className={rail ? "sr-only" : "text-[15px] font-body text-[#475569]"}>{t("staff.sharedPhoneName")}</p>
@@ -60,7 +60,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
   }
   const railMark = rail && owner && locked;
   return (
-    <div data-menu-account="" className={rail && signedIn && locked && !railMark ? "sr-only" : `flex shrink-0 flex-col gap-1 border-t-2 border-slate-200 pt-2 ${rail ? "w-full items-center" : ""}`}>
+    <div data-menu-account="" className={rail && signedIn && locked && !railMark ? "sr-only" : `flex shrink-0 flex-col gap-1 border-t-2 border-edge-soft pt-2 ${rail ? "w-full items-center" : ""}`}>
       {signedIn && (
         <p className={railMark ? "text-center" : rail ? "sr-only" : "min-w-0 px-4"}>
           {name && <span data-menu-account-name="" className={railMark ? "sr-only" : "block truncate text-[17px] font-name text-[#0F172A]"}>{name}</span>}

@@ -37,7 +37,7 @@ export function Chip({ chip, nowrap = false, wordWrap = false }) {
 // No name (SELLER TAG ON EVERY PHONE, the owner's phone): "Sold by a salesperson", never an id.
 export function SoldByTag({ name }) {
   return (
-    <span data-sold-by="" className="inline-flex max-w-full items-center rounded-[10px] border-2 border-[#CBD5E1] bg-white px-2 text-[15px] font-body text-[#0F172A] [overflow-wrap:anywhere]">
+    <span data-sold-by="" className="inline-flex max-w-full items-center rounded-[10px] border-2 border-edge-strong bg-white px-2 text-[15px] font-body text-[#0F172A] [overflow-wrap:anywhere]">
       {name ? t("transactions.row.soldBy", { name }) : t("transactions.row.soldBySalesperson")}
     </span>
   );
@@ -141,7 +141,7 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
   const head = "p-2 font-name";
   const moneyHead = `${head} whitespace-nowrap text-right ${rail ? "w-px min-w-[72px]" : ""}`;
   return (
-    <div className={compact ? "min-w-0" : "min-w-0 rounded-[18px] border border-[#E2E8F0] bg-white px-px py-[13px]"}>
+    <div className={compact ? "min-w-0" : "min-w-0 rounded-[18px] border border-edge bg-white px-px py-[13px]"}>
       <table data-wide-table="" data-columns={(personColumn ? 6 : 5) - (showSpent ? 0 : 1)} className={`w-full ${rail ? "table-auto" : "table-fixed"} border-collapse text-[17px] tabular-nums`}>
         {!rail && <colgroup>
           <col style={{ width: 72 }} />
@@ -152,7 +152,7 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
           <col style={{ width: 140 }} />
         </colgroup>}
         <thead>
-          <tr className="border-b-2 border-slate-300 text-[17px] text-slate-600">
+          <tr className="border-b-2 border-edge-mid text-[17px] text-slate-600">
             <th scope="col" className={`${head} whitespace-nowrap text-left ${rail ? "w-14" : ""}`}>{t("home.tableTime")}</th>
             <th scope="col" className={`${head} text-left`}>{t("home.tableWhat")}</th>
             {personColumn && <th scope="col" className={`${head} text-left`}>{t("transactions.tablePerson")}</th>}
@@ -168,7 +168,7 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
             // Rail: a "You owe {Supplier}" chip (24) or line (22) already names the supplier, so no grey name too.
             const supplierNamedBelow = compact ? row.kind === "credit" : view.details.some((chip) => chip.kind === "person");
             return (
-              <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} data-undone={row.undone ? "" : undefined} className={`border-b border-slate-200 align-top ${row.undone ? "text-[#475569]" : ""}`}>
+              <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} data-undone={row.undone ? "" : undefined} className={`border-b border-edge-soft align-top ${row.undone ? "text-[#475569]" : ""}`}>
                 <td className="whitespace-nowrap p-2 font-body text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time></td>
                 <td data-cell="what" className="min-w-0 p-2 font-name leading-snug [overflow-wrap:break-word]">
                   <WhatText text={view.title} masked={maskedAmount} />
@@ -191,7 +191,7 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
         </tbody>
         {totals && (
         <tfoot>
-          <tr data-wide-total="" className="border-t-2 border-slate-400 font-name text-[#0F172A]">
+          <tr data-wide-total="" className="border-t-2 border-edge-dim font-name text-[#0F172A]">
             <th scope="row" colSpan={personColumn ? 3 : 2} className="p-2 text-left">{t("transactions.totalToday")}</th>
             <td data-cell="total-money-in" className="whitespace-nowrap p-2 text-right font-amount">{formatGhs(totals.moneyIn)}</td>
             {showSpent && <td data-cell="total-spent" className="whitespace-nowrap p-2 text-right font-amount">{formatGhs(totals.spent)}</td>}

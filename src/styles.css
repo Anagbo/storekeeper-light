@@ -64,6 +64,9 @@
   --color-edge: #E2E8F0;
   --color-edge-strong: #CBD5E1;
   --color-edge-deep: #94A3B8;
+  --color-edge-soft: oklch(92.9% 0.013 255.508);
+  --color-edge-mid: oklch(86.9% 0.022 252.894);
+  --color-edge-dim: oklch(70.4% 0.04 256.788);
   --color-accent: oklch(37.8% 0.077 168.94);
   --color-accent-label: #064E3B;
 }
