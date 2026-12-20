@@ -8,7 +8,7 @@ import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx
 // Wiring 29/43 "Header of 29/43" (final, 16 Nov 2026): the contact card stays exactly as it was before Back
 // was added (initial circle, the name, and on the right of the same row Edit contact, icon above the words).
 // The ONLY change is Back (PosBackButton, to BACK: the previous screen in history) as its own plain row
-// above the card, left aligned, 52px high. Done stays at the bottom.
+// above the card, left aligned, the arrow alone in a 48px box (screen_hierarchy, 20 Dec 2026). Done stays at the bottom.
 
 const dayOffset = (days) => {
   const date = new Date();
@@ -55,8 +55,8 @@ for (const screen of ["29", "43"]) {
     // The rendered Back: the shared button's label and look.
     const button = [...walk(backs_[0])].find((node) => node.type === "button");
     assert.equal(button.props["aria-label"], "Back");
-    assert.equal(textOf(button).trim(), "Back");
-    assert.match(button.props.className, /h-\[52px\]/);
+    assert.equal(textOf(button).trim(), "", "the arrow alone");
+    assert.match(button.props.className, /h-12 w-12/);
     assert.match(button.props.className, /self-start/);
     button.props.onClick();
     assert.equal(backs, 1, "Back calls onBack");
@@ -125,8 +125,8 @@ test("at 340, 360 and 393px (29 on time and 43 late, short and long name): Back 
     assert.equal(result.pageOverflow, false, `${where}: no horizontal page scroll`);
     // Back: first control, 52px, one line, its own row above the card, left aligned, not stretched.
     assert.ok(result.backFirst, `${where}: Back is the first control on the page`);
-    assert.ok(Math.abs(back.height - 52) < 0.5, `${where}: Back is 52px tall (${back.height})`);
-    assert.equal(result.backLines, 1, `${where}: Back never wraps`);
+    assert.ok(Math.abs(back.height - 48) < 0.5 && Math.abs(back.width - 48) < 0.5, `${where}: Back is a 48px box (${back.width} x ${back.height})`);
+    assert.equal(result.backLines, 0, `${where}: Back shows no word`);
     assert.equal(result.backClipped, false, `${where}: Back is not clipped`);
     assert.equal(result.backInCard, false, `${where}: Back is not inside the card`);
     assert.ok(back.bottom <= card.top, `${where}: Back is above the card`);

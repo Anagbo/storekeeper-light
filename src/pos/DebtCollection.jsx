@@ -28,6 +28,7 @@ import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
 import { AddButton, ChoiceChip, PaymentTile, TickBadge, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -551,13 +552,8 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
       {debt === undefined ? <CollectionLoading /> : !debt ? <CollectionError>{t("collect.notFound")}</CollectionError> : (
         <>
           {/* rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside
-              Received (PosBottomRow); wide layouts keep Back beside the title. */}
-          {wide ? (
-            <div className="flex items-center gap-2">
-              <PosBackButton onClick={onBack} />
-              <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>
-            </div>
-          ) : <h1 className="text-2xl font-title">{t("collect.collectFrom", { name: displayName(debt.customerName) })}</h1>}
+              Received (PosBottomRow); wide layouts keep Back in the header. */}
+          <ScreenHeader title={t("collect.collectFrom", { name: displayName(debt.customerName) })} onBack={wide ? onBack : undefined} />
           <section className={`amount-fit-container rounded-[20px] ${HAIRLINE} bg-white px-4 py-2 text-right`}>
             <p className="text-[17px] font-name text-slate-800">{t("collect.namePays", { name: displayName(debt.customerName) })}</p>
             {/* Decided 15 Nov 2026: the amount is shown like every other pad (GH₵8.00), typed only on the keypad. */}
@@ -1015,7 +1011,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {/* Wiring "Header of 29/43" (final, 16 Nov 2026): Back (to BACK: the previous screen in history, so the
               place on 32 or 22 is kept) is its own plain row above the contact card, left aligned. The card is
               unchanged from before Back was added. D3: no Back (nothing was left). */}
-          {!embedded && <PosBackButton onClick={onBack} className="self-start" />}
+          {!embedded && <PosBackButton iconOnly onClick={onBack} className="self-start" />}
           {!embedded && <section data-row="debtor-header" className={`flex items-center gap-3 rounded-[20px] ${HAIRLINE} bg-white px-3 py-3`}>
             <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-primary text-2xl font-button text-on-primary">{displayName(data.name).slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
@@ -1120,7 +1116,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {data.debt?.isInstallmentPlan && (
             <section className={`flex flex-col gap-1.5 ${embedded ? SOFT_TILE_FILL : SOFT_TILE} px-3.5 py-2.5`}>
               <div className="flex items-center justify-between gap-2">
-                <strong className="text-lg font-name">{t("collect.installmentTitle")}</strong>
+                <CardTitle as="h2">{t("collect.installmentTitle")}</CardTitle>
                 {/* The shared due tag colours: grey more than 3 days, amber 3 days or less or today, red late. */}
                 <DueTag dueDate={dueDate} />
               </div>
@@ -1152,7 +1148,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {/* Wiring 29/43 "No open debt entries" (15 Nov 2026): no heading and no line without an open entry. */}
           {data.unpaidDebtCount > 0 && (data.unpaidDebtCount > 1 || !singleDebtMatchesTotal) && (
             <section className="mt-2">
-              <h2 className="mb-2 text-[22px] font-name leading-tight">Open debt entries</h2>
+              <SectionHeading>Open debt entries</SectionHeading>
               <ul className={`overflow-hidden rounded-[18px] ${HAIRLINE} bg-white`}>
                 {data.unpaidDebts.map((debt) => {
                   const amountPesewas = debt.amountPesewas ?? 0;
@@ -1195,7 +1191,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               >
                 Add to debt
               </AddButton>}
-              <h2 className="mt-1 text-[22px] font-name leading-tight">{t("collect.onTimeHistory")}</h2>
+              <SectionHeading className="pb-0!">{t("collect.onTimeHistory")}</SectionHeading>
             </div>
             {data.history.length ? (
               // Wiring "What happened cards" (final, 16 Nov 2026): the same cards as 73 (EventRows). An unsigned
