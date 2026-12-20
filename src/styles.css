@@ -35,6 +35,37 @@
   --font-weight-input: 500;      /* text typed into fields */
 }
 
+/* The palette roles (src/theme/palettes.js, the `default` palette: the same names and values). Tailwind makes
+   bg-primary, text-on-primary, border-edge and so on of them. static: every variable is written, also one no class
+   uses yet. A colour is changed in palettes.js and here together; tests/palettes.test.js compares the two. */
+@theme static {
+  --color-primary: oklch(37.8% 0.077 168.94);
+  --color-primary-alt: #03543F;
+  --color-primary-ink: #064E3B;
+  --color-primary-ring: oklch(43.2% 0.095 166.913);
+  --color-on-primary: #FFFFFF;
+  --color-primary-pressed: oklch(26.2% 0.051 172.552);
+  --color-light: #D1FAE5;
+  --color-light-tab: oklch(96.2% 0.044 156.743);
+  --color-light-strong: oklch(92.5% 0.084 155.995);
+  --color-light-row: oklch(98.2% 0.018 155.826);
+  --color-light-hover: oklch(98.2% 0.018 155.826);
+  --color-light-icon: oklch(97.9% 0.021 166.113);
+  --color-light-avatar: #E3F4EA;
+  --color-light-ring: oklch(84.5% 0.143 164.978);
+  --color-light-tile: #F1F5F9;
+  --color-light-page: oklch(98.4% 0.003 247.858);
+  --color-light-press: oklch(96.8% 0.007 247.896);
+  --color-on-light: #064E3B;
+  --color-on-light-alt: #03543F;
+  --color-on-light-tab: oklch(37.8% 0.077 168.94);
+  --color-on-light-deep: oklch(26.2% 0.051 172.552);
+  --color-edge: #E2E8F0;
+  --color-edge-strong: #CBD5E1;
+  --color-edge-deep: #94A3B8;
+  --color-accent: oklch(37.8% 0.077 168.94);
+}
+
 /* Typed text is the input role and a placeholder the body role, unless a field's own class says
    otherwise (base layer, so utilities win). */
 @layer base {
