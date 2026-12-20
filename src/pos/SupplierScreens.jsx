@@ -274,12 +274,25 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
   // form_fields: flat fields on the page, no bordered card around each question; the totals are the soft tile.
   const card = "";
   const field = "h-[52px] w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
+  // rules_global.back_button.bottom_rule: on the phone Back is in the bottom row beside Save, its reason line under
+  // Save; wide as before.
+  const { wide } = useLayoutContext();
+  const noAmount = !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0;
+  const saveButton = (
+    <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || noAmount || !validPaidAmount} aria-describedby={saving ? undefined : !validPaidAmount ? "stock-paid-error" : noAmount ? "stock-credit-why" : undefined} className={wide ? "" : "h-14 min-h-0"}>
+      {saving ? t("expense.saving") : t("expense.save")}
+    </PosPrimaryButton>
+  );
+  const hint = !saving && validPaidAmount && noAmount && <p id="stock-credit-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[15px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
+
   return (
-    <PosPage className="flex max-w-2xl flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("expense.stockTitle")}</h1>
-      </div>
+    <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          <h1 className="text-2xl font-title">{t("expense.stockTitle")}</h1>
+        </div>
+      ) : <ScreenHeader title={t("expense.stockTitle")} />}
       <section data-card="totals" className={`flex flex-col gap-2 ${SOFT_TILE} p-4`}>
         <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stockTotal")}</span><strong className="whitespace-nowrap text-xl font-amount">{formatGhs(amountPesewas ?? 0)}</strong></div>
         <div className="flex items-center justify-between gap-3 text-[17px]"><span>{t("expense.stillOwed")}</span><strong data-still-owed="" className={`whitespace-nowrap text-xl font-amount ${owedPesewas > 0 ? "text-[#0F172A]" : "text-status-green-900"}`}>{formatGhs(owedPesewas)}</strong></div>
@@ -337,10 +350,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
         </>
       )}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-credit-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-      <PosPrimaryButton type="button" onClick={() => void save()} disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0 || !validPaidAmount} aria-describedby={saving ? undefined : !validPaidAmount ? "stock-paid-error" : (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) ? "stock-credit-why" : undefined}>
-        {saving ? t("expense.saving") : t("expense.save")}
-      </PosPrimaryButton>
-      {!saving && validPaidAmount && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) && <p id="stock-credit-why" data-save-hint="" className="-mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
+      {wide ? <>{saveButton}{hint}</> : <PosBottomRow onBack={onBack} reason={hint || null}>{saveButton}</PosBottomRow>}
     </PosPage>
   );
 }
