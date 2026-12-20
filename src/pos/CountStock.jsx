@@ -9,7 +9,8 @@ import { QuantityInput } from "./fields.jsx";
 import { useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import { useLeaveGuard } from "./leaveGuard.js";
-import { ChoiceChip, PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { ChoiceChip, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { ItemSearch, useSellableProducts } from "./SellItemsParts.jsx";
 
 // Wiring 81 Count stock: one number field per counted item. A different number shows as an amber chip;
@@ -128,10 +129,7 @@ export default function CountStock({ onBack, onSaved }) {
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={saving} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("stock.count")}</h1>
-      </div>
+      <ScreenHeader title={t("stock.count")} onBack={onBack} backProps={{ disabled: saving }} />
       <p id="count-stock-why" className="text-[17px] font-body text-[#475569]">{t("stock.countHint")}</p>
       {result === undefined ? (
         <p role="status">{t("items.loading")}</p>
