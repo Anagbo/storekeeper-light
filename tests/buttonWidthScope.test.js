@@ -73,6 +73,9 @@ const allowed = {
   "ProfitDetails.jsx": [
     ['wide ? "max-w-[240px] self-start"', "max-w-[240px]", "wide Profit details dialog"]
   ],
+  "SellItemsParts.jsx": [
+    ["data-sell-tiles-toggle=", "max-w-[240px]", "wide Sell Show more and Show less"]
+  ],
   "SellerPin.jsx": [
     ['staff.cancel")', "max-w-[240px]", "wide owner Seller PIN dialog Cancel"],
     ["data-seller-pin-remove=", "max-w-[240px]", "wide owner Seller PIN dialog Remove"]
