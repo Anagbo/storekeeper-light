@@ -17,7 +17,8 @@ import { posText as t } from "./i18n.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
 import { useLayoutContext } from "./layout.js";
 import MoneyField from "./MoneyField.jsx";
-import { PosBackButton, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { BOTTOM_ROW_PAGE, PosBackButton, PosBottomRow, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { ItemSearch, ItemTiles, useSellableProducts } from "./SellItemsParts.jsx";
 
@@ -191,12 +192,22 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
     }
   }
 
+  // rules_global.back_button.bottom_rule: on the phone Back is in the bottom row beside Save; wide as before.
+  const reason = quantityReason && <FieldHint id="stock-arrived-qty-why">{quantityReason}</FieldHint>;
+  const saveButton = (
+    <PosPrimaryButton type="button" disabled={saving || !ready.length} aria-describedby={!saving && !ready.length ? (quantityReason ? "stock-arrived-qty-why" : "stock-arrived-why") : undefined} onClick={() => void save()} className={wide ? "mt-auto" : "h-14 min-h-0"}>
+      {saving ? t("items.saving") : ready.length === 0 ? t("items.save") : t(ready.length === 1 ? "stock.saveOne" : "stock.saveMany", { count: ready.length })}
+    </PosPrimaryButton>
+  );
+
   return (
-    <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} disabled={saving} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("stock.arrived")}</h1>
-      </div>
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} disabled={saving} />
+          <h1 className="min-w-0 text-2xl font-title leading-tight">{t("stock.arrived")}</h1>
+        </div>
+      ) : <ScreenHeader title={t("stock.arrived")} />}
       <p id="stock-arrived-why" className="text-[17px] font-body text-[#475569]">{t("stock.arrivedHint")}</p>
       {result !== undefined && !result.error && counted.length === 0 ? (
         <p data-nothing-counted="" className="text-[17px] font-body">{t("stock.nothingCounted")}</p>
@@ -225,16 +236,14 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       )}
       {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-      {quantityReason && <FieldHint id="stock-arrived-qty-why">{quantityReason}</FieldHint>}
+      {wide && reason}
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
           <input data-field-exempt="arrivedOn" type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border border-slate-500 bg-white px-3 text-[17px] font-input disabled:opacity-40" />
         </label>
       )}
-      <PosPrimaryButton type="button" disabled={saving || !ready.length} aria-describedby={!saving && !ready.length ? (quantityReason ? "stock-arrived-qty-why" : "stock-arrived-why") : undefined} onClick={() => void save()} className="mt-auto">
-        {saving ? t("items.saving") : ready.length === 0 ? t("items.save") : t(ready.length === 1 ? "stock.saveOne" : "stock.saveMany", { count: ready.length })}
-      </PosPrimaryButton>
+      {wide ? saveButton : <PosBottomRow onBack={onBack} backProps={{ disabled: saving }} reason={reason || null}>{saveButton}</PosBottomRow>}
     </PosPage>
   );
 }
