@@ -107,7 +107,7 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
       const list = await checkPage(app, `document.querySelector("[data-details-group]")`, `${at}: the list`);
       await shot(`details-${width}`);
       assert.equal(list.title, "More details", at);
-      assert.deepEqual(list.buttons.map(({ text }) => text), ["Back", "What sells", "Stock"], at);
+      assert.deepEqual(list.buttons.map(({ text }) => text), ["Back", "What sells", "Stock", "Customers and sellers"], at);
 
       await app.click("^Stock$");
       const stock = await checkPage(app, `document.querySelectorAll("[data-stock-row]").length === 2`, `${at}: the two deliveries`);
