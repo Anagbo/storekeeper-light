@@ -11,7 +11,6 @@ const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: 
 export const NOT_CONVERTED = [
   // More details and its three groups.
   ...batch(2, [
-    ["MoreDetails", "MoreDetails", "inner"],
     ["WhatSells", "WhatSells", "inner"],
     ["WhatSellsMoney", "MoneyCard", "block"],
     ["WhatSellsMoney", "AgainstBefore", "block"],

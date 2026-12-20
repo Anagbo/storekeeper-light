@@ -1,8 +1,10 @@
 import { ChevronRight } from "lucide-react";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
+import { useLayoutContext } from "./layout.js";
 import { useClosesForOtherSeller, useOtherSellerChosen } from "./otherSeller.js";
-import { PosBackButton, PosPage } from "./PosComponents.jsx";
+import { PosPage } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 
 // rules_global.analysis_screens point 1: one list screen with two doors, the row at the bottom of My money and
@@ -32,13 +34,11 @@ export function MoreDetailsRow({ onOpen, className = "" }) {
 const GROUPS = [["WhatSells", "details.whatSells"], ["HowMyStockFared", "details.stock"], ["CustomersAndSellers", "details.customers"]];
 
 export default function MoreDetails({ onBack, onNavigate }) {
+  const { wide } = useLayoutContext();
   const shown = useClosesForOtherSeller(onBack);
   return (
     <PosPage className="flex flex-col gap-3">
-      <div data-screen-header="" className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.title")}</h1>
-      </div>
+      <ScreenHeader title={t("details.title")} onBack={onBack} wide={wide} />
       {shown && GROUPS.map(([route, label]) => <Row key={route} data-details-group={route} label={t(label)} onClick={() => onNavigate(route)} />)}
     </PosPage>
   );
