@@ -10,6 +10,7 @@ import { formatQuantity } from "../lib/quantity.js";
 import { posText as t } from "./i18n.js";
 import { profitLine, quantityLines, salesLine } from "./ItemDeliveries.jsx";
 import { useLayoutContext } from "./layout.js";
+import MoneyOnShelf from "./MoneyOnShelf.jsx";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
 import { PosBackButton, PosPage } from "./PosComponents.jsx";
@@ -17,9 +18,10 @@ import RunningOutSoon from "./RunningOutSoon.jsx";
 import { SECONDARY_FILL } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
 
-// rules_global.analysis_screens point 3: the Stock screen of More details, with How my stock fared at its top.
-// Owner only, as More details. The period chooses the deliveries by the day they arrived; their figures are as
-// of now, so another period reads nothing again.
+// rules_global.analysis_screens point 3 and stock_leftovers point 1: the Stock screen of More details: Money on your
+// shelf (only for a person who may see costs), Running out soon, then How my stock fared. Owner only, as More
+// details. The period chooses the deliveries by the day they arrived; their figures are as of now, so another
+// period reads nothing again.
 
 const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -99,7 +101,8 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
   const loaded = useStockBatches(null, shown);
   const itemNames = useLiveQuery(loadItemNames, [], undefined);
   // Hidden until the setting is known to be false, as on 22 and 33: a real amount never flashes.
-  const hidden = useLiveQuery(loadHideAmounts, [], undefined) !== false;
+  const setting = useLiveQuery(loadHideAmounts, [], undefined);
+  const hidden = setting !== false;
   const items = shown && loaded && !loaded.failed ? loaded.items : null;
   const names = useMemo(() => itemNames && new Map(itemNames), [itemNames]);
   const deliveries = useMemo(() => (items && names ? deliveriesOf(items, names) : null), [items, names]);
@@ -122,6 +125,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
         <PosBackButton onClick={onBack} />
         <h1 className="min-w-0 text-2xl font-title leading-tight">{t("details.stock")}</h1>
       </div>
+      {items && names && loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
       {items && names && <RunningOutSoon items={items} names={names} wide={wide} />}
       <h2 id="stock-fared-heading" className="text-[20px] font-title leading-snug text-[#0F172A]">{t("stockFared.heading")}</h2>
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />

@@ -180,7 +180,11 @@ test("a delivery with no cost, seen by the owner: no cost and no Profit anywhere
     if (typeof node?.type !== "string") continue;
     for (const [name, value] of Object.entries(node.props ?? {})) if (typeof value === "string") assert.doesNotMatch(value, /cost|profit/i, name);
   }
-  assert.doesNotMatch(app.text(), /cost|paid for|profit/i);
+  assert.doesNotMatch(textOf(row), /cost|paid|profit/i);
+  // The card Money on your shelf says that an item has no cost; nothing else on the page speaks of one.
+  const noCostLine = "1 item with no cost is not counted.";
+  assert.ok(app.text().includes(noCostLine));
+  assert.doesNotMatch(app.text().replace(noCostLine, ""), /cost|paid for|profit/i);
 });
 
 test("the right to see profit taken away while the screen is open takes Profit away", async () => {
