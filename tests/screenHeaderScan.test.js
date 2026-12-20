@@ -56,11 +56,17 @@ const files = ["App.jsx", ...readdirSync(new URL("pos/", src), { recursive: true
 const NO_TITLE = [
   { key: "pos/DebtCollection.jsx CollectSplitPayment", reason: "the loading and error lines only; the screen is SplitPayment, with its own header" },
   { key: "pos/PosApp.jsx PosApp", reason: "the shell: the loading line, and the frame around a setup screen that has its own title" },
-  { key: "pos/SellWithItems.jsx SellWithItems", reason: "no new text: the Sell tab root has no visible title, only a screen reader heading" }
+  { key: "pos/SellWithItems.jsx SellWithItems", reason: "no new text: the Sell tab root has no visible title, only a screen reader heading" },
+  // Owner decision 20 Dec (batch 4 report): the person page has no title, so there is no header to share. Its Back stays
+  // the 48px arrow alone on its own row; "allow" names the one own part it may keep.
+  { key: "pos/DebtCollection.jsx DebtorDetail", allow: ["its own Back button"], reason: "no new text: the person page has no title; its Back is the 48px arrow alone on its own row" }
 ];
 const BARE = "a page or dialog with none of the shared parts";
 const found = files.flatMap((file) => ownHeadings(readFileSync(new URL(file, src), "utf8")).map((part) => ({ ...part, key: `${file} ${part.name}` })))
-  .filter((part) => !(NO_TITLE.some(({ key }) => key === part.key) && part.problems.every((problem) => problem === BARE)));
+  .filter((part) => {
+    const exempt = NO_TITLE.find(({ key }) => key === part.key);
+    return !(exempt && part.problems.every((problem) => problem === BARE || exempt.allow?.includes(problem)));
+  });
 const listed = new Set(NOT_CONVERTED.map((entry) => `${entry.file} ${entry.name}`));
 
 test("every screen uses the shared ScreenHeader, SectionHeading and CardTitle, or is on the allow-list", () => {

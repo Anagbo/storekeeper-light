@@ -4,6 +4,7 @@ import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { copyReceiptText } from "./receiptShare.js";
 import { LeaveButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 
 // rules_global.whatsapp_links, offline (decided 21 Nov 2026): when the phone is offline and the share
 // sheet is missing or fails, the shared opener (src/lib/openWhatsApp.js) asks here. PosApp mounts this
@@ -67,7 +68,7 @@ export function WhatsAppOfflineChoices({ request, failed = false, onCopy, onOpen
         onKeyDown={handleKeyDown}
         className="safe-bottom flex w-full min-w-0 max-w-md flex-col gap-3 rounded-t-[28px] border-t-[3px] border-slate-950 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:border-[3px]"
       >
-        <h2 id="whatsapp-offline-title" className="text-[22px] font-title leading-tight text-slate-950">{request?.title || "WhatsApp"}</h2>
+        <CardTitle as="h2" id="whatsapp-offline-title">{request?.title || "WhatsApp"}</CardTitle>
         <PosPrimaryButton ref={copyRef} type="button" onClick={onCopy}>{receipt ? t("receipt.copy") : t("whatsappOffline.copyReminder")}</PosPrimaryButton>
         {failed && <p role="alert" className="text-center text-sm font-name text-slate-700">{receipt ? t("receipt.copyFailed") : t("whatsappOffline.reminderCopyFailed")}</p>}
         <PosSecondaryButton type="button" onClick={onOpen} className="w-full">{t("whatsappOffline.openAnyway")}</PosSecondaryButton>

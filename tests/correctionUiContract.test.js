@@ -11,7 +11,7 @@ test("the correction surface (DebtCollection) exposes the safe screen 54 contrac
 
   for (const source of sources) {
     // Sheet header (20 Nov 2026): the name is the title and "Now owed" is a key-value row under it.
-    assert.match(source, /<h2 id="pos-correction-title"[^>]*>\{displayName\(data\.name\)\}<\/h2>/);
+    assert.match(source, /<SheetHeader title=\{displayName\(data\.name\)\} titleId="pos-correction-title"/);
     assert.match(source, /label=\{t\("kv\.nowOwed"\)\} name="now-owed">\{formatGhs\(correctionCurrentBalancePesewas\)\}/);
     assert.doesNotMatch(source, /· now owed/);
     assert.match(source, /This lowers the debt by/);

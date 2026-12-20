@@ -5,6 +5,7 @@ import { useBackHandler } from "./browserBack.js";
 import { Amount, amountText } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle, SheetHeader } from "./ScreenHeader.jsx";
 
 // Wiring 33 PROFIT DETAILS (8 Dec 2026): the line "Profit counts N of M sales lines" on the profit card
 // is a 48px tappable row with a chevron; it opens a sheet (bottom sheet on the phone, small dialog on
@@ -45,7 +46,7 @@ function DetailRow({ name, quantityMilli, unit, line, right, ...rest }) {
 }
 
 function SectionTitle({ id, children }) {
-  return <h3 id={id} className="pt-1 text-[17px] font-title leading-snug text-[#0F172A]">{children}</h3>;
+  return <CardTitle id={id} tone="text-[#0F172A]" className="pt-1">{children}</CardTitle>;
 }
 
 export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wide = false, onAddCost, onClose }) {
@@ -79,7 +80,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
         className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-2 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[560px] rounded-[28px] border-[3px] border-slate-950" : "rounded-t-[28px] border-t-[3px] border-slate-950"}`}
       >
         <div className="flex min-w-0 flex-col">
-          <h2 id="profit-details-title" className="text-[22px] font-title leading-tight text-slate-950">{t("money.profitDetails")}</h2>
+          <SheetHeader title={t("money.profitDetails")} titleId="profit-details-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeProps={{ "data-close-profit-details-x": "" }} />
           {period && <p data-profit-details-period="" className="text-[17px] font-body leading-snug text-[#0F172A]">{period}</p>}
         </div>
 
@@ -107,7 +108,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
             <DetailRow data-row="corrected" name={t("money.profitDetailsCorrected")} right={<strong className="shrink-0 whitespace-nowrap text-[17px] font-amount"><Signed hidden={hidden} pesewas={details.corrected} minus /></strong>} />
           )}
           <li data-row="profit-counted" className="flex min-h-12 min-w-0 items-center justify-between gap-3 py-2">
-            <span className="min-w-0 break-words text-[18px] font-title leading-snug text-[#0F172A]">{t("money.profitDetailsProfitCounted")}</span>
+            <CardTitle as="span" className="break-words">{t("money.profitDetailsProfitCounted")}</CardTitle>
             <strong className="shrink-0 whitespace-nowrap text-[18px] font-amount text-[#0F172A]"><Signed hidden={hidden} pesewas={profitPesewas} /></strong>
           </li>
         </ul>

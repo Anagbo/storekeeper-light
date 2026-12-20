@@ -10,23 +10,6 @@ const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: 
 
 export const NOT_CONVERTED = [
   // Sheets and dialogs: My money's own, editors, reminders.
-  ...batch(10, [
-    ["MyMoneyDates", "OtherDatesSheet", "sheet"],
-    ["ProfitDetails", "ProfitDetailsSheet", "sheet"],
-    ["ProfitDetails", "SectionTitle", "sheet"],
-    ["ReminderCheck", "ReminderAgainSheet", "sheet"],
-    ["WhatsAppOfflineSheet", "WhatsAppOfflineChoices", "sheet"],
-    ["CorrectDelivery", "CorrectDelivery", "sheet"],
-    ["SupplierEditor", "SupplierEditor", "sheet"],
-    ["CustomerContactEditor", "CustomerContactEditor", "sheet"],
-    ["ItemScreens", "DeleteItem", "sheet"],
-    ["ItemScreens", "StarterBrowse", "sheet"],
-    // The screen's header was converted in batch 3; what is left is the title of its Pay sheet.
-    ["SupplierScreens", "YouOweSuppliers", "sheet"],
-    // The headings were converted in batch 4; what is left is the Correct balance sheet's title, and 29's Back on
-    // its own row (the screen has no title; the owner decides).
-    ["DebtCollection", "DebtorDetail", "sheet"]
-  ]),
   // Sheets and dialogs: Collect, the phone lock, records and access questions.
   ...batch(11, [
     ["DebtCollection", "CollectionSheet", "sheet"],

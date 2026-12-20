@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Check, Search, Trash2, X } from "lucide-react";
+import { Check, Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { createProduct, normalizeProductInput, removeProduct, updateProduct, addStarterProducts } from "../db/products.js";
@@ -15,7 +15,7 @@ import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
-import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
@@ -420,7 +420,7 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
   const body = (
     <>
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-status-red-200 text-status-red-950"><Trash2 size={32} aria-hidden="true" /></div>
-        <h2 id="delete-item-title" className="text-2xl font-title">{t("items.deleteConfirm", { name: itemName })}</h2>
+        <CardTitle as="h2" id="delete-item-title" className="[overflow-wrap:anywhere]">{t("items.deleteConfirm", { name: itemName })}</CardTitle>
         <p className="text-base text-slate-800">{t("items.deleteExplanation")}</p>
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
         <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-14 rounded-2xl border-[3px] border-status-red-900 bg-white px-4 text-lg font-button text-status-red-900 disabled:opacity-50">
@@ -760,10 +760,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
       <WideDialog labelledBy="starter-browse-title" onClose={() => { if (!saving) onBack(); }}>
         {/* Wide dialog: the header button is Close; the list scrolls by itself and the action stays in view. */}
         <div style={keyboard ? { maxHeight: `calc(100dvh - ${84 + keyboard}px)`, marginBottom: keyboard } : undefined} className="flex max-h-[calc(100dvh-84px)] min-h-0 min-w-0 flex-col gap-3">
-          <div className="flex shrink-0 items-center gap-3">
-            <PosSecondaryButton type="button" onClick={onBack} disabled={saving}><X size={22} aria-hidden="true" />{t("collect.close")}</PosSecondaryButton>
-            <h2 id="starter-browse-title" className="line-clamp-2 min-w-0 break-words text-2xl font-title leading-tight">{t("items.starterBrowseTitle")}</h2>
-          </div>
+          <SheetHeader title={t("items.starterBrowseTitle")} titleId="starter-browse-title" onClose={onBack} closeLabel={t("collect.close")} closeProps={{ disabled: saving }} className="shrink-0" />
           {body}
         </div>
       </WideDialog>

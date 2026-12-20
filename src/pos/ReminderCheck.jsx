@@ -4,6 +4,7 @@ import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { LeaveButton } from "./PosComponents.jsx";
 import { needsReminderCheck, reminderAgainText } from "./reminderLabel.js";
+import { CardTitle } from "./ScreenHeader.jsx";
 
 // rules_global.reminders: ONE shared path for every WhatsApp reminder button (Home Collect first 22,
 // Owed rows 32, debtor detail 29/43, wide D3). A tap that hands over to WhatsApp records a local
@@ -135,7 +136,7 @@ export function ReminderAgainSheet({ text, onSendAgain, onNotNow }) {
         onKeyDown={handleKeyDown}
         className="safe-bottom flex w-full min-w-0 max-w-md flex-col gap-3 rounded-t-[28px] border-t-[3px] border-slate-950 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:border-[3px]"
       >
-        <h2 id="reminder-again-title" className="text-[22px] font-title leading-tight text-slate-950">{t("reminderAgain.title")}</h2>
+        <CardTitle as="h2" id="reminder-again-title">{t("reminderAgain.title")}</CardTitle>
         <p id="reminder-again-text" className="text-lg text-slate-900 [overflow-wrap:anywhere]">{text}</p>
         <button type="button" onClick={onSendAgain} className={STRONG}>{t("reminderAgain.sendAgain")}</button>
         {/* rules_global.button_system.leave: Not now is the grey leave look, as tall as Send again. */}

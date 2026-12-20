@@ -16,6 +16,7 @@ import { posText as t } from "./i18n.js";
 import MoneyField from "./MoneyField.jsx";
 import { LockSheet } from "./OwnerLock.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import { costProblem, STEP } from "./StockArrived.jsx";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import { useWideDialogs } from "./WideDialog.jsx";
@@ -79,7 +80,7 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected, onR
   return (
     <LockSheet titleId="correct-delivery-title" mark="data-correct-delivery-sheet" onClose={close}>
       <div data-correct-delivery-form="" className="flex flex-col gap-3">
-        <h2 id="correct-delivery-title" ref={titleRef} className="break-words text-xl font-title text-[#0F172A] outline-none">{t("deliveries.correctTitle")}</h2>
+        <SheetHeader title={t("deliveries.correctTitle")} titleId="correct-delivery-title" titleRef={titleRef} onClose={close} closeLabel={t("collect.close")} closeProps={{ disabled: saving }} />
         <p className="break-words text-[17px] font-name text-[#0F172A]">{item.name}</p>
         <p data-correct-arrived="" className="flex flex-wrap items-baseline justify-between gap-x-3 text-[17px] text-[#0F172A]">
           <span className="font-name">{t("stock.arrivedOn")}</span>

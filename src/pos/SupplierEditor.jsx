@@ -9,6 +9,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 const FIELD = "h-[52px] w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
@@ -49,7 +50,7 @@ export default function SupplierEditor({ supplier, onClose, onSave }) {
 
   const form = (
     <form data-supplier-editor="" onSubmit={(event) => void submit(event)} noValidate className="flex min-w-0 flex-col gap-3">
-      <h2 id="supplier-editor-title" className="text-xl font-title">{t("supplier.editTitle")}</h2>
+      <SheetHeader title={t("supplier.editTitle")} titleId="supplier-editor-title" onClose={onClose} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
       <label className="block">
         <span className="mb-1.5 block text-[15px] font-name text-slate-600">{t("expense.supplierName")}</span>
         <TextInput fieldType="supplierName" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} {...fieldErrorProps(formErrors.field === "name", "edit-supplier-error")} className={FIELD} />

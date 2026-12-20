@@ -8,6 +8,7 @@ import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
+import { SheetHeader } from "./ScreenHeader.jsx";
 
 export default function CustomerContactEditor({ customer, onClose, onSave }) {
   const [phone, setPhone] = useState(customer.phone ?? "");
@@ -51,7 +52,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}>
       <section role="dialog" aria-modal="true" aria-labelledby="contact-editor-title" className="safe-bottom max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
-        <h2 id="contact-editor-title" className="text-xl font-title">{t("contact.title", { name: displayName(customer.name) })}</h2>
+        <SheetHeader title={t("contact.title", { name: displayName(customer.name) })} titleId="contact-editor-title" onClose={onClose} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
         <p className="mt-1 text-slate-700">{t("contact.explanation")}</p>
         <form onSubmit={(event) => void submit(event)} className="mt-4 flex flex-col gap-3">
           <label className="block font-name">

@@ -28,7 +28,7 @@ import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
 import { AddButton, ChoiceChip, PaymentTile, TickBadge, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
-import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -1241,18 +1241,13 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
         // handle); Escape and a scrim click are Cancel, not while the correction is saving.
         const correctionBody = (
           <>
-            <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="mb-2 flex min-w-0 flex-col">
               {/* Sheet header (decided 20 Nov 2026): the title is the person's name; "Now owed" is a key-value
                   row under it, never the name and the amount joined on one line. */}
-              <div className="min-w-0 flex-1">
-                <h2 id="pos-correction-title" className="text-2xl font-title [overflow-wrap:anywhere]">{displayName(data.name)}</h2>
-                <KeyValueRows name="correction-header" className="mt-1">
-                  <EventDetail amount label={t("kv.nowOwed")} name="now-owed">{formatGhs(correctionCurrentBalancePesewas)}</EventDetail>
-                </KeyValueRows>
-              </div>
-              <button type="button" onClick={() => setCorrectionOpen(false)} aria-label="Close balance correction" className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] ${SECONDARY_TINT}`}>
-                <X size={18} aria-hidden="true" />
-              </button>
+              <SheetHeader title={displayName(data.name)} titleId="pos-correction-title" onClose={() => setCorrectionOpen(false)} closeLabel="Close balance correction" />
+              <KeyValueRows name="correction-header" className="mt-1">
+                <EventDetail amount label={t("kv.nowOwed")} name="now-owed">{formatGhs(correctionCurrentBalancePesewas)}</EventDetail>
+              </KeyValueRows>
             </div>
             <form onSubmit={saveCorrection} className="space-y-3">
               <label className="block text-[19px] font-name" htmlFor="pos-correction-amount">New balance

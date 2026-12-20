@@ -22,7 +22,7 @@ import { findDuplicatePerson, suppliersWithBalances } from "./duplicatePerson.js
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
 import SupplierEditor from "./SupplierEditor.jsx";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, SheetHeader } from "./ScreenHeader.jsx";
 import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 
@@ -434,7 +434,7 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
       {selectedSupplier && (() => {
         const payBody = (
           <>
-            <h2 id="supplier-payment-title" data-sheet-title="supplier-pay" className="min-w-0 text-xl font-title [overflow-wrap:anywhere]">{t("supplier.payTitle", { name: displayName(selectedSupplier.name) })}</h2>
+            <SheetHeader title={t("supplier.payTitle", { name: displayName(selectedSupplier.name) })} titleId="supplier-payment-title" titleProps={{ "data-sheet-title": "supplier-pay" }} onClose={() => setSelectedSupplier(null)} closeLabel={t("collect.close")} />
             <p className="font-amount">{t("supplier.balance", { amount: formatGhs(selectedSupplier.balancePesewas) })}</p>
             <AmountInput label={t("supplier.paymentAmount")} value={amount} onChange={setAmount} />
             <PaidWithChoice value={paidWith} onChange={setPaidWith} />

@@ -5,6 +5,7 @@ import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
 import { buildMyMoneyPeriod, customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
 import { CHIP_FRAME, ChoiceChip, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { SheetHeader } from "./ScreenHeader.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 
 // Wiring 33 CUSTOM DATE RANGE (7 Dec 2026): the quiet "Other dates" row under the three period buttons,
@@ -152,12 +153,7 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
         onKeyDown={handleKeyDown}
         className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border border-edge" : "rounded-t-[28px] border-t border-edge"}`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="other-dates-title" className="text-[22px] font-title leading-tight text-slate-950">{t("money.otherDatesTitle")}</h2>
-          <button type="button" onClick={onClose} aria-label={t("money.closeOtherDates")} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-[#0F172A] ${FOCUS_RING}`}>
-            <X size={24} aria-hidden="true" />
-          </button>
-        </div>
+        <SheetHeader title={t("money.otherDatesTitle")} titleId="other-dates-title" onClose={onClose} closeLabel={t("money.closeOtherDates")} />
         {QUICK_RANGES.map(([kind, label], index) => (
           <button key={kind} ref={index === 0 ? firstRef : undefined} type="button" data-quick-range={kind} onClick={() => onChoose(kind)} className={rowClass}>
             <span className="min-w-0">{t(label)}</span>
