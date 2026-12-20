@@ -21,8 +21,8 @@ import { sellerBreakdown } from "./myMoneyBreakdowns.js";
 import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
-import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED } from "./combinedMoney.js";
-import { ShopRows, ShopSelector, shopLabel } from "./MyMoneyShops.jsx";
+import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED, showShopRow } from "./combinedMoney.js";
+import { ShopDropdown, ShopRows, shopLabel } from "./MyMoneyShops.jsx";
 import { MoreDetailsRow } from "./MoreDetails.jsx";
 import { currentShopName } from "../db/shops.js";
 import { switchShop } from "../sync/shopSwitch.js";
@@ -170,8 +170,8 @@ export default function MyMoney({
     ? t("money.profitCounts", { counted: items.countedLines, total: items.totalLines })
     : items.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: items.totalLines });
   const openName = shopLabel(currentShopName(), false);
-  // Part 3: a row selects its shop. The open shop's row shows it here; another shop is opened (the
-  // second segment is always the open shop) on My money with the same period.
+  // Part 3: a row selects its shop. The open shop's row shows it here; another shop is opened on My money
+  // with the same period.
   const chooseShopRow = (row) => {
     if (row.open) {
       setView("shop");
@@ -180,6 +180,18 @@ export default function MyMoney({
     switchTo(row.id, { startRoute: { route: POS_ROUTES.MyMoney, params: { moneyChoice: choice } } })
       .catch((error) => console.warn("The shop could not be opened.", error?.message ?? error));
   };
+  // The shop row: All shops, then each shop by name. The open shop shows here; another one is opened, as its row does.
+  const shopRow = showShopRow(shopsInfo) && (
+    <ShopDropdown
+      labelledBy="my-money-title"
+      value={view === "all" ? "all" : shopsInfo.openId}
+      options={[{ value: "all", label: t("money.allShops") }, ...shopsInfo.shops
+        .map((shop) => ({ value: shop.id, label: shop.id === shopsInfo.openId ? openName : shopLabel(shop.name, shop.parked) }))
+        .sort((a, b) => a.label.localeCompare(b.label))]}
+      onChoose={(value) => (value === "all" ? setView("all") : chooseShopRow({ id: value, open: value === shopsInfo.openId }))}
+      className={layout.wide ? "w-full max-w-[240px]" : "w-full"}
+    />
+  );
   const titleRow = (
     <ScreenHeader
       title={t("money.title")}
@@ -217,16 +229,9 @@ export default function MyMoney({
     // in one row; then the two balance tiles. Same content and order of reading as the phone.
     <PosPage wide={layout.wide} rail={layout.mode === "rail"} style={layout.wide ? undefined : { paddingTop: 10 }} className={`${w("grid min-h-0 grid-cols-2 content-start items-stretch gap-5", "flex flex-col gap-2.5")} ${layout.wide ? "tabular-nums" : ""}`}>
       <div data-wide-header="" className={w("col-span-2 flex flex-row items-center justify-between gap-5", "flex flex-col gap-2.5")}>
-      {/* Combined money part 1: the selector under the title row on the phone; on wide it sits under the
-          title, beside the period choice. */}
-      {shopsInfo.combine ? (
-        <div data-title-block="" className={w("flex min-w-0 flex-1 flex-col gap-3", "flex flex-col gap-2.5")}>
-          {titleRow}
-          <ShopSelector view={view} openName={openName} labelledBy="my-money-title" onChoose={setView} className={w("max-w-[480px]")} />
-        </div>
-      ) : titleRow}
-
-      <PeriodChoice period={periodChoice} onOtherDates={() => setSheetOpen(true)} className={w("w-[420px] shrink-0")} />
+      {titleRow}
+      {/* rules_global.money_controls: the period row, then the shop row, then Other dates. */}
+      <PeriodChoice period={periodChoice} onOtherDates={() => setSheetOpen(true)} shopRow={shopRow} className={w("w-[420px] shrink-0")} />
       </div>
       {sheetOpen && <OtherDatesSheet wide={wide} onChoose={chooseRange} onClose={() => setSheetOpen(false)} />}
 

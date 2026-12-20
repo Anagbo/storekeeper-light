@@ -83,7 +83,8 @@ export function usePeriodChoice(params) {
 // the labels are tracking-tight so "This month" keeps 4px or more free on each side at 340px.
 // While a range shows, none is highlighted and the chip with its dates sits above them; the quiet
 // Other dates row sits under them (wiring 33 CUSTOM DATE RANGE). period: what usePeriodChoice gives.
-export function PeriodChoice({ period, onOtherDates, className = "" }) {
+// shopRow: My money's shop dropdown, between the buttons and Other dates (rules_global.money_controls).
+export function PeriodChoice({ period, onOtherDates, shopRow = null, className = "" }) {
   return (
     <div data-period-choice="" className={`flex min-w-0 flex-col gap-1 ${className}`}>
       {!period.isButtonPeriod && <RangeChip dates={period.rangeDates} onClear={period.clearRange} />}
@@ -92,6 +93,7 @@ export function PeriodChoice({ period, onOtherDates, className = "" }) {
           <ChoiceChip kind="view" key={value} tick={false} selected={period.choice.kind === value} onClick={() => period.chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
         ))}
       </div>
+      {shopRow}
       <OtherDatesRow onOpen={onOtherDates} />
     </div>
   );

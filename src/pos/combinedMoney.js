@@ -25,6 +25,9 @@ import { dailySalesBreakdown, SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, w
 // one shop has nothing extra read. sessionShops: the signed-in owner's server list ({ id, name }).
 export const NO_COMBINED = Object.freeze({ combine: false, shops: [], listedIds: [], sessionShops: [], openId: null });
 
+// rules_global.money_controls: the shop row is drawn only with two or more shops in the list above.
+export const showShopRow = (info) => Boolean(info?.combine) && info.shops.length >= 2;
+
 export async function loadCombinedShops({ currentId = getShopState().shopId, accountOf = shopAccount, auth = getAuthState(), mayManage = () => can("manage_shops"), readSessionShops = loadSessionShops } = {}) {
   const rows = await listShops();
   const session = isOwnerSession(auth) && auth.userId ? auth : null;

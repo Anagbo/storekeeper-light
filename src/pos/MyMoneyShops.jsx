@@ -1,10 +1,11 @@
-import { Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Store } from "lucide-react";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { freshnessOf, freshTime, NOT_IN_TOTAL } from "./combinedMoney.js";
 import { SECONDARY_TINT } from "./softTile.js";
 
-// rules_global.combined_money (33): the All shops | this shop selector and the row per shop, for an
+// rules_global.combined_money (33): the shop dropdown (money_controls) and the row per shop, for an
 // owner with 2 or more shops only. Words: part 9, the owner's.
 
 // A shop's name as the shop switcher shows it (no name yet: My shop; a parked one: Shop on this phone).
@@ -12,23 +13,74 @@ export function shopLabel(name, parked = false) {
   return name || t(parked ? "shops.shopOnThisPhone" : "app.defaultShopName");
 }
 
-// Part 1: two segments, All shops then the open shop's name; selected = 2px dark-green border, mint
-// #D1FAE5 and a tick (the Items | Amount switch). Each segment is 48px or taller.
-export function ShopSelector({ view, openName, onChoose, labelledBy, className = "" }) {
-  const segments = [["all", t("money.allShops")], ["shop", openName]];
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
+const MOVES = { ArrowDown: (at, count) => (at + 1) % count, ArrowUp: (at, count) => (at - 1 + count) % count, Home: () => 0, End: (at, count) => count - 1 };
+
+// rules_global.money_controls: the SHOP row, one 52px button (shop icon, the current name, a chevron) and the
+// list it opens: All shops first, then each shop by name, the current one with a check and a light fill.
+// options: [{ value, label }] in order; value: the current one.
+export function ShopDropdown({ options, value, onChoose, labelledBy, className = "" }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const buttonRef = useRef(null);
+  const listRef = useRef(null);
+  const current = options.find((option) => option.value === value) ?? options[0];
+  const close = () => {
+    buttonRef.current?.focus?.();
+    setOpen(false);
+  };
+  useEffect(() => {
+    if (!open) return undefined;
+    listRef.current?.querySelector?.('[aria-selected="true"]')?.focus();
+    if (typeof document === "undefined") return undefined;
+    const outside = (event) => { if (!wrapRef.current?.contains?.(event.target)) setOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
+  function handleKeyDown(event) {
+    if (!open) {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      setOpen(true);
+      return;
+    }
+    // Tab moves on from the button, as if the list had never been open.
+    if (event.key === "Tab") return close();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      return close();
+    }
+    if (!MOVES[event.key]) return undefined;
+    event.preventDefault();
+    const items = [...(listRef.current?.querySelectorAll?.('[role="option"]') ?? [])];
+    if (items.length) items[MOVES[event.key](items.indexOf(document.activeElement), items.length)].focus();
+    return undefined;
+  }
+
   return (
-    <div data-shop-selector="" role="radiogroup" aria-labelledby={labelledBy} className={`grid w-full min-w-0 grid-cols-2 gap-1 ${className}`}>
-      {segments.map(([value, label]) => {
-        const selected = view === value;
-        return (
-          <button key={value} type="button" role="radio" aria-checked={selected} data-segment={value} data-selected={selected ? "true" : "false"}
-            onClick={() => { if (!selected) onChoose(value); }}
-            className={`flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 text-[17px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${selected ? "border-primary-alt bg-light text-on-light-alt" : `border-transparent ${SECONDARY_TINT}`}`}>
-            {selected && <Check size={18} aria-hidden="true" className="shrink-0" />}
-            <span className="min-w-0 truncate">{label}</span>
-          </button>
-        );
-      })}
+    <div ref={wrapRef} data-shop-selector="" onKeyDown={handleKeyDown} className={`relative min-w-0 ${className}`}>
+      <button ref={buttonRef} type="button" data-shop-dropdown="" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((now) => !now)} className={`flex h-[52px] w-full min-w-0 items-center gap-2 rounded-[14px] border-2 border-transparent px-3 text-left text-[17px] font-button ${SECONDARY_TINT} ${FOCUS_RING}`}>
+        <Store size={22} aria-hidden="true" className="shrink-0" />
+        <span data-shop-current="" className="min-w-0 flex-1 truncate">{current.label}</span>
+        <ChevronDown size={22} aria-hidden="true" className="shrink-0" />
+      </button>
+      {open && (
+        <div ref={listRef} role="listbox" aria-labelledby={labelledBy} className="absolute left-0 right-0 top-full z-40 mt-1 flex max-h-[60vh] flex-col gap-1 overflow-y-auto rounded-[14px] border-2 border-edge-strong bg-white p-1 shadow-lg">
+          {options.map((option) => {
+            const selected = option.value === current.value;
+            return (
+              <button key={option.value} type="button" role="option" aria-selected={selected} tabIndex={-1} data-shop-option={option.value}
+                onClick={() => { close(); if (!selected) onChoose(option.value); }}
+                className={`flex min-h-[52px] w-full min-w-0 shrink-0 items-center gap-2 rounded-[10px] px-2 py-1 text-left text-[17px] font-name leading-tight ${FOCUS_RING} ${selected ? "bg-light text-on-light-alt" : "text-[#0F172A]"}`}>
+                <span className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{option.label}</span>
+                {selected && <Check size={20} aria-hidden="true" className="shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
