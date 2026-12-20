@@ -84,7 +84,6 @@ test("62: title, hero, number card, steps and the bottom row (Back, Received) in
     "1", "Wait for the MoMo message.",
     "2", "Check that the amount and the name are right.",
     "3", "Check your MoMo balance went up, not only the SMS.",
-    "Back",
     "Received",
     "Will be recorded as MoMo · you confirmed."
   ];
@@ -136,7 +135,8 @@ test("62 (phone): the pinned footer is the shared bottom row with Back, Received
   const view = await render62(SINGLE);
   const footer = nodes(view.tree).find((node) => node.props["data-pos-bottom-row"] === "");
   assert.ok(footer, "the shared bottom row (PosBottomRow, pinned on the phone)");
-  assert.match(shown(footer), /^Back ?Received ?Will be recorded as MoMo · you confirmed\.$/);
+  assert.ok(byLabel(footer, "Back"), "Back is in the row, icon only (found by its name)");
+  assert.match(shown(footer), /^Received ?Will be recorded as MoMo · you confirmed\.$/);
   assert.ok(!shown(footer).includes("Before you tap"), "the steps scroll with the body");
 });
 

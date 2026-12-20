@@ -125,7 +125,7 @@ test("18 and 62 at 340: the new words exactly, measured beside Back", { skip: SK
     checkRow(m, "62 340");
     const words = await app.evaluate(`[...document.querySelectorAll("main h2, [data-pos-bottom-row]")].map((el) => el.textContent.replace(/\\s+/g, " ").trim())`);
     assert.ok(words.includes("Before you tap Received"), `62: the amber card title (${words})`);
-    assert.ok(words.some((w) => /^BackReceived ?Will be recorded as MoMo · you confirmed\.$/.test(w)), `62: the row and the line under it (${words})`);
+    assert.ok(words.some((w) => /^Received ?Will be recorded as MoMo · you confirmed\.$/.test(w)), `62: the row and the line under it (${words})`);
     report["62 Received with icon"] = m.fit;
     report["62 Received word alone needs"] = m.fit.text;
     console.log(`Measured at 340 beside Back (Segoe UI): ${JSON.stringify(report)}`);
