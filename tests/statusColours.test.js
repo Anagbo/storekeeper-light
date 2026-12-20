@@ -58,8 +58,7 @@ test("no screen writes its own red, amber, WhatsApp or online shade", () => {
   const found = [];
   for (const entry of readdirSync(new URL("../src/", import.meta.url), { recursive: true })) {
     const file = `src/${String(entry).replaceAll("\\", "/")}`;
-    // theme.js keeps old numbers that no screen uses.
-    if (!/\.jsx?$/.test(file) || file === "src/pos/theme.js") continue;
+    if (!/\.jsx?$/.test(file)) continue;
     read(file).split(/\r?\n/).forEach((line, index) => {
       if (/\b(rose|(?<!status-)amber)-\d{2,3}\b|#(B91C1C|92400E|F59E0B|FEF3C7|FDE68A|25D366|22C55E|14532D)\b/i.test(line)) found.push(`${file}:${index + 1}`);
     });

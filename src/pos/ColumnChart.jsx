@@ -82,7 +82,7 @@ export function ColumnChart({ rows, format, labelAt = [], chartName, hint, text,
             data-chart=""
             data-columns={named ? "week" : "thin"}
             onKeyDown={onKeyDown}
-            className={`flex min-w-0 items-stretch border-b-2 border-edge-strong outline-none focus-visible:ring-4 focus-visible:ring-[#03543F]/40 ${wide ? "h-[200px]" : "h-40"}`}
+            className={`flex min-w-0 items-stretch border-b-2 border-edge-strong outline-none focus-visible:ring-4 focus-visible:ring-primary-alt/40 ${wide ? "h-[200px]" : "h-40"}`}
           >
             {rows.map((row, index) => (
               <div

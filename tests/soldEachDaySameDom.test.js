@@ -59,9 +59,9 @@ async function states() {
 test("Sold each day: the same DOM as before the move, for a month, a week and a single day", async () => {
   const now = await states();
   if (process.env.SAVE_DOM) writeFileSync(FIXTURE, `${JSON.stringify(now, null, 1)}\n`);
-  // Palette run 1 (20 Dec 2026): the two bar colours got names (the same colours). Only these two classes may differ
-  // from the saved DOM.
-  const before = JSON.parse(readFileSync(FIXTURE, "utf8").replaceAll(" bg-[#03543F]", " bg-chart-main").replaceAll(" bg-[#94A3B8]", " bg-chart-empty").replaceAll("border-[#E2E8F0]", "border-edge").replaceAll("border-[#CBD5E1]", "border-edge-strong").replaceAll("outline-emerald-800", "outline-primary-ring"));
+  // Palette runs 1 and 3 (20 Dec 2026): bar, edge and focus ring colours got names (the same colours). Only these
+  // classes may differ from the saved DOM.
+  const before = JSON.parse(readFileSync(FIXTURE, "utf8").replaceAll(" bg-[#03543F]", " bg-chart-main").replaceAll(" bg-[#94A3B8]", " bg-chart-empty").replaceAll("border-[#E2E8F0]", "border-edge").replaceAll("border-[#CBD5E1]", "border-edge-strong").replaceAll("outline-emerald-800", "outline-primary-ring").replaceAll("ring-[#03543F]/40", "ring-primary-alt/40"));
   assert.deepEqual(Object.keys(now), Object.keys(before));
   for (const name of Object.keys(before)) assert.deepEqual(now[name], before[name], name);
 });

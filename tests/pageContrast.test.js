@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { POS_THEME } from "../src/pos/theme.js";
 import { SECONDARY_FILL, SOFT_TILE_EDGE } from "../src/pos/softTile.js";
+import { THEME_COLOURS } from "./helpers/themeColours.js";
 
 // The page is white (owner, 20 Dec 2026). WCAG contrast on it, computed from the real tokens: the theme colours
 // (theme.js), the example-text rule (styles.css) and the hairline classes (softTile.js). Text needs 4.5:1, a
@@ -51,7 +52,8 @@ test("field outlines and the border token are 3:1 or more on the page", (t) => {
 });
 
 test("the card and button hairlines: measured, and no fainter than #E2E8F0", (t) => {
-  const hex = (classes) => classes.match(/border-\[(#[0-9a-f]{6})\]/i)?.[1];
+  // The class names a role (border-edge); its colour is the variable of styles.css.
+  const hex = (classes) => THEME_COLOURS[`--color-${classes.match(/\bborder-(edge(?:-[a-z]+)?)(?![-\w])/)?.[1]}`];
   const card = measure(t, "card and tile hairline", hex(SOFT_TILE_EDGE));
   const button = measure(t, "secondary button hairline", hex(SECONDARY_FILL));
   assert.ok(card >= 1.2 && button >= 1.4, `a hairline got fainter: card ${card.toFixed(2)}, button ${button.toFixed(2)}`);
