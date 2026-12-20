@@ -148,6 +148,36 @@ for (const screen of SCREENS) {
   });
 }
 
+// Point 10. Milk then outsells everything; the clock is the test's own.
+const MILK_FIRST = ["Milk", "Sugar", "Salt", "Rice"];
+async function openAgain(saleItems) {
+  answers = new Map();
+  return tiles(await open(SCREENS[0], saleItems));
+}
+async function firstReadThenMilkSells(t) {
+  let clock = Date.now();
+  t.mock.method(Date, "now", () => clock);
+  await db.transactions.bulkAdd(SALES());
+  assert.deepEqual(await openAgain(), MOST_SOLD);
+  await db.transactions.bulkAdd(Array.from({ length: 9 }, () => sale(line("Milk"))));
+  return (seconds) => { clock += seconds * 1000; };
+}
+
+test("a fresh sale reads the ranking again, once a minute at most", async (t) => {
+  const pass = await firstReadThenMilkSells(t);
+  pass(59);
+  assert.deepEqual(await openAgain(), MOST_SOLD, "59 seconds: the kept ranking");
+  pass(2);
+  assert.deepEqual(await openAgain(), MILK_FIRST);
+});
+
+test("a sale in progress keeps its order, whatever was saved since and however long ago", async (t) => {
+  const pass = await firstReadThenMilkSells(t);
+  pass(3600);
+  assert.deepEqual((await openAgain([line("Rice")])).slice(0, 4), MOST_SOLD);
+  assert.deepEqual(await openAgain(), MILK_FIRST, "the next empty sale reads again");
+});
+
 test("4 items or fewer: every item and no button", async () => {
   await db.products.bulkDelete(ITEMS.slice(4).map(({ id }) => id));
   const view = await open(SCREENS[0]);
