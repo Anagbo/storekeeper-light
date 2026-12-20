@@ -14,6 +14,7 @@ import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
 import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
 import { useReminderCheck } from "./ReminderCheck.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { useCan } from "../sync/role.js";
 import { SOFT_TILE } from "./softTile.js";
@@ -279,7 +280,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
       ) : (
         <section className="box-border flex min-w-0 w-full flex-col gap-3" aria-label={owedTileName(filter, searching, totalPesewas)}>
           <div data-owed-summary className={`box-border min-w-0 w-full ${SOFT_TILE} px-4 py-3`}>
-            <OwedTileLabel filter={filter} searching={searching} Heading="h2" className="text-sm font-name text-slate-600" />
+            <CardTitle as="h2" tight tone="text-slate-600" data-owed-tile-label="" className={filterTileLabel(filter, searching) ? "inline" : ""}>{filterTileLabel(filter, searching) ? `${filterTileLabel(filter, searching)} · ` : posText("owed.stillOwedNow")}</CardTitle>
             <p data-owed-total className={`break-words text-[30px] font-amount-big leading-tight text-[#0F172A]${filterTileLabel(filter, searching) ? " inline" : ""}`}>
               {formatGhs(totalPesewas)}
             </p>
