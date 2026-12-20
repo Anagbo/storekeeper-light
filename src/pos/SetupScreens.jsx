@@ -19,6 +19,7 @@ import { posText as t } from "./i18n.js";
 import AmountKeypad from "./AmountKeypad.jsx";
 import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
 
@@ -207,12 +208,17 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
 }
 
 export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
+  // rules_global.back_button.bottom_rule: on the phone Back is in the bottom row beside Done; wide as before.
+  const { wide } = useLayoutContext();
+  const doneButton = <PosPrimaryButton type="button" onClick={onDone} className={wide ? "mt-auto" : "h-14 min-h-0"}>{t("setup.done")}</PosPrimaryButton>;
   return (
-    <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("setup.moreCategories")}</h1>
-      </div>
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+      {wide ? (
+        <div className="flex items-center gap-3">
+          <PosBackButton onClick={onBack} />
+          <h1 className="text-2xl font-title">{t("setup.moreCategories")}</h1>
+        </div>
+      ) : <ScreenHeader title={t("setup.moreCategories")} />}
       <p className="text-base text-slate-700">{t("setup.tapAll")}</p>
       {getMoreCategoryGroups().map(({ group, categories }) => (
         <section key={group} aria-label={group} className="flex flex-col gap-2">
@@ -230,7 +236,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
           </div>
         </section>
       ))}
-      <PosPrimaryButton type="button" onClick={onDone} className="mt-auto">{t("setup.done")}</PosPrimaryButton>
+      {wide ? doneButton : <PosBottomRow onBack={onBack}>{doneButton}</PosBottomRow>}
     </PosPage>
   );
 }
