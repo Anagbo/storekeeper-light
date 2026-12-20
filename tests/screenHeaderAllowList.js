@@ -9,17 +9,6 @@
 const batch = (number, entries) => entries.map(([file, name, kind]) => ({ file: file === "App" ? "App.jsx" : `pos/${file}.jsx`, name, kind, batch: number }));
 
 export const NOT_CONVERTED = [
-  // Start, sign-in and Setup.
-  ...batch(12, [
-    ["App", "StartProblem", "signin"],
-    ["AuthForm", "AuthPage", "signin"],
-    ["SignInScreens", "SignIn", "signin"],
-    ["SetupScreens", "HowDoYouWantToSell", "setup"],
-    ["SetupScreens", "WhatDoYouSell", "setup"],
-    ["SetupScreens", "MoreCategories", "setup"],
-    ["SetupScreens", "HowMuchIsItem", "setup"],
-    ["SetupScreens", "HowManyItem", "setup"]
-  ]),
   // Drawn only on wide screens.
   ...batch(13, [
     ["ItemScreens", "ItemsWide", "wide"],

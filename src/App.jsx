@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { posText as t } from "./pos/i18n.js";
 import { PosPrimaryButton } from "./pos/PosComponents.jsx";
+import { ScreenHeader } from "./pos/ScreenHeader.jsx";
 import { getShopState, shopGeneration, subscribeShop } from "./db/shopState.js";
 import "./pos/theme.css";
 
@@ -31,7 +32,7 @@ function openShopAttempt(attempt) {
 export function StartProblem({ onTryAgain }) {
   return (
     <main role="alert" data-start-problem="" className="pos-app flex min-h-screen flex-col gap-4 p-6 text-[#0F172A]">
-      <h1 className="text-[22px] font-title">{t("start.failedHeading")}</h1>
+      <ScreenHeader title={t("start.failedHeading")} />
       <p className="text-[17px]">{t("start.failedLine")}</p>
       <PosPrimaryButton type="button" onClick={onTryAgain}>{t("start.tryAgain")}</PosPrimaryButton>
     </main>

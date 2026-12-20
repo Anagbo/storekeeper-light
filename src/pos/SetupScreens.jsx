@@ -17,9 +17,9 @@ import { amountTextToPesewas, COUNT_KEYPAD, MONEY_KEYPAD, pressAmountKey, QUANTI
 import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import AmountKeypad from "./AmountKeypad.jsx";
-import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
+import { LeaveButton, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
-import { ScreenHeader } from "./ScreenHeader.jsx";
+import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { useFormErrors } from "./formErrors.js";
 
@@ -72,7 +72,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
 
   return (
     <main className="mx-auto flex flex-[1_0_auto] w-full max-w-[28rem] flex-col gap-3 px-5 py-4">
-      <h1 className="text-[26px] font-title">{t("setup.sellTitle")}</h1>
+      <ScreenHeader title={t("setup.sellTitle")} />
       <button
         type="button"
         aria-pressed={sellMode === "numbers"}
@@ -174,10 +174,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
 
   return (
     <PosPage className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <PosBackButton onClick={onBack} />
-        <h1 className="text-2xl font-title">{t("setup.itemsTitle")}</h1>
-      </div>
+      <ScreenHeader title={t("setup.itemsTitle")} onBack={onBack} />
       <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
         <Search size={24} aria-hidden="true" />
         <span className="sr-only">{t("setup.findBusiness")}</span>
@@ -213,16 +210,11 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
   const doneButton = <PosPrimaryButton type="button" onClick={onDone} className={wide ? "mt-auto" : "h-14 min-h-0"}>{t("setup.done")}</PosPrimaryButton>;
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      {wide ? (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          <h1 className="text-2xl font-title">{t("setup.moreCategories")}</h1>
-        </div>
-      ) : <ScreenHeader title={t("setup.moreCategories")} />}
+      <ScreenHeader title={t("setup.moreCategories")} onBack={wide ? onBack : undefined} />
       <p className="text-base text-slate-700">{t("setup.tapAll")}</p>
       {getMoreCategoryGroups().map(({ group, categories }) => (
         <section key={group} aria-label={group} className="flex flex-col gap-2">
-          <h2 className="text-sm font-name uppercase text-slate-700">{group}</h2>
+          <SectionHeading>{group}</SectionHeading>
           <div className="flex flex-wrap gap-2">
             {categories.map(({ id, name }) => {
               const checked = selected.includes(id);
@@ -299,12 +291,7 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
 
   return (
     <Page className={`flex flex-col gap-3 ${bottomRow ? BOTTOM_ROW_PAGE : ""}`}>
-      {bottomRow ? <ScreenHeader title={title} /> : (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          <h1 className="text-2xl font-title">{title}</h1>
-        </div>
-      )}
+      <ScreenHeader title={title} onBack={bottomRow ? undefined : onBack} />
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
         <p className="text-[17px] font-name text-slate-800">{t("setup.priceFor")}</p>
         <output aria-live="polite" className="block text-5xl font-amount-big">{formatGhs(pricePesewas)}</output>
@@ -391,19 +378,14 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   // keep Back beside the title.
   const { wide } = useLayoutContext();
   const bottomRow = !dialog && !wide;
-  const title = <h1 className="text-2xl font-title">{t(quantityTitleKey(product), { name: product?.name ?? "" })}</h1>;
+  const title = t(quantityTitleKey(product), { name: product?.name ?? "" });
   const addButton = (
     <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className={bottomRow ? "h-14 min-h-0" : `mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
   );
 
   return (
     <Page className={`flex flex-col gap-3 ${bottomRow ? BOTTOM_ROW_PAGE : ""}`}>
-      {bottomRow ? title : (
-        <div className="flex items-center gap-3">
-          <PosBackButton onClick={onBack} />
-          {title}
-        </div>
-      )}
+      <ScreenHeader title={title} onBack={bottomRow ? undefined : onBack} />
       {product && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-lg font-amount">{decimals

@@ -11,6 +11,7 @@ import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./Rec
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { CardTitle } from "./ScreenHeader.jsx";
 
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
 // green button each. Errors (authFailure.js): no answer is the amber notice; a server refusal is a red
@@ -117,7 +118,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         <AuthHelper>{t("auth.noInternetHelper")}</AuthHelper>
         {owner && (
           <section aria-labelledby="reconnect-offer-title" className="flex flex-col gap-2 border-t border-edge pt-2.5">
-            <h2 id="reconnect-offer-title" className="text-[17px] font-name">{t("auth.reconnectOfferTitle")}</h2>
+            <CardTitle as="h2" id="reconnect-offer-title">{t("auth.reconnectOfferTitle")}</CardTitle>
             <p className="text-[15px] text-slate-600">{t("auth.reconnectOfferBody")}</p>
             <PosSecondaryButton type="button" className="min-h-12! w-full" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>
           </section>

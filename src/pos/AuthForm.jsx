@@ -7,7 +7,8 @@ import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { posText as t } from "./i18n.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { PosBackButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { ScreenHeader } from "./ScreenHeader.jsx";
 import { fieldErrorProps } from "./formErrors.js";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 
@@ -21,11 +22,7 @@ export function AuthPage({ title, onBack, action = null, children }) {
   return (
     <PosPage className="flex flex-col">
       <div data-auth-column="" className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: AUTH_COLUMN_MAX_PX }}>
-        <div className="flex min-h-[52px] items-center gap-3">
-          {onBack && <PosBackButton onClick={onBack} />}
-          <h1 className={`min-w-0 text-[24px] font-title leading-tight text-[#0F172A]${action ? " flex-1" : ""}`}>{title}</h1>
-          {action}
-        </div>
+        <ScreenHeader title={title} onBack={onBack} right={action} className="min-h-[52px]" />
         {children}
       </div>
     </PosPage>
