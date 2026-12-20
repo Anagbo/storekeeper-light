@@ -50,6 +50,9 @@ Client variables (`VITE_*`) are baked in at build time. Production values:
 | `VITE_ENABLE_SUBSCRIPTION` | `false` (OFF) | Subscription UI and payment-return verification. Enable only when subscription monetization launches. |
 | `VITE_SUBSCRIPTION_TRIAL_DAYS` | `30` | Free trial length in days; `0` disables it. |
 | `VITE_SUBSCRIPTION_MONTHLY_AMOUNT_PESEWAS`, `VITE_SUBSCRIPTION_SIX_MONTHS_AMOUNT_PESEWAS`, `VITE_SUBSCRIPTION_YEARLY_AMOUNT_PESEWAS` | `1500`, `7500`, `15000` | Displayed plan prices; must equal the server values. |
+| `VITE_PALETTE` | empty (the current look) | The colours of the app: `default`, `slate`, `lightgrey`, `mint`, `teal`, `earth` or `charcoal` (`src/theme/palettes.js`). An empty or unknown value gives the current look. It is only a colour name, not a secret. |
+
+To try a palette: on Vercel set `VITE_PALETTE` (Project Settings, Environment Variables), for example to `mint`, and redeploy. Production and Preview can have different values, so two palettes can be compared on two links. Locally, put `VITE_PALETTE=mint` in `.env.local` (never committed) and restart `npm run dev`. While developing, the address can pick one without a restart: `?palette=mint` is remembered on that device and `?palette=default` clears it. A production build ignores the address.
 
 Server-only variables (Vercel, never `VITE_`): `PAYSTACK_SECRET_KEY`, `APP_URL`, `SUBSCRIPTION_MONTHLY_AMOUNT_PESEWAS`, `SUBSCRIPTION_SIX_MONTHS_AMOUNT_PESEWAS`, `SUBSCRIPTION_YEARLY_AMOUNT_PESEWAS`. See `.env.example`.
 
