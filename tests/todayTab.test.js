@@ -94,7 +94,7 @@ for (const [who, open] of [["a salesperson", salesperson], ["a plan without Mone
     assert.equal(backButtons(app), 1);
     assert.deepEqual(current(app), ["TodaysTransactions"]);
     await app.tap(/^Back$/);
-    assert.equal(app.route, "Home");
+    app.expectAtHome();
     assert.deepEqual(current(app), ["Home"]);
   });
 }
