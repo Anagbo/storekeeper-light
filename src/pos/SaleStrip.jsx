@@ -84,7 +84,7 @@ export default function SaleStrip({ lastSale, shopName, onDetails }) {
         {undo.shown && (
           <button type="button" data-sale-undo="" aria-label={t("collect.undo")} disabled={undo.disabled} onClick={undo.undo} className={`${look.other} w-[68px] flex-col gap-0! px-2 leading-5`}>
             <span>{t("collect.undo")}</span>
-            {undo.seconds > 0 && <span data-sale-undo-seconds="" className="text-[15px] leading-4 tabular-nums">{`${undo.seconds}s`}</span>}
+            {undo.seconds > 0 && <span data-sale-undo-seconds="" className="text-[17px] leading-5 tabular-nums">{`${undo.seconds}s`}</span>}
           </button>
         )}
         {details}
