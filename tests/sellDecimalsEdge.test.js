@@ -71,14 +71,14 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       assert.deepEqual(badges, ["1.5 kg", "2.5 kg", "×2"], at);
       const badgesOut = await app.evaluate(`[...document.querySelectorAll("[data-count-badge]")].filter((b) => { const r = b.getBoundingClientRect(); return r.right > innerWidth || r.height > 24.5; }).length`);
       assert.equal(badgesOut, 0, `${at}: every badge is on one line and inside the page`);
-      const steps = await app.evaluate(`[...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^(Less|More|Quantity|Remove) /.test(b.getAttribute("aria-label") ?? "")).map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })`);
+      const steps = await app.evaluate(`[...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^(Less|More|Quantity|Remove) /.test(b.getAttribute("aria-label") ?? "") && b.getAttribute("aria-label") !== "More details").map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })`);
       assert.equal(steps.length, 12, `${at}: four buttons on three lines`);
       for (const [w, h] of steps) assert.ok(w >= 47.5 && h >= 47.5, `${at}: every line button is 48px (${w} x ${h})`);
       await fits("20");
       await shot("cart-kg");
 
       // The + buttons line up, also when one quantity is as long as it can be.
-      const plusLefts = () => app.evaluate(`[...new Set([...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^More /.test(b.getAttribute("aria-label") ?? "")).map((b) => Math.round(b.getBoundingClientRect().left)))]`);
+      const plusLefts = () => app.evaluate(`[...new Set([...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^More /.test(b.getAttribute("aria-label") ?? "") && b.getAttribute("aria-label") !== "More details").map((b) => Math.round(b.getBoundingClientRect().left)))]`);
       assert.equal((await plusLefts()).length, 1, `${at}: the + buttons line up`);
       const quantity = `document.querySelector('[aria-label="Quantity Sugar"]')`;
       await app.evaluate(`${quantity}.firstChild.data = "999999.999 kg"`);
