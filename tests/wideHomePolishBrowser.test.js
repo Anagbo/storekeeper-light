@@ -23,7 +23,7 @@ const MEASURE = `(() => {
   const cs = getComputedStyle(hero);
   const owedAmount = q("[data-party-amount]");
   const collect = [...document.querySelectorAll("[data-owed-card] button")].find((b) => /^Collect/.test(b.getAttribute("aria-label") || ""));
-  const label = [...document.querySelectorAll("[data-owed-card] p")].find((p) => /collect first/i.test(p.textContent));
+  const label = [...document.querySelectorAll("[data-owed-card] [data-card-title]")].find((p) => /collect first/i.test(p.textContent));
   const title = q("[data-home-transactions] span");
   const f = (e) => { const s = getComputedStyle(e); return { size: parseFloat(s.fontSize), weight: s.fontWeight }; };
   return {

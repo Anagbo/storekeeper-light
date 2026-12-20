@@ -156,14 +156,14 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
     <section data-owed-card="" aria-label={t("home.owedToYou")} className={`flex min-w-0 flex-col gap-2.5 rounded-[18px] border border-edge bg-white ${wide ? "px-[21px] py-[17px]" : "px-[17px] py-[15px]"}`}>
       <button type="button" onClick={() => onNavigate("PeopleWhoOweYou")} aria-label={t("home.owedSeeAllAria")} className="flex w-full min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
         <span className="min-w-0">
-          <CardTitle as="span" tight className="block">{t("home.owedToYou")}</CardTitle>
+          <CardTitle as="span" tight className="block leading-normal!">{t("home.owedToYou")}</CardTitle>
           <b data-owed-total="" className={`block whitespace-nowrap leading-tight text-[#0F172A] ${wide ? "text-[40px] font-amount-big" : "text-[30px] font-amount-big"}`}><Amount hidden={hidden} pesewas={data.debtPesewas} /></b>
           {owedPeople > 0 && <span data-owed-count="" className={`mt-0.5 block text-slate-600 ${wide ? "text-[17px]" : "text-[15px]"}`}>{owedCountLine}</span>}
         </span>
         <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
       </button>
       <div className="h-px bg-edge-soft" />
-      <CardTitle tight>{t("home.collectFirst")}</CardTitle>
+      <CardTitle tight className="leading-normal!">{t("home.collectFirst")}</CardTitle>
       {urgent.map((entry, index) => (
         <Fragment key={entry.debt.debtId}>
           {index > 0 && <div aria-hidden="true" className="h-px bg-edge-soft" />}
