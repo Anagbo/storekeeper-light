@@ -12,8 +12,6 @@ export const NOT_CONVERTED = [
   // The tabs, and the Items screens that share one header helper.
   ...batch(1, [
     ["Home", "Home", "tab"],
-    ["Sell", "Sell", "tab"],
-    ["SellWithItems", "SellWithItems", "tab"],
     ["OwedScreens", "PeopleWhoOweYou", "tab"],
     ["TodaysTransactions", "TodaysTransactions", "tab"],
     ["CreditScreens", "WhoOwesYou", "inner"],

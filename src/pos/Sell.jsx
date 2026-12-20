@@ -26,6 +26,7 @@ import { pesewasToAmountText, pressAmountKey } from "./amountKeypad.js";
 // Wiring 15: the draft (what is typed and the added items) lives in the route parameters, like the split
 // screen, so it is still there when the owner comes back with Back. amountText is the pad as typed.
 import SellModeSwitch from "./SellModeSwitch.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 
 // rules_global.one_path_select_first 1 and 5 (ITEM 27): 15 only builds the sale. There is no payment row,
 // no save and no large-amount check here: the bottom button is always “Next · {total}” and opens Review and
@@ -159,7 +160,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
     // only the layout changes.
     return (
       <PosPage wide rail={layout.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
-        <h1 className="text-[30px] font-title leading-tight text-[#0F172A]">{t("sell.title")}</h1>
+        <ScreenHeader title={t("sell.title")} wide />
         {topNote}
         <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: "minmax(0, 1fr) clamp(300px, 45%, 410px)" }}>
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
@@ -175,7 +176,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
           <div className="flex min-w-0 flex-col gap-4">
             <section className="flex flex-col gap-1 rounded-[20px] border border-edge bg-white px-[17px] py-[15px]">
               <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 text-[17px] font-name text-slate-600">{t("sell.items")}</p>
+                <CardTitle as="h2" tight>{t("sell.items")}</CardTitle>
               </div>
               <p data-items-hint="" className="text-[15px] font-body text-[#475569]">{itemsHint}</p>
             </section>

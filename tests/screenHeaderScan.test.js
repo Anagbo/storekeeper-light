@@ -11,7 +11,8 @@ import { NOT_CONVERTED } from "./screenHeaderAllowList.js";
 const SHARED_FILES = ["pos/ScreenHeader.jsx", "pos/PosComponents.jsx"];
 const OWN = [
   [/<PosBackButton\b/, "its own Back button"],
-  [/<h[1-3]\b/, "its own h1, h2 or h3"],
+  // A heading for a screen reader only (sr-only) is not a visible title.
+  [/<h[1-3]\b(?![^>]*\bsr-only\b)/, "its own h1, h2 or h3"],
   [/\bfont-title\b/, "its own title text (font-title)"]
 ];
 const FRAME = /<PosPage\b|<WideDialog\b|role="dialog"/;
@@ -49,7 +50,10 @@ const src = new URL("../src/", import.meta.url);
 const files = ["App.jsx", ...readdirSync(new URL("pos/", src), { recursive: true }).map((name) => `pos/${String(name).replaceAll("\\", "/")}`)]
   .filter((file) => file.endsWith(".jsx") && !SHARED_FILES.includes(file)).sort();
 // A frame that is no screen, so it has no title to share. It still may not draw a heading of its own.
-const NO_TITLE = [{ key: "pos/PosApp.jsx PosApp", reason: "the shell: the loading line, and the frame around a setup screen that has its own title" }];
+const NO_TITLE = [
+  { key: "pos/PosApp.jsx PosApp", reason: "the shell: the loading line, and the frame around a setup screen that has its own title" },
+  { key: "pos/SellWithItems.jsx SellWithItems", reason: "no new text: the Sell tab root has no visible title, only a screen reader heading" }
+];
 const BARE = "a page or dialog with none of the shared parts";
 const found = files.flatMap((file) => ownHeadings(readFileSync(new URL(file, src), "utf8")).map((part) => ({ ...part, key: `${file} ${part.name}` })))
   .filter((part) => !(NO_TITLE.some(({ key }) => key === part.key) && part.problems.every((problem) => problem === BARE)));
