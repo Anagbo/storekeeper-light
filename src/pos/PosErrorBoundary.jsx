@@ -1,5 +1,6 @@
 import { Component } from "react";
 import { posText as t } from "./i18n.js";
+import { CardTitle } from "./ScreenHeader.jsx";
 
 // A screen that throws while rendering shows this instead of a blank page. "Try again" renders the
 // screen once more; if it fails again it is not offered a second time (it would only reload into the
@@ -18,11 +19,11 @@ export default class PosErrorBoundary extends Component {
 
   render() {
     if (this.state.error) {
-      const buttonClass = "min-h-12 rounded-xl border-2 border-status-red-900 bg-white px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-red-900";
+      const buttonClass = "min-h-12 rounded-xl border-2 border-status-red-900 bg-white px-4 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-red-900";
       return (
         <main className="mx-auto w-full max-w-3xl px-4 py-6" role="alert">
           <section className="rounded-2xl border-2 border-status-red-900 bg-status-red-100 p-4 text-status-red-950">
-            <h1 className="text-xl font-title">{t("money.screenError")}</h1>
+            <CardTitle as="h1" tone="text-status-red-950">{t("money.screenError")}</CardTitle>
             <div className="mt-4 flex flex-wrap gap-2">
               {this.props.onBack && (
                 <button type="button" onClick={() => this.props.onBack()} className={buttonClass}>
