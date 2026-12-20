@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { ENV } from "./helpers/lookChecks.js";
+
+// rules_global.stock_leftovers points 4 and 5 in real Edge: the card Money on your shelf at the top of the Stock screen
+// at 340, 800 and 1280. Long names and large amounts, so anything that can run out of the card does. SHOTS=<folder>
+// keeps pictures.
+const SHOTS = process.env.SHOTS;
+const NAME = "Nana Akosua Special Perfumed Rice 50kg Extra Long Grain";
+
+// 11 items of 10,000 bottles, at 999.99 and one pesewa less for each next one, and one item with no cost.
+async function seed(name) {
+  const { recordStockArrived } = await import("./src/db/stock.js");
+  const shopId = await openFreshShop();
+  await becomeRole(shopId, "owner");
+  for (let number = 0; number < 12; number += 1) {
+    const item = await createProduct({ name: `${name} ${number + 10}`, pricePesewas: 150_000, stock: { trackStock: true, unit: "bottle", countedQuantityMilli: null } });
+    await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: 10_000_000, unitCostPesewas: number === 11 ? null : 99_999 - number }] });
+  }
+}
+// 10,000 x (11 x 99,999 - 55) pesewas.
+const TOTAL = "₵109,993,400.00";
+
+const MEASURE = (count) => `(() => {
+  const card = document.querySelector("[data-shelf-list]");
+  const rows = card ? [...card.querySelectorAll("[data-shelf-row]")] : [];
+  if (rows.length !== ${count} || !card.querySelector("[data-shelf-total]").textContent.includes("₵1")) return null;
+  const box = (el) => el.getBoundingClientRect();
+  const text = (el) => el.textContent.replace(/\\s+/g, " ").trim();
+  const leaves = [...card.querySelectorAll("*")].filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()));
+  const total = card.querySelector("[data-shelf-total]");
+  const more = card.querySelector("[data-show-more]");
+  const own = box(card);
+  return {
+    innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    total: { text: text(total), size: parseFloat(getComputedStyle(total).fontSize), cut: total.scrollWidth > total.clientWidth + 1 },
+    noCost: text(card.querySelector("[data-shelf-no-cost]")),
+    first: text(rows[0]),
+    small: leaves.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
+    outside: [...card.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < own.left - 0.5 || b.right > own.right + 0.5 || b.bottom > own.bottom + 0.5; }).map(text),
+    outsideRow: rows.flatMap((row) => { const r = box(row); return [...row.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < r.left - 0.5 || b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5; }).map(text); }),
+    left: own.left, right: own.right,
+    rowHeight: Math.min(...rows.map((row) => box(row).height)),
+    more: more ? { height: box(more).height, width: box(more).width } : null,
+    above: own.bottom <= box(document.querySelector("[data-run-out-list]")).top
+  };
+})()`;
+
+const tap = (app, selector, what) => waitFor(() => app.evaluate(`(() => {
+  const el = document.querySelector(${JSON.stringify(selector)});
+  if (!el || !el.offsetParent) return false;
+  el.scrollIntoView({ block: "center" });
+  el.click();
+  return true;
+})()`), what);
+
+test("the card Money on your shelf in Edge at 340, 800 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: { shelf: `await (${seed})(${JSON.stringify(NAME)});` }, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 640], [800, 900], [1280, 800]]) {
+      const at = `${width}x${height}`;
+      await app.open("shelf", width, height);
+      await app.tab("Money");
+      await tap(app, "[data-more-details-row]", `${at}: More details`);
+      await tap(app, '[data-details-group="HowMyStockFared"]', `${at}: Stock`);
+      const check = async (count) => {
+        const card = await waitFor(() => app.evaluate(MEASURE(count)), `${at}: ${count} rows`);
+        assert.ok(card.scrollWidth <= card.innerWidth, `${at}: no sideways scroll (${card.scrollWidth})`);
+        assert.ok(card.left >= 0 && card.right <= width, `${at}: the card is inside the screen`);
+        assert.deepEqual(card.outside, [], `${at}: nothing outside the card`);
+        assert.deepEqual(card.outsideRow, [], `${at}: nothing outside its row`);
+        assert.deepEqual(card.small, [], `${at}: no text under 17px`);
+        assert.ok(card.rowHeight >= 48, `${at}: rows are 48px or taller (${card.rowHeight})`);
+        assert.equal(card.above, true, `${at}: above Running out soon`);
+        assert.equal(card.total.text, TOTAL, at);
+        assert.equal(card.total.cut, false, `${at}: the total is not cut`);
+        assert.ok(card.total.size >= 24 && card.total.size <= 56, `${at}: the total is the big number (${card.total.size}px)`);
+        assert.equal(card.noCost, "1 item with no cost is not counted.", at);
+        return card;
+      };
+      const card = await check(10);
+      assert.equal(card.first, `${NAME} 10 ₵9,999,900.00`, at);
+      assert.ok(card.more.height >= 48, `${at}: Show more is 48px or taller (${card.more.height})`);
+      assert.ok(card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);
+      if (SHOTS) {
+        const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+        writeFileSync(join(SHOTS, `shelf-${width}.png`), Buffer.from(data, "base64"));
+      }
+      await tap(app, "[data-shelf-list] [data-show-more]", `${at}: Show more`);
+      assert.equal((await check(11)).more, null, at);
+    }
+  });
+});
