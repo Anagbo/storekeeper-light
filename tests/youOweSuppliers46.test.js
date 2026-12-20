@@ -138,9 +138,9 @@ test("46 long name and GH₵12,345.00 do not clip at 360px (class contract)", as
   assert.ok(!/amount-fit/.test(cls(amount)), "never shrunk");
 });
 
-test("46 uses PosBackButton", () => {
+test("46 uses the shared header with Back", () => {
   const source = readFileSync(new URL("../src/pos/SupplierScreens.jsx", import.meta.url), "utf8");
-  assert.ok(source.slice(source.indexOf("export function YouOweSuppliers")).includes("<PosBackButton"));
+  assert.match(source.slice(source.indexOf("export function YouOweSuppliers")), /<ScreenHeader [^>]*onBack=\{onBack\}/);
 });
 
 // Item 1 (11 Nov 2026): the Pay sheet.
