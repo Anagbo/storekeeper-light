@@ -368,7 +368,7 @@ export default function MyMoney({
                 <span className="min-w-0">
                   <span className="block text-[15px] font-name leading-snug sm:text-[17px]">{t(label)}</span>
                   <span className="amount-fit block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>
-                  <span className="block text-base font-button text-emerald-900 sm:text-[17px]">{t(link)}</span>
+                  <span className="block text-base font-button text-primary sm:text-[17px]">{t(link)}</span>
                 </span>
               </button>
             ))}

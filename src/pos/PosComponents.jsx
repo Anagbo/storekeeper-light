@@ -383,7 +383,7 @@ function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate, r
       title={mode === "rail" ? name : undefined}
       className={`${SIDE_ROW_BASE} ${SIDE_ROW_MODES[mode]} ${active ? SIDE_ROW_ACTIVE : SIDE_ROW_IDLE}`}
     >
-      <Icon size={mode === "rail" ? 26 : 24} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${active ? "text-on-light-alt" : "text-emerald-900"}`} />
+      <Icon size={mode === "rail" ? 26 : 24} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${active ? "text-on-light-alt" : "text-primary"}`} />
       {mode === "sidebar" && !detail && <span className="min-w-0 truncate">{name}</span>}
       {mode === "sidebar" && detail && (
         <span className="min-w-0 flex-1 py-1.5">

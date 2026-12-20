@@ -20,3 +20,7 @@ function found(pattern) {
 test("no screen writes its own light green surface", () => {
   assert.deepEqual(found(/\bbg-((emerald|green)-(50|100|200)\b|\[#(D1FAE5|E3F4EA)\])|\bring-emerald-300\b/i), []);
 });
+
+test("no screen writes its own green text or icon colour", () => {
+  assert.deepEqual(found(/^(?!.*border-t-\[3px\]).*\btext-((emerald|green)-\d+\b|\[#03543F\])/i), []); // the tab slot is item 3b
+});

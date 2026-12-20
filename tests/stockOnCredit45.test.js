@@ -42,7 +42,7 @@ test("45 picker: one card headed \"Who do you owe?\", radio rows 60px, names in 
   // Point 13 (17 Dec 2026): not dashed any more; the secondary tint with dark-green text.
   assert.doesNotMatch(cls(rows[2]), /border-dashed/);
   assert.match(cls(rows[2]), /border-\[#CBD5E1\]! bg-white/); // 16b a: white with the hairline
-  assert.match(cls(rows[2]), /text-\[#064E3B\]/);
+  assert.match(cls(rows[2]), /\btext-primary-ink\b/);
   // rules_global.button_system.add_variants (17 Nov 2026): the AddButton radio variant, "+" then the word.
   assert.equal(textOf(rows[2]), "+ New supplier");
   assert.equal(rows[2].props["data-look"], "add");

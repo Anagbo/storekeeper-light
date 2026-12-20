@@ -275,7 +275,7 @@ test("3.11: the two debt tiles are white pressed buttons with a border, no colou
   // Soft look run 3 (rules_global.visual_system point 2): a tappable tile is the secondary tint with no outline
   // (was white with a 2px slate-300 border); still a real pressed button, no coloured edge, neutral amounts.
   // 16b a (17 Dec 2026): the secondary look is white with the 1px #CBD5E1 hairline (was the tint #EEF5F0).
-  assert.match(owed.props.className, /border! border-\[#CBD5E1\]! bg-white text-\[#064E3B\]/);
+  assert.match(owed.props.className, /border! border-\[#CBD5E1\]! bg-white text-primary-ink/);
   assert.doesNotMatch(owed.props.className, /border-l-/, "no coloured left edge (24 Nov 2026)");
   for (const node of [...walk(owed)].filter((child) => typeof child.props?.className === "string")) assert.doesNotMatch(node.props.className, /text-(rose|amber|status)-/, "neutral amount");
 });

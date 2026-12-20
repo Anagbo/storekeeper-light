@@ -90,7 +90,7 @@ export function AuthNotice({ children }) {
 
 // A Forgot your PIN? style text link: 48px target, green, no fill.
 export function TextLink({ children, ...props }) {
-  return <button type="button" {...props} className="flex min-h-12 w-full items-center justify-center rounded-lg px-3 text-[18px] font-button text-[#03543F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
+  return <button type="button" {...props} className="flex min-h-12 w-full items-center justify-center rounded-lg px-3 text-[18px] font-button text-primary-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">{children}</button>;
 }
 
 // UI polish 3, item 7: the one failure line of 74, 75, 77, 78 and the new recovery code PIN step

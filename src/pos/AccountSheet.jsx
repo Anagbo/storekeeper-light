@@ -83,7 +83,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
 
   const personAndShop = (
     <>
-      <UserRound size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+      <UserRound size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {(name || role) && <span data-account-person="" className="block truncate text-[19px] font-button leading-tight">{name || role}</span>}
         {name && role && <span data-account-role="" className="block text-[15px] font-body text-[#475569]">{role}</span>}
@@ -122,7 +122,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           )}
           {rowsFor(ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone).map(({ route, label, detail, icon: Icon }) => (
             <button key={route} type="button" data-account-row={route} onClick={() => onChoose(route)} aria-current={route === current ? "page" : undefined} className={`${ROW} text-[19px] font-button`}>
-              <Icon size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+              <Icon size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {t(label)}
                 {detail && <>{" "}<span data-account-detail="" className="block text-[15px] font-body leading-snug text-[#475569]">{t(detail)}</span></>}
@@ -131,7 +131,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           ))}
           {lockRow && (
             <button type="button" data-account-row={lockRow} aria-haspopup="dialog" onClick={onLock} className={`${ROW} text-[19px] font-button`}>
-              <LockIcon size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+              <LockIcon size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {t(LOCK_ROWS[lockRow].label)}
                 {LOCK_ROWS[lockRow].detail && <>{" "}<span data-account-detail="" className="block text-[15px] font-body leading-snug text-[#475569]">{t(LOCK_ROWS[lockRow].detail)}</span></>}
@@ -140,7 +140,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           )}
           {shared && (
             <button type="button" data-account-row="switch" onClick={() => { onClose(); switchSeller(); }} className={`${ROW} text-[19px] font-button`}>
-              <Users size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />
+              <Users size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1">{t("sell.switchSeller")}</span>
             </button>
           )}
@@ -150,7 +150,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           ) : signedIn && locked ? null : (
             // Locked: no Sign out, which would not unlock the phone (rules_global.owner_lock point 4).
             <button type="button" data-account-row={signedIn ? "sign-out" : "sign-in"} aria-haspopup={signedIn ? "dialog" : undefined} onClick={signedIn ? onSignOut : () => onChoose("SignIn")} className={`${ROW} text-[19px] font-button`}>
-              {signedIn ? <LogOut size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" /> : <LogIn size={26} strokeWidth={2.2} className="shrink-0 text-emerald-900" aria-hidden="true" />}
+              {signedIn ? <LogOut size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" /> : <LogIn size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />}
               <span className="min-w-0 flex-1">{signedIn ? t("settings.signOut") : t("auth.signIn")}</span>
             </button>
           )}

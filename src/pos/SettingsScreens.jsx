@@ -80,7 +80,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       onClick={onClick}
       className={`flex min-h-[60px] w-full shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${current ? "border-2 border-emerald-900 bg-light-row" : "border border-[#E2E8F0] bg-white hover:bg-slate-50"}`}
     >
-      <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-[#03543F]" />
+      <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary-alt" />
       <span className="min-w-0 flex-1">
         <span id={`settings-row-${id}-title`} className="block truncate text-[18px] font-name text-[#0F172A]">{title}</span>
         <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block truncate text-[15px] text-slate-700">{detail}</span>

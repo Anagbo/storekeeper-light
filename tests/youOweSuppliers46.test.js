@@ -248,7 +248,7 @@ test("46 Pay is solid green only for Late and Due in 3 days or less, outlined gr
   for (const name of ["Late", "Today", "Three"]) assert.match(pay(name), /(^|\s)bg-primary(\s|$)/, name);
   for (const name of ["Four", "Nodate"]) {
     assert.match(pay(name), /border-\[#CBD5E1\]! bg-white/, name);
-    assert.match(pay(name), /text-\[#064E3B\]/, name);
+    assert.match(pay(name), /\btext-primary-ink\b/, name);
     assert.ok(!/bg-emerald-900|bg-primary/.test(pay(name)), name);
   }
 });

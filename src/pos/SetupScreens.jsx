@@ -79,7 +79,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
         onClick={() => setSellMode("numbers")}
         className={`${MODE_TILE} ${sellMode === "numbers" ? MODE_CHOSEN : MODE_REST}`}
       >
-        <Calculator size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
+        <Calculator size={36} className="shrink-0 text-primary" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <strong className="block text-[22px] font-button">{t("setup.amountMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.amountModeHint")}</span>
@@ -93,7 +93,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
         onClick={() => setSellMode("items")}
         className={`${MODE_TILE} ${sellMode === "items" ? MODE_CHOSEN : MODE_REST}`}
       >
-        <List size={36} className="shrink-0 text-emerald-900" aria-hidden="true" />
+        <List size={36} className="shrink-0 text-primary" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <strong className="block text-[22px] font-button">{t("setup.itemsMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.itemsModeHint")}</span>

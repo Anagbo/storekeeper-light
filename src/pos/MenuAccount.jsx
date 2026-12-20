@@ -51,7 +51,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
     const words = [name, t("staff.sharedPhoneName"), t("menu.signOutInSettings")].filter(Boolean);
     return (
       <div data-menu-account="" data-menu-account-shared="" title={rail ? words.join(" · ") : undefined} className={`flex shrink-0 flex-col border-t-2 border-slate-200 pt-2 ${rail ? "w-14 items-center gap-1" : "min-w-0 px-4"}`}>
-        {rail && <Users size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-emerald-900" />}
+        {rail && <Users size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary" />}
         {name && <p data-menu-account-name="" className={`truncate font-name text-[#0F172A] ${rail ? "w-full text-center text-[15px]" : "text-[17px]"}`}>{name}</p>}
         <p data-menu-account-note="" className={rail ? "sr-only" : "text-[15px] font-body text-[#475569]"}>{t("staff.sharedPhoneName")}</p>
         <p data-menu-account-note="" className={rail ? "sr-only" : "text-[15px] font-body text-[#475569]"}>{t("menu.signOutInSettings")}</p>
@@ -76,7 +76,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
         onClick={signedIn ? onSignOut : onSignIn}
         className={`flex min-h-12 items-center gap-3.5 rounded-[14px] text-[18px] font-button text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-800 ${rail ? "w-12 justify-center" : "w-full px-4 text-left"}`}
       >
-        <Icon size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-emerald-900" />
+        <Icon size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary" />
         {!rail && <span className="min-w-0">{label}</span>}
       </button>}
     </div>

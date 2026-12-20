@@ -222,10 +222,10 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
         <strong data-tile-name="" className={`min-w-0 break-words text-base font-name leading-tight text-slate-900 ${inSaleLine ? "mr-7" : ""}`}>{product.name}</strong>
         {left ? (
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-[#064E3B]">{priceText}</span>
+            <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-primary-ink">{priceText}</span>
             <StockChip product={product} compact />
           </span>
-        ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-[#064E3B]">{priceText}</span>}
+        ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-primary-ink">{priceText}</span>}
       </span>
       {/* The badge hangs over the corner so it clears the name and price. The accessible name also says the count. */}
       {inSaleLine && (
@@ -286,7 +286,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           {normalizedQuery ? t("sellItems.noMatches") : !edits ? t("items.emptyForSalesperson") : (
             <>
               {t("sellItems.noItemsYetStart")}{" "}
-              <strong className="font-button text-emerald-900">+ {t("sellItems.newItem")}</strong>{" "}
+              <strong className="font-button text-primary">+ {t("sellItems.newItem")}</strong>{" "}
               {t("sellItems.noItemsYetEnd")}
             </>
           )}

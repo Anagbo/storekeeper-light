@@ -193,7 +193,7 @@ test("D13d Backup pane: two flat sections with the phone's arrows, green Downloa
     // tint (#EEF5F0, #064E3B text) with no dark 2px outline at rest; the rule kept: it is never the green primary.
     const chooseClasses = choose.props.className.split(/\s+/);
     // 16b a (17 Dec 2026): the secondary look is now white with the 1px #CBD5E1 hairline.
-    assert.ok(chooseClasses.includes("bg-white") && chooseClasses.includes("border-[#CBD5E1]!") && chooseClasses.includes("text-[#064E3B]"), `${width}: Choose backup file is the secondary look`);
+    assert.ok(chooseClasses.includes("bg-white") && chooseClasses.includes("border-[#CBD5E1]!") && chooseClasses.includes("text-primary-ink"), `${width}: Choose backup file is the secondary look`);
     assert.ok(!chooseClasses.includes("border-[#0F172A]") && !chooseClasses.some((name) => /^bg-(\[#03543F\]|primary)/.test(name)), `${width}: Choose backup file has no dark outline and is not the green primary`);
     for (const button of [download, choose]) assert.match(button.props.className, /max-w-\[240px\]/);
 

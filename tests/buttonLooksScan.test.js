@@ -59,7 +59,7 @@ test("no screen draws its own add (dashed green), leave (grey outline) or underl
     for (const { text, line } of classStrings(read(file))) {
       const tokens = text.split(/\s+/);
       if (tokens.some((token) => /(^|:)underline$/.test(token) || /^decoration-/.test(token))) problems.push(`${file}:${line} underlined text: ${text.slice(0, 90)}`);
-      if (tokens.includes("border-dashed") && /emerald|green/.test(text)) problems.push(`${file}:${line} its own dashed green (add) look: ${text.slice(0, 90)}`);
+      if (tokens.includes("border-dashed") && /emerald|green|primary|accent/.test(text)) problems.push(`${file}:${line} its own dashed green (add) look: ${text.slice(0, 90)}`);
       if (/border-\[#64748B\]/i.test(text)) problems.push(`${file}:${line} its own grey-outline (leave) look: ${text.slice(0, 90)}`);
       // The danger look comes only from PosSecondaryButton tone="danger" (button_system.danger).
       if (tokens.some((token) => /^border-(rose|status-red)-\d+!?$/.test(token)) && tokens.some((token) => /^text-(rose|status-red)-\d+!?$/.test(token)) && tokens.some((token) => /!$/.test(token))) problems.push(`${file}:${line} its own red (danger) override: ${text.slice(0, 90)}`);
@@ -77,7 +77,7 @@ test("no tappable plain green text: a <button> or <a> with green text has a bord
         const className = text.match(/className=(?:"([^"]*)"|\{`([^`]*)`\})/);
         if (!className) continue;
         const classes = className[1] ?? className[2];
-        const green = /\btext-emerald-\d+\b|\btext-green-\d+\b|\btext-status-(green-\d+|money-in)\b/.test(classes);
+        const green = /\btext-emerald-\d+\b|\btext-green-\d+\b|\btext-status-(green-\d+|money-in)\b|\btext-(primary|on-light-tab|on-light-deep|accent)(?![-\w])/.test(classes);
         // Any border class counts (a shared class constant like ${SQUARE} carries its own width).
         const outlined = /(^|\s)border(\s|$|-(?!0\b|transparent\b|none\b))/.test(classes);
         const filled = /\bbg-(?!transparent)/.test(classes);
@@ -182,7 +182,7 @@ test("status tags are never tappable: SignedTag and PosStatusTag are spans", () 
 test("the scan catches a screen-drawn add, leave and link look, and passes the tags", () => {
   const flagged = (source) => classStrings(source).filter(({ text }) => {
     const tokens = text.split(/\s+/);
-    return tokens.some((token) => /(^|:)underline$/.test(token)) || (tokens.includes("border-dashed") && /emerald|green/.test(text)) || /border-\[#64748B\]/i.test(text);
+    return tokens.some((token) => /(^|:)underline$/.test(token)) || (tokens.includes("border-dashed") && /emerald|green|primary|accent/.test(text)) || /border-\[#64748B\]/i.test(text);
   }).length;
   assert.equal(flagged(`<button className="border-2 border-dashed border-emerald-900 text-emerald-900">+ X</button>`), 1);
   assert.equal(flagged(`<button className="h-[52px] border-2 border-[#64748B] text-[#334155]">Skip</button>`), 1);

@@ -65,7 +65,7 @@ test("20 empty: \"+ New item\" in the message is a <strong> (bold, dark green); 
   assert.ok(strong, "the message contains a <strong>");
   assert.equal(textOf(strong).replace(/\s+/g, " ").trim(), "+ New item");
   assert.equal(weightRole(strong), "button", "+ New item: the button weight, like the tile label");
-  assert.match(strong.props.className, /text-emerald-900/, "same dark green as the + New item tile label");
+  assert.match(strong.props.className, /\btext-primary(?![-\w])/, "same dark green as the + New item tile label");
   assert.doesNotMatch(message.props.className, /font-(semibold|bold|extrabold)/, "the rest of the sentence is regular weight");
   setLiveQuery(null);
 });
@@ -162,7 +162,7 @@ test("20 new item: a newly created item appears as a tile and selects like any o
 const classes = (node) => node.props.className.split(/\s+/);
 // Point 13 (17 Dec 2026): the add look is the secondary tint, never dashed; same 72px height, 2px (clear) frame and corners.
 // 16b a (17 Dec 2026): white with the 1px #CBD5E1 hairline (important, over the clear 2px frame).
-const SAME_LOOK = ["min-h-[72px]", "border-2", "border-transparent", "border!", "border-[#CBD5E1]!", "bg-white", "text-[#064E3B]", "rounded-[14px]"];
+const SAME_LOOK = ["min-h-[72px]", "border-2", "border-transparent", "border!", "border-[#CBD5E1]!", "bg-white", "text-primary-ink","rounded-[14px]"];
 const notDashed = (node) => assert.ok(!classes(node).includes("border-dashed"), "never dashed");
 const SUGAR = product({ id: productIdFor(3), name: "Sugar", defaultPricePesewas: 500 });
 const OIL = product({ id: productIdFor(4), name: "Oil", defaultPricePesewas: 3000 });

@@ -35,7 +35,7 @@ test("16 chips: Cash and MoMo have a pencil chip with its accessible name; Owe s
     const node = chip(view.tree, method);
     assert.ok(node, `Edit ${method} amount`);
     assert.equal(pencils(node).length, 1, `${method} pencil`);
-    assert.match(pencils(node)[0].props.className, /text-emerald-900/);
+    assert.match(pencils(node)[0].props.className, /\btext-primary(?![-\w])/);
     const c = cls(node);
     // Soft look run 3 (rules_global.visual_system point 2): the editable chip is a button, so it is the secondary
     // tint with a transparent 2px frame (same size) instead of the grey chip; its amount stays #0F172A.

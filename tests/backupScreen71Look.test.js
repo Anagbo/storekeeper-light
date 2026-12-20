@@ -51,7 +51,7 @@ test("71 look: a green download icon and a green upload icon sit before the card
     const icon = iconNamed(card, name);
     assert.ok(icon, `${name} icon present`);
     assert.equal(icon.props["aria-hidden"], "true");
-    assert.match(cls(icon), /text-\[#03543F\]|text-emerald-900/);
+    assert.match(cls(icon), /\btext-primary(-alt)?(?![-\w])/);
     const nodes = [...walk(card)];
     assert.ok(nodes.indexOf(icon) < nodes.indexOf(heading), "icon comes before the heading");
   }
@@ -72,11 +72,11 @@ test("71 look: both buttons are 56px, bold 800 18px, with the right colours and 
   assert.ok(hasRole(download, "text-on-primary"), "white text");
   // Soft look run 3 (rules_global.visual_system point 2): Choose backup file is a secondary button, the tint with no
   // outline (was white with a 2px #0F172A border); still clearly not the green action.
-  assert.match(cls(choose), /bg-white text-\[#064E3B\]/); // 16b a: the secondary look is white
+  assert.match(cls(choose), /bg-white text-primary-ink/); // 16b a: the secondary look is white
   assert.match(cls(choose), /border-\[#CBD5E1\]!/);
-  assert.match(cls(choose), /text-\[#064E3B\]/);
+  assert.match(cls(choose), /\btext-primary-ink\b/);
   assert.match(cls(choose), /border-transparent/);
-  assert.doesNotMatch(cls(choose), /bg-\[#03543F\]|(bg|border|text)-(emerald|primary)/);
+  assert.doesNotMatch(cls(choose), /bg-\[#03543F\]|(bg|border)-(emerald|primary)|text-(emerald|on-primary)/);
   for (const item of [download, choose]) for (const svg of icons(item)) assert.equal(svg.props["aria-hidden"], "true");
 });
 

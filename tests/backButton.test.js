@@ -17,7 +17,7 @@ test("PosBackButton: arrow-left icon plus the word Back, looks like the prototyp
   // Soft look (17 Dec 2026): same size, radius, type and gap; no dark outline (a 2px dark border class would
   // fail here: it protected "Back looks like the other button"). 16b a (17 Dec 2026): the secondary look is
   // white with a 1px #CBD5E1 hairline (was the tint #EEF5F0).
-  for (const cls of ["h-[52px]", "text-[18px]", "bg-white", "border!", "border-[#CBD5E1]!", "text-[#064E3B]", "rounded-[14px]", "gap-1.5"]) {
+  for (const cls of ["h-[52px]", "text-[18px]", "bg-white", "border!", "border-[#CBD5E1]!", "text-primary-ink", "rounded-[14px]", "gap-1.5"]) {
     assert.ok(button.props.className.split(/\s+/).includes(cls), `class ${cls}`);
   }
   for (const cls of ["border-2", "border-[#0F172A]", "bg-[#EEF5F0]"]) {

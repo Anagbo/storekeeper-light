@@ -181,7 +181,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
                   {seesCost && hasNoCost(item) && <CostNotSetLine />}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
-                  <span className={`font-amount ${itemPricePesewas(item) !== null ? "text-emerald-900" : "text-[#0F172A]"}`}>
+                  <span className={`font-amount ${itemPricePesewas(item) !== null ? "text-primary" : "text-[#0F172A]"}`}>
                     {itemPriceText(item, edits)}
                   </span>
                   <StockChip product={item} showUncounted />

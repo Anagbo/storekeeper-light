@@ -46,7 +46,7 @@ function ChoiceTile({ icon: Icon, title, detail, disabled = false, highlighted =
   // "Last used" tag (highlighted no longer changes the frame: a dark-green frame means selected). Disabled is the grey.
   void highlighted;
   return <button type="button" disabled={disabled} onClick={onClick} className={`flex min-h-[92px] items-center gap-3 rounded-[20px] border-[3px] border-transparent p-3 text-left ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}>
-    <Icon size={30} className="shrink-0 text-emerald-900" aria-hidden="true" />
+    <Icon size={30} className="shrink-0 text-primary" aria-hidden="true" />
     <span className="min-w-0 flex-1"><b className="block text-xl font-name">{title}</b><span className="text-base text-slate-800">{detail}</span>{children}</span>
   </button>;
 }
@@ -336,7 +336,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
           <legend className="mb-2 text-lg font-name">Network</legend>
           <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl px-1 text-sm font-button ${networkLook(settings.network === item)}`}>{item}</button>)}</div>
         </fieldset>
-        {maskedLine && <p className="mt-2 text-base font-body text-emerald-900">{maskedLine}</p>}
+        {maskedLine && <p className="mt-2 text-base font-body text-primary">{maskedLine}</p>}
       </>}
     </div>;
   const phoneRequestRow = <div className={boxed ? "border-t border-[#E2E8F0] px-[14px] py-[14px]" : "border-t-2 border-[#E2E8F0] py-4"}>

@@ -19,7 +19,7 @@ export const SOFT_TILE_CHIP = "bg-[#F1F5F9]";
 // selected state (2px dark-green border) does not move them; at rest the 1px line wins over that frame
 // without each call site restructuring its widths. With border-box the outer size is unchanged.
 export const SECONDARY_FILL = "border! border-[#CBD5E1]! bg-white";
-export const SECONDARY_TINT = `${SECONDARY_FILL} text-[#064E3B]`;
+export const SECONDARY_TINT = `${SECONDARY_FILL} text-primary-ink`;
 // The Sell item tile avatar (rules_global.visual_system point 7, 17 Dec 2026): a 34px circle in a light
 // green tint with the item's letter in #064E3B. The only colour added in run 2.
 export const AVATAR_TINT = "bg-light-avatar text-on-light";

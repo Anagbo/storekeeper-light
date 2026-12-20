@@ -159,7 +159,7 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
           <b data-owed-total="" className={`block whitespace-nowrap leading-tight text-[#0F172A] ${wide ? "text-[40px] font-amount-big" : "text-[30px] font-amount-big"}`}><Amount hidden={hidden} pesewas={data.debtPesewas} /></b>
           {owedPeople > 0 && <span data-owed-count="" className={`mt-0.5 block text-slate-600 ${wide ? "text-[17px]" : "text-[15px]"}`}>{owedCountLine}</span>}
         </span>
-        <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-emerald-900 font-button`}>{t("home.seeAll")}</span>
+        <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
       </button>
       <div className="h-px bg-slate-200" />
       <p className={`uppercase tracking-[0.06em] text-slate-600 ${wide ? "text-[17px] font-name" : "text-[13px] font-name"}`}>{t("home.collectFirst")}</p>
@@ -225,7 +225,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
       <ul ref={measureRef} aria-hidden="true" inert="" data-home-compact-measure="" className="pointer-events-none invisible absolute inset-x-0 top-0">{rows.map((row) => <CompactTransactionRow key={row.id} row={row} hidden={hidden} measure />)}</ul>
       <ul data-home-compact="" className="min-w-0">{rows.slice(0, shown).map((row) => <CompactTransactionRow key={row.id} row={row} hidden={hidden} />)}</ul>
       {more > 0 && (
-        <button type="button" data-home-more="" onClick={() => onNavigate("TodaysTransactions")} className={`flex min-h-12 w-full items-center rounded-lg text-left text-[15px] font-button text-[#03543F] ${FOCUS} focus-visible:outline-emerald-800`}>{t("home.moreSeeAll", { count: more })}</button>
+        <button type="button" data-home-more="" onClick={() => onNavigate("TodaysTransactions")} className={`flex min-h-12 w-full items-center rounded-lg text-left text-[15px] font-button text-primary-alt ${FOCUS} focus-visible:outline-emerald-800`}>{t("home.moreSeeAll", { count: more })}</button>
       )}
     </div>
   );
@@ -236,7 +236,7 @@ function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = 
     <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-[#E2E8F0] bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
       <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-emerald-800`}>
         <span data-home-transactions-title="" className="min-w-0 truncate text-[17px] font-name text-slate-600">{t("home.transactionsLink")}</span>
-        <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-emerald-900">{t("home.seeAll")}</span>
+        <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
       </button>
       {rows === null ? (
         <p className="py-2 text-[17px] text-slate-700">{t("home.tableLoadFailed")}</p>

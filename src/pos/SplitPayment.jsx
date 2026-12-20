@@ -151,7 +151,7 @@ export default function SplitPayment({
           // (GH₵12,345.00 at 360px) moves the chip and x under the name, so neither is clipped.
           <div key={part.paymentMethod} data-split-row={part.paymentMethod} className="flex min-h-16 min-w-0 flex-col justify-center gap-1 rounded-2xl border border-[#E2E8F0] bg-white px-2 py-2">
             <div data-row-line="" className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <Icon size={22} className="shrink-0 text-emerald-900" aria-hidden="true" />
+              <Icon size={22} className="shrink-0 text-primary" aria-hidden="true" />
               {/* rules_global.button_system.open_text_sweep (17 Nov 2026): the method name is plain text,
                   never tappable; the pencil chip is the one way to edit the amount. */}
               <div data-row-name="" className={nameClass}>{name}</div>
@@ -161,7 +161,7 @@ export default function SplitPayment({
                 ) : editable ? (
                   <button type="button" disabled={busy} aria-label={t("split.editAmount", { method: name })} onClick={() => startEdit(part)} className={`${editChipClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800`}>
                     <span className={busy ? "" : "text-[#0F172A]"}>{formatGhs(part.amountPesewas)}</span>
-                    <Pencil data-pencil="" size={16} className="shrink-0 text-emerald-900" aria-hidden="true" />
+                    <Pencil data-pencil="" size={16} className="shrink-0 text-primary" aria-hidden="true" />
                   </button>
                 ) : (
                   <strong className={chipClass}>{formatGhs(part.amountPesewas)}</strong>

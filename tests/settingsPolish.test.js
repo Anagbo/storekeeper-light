@@ -131,7 +131,7 @@ test("47 rows: MoMo payments, My plan and Backup and restore each have a small g
     assert.equal(svgs.length, 1, `${title} has one icon`);
     assert.match(svgs[0].props.className ?? "", new RegExp(`lucide-${icon}`), `${title}: ${icon}`);
     assert.equal(svgs[0].props["aria-hidden"], "true");
-    const holder = nodes(button, (node) => node.type === "span" && /03543F/.test(node.props.className ?? "") && nodes(node, (child) => child.type === "svg").length === 1)[0];
+    const holder = nodes(button, (node) => node.type === "span" && /\btext-on-light-alt\b/.test(node.props.className ?? "") && nodes(node, (child) => child.type === "svg").length === 1)[0];
     assert.ok(holder, `${title}: the icon is green`);
     const labelIndex = textOf(button).indexOf(title);
     assert.ok(labelIndex >= 0);
