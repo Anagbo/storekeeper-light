@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readColour, writeHex } from "../src/theme/colourMath.js";
 import { ACTIVE_PALETTE, FALLBACK_PALETTE, PALETTES, paletteVariables, resolvePalette } from "../src/theme/palettes.js";
 import { THEME_COLOURS } from "./helpers/themeColours.js";
 
@@ -33,6 +34,61 @@ test("every palette has all the roles, each with sub-roles that are colours, and
       for (const [name, value] of Object.entries(subRoles)) assert.match(value, COLOUR, `${key} ${name}`);
     }
   }
+});
+
+// key: primary, light, onLight, edge, accent (the owner's six mocks; white on the primary everywhere).
+const PRESETS = {
+  slate: ["#374151", "#F3F4F6", "#1F2937", "#D1D5DB", "#374151"],
+  lightgrey: ["#1D4ED8", "#EEF1F5", "#1E293B", "#CBD5E1", "#1D4ED8"],
+  mint: ["#047857", "#E4F6EE", "#064E3B", "#9FD8BC", "#047857"],
+  teal: ["#115E59", "#E3F3F1", "#134E4A", "#A5D4CF", "#115E59"],
+  earth: ["#92400E", "#FAF1E4", "#5B2A0A", "#E2CBA8", "#92400E"],
+  charcoal: ["#18212B", "#EFF5F3", "#18212B", "#C9D8D3", "#10B981"]
+};
+
+test("the six presets have the owner's exact values, and every shade is a 6-digit hex", () => {
+  assert.deepEqual(Object.keys(PALETTES), ["default", ...Object.keys(PRESETS)]);
+  for (const [key, wanted] of Object.entries(PRESETS)) {
+    const { primary, onPrimary, light, onLight, edge, accent } = PALETTES[key];
+    assert.deepEqual([primary.primary, light.light, onLight["on-light"], edge["edge-mid"], accent.accent], wanted, key);
+    assert.equal(onPrimary["on-primary"], "#FFFFFF", key);
+    for (const [name, value] of Object.entries(paletteVariables(key))) assert.match(value, /^#[0-9A-F]{6}$/, `${key} ${name}`);
+    assert.deepEqual(Object.keys(paletteVariables(key)), Object.keys(paletteVariables("default")), `${key}: the same variables as default`);
+  }
+});
+
+// The shades that simply are the role's base value in a preset (palettes.js), so two of them are equal there.
+const BASE_SHADES = [["primary", "primary-alt", "primary-ink"], ["on-light", "on-light-alt", "on-light-tab"], ["edge-mid", "edge-strong"]];
+
+test("every preset keeps the default's order of lightness inside a role", () => {
+  for (const key of Object.keys(PRESETS)) {
+    for (const [role, shades] of Object.entries(PALETTES.default).filter(([name]) => name !== "accent")) {
+      const before = Object.entries(shades).map(([name, value]) => [name, readColour(value).l]);
+      for (const [a, la] of before) {
+        for (const [b, lb] of before) {
+          // Under half a percent is the same step written twice (#CBD5E1 and slate 300).
+          if (la - lb < 0.005 || BASE_SHADES.some((same) => same.includes(a) && same.includes(b))) continue;
+          const [pa, pb] = [a, b].map((name) => readColour(PALETTES[key][role][name]).l);
+          assert.ok(pa > pb, `${key}: ${a} (${pa.toFixed(3)}) is lighter than ${b} (${pb.toFixed(3)})`);
+        }
+      }
+    }
+    const l = (role, name) => readColour(PALETTES[key][role][name]).l;
+    assert.ok(l("edge", "edge-soft") > l("edge", "edge-mid") && l("edge", "edge-mid") > l("edge", "edge-dim"), `${key}: soft, mid, dim`);
+    assert.ok(l("light", "light-selection") < l("light", "light"), `${key}: selection is darker than light`);
+  }
+});
+
+test("the pressed primary is 12 percent darker in lightness", () => {
+  for (const key of Object.keys(PRESETS)) {
+    const { primary, primaryPressed } = PALETTES[key];
+    const ratio = readColour(primaryPressed["primary-pressed"]).l / readColour(primary.primary).l;
+    assert.ok(Math.abs(ratio - 0.88) < 0.01, `${key}: ${ratio}`);
+  }
+});
+
+test("a colour read and written again is the same colour", () => {
+  for (const value of ["#000000", "#FFFFFF", "#1D4ED8", "#92400E", "#10B981", "#CBD5E1"]) assert.equal(writeHex(readColour(value)), value);
 });
 
 test("styles.css has the default palette: the same variables with the same values", () => {
