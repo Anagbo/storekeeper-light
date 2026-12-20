@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App.jsx";
+import { BUILT_HOME_TRANSACTIONS, devHomeTransactions, setHomeTransactionsPlacement } from "./config/homeTransactions.js";
 import { BUILT_PLACEMENT, devSaleStrip, setSaleStripPlacement } from "./config/saleStrip.js";
 import { applyPalette } from "./theme/applyPalette.js";
 import { devPalette } from "./theme/devPalette.js";
@@ -12,6 +13,8 @@ import "./styles.css";
 applyPalette(import.meta.env.DEV ? devPalette() : ACTIVE_PALETTE);
 // Where the sale strip sits (VITE_SALE_STRIP). Only in development can the address pick: ?saleStrip=top.
 setSaleStripPlacement(import.meta.env.DEV ? devSaleStrip() : BUILT_PLACEMENT);
+// Where Home shows Today’s transactions (VITE_HOME_TRANSACTIONS). Only in development can the address pick: ?homeTransactions=latest.
+setHomeTransactionsPlacement(import.meta.env.DEV ? devHomeTransactions() : BUILT_HOME_TRANSACTIONS);
 
 if ("serviceWorker" in navigator) {
   if (import.meta.env.PROD) {
