@@ -16,6 +16,7 @@ export { dropStockUndo } from "../../src/pos/stockArrivedUndo.js";
 export * as shops from "../../src/db/shops.js";
 export * as products from "../../src/db/products.js";
 export * as stock from "../../src/db/stock.js";
+export * as stockBatches from "../../src/db/stockBatches.js";
 export * as suppliers from "../../src/db/suppliers.js";
 export * as sales from "../../src/db/sales.js";
 export * as debts from "../../src/db/debts.js";
