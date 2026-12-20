@@ -47,8 +47,8 @@ export const PALETTES = Object.freeze({
       "edge-strong": "#CBD5E1",
       "edge-deep": "#94A3B8"
     }),
-    // The bar of the selected tab.
-    accent: Object.freeze({ accent: "oklch(37.8% 0.077 168.94)" })
+    // The bar of the selected tab and its word; accent-label is the word under the Sell circle.
+    accent: Object.freeze({ accent: "oklch(37.8% 0.077 168.94)", "accent-label": "#064E3B" })
   })
 });
 

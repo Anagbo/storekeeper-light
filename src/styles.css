@@ -65,6 +65,7 @@
   --color-edge-strong: #CBD5E1;
   --color-edge-deep: #94A3B8;
   --color-accent: oklch(37.8% 0.077 168.94);
+  --color-accent-label: #064E3B;
 }
 
 /* The FIXED colours: what a colour MEANS, the same in every palette, so never a palette role and never a var() of

@@ -22,10 +22,18 @@ test("no screen writes its own light green surface", () => {
 });
 
 test("no screen writes its own green text or icon colour", () => {
-  assert.deepEqual(found(/^(?!.*border-t-\[3px\]).*\btext-((emerald|green)-\d+\b|\[#03543F\])/i), []); // the tab slot is item 3b
+  assert.deepEqual(found(/\btext-((emerald|green)-\d+\b|\[#(03543F|064E3B)\])/i), []);
+});
+
+test("the selected tab follows the accent roles, and the ring of the Sell circle the light role", () => {
+  const bar = readFileSync(new URL("../src/pos/PosComponents.jsx", import.meta.url), "utf8");
+  assert.match(bar, /active \? "border-accent bg-light-tab font-button text-accent"/);
+  assert.match(bar, /active \? "font-button text-accent-label"/);
+  assert.match(bar, /boxShadow: active \? "0 0 0 3px var\(--color-light\)"/);
+  assert.deepEqual(found(/0 0 0 3px #/), []);
 });
 
 // PinField's active box and the textarea's focus:border are focus rings (run 3).
 test("no screen writes its own green border of a selected state", () => {
-  assert.deepEqual(found(/^(?!.*border-t-\[3px\]).*(?<![:!\w-])border-(emerald-\d+|\[#(03543F|064E3B)\])|shadow-\[[^\]]*#(03543F|064E3B)/i), []);
+  assert.deepEqual(found(/(?<![:!\w-])border-(emerald-\d+|\[#(03543F|064E3B)\])|shadow-\[[^\]]*#(03543F|064E3B)/i), []);
 });

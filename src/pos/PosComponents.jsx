@@ -270,12 +270,12 @@ function SellSlot({ label, Icon, active, badge, badgeWords, onOpen }) {
       onClick={() => onOpen("Sell")}
       aria-current={active ? "page" : undefined}
       aria-label={badgeWords ? `${label}, ${badgeWords}` : undefined}
-      className={`relative flex min-h-12 min-w-12 basis-1/5 flex-none flex-col items-center justify-end pb-1.5 text-[12px] leading-[12px] ${TAB_FOCUS} ${active ? "font-button text-[#064E3B]" : "font-button text-slate-800"}`}
+      className={`relative flex min-h-12 min-w-12 basis-1/5 flex-none flex-col items-center justify-end pb-1.5 text-[12px] leading-[12px] ${TAB_FOCUS} ${active ? "font-button text-accent-label" : "font-button text-slate-800"}`}
     >
       <span
         data-sell-circle=""
         className="absolute left-1/2 grid -translate-x-1/2 place-items-center rounded-full border-[3px] border-white bg-primary-ink text-on-primary"
-        style={{ top: -(SELL_FLOAT_PX + 1), width: SELL_CIRCLE_PX, height: SELL_CIRCLE_PX, boxShadow: active ? "0 0 0 3px #D1FAE5" : undefined }}
+        style={{ top: -(SELL_FLOAT_PX + 1), width: SELL_CIRCLE_PX, height: SELL_CIRCLE_PX, boxShadow: active ? "0 0 0 3px var(--color-light)" : undefined }}
       >
         <Icon size={24} aria-hidden="true" />
         {badge && <SellBadge badge={badge} />}
@@ -292,7 +292,7 @@ function TabSlot({ route, label, Icon, active, onOpen }) {
       data-tab={route}
       onClick={() => onOpen(route)}
       aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-emerald-900 bg-light-tab font-button text-emerald-900" : "border-transparent font-button text-slate-800"}`}
+      className={`relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-accent bg-light-tab font-button text-accent" :"border-transparent font-button text-slate-800"}`}
     >
       <Icon size={20} aria-hidden="true" />
       <span>{label}</span>
