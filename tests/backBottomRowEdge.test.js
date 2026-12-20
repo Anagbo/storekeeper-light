@@ -31,7 +31,7 @@ const SCREENS = [
 // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell (Sell below is inert). Its title, its own
 // pinned row and its scrolling body are read there; the rules measured are the same.
 const SHEET = `document.querySelector("[data-charge-sheet]")`;
-const H1 = `(${SHEET}?.querySelector("h1") ?? [...document.querySelectorAll("main h1")].find((el) => el.offsetParent))`;
+const H1 = `(${SHEET}?.querySelector("h2") ?? [...document.querySelectorAll("main h1")].find((el) => el.offsetParent))`;
 const AREA = `(${SHEET}?.querySelector("[data-charge-body]") ?? document.querySelector("[data-page-area]"))`;
 const titleIs = (title) => `(() => { const h = ${H1}; return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
 const where = `(() => { const h = ${H1}; const d = document.querySelector("[role=dialog] h2, [role=dialog] #collect-title"); return (h ? h.textContent.trim() : "") + "|" + (d ? d.textContent.trim() : ""); })()`;

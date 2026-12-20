@@ -79,7 +79,8 @@ test("D9 at 768, 1024, 1280, 1440: the controls of phone 20 and 55 with the same
   const on20 = names(main(phone)).filter((name) => !name.startsWith("Next") && !["Show this sale", "Close"].includes(name));
   await phone.tap(/^Next/);
   // layout_v2 point 8 step b (V2-3): phone 55 is a sheet (a dialog) over 20; its controls are the sheet's.
-  const on55 = names([...walk(phone.view.tree)].find((node) => node.props?.["data-charge-sheet"] !== undefined));
+  // Its Close (the shared sheet header) is phone only too, like the sale sheet's.
+  const on55 = names([...walk(phone.view.tree)].find((node) => node.props?.["data-charge-sheet"] !== undefined)).filter((name) => name !== "Close");
   const expected = [...new Set([...on20, ...on55, "Other amount"])].sort();
   for (const width of WIDTHS) {
     const wide = await open(width);

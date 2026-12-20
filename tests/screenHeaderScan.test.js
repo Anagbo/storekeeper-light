@@ -16,7 +16,7 @@ const OWN = [
   [/\bfont-title\b/, "its own title text (font-title)"]
 ];
 const FRAME = /<PosPage\b|<WideDialog\b|role="dialog"/;
-const USES_SHARED = /<(?:ScreenHeader|SectionHeading|CardTitle)\b/;
+const USES_SHARED = /<(?:ScreenHeader|SectionHeading|CardTitle|SheetHeader)\b/;
 const TOP_LEVEL = /^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\s+|const\s+|class\s+)([A-Za-z]\w*)/gm;
 
 const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");

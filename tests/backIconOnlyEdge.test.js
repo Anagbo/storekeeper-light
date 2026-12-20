@@ -45,7 +45,7 @@ async function open(app, screen, width) {
   } else {
     await app.steps(screen.steps);
   }
-  if (screen.title) await waitFor(() => app.evaluate(`[...${ROOT}.querySelectorAll("h1")].some((h) => h.offsetParent && new RegExp(${JSON.stringify(screen.title)}).test(h.textContent.trim()))`), `${screen.name} at ${width}`);
+  if (screen.title) await waitFor(() => app.evaluate(`[...${ROOT}.querySelectorAll("h1, [data-sheet-header] h2")].some((h) => h.offsetParent && new RegExp(${JSON.stringify(screen.title)}).test(h.textContent.trim()))`), `${screen.name} at ${width}`);
   await sleep(500);
 }
 

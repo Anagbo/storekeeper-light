@@ -23,7 +23,7 @@ const SCREENS = [
 // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell; its pinned row is the sheet's own and its
 // body is what scrolls (Sell below is inert). The same 12px rule is measured there.
 const SHEET = `document.querySelector("[data-charge-sheet]")`;
-const titleIs = (title) => `(() => { const sheet = ${SHEET}; const h = sheet ? sheet.querySelector("h1") : [...document.querySelectorAll("main h1")].find((el) => el.offsetParent); return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
+const titleIs = (title) => `(() => { const sheet = ${SHEET}; const h = sheet ? sheet.querySelector("h2") : [...document.querySelectorAll("main h1")].find((el) => el.offsetParent); return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
 const AREA = `(${SHEET}?.querySelector("[data-charge-body]") ?? document.querySelector("[data-page-area]"))`;
 
 const MEASURE = `(() => {
