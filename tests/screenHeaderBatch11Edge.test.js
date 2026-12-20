@@ -47,6 +47,8 @@ const removed = `
     ? json(200, { accessToken: "a-1", refreshToken: "r-2", accessExpiresAt: Date.now() + 9e5, refreshExpiresAt: Date.now() + 9e8, userId: "u-1", role: "salesperson", shopIds: [], name: "Ama", needsRecoveryCode: false, shops: [] })
     : json(404, { error: "not_found" });
 `;
+// A short title (centred) next to the long one (from the left).
+const revoked = removed.replace("removed_from_shop", "device_revoked");
 const full = `
   const shopId = await openFreshShop();
   const shops = await import("./src/db/shops.js");
@@ -233,17 +235,20 @@ test("batch 11 at 340, 800 and 1280: the old-records question is a card title wi
 });
 
 test("batch 11 at 340, 800 and 1280: the access-lost screen uses the shared header, no Back", { skip, timeout: 600_000 }, async () => {
-  await withEdgeApp({ seeds: { removed } }, async (app) => {
-    for (const [width, height] of WIDTHS) {
-      await app.open("removed", width, height);
-      await waitFor(() => has(app, BEFORE ? "[data-access-lost] h1" : "[data-access-lost] [data-header-bar]"), `${width}px: the screen`);
-      await sleep(300);
-      if (width === 340) await shoot(app, "batch11-access-lost");
-      if (BEFORE) continue;
-      const state = await app.evaluate(HEADER_STATE.replace(`document.querySelector("[data-header-bar]")`, `document.querySelector("[data-access-lost] [data-header-bar]")`));
-      assert.equal(state.title, "You were removed from Kejetia shop");
-      assert.equal(state.size, phone(width) ? 24 : 30, `${width}px: title size`);
-      checkHeader(state, `${width}px Access lost`, { back: false });
+  await withEdgeApp({ seeds: { removed, revoked } }, async (app) => {
+    for (const [seed, words] of [["removed", "You were removed from Kejetia shop"], ["revoked", "This phone was removed"]]) {
+      for (const [width, height] of WIDTHS) {
+        await app.open(seed, width, height);
+        await waitFor(() => has(app, BEFORE ? "[data-access-lost] h1" : "[data-access-lost] [data-header-bar]"), `${width}px: the screen`);
+        await sleep(300);
+        if (width === 340 && seed === "removed") await shoot(app, "batch11-access-lost");
+        if (BEFORE) continue;
+        const state = await app.evaluate(HEADER_STATE.replace(`document.querySelector("[data-header-bar]")`, `document.querySelector("[data-access-lost] [data-header-bar]")`));
+        assert.equal(state.title, words);
+        assert.equal(state.size, phone(width) ? 24 : 30, `${width}px: title size`);
+        const kind = checkHeader(state, `${width}px Access lost (${seed})`, { back: false });
+        if (seed === "revoked" && !phone(width)) assert.equal(kind, "centred", `${width}px: the short title is centred`);
+      }
     }
   });
 });
