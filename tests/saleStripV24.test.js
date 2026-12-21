@@ -316,6 +316,9 @@ test("24 on the phone: only cash, merchant-confirmed MoMo and Cash + MoMo rows a
   const app = await open();
   await app.menuRow("Today’s transactions");
   assert.equal(app.route, "TodaysTransactions");
+  // rules_global.list_limit: 5 rows at first; the sixth (the oldest, the cash sale) after Show more.
+  assert.equal(listItems(app).length, 5, "five rows at first");
+  await app.tap(/^Show more$/);
   const buttons = rowButtons(app);
   assert.equal(buttons.length, 3, "three tappable rows");
   assert.ok(listItems(app).length > 3, "the other rows are shown too, not as buttons");

@@ -104,8 +104,13 @@ test("Show as a list: each chart on its own, its button told apart by its headin
   await press(toggle("days"));
   assert.deepEqual([clean(toggle("days")), clean(toggle("hours"))], ["Show as a chart", "Show as a list"]);
   assert.deepEqual([marked("data-chart", chart("days")).length, marked("data-chart", chart("hours")).length], [0, 1]);
+  // rules_global.list_limit: the list shows 5 rows, Show more adds the next 5 (busiest days and hours).
+  assert.deepEqual(rows("days"), DAYS.slice(0, 5), "five rows at first");
+  await press(marked("data-show-more", chart("days"))[0]);
   assert.deepEqual(rows("days"), DAYS);
   await press(toggle("hours"));
+  assert.deepEqual(rows("hours"), HOURS.slice(0, 5), "five rows at first");
+  for (let shown = 5; shown < HOURS.length; shown += 5) await press(marked("data-show-more", chart("hours"))[0]);
   assert.deepEqual(rows("hours"), HOURS);
   assert.equal(marked("data-chart", card()).length, 0);
   await press(toggle("days"));

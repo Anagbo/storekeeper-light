@@ -55,10 +55,15 @@ test("29, 43 and 73: each credit shows its real reason, or No reason written", a
   const { credits } = await savedHistory();
   assert.equal(credits.length, SAVED.length);
   const expected = SAVED.map(([, , shown]) => shown).reverse();
-  for (const page of await proofPages(credits)) {
-    const lines = [...page.html.matchAll(/<[a-z]+ data-reason=""[^>]*>([\s\S]*?)<\/[a-z]+>/g)].map((match) => strip(match[1]).replace(/&amp;/g, "&"));
-    assert.deepEqual(lines, expected, `${page.name}: the reason lines, newest first`);
-    assert.doesNotMatch(strip(page.html), /\bSale\b|Other amount|Credit extended/, `${page.name}: no generated word`);
+  // rules_global.list_limit: What happened shows 5 rows at first (a static page cannot tap Show more), so the
+  // newest five are read from the whole history and the four older ones from a history of their own.
+  const newest = credits.slice().sort((a, b) => b.timestamp - a.timestamp);
+  for (const [history, want] of [[credits, expected.slice(0, 5)], [newest.slice(5), expected.slice(5)]]) {
+    for (const page of await proofPages(history)) {
+      const lines = [...page.html.matchAll(/<[a-z]+ data-reason=""[^>]*>([\s\S]*?)<\/[a-z]+>/g)].map((match) => strip(match[1]).replace(/&amp;/g, "&"));
+      assert.deepEqual(lines, want, `${page.name}: the reason lines, newest first`);
+      assert.doesNotMatch(strip(page.html), /\bSale\b|Other amount|Credit extended/, `${page.name}: no generated word`);
+    }
   }
 });
 

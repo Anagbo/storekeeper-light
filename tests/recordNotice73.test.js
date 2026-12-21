@@ -61,7 +61,9 @@ test("73 at 340, 360 and 393px with a long history: the notice is right under Yo
   for (const result of results) {
     const where = `73 at ${result.width}px`;
     assert.equal(result.pageOverflow, false, `${where}: no sideways scroll`);
-    assert.ok(result.pageHeight > result.viewport * 3, `${where}: the history is long (${result.pageHeight}px page in a ${result.viewport}px screen)`);
+    // rules_global.list_limit: What happened shows 5 of the 40 rows at first, so the page is about 2.4 screens
+    // (it was more than 3); still far taller than the screen, which is what the notice check needs.
+    assert.ok(result.pageHeight > result.viewport * 2, `${where}: the history is long (${result.pageHeight}px page in a ${result.viewport}px screen)`);
     assert.equal(result.text, "Nothing can be changed here.");
     assert.equal(result.size, "17px", `${where}: 17px`);
     assert.equal(result.weight, "400", `${where}: plain weight`);
