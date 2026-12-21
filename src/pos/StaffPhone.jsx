@@ -300,10 +300,10 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
             />
           </div>
           {busy && !sheet && <FieldHint>{t("sharedPhone.saving")}</FieldHint>}
+          <LimitedList rows={state.sellers} rowSelector="[data-seller-open]">{(shownRows) => (
           <StaffList id="shared-phone-people" title={t("sharedPhone.people")}>
             {state.sellers.length === 0 && <p data-staff-row="" className={`flex min-h-16 items-center text-[15px] font-body text-[#475569] ${wide ? "px-1" : "px-4"}`}>{t("sharedPhone.nobody")}</p>}
-            <LimitedList rows={state.sellers} rowSelector="[data-seller-open]">{(shownRows) => (
-            shownRows.map((seller) => {
+            {shownRows.map((seller) => {
               const name = displayName(seller.name);
               const pinLine = seller.pinSet ? t("sharedPhone.pinSet") : t("sharedPhone.pinNotSet");
               return (
@@ -323,9 +323,9 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
                   )}
                 </div>
               );
-            })
-            )}</LimitedList>
+            })}
           </StaffList>
+          )}</LimitedList>
           {state.shared && state.sellers.length === 0 && (
             <p data-shared-empty-note="" className="text-[15px] font-body text-[#475569]">
               {t("sharedPhone.emptyListNote", { name: phone.signedInName ? displayName(phone.signedInName) : t("sharedPhone.signedInPerson") })}

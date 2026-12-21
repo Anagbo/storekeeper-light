@@ -123,8 +123,9 @@ test("the card in Edge at 340, 800 and 1280: both charts and both lists fit, a t
 
       await app.evaluate(`document.querySelectorAll("main [data-busiest] [data-list-toggle]").forEach((button) => button.click())`);
       const lists = await look("lists", (page) => page.charts.every(({ rows }) => rows.length > 0));
-      assert.deepEqual(lists.charts.map(({ rows }) => rows.length), [7, 24]);
-      assert.deepEqual(lists.charts[0].rows.map(({ text }) => text), ["Mon 1 sale", "Tue 1 sale", "Wed 1200 sales", "Thu 1 sale", "Fri 1 sale", "Sat 300 sales", "Sun 0 sales"]);
+      // rules_global.list_limit: the list a person reads shows five rows first.
+      assert.deepEqual(lists.charts.map(({ rows }) => rows.length), [5, 5]);
+      assert.deepEqual(lists.charts[0].rows.map(({ text }) => text), ["Mon 1 sale", "Tue 1 sale", "Wed 1200 sales", "Thu 1 sale", "Fri 1 sale"]);
       for (const row of lists.charts.flatMap(({ rows }) => rows)) assert.ok(row.height >= 48, `${width}: ${row.text} is 48px or taller`);
     }
   });

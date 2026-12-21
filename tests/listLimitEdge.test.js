@@ -100,7 +100,7 @@ test("the list limit and the Items count tiles at 340 and 1280", { skip, timeout
       await app.open("shop", width, height);
 
       await app.tab("Items");
-      const rows = wide ? "[data-item-row]" : "main [data-find-group] ~ div.flex-col > div.contents > button";
+      const rows = wide ? "[data-item-row]" : "main [data-find-group] ~ div.flex-col > button";
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-filter]").length === 3`), `${width}px: the tiles`);
       const tiles = await app.evaluate(`[...document.querySelectorAll("[data-item-filter]")].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), top: r.top, height: r.height, width: r.width, right: r.right }; })`);
       // 24 items have a delivery; the other 192 have nothing on hand.
@@ -131,7 +131,7 @@ test("the list limit and the Items count tiles at 340 and 1280", { skip, timeout
       await checkList(app, `${width}px What sells`, width, '[data-what-sells-list="slow"] [data-what-sells-row]', wide ? null : "what-sells-340");
 
       await app.menuRow("Today’s transactions");
-      const today = wide ? "main table tbody tr" : "main [role=list] > div[role=listitem], main [role=list] > div.contents > *:not([data-list-buttons])";
+      const today = wide ? "main table tbody tr" : "main [role=list] > [role=listitem]";
       await checkList(app, `${width}px Today’s transactions`, width, today, wide ? null : "today-340");
     }
   });

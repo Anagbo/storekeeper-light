@@ -106,7 +106,9 @@ test("Sales by shop: the included shops only, biggest first, then Total; the bar
   const colours = [...walk(byShop)].map((node) => node?.props?.className).filter((name) => /\bh-2\b.*rounded-full/.test(name ?? ""));
   assert.equal(colours.length, 2);
   for (const name of colours) assert.match(name, /(^|\s)bg-chart-main(\s|$)/);
-  // The shops left out keep their rows with the reason, under the hero.
+  // The shops left out keep their rows with the reason, under the hero; five rows first (rules_global.list_limit).
+  for (const button of all(view.tree, "data-show-more").filter((node) => node.type === "button")) button.props.onClick();
+  view.rerender();
   assert.deepEqual(["lagos", "old", "takoradi"].map((id) => textOf(marked(view.tree, "data-shop-row", id))), ["LagosDifferent currency", "Old localOnly on this phone", "TakoradiNot on this phone"]);
 });
 

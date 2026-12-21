@@ -80,6 +80,11 @@ test("24: the sum of the green + amounts equals the Money in card (real writers,
   const view = await mount(rows, totals);
   const card = all(view.tree, (n) => n.props["data-summary"] === "money-in")[0];
   assert.ok(textOf(card).includes(`${screenMoney(2950)}`));
+  // Five rows first (rules_global.list_limit); the cards count every row, and so does this once all show.
+  all(view.tree, (n) => n.type === "button" && n.props["data-show-more"] !== undefined)[0]?.props.onClick();
+  setLiveQuery(() => ({ status: "ready", transactions: rows, totals }));
+  view.rerender();
+  setLiveQuery(null);
   const shownPlus = rowViews(view.tree).filter((row) => row.amount.startsWith("+")).reduce((sum, row) => sum + pesewas(row.amount), 0);
   assert.equal(shownPlus, 2950);
 });

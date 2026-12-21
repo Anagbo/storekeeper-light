@@ -19,7 +19,14 @@ const supplier = (over) => ({ id: over.name, phone: "", balancePesewas: 10000, n
 async function mount(suppliers) {
   const { YouOweSuppliers } = await loadJsx("src/pos/SupplierScreens.jsx");
   setLiveQuery(() => suppliers);
-  return render({ type: YouOweSuppliers, props: { onBack() {}, onPay() {} } });
+  const view = render({ type: YouOweSuppliers, props: { onBack() {}, onPay() {} } });
+  // Five cards first (rules_global.list_limit): these cases look at every card, so Show more until all show.
+  for (;;) {
+    const more = [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["data-show-more"] !== undefined);
+    if (!more) return view;
+    more.props.onClick();
+    view.rerender();
+  }
 }
 const all = (tree, match) => [...walk(tree)].filter((node) => node.props && match(node));
 const cls = (node) => String(node.props.className ?? "");

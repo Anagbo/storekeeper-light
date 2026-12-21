@@ -74,15 +74,18 @@ test("the card Running out soon in Edge at 340, 800 and 1280", { skip: browser ?
         assert.equal(card.above, true, `${at}: above How my stock fared`);
         return card;
       };
-      const card = await check(10);
+      const card = await check(5);
       assert.equal(card.first, `${NAME} 10 About 3 days left 9999.5 bottles left`, at);
       assert.ok(card.more.height >= 48, `${at}: Show more is 48px or taller (${card.more.height})`);
-      assert.ok(card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);
+      // rules_global.list_limit: the list column's width on the phone, 240px at most on wide.
+      assert.ok(width === 340 || card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);
       if (SHOTS) {
         const { data } = await app.send("Page.captureScreenshot", { format: "png" });
         writeFileSync(join(SHOTS, `run-out-${width}.png`), Buffer.from(data, "base64"));
       }
       await tap(app, "[data-run-out-list] [data-show-more]", `${at}: Show more`);
+      await check(10);
+      await tap(app, "[data-run-out-list] [data-show-more]", `${at}: Show more again`);
       assert.equal((await check(11)).more, null, at);
     }
   });

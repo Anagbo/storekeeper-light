@@ -81,7 +81,7 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         }
         return page;
       };
-      const first = await check(10);
+      const first = await check(5);
       const date = await app.evaluate(`(() => { const d = new Date(); return [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, "0")).join("/") + "/" + d.getFullYear(); })()`);
       assert.deepEqual(first.rows.slice(0, 3).map(({ name, facts }) => [name, ...facts]), [
         ["Akosua Frimpomaa Owusu-Ansah Boateng", "Paid ₵9,999,999.00", `Last visit ${date}`],
@@ -89,7 +89,9 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         ["Customer 1", "Paid ₵98.00", `Last visit ${date}`]
       ], at);
       if (width === 340) assert.ok(first.rows[1].nameHeight > first.rows[2].nameHeight * 1.5, `${at}: a long name wraps`);
-      assert.ok(first.more.height >= 48 && first.more.width <= 240, `${at}: Show more (${first.more.width} x ${first.more.height})`);
+      assert.ok(first.more.height >= 48 && (width === 340 || first.more.width <= 240), `${at}: Show more (${first.more.width} x ${first.more.height})`);
+      await app.click("^Show more$");
+      await check(10);
       await app.click("^Show more$");
       assert.equal((await check(12)).more, null, `${at}: no more to show`);
     }

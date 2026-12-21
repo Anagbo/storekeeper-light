@@ -61,9 +61,11 @@ export default function CustomerRecordView({ params = {}, onBack, onBackToShop }
           <p data-record-notice="" className="text-[17px] text-slate-600">{t("record.notice")}</p>
           <SectionHeading>{t("collect.onTimeHistory")}</SectionHeading>
           {data.rows.length ? (
-            <ul className="flex flex-col gap-2.5">
-              <LimitedList rows={data.rows}>{(shownRows) => shownRows.map((event) => <EventRows key={event.id} event={event} creditTitle={t("record.tookOnCredit")} />)}</LimitedList>
-            </ul>
+            <LimitedList rows={data.rows}>{(shownRows) => (
+              <ul className="flex flex-col gap-2.5">
+                {shownRows.map((event) => <EventRows key={event.id} event={event} creditTitle={t("record.tookOnCredit")} />)}
+              </ul>
+            )}</LimitedList>
           ) : <p className="text-lg text-slate-800">{t("record.nothingYet")}</p>}
         </>
       )}

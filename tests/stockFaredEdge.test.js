@@ -147,7 +147,7 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
 });
 
 // The shop of stockBatchesLoaderEdge (20,000 sales, 60,000 lines, 200 items, 2,000 deliveries), with its last
-// 200 deliveries today: the screen opens on Today with 200 deliveries, 10 rows at a time.
+// 200 deliveries today: the screen opens on Today with 200 deliveries, 5 rows at a time (rules_global.list_limit).
 async function seedLargeShop() {
   const { currentShopDatabase } = await import("./src/db/db.js");
   const shopId = await openFreshShop();
@@ -201,13 +201,13 @@ test("the Stock screen of a large shop opens on the first 10 of its 200 deliveri
         document.querySelector('[data-details-group="HowMyStockFared"]').click();
         const look = () => {
           if (loading === null && document.querySelector("main [role=status]")) loading = performance.now() - start;
-          if (document.querySelectorAll("[data-stock-row]").length === 10) requestAnimationFrame(() => resolve({ loading, rows: performance.now() - start }));
+          if (document.querySelectorAll("[data-stock-row]").length === 5) requestAnimationFrame(() => resolve({ loading, rows: performance.now() - start }));
           else if (performance.now() - start > 60000) resolve({ loading, rows: null });
           else requestAnimationFrame(look);
         };
         requestAnimationFrame(look);
       })`);
-      assert.notEqual(time.rows, null, "the first 10 rows");
+      assert.notEqual(time.rows, null, "the first 5 rows");
       assert.notEqual(time.loading, null, "the loading line came first");
       times.push(time);
       await app.click("^Back$");

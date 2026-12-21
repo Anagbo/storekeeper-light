@@ -126,7 +126,7 @@ test("Sold each day: not drawn for Today, Yesterday and ranges over 31 days; onl
     assert.equal(toggle(view).props["aria-expanded"], false);
     toggle(view).props.onClick();
     view.rerender();
-    assert.equal(find(view, "data-day-row").length, length, `${kind}: one row per day`);
+    assert.equal(find(view, "data-day-row").length, Math.min(length, 5), `${kind}: one row per day, five first (rules_global.list_limit)`);
     assert.equal(textOf(toggle(view)), "Hide the list");
   }
 });
@@ -146,6 +146,9 @@ test("Sold each day: Show as a list (48px) swaps the chart for plain rows of 48p
   toggle(view).props.onClick();
   view.rerender();
   assert.equal(find(view, "data-chart").length, 0);
+  assert.equal(find(view, "data-day-row").length, 5);
+  find(view, "data-show-more").find((node) => node.type === "button").props.onClick();
+  view.rerender();
   const rows = find(view, "data-day-row");
   assert.equal(rows.length, 7);
   for (const row of rows) assert.match(row.props.className, /\bmin-h-12\b/);

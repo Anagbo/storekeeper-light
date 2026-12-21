@@ -18,12 +18,20 @@ export function useLimit(count, { resetKey = "", start = LIST_STEP, hasMore = fa
     if (state.key !== resetKey) setState({ key: resetKey, shown: LIST_STEP });
   }, [resetKey]);
   const listRef = useRef(null);
-  // The last tap takes the button away, and the focus with it: it goes to the first of the rows just added.
+  // The last tap takes the button away, and the focus with it: it goes to the first of the rows just added. listRef
+  // is on the element that holds the rows, or on the buttons under them (the rows are then the ones before it).
   const focusFrom = useRef(null);
   useEffect(() => {
-    if (focusFrom.current === null) return;
-    listRef.current?.querySelectorAll?.(rowSelector)[focusFrom.current]?.focus?.({ preventScroll: true });
+    const from = focusFrom.current;
+    const node = listRef.current;
     focusFrom.current = null;
+    if (from === null || !node?.querySelectorAll) return;
+    if (node.getAttribute?.("data-list-buttons") === null) {
+      node.querySelectorAll(rowSelector)[from]?.focus?.({ preventScroll: true });
+      return;
+    }
+    const before = [...node.parentElement.querySelectorAll(rowSelector)].filter((row) => !node.contains(row) && row.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+    before[before.length - (count - from)]?.focus?.({ preventScroll: true });
   }, [shown]);
   const visible = Math.min(shown, count);
   const showMore = () => {
@@ -37,12 +45,12 @@ export function useLimit(count, { resetKey = "", start = LIST_STEP, hasMore = fa
 
 // Under the list: Show more, and Show less beside it (under it when they do not fit). Phone: the width of the list
 // column. Wide: 240px at most, left aligned. moreLabel and disabled: a page that is loading or failed to load.
-export function MoreLess({ limit, describedBy, moreLabel, disabled, error }) {
+export function MoreLess({ limit, describedBy, moreLabel, disabled, error, buttonsRef }) {
   const { wide } = useLayoutContext();
   if (!limit.more && !limit.less) return null;
   const size = `h-14 min-h-14! flex-1 basis-36 ${wide ? "max-w-[240px]" : ""}`;
   return (
-    <div data-list-buttons="" className="mt-3 flex w-full min-w-0 flex-wrap gap-2">
+    <div ref={buttonsRef} data-list-buttons="" className="mt-3 flex w-full min-w-0 flex-wrap gap-2">
       {error && <p role="alert" className="basis-full text-[17px] font-name text-status-red-900">{error}</p>}
       {limit.more && <PosSecondaryButton type="button" data-show-more="" onClick={limit.showMore} disabled={disabled} aria-describedby={describedBy} className={size}>{moreLabel ?? t("whatSells.showMore")}</PosSecondaryButton>}
       {limit.less && <PosSecondaryButton type="button" data-show-less="" onClick={limit.showLess} aria-describedby={describedBy} className={size}>{t("sellItems.showLess")}</PosSecondaryButton>}
@@ -50,14 +58,14 @@ export function MoreLess({ limit, describedBy, moreLabel, disabled, error }) {
   );
 }
 
-// The one shared part: children gets the rows that show (and how many may show) and draws them. The wrapper has no
-// box of its own, so the list and its buttons sit in the parent's column as before.
+// The one shared part: children gets the rows that show (and how many may show) and draws them, and the buttons
+// follow in the parent's column. It adds no element of its own. A <ul> or <ol> goes inside it, never around it.
 export function LimitedList({ rows, children, describedBy, moreLabel, disabled, error, ...options }) {
   const limit = useLimit(rows.length, options);
   return (
-    <div ref={limit.listRef} className="contents">
+    <>
       {children(rows.slice(0, limit.shown), limit.shown)}
-      <MoreLess limit={limit} describedBy={describedBy} moreLabel={moreLabel} disabled={disabled} error={error} />
-    </div>
+      <MoreLess limit={limit} buttonsRef={limit.listRef} describedBy={describedBy} moreLabel={moreLabel} disabled={disabled} error={error} />
+    </>
   );
 }

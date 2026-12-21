@@ -129,6 +129,9 @@ test("three shops in Edge at 340 and 1280: both cards fit, the days and the shop
       if (width === 1280) assert.ok(shown.byShop.width <= 640.5 && shown.daily.width > 800, `${width}: ${shown.byShop.width} and ${shown.daily.width}`);
 
       await app.evaluate(`document.querySelector("[data-card=sold-each-day] [data-list-toggle]").click()`);
+      // Five days first (rules_global.list_limit), then the whole week.
+      await look("list, five days", (page) => page.listed.length === 5);
+      await app.evaluate(`document.querySelector("[data-card=sold-each-day] [data-show-more]").click()`);
       const listed = await look("list", (page) => page.listed.length === 7);
       assert.deepEqual(listed.listed.filter((amount) => amount !== "₵0.00"), ["₵12,500,000.00"], `${width}: the days add up to the Total`);
 

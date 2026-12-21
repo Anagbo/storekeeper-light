@@ -88,9 +88,9 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
         {rows && details.counted.length > 0 && (
           <section aria-labelledby="profit-details-counted" className="flex min-w-0 flex-col">
             <SectionTitle id="profit-details-counted">{t("money.profitDetailsCounted")}</SectionTitle>
+            <LimitedList rows={details.counted}>{(shownRows) => (
             <ul className="flex min-w-0 flex-col">
-              <LimitedList rows={details.counted}>{(shownRows) => (
-              shownRows.map((row) => (
+              {shownRows.map((row) => (
                 <DetailRow
                   key={row.key}
                   data-counted-row=""
@@ -100,9 +100,9 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
                   line={amountText("money.profitDetailsSoldCost", { sold: row.soldPesewas, cost: row.costEachPesewas }, hidden)}
                   right={amountRight(row.profitPesewas)}
                 />
-              ))
-              )}</LimitedList>
+              ))}
             </ul>
+            )}</LimitedList>
           </section>
         )}
 
@@ -122,9 +122,9 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
                 16px above (row padding 8 + gap 8) and below (12 + the heading's 4). */}
             <hr data-profit-details-divider="" aria-hidden="true" className="m-0 mb-3 border-0 border-t border-edge-soft" />
             <SectionTitle id="profit-details-not-counted">{t("money.profitDetailsNotCounted")}</SectionTitle>
+            <LimitedList rows={details.notCounted}>{(shownRows) => (
             <ul className="flex min-w-0 flex-col">
-              <LimitedList rows={details.notCounted}>{(shownRows) => (
-              shownRows.map((row) => (
+              {shownRows.map((row) => (
                 <DetailRow
                   key={row.key}
                   data-not-counted-row=""
@@ -139,8 +139,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
                     </PosSecondaryButton>
                   ) : null}
                 />
-              ))
-              )}</LimitedList>
+              ))}
               {details.typed && (
                 <DetailRow
                   data-row="typed"
@@ -150,6 +149,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
                 />
               )}
             </ul>
+            )}</LimitedList>
           </section>
         )}
 

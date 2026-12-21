@@ -83,10 +83,10 @@ export function MyPlan({
     <SectionHeading>Payments</SectionHeading>
     {payments.length === 0
       ? <p className="text-[17px]">No payments yet.</p>
-      : <div className="flex flex-col gap-2"><LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => shownRows.map((payment) => <div key={payment.id} data-row="payment" className={`${SOFT_TILE} flex items-center justify-between gap-3 px-4 py-3`}>
+      : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="flex flex-col gap-2">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className={`${SOFT_TILE} flex items-center justify-between gap-3 px-4 py-3`}>
           <div className="min-w-0"><p className="text-[17px] font-name">{planMethodLabel(payment.method)}</p><p className="text-[17px] text-slate-700">{formatDate(payment.createdAt)}</p></div>
           <div className="flex shrink-0 flex-col items-end gap-1"><span className="whitespace-nowrap text-[17px] font-amount text-[#0F172A]">{formatGhs(payment.amountPesewas)}</span>{planStatusLabel(payment.status) && <PosStatusTag compact large tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag>}</div>
-        </div>)}</LimitedList></div>}
+        </div>)}</div>}</LimitedList>}
     {paying && <PlanPayMethod dialog onBack={() => setPaying(false)} onNavigate={onNavigate} />}
   </SettingsPane>;
   const content = <>
@@ -104,10 +104,10 @@ export function MyPlan({
     <PosCard readOnly className="p-0">
       {payments.length === 0
         ? <p className="p-4">No payments yet.</p>
-        : <div className="divide-y divide-edge-soft"><LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex items-center justify-between gap-3 px-4 py-3">
+        : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="divide-y divide-edge-soft">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0"><p className="font-name">{planMethodLabel(payment.method)}</p><p className="text-sm text-slate-700">{formatDate(payment.createdAt)}</p></div>
             <div className="flex shrink-0 flex-col items-end gap-1"><span className="whitespace-nowrap font-amount">{formatGhs(payment.amountPesewas)}</span>{planStatusLabel(payment.status) && <PosStatusTag compact tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag>}</div>
-          </div>)}</LimitedList></div>}
+          </div>)}</div>}</LimitedList>}
     </PosCard>
   </>;
   return <PosPage className="flex flex-col gap-3">

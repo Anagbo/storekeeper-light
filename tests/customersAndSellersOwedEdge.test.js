@@ -99,7 +99,7 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         }
         return page;
       };
-      const first = await check(10);
+      const first = await check(5);
       const since = await app.evaluate(`(() => { const now = new Date(); const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 120); return [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, "0")).join("/") + "/" + d.getFullYear(); })()`);
       assert.deepEqual(first.rows.slice(0, 3).map(({ name, facts }) => [name, ...facts]), [
         ["Akosua Frimpomaa Owusu-Ansah Boateng", "₵9,999,999.00", `Owing since ${since}`],
@@ -107,7 +107,9 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         ["Customer 1", "₵98.00"]
       ], at);
       if (width === 340) assert.ok(first.rows[1].nameHeight > first.rows[2].nameHeight * 1.5, `${at}: a long name wraps`);
-      assert.ok(first.more.height >= 48 && first.more.width <= 240, `${at}: Show more (${first.more.width} x ${first.more.height})`);
+      assert.ok(first.more.height >= 48 && (width === 340 || first.more.width <= 240), `${at}: Show more (${first.more.width} x ${first.more.height})`);
+      await app.click("^Show more$");
+      await check(10);
       await app.click("^Show more$");
       const all = await check(12);
       assert.equal(all.more, null, `${at}: no more to show`);
@@ -128,7 +130,7 @@ test("2,000 customers who owe: the first card, then the others (timed at 6x slow
       // From the tap on the row to each card painted with its figures, the period being Today; then This month.
       times.push(await app.evaluate(`new Promise((resolve) => {
         const ready = {
-          owed: () => document.querySelectorAll("[data-owed-age-row]").length === 10,
+          owed: () => document.querySelectorAll("[data-owed-age-row]").length === 5,
           customers: () => !!document.querySelector("[data-customers-list] :is([data-customers-row], [data-empty-hint])"),
           sellers: () => !!document.querySelector('[data-money-card="sellers"] [data-seller-row]'),
           spending: () => !!document.querySelector('[data-money-card="spending"] :is([data-money-row], [data-nothing-spent])')
@@ -157,7 +159,7 @@ test("2,000 customers who owe: the first card, then the others (timed at 6x slow
         [...document.querySelectorAll("[data-periods] button")].at(-1).click();
         const look = () => {
           const now = performance.now() - start;
-          if (document.querySelectorAll("[data-owed-age-row]").length !== 10) owedLeft = true;
+          if (document.querySelectorAll("[data-owed-age-row]").length !== 5) owedLeft = true;
           for (const name of Object.keys(count)) {
             if (count[name]() === 0) gone[name] = true;
             else if (gone[name] && at[name] === undefined) at[name] = now;

@@ -82,7 +82,10 @@ test("39 phone, no items: one full-width New item button under Find item, none i
   });
 });
 
-test("39 phone: Find item, the filters and the list as one run; a filter counting 0 is dimmed and still tappable", { skip, timeout: 600_000 }, async () => {
+// rules_global.list_limit: five rows first; these cases need the whole list, so Show more until it is all drawn.
+const showAll = (app) => waitFor(() => app.evaluate(`(() => { const b = document.querySelector("[data-show-more]"); b?.click(); return !b; })()`), "every row shows");
+
+test("39 phone: Find item, the count tiles and the list as one run; a filter counting 0 looks like the others and is still tappable",{ skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [340, 411]) {
       await openItems(app, "five", width);
@@ -105,20 +108,15 @@ test("39 phone: Find item, the filters and the list as one run; a filter countin
       assert.deepEqual(before.between, [], `${width}: nothing between Find item and the filters`);
       assert.equal(before.afterChips, 1, `${width}: the first row follows the filters`);
       assert.ok(before.gap >= 0 && before.gap <= 12, `${width}: the filters are directly under Find item (${before.gap})`);
-      assert.deepEqual(before.chips.map((chip) => [chip.text, chip.dimmed]), [["All 5", false], ["Low stock 0", true], ["None left 1", false]]);
+      // rules_global.count_tiles: the number over the label, as on Owed; a count of 0 is not dimmed.
+      assert.deepEqual(before.chips.map((chip) => [chip.text, chip.dimmed]), [["5All", false], ["0Low stock", false], ["1None left", false]]);
       const [, zero, some] = before.chips;
-      // Soft look run 3 (prompt group 5): a dimmed filter is the secondary tint like any unselected chip (was a
-      // lighter #CBD5E1 border and text). Kept: it is marked data-dimmed, never disabled, and still a 48px control.
-      // 16b a (17 Dec 2026): the unselected look is white with the 1px #CBD5E1 hairline (the important classes of
-      // the secondary look), not the old dimmed 2px #CBD5E1 border.
-      assert.ok(new Set(zero.classes).has("bg-white") && new Set(zero.classes).has("border-edge-strong!") && !new Set(zero.classes).has("border-edge-strong"), `${width}: the dimmed chip is the secondary look`);
-      assert.ok(zero.border === some.border && zero.color === some.color, `${width}: the same look as an unselected chip`);
-      assert.ok(!zero.disabled && zero.height >= 47.5, `${width}: still a 48px control`);
-      await app.click("^None left 1$");
+      assert.ok(zero.border === some.border && zero.color === some.color, `${width}: the same look as another unselected tile`);
+      assert.ok(!zero.disabled && zero.height >= 55.5, `${width}: a 56px control`);
+      await app.click("^None left$");
       await waitFor(async () => (await read()).rows === 1, "None left");
-      await app.click("^Low stock 0$");
+      await app.click("^Low stock$");
       await waitFor(() => app.evaluate(`Boolean(document.querySelector('[data-item-filter="low"][aria-pressed="true"]')) && !/Item 0/.test(document.querySelector("main").textContent)`), "Low stock");
-      assert.equal(await app.evaluate(`document.querySelector('[data-item-filter="low"]').hasAttribute("data-dimmed")`), false, `${width}: selected is not dimmed`);
     }
   });
 });
@@ -164,10 +162,12 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
     };
     for (const width of [340, 390, 411]) {
       await openItems(app, "thirty", width);
+      await showAll(app);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 30`), "30 items");
       check(await app.evaluate(AT_END), `${width}px`);
       // The keyboard takes about half the screen: with Find item focused the end is still reachable.
       await openItems(app, "thirty", width, 420);
+      await showAll(app);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 30`), "30 items");
       await app.evaluate(`document.querySelector("main input").focus()`);
       check(await app.evaluate(AT_END), `${width}px, keyboard`);
@@ -198,8 +198,8 @@ test("39 wide at 768 and 1280: no bottom bar; the header row keeps its four butt
         fixed: [...document.querySelectorAll("main *")].filter((el) => getComputedStyle(el).position === "fixed").length,
         dimmed: document.querySelectorAll("[data-dimmed]").length
       })`);
-      // A filter counting 0 is dimmed wide too (4 Dec 2026).
-      assert.deepEqual(wide, { header: ["Stock arrived", "Count stock", "Add from starter list", "New item"], bar: 0, fixed: 0, dimmed: 1 }, `${width}px`);
+      // rules_global.count_tiles: no tile is dimmed, wide neither.
+      assert.deepEqual(wide, { header: ["Stock arrived", "Count stock", "Add from starter list", "New item"], bar: 0, fixed: 0, dimmed: 0 }, `${width}px`);
     }
   });
 });

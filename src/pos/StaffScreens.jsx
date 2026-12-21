@@ -186,10 +186,10 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     const ownerPhone = auth.phone ? formatPhoneForDisplay(auth.phone) : "";
     content = (
       <>
+        {/* The owner is the first of the five rows. */}
+        <LimitedList rows={[null, ...state.people]} rowSelector="button">{(shownRows) => (
         <StaffList id="staff-people" title={t("staff.groupStaff")}>
-          {/* The owner is the first of the five rows. */}
-          <LimitedList rows={[null, ...state.people]} rowSelector="button">{(shownRows) => (
-          shownRows.map((person) => {
+          {shownRows.map((person) => {
             if (!person) return <Row key="you" title={t("staff.you")} line={ownerPhone ? t("staff.roleAndPhone", { role: t("staff.owner"), phone: ownerPhone }) : t("staff.owner")} />;
             const line = t("staff.roleAndPhone", { role: t("staff.salesperson"), phone: formatPhoneForDisplay(person.phone) });
             const shownName = displayName(person.name);
@@ -197,15 +197,15 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
             const shown = latestDevice(person);
             const shared = state.phones.some((phone) => phone.id === shown?.id && namedShared(phone, manages));
             return <Row key={person.userId} title={shownName} line={line} label={`${shownName}, ${line}`} onClick={() => open("StaffMember", { staffMember: person, ...(shared ? { staffPhoneShared: true } : {}) })} />;
-          })
-          )}</LimitedList>
+          })}
         </StaffList>
+        )}</LimitedList>
         <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
         {/* No phone to list (the server leaves old ones out): no PHONES heading and no empty card. */}
         {state.phones.length > 0 && (
+          <LimitedList rows={state.phones} rowSelector="button">{(shownRows) => (
           <StaffList id="staff-phones" title={t("staff.groupPhones")}>
-            <LimitedList rows={state.phones} rowSelector="button">{(shownRows) => (
-            shownRows.map((phone) => {
+            {shownRows.map((phone) => {
               const ownTitle = phoneTitle(phone, state.people);
               const shared = namedShared(phone, manages);
               const title = shared ? t("staff.sharedPhoneName") : ownTitle;
@@ -218,9 +218,9 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
               // 89, the only place to switch sharing off or remove the phone.
               const sellerSignedIn = phone.users.some((user) => !user.owner);
               return <Row key={phone.id} title={title} line={line} note={note} tag={tag} label={[title, tag, line, note].filter(Boolean).join(", ")} onClick={manages ? () => open("StaffPhone", { staffPhone }) : undefined} chevron={!phone.shared || sellerSignedIn} />;
-            })
-            )}</LimitedList>
+            })}
           </StaffList>
+          )}</LimitedList>
         )}
       </>
     );

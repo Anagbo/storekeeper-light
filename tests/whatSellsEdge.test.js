@@ -209,10 +209,10 @@ test("Show more in Edge at 340px: 48px or taller, the page does not move, the fo
       await app.evaluate(`document.activeElement.click()`);
       return scroll;
     });
-    for (const [shown, after] of [[10, 20], [20, 25]]) {
+    for (const [shown, after] of [[5, 10], [10, 15], [15, 20], [20, 25]]) {
       const before = await state(shown);
       assert.ok(before.button.height >= 48, `the button is 48px or taller (${before.button.height})`);
-      assert.ok(before.button.width <= 240 && before.button.left >= 0 && before.button.right <= before.innerWidth, `the button fits (${before.button.width})`);
+      assert.ok(before.button.left >= 0 && before.button.right <= before.innerWidth, `the button fits (${before.button.width})`);
       assert.ok(before.scrollWidth <= before.innerWidth, "no sideways scroll");
       const scroll = await tap();
       const next = await state(after);
@@ -241,8 +241,8 @@ test("What sells of a large shop: both lists, then a month of Best sellers (time
       ${tap}
       const look = () => {
         const now = performance.now() - start;
-        if (at.best === null && count("best") === 10) at.best = now;
-        if (at.slow === null && count("slow") === 10) at.slow = now;
+        if (at.best === null && count("best") === 5) at.best = now;
+        if (at.slow === null && count("slow") === 5) at.slow = now;
         if ((at.best !== null && at.slow !== null) || now > 60000) requestAnimationFrame(() => resolve(at));
         else requestAnimationFrame(look);
       };

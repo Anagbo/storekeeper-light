@@ -205,11 +205,7 @@ test("chip rows: view chips are the tint when unselected, mint with a 2px border
       await app.menuRow("Today", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(`!!document.querySelector("[role=group][aria-label] button[data-chip=view]")`), "the transaction chips");
       await checkChipRow(app, "[role=group]:has(> button[data-chip=view])", `${width} Today's transactions`, { minHeight: 52 });
-      await app.open("shop", width, 740);
-      await app.menuRow("Items", { menu: "^Open menu$|^Menu$" });
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-filter]")`), "the item filters");
-      await app.evaluate(`document.querySelector("[data-item-filter]").parentElement.setAttribute("data-probe-row", ""); true`);
-      await checkChipRow(app, "[data-probe-row]", `${width} Items filters`);
+      // Items has count tiles, not one-line chips (rules_global.count_tiles): listLimitEdge checks them.
       await app.open("shop", width, 740);
       await app.menuRow("My money", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-periods]")`), "the period chips");

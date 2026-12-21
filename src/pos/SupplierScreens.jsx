@@ -400,9 +400,9 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
           </section>
           {/* supplier_pay_slot: on the phone the empty 52px Call slot is reserved only when at least one
               supplier in the list has a phone; otherwise Pay is full width. Wide keeps its rule. */}
+          <LimitedList rows={orderSuppliersByUrgency(suppliers, today)} rowSelector="[data-supplier]">{(shownRows) => (
           <div data-supplier-grid="" className={`grid min-w-0 gap-3 ${layout.mode === "sidebar" ? "grid-cols-2" : "grid-cols-1"}`}>
-<LimitedList rows={orderSuppliersByUrgency(suppliers, today)} rowSelector="[data-supplier]">{(shownRows) => (
-          shownRows.map((supplier) => {
+          {shownRows.map((supplier) => {
             const name = displayName(supplier.name);
             // 46: Pay is solid green only for Late and Due in 3 days or less; outlined otherwise.
             const urgent = ((dueTag(supplier.nextDueDate, { today, wording: "supplier" })?.days ?? Infinity) <= 3);
@@ -428,9 +428,9 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
                 callLabel={t("supplier.call", { name })}
               />
             );
-          })
-)}</LimitedList>
+          })}
           </div>
+          )}</LimitedList>
         </>
       )}
       {editing && <SupplierEditor key={editing.id} supplier={editing} onClose={() => setEditing(null)} onSave={onSaveSupplier} />}

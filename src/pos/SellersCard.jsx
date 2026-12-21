@@ -22,9 +22,9 @@ export function SellersCard({ loaded, setting, lockNote }) {
         <LoadLine loaded={loaded} failed={t("details.loadFailed")} />
         {loaded?.value && <>
           {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+          <LimitedList rows={rows}>{(shownRows) => (
           <ul className="mt-1 flex min-w-0 flex-col divide-y divide-edge">
-            <LimitedList rows={rows}>{(shownRows) => (
-            shownRows.map((row) => {
+            {shownRows.map((row) => {
               const id = row.sellerId ?? row.group;
               return (
                 <li key={id} data-seller-row={id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-2 leading-snug">
@@ -37,9 +37,9 @@ export function SellersCard({ loaded, setting, lockNote }) {
                   {row.undonePayments > 0 && <span data-seller-fact="" className="font-body">{t("details.undonePayments", { n: row.undonePayments })}</span>}
                 </li>
               );
-            })
-            )}</LimitedList>
+            })}
           </ul>
+          )}</LimitedList>
         </>}
         {uncountedSales > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedSales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncountedSales })}</p>}
         {uncountedRecords > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedRecords === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncountedRecords })}</p>}

@@ -108,9 +108,9 @@ export function rowLine(row, refresh, now = new Date()) {
 // not on this phone has nothing to open and is not a button.
 export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoose, className = "" }) {
   return (
+    <LimitedList rows={rows} rowSelector="[data-shop-row]">{(shownRows) => (
     <ul data-shop-rows="" className={`flex min-w-0 flex-col gap-2 ${className}`}>
-      <LimitedList rows={rows} rowSelector="[data-shop-row]">{(shownRows) => (
-      shownRows.map((row) => {
+      {shownRows.map((row) => {
         const tappable = row.reason !== NOT_IN_TOTAL.notOnPhone;
         const name = shopLabel(row.name, row.reason === NOT_IN_TOTAL.parked);
         const body = (
@@ -138,8 +138,8 @@ export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoo
             )}
           </li>
         );
-      })
-      )}</LimitedList>
+      })}
     </ul>
+    )}</LimitedList>
   );
 }

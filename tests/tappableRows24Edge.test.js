@@ -72,6 +72,8 @@ test("24 on the phone: cash, MoMo and Cash + MoMo rows are whole-row buttons (56
       const at = (what) => `${width}x${height} ${what}`;
       await app.open("day", width, height);
       await to24(app);
+      // Five rows first (rules_global.list_limit): Show more until all fifteen are drawn.
+      await waitFor(() => app.evaluate(`(() => { const b = document.querySelector("[data-show-more]"); b?.click(); return !b; })()`), at("every row shows"));
       const rows = await app.evaluate(ROWS);
       assert.equal(rows.open.length, 12, at(`twelve tappable rows: ten cash, a MoMo, a Cash + MoMo (${rows.open.map((r) => r.text).join(" | ")} // ${rows.plain.map((r) => r.text).join(" | ")})`));
       assert.equal(rows.plain.length, 3, at("three rows as today: credit, part payment, money spent"));

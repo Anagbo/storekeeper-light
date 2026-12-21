@@ -73,6 +73,11 @@ async function mount({ shops = TWO_SHOPS, width = 393, report = ownReport(), com
 
 const selector = shopDropdown;
 const shopRow = (tree, id) => [...walk(tree)].find((node) => node?.props?.["data-shop-row"] === id);
+// The shop rows show five first (rules_global.list_limit).
+const showAllShops = (view) => {
+  for (const button of [...walk(view.tree)].filter((node) => node?.type === "button" && node.props?.["data-show-more"] !== undefined)) button.props.onClick();
+  view.rerender();
+};
 
 test("one shop: no selector, no All shops read, the screen as before (part 10)", async () => {
   const { view, calls } = await mount({ shops: NO_COMBINED });
@@ -118,6 +123,7 @@ test("2 or more shops: the dropdown shows the open shop by default; All shops sh
   assert.match(text, /Where your money should be/);
 
   // {time}: HH:mm today (with the date before it just after midnight).
+  showAllShops(view);
   assert.match(textOf(shopRow(view.tree, "shop-a")), /Accra Main.*Updated (\d\d\/\d\d\/\d{4}, )?\d\d:\d\d$/);
   assert.match(textOf(shopRow(view.tree, "shop-b")), /Kumasi.*Partly updated (\d\d\/\d\d\/\d{4}, )?\d\d:\d\d$/);
   assert.match(textOf(shopRow(view.tree, "shop-c")), /^LagosDifferent currency$/);
@@ -190,6 +196,7 @@ test("refresh (part 6): starts when All shops is chosen, for the other included 
   assert.equal(refreshes.length, 1);
   assert.deepEqual(refreshes[0].ids, ["shop-b", "shop-f"], "the other included shops: not the open one, not another currency, parked or not on this phone");
   assert.equal(refreshes[0].options.openId, "shop-a");
+  showAllShops(view);
 
   refreshes[0].options.onShop("shop-b", "updating");
   view.rerender();

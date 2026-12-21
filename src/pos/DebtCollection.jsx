@@ -1185,9 +1185,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {data.unpaidDebtCount > 0 && (data.unpaidDebtCount > 1 || !singleDebtMatchesTotal) && (
             <section className="mt-2">
               <SectionHeading>Open debt entries</SectionHeading>
+              <LimitedList rows={data.unpaidDebts} resetKey={data.customerId}>{(shownRows) => (
               <ul className={`overflow-hidden rounded-[18px] ${HAIRLINE} bg-white`}>
-                <LimitedList rows={data.unpaidDebts} resetKey={data.customerId}>{(shownRows) => (
-                shownRows.map((debt) => {
+                {shownRows.map((debt) => {
                   const amountPesewas = debt.amountPesewas ?? 0;
                   // Each entry shows its own reason, generated words hidden, or "No reason written".
                   const detail = (data.entryReasons ? data.entryReasons[debt.id] : getDebtEntryReason(debt)) || t("creditRow.noReason");
@@ -1204,9 +1204,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                       </PosSecondaryButton>}
                     </li>
                   );
-                })
-                )}</LimitedList>
+                })}
               </ul>
+              )}</LimitedList>
             </section>
           )}
           <section>
@@ -1236,9 +1236,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               // credit at or above the threshold offers Get signature (17 Nov 2026: the add look without the
               // "+", full width, 52px, on its own line below the card's last row); it opens 72 for that entry
               // and 72 returns here.
+              <LimitedList rows={data.history} resetKey={data.customerId}>{(shownRows) => (
               <ul className="flex min-w-0 flex-col gap-2.5">
-                <LimitedList rows={data.history} resetKey={data.customerId}>{(shownRows) => (
-                shownRows.map((event) => (
+                {shownRows.map((event) => (
                   <EventRows
                     key={event.id}
                     event={event}
@@ -1250,9 +1250,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                       </AddButton>
                     ) : null}
                   />
-                ))
-                )}</LimitedList>
+                ))}
               </ul>
+              )}</LimitedList>
             ) : <p className="mt-2 text-slate-700">{t("collect.noPaymentHistory")}</p>}
           </section>
           {!embedded && (

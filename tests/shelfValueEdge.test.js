@@ -80,15 +80,18 @@ test("the card Money on your shelf in Edge at 340, 800 and 1280", { skip: browse
         assert.equal(card.noCost, "1 item with no cost is not counted.", at);
         return card;
       };
-      const card = await check(10);
+      const card = await check(5);
       assert.equal(card.first, `${NAME} 10 ₵9,999,900.00`, at);
       assert.ok(card.more.height >= 48, `${at}: Show more is 48px or taller (${card.more.height})`);
-      assert.ok(card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);
+      // rules_global.list_limit: the list column's width on the phone, 240px at most on wide.
+      assert.ok(width === 340 || card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);
       if (SHOTS) {
         const { data } = await app.send("Page.captureScreenshot", { format: "png" });
         writeFileSync(join(SHOTS, `shelf-${width}.png`), Buffer.from(data, "base64"));
       }
       await tap(app, "[data-shelf-list] [data-show-more]", `${at}: Show more`);
+      await check(10);
+      await tap(app, "[data-shelf-list] [data-show-more]", `${at}: Show more again`);
       assert.equal((await check(11)).more, null, at);
     }
   });
