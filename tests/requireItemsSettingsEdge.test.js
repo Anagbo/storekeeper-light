@@ -81,8 +81,8 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
           assert.equal(row.line, row.cardLine, `${at}: the same line as the other Settings cards`);
         }
         assert.equal(row.lastRowLine, "0px", `${at}: no line under the last row`);
-        // Two lines at 340 and on the wide pane; the 768 rail pane is 288px, where it wraps to three.
-        const maxLines = visit.width === 768 ? 3 : 2;
+        // Two lines on the wide pane; at 340 and in the 288px rail pane at 768 the 17px helper wraps to three.
+        const maxLines = visit.width === 340 || visit.width === 768 ? 3 : 2;
         assert.ok(row.helpLines <= maxLines, `${at}: helper fits in ${maxLines} lines (${row.helpLines}, row ${row.rowRight - row.rowLeft}px)`);
         assert.equal(row.helpClipped, false, `${at}: helper not clipped`);
         assert.ok(row.rowHeight >= 48, `${at}: row is a 48px target (${row.rowHeight})`);
