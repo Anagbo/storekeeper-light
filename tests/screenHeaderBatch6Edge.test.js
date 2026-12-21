@@ -66,7 +66,9 @@ test("batch 6 at 340, 800 and 1280: the shared header and headings on the plan s
         // The wide dialog is outside main: it has its section heading and no shared header yet.
         const where = !phone(width) && screen.name === "plan-pay-method" ? HEADINGS.replaceAll("main ", "[role=dialog] ") : HEADINGS;
         const headings = await app.evaluate(where);
-        assert.deepEqual(headings.map((heading) => heading.words), WORDS[screen.name], at);
+        // screen_hierarchy: on wide the My plan pane's own title is a card title too.
+        const paneTitle = !phone(width) && screen.name === "my-plan" ? ["My plan"] : [];
+        assert.deepEqual(headings.map((heading) => heading.words), [...paneTitle, ...WORDS[screen.name]], at);
         assert.ok(headings.every((heading) => heading.size >= 17), `${at}: 17px or larger`);
         assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, `${at}: nothing overflows`);
       }

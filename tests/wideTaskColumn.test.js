@@ -100,11 +100,11 @@ test("D5: 16 Split payment on wide has the phone's rows and controls, in the sam
       assert.equal(app.route, "SplitPayment");
       const panel = panelOf(app);
       assert.ok(panel, `${width}px: 16 in the task column`);
-      // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back sits in the bottom row beside Done;
-      // on wide Back stays beside the title. Everything else is the same rows, wording and order.
-      assert.match(textOf(panel), /^BackSplit payment/, `${width}px: Back stays beside the title on wide`);
-      assert.match(phoneText, /BackDone$/, "phone: Back is in the bottom row beside Done");
-      assert.equal(textOf(panel).replace(/^Back/, ""), phoneText.replace(/Back(?=Done$)/, ""), `${width}px: the same rows and wording`);
+      // rules_global.back_button.bottom_rule: on the phone Back sits in the bottom row beside Done; on wide Back stays
+      // beside the title. It is icon-only on both (accessible name Back, no visible word), so the words are the same.
+      assert.equal(textOf(panel), phoneText, `${width}px: the same rows and wording`);
+      assert.doesNotMatch(textOf(panel), /Back/, `${width}px: no visible word Back`);
+      assert.deepEqual(phoneControls.slice(-2), ["Back", "Done"], "phone: Back is in the bottom row beside Done");
       const wideControls = controlNames(panel);
       assert.equal(wideControls[0], "Back", `${width}px: Back first on wide`);
       assert.deepEqual(wideControls.slice(1), phoneControls.filter((name) => name !== "Back"), `${width}px: the same controls in the same order`);

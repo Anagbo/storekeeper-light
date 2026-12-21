@@ -102,7 +102,8 @@ test("47 at 360 and 1280: the Add a shop row for every signed-in owner, and Back
             const [shops, staff] = ["settings-shops", "settings-staff"].map((id) => document.querySelector('section[aria-labelledby="' + id + '"]'));
             return { heading: shops.querySelector("h2").innerText, inShops: !!shops.querySelector(${JSON.stringify(row)}), inStaff: !!staff.querySelector(${JSON.stringify(row)}), staffRows: staff.querySelectorAll("button").length, above: shops.getBoundingClientRect().bottom <= staff.getBoundingClientRect().top, overflow: document.documentElement.scrollWidth > window.innerWidth };
           })()`);
-          assert.deepEqual(layout, { heading: "YOUR SHOPS", inShops: true, inStaff: false, staffRows: 1, above: true, overflow: false }, `${caseName} at ${width}px`);
+          // screen_hierarchy: section headings are in sentence case (no capitals look any more).
+          assert.deepEqual(layout, { heading: "Your shops", inShops: true, inStaff: false, staffRows: 1, above: true, overflow: false }, `${caseName} at ${width}px`);
         }
       }
       for (const caseName of ["salespersonTwo", "neverSignedIn"]) {

@@ -150,7 +150,9 @@ test("D13c My plan pane: soft plan card, Pay now the only green button, opens 65
     await app.tap("Pay now");
     assert.equal(app.route, "SettingsProfitTools", `${width}: 65 opens over the pane, not as a screen`);
     assert.ok(dialog(app));
-    assert.match(textOf(dialog(app)), /^ClosePay for my plan(?<!GH)₵15\.00 for 1 monthHow do you want to pay\?Cash/);
+    // back_button: Close is icon-only, so the dialog's words start with its title.
+    assert.ok(nodes(dialog(app)).some((node) => node.type === "button" && node.props["aria-label"] === "Close"), `${width}: the dialog has Close by its accessible name`);
+    assert.match(textOf(dialog(app)), /^Pay for my plan(?<!GH)₵15\.00 for 1 monthHow do you want to pay\?Cash/);
     assert.ok(pane(app), `${width}: the pane stays behind the dialog`);
     pressKey("Escape");
     await app.settle();

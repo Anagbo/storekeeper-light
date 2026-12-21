@@ -87,7 +87,8 @@ test("batch 5 at 340, 800 and 1280: the shared header and headings on the MoMo s
       // On wide the Settings pane draws its own title (batch 13): no shared header there yet.
       if (phone(width)) checkHeader(await app.evaluate(HEADER_STATE), at);
       const headings = await app.evaluate(HEADINGS);
-      assert.deepEqual(headings.map((heading) => heading.words), ["Customer sends to my number", "Phone request", "When I tap MoMo"], at);
+      // screen_hierarchy: on wide the Settings pane's own title is a card title too.
+      assert.deepEqual(headings.map((heading) => heading.words), [...(phone(width) ? [] : ["MoMo payments"]), "Customer sends to my number", "Phone request", "When I tap MoMo"], at);
       assert.ok(headings.every((heading) => heading.size >= 17), `${at}: 17px or larger`);
       assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, `${at}: nothing overflows`);
     }

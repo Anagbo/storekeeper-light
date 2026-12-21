@@ -47,11 +47,12 @@ const ENV = { VITE_ENABLE_SUBSCRIPTION: "true" };
 const SETTINGS = ["^Settings$"];
 const STAFF = [...SETTINGS, "^Staff and devices"];
 // headings / wideHeadings: the section headings and card titles on the phone and on wide. pane: on wide it is a
-// Settings pane, whose own title is batch 13, so there is no header of its own.
+// Settings pane, whose own title is batch 13, so there is no header of its own. screen_hierarchy: the wide pane
+// title (Shop, the pane open by default) is a card title, so it is among the headings.
 const SCREENS = [
-  { name: "settings", title: /^Settings$/, steps: SETTINGS, headings: ["Shop", "Preferences", "Payments and plan", "Your records", "Your shops", "Staff"], wideHeadings: ["Preferences"], wideBack: false },
-  { name: "settings-salesperson", seed: "salesperson", title: /^Settings$/, steps: SETTINGS, headings: ["Account"], wideHeadings: [], wideBack: false },
-  { name: "backup", title: /^Backup and restore$/, steps: [...SETTINGS, "^Backup and restore"], headings: ["Save a backup", "Restore from a backup"], pane: true },
+  { name: "settings", title: /^Settings$/, steps: SETTINGS, headings: ["Shop", "Preferences", "Payments and plan", "Your records", "Your shops", "Staff"], wideHeadings: ["Shop", "Preferences"], wideBack: false },
+  { name: "settings-salesperson", seed: "salesperson", title: /^Settings$/, steps: SETTINGS, headings: ["Account"], wideHeadings: ["Account"], wideBack: false },
+  { name: "backup", title: /^Backup and restore$/, steps: [...SETTINGS, "^Backup and restore"], headings: ["Save a backup", "Restore from a backup"], wideHeadings: ["Backup and restore", "Save a backup", "Restore from a backup"], pane: true },
   { name: "staff", title: /^Staff and devices$/, steps: STAFF, headings: ["Staff", "Phones"] },
   { name: "add-salesperson", title: /^Add a salesperson$/, steps: [...STAFF, "Add a salesperson$"], headings: [] },
   { name: "salesperson", title: /^Kofi Boateng$/, steps: [...STAFF, "^Kofi Boateng, "], headings: [] },

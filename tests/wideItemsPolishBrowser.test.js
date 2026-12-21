@@ -8,7 +8,7 @@ import { SCREEN_SYMBOL } from "./helpers/money.js";
 // Wide Items polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar), and the phone at 390:
 // title Items (phone My items); Save and Delete item inside the pane, 12px apart or Save full width above
 // Delete item; + New item solid green and pressed while its form is open; field text 17px or more;
-// the starter dialog says Close and keeps its action visible while the list scrolls by itself.
+// the starter dialog has Close (icon-only since back_button) and keeps its action visible while the list scrolls by itself.
 const LONG = "Extra long item name that keeps going to test the wide form pane ".repeat(2).trim().slice(0, 80);
 const SEEDS = { items: `await setPreference("posSetupCompleted", true); await createProduct({ name: ${JSON.stringify(LONG)}, pricePesewas: 123456 }); await createProduct({ name: "Bread", pricePesewas: 500 });` };
 
@@ -35,7 +35,9 @@ const DIALOG = `(() => {
   document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
   const p = document.querySelector("[data-wide-dialog]");
   if (!p) return null;
-  const head = p.querySelector("h2").previousElementSibling;
+  // back_button: Close is icon-only (its accessible name says Close, no visible word), in the sheet header beside the title.
+  const close = p.querySelector("h2")?.closest("[data-sheet-header]")?.querySelector('button[aria-label="Close"]');
+  const head = close && { textContent: close.getAttribute("aria-label") + (close.textContent.trim() ? " + visible " + close.textContent.trim() : "") };
   const act = [...p.querySelectorAll("button")].find((b) => /^(Add \d+ items?|Add 1 item|Add items?)/i.test(b.textContent.trim()));
   const scrollers = [...p.querySelectorAll("*")].filter((e) => getComputedStyle(e).overflowY === "auto" && e.scrollHeight > e.clientHeight);
   return { header: head?.textContent.trim(), actionBottom: act ? act.getBoundingClientRect().bottom : null, innerHeight, panelScroll: p.scrollHeight - p.clientHeight, inner: scrollers.length, doc: document.documentElement.scrollHeight - innerHeight };
@@ -76,7 +78,7 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
       const d = await waitFor(() => app.evaluate(DIALOG), `${at}: starter dialog`);
       await sleep(300);
       const d2 = await app.evaluate(DIALOG);
-      assert.match(d2.header, /^Close$/, `${at}: dialog header button reads Close`);
+      assert.match(d2.header ?? "", /^Close$/, `${at}: the dialog header has the icon-only Close (accessible name Close, no visible word): ${d2.header}`);
       assert.ok(d2.panelScroll <= 1 && d2.doc <= 0, `${at}: the dialog and page do not scroll`);
       assert.ok(d2.inner >= 1, `${at}: the list scrolls by itself`);
     }
