@@ -84,7 +84,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary-alt" />
       <span className="min-w-0 flex-1">
         <span id={`settings-row-${id}-title`} className="block truncate text-[18px] font-name text-[#0F172A]">{title}</span>
-        <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block truncate text-[17px] text-slate-700">{detail}</span>
+        <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block break-words text-[17px] text-slate-700">{detail}</span>
       </span>
       {tag}
     </button>

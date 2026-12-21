@@ -4,7 +4,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Wide Settings (D13) in real Edge at 768x1024 and 1280x800: the list and the pane side by side with no
-// page or sideways scroll, every section row there (60px+, status on one line), each section in the pane,
+// page or sideways scroll, every section row there (60px+, status not cut), each section in the pane,
 // Save inside the MoMo pane at its bottom, the backup arrows visible, text 15px+ and never 16px, and the
 // dialogs (63 confirmation, 65) returning focus to the button that opened them; Escape closes them.
 const SEEDS = { settings: `await setPreference("posSetupCompleted", true);` };
@@ -65,7 +65,7 @@ test("D13 at 768 and 1280: list and pane visible, no sideways scroll, Save in th
         assert.ok(m.pageScroll <= 0, `${at} ${id}: no page scroll (${m.pageScroll})`);
         assert.deepEqual(m.rows.map((row) => row.id), ["shop", "momo", "plan", "backup"], `${at} ${id}: no section lost`);
         for (const row of m.rows) assert.ok(row.t >= 0 && row.b <= m.innerHeight && row.h >= 60, `${at} ${id}: row ${row.id} visible and 60px+ (${row.h})`);
-        for (const detail of m.details) assert.ok(!detail.cut, `${at}: "${detail.text}" on one line, not cut`);
+        for (const detail of m.details) assert.ok(!detail.cut, `${at}: "${detail.text}" not cut (17px: it may wrap to a second line)`);
         assert.ok(m.pane.l >= m.list.r && m.pane.t >= 0, `${at} ${id}: the pane beside the list, not above the window`);
         // The Shop card (address and phone since 15 Dec 2026) grows with its content and the column scrolls, not the
         // card (SettingsPane grow): at 1280x800 it is taller than the window. Then the scrolling column must sit inside the
