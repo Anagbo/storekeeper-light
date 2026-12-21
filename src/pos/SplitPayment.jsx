@@ -107,7 +107,7 @@ export default function SplitPayment({
   const { wide } = useLayoutContext();
   // rules_global.disabled_control_reason: Done off with money left (or no valid part) says so, in words the app already has.
   const doneReason = !busy && (leftPesewas !== 0 || parts.length === 0 || !partsValid)
-    ? <p id="split-done-why" data-done-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("credit.paymentSplitRequired")}</p>
+    ? <p id="split-done-why" data-done-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("credit.paymentSplitRequired")}</p>
     : null;
   const doneButton = (
     <PosPrimaryButton type="button" aria-describedby={doneReason ? "split-done-why" : undefined} aria-disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid ? "true" : undefined} disabled={busy || leftPesewas !== 0 || parts.length === 0 || !partsValid} onClick={() => onDone(parts)} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
@@ -122,7 +122,7 @@ export default function SplitPayment({
         <span>{totalLabel}</span>
         <strong className="text-3xl font-amount-big">{formatGhs(totalPesewas)}</strong>
       </div>
-      {editableParts > 0 && <p data-edit-hint="" className="-mt-1.5 text-[15px] text-slate-600">{t("split.tapToChange")}</p>}
+      {editableParts > 0 && <p data-edit-hint="" className="-mt-1.5 text-[17px] font-body text-[#475569]">{t("split.tapToChange")}</p>}
       {parts.map((part) => {
         const Icon = METHOD_ICONS[part.paymentMethod];
         const name = t(`sell.${part.paymentMethod}`);

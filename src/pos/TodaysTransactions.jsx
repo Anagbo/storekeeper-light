@@ -65,7 +65,7 @@ const FILTERS = ["all", "sold", "spent", "credit", "mine"];
 // Money spent is view_today_spent (the owner's): a salesperson has no Spent tile, filter or column.
 const filtersFor = (seesSpent) => (seesSpent ? FILTERS : FILTERS.filter((value) => value !== "spent"));
 // The Spent and Given on credit amounts: 22px bold, smaller only when the tile is too narrow for it.
-const TILE_AMOUNT = "whitespace-nowrap text-[length:min(22px,14.3cqi)] font-amount leading-tight";
+const TILE_AMOUNT = "whitespace-nowrap text-[length:max(17px,min(22px,14.3cqi))] font-amount leading-tight";
 
 // Amount colours (wiring 24): money in green with +, spent amber-brown with −, credit-only dark red
 // with no sign (nothing was received).
@@ -103,7 +103,7 @@ export function TransactionRow({ row, onOpen, hidden = false }) {
           {view.chips.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} masked={masked} />)}
           {hasSoldByTag(row) && <SoldByTag name={row.soldByName} />}
         </span>
-        <time className="shrink-0 whitespace-nowrap text-base font-body text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>
+        <time className="shrink-0 whitespace-nowrap text-[17px] font-body text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>
           {formatTime(row.timestamp)}
         </time>
       </div>
@@ -172,7 +172,7 @@ function UncountedTransactions({ uncounted }) {
   const { sales = 0, other = 0 } = uncounted ?? {};
   if (!sales && !other) return null;
   return (
-    <div className="text-sm text-slate-700 sm:text-base">
+    <div className="text-[17px] text-slate-700">
       {sales > 0 && <p>{sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })}</p>}
       {other > 0 && <p>{other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })}</p>}
     </div>
@@ -350,7 +350,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
               <div data-summary="given-on-credit" className={`amount-fit-container min-w-0 ${SOFT_TILE} px-1.5 py-2 sm:px-3 text-[#0F172A]`}>
                 <SummaryLabel kind="given-on-credit" />
                 <p data-credit-amount="" className={TILE_AMOUNT}>{formatGhs(data.totals.creditGiven)}</p>
-                <CorrectedLine pesewas={data.totals.corrected} className="text-base" />
+                <CorrectedLine pesewas={data.totals.corrected} className="text-[17px]" />
               </div>
             </div>
           </section>
@@ -379,7 +379,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
               )}</LimitedList>
             </div>
           ) : (
-            <p data-empty="" className="py-2 text-center text-base font-body text-slate-700">{t("transactions.empty")}</p>
+            <p data-empty="" className="py-2 text-center text-[17px] font-body text-slate-700">{t("transactions.empty")}</p>
           )}
         </>
       )}

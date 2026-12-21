@@ -119,7 +119,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         {owner && (
           <section aria-labelledby="reconnect-offer-title" className="flex flex-col gap-2 border-t border-edge pt-2.5">
             <CardTitle as="h2" id="reconnect-offer-title">{t("auth.reconnectOfferTitle")}</CardTitle>
-            <p className="text-[15px] text-slate-600">{t("auth.reconnectOfferBody")}</p>
+            <p className="text-[17px] font-body text-[#475569]">{t("auth.reconnectOfferBody")}</p>
             <PosSecondaryButton type="button" className="min-h-12! w-full" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>
           </section>
         )}

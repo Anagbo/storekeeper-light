@@ -78,12 +78,12 @@ function embeddedActionColumns(isLate, hasCall, stacked) {
   return hasCall ? "grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)]" : "grid-cols-2";
 }
 
-const ACTION_BUTTON_WIDE = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-base font-button leading-tight whitespace-nowrap";
+const ACTION_BUTTON_WIDE = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-[17px] font-button leading-tight whitespace-nowrap";
 // The pane's own buttons under the actions. Below 1024: one column, the pane's width, one line. From 1024: a grid
 // of two halves with the action row's gap; a label may take two lines and no padding keeps every button one height.
 const PANE_BUTTON_STACKED = "w-full min-w-0 whitespace-nowrap";
 const PANE_BUTTON_GRID = "w-full min-w-0 px-2! py-0!";
-const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-base font-button leading-tight whitespace-nowrap sm:h-[72px] sm:text-[17px]";
+const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-[17px] font-button leading-tight whitespace-nowrap sm:h-[72px] sm:text-[17px]";
 
 function WhatsAppIcon({ size = 28 }) {
   return (
@@ -188,14 +188,14 @@ function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled 
             disabled={off}
             aria-describedby={off && reasonId ? reasonId : undefined}
             onClick={() => { if (!off) onChange(method); }}
-            className="min-h-14 px-1 text-xs! sm:min-h-16 sm:px-2 sm:text-base!"
+            className="min-h-14 px-1 text-[17px]! sm:min-h-16 sm:px-2"
           />
           );
         })}
         {/* open_text_sweep (17 Nov 2026): "+ Split payment" adds a second way to pay, so it is the add look. */}
         {/* split_icons (20 Nov 2026): the tile keeps the joined Cash + MoMo icons (the plus signs between them),
             with no separate "+" before the label; Owe cannot be part of a collection split. */}
-        <AddButton plus={false} pressed={splitSelected} disabled={splitOff} aria-describedby={splitOff && reasonId ? reasonId : undefined} onClick={() => { if (!splitOff) onChange("split"); }} aria-label={t("collect.splitPayment")} data-split-tile="" className={`relative min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-xs! sm:min-h-16 sm:gap-1! sm:px-2! sm:text-base! ${splitSelected ? "bg-light!" : ""}`}>
+        <AddButton plus={false} pressed={splitSelected} disabled={splitOff} aria-describedby={splitOff && reasonId ? reasonId : undefined} onClick={() => { if (!splitOff) onChange("split"); }} aria-label={t("collect.splitPayment")} data-split-tile="" className={`relative min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-[17px]! sm:min-h-16 sm:gap-1! sm:px-2! ${splitSelected ? "bg-light!" : ""}`}>
           {splitSelected && !splitOff && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
           <SplitIcons size={16} />
           <span className="w-full min-w-0 truncate text-center">{t("collect.splitPayment")}</span>
@@ -345,17 +345,17 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
             ["due", "collect.dueNow"],
             ["all", "collect.payAll"]
           ].map(([value, label]) => (
-            <ChoiceChip key={value} selected={mode === value} onClick={() => { setMode(value); onUpdateParams?.({ collectMode: value }); }} className="px-2 text-sm sm:text-base">
+            <ChoiceChip key={value} selected={mode === value} onClick={() => { setMode(value); onUpdateParams?.({ collectMode: value }); }} className="px-2 text-[17px]">
               {t(label)}
             </ChoiceChip>
           ))}
-          <button type="button" disabled={busy} onClick={() => onNavigate("CollectPayPart", { debtId: debt.id })} className={`min-h-12 rounded-xl border-2 border-transparent ${SECONDARY_TINT} px-2 text-sm font-button ${SECONDARY_DISABLED} sm:text-base`}>
+          <button type="button" disabled={busy} onClick={() => onNavigate("CollectPayPart", { debtId: debt.id })} className={`min-h-12 rounded-xl border-2 border-transparent ${SECONDARY_TINT} px-2 text-[17px] font-button ${SECONDARY_DISABLED}`}>
             {t("collect.payPart")}
           </button>
         </div>
 
         <div className="mt-3"><SheetAmount amountPesewas={amountPesewas} /></div>
-        {dueNowLine && <p className="mt-2 text-sm font-body text-slate-700">{dueNowLine}</p>}
+        {dueNowLine && <p className="mt-2 text-[17px] font-body text-slate-700">{dueNowLine}</p>}
         {aboveBalance && <div className="mt-2"><CollectionError id="collect-why">{t("collect.amountTooHigh")}</CollectionError></div>}
         <div className="mt-4">
           <PaymentMethodPicker
@@ -377,7 +377,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} aria-describedby={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined} data-collect-main="" className={`mt-4 h-14 min-h-0 w-full rounded-[20px] text-2xl${wideDialog ? " mx-auto max-w-[240px]" : ""}`}>
           <CollectButtonLabel choice={choice} busy={busy} />
         </PosPrimaryButton>
-        {!busy && !aboveBalance && amountPesewas <= 0 && <p id="collect-why" data-field-reason="" className="mt-2 text-center text-[15px] font-body text-[#475569]">{t("collect.enterAmount")}</p>}
+        {!busy && !aboveBalance && amountPesewas <= 0 && <p id="collect-why" data-field-reason="" className="mt-2 text-center text-[17px] font-body text-[#475569]">{t("collect.enterAmount")}</p>}
         <PosSecondaryButton type="button" onClick={() => onNavigate("DebtorDetail", { debtId: debt.id, customerName: debt.customerName })} className="mt-2 w-full">
           {t("collect.seeDetails", { name: displayName(debt.customerName) })}
         </PosSecondaryButton>
@@ -542,7 +542,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
   // rules_global.disabled_control_reason: above the balance the error box is the reason; otherwise the amount line.
   const enterReason = Boolean(debt) && !busy && !aboveBalance && !canReceive;
   const receivedReasonId = !busy && Boolean(debt) && (aboveBalance || !canReceive) ? "collect-why" : undefined;
-  const enterReasonLine = enterReason ? <p id="collect-why" data-field-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("collect.enterAmount")}</p> : null;
+  const enterReasonLine = enterReason ? <p id="collect-why" data-field-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("collect.enterAmount")}</p> : null;
   const receivedButton = (
     <PosPrimaryButton type="button" disabled={!canReceive || busy} aria-describedby={receivedReasonId} onClick={continueCollect} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
       {busy ? t("collect.saving") : <CollectButtonLabel choice={choice} busy={false} />}
@@ -765,7 +765,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       {/* payment_received_layout: one helper line explains the wait (15px, #475569), then one dashed
           "+ Add phone number" button 12px under it (the helper never touches the dashed button). */}
       {remainingSeconds > 0 && !undone && (
-        <p data-helper="" role="status" className="mb-1 text-center text-[15px] font-body text-[#475569]">{t(receiptsOn ? "collect.undoThenReceipt" : "collect.undoWindow", { seconds: Math.floor(COLLECTION_UNDO_WINDOW_MS / 1000) })}</p>
+        <p data-helper="" role="status" className="mb-1 text-center text-[17px] font-body text-[#475569]">{t(receiptsOn ? "collect.undoThenReceipt" : "collect.undoWindow", { seconds: Math.floor(COLLECTION_UNDO_WINDOW_MS / 1000) })}</p>
       )}
       {receiptsOn && !receiptPhone && !undone && (
         <AddButton data-add-phone="" onClick={() => setContactEditorOpen(true)} className="mt-1">
@@ -918,7 +918,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   // Soft tiles (23 Nov 2026): "Last reminder · today 14:05", centred, 15px grey, value bold, 8px under the
   // WhatsApp reminder button (43: the wide button; 29: under the action row). Hidden when none.
   const lastReminderLine = lastReminder && (
-    <p data-row="last-reminder" className={`${isLate ? "mt-1" : "-mt-1"} text-center text-[15px] text-slate-600`}>
+    <p data-row="last-reminder" className={`${isLate ? "mt-1" : "-mt-1"} text-center text-[17px] text-slate-600`}>
       {t("kv.lastReminder")} · <strong data-last-reminder="" className="font-name">{lastReminder}</strong>
     </p>
   );
@@ -1052,10 +1052,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-primary text-2xl font-button text-on-primary">{displayName(data.name).slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
               <strong className="line-clamp-2 break-words text-[22px] font-name leading-tight">{displayName(data.name)}</strong>
-              {data.ghanaCardNumber && <span className="text-base text-slate-800">{t("collect.customerId", { number: maskGhanaCard(data.ghanaCardNumber) })}</span>}
+              {data.ghanaCardNumber && <span className="text-[17px] text-slate-800">{t("collect.customerId", { number: maskGhanaCard(data.ghanaCardNumber) })}</span>}
             </span>
             {!embedded && (
-              <button type="button" onClick={() => setContactEditorOpen(true)} className={`shrink-0 rounded-xl border-2 border-transparent ${SECONDARY_TINT} px-2 py-2 text-sm font-button`}>
+              <button type="button" onClick={() => setContactEditorOpen(true)} className={`shrink-0 rounded-xl border-2 border-transparent ${SECONDARY_TINT} px-2 py-2 text-[17px] font-button`}>
                 <UserRoundPen size={20} className="mx-auto" aria-hidden="true" />{t("collect.editContact")}
               </button>
             )}
@@ -1073,7 +1073,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             <div className="flex flex-col gap-1">
               {reminderControl({
                 label: t("collect.remindOnWhatsApp"),
-                className: `flex h-16 w-full items-center justify-center rounded-[18px] border-[3px] border-transparent ${SECONDARY_TINT} font-button ${embedded ? "gap-2 px-1.5 text-base whitespace-nowrap" : "gap-2.5 px-3 text-lg"}`,
+                className: `flex h-16 w-full items-center justify-center rounded-[18px] border-[3px] border-transparent ${SECONDARY_TINT} font-button ${embedded ? "gap-2 px-1.5 text-[17px] whitespace-nowrap" : "gap-2.5 px-3 text-lg"}`,
                 children: <><WhatsAppIcon /> {t("collect.remindOnWhatsApp")}</>
               })}
               {lastReminderLine}
@@ -1195,7 +1195,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                     <li key={debt.id} className="flex flex-wrap items-center gap-3 border-b-2 border-edge-mid px-3.5 py-3 last:border-b-0">
                       <span className="min-w-0 flex-1">
                         <strong className="block text-lg font-amount">{formatGhs(amountPesewas)}</strong>
-                        <span className="block text-sm text-slate-800">
+                        <span className="block text-[17px] text-slate-800">
                           {detail} · {formatHistoryRowTimestamp(debt.createdAt)}
                         </span>
                       </span>
@@ -1323,11 +1323,11 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 </div>
               </fieldset>
               {correctionReason === "other" && (
-                <label className={`block ${wideDialog ? "text-[17px]" : "text-sm"} font-name`} htmlFor="pos-correction-note">Correction note
+                <label className={`block text-[17px] font-name`} htmlFor="pos-correction-note">Correction note
                   <NoteInput multiline id="pos-correction-note" rows="3" value={correctionNote} onChange={(event) => setCorrectionNote(event.target.value)} {...fieldErrorProps(correctionErrors.field === "note", "correction-error")} className="mt-1 w-full rounded-xl border border-slate-500 px-3 py-2 outline-none focus:border-primary-ring" />
                 </label>
               )}
-              {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-status-amber-50 p-3 text-sm font-body text-status-amber-950">{correctionTargetGuidance}</p>}
+              {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-status-amber-50 p-3 text-[17px] font-body text-status-amber-950">{correctionTargetGuidance}</p>}
               <p className="text-[17px] text-slate-800">No cash moves. Use Collect for money received.</p>
               {(correctionErrors.message || correctionError) && <p id={correctionErrors.message ? "correction-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{correctionErrors.message || correctionError}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

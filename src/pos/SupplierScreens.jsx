@@ -115,7 +115,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       {saving ? t("expense.saving") : t("expense.save")}
     </PosPrimaryButton>
   );
-  const hint = noAmount && <p id="expense-save-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[15px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
+  const hint = noAmount && <p id="expense-save-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[17px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
@@ -136,7 +136,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
         </div>
       </fieldset>
       <label className="block space-y-1">
-        <span className="text-base font-name">{t("expense.note")}</span>
+        <span className="text-[17px] font-name">{t("expense.note")}</span>
         <NoteInput value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ expenseNote: event.target.value }); }} className="min-h-12 w-full rounded-xl border border-slate-500 px-3" />
       </label>
       <fieldset>
@@ -279,7 +279,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
       {saving ? t("expense.saving") : t("expense.save")}
     </PosPrimaryButton>
   );
-  const hint = !saving && validPaidAmount && noAmount && <p id="stock-credit-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[15px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
+  const hint = !saving && validPaidAmount && noAmount && <p id="stock-credit-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[17px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
@@ -290,7 +290,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
       </section>
       <section data-card="paid-now" className={card}>
         <label className="block">
-          <span className="mb-1.5 block text-base font-name">{t("expense.paidNow")}</span>
+          <span className="mb-1.5 block text-[17px] font-name">{t("expense.paidNow")}</span>
           <MoneyField label={t("expense.paidNow")} value={paidAmount} onValue={(value) => { setPaidAmount(value); onUpdateParams?.({ stockPaidNow: value }); }} {...fieldErrorProps(!validPaidAmount, "stock-paid-error")} boxClassName="h-14 rounded-[14px] border border-slate-500 bg-white px-3.5" textClassName="text-2xl font-input" />
         </label>
       </section>
@@ -328,15 +328,15 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
             </div>
             {isNew && (
               <div data-new-supplier-fields="" className="flex flex-col gap-2.5 pt-1">
-                <label className="block"><span className="mb-1.5 block text-[15px] font-name text-slate-600">{t("expense.supplierName")}</span><TextInput fieldType="supplierName" ref={nameInput} autoCapitalize="words" value={supplierName} onChange={(event) => { setSupplierName(event.target.value); onUpdateParams?.({ stockSupplierName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "supplierName", "stock-credit-error")} className={field} /></label>
+                <label className="block"><span className="mb-1.5 block text-[17px] font-name text-slate-600">{t("expense.supplierName")}</span><TextInput fieldType="supplierName" ref={nameInput} autoCapitalize="words" value={supplierName} onChange={(event) => { setSupplierName(event.target.value); onUpdateParams?.({ stockSupplierName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "supplierName", "stock-credit-error")} className={field} /></label>
                 {duplicate?.by === "name" && question}
-                <label className="block"><span className="mb-1.5 block text-[15px] font-name text-slate-600">{t("expense.supplierPhone")}</span><PhoneInput value={supplierPhone} onChange={(event) => { setSupplierPhone(event.target.value); onUpdateParams?.({ stockSupplierPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-supplier-phone-message")} className={phoneCheck.showError ? field.replace("border-slate-500", "border-status-red-900") : field} /><PhoneFieldMessage id="new-supplier-phone-message" check={phoneCheck} /></label>
+                <label className="block"><span className="mb-1.5 block text-[17px] font-name text-slate-600">{t("expense.supplierPhone")}</span><PhoneInput value={supplierPhone} onChange={(event) => { setSupplierPhone(event.target.value); onUpdateParams?.({ stockSupplierPhone: event.target.value }); }} {...phoneInputProps(phoneCheck, "new-supplier-phone-message")} className={phoneCheck.showError ? field.replace("border-slate-500", "border-status-red-900") : field} /><PhoneFieldMessage id="new-supplier-phone-message" check={phoneCheck} /></label>
                 {duplicate?.by === "phone" && question}
               </div>
             )}
           </section>
           <section data-card="pay-by" className={card}>
-            <label className="block"><span className="mb-1.5 block text-base font-name">{t("expense.payBy")}</span><DateField min={localDateString()} value={payBy} onChange={(event) => { setPayBy(event.target.value); onUpdateParams?.({ stockPayBy: event.target.value }); }} className={field} /></label>
+            <label className="block"><span className="mb-1.5 block text-[17px] font-name">{t("expense.payBy")}</span><DateField min={localDateString()} value={payBy} onChange={(event) => { setPayBy(event.target.value); onUpdateParams?.({ stockPayBy: event.target.value }); }} className={field} /></label>
           </section>
         </>
       )}
@@ -394,7 +394,7 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
           <section data-summary="suppliers" className={layout.wide ? "flex items-center justify-between gap-4 px-1" : `${SOFT_TILE} p-4 text-[#0F172A]`}>
             <div className={layout.wide ? "min-w-0" : "flex flex-1 items-baseline justify-between gap-2"}>
               <strong className={`${layout.wide ? "block text-[17px]" : "text-lg"} font-name text-[#334155]`}>{t("supplier.totalOwed")}</strong>
-              <span className={`${layout.wide ? "block text-[15px]" : ""} font-body text-[#334155]`}>{suppliers.length === 1 ? t("supplier.countOne") : t("supplier.countMany", { count: suppliers.length })}</span>
+              <span className={`${layout.wide ? "block text-[17px]" : ""} font-body text-[#334155]`}>{suppliers.length === 1 ? t("supplier.countOne") : t("supplier.countMany", { count: suppliers.length })}</span>
             </div>
             <p data-supplier-total="" className={`${layout.wide ? "text-[40px]" : "mt-1 text-[28px]"} whitespace-nowrap font-amount-big leading-tight text-[#0F172A]`}>{formatGhs(suppliers.reduce((sum, supplier) => sum + supplier.balancePesewas, 0))}</p>
           </section>

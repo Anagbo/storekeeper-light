@@ -135,7 +135,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   // (PosBottomRow); wide layouts keep Back in the header.
   // rules_global.disabled_control_reason: Next off for want of an amount says so, in the existing words.
   const needsAmount = !saving && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0);
-  const amountReason = needsAmount ? <p id="manual-debt-next-why" data-field-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
+  const amountReason = needsAmount ? <p id="manual-debt-next-why" data-field-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
   const nextButton = (
     <PosPrimaryButton type="button" disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} aria-describedby={needsAmount ? "manual-debt-next-why" : undefined} onClick={continueFlow}>
       Next
@@ -235,7 +235,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           >
             {t("manualDebt.change")}
           </PosSecondaryButton>
-          {!amountValid && <p id="manual-debt-change-why" data-field-reason="" className="mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
+          {!amountValid && <p id="manual-debt-change-why" data-field-reason="" className="mt-1 text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
         </section>
       )}
       {wide ? <>{nextButton}{amountReason}</> : <PosBottomRow onBack={onBack} reason={amountReason}>{nextButton}</PosBottomRow>}

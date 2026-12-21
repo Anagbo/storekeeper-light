@@ -39,7 +39,7 @@ export default function SellModeSwitch({ mode, onChange, count = 0, className = 
             {selected && <Check size={18} aria-hidden="true" />}
             {t(value === "items" ? "sell.modeItems" : "sell.modeAmount")}
             {value === "items" && count > 0 && (
-              <span data-items-badge="" aria-hidden="true" className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-[15px] font-button leading-none text-on-primary">{count}</span>
+              <span data-items-badge="" aria-hidden="true" className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-[17px] font-button leading-none text-on-primary">{count}</span>
             )}
           </button>
         );

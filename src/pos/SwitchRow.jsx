@@ -6,7 +6,7 @@ export default function SwitchRow({ id, label, helper, checked, onChange, wide =
     <label htmlFor={id} className={`flex min-h-16 items-center justify-between gap-3 ${disabled ? "cursor-not-allowed" : "cursor-pointer"} ${wide ? "py-2" : "px-4 py-3"}`}>
       <span className="min-w-0">
         <span id={`${id}-label`} className={`block font-name ${wide ? "text-[19px]" : "text-lg"}`}>{label}</span>
-        <span id={`${id}-help`} className={`block text-slate-700 ${wide ? "text-[17px]" : "text-sm"}`}>{helper}</span>
+        <span id={`${id}-help`} className="block text-[17px] text-slate-700">{helper}</span>
       </span>
       <span className={`relative inline-flex h-8 w-14 shrink-0 items-center${disabled ? " opacity-50" : ""}`}>
         <input data-field-exempt="switch" id={id} type="checkbox" role="switch" aria-checked={checked} aria-labelledby={`${id}-label`} aria-describedby={describedBy ? `${id}-help ${describedBy}` : `${id}-help`} checked={checked} disabled={disabled} onChange={onChange} className="peer sr-only" />

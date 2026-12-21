@@ -235,7 +235,7 @@ export default function MyMoney({
       {sheetOpen && <OtherDatesSheet wide={wide} onChoose={chooseRange} onClose={() => setSheetOpen(false)} />}
 
       {!ready ? (
-        <PosCard className={w("col-span-2")}><p className="text-base font-body">{t("money.loading")}</p></PosCard>
+        <PosCard className={w("col-span-2")}><p className="text-[17px] font-body">{t("money.loading")}</p></PosCard>
       ) : null}
       {ready && (() => {
           // V2-5b: every card is built once here. Wide keeps today's order (hero, cards in a row, profit,
@@ -245,21 +245,21 @@ export default function MyMoney({
           const heroEl = (<section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w("order-1 col-span-2 flex flex-col justify-start gap-2 p-6", "amount-fit-hero")}`}>
             <CardTitle as="p" tone={wide ? undefined : SOFT_HERO_LABEL}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</CardTitle>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
-            <p className={`${note("text-sm leading-snug sm:text-base")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
+            <p className={`${note("text-[17px] leading-snug")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
           </section>);
 
           // Combined money parts 3 and 5: the one note under the total, then a row per shop.
           const shopRowsEl = allShops && (
             <div data-all-shops-rows="" className={`flex min-w-0 flex-col gap-2 ${w("order-2 col-span-2")}`}>
-              <p data-all-shops-note="" className={`px-1 leading-snug text-[#475569] ${wide ? "text-[17px]" : "text-[15px]"}`}>{t("money.allShopsNote")}</p>
+              <p data-all-shops-note="" className={`px-1 leading-snug text-[#475569] text-[17px]`}>{t("money.allShopsNote")}</p>
               <ShopRows key={`rows|${periodObject.from}|${periodObject.to}`} rows={shownCombined.rows} refresh={refreshing} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
             </div>
           );
 
           const uncountedEl = (uncounted?.sales > 0 || uncounted?.other > 0) && (
             <div className={`flex flex-col gap-0.5 px-1 ${w("order-3 col-span-2")}`}>
-              {uncounted.sales > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted.sales })}</p>}
-              {uncounted.other > 0 && <p className={wide ? "text-[17px] text-slate-700" : "text-sm text-slate-700 sm:text-base"}>{uncounted.other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncounted.other })}</p>}
+              {uncounted.sales > 0 && <p className="text-[17px] text-slate-700">{uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted.sales })}</p>}
+              {uncounted.other > 0 && <p className="text-[17px] text-slate-700">{uncounted.other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncounted.other })}</p>}
             </div>
           );
 
@@ -298,7 +298,7 @@ export default function MyMoney({
               <Row data-row="cash-left" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashShouldHave} />
               <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
               {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
-              <p className={`${note("text-sm leading-snug sm:text-base")} text-slate-700`}>{t("money.shouldHaveLeftCaption")}</p>
+              <p className={`${note("text-[17px] leading-snug")} text-slate-700`}>{t("money.shouldHaveLeftCaption")}</p>
             </section>);
 
           // (5) The profit block follows the period: ONE two-card block for one shop and for All shops
@@ -321,7 +321,7 @@ export default function MyMoney({
                   )}
                   {items.countedLines < items.totalLines && (
                     <>
-                      <p className="text-[15px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
+                      <p className="text-[17px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
                       {/* Wiring 33 PROFIT COST BUTTON: one shop only, while a current item in the period has no cost. */}
                       {!allShops && report.profitDetails?.canAddCosts && <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>}
                     </>
@@ -333,13 +333,13 @@ export default function MyMoney({
                 <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>
                 {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
                 {estimated.method === "cash" && (
-                  <p className={`break-words ${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{summary.corrected > 0
+                  <p className={`break-words ${note("text-[17px] leading-snug")} text-slate-800`}>{summary.corrected > 0
                     ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
                     : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
                 )}
                 {/* The four-week average (one shop, This week) is a cash-based figure: only beside one. */}
                 {!allShops && estimated.method === "cash" && report.averageProfitPesewas !== null && period === "week" && (
-                  <p className={`${note("text-sm leading-snug sm:text-base")} text-slate-800`}>{amountText("money.averageFourWeeks", { amount: report.averageProfitPesewas }, hidden)}</p>
+                  <p className={`${note("text-[17px] leading-snug")} text-slate-800`}>{amountText("money.averageFourWeeks", { amount: report.averageProfitPesewas }, hidden)}</p>
                 )}
               </section>
             </div>
@@ -378,7 +378,7 @@ export default function MyMoney({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <CardTitle as="span" className="block">{t(label)}</CardTitle>
                   <span className="amount-fit mt-auto block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>
-                  <span className="block text-base font-button text-primary sm:text-[17px]">{t(link)}</span>
+                  <span className="block text-[17px] font-button text-primary sm:text-[17px]">{t(link)}</span>
                 </span>
               </button>
             ))}

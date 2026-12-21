@@ -37,7 +37,7 @@ export const SOFT_HERO_EYE = "border-edge-deep bg-white text-[#0F172A]";
 // off. Short figures are unchanged. Takes the pesewas; the size comes from the formatted length.
 const fitCqi = (pesewas) => `${(100 / (formatGhs(pesewas).length * 0.66)).toFixed(1)}cqi`;
 export function phoneHeroSize(pesewas) {
-  return `clamp(0.75rem, min(14cqi, ${fitCqi(pesewas)}), 2.75rem)`;
+  return `clamp(1.0625rem, min(14cqi, ${fitCqi(pesewas)}), 2.75rem)`;
 }
 // The wide hero amount: 56px (the one hero number), smaller only when a long figure would run past
 // a narrow card (wide My money beside the profit card).

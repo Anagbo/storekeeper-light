@@ -94,7 +94,7 @@ export function StockLine({ line, product, showCost, showPrice = false, busy, on
       </div>
       {showCost && (
         <label data-line-cost="" className="flex items-center justify-between gap-3">
-          <span className="min-w-0 text-[17px] font-name">{t("stock.paidForOne")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
+          <span className="min-w-0 text-[17px] font-name">{t("stock.paidForOne")} <span className="text-[17px] font-body text-[#475569]">{t("items.optional")}</span></span>
           <MoneyField label={`${t("stock.paidForOne")} ${product.name}`} value={line.cost} disabled={busy} onValue={(cost) => onChange({ cost })} {...fieldErrorProps(errorField === "cost" && Boolean(costProblem(line.cost)), "stock-arrived-error")} boxClassName="h-12 w-36 shrink-0 rounded-2xl border border-slate-500 px-3" textClassName="text-[17px] font-input" />
         </label>
       )}
@@ -229,7 +229,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
           ))}
         </section>
       )}
-      {lines.length > 0 && showCost && <p className="text-[15px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
+      {lines.length > 0 && showCost && <p className="text-[17px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
       {wide && reason}
       {lines.length > 0 && (

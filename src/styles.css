@@ -168,6 +168,8 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
+  /* rules_global.helper_size: text without a size of its own is 17px, never the browser's 16px. */
+  font-size: 17px;
 }
 
 button {
@@ -232,23 +234,23 @@ button {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
-  font-size: clamp(0.75rem, 12cqi, 3.75rem);
+  font-size: clamp(1.0625rem, 12cqi, 3.75rem);
   line-height: 1.15;
 }
 
 /* A label beside the amount shares the row, so the amount gets less room. */
 .amount-fit-row .amount-fit {
-  font-size: clamp(0.75rem, 8cqi, 3.75rem);
+  font-size: clamp(1.0625rem, 8cqi, 3.75rem);
 }
 
 /* The soft hero amount on the phone (Home and My money): 44px at most, shrinks for a long figure. */
 .amount-fit-hero .amount-fit {
-  font-size: clamp(0.75rem, 14cqi, 2.75rem);
+  font-size: clamp(1.0625rem, 14cqi, 2.75rem);
 }
 
 /* Three summary tiles side by side: a narrow tile needs a smaller floor so a bold amount fits. */
 .amount-fit-tile .amount-fit {
-  font-size: clamp(0.625rem, 11cqi, 3.75rem);
+  font-size: clamp(1.0625rem, 11cqi, 3.75rem);
 }
 
 /* Menu drawer (wiring 23): slides in from the left in 200ms; no animation when reduced motion is asked. */
@@ -284,47 +286,15 @@ button {
   /* Amounts only: a quantity (kg, litre) keeps its field's own size, like a whole-number one. */
   input[inputmode="decimal"]:where(:not([data-field-type="quantity"])) {
     min-width: 0;
-    font-size: clamp(1rem, 7vw, 2.125rem);
+    font-size: clamp(1.0625rem, 7vw, 2.125rem);
   }
 }
 
-/* Wide task column only (rules_global.wide_layout.design_principles 4): text without its own size
-   inherits 17px; text-base is 17px; text-sm, text-xs and text-[15px] are 15px. Phone never has this root. */
-[data-task-column] {
-  font-size: 17px;
-}
-[data-task-column] .text-base {
-  font-size: 17px;
-}
-[data-task-column] .text-sm,
-[data-task-column] .text-xs,
-[data-task-column] .text-\[15px\] {
-  font-size: 15px;
-}
-
-/* Wide dialogs (WideDialog, wide_layout.page_types.dialog): the same type scale as the task column, and
-   the phone sheets' sm:text-base labels (16px) are 17px. Phone sheets never have this attribute. */
+/* Wide task column and wide dialogs (rules_global.wide_layout.design_principles 4): text without its own
+   size inherits 17px. */
+[data-task-column],
 [data-wide-dialog] {
   font-size: 17px;
-}
-[data-wide-dialog] .text-base {
-  font-size: 17px;
-}
-[data-wide-dialog] .text-sm,
-[data-wide-dialog] .text-xs,
-[data-wide-dialog] .text-\[15px\] {
-  font-size: 15px;
-}
-/* After the 15px rule: a phone label that is text-sm sm:text-base stays 17px in the dialog. */
-[data-wide-dialog] .sm\:text-base {
-  font-size: 17px;
-}
-/* The same for a tile that forces its size (sm:text-base!, the Split payment tile on 25). Important
-   rules in a layer beat unlayered ones, so this one sits in Tailwind's utilities layer. */
-@layer utilities {
-  [data-wide-dialog] .sm\:text-base\! {
-    font-size: 17px !important;
-  }
 }
 
 /* form_fields (polish 6): the grey example in a name or phone field stays readable (at least #64748B). */

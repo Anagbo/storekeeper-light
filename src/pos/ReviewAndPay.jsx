@@ -58,8 +58,8 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
           <div key={item.productId === null ? "other-amount" : item.productId} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-name">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
-              {item.subtitle && <span className="block text-sm text-slate-700">{item.subtitle}</span>}
-              {overStock(item) && <span data-over-stock="" className="block text-[15px] font-body text-status-brown">{overStock(item)}</span>}
+              {item.subtitle && <span className="block text-[17px] font-body text-[#475569]">{item.subtitle}</span>}
+              {overStock(item) && <span data-over-stock="" className="block text-[17px] font-body text-status-brown">{overStock(item)}</span>}
             </span>
             {/* Wiring 55 "Amounts on Review and pay" (16 Nov 2026): every line amount keeps GH₵. */}
             <strong className="shrink-0 whitespace-nowrap font-amount">{formatGhs(item.total_amount)}</strong>

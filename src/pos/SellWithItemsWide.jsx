@@ -83,7 +83,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
             gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
             newItemClassName="hover:bg-light-hover"
             emptyClassName="col-span-full rounded-xl border-2 border-edge-mid bg-white p-3 text-[17px]"
-            tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[15px]"
+            tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[17px]"
           >
             {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
             {!itemsRequired && (

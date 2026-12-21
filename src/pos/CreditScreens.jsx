@@ -73,10 +73,10 @@ function OwesFromSale({ amountPesewas }) {
   const amountText = formatGhs(amountPesewas);
   return (
     <p data-owes-from-sale="" className={`@container flex min-h-14 items-center justify-between gap-2 ${SOFT_TILE} px-3 py-2 text-[#0F172A]`}>
-      <span className="shrink-0 whitespace-nowrap text-base font-name">{t("credit.owesFromThisSale")}</span>{" "}
+      <span className="shrink-0 whitespace-nowrap text-[17px] font-name">{t("credit.owesFromThisSale")}</span>{" "}
       <strong
         className="min-w-0 overflow-hidden whitespace-nowrap font-amount leading-tight text-[#0F172A]"
-        style={{ "--amount-chars": String(amountText.length), fontSize: "clamp(0.75rem, calc((100cqi - 10.5rem) / (var(--amount-chars) * 0.62)), 1.75rem)" }}
+        style={{ "--amount-chars": String(amountText.length), fontSize: "clamp(1.0625rem, calc((100cqi - 10.5rem) / (var(--amount-chars) * 0.62)), 1.75rem)" }}
       >
         {amountText}
       </strong>
@@ -307,7 +307,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.name")}</span>
           <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "name", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
-          <span className="text-sm text-slate-700">{t("credit.nameHint")}</span>
+          <span className="text-[17px] font-body text-[#475569]">{t("credit.nameHint")}</span>
         </label>
         {duplicate?.by === "name" && question}
         <label className="block">
@@ -319,7 +319,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.ghanaCard")}</span>
           <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} {...fieldErrorProps(formErrors.field === "ghanaCard", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
-          <span className="text-[15px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
+          <span className="text-[17px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
         {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message}</p>}
         {wide ? <PosPrimaryButton type="submit" className="mt-auto">{t("credit.next")}</PosPrimaryButton> : (
@@ -423,7 +423,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
       {saving ? t("credit.saving") : (
         <>
           <span data-save-line="1" className={`text-[18px] font-button ${wide ? "" : "leading-tight"}`}>{t("credit.saveWord")}</span>
-          <span data-save-line="2" className={`max-w-full whitespace-nowrap text-base font-button ${wide ? "" : "leading-tight"}`}>{t("credit.saveDetail", { amount: formatGhs(totalAfterSalePesewas) })}</span>
+          <span data-save-line="2" className={`max-w-full whitespace-nowrap text-[17px] font-button ${wide ? "" : "leading-tight"}`}>{t("credit.saveDetail", { amount: formatGhs(totalAfterSalePesewas) })}</span>
         </>
       )}
     </PosPrimaryButton>
@@ -461,7 +461,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
       ))}
       <button type="button" onClick={() => onNavigate("ALittleAtATime", { ...params, ...reasonParams, creditDueChoice: dueChoice })} className={`flex min-h-14 shrink-0 flex-col items-center justify-center rounded-2xl border-[3px] border-transparent ${SECONDARY_TINT} px-4 text-lg font-button leading-tight`}>
         {t("credit.aLittleAtATime")}
-        <span className="text-sm font-body text-slate-700">{t("credit.installmentSubtitle")}</span>
+        <span className="text-[17px] font-body text-[#475569]">{t("credit.installmentSubtitle")}</span>
       </button>
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void save(true)} />
@@ -528,8 +528,8 @@ function RecordedPartRow({ part }) {
         <span className="min-w-0">
           <span className="block truncate">{t(`credit.method.${part.paymentMethod}`)}</span>
           {status && (locked
-            ? <span data-row-status="" className="block text-sm font-body text-status-green-900">{status}</span>
-            : <span data-row-status="" className="block text-sm font-body text-slate-700 [overflow-wrap:anywhere]">{status}</span>)}
+            ? <span data-row-status="" className="block text-[17px] font-body text-status-green-900">{status}</span>
+            : <span data-row-status="" className="block text-[17px] font-body text-slate-700 [overflow-wrap:anywhere]">{status}</span>)}
         </span>
       </span>
       <span data-paying-today-amount="" className="shrink-0 whitespace-nowrap font-amount tabular-nums">{formatGhs(part.amountPesewas)}</span>
@@ -867,13 +867,13 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       ))}
     </PayingTodayPanel>
   ) : null;
-  // Wide D10: tile labels are 17px; helper lines stay text-sm, which the task column draws at 15px.
+  // Wide D10: tile labels are 17px; helper lines are 17px too (rules_global.helper_size).
   const amountMissing = !(Number.isSafeInteger(installmentPesewas) && installmentPesewas > 0);
   const saveButton = (
     <PosPrimaryButton type="button" disabled={saving || !planReady} aria-describedby={amountMissing ? "save-plan-why" : undefined} className={wide ? "min-h-14 w-full" : "h-14"} onClick={() => void savePlan()}>{saving ? t("credit.saving") : t("credit.savePlan")}</PosPrimaryButton>
   );
   // The reason line goes in PosBottomRow's reason slot on the phone (under Save plan, never under Back).
-  const saveHint = amountMissing ? <p id="save-plan-why" data-save-hint="" className="mt-1 text-center text-[15px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
+  const saveHint = amountMissing ? <p id="save-plan-why" data-save-hint="" className="mt-1 text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
   const notices = (
     <>
       {boxError && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{boxError}</p>}
@@ -903,20 +903,20 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
             }}
             aria-describedby="installment-amount-limit"
           />
-        <span id="installment-amount-limit" className="mt-1 block text-sm font-body text-slate-700">
+        <span id="installment-amount-limit" className="mt-1 block text-[17px] font-body text-[#475569]">
           {t("credit.installmentMaximum", { amount: formatGhs(maxInstallmentPesewas) })}
         </span>
         {/* Decided 16 Nov 2026: the capped notice is live under the field (not in the box) and goes as
             soon as the amount is changed to one within the maximum. */}
         {installmentCappedShown && (
-          <span role="status" data-installment-capped="" className={`mt-1 block px-4 py-3 text-[15px] font-body ${AMBER_NOTICE} ${AMBER_NOTICE_TEXT}`}>{t("credit.installmentCapped")}</span>
+          <span role="status" data-installment-capped="" className={`mt-1 block px-4 py-3 text-[17px] font-body ${AMBER_NOTICE} ${AMBER_NOTICE_TEXT}`}>{t("credit.installmentCapped")}</span>
         )}
       </label>
       <fieldset className={wide ? "col-span-2" : undefined}>
         <legend className="mb-1 text-lg font-name">{t("credit.howOften")}</legend>
         <div className="grid grid-cols-3 gap-2">
           {PAYMENT_FREQUENCIES.map((option) => (
-            <ChoiceChip key={option.value} selected={frequency === option.value} onClick={() => selectFrequency(option.value)} className={`min-h-14 ${wide ? "text-[17px]" : "text-sm sm:text-base"}`}>
+            <ChoiceChip key={option.value} selected={frequency === option.value} onClick={() => selectFrequency(option.value)} className="min-h-14 text-[17px]">
               {t(`credit.frequency.${option.value}`)}
             </ChoiceChip>
           ))}
@@ -962,9 +962,9 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               Object.assign(draftUpdates, { firstPaymentParts: undefined, splitParts: undefined, splitTotalPesewas: undefined, paymentMethod: "cash" });
             }
             onUpdateParams?.(draftUpdates);
-          }} className={`min-h-14 ${wide ? "text-[17px]" : "text-[15px]"}`}>{t("credit.nextCycle", { frequency: t(`credit.frequency.${frequency}`) })}</ChoiceChip>
+          }} className="min-h-14 text-[17px]">{t("credit.nextCycle", { frequency: t(`credit.frequency.${frequency}`) })}</ChoiceChip>
         </div>
-        {alreadyPaidPesewas > 0 && <p id="first-payment-today-why" data-first-payment-why="" className="mt-1 text-[15px] font-body text-[#475569]">{t("credit.alreadyPaidToday", { amount: formatGhs(alreadyPaidPesewas) })}</p>}
+        {alreadyPaidPesewas > 0 && <p id="first-payment-today-why" data-first-payment-why="" className="mt-1 text-[17px] font-body text-[#475569]">{t("credit.alreadyPaidToday", { amount: formatGhs(alreadyPaidPesewas) })}</p>}
       </fieldset>
       {startToday && !paymentAlreadyMadeToday && (
         <label className="block">
@@ -984,26 +984,26 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 setError("");
               }}
             />
-          <span id="today-payment-limit" data-field-reason={recordedParts.length > 0 ? "" : undefined} className={recordedParts.length > 0 ? "mt-1 block text-[15px] font-body text-[#475569]" : "mt-1 block text-sm font-body text-slate-700"}>
+          <span id="today-payment-limit" data-field-reason={recordedParts.length > 0 ? "" : undefined} className="mt-1 block text-[17px] font-body text-[#475569]">
             {recordedParts.length > 0
               ? t("credit.alreadyPaidToday", { amount: formatGhs(getPaidPaymentPesewas(recordedParts)) })
               : t("credit.paymentTodayMaximum", { amount: formatGhs(maxCreditPesewas) })}
           </span>
           {todayAmountError && (
-            <span id="today-payment-error" role="alert" className="mt-1 block text-sm font-name text-status-red-900">{todayAmountError}</span>
+            <span id="today-payment-error" role="alert" className="mt-1 block text-[17px] font-name text-status-red-900">{todayAmountError}</span>
           )}
         </label>
       )}
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("credit.nextPaymentDate")}</span>
         <DateField min={dayAfter(today)} value={nextDueDate} {...fieldErrorProps(!dateValid, "next-due-date-error")} onChange={(event) => { setNextDueDate(event.target.value); setError(""); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg font-input" />
-        {!dateValid && <span id="next-due-date-error" role="alert" className="mt-1 block text-sm font-name text-status-red-900">{t("credit.invalidDueDate")}</span>}
+        {!dateValid && <span id="next-due-date-error" role="alert" className="mt-1 block text-[17px] font-name text-status-red-900">{t("credit.invalidDueDate")}</span>}
       </label>
       {/* Wide D10: with the parts recorded, the panel is the only content here and it sits in the
           summary column, so the empty group is left out of the form. */}
       {startToday && !paymentAlreadyMadeToday && !(wide && recordedParts.length > 0 && splitParts.length === 0) && (
         <fieldset className={wide ? "col-span-2" : undefined}>
-          <legend className={wide ? "mb-1 text-lg font-name" : "mb-1 text-base font-name"}>{t("credit.firstPaymentMethod")}</legend>
+          <legend className={wide ? "mb-1 text-lg font-name" : "mb-1 text-[17px] font-name"}>{t("credit.firstPaymentMethod")}</legend>
           {recordedParts.length > 0 && splitParts.length === 0 ? payingToday : (
             <>
             <div className="grid grid-cols-3 gap-2">
@@ -1014,7 +1014,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                   onClick={() => {
                     choosePaymentMethod(method);
                   }}
-                  className={wide ? "gap-2 text-[17px]" : "text-sm"}
+                  className={wide ? "gap-2 text-[17px]" : "text-[17px]"}
                 >
                   {/* rules_global.icons: on wide each choice shows its icon with the label (the name stays the label). */}
                   {wide && (method === "cash" ? <Banknote size={20} className="shrink-0" aria-hidden="true" /> : <Smartphone size={20} className="shrink-0" aria-hidden="true" />)}
@@ -1032,7 +1032,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 onClick={() => choosePaymentMethod("split")}
                 className={wide
                   ? "relative min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-[17px]!"
-                  : "relative min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-xs! sm:text-sm!"}
+                  : "relative min-h-12! flex-col gap-0.5! overflow-hidden rounded-[14px]! px-1! py-1! text-[17px]!"}
               >
                 {/* The one selected tick (selected_states), top-right like the tiles, never dropped. */}
                 {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-0.5 top-0.5" />}

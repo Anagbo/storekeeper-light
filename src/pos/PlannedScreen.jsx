@@ -25,9 +25,9 @@ export default function PlannedScreen({ route, params, onBack, onOpenBackup }) {
     <PosPage className="space-y-4">
       <ScreenHeader title={title} onBack={onBack} backProps={{ "aria-label": t("planned.back") }} />
       <section className="rounded-2xl border-2 border-status-amber-800 bg-status-amber-100 p-4">
-        <p className="text-base font-body">{t("planned.notReady", { title })}</p>
-        {params?.customerName && <p className="mt-3 text-base font-name">{t("planned.customer", { name: displayName(params.customerName) })}</p>}
-        {params?.amountPesewas > 0 && <p className="mt-3 text-base font-amount">{t("planned.saleAmount", { amount: formatGhs(params.amountPesewas) })}</p>}
+        <p className="text-[17px] font-body">{t("planned.notReady", { title })}</p>
+        {params?.customerName && <p className="mt-3 text-[17px] font-name">{t("planned.customer", { name: displayName(params.customerName) })}</p>}
+        {params?.amountPesewas > 0 && <p className="mt-3 text-[17px] font-amount">{t("planned.saleAmount", { amount: formatGhs(params.amountPesewas) })}</p>}
         {route === "SettingsProfitTools" && (
           <PosPrimaryButton type="button" onClick={onOpenBackup} className="mt-4">
             {t("planned.backup")}

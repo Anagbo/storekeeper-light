@@ -60,7 +60,7 @@ export function EventDetail({ label, name, valueProps, valueClass = "", tone = "
 
 // The block that holds the rows (a description list). 18px like the card on 72; `size="base"` is the 16px
 // status rows under the chips on 16 and 27.
-const ROW_SIZES = { lg: "text-lg", base: "text-base" };
+const ROW_SIZES = { lg: "text-lg", base: "text-[17px]" };
 export function KeyValueRows({ name, size = "lg", className = "", children, ...rest }) {
   return <dl {...rest} data-kv-rows={name} className={["flex min-w-0 flex-col", ROW_SIZES[size] ?? ROW_SIZES.lg, className].filter(Boolean).join(" ")}>{children}</dl>;
 }

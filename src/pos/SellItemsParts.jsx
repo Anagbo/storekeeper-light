@@ -288,21 +288,21 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       // The padding is one px larger unselected so the 1px/2px border never changes the tile's size.
       className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
     >
-      <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-base font-button ${AVATAR_TINT}`}>
+      <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-[17px] font-button ${AVATAR_TINT}`}>
         {product.name.charAt(0).toUpperCase()}
       </span>
       <span className={`flex min-w-0 flex-1 flex-col gap-0.5 `}>
-        <strong data-tile-name="" className={`min-w-0 break-words text-base font-name leading-tight text-slate-900 ${inSaleLine ? "mr-7" : ""}`}>{product.name}</strong>
+        <strong data-tile-name="" className={`min-w-0 break-words text-[17px] font-name leading-tight text-slate-900 ${inSaleLine ? "mr-7" : ""}`}>{product.name}</strong>
         {left ? (
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-primary-ink">{priceText}</span>
+            <span data-tile-price="" className="block whitespace-nowrap text-[17px] font-amount tabular-nums text-primary-ink">{priceText}</span>
             <StockChip product={product} compact />
           </span>
-        ) : <span data-tile-price="" className="block whitespace-nowrap text-sm font-amount tabular-nums text-primary-ink">{priceText}</span>}
+        ) : <span data-tile-price="" className="block whitespace-nowrap text-[17px] font-amount tabular-nums text-primary-ink">{priceText}</span>}
       </span>
       {/* The badge hangs over the corner so it clears the name and price. The accessible name also says the count. */}
       {inSaleLine && (
-        <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-sm font-button leading-none tabular-nums text-on-primary ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
+        <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-[17px] font-button leading-none tabular-nums text-on-primary ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
       )}
     </button>
   );
@@ -401,10 +401,10 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
       {cart.map((line) => line.productId === null ? (
         <div key="other-amount" className="flex min-h-12 items-center gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0">
           <span className="min-w-0 flex-1">
-            <strong className="block truncate text-base font-name text-slate-900 sm:text-[19px]">{line.name}</strong>
-            <span className="block text-sm text-slate-700">{line.subtitle}</span>
+            <strong className="block truncate text-[17px] font-name text-slate-900 sm:text-[19px]">{line.name}</strong>
+            <span className="block text-[17px] font-body text-[#475569]">{line.subtitle}</span>
           </span>
-          <b className="ml-auto shrink-0 whitespace-nowrap text-right text-base font-amount tabular-nums text-slate-900 sm:text-[19px]">
+          <b className="ml-auto shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-slate-900 sm:text-[19px]">
             {formatGhs(line.total_amount)}
           </b>
           <button
@@ -419,8 +419,8 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
       ) : (
         <div key={line.productId} className="flex flex-col gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-center">
           <div className="flex items-start justify-between gap-2 sm:contents">
-            <strong className="min-w-0 flex-1 break-words text-base font-name leading-tight text-slate-900 sm:order-1 sm:text-[19px]">{line.name}</strong>
-            <b className="shrink-0 whitespace-nowrap text-right text-base font-amount tabular-nums text-slate-900 sm:order-5 sm:ml-auto sm:min-w-20 sm:text-[19px]">
+            <strong className="min-w-0 flex-1 break-words text-[17px] font-name leading-tight text-slate-900 sm:order-1 sm:text-[19px]">{line.name}</strong>
+            <b className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-slate-900 sm:order-5 sm:ml-auto sm:min-w-20 sm:text-[19px]">
               {formatGhs(line.total_amount)}
             </b>
           </div>
@@ -543,7 +543,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
             </button>
           </div>
           {/* Under the controls (as on Review and pay), so Less and More never move when it appears. */}
-          {overStock(line) && <p data-over-stock="" className="text-[15px] font-body text-status-brown">{overStock(line)}</p>}
+          {overStock(line) && <p data-over-stock="" className="text-[17px] font-body text-status-brown">{overStock(line)}</p>}
         </div>
       ))}
     </section>

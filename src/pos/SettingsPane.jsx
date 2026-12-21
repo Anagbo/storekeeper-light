@@ -9,10 +9,6 @@ export function useSettingsPane() {
   return useContext(SettingsPaneContext);
 }
 
-// Wide type (text 17px+, helper and tags 15px+): the phone components keep their classes; inside the pane
-// their small text is drawn at 17px.
-export const WIDE_PANE_TEXT = "[&_.text-xs]:text-[15px] [&_.text-sm]:text-[17px] [&_.text-base]:text-[17px]";
-
 // Buttons in the pane are not stretched to its width (design_principles: 160 to 240px).
 // The look of a Settings list card (main Settings screen): the phone boxes in 63 and 71 reuse it.
 // Soft look run 3 (rules_global.visual_system point 4): cards and the pane are the 1px #E2E8F0 hairline.
@@ -26,11 +22,11 @@ export function SettingsPane({ id, title, footer, grow = false, children }) {
   const side = "px-6";
   return (
     <section data-settings-pane={id} aria-labelledby={`settings-pane-${id}`} className={`flex min-w-0 flex-col rounded-[20px] border border-edge bg-white ${grow ? "shrink-0" : "max-h-full min-h-0"}`}>
-      <div data-settings-pane-body="" className={`flex min-w-0 flex-col gap-4 ${grow ? "" : "min-h-0 flex-1 overflow-y-auto"} ${side} py-5 ${WIDE_PANE_TEXT}`}>
+      <div data-settings-pane-body="" className={`flex min-w-0 flex-col gap-4 ${grow ? "" : "min-h-0 flex-1 overflow-y-auto"} ${side} py-5`}>
         <CardTitle as="h2" id={`settings-pane-${id}`}>{title}</CardTitle>
         {children}
       </div>
-      {footer && <div data-settings-pane-footer="" className={`flex shrink-0 flex-col items-end gap-2 border-t-2 border-edge-soft ${side} py-4 ${WIDE_PANE_TEXT}`}>{footer}</div>}
+      {footer && <div data-settings-pane-footer="" className={`flex shrink-0 flex-col items-end gap-2 border-t-2 border-edge-soft ${side} py-4`}>{footer}</div>}
     </section>
   );
 }

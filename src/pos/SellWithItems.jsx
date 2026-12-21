@@ -74,7 +74,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   // the count, and still opens the sheet. Never a second row.
   // SALE SHEET: on the phone the lines live in the sheet only, opened from the summary in the bar.
   // While it is open the tiles and Find item are dimmed and inert; the bar stays usable.
-  const reasonLine = <span id="items-next-why" className="line-clamp-2 min-w-0 text-[15px] font-body leading-tight text-[#475569]">{t("sellItems.addItemToContinue")}</span>;
+  const reasonLine = <span id="items-next-why" className="line-clamp-2 min-w-0 text-[17px] font-body leading-tight text-[#475569]">{t("sellItems.addItemToContinue")}</span>;
   const summary = count > 0 ? (
     <button
       ref={summaryRef}

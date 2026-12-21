@@ -60,13 +60,13 @@ export default function App() {
   }
   if (asking && !shopId) {
     return (
-      <Suspense fallback={<main role="status" className="p-6 text-base font-body">{t("home.loading")}</main>}>
+      <Suspense fallback={<main role="status" className="p-6 text-[17px] font-body">{t("home.loading")}</main>}>
         <PendingRecordsQuestion />
       </Suspense>
     );
   }
   return (
-    <Suspense fallback={<main role="status" className="p-6 text-base font-body">{t("home.loading")}</main>}>
+    <Suspense fallback={<main role="status" className="p-6 text-[17px] font-body">{t("home.loading")}</main>}>
       <PosApp key={`shop-${generation}`} />
     </Suspense>
   );

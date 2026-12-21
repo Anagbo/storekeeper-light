@@ -56,7 +56,7 @@ export function SyncChip({ sync, onClick, rail = false, narrow = false, closed =
   }
   return (
     <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
-      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-status-amber bg-status-amber-soft ${narrow ? "px-2" : "px-2.5"} text-[15px] font-button text-status-brown`}>
+      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-status-amber bg-status-amber-soft ${narrow ? "px-2" : "px-2.5"} text-[17px] font-button text-status-brown`}>
         <span className="min-w-0 truncate whitespace-nowrap">{shown}</span>
       </span>
     </button>
@@ -64,7 +64,7 @@ export function SyncChip({ sync, onClick, rail = false, narrow = false, closed =
 }
 
 function SyncingLine({ className = "", resend = false, iconOnly = false }) {
-  return <p role={resend ? undefined : "status"} data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-button text-slate-700 ${className}`}><Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" /><span className={iconOnly ? "sr-only" : undefined}>{t("app.syncing")}</span></p>;
+  return <p role={resend ? undefined : "status"} data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[17px] font-button text-slate-700 ${className}`}><Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" /><span className={iconOnly ? "sr-only" : undefined}>{t("app.syncing")}</span></p>;
 }
 
 function OfflineIcon({ size = 16 }) {
@@ -172,7 +172,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         {/* rules_global.owner_lock point 4: a lock on every page of a locked phone; its word is its name. */}
         {locked && <span data-header-lock="" role="img" aria-label={t("ownerLock.locked")} className="grid h-12 w-6 shrink-0 place-items-center text-[#0F172A]"><Lock size={20} strokeWidth={2.4} aria-hidden="true" /></span>}
         {statusLabel ? (
-          <p className="flex shrink-0 items-center gap-1 text-sm font-button text-status-green-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
+          <p className="flex shrink-0 items-center gap-1 text-[17px] font-button text-status-green-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
         ) : sync?.kind === "syncing" ? (
           <SyncingLine resend={sync.resend?.phase === "running"} iconOnly />
         ) : attention ? (
@@ -211,7 +211,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         onClick={attention.onOpen}
         aria-label={attention.label}
         aria-disabled={(locked && attention.chip === "notSent") || undefined}
-        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[15px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
+        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[17px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
@@ -263,7 +263,7 @@ const TAB_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:-
 // right; it stays inside the float clearance (its top is the circle's top).
 function SellBadge({ badge }) {
   return (
-    <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute right-[-6px] top-0 grid place-items-center rounded-full bg-primary text-[15px] font-button leading-none text-on-primary ring-2 ring-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
+    <span data-sell-badge={badge.kind} aria-hidden="true" className={`absolute right-[-6px] top-0 grid place-items-center rounded-full bg-primary text-[17px] font-button leading-none text-on-primary ring-2 ring-white ${badge.kind === "items" ? "h-5 min-w-5 px-1" : "h-3 w-3"}`}>
       {badge.kind === "items" ? badge.count : ""}
     </span>
   );
@@ -405,7 +405,7 @@ function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate, r
       {mode === "sidebar" && detail && (
         <span className="min-w-0 flex-1 py-1.5">
           <span className="block truncate">{name}</span>{" "}
-          <span data-side-detail="" className="block whitespace-normal text-[15px] font-body leading-snug text-[#475569]">{t(detail)}</span>
+          <span data-side-detail="" className="block whitespace-normal text-[17px] font-body leading-snug text-[#475569]">{t(detail)}</span>
         </span>
       )}
     </button>
@@ -461,7 +461,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
             </span>
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
               <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
-              {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>}
+              {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[17px] font-body text-slate-700">{dateText}</span>}
             </span>
             {!rail && <ShopChevron />}
           </button>
@@ -473,8 +473,8 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
               <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
               {owner
-                ? !collapsible && <span data-side-date="" className="block whitespace-nowrap text-[15px] font-body text-slate-700">{dateText}</span>
-                : sellerName && <span data-side-person="" className="block truncate text-[15px] font-body text-slate-700">{sellerName}</span>}
+                ? !collapsible && <span data-side-date="" className="block whitespace-nowrap text-[17px] font-body text-slate-700">{dateText}</span>
+                : sellerName && <span data-side-person="" className="block truncate text-[17px] font-body text-slate-700">{sellerName}</span>}
             </span>
           </>
         )}
@@ -487,7 +487,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
       <div className={`mt-auto flex flex-col gap-1.5 pt-4 ${rail ? "items-center" : ""}`}>
         {bottom.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
         {!bare && lockRow && <SideRow {...LOCK_ROWS[lockRow]} icon={lockRow === "unlock" ? LockOpen : Lock} mode={mode} active={false} onNavigate={() => onLock()} rowProps={{ "data-side-lock": lockRow, "aria-haspopup": "dialog" }} />}
-        {statusLabel && <p role="status" className={`flex items-center gap-1 text-sm font-button text-status-green-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
+        {statusLabel && <p role="status" className={`flex items-center gap-1 text-[17px] font-button text-status-green-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
         {!statusLabel && sync?.kind === "syncing" && (
           <SyncingLine className={rail && !sync.resend ? "sr-only" : "px-1"} resend={sync.resend?.phase === "running"} iconOnly={rail} />
@@ -514,7 +514,7 @@ function SideChip({ sync, rail, onSyncChip }) {
   return (
     <div className={rail ? "flex justify-center" : "flex flex-col gap-1 px-1"}>
       <SyncChip sync={sync} rail={rail} closed={locked && sync.kind === "notSent"} onClick={() => (sync.kind === "waiting" ? setExplained((open) => !open) : onSyncChip?.(sync.kind))} />
-      {explained && !rail && <p role="status" className="text-[15px] font-body text-slate-800">{t("status.messageWaiting")}</p>}
+      {explained && !rail && <p role="status" className="text-[17px] font-body text-slate-800">{t("status.messageWaiting")}</p>}
     </div>
   );
 }
@@ -528,7 +528,7 @@ function SideConnectionStatus({ rail = false, sync = null }) {
   return (
     <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-1 flex items-start gap-3 border-t-2 border-edge-soft pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
       <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
-      <span className={rail ? "sr-only" : "flex flex-col text-[15px]"}>
+      <span className={rail ? "sr-only" : "flex flex-col text-[17px]"}>
         <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "var(--color-status-online-text)" }}>{word}</span>
         <span className="text-slate-700">{savedWords}</span>
       </span>
@@ -624,7 +624,7 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border-2 px-1 text-[15px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
+      className={`relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border-2 px-1 text-[17px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
     >
       {selected && !disabled && (
         <TickBadge data-tile-tick="" className="absolute right-1 top-1" />
@@ -793,5 +793,5 @@ export function PosStatusTag({ children, tone = "neutral", compact = false, larg
     amber: "border-status-amber-800 bg-status-amber-100 text-status-amber-950",
     red: "border-status-red-900 bg-status-red-100 text-status-red-950"
   };
-  return <span data-status-tag={tone} className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 ${large ? "text-[15px]" : "text-sm"} font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
+  return <span data-status-tag={tone} className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 text-[17px] font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
 }

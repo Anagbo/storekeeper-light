@@ -52,9 +52,9 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
     return (
       <div data-menu-account="" data-menu-account-shared="" title={rail ? words.join(" · ") : undefined} className={`flex shrink-0 flex-col border-t-2 border-edge-soft pt-2 ${rail ? "w-14 items-center gap-1" : "min-w-0 px-4"}`}>
         {rail && <Users size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary" />}
-        {name && <p data-menu-account-name="" className={`truncate font-name text-[#0F172A] ${rail ? "w-full text-center text-[15px]" : "text-[17px]"}`}>{name}</p>}
-        <p data-menu-account-note="" className={rail ? "sr-only" : "text-[15px] font-body text-[#475569]"}>{t("staff.sharedPhoneName")}</p>
-        <p data-menu-account-note="" className={rail ? "sr-only" : "text-[15px] font-body text-[#475569]"}>{t("menu.signOutInSettings")}</p>
+        {name && <p data-menu-account-name="" className={`truncate font-name text-[#0F172A] text-[17px]${rail ? " w-full text-center" : ""}`}>{name}</p>}
+        <p data-menu-account-note="" className={rail ? "sr-only" : "text-[17px] font-body text-[#475569]"}>{t("staff.sharedPhoneName")}</p>
+        <p data-menu-account-note="" className={rail ? "sr-only" : "text-[17px] font-body text-[#475569]"}>{t("menu.signOutInSettings")}</p>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
       {signedIn && (
         <p className={railMark ? "text-center" : rail ? "sr-only" : "min-w-0 px-4"}>
           {name && <span data-menu-account-name="" className={railMark ? "sr-only" : "block truncate text-[17px] font-name text-[#0F172A]"}>{name}</span>}
-          <span data-menu-account-role="" className="block text-[15px] font-body text-[#475569]"><AccountRole owner={owner} locked={locked} stacked={rail} /></span>
+          <span data-menu-account-role="" className="block text-[17px] font-body text-[#475569]"><AccountRole owner={owner} locked={locked} stacked={rail} /></span>
         </p>
       )}
       {!(signedIn && locked) && <button

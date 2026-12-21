@@ -59,7 +59,7 @@ function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }
       {Icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-light-icon text-on-light-alt"><Icon size={22} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
         <span id={`${id}-title`} className={`block text-lg ${action ? "font-button" : "font-name"}`}>{title}</span>
-        {detail && <span id={`${id}-detail`} className="block text-sm text-slate-700">{detail}</span>}
+        {detail && <span id={`${id}-detail`} className="block text-[17px] text-slate-700">{detail}</span>}
       </span>
       {tag}
     </button>
@@ -84,7 +84,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary-alt" />
       <span className="min-w-0 flex-1">
         <span id={`settings-row-${id}-title`} className="block truncate text-[18px] font-name text-[#0F172A]">{title}</span>
-        <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block truncate text-[15px] text-slate-700">{detail}</span>
+        <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block truncate text-[17px] text-slate-700">{detail}</span>
       </span>
       {tag}
     </button>
@@ -129,7 +129,7 @@ function AccountRows({ onNavigate, wide = false }) {
             sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
         <div className="min-w-0">
           <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
-          {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[15px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
+          {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[17px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
         {!locked && <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
           <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={accountButtonWidth}>{t("settings.signOut")}</PosSecondaryButton>
@@ -319,7 +319,7 @@ export function SettingsProfitTools({
     setSaved(false);
   }
   // The two optional fields and their helper, the same on phone and wide (labels and names kept).
-  const labelClass = wide ? "block text-[17px] font-name" : "mb-1 block text-base font-name";
+  const labelClass = wide ? "block text-[17px] font-name" : "mb-1 block text-[17px] font-name";
   const fieldClass = wide ? "h-14 w-full rounded-xl border border-slate-500 px-3 text-lg" : "h-12 w-full rounded-xl border border-slate-500 px-3 text-lg placeholder:text-slate-500";
   const shopDetailFields = (
     <>
@@ -331,7 +331,7 @@ export function SettingsProfitTools({
         <span className={labelClass}>{t("settings.shopPhone")}</span>
         <PhoneInput id="settings-shop-phone" maxLength={SHOP_PHONE_MAX} value={shopPhone} onChange={(event) => changeShopPhone(event.target.value)} aria-describedby="settings-shop-details-helper" className={`${fieldClass} placeholder:text-slate-500`} />
       </label>
-      <p id="settings-shop-details-helper" data-shop-details-helper="" className="text-[15px] font-body text-[#475569]">{t("settings.shopDetailsHelper")}</p>
+      <p id="settings-shop-details-helper" data-shop-details-helper="" className="text-[17px] font-body text-[#475569]">{t("settings.shopDetailsHelper")}</p>
     </>
   );
   // “Shop details saved.” directly under Save, inside the Shop card, after a save of name, address or
@@ -373,7 +373,7 @@ export function SettingsProfitTools({
     const rows = {
       shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit || owner ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
-      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-[15px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> },
+      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-[17px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> },
       backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") }
     };
     const pane = section === "momo" ? (
@@ -438,7 +438,7 @@ export function SettingsProfitTools({
       <SettingsGroup id="settings-shop" title={t("settings.groupShop")}>
         <form onSubmit={saveShopName} className="flex flex-col gap-3 px-4 py-3">
           <label className="block min-w-0">
-            <span className="mb-1 block text-base font-name">{t("settings.shopName")}</span>
+            <span className="mb-1 block text-[17px] font-name">{t("settings.shopName")}</span>
             <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-12 w-full rounded-xl border border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           </label>
           {shopDetailFields}
@@ -473,7 +473,7 @@ export function SettingsProfitTools({
             icon={CreditCard}
             title={t("settings.myPlan")}
             detail={planDetail}
-            tag={hasActiveSubscription ? <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-sm font-button text-status-green-950">{t("settings.planActiveTag")}</span> : null}
+            tag={hasActiveSubscription ? <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-[17px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> : null}
             onClick={onOpenPlan}
           />
         )}

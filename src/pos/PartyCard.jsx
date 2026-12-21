@@ -118,13 +118,13 @@ export function PartyCard({
   const tagLine = dueDate && (
     <div data-party-tag="" className={inline ? "flex shrink-0 whitespace-nowrap" :`${wide ? "col-start-1" : "col-span-full"} row-start-2 mt-1.5 whitespace-nowrap ${dateText ? "flex flex-wrap items-center gap-x-3 gap-y-1" : ""}`}>
       <DueTag dueDate={dueDate} today={today} wording={wording} large={wide || cardWide} />
-      {!inline && dateText && <span data-party-date="" className="text-[15px] font-body text-slate-600">{dateText}</span>}
+      {!inline && dateText && <span data-party-date="" className="text-[17px] font-body text-slate-600">{dateText}</span>}
     </div>
   );
   const nameColumn = inline ? (
     <div data-party-heading="" className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-3">
       {nameSpan}{tagLine}
-      {dueDate && dateText && <span data-party-date="" className="-mt-2 basis-full text-[15px] font-body text-slate-600">{dateText}</span>}
+      {dueDate && dateText && <span data-party-date="" className="-mt-2 basis-full text-[17px] font-body text-slate-600">{dateText}</span>}
     </div>
   ) : <>{nameSpan}{tagLine}</>;
   // Phone with a tag: the amount's box is as tall as the tag (min-h-9), so the three are centred on one row,

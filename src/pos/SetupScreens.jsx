@@ -114,7 +114,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
         {/* A non-breaking space before the last word: "in" never wraps onto a line by itself. */}
         {t("setup.alreadyUseSignIn").replace(/ (?=\S+$)/, " ")}
       </PosSecondaryButton>
-      <p id="setup-sign-in-helper" data-setup-sign-in-helper="" className="text-center text-[15px] font-body text-[#475569]">{t("setup.addedByOwnerHelper")}</p>
+      <p id="setup-sign-in-helper" data-setup-sign-in-helper="" className="text-center text-[17px] font-body text-[#475569]">{t("setup.addedByOwnerHelper")}</p>
     </main>
   );
 }
@@ -126,7 +126,7 @@ function CategoryTile({ category, checked, disabled, onToggle }) {
       aria-pressed={checked}
       disabled={disabled}
       onClick={() => onToggle(category.id)}
-      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${checked ? "border-primary bg-light-strong" :`border-transparent ${SECONDARY_TINT}`}`}
+      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${checked ? "border-primary bg-light-strong" :`border-transparent ${SECONDARY_TINT}`}`}
     >
       <span data-tick-box="" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500"}`}>
         {checked && <Check size={19} aria-hidden="true" />}
@@ -180,7 +180,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
         <span className="sr-only">{t("setup.findBusiness")}</span>
         <SearchInput thing="business" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
       </label>
-      <p className="text-base text-slate-700">{t("setup.itemsHint")}</p>
+      <p className="text-[17px] text-slate-700">{t("setup.itemsHint")}</p>
       {searchText ? (
         found.length
           ? <div className="grid grid-cols-2 gap-2">{found.map(tile)}</div>
@@ -211,7 +211,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       <ScreenHeader title={t("setup.moreCategories")} onBack={wide ? onBack : undefined} />
-      <p className="text-base text-slate-700">{t("setup.tapAll")}</p>
+      <p className="text-[17px] text-slate-700">{t("setup.tapAll")}</p>
       {getMoreCategoryGroups().map(({ group, categories }) => (
         <section key={group} aria-label={group} className="flex flex-col gap-2">
           <SectionHeading>{group}</SectionHeading>
@@ -220,7 +220,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
               const checked = selected.includes(id);
               return (
                 <button key={id} type="button" aria-pressed={checked} onClick={() => onSelectedChange(toggleId(selected, id))}
-                  className={`min-h-12 rounded-full border-2 px-4 text-base font-button ${checked ? "border-primary bg-light-strong" : `border-transparent ${SECONDARY_TINT}`}`}>
+                  className={`min-h-12 rounded-full border-2 px-4 text-[17px] font-button ${checked ? "border-primary bg-light-strong" : `border-transparent ${SECONDARY_TINT}`}`}>
             {checked && <TickBadge className="mr-1.5 inline-grid align-middle" />}{name}
                 </button>
               );

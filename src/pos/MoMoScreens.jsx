@@ -44,7 +44,7 @@ function ChoiceTile({ icon: Icon, title, detail, disabled = false, highlighted =
   void highlighted;
   return <button type="button" disabled={disabled} onClick={onClick} className={`flex min-h-[92px] items-center gap-3 rounded-[20px] border-[3px] border-transparent p-3 text-left ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}>
     <Icon size={30} className="shrink-0 text-primary" aria-hidden="true" />
-    <span className="min-w-0 flex-1"><b className="block text-xl font-name">{title}</b><span className="text-base text-slate-800">{detail}</span>{children}</span>
+    <span className="min-w-0 flex-1"><b className="block text-xl font-name">{title}</b><span className="text-[17px] text-slate-800">{detail}</span>{children}</span>
   </button>;
 }
 
@@ -82,7 +82,7 @@ export function MoMoChoice({ params = {}, onBack, onNavigate, onReplace, onPick 
     <ChoiceTile icon={Smartphone} title="Phone request" detail={phoneRequestOn ?`Customer approves on their phone. Confirmed by itself.${MOMO_CONFIG.phoneRequestFeePesewas > 0 ? ` Fee ${formatGhs(MOMO_CONFIG.phoneRequestFeePesewas)}.` : ""}` : "Not available yet"} disabled={!phoneRequestOn} highlighted={lastUsed === "phone"} onClick={() => { void recordMomoLastUsed("phone"); onNavigate(settings.phoneRequestAvailable ? "MoMoPayment" : "MoMoSetup", { ...params, momoMethod: "paystack", returnToMomo: true }); }}>
       {lastUsed === "phone" && <PosStatusTag compact>Last used</PosStatusTag>}
     </ChoiceTile>
-    {setsUp && <p className="text-sm font-body text-slate-800">Change the usual choice in Settings.</p>}
+    {setsUp && <p className="text-[17px] font-body text-[#475569]">Change the usual choice in Settings.</p>}
   </PosPage>;
 }
 
@@ -161,12 +161,12 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
   // “Received” with the money icon; on the phone the pinned footer is PosBottomRow (Back left, Received
   // right, both 56px), the notices above it and the quiet line under it. Wide is unchanged.
   const notices = <>
-    {saveError && <p role="alert" className={`w-full text-base font-name text-status-red-900 ${wide ? "" : "order-first col-span-2"}`}>{saveError}</p>}
+    {saveError && <p role="alert" className={`w-full text-[17px] font-name text-status-red-900 ${wide ? "" : "order-first col-span-2"}`}>{saveError}</p>}
     {/* Only "Still saving…" here: after a failure the text above says to tap Received again. */}
     {saveAttempt.checking && <div className={wide ? "contents" : "order-first col-span-2"}><SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void confirmReceived()} /></div>}
   </>;
   const receivedButton = <PosPrimaryButton type="button" disabled={saving || !settings.number} aria-describedby={noNumber ? "momo-no-number-why" : undefined} onClick={() => void confirmReceived()} className={`${wide ? "h-[60px]" : "h-14"} min-h-0 rounded-[18px] text-[21px]`}><Banknote size={26} aria-hidden="true" />Received</PosPrimaryButton>;
-  const recordedAs = <p className={`text-[15px] font-body text-slate-600 ${wide ? "" : "col-span-2 text-center"}`}>Will be recorded as MoMo · you confirmed.</p>;
+  const recordedAs = <p className={`text-[17px] font-body text-slate-600 ${wide ? "" : "col-span-2 text-center"}`}>Will be recorded as MoMo · you confirmed.</p>;
   return <PosPage className={`flex flex-col gap-3 ${wide ? "!pb-40" : BOTTOM_ROW_PAGE}`}>
     <ScreenHeader title="Customer sends" onBack={wide ? onBack : undefined} />
     {/* A soft tile, so Received is the one saturated block on the screen. */}
@@ -175,7 +175,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       {/* 42px; only an amount too long for a narrow phone shrinks to fit the card. */}
       <p className="mt-0.5 overflow-hidden whitespace-nowrap text-[42px] font-amount-big leading-[1.1]" style={{ fontSize: heroAmountSize(formatGhs(paymentAmountPesewas)) }}>{formatGhs(paymentAmountPesewas)}</p>
     </section>
-    {isSplitPart && <p className="-mt-1 text-base font-body text-slate-600">MoMo part of a {formatGhs(splitTotalPesewas)} {partOf}</p>}
+    {isSplitPart && <p className="-mt-1 text-[17px] font-body text-slate-600">MoMo part of a {formatGhs(splitTotalPesewas)} {partOf}</p>}
     {noNumber ? <section data-card="no-momo-number" className="flex flex-col gap-3 rounded-[18px] border-2 border-status-amber-500 bg-status-amber-50 px-3.5 py-3">
       <CardTitle as="h2" id="momo-no-number-why">Your MoMo number is not set up yet</CardTitle>
       {setsUp && <PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton>}
@@ -189,10 +189,10 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       </div>
       <p className="whitespace-nowrap text-[34px] font-amount-big leading-tight tracking-[0.5px] text-slate-900">{formatPhoneForDisplay(settings.number) || "—"}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {settings.network && <span className="rounded-[10px] bg-status-amber-200 px-2.5 py-0.5 text-base font-button text-slate-900">{settings.network}</span>}
+        {settings.network && <span className="rounded-[10px] bg-status-amber-200 px-2.5 py-0.5 text-[17px] font-button text-slate-900">{settings.network}</span>}
         {accountName && <span className="min-w-0 text-[19px] font-name">{accountName}</span>}
       </div>
-      {accountName && <p className="text-[15px] text-slate-600">The customer will see this name when they send.</p>}
+      {accountName && <p className="text-[17px] text-slate-600">The customer will see this name when they send.</p>}
     </section>
     <section className="flex flex-col gap-3 rounded-[18px] border-2 border-status-amber-500 bg-status-amber-50 p-3.5">
       <CardTitle as="h2">Before you tap Received</CardTitle>
@@ -315,7 +315,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   // Settings panes (decided 2 Dec 2026): flat rows separated by thin dividers, no bordered cards.
   const feedback = <>
     {confirming && !wideDialog && <PosCard readOnly className="border-status-amber-700 bg-status-amber-50">{confirmBody}</PosCard>}
-    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p id={numberErrors.message ? "momo-number-error" : undefined} role="alert" className="text-base font-name text-status-red-900">{numberErrors.message || error}</p>}
+    {(boxed ? (!numberErrors.message && error) : (numberErrors.message || error)) && <p id={numberErrors.message ? "momo-number-error" : undefined} role="alert" className="text-[17px] font-name text-status-red-900">{numberErrors.message || error}</p>}
   </>;
   const customerSendsRow = <div data-row="customer-sends" className={boxed ? "px-[14px] py-[14px]" : "pb-4"}>
       <div className="flex min-h-12 items-center justify-between gap-3">
@@ -327,19 +327,19 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
       {enabled && <>
         <label className="mt-2 block font-name">My MoMo number<PhoneInput aria-label="My MoMo number" autoFocus={setUpNumber} value={numberInput} onChange={(event) => { setNumberInput(event.target.value); keepDraft({ numberInput: event.target.value }); setConfirming(false); }} autoComplete="tel" {...fieldErrorProps(Boolean(numberErrors.message), "momo-number-error")} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>
         {/* Phone boxes: the number error sits right under the field it names. */}
-        {boxed && numberErrors.message && <p id="momo-number-error" role="alert" className="mt-2 text-base font-name text-status-red-900">{numberErrors.message}</p>}
+        {boxed && numberErrors.message && <p id="momo-number-error" role="alert" className="mt-2 text-[17px] font-name text-status-red-900">{numberErrors.message}</p>}
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-name">Network</legend>
-          <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl px-1 text-sm font-button ${networkLook(settings.network === item)}`}>{item}</button>)}</div>
+          <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl px-1 text-[17px] font-button ${networkLook(settings.network === item)}`}>{item}</button>)}</div>
         </fieldset>
-        {maskedLine && <p className="mt-2 text-base font-body text-primary">{maskedLine}</p>}
+        {maskedLine && <p className="mt-2 text-[17px] font-body text-primary">{maskedLine}</p>}
       </>}
     </div>;
   const phoneRequestRow = <div className={boxed ? "border-t border-edge px-[14px] py-[14px]" : "border-t-2 border-edge py-4"}>
       <div data-row="phone-request" className="flex min-h-12 items-center justify-between gap-3">
         <div className="min-w-0">
           <CardTitle as="h2">Phone request</CardTitle>
-          <p className="text-base">Confirmed by itself.{showPhoneFee ? ` Fee ${formatGhs(MOMO_CONFIG.phoneRequestFeePesewas)} per payment.` : ""}</p>
+          <p className="text-[17px]">Confirmed by itself.{showPhoneFee ? ` Fee ${formatGhs(MOMO_CONFIG.phoneRequestFeePesewas)} per payment.` : ""}</p>
         </div>
         {!PHONE_REQUEST_ENABLED && <PosStatusTag>Coming soon</PosStatusTag>}
       </div>
@@ -354,7 +354,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
           const blocked = value === "phone" && !settings.phoneRequestAvailable;
           return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex ${boxed ? "min-h-12 rounded-none" : "min-h-20 rounded-[14px]"} w-full items-center gap-3 px-4 py-3 text-left text-lg font-button ${boxed && value !== tapOptions[0][0] ? "border-t border-edge" : ""} ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-light-tab text-slate-950" : "bg-white text-slate-950"}`}>
             <span aria-hidden="true" data-radio-dot="" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${chosen ? "border-primary bg-primary" : "border-slate-500 bg-white"}`}>{chosen && <span className="h-2 w-2 rounded-full bg-on-primary" />}</span>
-            <span className="min-w-0"><span className="block">{label}</span>{blocked && <span className="block text-sm font-body">Set up phone request first</span>}</span>
+            <span className="min-w-0"><span className="block">{label}</span>{blocked && <span className="block text-[17px] font-body">Set up phone request first</span>}</span>
           </button>;
         })}
       </div>
@@ -401,7 +401,7 @@ export function MoMoSetup({ params = {}, onBack, onNavigate, onUpdateParams, sho
       <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Payout ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ payoutNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-2xl px-2 font-button ${networkLook(network === item)}`}>{item}</button>)}</div>
     </fieldset>
     <label className="font-name">Payout MoMo number<PhoneInput value={number} onChange={(event) => { setNumber(event.target.value); onUpdateParams?.({ payoutNumber: event.target.value }); }} className="mt-1 h-14 w-full rounded-2xl border border-slate-500 px-3 text-xl" /></label>
-    <p className="text-base text-slate-800">Payouts come on Paystack’s schedule, not the moment a customer pays.</p>
+    <p className="text-[17px] text-slate-800">Payouts come on Paystack’s schedule, not the moment a customer pays.</p>
     <div className="flex-1" />
     <PosPrimaryButton type="button" onClick={async () => {
       // The payout account is separate from the number customers send to directly (62).
@@ -442,7 +442,7 @@ export function MoMoPayment({ params = {}, onBack, onNavigate, onUpdateParams })
     <label className="font-name">Customer’s MoMo number<PhoneInput aria-label="Customer’s MoMo number" value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ requestPhone: event.target.value }); }} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>
     <PosPrimaryButton type="button" disabled={!PHONE_REQUEST_ENABLED} onClick={() => onNavigate(network === "Telecel" ? "MoMoCode" : "MoMoWaiting", { ...params, network, phone })}><Smartphone size={24} aria-hidden="true" />Send request</PosPrimaryButton>
     <PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("MoMoDirect", params)}>Customer already paid me directly</PosSecondaryButton>
-    <p className="-mt-2 text-center text-sm text-slate-700">Saved as MoMo · you confirmed.</p>
+    <p className="-mt-2 text-center text-[17px] text-slate-700">Saved as MoMo · you confirmed.</p>
   </PosPage>;
 }
 
@@ -480,7 +480,7 @@ export function MoMoWaiting({ params = {}, onCancel }) {
       <button type="button" disabled={secondsRemaining > 0 || !PHONE_REQUEST_ENABLED} onClick={() => { setExpiresAt(Date.now() + MOMO_WAIT_SECONDS * 1000); setNow(Date.now()); }} className={`min-h-14 rounded-2xl ${SECONDARY_TINT} px-2 font-button ${SECONDARY_DISABLED}`}>Resend request</button>
       <button type="button" onClick={onCancel} className="min-h-14 rounded-2xl border-2 border-status-red-900 bg-white px-2 font-button text-status-red-900">Cancel request</button>
     </div>
-    <p className="text-center text-base text-slate-700">Nothing is recorded until Paystack confirms the payment.</p>
+    <p className="text-center text-[17px] text-slate-700">Nothing is recorded until Paystack confirms the payment.</p>
   </PosPage>;
 }
 
@@ -494,7 +494,7 @@ export function MoMoCode({ params = {}, onBack, onNavigate }) {
     {/* L3: the code stays in this screen's own state. It is not copied into the route params,
         where it would sit in the history. The backend call will send it from here. */}
     <PosPrimaryButton type="button" disabled={!code.trim()} onClick={() => onNavigate("MoMoWaiting", params)}>Submit code</PosPrimaryButton>
-    <p className="text-base text-slate-700">Code not arriving? Go back and send the request again.</p>
+    <p className="text-[17px] text-slate-700">Code not arriving? Go back and send the request again.</p>
   </PosPage>;
 }
 

@@ -105,11 +105,11 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesTod
       <p className={wide ? "mt-0.5 block whitespace-nowrap text-[56px] font-amount-big leading-none tracking-tight" : "amount-fit mt-1.5 font-amount-big tracking-tight"} style={wide || hidden ? undefined : { fontSize: phoneHeroSize(heroPesewas) }}><Amount hidden={hidden} pesewas={heroPesewas} /></p>
       {seesSpent && <div className={`flex ${wide ? "mt-auto gap-4 pt-3" : "mt-2.5 gap-2"}`}>
         {seesToday && <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-light-tile px-4 py-2" : "bg-white px-3 py-2"}`}>
-          <p className={`font-name ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneyIn")}</p>
+          <p className={`font-name text-[17px]${wide ? " leading-tight" : ""}`}>{t("home.moneyIn")}</p>
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneyIn} /></p>
         </div>}
         <div className={`amount-fit-container min-w-0 flex-1 rounded-[14px] ${wide ? "bg-light-tile px-4 py-2" : "bg-white px-3 py-2"}`}>
-          <p className={`font-name ${wide ? "text-[17px] leading-tight" : "text-base"}`}>{t("home.moneySpent")}</p>
+          <p className={`font-name text-[17px]${wide ? " leading-tight" : ""}`}>{t("home.moneySpent")}</p>
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneySpent} /></p>
         </div>
       </div>}
@@ -163,8 +163,8 @@ function Uncounted({ data }) {
   if (sales <= 0 && other <= 0) return null;
   return (
     <div data-uncounted="">
-      {sales > 0 && <p className="text-sm text-slate-700 sm:text-base">{sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })}</p>}
-      {other > 0 && <p className="text-sm text-slate-700 sm:text-base">{other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })}</p>}
+      {sales > 0 && <p className="text-[17px] text-slate-700">{sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })}</p>}
+      {other > 0 && <p className="text-[17px] text-slate-700">{other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })}</p>}
     </div>
   );
 }
@@ -187,7 +187,7 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
         <span className="min-w-0">
           <CardTitle as="span" tight className="block leading-normal!">{t("home.owedToYou")}</CardTitle>
           <b data-owed-total="" className={`block whitespace-nowrap leading-tight text-[#0F172A] ${wide ? "text-[40px] font-amount-big" : "text-[30px] font-amount-big"}`}><Amount hidden={hidden} pesewas={data.debtPesewas} /></b>
-          {owedPeople > 0 && <span data-owed-count="" className={`mt-0.5 block text-slate-600 ${wide ? "text-[17px]" : "text-[15px]"}`}>{owedCountLine}</span>}
+          {owedPeople > 0 && <span data-owed-count="" className={`mt-0.5 block text-slate-600 text-[17px]`}>{owedCountLine}</span>}
         </span>
         <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
       </button>
@@ -257,7 +257,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
       <ul ref={measureRef} aria-hidden="true" inert="" data-home-compact-measure="" className="pointer-events-none invisible absolute inset-x-0 top-0">{rows.map((row) => <CompactTransactionRow key={row.id} row={row} hidden={hidden} measure />)}</ul>
       <ul data-home-compact="" className="min-w-0">{rows.slice(0, shown).map((row) => <CompactTransactionRow key={row.id} row={row} hidden={hidden} />)}</ul>
       {more > 0 && (
-        <button type="button" data-home-more="" onClick={() => onNavigate("TodaysTransactions")} className={`flex min-h-12 w-full items-center rounded-lg text-left text-[15px] font-button text-primary-alt ${FOCUS} focus-visible:outline-primary-ring`}>{t("home.moreSeeAll", { count: more })}</button>
+        <button type="button" data-home-more="" onClick={() => onNavigate("TodaysTransactions")} className={`flex min-h-12 w-full items-center rounded-lg text-left text-[17px] font-button text-primary-alt ${FOCUS} focus-visible:outline-primary-ring`}>{t("home.moreSeeAll", { count: more })}</button>
       )}
     </div>
   );
@@ -337,14 +337,14 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
     <li {...(measure ? {} : { "data-wide-row": "", "data-home-row": "", "data-home-compact-row": "", "data-row-kind": row.kind, "data-row-id": row.id })} className="flex items-start justify-between gap-3 border-b border-edge-soft py-2 last:border-b-0">
       <span className="min-w-0">
         <span data-cell="what" className="block text-[17px] font-name leading-tight [overflow-wrap:break-word]"><WhatText text={view.title} masked={hidden ? <HiddenAmount /> : null} /></span>
-        <span data-cell="when" className="block text-[15px] leading-tight text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time>{view.person ? ` · ${view.person}` : ""}</span>
-        {line && <span data-cell="what-line2" className="block text-[15px] leading-tight text-slate-600">{line}</span>}
+        <span data-cell="when" className="block text-[17px] leading-tight text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time>{view.person ? ` · ${view.person}` : ""}</span>
+        {line && <span data-cell="what-line2" className="block text-[17px] leading-tight text-slate-600">{line}</span>}
       </span>
       <span className="shrink-0 text-right">
         {moneyIn && <span data-cell="money-in" className="block whitespace-nowrap text-[17px] font-amount text-status-money-in">+{amount(view.moneyInPesewas)}</span>}
         {spent && <span data-cell="spent" className="block whitespace-nowrap text-[17px] font-amount text-[#0F172A]">−{amount(view.spentPesewas)}</span>}
         {credit && <span data-cell="owed" className="block whitespace-nowrap text-[17px] font-amount text-[#0F172A]">{amount(view.owedPesewas)}</span>}
-        {moneyIn && view.owedPesewas > 0 && <span data-cell="on-credit" className="block whitespace-nowrap text-[15px] leading-snug text-slate-600">{t("home.onCreditLine", { amount: "{amount}" }).split("{amount}").flatMap((part, index) => (index === 0 ? [part] : [<Fragment key={index}>{amount(view.owedPesewas)}</Fragment>, part]))}</span>}
+        {moneyIn && view.owedPesewas > 0 && <span data-cell="on-credit" className="block whitespace-nowrap text-[17px] leading-snug text-slate-600">{t("home.onCreditLine", { amount: "{amount}" }).split("{amount}").flatMap((part, index) => (index === 0 ? [part] : [<Fragment key={index}>{amount(view.owedPesewas)}</Fragment>, part]))}</span>}
       </span>
     </li>
   );
@@ -423,8 +423,8 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   // Hidden until the setting is known to be false (wiring 22 Hide amounts): a real amount never flashes.
   const hidden = data?.hideAmounts !== false;
   const toggleHidden = () => saveHideAmounts(!hidden).catch(() => {});
-  const noticeLine = notice && <p role="status" className="rounded-xl border-2 border-status-green-900 bg-status-green-100 p-3 text-base font-body text-status-green-950">{notice}</p>;
-  const loading = <PosCard><p className="text-base font-body">{t("home.loading")}</p></PosCard>;
+  const noticeLine = notice && <p role="status" className="rounded-xl border-2 border-status-green-900 bg-status-green-100 p-3 text-[17px] font-body text-status-green-950">{notice}</p>;
+  const loading = <PosCard><p className="text-[17px] font-body">{t("home.loading")}</p></PosCard>;
   const showConnect = useConnectNotice(Boolean(data?.hasSale));
 
   if (!wide) {

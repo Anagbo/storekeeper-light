@@ -70,7 +70,7 @@ export function WhatsAppOfflineChoices({ request, failed = false, onCopy, onOpen
       >
         <CardTitle as="h2" id="whatsapp-offline-title">{request?.title || "WhatsApp"}</CardTitle>
         <PosPrimaryButton ref={copyRef} type="button" onClick={onCopy}>{receipt ? t("receipt.copy") : t("whatsappOffline.copyReminder")}</PosPrimaryButton>
-        {failed && <p role="alert" className="text-center text-sm font-name text-slate-700">{receipt ? t("receipt.copyFailed") : t("whatsappOffline.reminderCopyFailed")}</p>}
+        {failed && <p role="alert" className="text-center text-[17px] font-name text-slate-700">{receipt ? t("receipt.copyFailed") : t("whatsappOffline.reminderCopyFailed")}</p>}
         <PosSecondaryButton type="button" onClick={onOpen} className="w-full">{t("whatsappOffline.openAnyway")}</PosSecondaryButton>
         <LeaveButton onClick={onNotNow}>{t("reminderAgain.notNow")}</LeaveButton>
       </section>

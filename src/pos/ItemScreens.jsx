@@ -225,7 +225,7 @@ function useSeesRowCosts() {
 }
 
 function CostNotSetLine() {
-  return <span data-cost-not-set="" className="text-[15px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>;
+  return <span data-cost-not-set="" className="text-[17px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>;
 }
 
 // The warning has its own full-width line under the name and the price (the row wraps): beside them, in the
@@ -332,12 +332,12 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         return <label data-cost-field="" className={`block min-w-0${pane ? " w-full @[440px]:w-1/2" : ""}`}>
         {/* On the wide pane the field is half the pane, but its label line may use the whole pane width, so
             "(optional)" stays on the line with Inter when it fits and wraps only when it does not. */}
-        <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[15px] font-body text-[#475569]">{t("items.optional")}</span></span>
+        <span data-cost-title="" className={`mb-1 block text-lg font-name${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.cost")} <span className="text-[17px] font-body text-[#475569]">{t("items.optional")}</span></span>
         <MoneyField label={t("items.cost")} value={cost} onValue={(value) => { setCost(value); setError(""); }} {...fieldErrorProps(formErrors.field === "cost", errorId, hintId)} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
         {/* The warning REPLACES the helper line: one line under the field, never both (not in the DOM). */}
         {costWarns
           ? <CostPriceWarning id={hintId} className="mt-2" />
-          : <span id={hintId} data-cost-helper="" className="mt-1 block text-[15px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>}
+          : <span id={hintId} data-cost-helper="" className="mt-1 block text-[17px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>}
       </label>;
       })()}
       <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} errorField={formErrors.field} errorId={errorId} />
@@ -419,7 +419,7 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
     <>
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-status-red-200 text-status-red-950"><Trash2 size={32} aria-hidden="true" /></div>
         <CardTitle as="h2" id="delete-item-title" className="[overflow-wrap:anywhere]">{t("items.deleteConfirm", { name: itemName })}</CardTitle>
-        <p className="text-base text-slate-800">{t("items.deleteExplanation")}</p>
+        <p className="text-[17px] text-slate-800">{t("items.deleteExplanation")}</p>
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
         <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-14 rounded-2xl border-[3px] border-status-red-900 bg-white px-4 text-lg font-button text-status-red-900 disabled:opacity-50">
           {busy ? t("items.deleting") : t("items.confirmDelete")}
@@ -534,7 +534,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("items.starterTitle")} onBack={onBack} wide={wide} />
-      <p className="text-base text-slate-800">{t("items.starterHint")}</p>
+      <p className="text-[17px] text-slate-800">{t("items.starterHint")}</p>
       {result === undefined ? <p role="status">{t("items.loading")}</p> : (
         <div className="flex flex-col gap-2">
           {!isSetup && (
@@ -550,7 +550,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
               <section key={category} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <SectionHeading className="min-w-0">{category}</SectionHeading>
-                  <span className="text-base text-slate-700">{t("items.groupCount", { count: items.length })}</span>
+                  <span className="text-[17px] text-slate-700">{t("items.groupCount", { count: items.length })}</span>
                 </div>
                 {(expanded ? items : items.slice(0, GROUP_PREVIEW_COUNT)).map(renderItem)}
                 {items.length > GROUP_PREVIEW_COUNT && (expanded ? (
@@ -592,12 +592,12 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
           )}
         </div>
       )}
-      <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
+      <p className="text-[17px] text-slate-700">{t("items.priceLater")}</p>
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={!saving && result !== undefined && selectedCount === 0 ? "starter-continue-why" : undefined} onClick={() => void addSelected()} className="mt-auto">
         {saving ? t("items.saving") : t("setup.continueCount", { count: selectedCount })}
       </PosPrimaryButton>
-      {!saving && result !== undefined && selectedCount === 0 && <p id="starter-continue-why" data-field-reason="" className="text-center text-[15px] font-body text-[#475569]">{t("items.tickToAdd")}</p>}
+      {!saving && result !== undefined && selectedCount === 0 && <p id="starter-continue-why" data-field-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("items.tickToAdd")}</p>}
       {params.setupFlow && (
         <LeaveButton disabled={saving} onClick={() => void finishSetup()}>
           {t("setup.finish")}
@@ -622,7 +622,7 @@ function useSetupCategories() {
 // rules_global.visual_system points 2 and 14 (run 3): the starter category chips are chips like every other:
 // the secondary tint when not chosen; chosen = the selected fill, the 2px dark-green border and the tick (the
 // dark-green filled chip is gone: a filled dark-green button means the one primary action).
-const chipClass = (pressed) => `inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 text-base font-button ${pressed ? VIEW_SELECTED_LOOK : `border-transparent ${SECONDARY_TINT}`}`;
+const chipClass = (pressed) => `inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 text-[17px] font-button ${pressed ? VIEW_SELECTED_LOOK : `border-transparent ${SECONDARY_TINT}`}`;
 // A starter list row (a tappable choice with its tick box): the secondary tint, no outline (point 2).
 const STARTER_ROW = SECONDARY_TINT;
 
@@ -695,7 +695,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 
   const body = (
     <>
-      <p className={dialog ? "text-[17px] text-slate-800" : "text-base text-slate-800"}>{t("items.starterBrowseHint")}</p>
+      <p className={dialog ? "text-[17px] text-slate-800" : "text-[17px] text-slate-800"}>{t("items.starterBrowseHint")}</p>
       {result === undefined || setup === undefined ? <p role="status">{t("items.loading")}</p> : (
         <div className={dialog ? "-m-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1" : "flex flex-col gap-2"}>
           <div role="group" aria-label={t("items.starterCategories")} className="flex flex-wrap gap-2">
@@ -719,7 +719,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
                 // Not a control: already in My items, so it cannot be ticked again.
                 <div key={item.name} data-added="" className="flex min-h-14 items-center gap-3 rounded-2xl border border-edge bg-light-page px-3 text-lg font-name text-slate-700">
                   <span className="min-w-0 flex-1 break-words">{item.name}</span>
-                  <span className="shrink-0 rounded-full bg-slate-200 px-3 py-0.5 text-base font-button text-slate-800">{t("items.added")}</span>
+                  <span className="shrink-0 rounded-full bg-slate-200 px-3 py-0.5 text-[17px] font-button text-slate-800">{t("items.added")}</span>
                 </div>
               );
             }
@@ -736,7 +736,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
           {!items.length && searchText && <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{t("items.starterNoMatch")}</p>}
         </div>
       )}
-      <p className="text-sm text-slate-700">{t("items.priceLater")}</p>
+      <p className="text-[17px] text-slate-700">{t("items.priceLater")}</p>
       {/* The pinned bar. On a page it is sticky inside the page area, so it stays inside the pane and takes
           its own room after the list; with the keyboard up it moves above it, and the margin keeps the
           list's end reachable. In the dialog the list scrolls by itself above it. */}
@@ -746,7 +746,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
         className={`flex shrink-0 flex-col gap-1 border-t border-edge bg-white pt-2 ${dialog ? "" : "safe-bottom sticky bottom-0 z-10 -mx-4 mt-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}`}
       >
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
-        {needsTick && <p id="starter-add-reason" className={`text-[15px] font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("items.tickToAdd")}</p>}
+        {needsTick && <p id="starter-add-reason" className={`text-[17px] font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("items.tickToAdd")}</p>}
         <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={needsTick ? "starter-add-reason" : undefined} onClick={() => void addSelected()} className={`h-12 min-h-12! ${wide ? "max-w-[240px] self-end" : ""}`}>
           <span aria-live="polite" aria-atomic="true">{saving ? t("items.saving") : t(selectedCount === 1 ? "items.addOne" : "items.addCount", { count: selectedCount })}</span>
         </PosPrimaryButton>

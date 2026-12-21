@@ -23,7 +23,7 @@ function CardIcon({ name, path }) {
     </svg>
   );
 }
-const textClass = "text-base text-[#475569]";
+const textClass = "text-[17px] text-[#475569]";
 // Soft look run 3: Save a backup is the filled green, Restore the tint, neither with an outline; disabled is the grey.
 const buttonBase = `flex h-14 w-full items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring border-transparent ${SECONDARY_DISABLED}`;
 
@@ -162,8 +162,8 @@ export default function BackupRestore({ onBack }) {
         const confirmBody = (
           <>
           <CardTitle as="h2" id="backup-confirm-title">{t("backup.confirmTitle")}</CardTitle>
-          <p className="text-base font-body">{pending.count === 1 ? t("backup.foundOne") : t("backup.foundMany", { count: pending.count })}</p>
-          <p className="text-base text-slate-800">{t("backup.confirmBody")}</p>
+          <p className="text-[17px] font-body">{pending.count === 1 ? t("backup.foundOne") : t("backup.foundMany", { count: pending.count })}</p>
+          <p className="text-[17px] text-slate-800">{t("backup.confirmBody")}</p>
           <div className="grid grid-cols-2 gap-2">
             <PosSecondaryButton type="button" onClick={() => void restore()} disabled={busy}>{t("backup.restore")}</PosSecondaryButton>
             <PosSecondaryButton type="button" autoFocus onClick={() => setPending(null)} disabled={busy}>{t("backup.cancel")}</PosSecondaryButton>
@@ -184,8 +184,8 @@ export default function BackupRestore({ onBack }) {
         );
       })()}
 
-      {message && <p role="status" className="rounded-xl border-2 border-status-green-900 bg-status-green-50 p-3 text-base font-body text-status-green-950">{message}</p>}
-      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-base font-name text-status-red-950">{error}</p>}
+      {message && <p role="status" className="rounded-xl border-2 border-status-green-900 bg-status-green-50 p-3 text-[17px] font-body text-status-green-950">{message}</p>}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{error}</p>}
     </>
   );
   if (pane) return <SettingsPane id="backup" title={t("backup.title")}>{content}</SettingsPane>;

@@ -36,7 +36,7 @@ export default function ResendProgressLine({ progress, visible = true }) {
       {visible && look && (
         <div
           data-resend-progress={phase}
-          className={`pointer-events-none w-full shrink-0 px-3 py-2 text-[15px] leading-snug ${look.colour} ${phase === "done" ? "pos-notice-fade" : ""}`}
+          className={`pointer-events-none w-full shrink-0 px-3 py-2 text-[17px] leading-snug ${look.colour} ${phase === "done" ? "pos-notice-fade" : ""}`}
           style={phase === "done" ? { animationDelay: `${RESEND_DONE_MS - 600}ms` } : undefined}
         >
           <div className="flex items-start gap-2">

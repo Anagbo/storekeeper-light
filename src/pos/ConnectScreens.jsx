@@ -225,7 +225,7 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
       {notSignedIn && <AuthErrorLine id="recovery-not-signed-in">{t("auth.recoveredPhoneUsedByOther")}</AuthErrorLine>}
       <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-amount-big tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
       <CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} />
-      {copyFailed && <p role="status" data-copy-failed="" className="text-[15px] font-body text-[#475569]">{t("auth.copyCodeFailed")}</p>}
+      {copyFailed && <p role="status" data-copy-failed="" className="text-[17px] font-body text-[#475569]">{t("auth.copyCodeFailed")}</p>}
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-name text-[#0F172A]">
         <input data-field-exempt="checkbox" type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
         <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-ring ${written ? "border-primary-alt bg-primary-alt text-on-primary" : "border-[#0F172A] bg-white"}`}>

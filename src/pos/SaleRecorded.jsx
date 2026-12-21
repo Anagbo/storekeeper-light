@@ -169,7 +169,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
           <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">
               <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
-              {item.subtitle && <span className={`block ${wide ? "text-[17px]" : "text-sm"} text-slate-700`}>{item.subtitle}</span>}
+              {item.subtitle && <span className="block text-[17px] font-body text-[#475569]">{item.subtitle}</span>}
             </span>
             <strong className="shrink-0 font-amount">{formatGhs(item.amountPesewas)}</strong>
           </div>
@@ -206,7 +206,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
                       <span data-owe-label="" className="block whitespace-nowrap">
                         {customerName ? t("saleRecorded.owesLabel", { name: shortName(displayName(customerName)) }) : t("saleRecorded.owedLabel")}
                       </span>
-                      <span data-owe-sub="" className={`block ${wide ? "text-[17px]" : "text-sm"} text-slate-700`}>{t("saleRecorded.fromThisSale")}</span>
+                      <span data-owe-sub="" className="block text-[17px] font-body text-[#475569]">{t("saleRecorded.fromThisSale")}</span>
                     </span>
                     <strong data-owe-amount="" className="shrink-0 whitespace-nowrap font-amount text-[#0F172A]">{formatGhs(owedPesewas)}</strong>
                   </div>

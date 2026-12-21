@@ -127,12 +127,12 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wr
 
 // Why a form's button cannot be pressed yet: a grey helper line (never red) above the button.
 export function FieldHint({ children, id }) {
-  return <p id={id} role="status" data-field-reason="" className="text-[15px] font-body text-[#475569]">{children}</p>;
+  return <p id={id} role="status" data-field-reason="" className="text-[17px] font-body text-[#475569]">{children}</p>;
 }
 
 // The 15px helper line under a button (#475569, normal weight, centred).
 export function AuthHelper({ children }) {
-  return <p data-auth-helper="" className="text-center text-[15px] font-body text-[#475569]">{children}</p>;
+  return <p data-auth-helper="" className="text-center text-[17px] font-body text-[#475569]">{children}</p>;
 }
 
 // The phone number for sign-in: the shared phone rule and message (PhoneField.jsx) with the shop's

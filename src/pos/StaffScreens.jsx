@@ -62,10 +62,10 @@ function Row({ title, line, note, tag, onClick, label, chevron = true }) {
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {title && <span className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{title}</span>}
-          {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-50 px-2 text-[15px] font-button text-status-green-950">{tag}</span>}
+          {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-50 px-2 text-[17px] font-button text-status-green-950">{tag}</span>}
         </span>
-        {line && <span className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{line}</span>}
-        {note && <span data-staff-row-note="" className="block min-w-0 break-words text-[15px] font-body text-[#475569]">{note}</span>}
+        {line && <span className="block min-w-0 break-words text-[17px] font-body text-[#475569]">{line}</span>}
+        {note && <span data-staff-row-note="" className="block min-w-0 break-words text-[17px] font-body text-[#475569]">{note}</span>}
       </span>
       {onClick && chevron && <ChevronRight size={22} aria-hidden="true" data-staff-chevron="" className="shrink-0 text-[#475569]" />}
     </>
@@ -436,7 +436,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       <dl data-staff-details="" className={wide ? "divide-y divide-edge border-y border-edge" : `divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>
         {details.map(([label, value]) => (
           <div key={label} className={`flex min-h-16 flex-col justify-center ${wide ? "px-1 py-3" : "px-4 py-3"}`}>
-            <dt className="text-[15px] font-body text-[#475569]">{label}</dt>
+            <dt className="text-[17px] font-body text-[#475569]">{label}</dt>
             <dd className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{value}</dd>
           </div>
         ))}

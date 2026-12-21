@@ -14,7 +14,7 @@ import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../
 // Soft look run 3: the 1px #E2E8F0 hairline, 1px more padding so the inside stays where it was.
 const PHONE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white px-[15px] py-[13px]";
 const WIDE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white p-[25px]";
-const HELPER = "text-[15px] font-body leading-snug text-[#475569]";
+const HELPER = "text-[17px] font-body leading-snug text-[#475569]";
 
 // The card title: an h3 under the phone's section headings, an h2 on wide, which has none.
 function Heading({ children, wide, order = true }) {

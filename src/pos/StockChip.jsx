@@ -27,7 +27,7 @@ export default function StockChip({ product, showUncounted = false, compact = fa
   const text = level === "uncounted" ? t("stock.notCounted")
     : compact && level !== "none" && /[a-z]/.test(amount) ? amount : stockText(product);
   return (
-    <span data-stock-chip={level} className={`inline-block shrink-0 whitespace-nowrap rounded-[10px] px-2 py-0.5 text-[15px] font-button leading-snug tabular-nums ${LOOKS[level]} ${className}`}>
+    <span data-stock-chip={level} className={`inline-block shrink-0 whitespace-nowrap rounded-[10px] px-2 py-0.5 text-[17px] font-button leading-snug tabular-nums ${LOOKS[level]} ${className}`}>
       {text}
     </span>
   );

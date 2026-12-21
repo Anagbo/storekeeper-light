@@ -13,7 +13,7 @@ export default function DuplicatePersonQuestion({ match, supplier = false, renam
     <div data-duplicate-person={match.by} className="flex flex-col gap-2 pt-1">
       <p role="status" className="text-[17px] font-name text-[#0F172A]">{text}</p>
       {renaming ? (
-        <p data-duplicate-rename="" className="text-[15px] font-body text-[#475569]">{t("duplicate.rename")}</p>
+        <p data-duplicate-rename="" className="text-[17px] font-body text-[#475569]">{t("duplicate.rename")}</p>
       ) : (
         <div className="flex flex-col gap-2">
           <PosPrimaryButton type="button" ref={buttonRef} onClick={onUse}>{t("duplicate.use")}</PosPrimaryButton>

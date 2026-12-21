@@ -39,10 +39,10 @@ function CountRow({ product, entry, busy, onChange, errorShown }) {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="min-w-0 flex-1 basis-28">
           <strong className="block break-words text-lg font-name leading-tight">{product.name}</strong>
-          <span className="block text-[15px] font-body text-[#475569]">{t("stock.weHave", { quantity: formatQuantity(onHandOf(product), product.unit) })}</span>
+          <span className="block text-[17px] font-body text-[#475569]">{t("stock.weHave", { quantity: formatQuantity(onHandOf(product), product.unit) })}</span>
         </span>
         {difference !== 0 && (
-          <span data-difference="" className="shrink-0 whitespace-nowrap rounded-[10px] bg-status-amber-soft px-2 py-0.5 text-[15px] font-button tabular-nums text-status-brown ring-2 ring-inset ring-status-amber">
+          <span data-difference="" className="shrink-0 whitespace-nowrap rounded-[10px] bg-status-amber-soft px-2 py-0.5 text-[17px] font-button tabular-nums text-status-brown ring-2 ring-inset ring-status-amber">
             {t(lower ? "stock.less" : "stock.more", { quantity: formatQuantity(Math.abs(difference), product.unit) })}
           </span>
         )}

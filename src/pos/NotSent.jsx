@@ -109,7 +109,7 @@ function CardHead({ card }) {
           {card.amount !== null ? formatGhs(card.amount) : card.name}
         </span>
       </div>
-      <span className="text-[15px] text-[#475569]">{formatDate(card.time)}, {formatTime(card.time)}</span>
+      <span className="text-[17px] text-[#475569]">{formatDate(card.time)}, {formatTime(card.time)}</span>
     </>
   );
 }
