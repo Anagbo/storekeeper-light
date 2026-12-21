@@ -64,8 +64,13 @@ function checkSameRow(at, m) {
 test("Collect sheet at 340, 360 and 800: the owes text and the tag share one row", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 740], [360, 740], [800, 1000]]) {
-      // "Due date not set" is the tag this sheet already shows for a debt without a date.
-      for (const [name, words] of [["soon", /^Due in [56] days$/], ["late", /^Late by [456] days$/], ["nodate", /^Due date not set$/]]) {
+      // A debt without a date has no tag at all (21 Dec 2026): the owes line stands alone.
+      const bare = await openSheet(app, "nodate", width, height);
+      assert.equal(bare.tag, null, `${width}px nodate: no tag`);
+      assert.equal(await app.evaluate(`document.body.textContent.includes("Due date not set")`), false, `${width}px nodate: no "Due date not set"`);
+      assert.ok(bare.row.h <= bare.owes.h + 0.5, `${width}px nodate: no empty space in the row (${bare.row.h} and ${bare.owes.h})`);
+      if (width === 340) await shot(app, "collect-340-nodate");
+      for (const [name, words] of [["soon", /^Due in [56] days$/], ["late", /^Late by [456] days$/]]) {
         const at = `${width}px ${name}`;
         const m = await openSheet(app, name, width, height);
         assert.match(m.tag.text, words, at);

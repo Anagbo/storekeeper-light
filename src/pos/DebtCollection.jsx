@@ -334,9 +334,10 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         {/* owed_redesign, COLLECT SHEET: the owes line and the tag on ONE ROW; the tag drops under only when it does not fit. */}
         <div data-collect-owes-row="" className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <p data-collect-owes="" className="whitespace-nowrap text-[17px] font-body">{t("collect.owes")} <strong className="font-amount text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
-          <span data-collect-due=""className="flex max-w-full whitespace-nowrap"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
+          {/* No due date: no tag at all (21 Dec 2026), and the owes line stands alone. */}
+          {(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate) && <span data-collect-due="" className="flex max-w-full whitespace-nowrap"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
             {getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate)}
-          </PosStatusTag></span>
+          </PosStatusTag></span>}
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
