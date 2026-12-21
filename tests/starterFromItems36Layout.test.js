@@ -4,7 +4,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Wiring 36, "Starter list opened from My items 39" (decided 20 Nov 2026), in real Edge at 340, 360 and
-// 393px: no sideways scroll; every chip inside the screen, at least 44px high, its label on one line
+// 393px: no sideways scroll; every chip inside the screen, at least 44px high, its label on one or two lines, not cut
 // (the row wraps, no chip is hidden), also with More categories open; a long "Added" row keeps its tag
 // inside the row; "Add N items" on one line. Then setup end to end: 35 -> 36 keeps its setup wording,
 // and the categories chosen there are the chips when 36 is opened again from 39.
@@ -36,7 +36,7 @@ const MEASURE = `(() => {
     }
     return tops.size;
   };
-  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height, text: el.textContent.replace(/\\s+/g, " ").trim(), lines: lines(el) }; };
+  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height, text: el.textContent.replace(/\\s+/g, " ").trim(), lines: lines(el), cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 }; };
   const main = document.querySelector("main");
   const added = [...main.querySelectorAll("[data-added]")].map((row) => ({ row: box(row), name: box(row.children[0]), tag: box(row.children[1]) }));
   const add = [...main.querySelectorAll("button")].find((b) => /^Add \\d+ items?$/.test(b.textContent.trim()));
@@ -56,7 +56,8 @@ function checkChips(m, label) {
     const what = `${label}: chip "${chip.text}"`;
     assert.ok(chip.left >= -0.5 && chip.right <= m.innerWidth + 0.5, `${what} is inside the screen (${chip.left}-${chip.right})`);
     assert.ok(chip.height >= 43.5, `${what} is at least 44px high (${chip.height})`);
-    assert.equal(chip.lines, 1, `${what} is one line`);
+    // Text size 17px: the longest category may take two lines at 340; nothing is cut off.
+    assert.ok(chip.lines <= 2 && !chip.cut, `${what} is one or two lines, not cut (${chip.lines}, ${chip.cut})`);
   }
 }
 

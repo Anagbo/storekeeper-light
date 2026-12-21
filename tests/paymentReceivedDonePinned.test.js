@@ -80,8 +80,8 @@ const CASES = [
   ["on", "longNoPhone", 360, 667, true],
   ["off", "longNoPhone", 360, 667, true],
   ["on", "shortPhone", 360, 667, true],
-  // Receipts off, a short name with a phone: the page now fits at 360x667 (no share lines), so there is no scroll.
-  ["off", "shortPhone", 360, 667, false],
+  // Receipts off, a short name with a phone: since the 17px text size the page scrolls at 360x667; it fits at 393x852.
+  ["off", "shortPhone", 360, 667, true],
   ["on", "longNoPhone", 340, 667, true],
   ["on", "longNoPhone", 393, 852, true],
   ["off", "shortPhone", 393, 852, false]

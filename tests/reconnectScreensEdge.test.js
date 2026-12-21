@@ -307,7 +307,8 @@ test("the resend strip fits above the page and leaves Sell tappable at 340, 768 
       }, "paused strip, waiting chip and Sell content");
       assert.match(layout.chip, /^Waiting to sync \(\d+\)$/);
       assert.ok(layout.underHeader && layout.fullWidth && layout.fits && layout.clear, `${width}px: ${JSON.stringify(layout)}`);
-      assert.ok(layout.lines <= 2, `${width}px strip wraps to ${layout.lines} lines`);
+      // Text size 17px: three lines at 340 (two before); layout.fits above says nothing is cut, clear that Sell stays tappable.
+      assert.ok(layout.lines <= 3, `${width}px strip wraps to ${layout.lines} lines`);
       for (const type of ["mousePressed", "mouseReleased"]) {
         await app.send("Input.dispatchMouseEvent", { type, x: layout.x, y: layout.y, button: "left", clickCount: 1 });
       }
