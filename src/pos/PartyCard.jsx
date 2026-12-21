@@ -106,27 +106,33 @@ export function PartyCard({
   const shown = displayName(name);
   const callHref = callAnyNumber ? telHrefFor(phone) : callHrefFor(phone);
   const ActionIcon = action.icon;
-  // rules_global.person_row "Due tag on one line" (4k, 21 Nov 2026): the top row is a two-column grid.
-  // The name (top left) gives way first; the amount (right) spans both rows; the due tag has its own
-  // row across the full width, on one line, and may run on under the amount (one line, ending above
-  // the tag). Rows without a tag, and tags that already fit, stay where they were: without a tag the
-  // amount spans one row only (an empty spanned row made the row taller).
-  // `wide` (22 Home wide, design_principles): one compact line, name with its tag below on the left,
-  // the amount, then fixed-width buttons together at the right. The phone markup is not touched.
-  const nameCell = `col-start-1 row-start-1 line-clamp-2 min-w-0 break-words ${cardWide ? "text-[21px]" : "text-[19px]"} leading-tight font-name`;
-  const nameColumn = (
-    <>
-      {/* screen_hierarchy (i): a person or supplier name in a card is not a heading. */}
-      <span data-party-name="" className={nameCell}>{shown}</span>
-      {dueDate && (
-        <div data-party-tag="" className={`${wide ? "col-start-1" : "col-span-full"} row-start-2 mt-1.5 whitespace-nowrap ${dateText ? (cardWide ? "flex flex-wrap items-center gap-x-3 gap-y-1" : "flex flex-col items-start gap-1") : ""}`}>
-          <DueTag dueDate={dueDate} today={today} wording={wording} large={wide || cardWide} />
-          {dateText && <span data-party-date="" className="text-[15px] font-body text-slate-600">{dateText}</span>}
-        </div>
-      )}
-    </>
+  // rules_global.owed_redesign, CUSTOMER CARDS (21 Dec 2026), phone: the tag is on the name's row, 12px
+  // after the name, centred with it and the amount; it drops under the name only when the two do not fit.
+  // The amount keeps its own column, so it never moves under the name. A date (46) has its own line.
+  // A dropped tag stays on one line: in a narrow name column it runs on under the amount (below it, gap-y-3).
+  // `wide` (22 Home wide) and `cardWide` (46 wide) keep the name with its tag below.
+  const inline = !wide && !cardWide;
+  const nameText = `line-clamp-2 min-w-0 break-words ${cardWide ? "text-[21px]" : "text-[19px]"} leading-tight font-name`;
+  // screen_hierarchy (i): a person or supplier name in a card is not a heading.
+  const nameSpan = <span data-party-name="" className={inline ? `max-w-full ${nameText}` : `col-start-1 row-start-1 ${nameText}`}>{shown}</span>;
+  const tagLine = dueDate && (
+    <div data-party-tag="" className={inline ? "flex shrink-0 whitespace-nowrap" :`${wide ? "col-start-1" : "col-span-full"} row-start-2 mt-1.5 whitespace-nowrap ${dateText ? "flex flex-wrap items-center gap-x-3 gap-y-1" : ""}`}>
+      <DueTag dueDate={dueDate} today={today} wording={wording} large={wide || cardWide} />
+      {!inline && dateText && <span data-party-date="" className="text-[15px] font-body text-slate-600">{dateText}</span>}
+    </div>
   );
-  const amount = <span data-party-amount="" className={`col-start-2 ${dueDate ? "row-span-2" : ""} row-start-1 whitespace-nowrap ${wide || cardWide ? "self-center" : ""} ${amountSize >= 28 ? "font-amount-big" : "font-amount"} leading-tight ${AMOUNT_SIZES[amountSize] ?? AMOUNT_SIZES[24]}`}>{maskedAmount ?? formatGhs(amountPesewas)}</span>;
+  const nameColumn = inline ? (
+    <div data-party-heading="" className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-3">
+      {nameSpan}{tagLine}
+      {dueDate && dateText && <span data-party-date="" className="-mt-2 basis-full text-[15px] font-body text-slate-600">{dateText}</span>}
+    </div>
+  ) : <>{nameSpan}{tagLine}</>;
+  // Phone with a tag: the amount's box is as tall as the tag (min-h-9), so the three are centred on one row,
+  // and it stays on the name's line when the tag has dropped under.
+  const amountPlace = inline
+    ? (dueDate ? "flex min-h-9 items-center" : "")
+    : `${dueDate ? "row-span-2" : ""} self-center`;
+  const amount = <span data-party-amount="" className={`col-start-2 row-start-1 whitespace-nowrap ${amountPlace} ${amountSize >= 28 ? "font-amount-big" : "font-amount"} leading-tight ${AMOUNT_SIZES[amountSize] ?? AMOUNT_SIZES[24]}`}>{maskedAmount ?? formatGhs(amountPesewas)}</span>;
   const top = onNameClick ? (
     // rules_global.person_row: the whole top row (name, tag, amount and the space between) opens the
     // detail; a light grey tint while pressed, nothing at rest.
