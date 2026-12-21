@@ -244,12 +244,15 @@ test("Hide amounts: dots for the total and every row, and the line that says so;
   for (const node of walk(card())) assert.doesNotMatch(JSON.stringify(node?.props?.style ?? {}), /cqi/, "the size of the total does not tell its length");
 });
 
-test("Show more: 10 items at first, then the rest; the total is of all of them", async () => {
+test("Show more: 5 items at first, then 5 more; the total is of all of them", async () => {
   for (let number = 1; number <= 11; number += 1) await stocked(`Item ${number}`, 1, number * 100);
   await openStock();
-  assert.equal(rows().length, 10);
+  assert.equal(rows().length, 5);
   assert.deepEqual(rows()[0], ["Item 11", "₵11.00"]);
   assert.deepEqual(total(), ["₵66.00"]);
+  marked("data-show-more", card())[0].props.onClick();
+  await app.settle();
+  assert.equal(rows().length, 10);
   marked("data-show-more", card())[0].props.onClick();
   await app.settle();
   assert.equal(rows().length, 11);

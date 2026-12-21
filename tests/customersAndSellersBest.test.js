@@ -103,20 +103,22 @@ test("nothing paid by a customer: one line, and who is listed still shows", asyn
   assert.deepEqual(rows(), []);
 });
 
-test("more than ten customers: ten, then Show more; another period starts at ten again", async () => {
+test("more than ten customers: five, then five more; another period starts at five again", async () => {
   for (let index = 1; index <= 13; index += 1) {
     const id = `c-${index}`;
     await m.db.customers.add({ ...person({ id, name: `Person ${index}` }), shopId });
     await paid(id, 10_000 - index * 100, at("2026-12-19T09:00:00"));
   }
   await open();
-  assert.equal(rows().length, 10);
+  assert.equal(rows().length, 5);
   assert.deepEqual(rows()[0], ["Person 1", "Paid ₵99.00", "Last visit 19/12/2026"]);
+  await app.tap("Show more");
+  assert.equal(rows().length, 10);
   await app.tap("Show more");
   assert.equal(rows().length, 13);
   assert.deepEqual(marked("data-show-more", card()), []);
   await app.tap("This month");
-  assert.equal(rows().length, 10);
+  assert.equal(rows().length, 5);
 });
 
 test("Hide amounts: dots for the money, no amount anywhere; names and dates stay", async () => {

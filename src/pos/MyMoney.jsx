@@ -252,7 +252,7 @@ export default function MyMoney({
           const shopRowsEl = allShops && (
             <div data-all-shops-rows="" className={`flex min-w-0 flex-col gap-2 ${w("order-2 col-span-2")}`}>
               <p data-all-shops-note="" className={`px-1 leading-snug text-[#475569] ${wide ? "text-[17px]" : "text-[15px]"}`}>{t("money.allShopsNote")}</p>
-              <ShopRows rows={shownCombined.rows} refresh={refreshing} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
+              <ShopRows key={`rows|${periodObject.from}|${periodObject.to}`} rows={shownCombined.rows} refresh={refreshing} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
             </div>
           );
 
@@ -390,8 +390,8 @@ export default function MyMoney({
           // V2-5b: on the phone each of the three sits in its section (Where the money went in Money, Sold
           // each day and Sales by seller in Sales); the same conditions as before.
           const soldEl = !allShops && <SoldEachDay key={`${periodObject.from}|${periodObject.to}`} daily={report.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />;
-          const wentEl = !allShops && <WhereMoneyWent spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />;
-          const sellersEl = !allShops && showSellers && <SalesBySeller breakdown={sellers} hidden={hidden} wide={wide} />;
+          const wentEl = !allShops && <WhereMoneyWent key={`went|${periodObject.from}|${periodObject.to}`} spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />;
+          const sellersEl = !allShops && showSellers && <SalesBySeller key={`sellers|${periodObject.from}|${periodObject.to}`} breakdown={sellers} hidden={hidden} wide={wide} />;
           const moreEl = !allShops && (<>
           {soldEl}
           <div data-my-money-2="" className={`min-w-0 ${w(`order-7 col-span-2 gap-6 ${showSellers ? "grid grid-cols-2 items-stretch" : "flex"}`, "flex flex-col gap-2.5")}`}>
@@ -405,7 +405,7 @@ export default function MyMoney({
           // Both come from the read that feeds the hero. No shop included: neither is drawn.
           const allShopsChartsEl = allShops && (<>
           {shownCombined.dailySales && <SoldEachDay key={`all|${periodObject.from}|${periodObject.to}`} daily={shownCombined.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />}
-          {shownCombined.salesByShop && <SalesByShop breakdown={shownCombined.salesByShop} hidden={hidden} wide={wide} className={w("order-7 col-span-2 w-full max-w-[640px]")} />}
+          {shownCombined.salesByShop && <SalesByShop key={`shops|${periodObject.from}|${periodObject.to}`} breakdown={shownCombined.salesByShop} hidden={hidden} wide={wide} className={w("order-7 col-span-2 w-full max-w-[640px]")} />}
           </>);
 
           // Wide keeps today's My money: the three method cards in one row, no headings.

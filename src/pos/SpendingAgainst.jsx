@@ -1,5 +1,6 @@
 import { formatDayMonthRange } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { PosCard } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
 import { LoadLine, MoneyLine } from "./WhatSellsMoney.jsx";
@@ -31,12 +32,14 @@ export function SpendingAgainst({ loaded, now, setting }) {
         ? <p data-nothing-spent="" className="mt-2 font-body">{t("money.noMoneySpent")}</p>
         : <>
           {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
-          {rows.map((row) => (
+          <LimitedList rows={rows} rowSelector="[data-money-row]">{(shownRows) => (
+          shownRows.map((row) => (
             <div key={row.category} data-money-row={row.category} className="mt-3 min-w-0">
               <CardTitle tight>{row.label}</CardTitle>
               {lines(row.shownPesewas, row.beforePesewas, true)}
             </div>
-          ))}
+          ))
+          )}</LimitedList>
           <div data-money-row="total" className="mt-3 min-w-0 border-t-2 border-edge-mid pt-2">
             <CardTitle tight>{t("money.total")}</CardTitle>
             {lines(shownTotal, beforeTotal, false)}

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ChartColumn, List } from "lucide-react";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { TEXT_ROW } from "./MyMoneyDates.jsx";
 
 // rules_global.busiest_times point 5: the one column chart of the app, with its readout, its list form and the
@@ -12,7 +13,7 @@ const MAX_COLUMNS = 31;
 export const NAMED_COLUMNS = 7;
 
 // The plain rows, one per column (name, value): the Show as a list view, and what screen readers get.
-function RowList({ rows, format, text, id, className = "" }) {
+function RowListRows({ rows, format, text, id, className = "" }) {
   return (
     <ul id={id} data-day-list="" className={`flex min-w-0 flex-col ${className}`}>
       {rows.map((row) => (
@@ -23,6 +24,11 @@ function RowList({ rows, format, text, id, className = "" }) {
       ))}
     </ul>
   );
+}
+
+// rules_global.list_limit: the list a person reads is limited; the chart's description for screen readers is whole.
+function ShownRowList({ rows, ...props }) {
+  return <LimitedList rows={rows}>{(shownRows) => <RowListRows rows={shownRows} {...props} />}</LimitedList>;
 }
 
 /**
@@ -130,10 +136,10 @@ export function ColumnChart({ rows, format, labelAt = [], chartName, hint, text,
             </div>
           )}
           <p aria-live="polite" data-day-readout="" className={selected >= 0 ? `${text} font-amount text-[#0F172A]` : helper}>{selected >= 0 ? t("money.dayAmount", { day: rows[selected].listName, amount: format(rows[selected].value) }) : hint}</p>
-          <RowList rows={rows} format={format} text={text} id={listId} className="sr-only" />
+          <RowListRows rows={rows} format={format} text={text} id={listId} className="sr-only" />
         </div>
       )}
-      {listShown && <RowList rows={rows} format={format} text={text} />}
+      {listShown && <ShownRowList rows={rows} format={format} text={text} />}
       <button
         type="button"
         data-list-toggle=""

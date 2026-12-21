@@ -1180,10 +1180,11 @@ export default function PosApp() {
       onBack={navigateBack}
       layout={layout}
       restoreScroll={routeState.params.scrollTop}
+      restoreShown={routeState.params.shownRows}
       fromTab={routeState.params[VIA_TAB] === true}
-      onOpenSale={(saleId) => {
+      onOpenSale={(saleId, shownRows) => {
         const scrollTop = globalThis.document?.querySelector?.("[data-page-area]")?.scrollTop ?? 0;
-        updateCurrentParams({ scrollTop });
+        updateCurrentParams({ scrollTop, shownRows });
         navigate(POS_ROUTES.SaleRecorded, { viewSaleId: saleId, viewFrom: "24" });
       }}
     />

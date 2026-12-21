@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { loadHideAmounts } from "../db/preferences.js";
-import { ShowMore, usePaged } from "./DetailsList.jsx";
+import { LimitedList } from "./LimitedList.jsx";
 import { formatDate } from "../lib/formatDate.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { posText as t } from "./i18n.js";
@@ -80,13 +80,13 @@ function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
   );
 }
 
-// The deliveries of the period, 10 at a time. start: how many were showing when a row was opened, for Back.
+// The deliveries of the period (rules_global.list_limit). start: how many were showing when a row was opened, for Back.
 function DeliveryList({ rows, start, seesCost, hidden, wide, onOpen }) {
-  const { shown, more, listRef, showMore } = usePaged(rows.length, "[data-stock-row]", start);
   return (
-    <div ref={listRef} className="flex min-w-0 flex-col gap-3">
-      {rows.slice(0, shown).map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />)}
-      {more && <ShowMore onClick={showMore} describedBy="stock-fared-heading" />}
+    <div className="flex min-w-0 flex-col gap-3">
+      <LimitedList rows={rows} start={start} rowSelector="[data-stock-row]" describedBy="stock-fared-heading">{(shownRows, shown) => (
+        shownRows.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />)
+      )}</LimitedList>
     </div>
   );
 }

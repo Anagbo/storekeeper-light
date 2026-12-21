@@ -1,4 +1,5 @@
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { ColumnChart, NAMED_COLUMNS } from "./ColumnChart.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { shopLabel } from "./MyMoneyShops.jsx";
@@ -93,7 +94,8 @@ export function SalesBySeller({ breakdown, hidden, wide = false, className = "" 
     <section data-card="sales-by-seller" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
       <Heading wide={wide}>{t("money.salesBySeller")}</Heading>
       <ul className="flex min-w-0 flex-col">
-        {breakdown.rows.map((row) => (
+        <LimitedList rows={breakdown.rows}>{(shownRows) => (
+        shownRows.map((row) => (
           <li key={row.group ?? row.sellerId} data-seller-row={row.group ?? row.sellerId} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 py-1 ${rowText(wide)}`}>
             <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               <span className={`min-w-0 break-words ${row.group ? "font-body text-[#475569]" : "font-name"}`}>{row.group ? row.name : displayName(row.name)}</span>
@@ -101,7 +103,8 @@ export function SalesBySeller({ breakdown, hidden, wide = false, className = "" 
             </span>
             <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
           </li>
-        ))}
+        ))
+        )}</LimitedList>
       </ul>
       <TotalRow data-row="sales-total" pesewas={breakdown.total} hidden={hidden} wide={wide} />
     </section>
@@ -119,7 +122,8 @@ export function SalesByShop({ breakdown, hidden, wide = false, className = "" })
       <Heading wide={wide}>{t("money.salesByShop")}</Heading>
       {hidden && <p data-amounts-hidden="" className={HELPER}>{t("money.amountsHidden")}</p>}
       <ul className="flex min-w-0 flex-col">
-        {breakdown.rows.map((row) => (
+        <LimitedList rows={breakdown.rows}>{(shownRows) => (
+        shownRows.map((row) => (
           <li key={row.id} data-shop-sales-row={row.id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
             <span className={`flex min-w-0 items-baseline justify-between gap-3 ${text}`}>
               <span className="min-w-0 break-words font-body">{shopLabel(row.name)}</span>
@@ -127,7 +131,8 @@ export function SalesByShop({ breakdown, hidden, wide = false, className = "" })
             </span>
             {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-chart-main" />}
           </li>
-        ))}
+        ))
+        )}</LimitedList>
       </ul>
       <TotalRow data-row="shops-total" pesewas={breakdown.total} hidden={hidden} wide={wide} text={text} />
     </section>
@@ -149,7 +154,8 @@ export function WhereMoneyWent({ spending, hidden, wide = false, className = "" 
         <>
           {hidden && <p data-amounts-hidden="" className={`${HELPER}`}>{t("money.amountsHidden")}</p>}
           <ul className="flex min-w-0 flex-col">
-            {rows.map((row) => (
+            <LimitedList rows={rows}>{(shownRows) => (
+            shownRows.map((row) => (
               <li key={row.category} data-spent-row={row.category} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
                 <span className={`flex min-w-0 items-baseline justify-between gap-3 ${rowText(wide)}`}>
                   <span className="min-w-0 break-words font-body">{t(`expense.category.${row.category}`)}</span>
@@ -157,7 +163,8 @@ export function WhereMoneyWent({ spending, hidden, wide = false, className = "" 
                 </span>
                 {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-chart-spent" />}
               </li>
-            ))}
+            ))
+            )}</LimitedList>
           </ul>
           <TotalRow data-row="spent-total" pesewas={spending.total} hidden={hidden} wide={wide} />
         </>

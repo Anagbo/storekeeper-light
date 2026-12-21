@@ -112,17 +112,19 @@ test("no one owes: one line, the line about payments stays, no bands", async () 
   assert.deepEqual([total(), bands()], [[], []]);
 });
 
-test("one Show more over all the bands, ten at a time; every band and its total show from the start", async () => {
+test("one Show more over all the bands, five at a time; every band and its total show from the start", async () => {
   await owing(8, "2026-08-10");
   await owing(6, "2026-12-17", 9);
   await open();
   const headings = () => bands().map(([name, amount]) => [name, amount]);
   const first = headings();
   assert.deepEqual(first, [["More than 90 days", "₵764.00"], ["31 to 90 days", "₵0.00"], ["8 to 30 days", "₵0.00"], ["7 days or less", "₵531.00"]]);
-  assert.deepEqual(bands().map(([, , ...rows]) => rows.length), [8, 0, 0, 2]);
+  assert.deepEqual(bands().map(([, , ...rows]) => rows.length), [5, 0, 0, 0]);
   assert.equal(marked("data-show-more", card()).length, 1);
-  assert.deepEqual(people().at(-1), ["Person 10", "₵90.00", "Owing since 17/12/2026"]);
+  assert.deepEqual(people().at(-1), ["Person 5", "₵95.00", "Owing since 10/08/2026"]);
   // Another period does not take the card back to its first page.
+  await app.tap("Show more");
+  assert.deepEqual(bands().map(([, , ...rows]) => rows.length), [8, 0, 0, 2]);
   await app.tap("Show more");
   assert.deepEqual(bands().map(([, , ...rows]) => rows.length), [8, 0, 0, 6]);
   assert.deepEqual(marked("data-show-more", card()), []);

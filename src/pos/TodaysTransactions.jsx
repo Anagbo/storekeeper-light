@@ -15,6 +15,7 @@ import {
   summarizeFinancialTransactions
 } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { useTodayRange } from "./useTodayRange.js";
 import { ChoiceChip, PosPage } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
@@ -211,7 +212,7 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
             ))}
           </div>
           {visibleRows.length ? (
-            <TransactionTable showSpent={seesSpent} rows={visibleRows} totals={sumWideRows(data.transactions)} layout={layout} />
+            <LimitedList rows={visibleRows} resetKey={filter} rowSelector="tbody tr">{(shownRows) => <TransactionTable showSpent={seesSpent} rows={shownRows} totals={sumWideRows(data.transactions)} layout={layout} />}</LimitedList>
           ) : (
             <p data-empty="" className="py-2 text-[17px] font-body text-slate-700">{t("transactions.empty")}</p>
           )}
@@ -224,7 +225,7 @@ function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, dat
 // onOpenSale(id): a tappable row (phone only) opens 30 in view mode; restoreScroll: the page's scroll when 24 was
 // left for it, given back on return (Back from 30 shows 24 where it was). fromTab: opened by its own tab
 // (bottom_bar_today), which exists only without view_reports; then there is no Back button.
-export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOpenSale, restoreScroll, fromTab = false }) {
+export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOpenSale, restoreScroll, restoreShown, fromTab = false }) {
   const seesSpent = useCan("view_today_spent");
   const seesReports = useCan("view_reports");
   const tabDestination = fromTab && !seesReports;
@@ -373,7 +374,9 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
 
           {visibleRows.length ? (
             <div role="list" aria-label={t(`transactions.filter.${filter}`)} className="flex flex-col gap-2">
-              {visibleRows.map((row) => <TransactionRow key={row.id} row={row} onOpen={onOpenSale} />)}
+              <LimitedList rows={visibleRows} resetKey={filter} start={restoreShown} rowSelector="[role=listitem]">{(shownRows, shown) => (
+              shownRows.map((row) => <TransactionRow key={row.id} row={row} onOpen={onOpenSale && ((saleId) => onOpenSale(saleId, shown))} />)
+              )}</LimitedList>
             </div>
           ) : (
             <p data-empty="" className="py-2 text-center text-base font-body text-slate-700">{t("transactions.empty")}</p>

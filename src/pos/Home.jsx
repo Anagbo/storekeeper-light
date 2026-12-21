@@ -246,9 +246,11 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
     const heights = [...list.children].map((child) => child.getBoundingClientRect().height);
     const count = (limit) => { let sum = 0; let n = 0; for (const h of heights) { if (sum + h > limit + 0.5) break; sum += h; n += 1; } return n; };
     const all = count(size.height);
-    setFit(all === heights.length ? heights.length : count(size.height - MORE_LINE_PX));
+    // rules_global.list_limit: five at most here too; the line under them says how many are left.
+    const fits = all === heights.length && heights.length <= HOME_TABLE_ROWS;
+    setFit(fits ? heights.length : Math.min(count(size.height - MORE_LINE_PX), HOME_TABLE_ROWS));
   }, [rows, hidden, size.width, size.height]);
-  const shown = fit === null ? rows.length : Math.min(fit, rows.length);
+  const shown = Math.min(fit ?? HOME_TABLE_ROWS, rows.length);
   const more = rows.length - shown;
   return (
     <div ref={setBodyNode} data-home-compact-body="" className="relative min-h-0 flex-1 overflow-hidden">

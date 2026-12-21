@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { posText as t } from "./i18n.js";
-import { PosCard, PosSecondaryButton } from "./PosComponents.jsx";
+import { MoreLess, useLimit } from "./LimitedList.jsx";
+import { PosCard } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
@@ -23,42 +24,16 @@ export function useRead(ready, key, read) {
   return loaded?.key === key ? loaded : null;
 }
 
-// How many rows a list shows at first, and how many more each tap adds. Display only: the figures need every
-// sale, so the whole list is worked out at once.
-const PAGE_ROWS = 10;
-
-// The paging of a list of `count` rows: how many to show, whether Show more is wanted and what it does.
-// listRef goes on the element that holds the rows, rowSelector finds one in it. start: how many to show at first.
-export function usePaged(count, rowSelector, start = PAGE_ROWS) {
-  const [shown, setShown] = useState(start);
-  const more = count > shown;
-  const listRef = useRef(null);
-  // The last tap takes the button away, and the focus with it: it goes to the first of the rows just added.
-  const focusFrom = useRef(null);
-  useEffect(() => {
-    if (focusFrom.current === null) return;
-    listRef.current?.querySelectorAll?.(rowSelector)[focusFrom.current]?.focus?.({ preventScroll: true });
-    focusFrom.current = null;
-  }, [shown]);
-  const showMore = () => {
-    if (count <= shown + PAGE_ROWS) focusFrom.current = shown;
-    setShown(shown + PAGE_ROWS);
-  };
-  return { shown, more, listRef, showMore };
-}
-
-export function ShowMore({ onClick, describedBy }) {
-  return <PosSecondaryButton type="button" data-show-more="" onClick={onClick} aria-describedby={describedBy} className="mx-auto mt-3 w-full max-w-[240px]">{t("whatSells.showMore")}</PosSecondaryButton>;
-}
-
-// A heading, what there is to say when there are no rows, and the rows, a page at a time. last: a row that is
+// A heading, what there is to say when there are no rows, and the rows, five at first (rules_global.list_limit). last: a row that is
 // not one of the paged ones; it ends the list once every row shows. mark: the screen's own part of the data-*
 // names and ids (the same on its rows). note: a line under the heading that always shows. below: what follows the
 // rows, or the line that there are none. groups: in place of rows, [{ id, head, rows }]: every head always shows,
 // and the rows are paged over all the groups together.
 export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, groups = null, rows = [], last = null, below = null }) {
   const count = groups ? groups.reduce((sum, group) => sum + group.rows.length, 0) : rows.length;
-  const { shown, more, listRef, showMore } = usePaged(count, "li");
+  const limit = useLimit(count);
+  const { shown, listRef } = limit;
+  const more = count > shown;
   // What is left of the page for a group, after the groups before it.
   const pageOf = (index) => groups[index].rows.slice(0, Math.max(0, groups.slice(0, index).reduce((left, group) => left - group.rows.length, shown)));
   return (
@@ -80,7 +55,7 @@ export function ListCard({ name, heading, loaded, empty, mark = "what-sells", fa
               ))}
             </div>
             : <ol ref={listRef} className="mt-1 flex min-w-0 flex-col divide-y divide-edge">{rows.slice(0, shown)}{!more && last}</ol>}
-          {more && <ShowMore onClick={showMore} describedBy={`${mark}-${name}`} />}
+          <MoreLess limit={limit} describedBy={`${mark}-${name}`} />
         </>)}
       {loaded && !loaded.failed && below}
     </PosCard>

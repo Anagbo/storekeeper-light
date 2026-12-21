@@ -121,8 +121,8 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
           {/* Keyed by the period: another period starts again at the first page. */}
           <BestCustomers key={`${start}-${end}`} loaded={customers} setting={hideSetting} wide={wide} />
           <div data-money-cards="" className={`grid min-w-0 items-start gap-3 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
-            <SellersCard loaded={sellers} setting={hideSetting} lockNote={lockPin?.value === true} />
-            <SpendingAgainst loaded={spending} now={period.now} setting={hideSetting} />
+            <SellersCard key={`sellers-${start}-${end}`} loaded={sellers} setting={hideSetting} lockNote={lockPin?.value === true} />
+            <SpendingAgainst key={`spending-${start}-${end}`} loaded={spending} now={period.now} setting={hideSetting} />
           </div>
         </>
       )}

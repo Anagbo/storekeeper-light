@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Store } from "lucide-react";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { freshnessOf, freshTime, NOT_IN_TOTAL } from "./combinedMoney.js";
 import { SECONDARY_TINT } from "./softTile.js";
 
@@ -108,7 +109,8 @@ export function rowLine(row, refresh, now = new Date()) {
 export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoose, className = "" }) {
   return (
     <ul data-shop-rows="" className={`flex min-w-0 flex-col gap-2 ${className}`}>
-      {rows.map((row) => {
+      <LimitedList rows={rows} rowSelector="[data-shop-row]">{(shownRows) => (
+      shownRows.map((row) => {
         const tappable = row.reason !== NOT_IN_TOTAL.notOnPhone;
         const name = shopLabel(row.name, row.reason === NOT_IN_TOTAL.parked);
         const body = (
@@ -136,7 +138,8 @@ export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoo
             )}
           </li>
         );
-      })}
+      })
+      )}</LimitedList>
     </ul>
   );
 }

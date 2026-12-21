@@ -117,23 +117,27 @@ test("Hide amounts keeps the card as it is", async () => {
   assert.deepEqual(rows(), [["Rice", "About 3 days left", "1 left"]]);
 });
 
-test("Show more: 10 items at first, then the rest, on the card", async () => {
+test("Show more: 5 items at first, then 5 more, on the card", async () => {
   for (let number = 10; number <= 20; number += 1) await moving(`Item ${number}`, 10, 3);
   await openStock();
+  assert.equal(rows().length, 5);
+  await more(card());
   assert.equal(rows().length, 10);
   await more(card());
   assert.equal(rows().length, 11);
   assert.equal(marked("data-show-more", card()).length, 0);
 });
 
-test("the deliveries are paged 10 at a time; Back from an item keeps the page; another period starts at 10", async () => {
+test("the deliveries show 5 more at a time; Back from an item keeps them; another period starts at 5", async () => {
   const rice = await counted("Rice");
   const midnight = new Date().setHours(0, 0, 0, 0);
   for (let number = 0; number < 25; number += 1) await deliver(midnight + number, rice, 1);
   await openStock();
-  assert.equal(deliveryRows().length, 10);
-  await more();
-  assert.equal(deliveryRows().length, 20);
+  assert.equal(deliveryRows().length, 5);
+  for (const shown of [10, 15, 20]) {
+    await more();
+    assert.equal(deliveryRows().length, shown);
+  }
   deliveryRows()[15].props.onClick();
   await app.settle();
   assert.equal(app.route, "ItemDeliveries");
@@ -143,7 +147,7 @@ test("the deliveries are paged 10 at a time; Back from an item keeps the page; a
   assert.equal(deliveryRows().length, 25);
   assert.equal(marked("data-show-more").length, 0);
   await app.tap("This month");
-  assert.equal(deliveryRows().length, 10);
+  assert.equal(deliveryRows().length, 5);
 });
 
 for (const [layout, width] of WIDTHS) {

@@ -88,8 +88,8 @@ const allowed = {
   "SettingsScreens.jsx": [
     ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]
   ],
-  "DetailsList.jsx": [
-    ["data-show-more=", "max-w-[240px]", "More details lists Show more"]
+  "LimitedList.jsx": [
+    ["const size =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
   ],
   "DebtCollection.jsx": [
     ["data-collect-main=", "max-w-[240px]", "wide Collect sheet Received, centred (owed_redesign)"]

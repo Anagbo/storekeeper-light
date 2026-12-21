@@ -4,6 +4,7 @@ import { formatQuantity } from "../lib/quantity.js";
 import { useBackHandler } from "./browserBack.js";
 import { Amount, amountText } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, SheetHeader } from "./ScreenHeader.jsx";
 
@@ -88,7 +89,8 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
           <section aria-labelledby="profit-details-counted" className="flex min-w-0 flex-col">
             <SectionTitle id="profit-details-counted">{t("money.profitDetailsCounted")}</SectionTitle>
             <ul className="flex min-w-0 flex-col">
-              {details.counted.map((row) => (
+              <LimitedList rows={details.counted}>{(shownRows) => (
+              shownRows.map((row) => (
                 <DetailRow
                   key={row.key}
                   data-counted-row=""
@@ -98,7 +100,8 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
                   line={amountText("money.profitDetailsSoldCost", { sold: row.soldPesewas, cost: row.costEachPesewas }, hidden)}
                   right={amountRight(row.profitPesewas)}
                 />
-              ))}
+              ))
+              )}</LimitedList>
             </ul>
           </section>
         )}
@@ -120,7 +123,8 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
             <hr data-profit-details-divider="" aria-hidden="true" className="m-0 mb-3 border-0 border-t border-edge-soft" />
             <SectionTitle id="profit-details-not-counted">{t("money.profitDetailsNotCounted")}</SectionTitle>
             <ul className="flex min-w-0 flex-col">
-              {details.notCounted.map((row) => (
+              <LimitedList rows={details.notCounted}>{(shownRows) => (
+              shownRows.map((row) => (
                 <DetailRow
                   key={row.key}
                   data-not-counted-row=""
@@ -135,7 +139,8 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
                     </PosSecondaryButton>
                   ) : null}
                 />
-              ))}
+              ))
+              )}</LimitedList>
               {details.typed && (
                 <DetailRow
                   data-row="typed"
