@@ -71,7 +71,7 @@ test("63: the three network buttons share one row (a three-column grid that cann
   for (const button of buttons) {
     assert.ok(classes(button).includes("min-w-0"), "a button may shrink to its column");
     assert.ok(!classes(button).some((name) => name.startsWith("min-w-[")), "no fixed minimum width that would force a wrap");
-    assert.ok(classes(button).some((name) => /^text-(sm|\[1[3-5]px\])$/.test(name)), "label small enough for AirtelTigo in a 360px column");
+    assert.ok(classes(button).some((name) => name === "text-[17px]"), "17px, which still fits AirtelTigo in a column at 340px");
   }
 });
 
