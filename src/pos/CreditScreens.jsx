@@ -1037,7 +1037,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 {/* The one selected tick (selected_states), top-right like the tiles, never dropped. */}
                 {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-0.5 top-0.5" />}
                 <SplitIcons size={16} />
-                <span className="w-full min-w-0 truncate text-center">{t("split.title")}</span>
+                <span className="w-full min-w-0 text-center leading-tight [overflow-wrap:anywhere]">{t("split.title")}</span>
               </AddButton>
             </div>
             {!wide && (panelKind === "single" || (panelKind === "recorded" && splitParts.length > 0)) && payingToday}

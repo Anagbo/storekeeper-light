@@ -43,7 +43,7 @@ const VISITS = [
   // 15 has no Split tile since one_path_select_first (ITEM 27): Split payment is chosen on 55.
   { name: "55 Review and pay", seed: "base", steps: ["sell:amount", "Sell with items", "^Rice", "^Add 1", "^Next"], add: [{ text: "++ Split payment", height: 68, atLeast: true, full: true, lines: 2, label: "Split payment" }] },
   // 19 (owner's decision, 21 Nov 2026): 12px corners like the Cash and MoMo tiles beside it.
-  { name: "19 A little at a time", seed: "base", steps: ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^A little at a time", "^Today$"], add: [{ text: "+Split payment", height: 48, atLeast: true, lines: 2, label: "Split payment", sameRadiusAs: "Cash" }] }
+  { name: "19 A little at a time", seed: "base", steps: ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^A little at a time", "^Today$"], add: [{ text: "+Split payment", height: 48, atLeast: true, lines: 2, wraps: true, label: "Split payment", sameRadiusAs: "Cash" }] }
 ];
 
 const WIDTHS = [340, 360, 393];
@@ -90,7 +90,8 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
           assert.equal(Number(c.fontWeight), roleWeight("button"), `${what}: the button weight (600)`);
           if (!expected.disabled) assert.equal(c.background, "rgb(255, 255, 255)", `${what}: the secondary white (16b a, was the tint #EEF5F0)`);
           assert.ok(!c.underline, `${what}: not underlined`);
-          assert.equal(c.lines, expected.lines ?? 1, `${what}: ${expected.lines ?? 1} line(s): the words on one line`);
+          // wraps: the icons' line, then the words on one line or (17px in a third of 340px) two.
+          assert.ok(c.lines === (expected.lines ?? 1) || (expected.wraps && c.lines === expected.lines + 1), `${what}: ${expected.lines ?? 1} line(s): the words on one line (${c.lines})`);
           assert.ok(!c.overflow, `${what}: no overflow`);
           assert.ok(c.left >= -0.5 && c.right <= m.innerWidth + 0.5, `${what}: inside the screen`);
           assert.ok(Math.abs(c.height - expected.height) < 0.5 || ((expected.atLeast || expected.height === 52) && c.height >= expected.height), `${what}: ${expected.height}px (${c.height})`);
@@ -119,7 +120,8 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
             }
             return out;
           })()`);
-          assert.deepEqual(labelLines, [1], `${label}: "${expected.label}" shows once, on one line (${JSON.stringify(labelLines)})`);
+          // Text size 17px: in a third of 340px the words may take two lines (19); never cut, never three.
+          assert.ok(labelLines.length === 1 && (labelLines[0] === 1 || labelLines[0] === 2), `${label}: "${expected.label}" shows once, on one or two lines, not cut (${JSON.stringify(labelLines)})`);
         }
         // Chunk H item 5: no " · " joins two facts on the Split payment screens (15, 55, 19, 25). 25 is a
         // sheet over Home, so only the sheet (the open dialog) is scanned there; Home is not one of these screens.
@@ -134,7 +136,7 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
         for (const text of visit.other ?? []) assert.ok(m.controls.some((c) => c.look === "other" && c.text === text), `${label}: "${text}" is an other button`);
         notes.push(...checkControls(m, label, { looks: ["main", "other", "leave"] }));
         const adds = m.controls.filter((control) => control.look === "add");
-        for (const c of adds) assert.ok(!c.overflow && c.lines <= (visit.add.find((a) => a.text === c.text)?.lines ?? 1), `${label}: add "${c.text}" on one line without overflow`);
+        for (const c of adds) assert.ok(!c.overflow && c.lines <= (visit.add.find((a) => a.text === c.text)?.lines ?? 1) + (visit.add.find((a) => a.text === c.text)?.wraps ? 1 : 0),`${label}: add "${c.text}" on one line without overflow`);
       }
     }
   });

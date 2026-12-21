@@ -198,7 +198,7 @@ function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled 
         <AddButton plus={false} pressed={splitSelected} disabled={splitOff} aria-describedby={splitOff && reasonId ? reasonId : undefined} onClick={() => { if (!splitOff) onChange("split"); }} aria-label={t("collect.splitPayment")} data-split-tile="" className={`relative min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-[17px]! sm:min-h-16 sm:gap-1! sm:px-2! ${splitSelected ? "bg-light!" : ""}`}>
           {splitSelected && !splitOff && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
           <SplitIcons size={16} />
-          <span className="w-full min-w-0 truncate text-center">{t("collect.splitPayment")}</span>
+          <span className="w-full min-w-0 text-center leading-tight [overflow-wrap:anywhere]">{t("collect.splitPayment")}</span>
         </AddButton>
       </div>
     </fieldset>
