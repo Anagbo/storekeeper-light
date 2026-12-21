@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { PosBackButton } from "./PosComponents.jsx";
+import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
 // rules_global.screen_hierarchy (20 Dec 2026): the header row and the two heading levels of every screen, in this
 // one file. tests/screenHeaderScan.test.js fails when a screen draws its own (tests/screenHeaderAllowList.js names
@@ -40,7 +41,7 @@ export function SheetHeader({ title, onClose, closeLabel, titleId, titleRef, tit
   return (
     <div data-sheet-header="" className={`flex min-w-0 items-center gap-3 ${className}`}>
       <h2 {...titleProps} id={titleId} ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="min-w-0 flex-1 text-[20px] font-title leading-tight text-[#0F172A] outline-none [overflow-wrap:anywhere]">{title}</h2>
-      <button ref={closeRef} type="button" data-look="other" onClick={onClose} aria-label={closeLabel} {...closeProps} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-slate-900 bg-white text-[17px] text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:opacity-50">
+      <button ref={closeRef} type="button" data-look="other" onClick={onClose} aria-label={closeLabel} {...closeProps} className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${SECONDARY_TINT} text-[17px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`}>
         <X size={24} strokeWidth={2.2} aria-hidden="true" />
       </button>
     </div>
