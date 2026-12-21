@@ -16,8 +16,8 @@ globalThis.HTMLElement ??= class {};
 
 // Wiring 22 "Nobody owes" and 32 (14 Nov 2026, from a phone test where a balance corrected to zero
 // still showed "Owed to you GHS 0.00" and a Collect button): a person counts as owing only with a
-// balance above zero. With nobody owing, Home has no Owed to you card at all (Money spent goes straight
-// to the Today's transactions link). Collect first, the people count and the total use only people
+// balance above zero. With nobody owing, Home has no Owed to you card at all (since home_layout, 20 Dec 2026,
+// the Today's transactions row is the last row of the Today card, above Sell and Money spent). Collect first, the people count and the total use only people
 // above zero. 32 lists only people above zero and shows its existing empty wording when nobody is left.
 
 let liveResults = new Map();
@@ -77,11 +77,15 @@ function assertNoCard(app, where) {
   const text = shown(app.view.tree);
   assert.doesNotMatch(text, /Still owed to you now|Collect first|(?<!GH)₵0\.00 ?See all|Nobody owes you right now/, `${where}: nothing about owing on Home`);
   assert.equal([...walk(app.view.tree)].some((node) => node.props?.["aria-label"]?.startsWith?.("Collect payment from")), false, `${where}: no Collect button`);
-  // Money spent goes straight to the Today's transactions link.
+  // rules_global.home_layout points 1, 2 and 5 ROW: Today's transactions is the last row of the Today card, above
+  // the actions row (Sell and Money spent); with nobody owing nothing about owing follows.
   const buttons = [...walk(app.view.tree)].filter((node) => node.type === "button").map((node) => shown(node).trim());
   const spent = buttons.findIndex((label) => /Money spent/.test(label));
-  assert.ok(spent >= 0);
-  assert.match(buttons[spent + 1], /Today.s transactions/, `${where}: Today's transactions comes right after Money spent`);
+  const link = buttons.findIndex((label) => /Today.s transactions/.test(label));
+  assert.ok(spent >= 0 && link >= 0);
+  assert.ok(link < spent, `${where}: Today's transactions comes before Money spent`);
+  const footer = [...walk(app.view.tree)].find((node) => node.props?.["data-home-today-footer"] !== undefined);
+  assert.match(shown(footer ?? ""), /Today.s transactions/, `${where}: Today's transactions is the last row of the Today card`);
 }
 
 async function assertEmptyOwedList(app, where) {
@@ -178,11 +182,12 @@ const MEASURE = `(frame, win, doc) => {
   return {
     hasCard: Boolean(card),
     cardText: card ? card.textContent.replace(/\\s+/g, " ") : "",
-    cardLeft: r ? r.left : null, cardRight: r ? r.right : null,
+    cardLeft: r ? r.left : null, cardRight: r ? r.right : null, cardTop: r ? r.top : null,
     overflowing,
+    spentTop: spent.getBoundingClientRect().top,
     spentBottom: spent.getBoundingClientRect().bottom,
-    linkTop: link.getBoundingClientRect().top,
-    gapSpentToLink: link.getBoundingClientRect().top - spent.getBoundingClientRect().bottom,
+    linkBottom: link.getBoundingClientRect().bottom,
+    linkInToday: Boolean(link.closest("[data-home-today-footer]")),
     pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth
   };
 }`;
@@ -203,9 +208,11 @@ test("Home with and without the Owed card at 340, 360 and 393px", { skip: browse
     const where = `${result.page} at ${result.width}px`;
     assert.equal(result.innerWidth, result.width, `${where}: the frame is that wide`);
     assert.equal(result.pageOverflow, false, `${where}: no horizontal page scroll`);
+    // rules_global.home_layout: the Today's transactions row is inside the Today card, above Sell and Money spent.
+    assert.ok(result.linkInToday, `${where}: the Today's transactions row is in the Today card`);
+    assert.ok(result.linkBottom <= result.spentTop, `${where}: the row is above Money spent (${result.linkBottom} > ${result.spentTop})`);
     if (result.page === "nobody") {
       assert.equal(result.hasCard, false, `${where}: no card`);
-      assert.ok(result.gapSpentToLink >= 0 && result.gapSpentToLink <= 20, `${where}: the Today's transactions link follows Money spent (${result.gapSpentToLink}px)`);
     } else {
       assert.equal(result.hasCard, true, `${where}: the card shows`);
       assert.match(result.cardText, /(?<!GH)₵12\.00/);
@@ -213,7 +220,7 @@ test("Home with and without the Owed card at 340, 360 and 393px", { skip: browse
       assert.doesNotMatch(result.cardText, /Juju|(?<!GH)₵0\.00/);
       assert.ok(result.cardLeft >= 0 && result.cardRight <= result.width, `${where}: the card fits the screen`);
       assert.deepEqual(result.overflowing, [], `${where}: nothing sticks out of the card`);
-      assert.ok(result.linkTop > result.spentBottom + 40, `${where}: the card sits between Money spent and the link`);
+      assert.ok(result.cardTop >= result.spentBottom, `${where}: the card sits below Money spent (home_layout point 4)`);
     }
   }
 });

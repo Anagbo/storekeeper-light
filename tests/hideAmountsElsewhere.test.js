@@ -70,12 +70,14 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
     "src/pos/BestCustomers.jsx", // rules_global.group_c: a card of Customers and sellers
     "src/pos/Home.jsx",
     "src/pos/ItemDeliveries.jsx", // rules_global.analysis_screens: a screen of More details
+    "src/pos/MoneyOnShelf.jsx", // rules_global.stock_leftovers: a card of How my stock fared (More details)
     "src/pos/MyMoney.jsx",
     "src/pos/MyMoneyBreakdowns.jsx", // part of 33: Sold each day, Where the money went, Sales by seller
     "src/pos/MyMoneyShops.jsx", // part of 33: the All shops selector and a row per shop (Amount hidden=)
     "src/pos/OwedByAge.jsx", // rules_global.group_c: a card of Customers and sellers
     "src/pos/ProfitDetails.jsx", // part of 33: Profit details, opened from the profit card
     "src/pos/SellersCard.jsx", // rules_global.group_c: a card of Customers and sellers
+    "src/pos/TodaysTransactions.jsx", // home_layout 5 LATEST: Home's Latest card reuses 24's row with hidden (24 never passes it)
     "src/pos/WhatSells.jsx", // rules_global.what_sells: a screen of More details
     "src/pos/WhatSellsMoney.jsx" // its two money cards (rules_global.analysis_5_6)
   ]);

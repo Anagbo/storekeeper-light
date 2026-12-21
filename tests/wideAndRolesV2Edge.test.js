@@ -124,7 +124,8 @@ test("salesperson phone 340x667: no Money slot, no My money row in the account s
     await app.open("salesperson", 340, 667);
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-tab-bar]")`), "340: the bar");
     const tabs = await app.evaluate(`[...document.querySelectorAll("[data-tab-bar] button")].filter((b) => b.offsetParent).map((b) => b.getAttribute("data-tab"))`);
-    assert.deepEqual(tabs, ["Home", "MyItems", "Sell", "PeopleWhoOweYou"], "340: the bar has no Money slot");
+    // The salesperson's bar has five slots: a Today slot (Today's transactions) where the owner has Money.
+    assert.deepEqual(tabs, ["Home", "MyItems", "Sell", "TodaysTransactions", "PeopleWhoOweYou"], "340: the bar has no Money slot");
     await app.openMenu();
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-account-sheet] button[data-account-row]")`), "340: the account sheet");
     const sheet = await app.evaluate(`document.querySelector("[data-account-sheet]").innerText`);
