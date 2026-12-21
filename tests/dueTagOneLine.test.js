@@ -59,8 +59,9 @@ function check(m, label, { open, expectedRows }) {
     assert.equal(row.amountLines, 1, `${what}: the amount ${row.amount} is one line`);
     assert.ok(row.nameHeight <= row.lineHeight * 2 + 1, `${what}: the name is at most two lines`);
     assert.ok(row.amountBox.right <= row.top.right + 0.5 && row.tag.right <= row.top.right + 0.5, `${what}: amount and tag inside the row`);
-    assert.ok(Math.abs(row.tag.left - row.top.left) < 1, `${what}: the tag starts at the left, under the name`);
-    assert.ok(row.tag.top >= row.nameBox.bottom + 5, `${what}: the tag is under the name`);
+    // owed_redesign (21 Dec 2026): on the name's row, or under the name from the left when the two do not fit.
+    const beside = row.tag.left >= row.nameBox.right + 11;
+    assert.ok(beside || (Math.abs(row.tag.left - row.top.left) < 1 && row.tag.top >= row.nameBox.bottom), `${what}: the tag is after the name or under it`);
     assert.ok(row.tag.top >= row.amountBox.bottom - 0.5 || row.tag.right <= row.amountBox.left, `${what}: the tag never covers the amount`);
     assert.ok(Math.abs(row.amountBox.top - row.top.top) < 1, `${what}: the amount is on the name's line`);
     // The top row ends with its content: as tall as before 4k (name, gap and tag, or the amount).

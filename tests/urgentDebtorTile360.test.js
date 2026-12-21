@@ -39,17 +39,18 @@ test("22/25 tile: the name takes up to two lines and the amount never shrinks or
   assert.ok(!has(amount, "amount-fit"), "amount is not scaled down by the fit container");
 });
 
-// 4k (rules_global.person_row "Due tag on one line", 21 Nov 2026): the tag is no longer inside the name
-// column; it has its own row under the name across the full width, on one line (real-browser check in
-// tests/dueTagOneLine.test.js).
-test("22/25 tile: the due tag sits under the name, in its own full-width row, on one line", async () => {
+// rules_global.owed_redesign, CUSTOMER CARDS (21 Dec 2026): on the phone the tag is on the name's row, 12px
+// after the name, and drops under only when the two do not fit (real-browser check in
+// tests/dueTagOneLine.test.js and tests/personRowTagEdge.test.js).
+test("22/25 tile: the due tag shares the name's row, right after the name, and may wrap under", async () => {
   const nodes = await renderTile(debt());
-  const name = nodes.find((node) => node.type === "span" && textOf(node) === LONG_NAME);
-  assert.ok(has(name, "col-start-1") && has(name, "row-start-1"), "the name is the top-left cell");
+  const heading = nodes.find((node) => node.type === "div" && node.props["data-party-heading"] !== undefined);
+  assert.ok(has(heading, "col-start-1") && has(heading, "row-start-1"), "the name and tag are the top-left cell");
+  assert.ok(has(heading, "flex") && has(heading, "flex-wrap") && has(heading, "items-center") && has(heading, "gap-x-3"), "one row, 12px gap, wraps only when needed");
   const tag = nodes.find((node) => node.type === "div" && node.props["data-party-tag"] !== undefined);
   assert.ok(tag && textOf(tag).includes("Late"), "the due tag");
-  assert.ok(has(tag, "col-span-full") && has(tag, "row-start-2") && has(tag, "whitespace-nowrap"), "the tag row is under the name, full width, one line");
-  assert.ok(!textOf(tag).includes(`${screenMoney(1234500)}`) && !textOf(tag).includes(LONG_NAME), "the tag row holds only the tag");
+  assert.ok(textOf(heading).indexOf(LONG_NAME) < textOf(heading).indexOf("Late"), "the name first, then the tag");
+  assert.ok(!textOf(heading).includes(`${screenMoney(1234500)}`), "the amount is not in the wrapping row");
 });
 
 // Redesign 11 Nov 2026 (wiring 22): Collect takes the remaining width; WhatsApp and Call are 52px squares.
