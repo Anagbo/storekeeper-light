@@ -337,7 +337,7 @@ export function SettingsProfitTools({
   // “Shop details saved.” directly under Save, inside the Shop card, after a save of name, address or
   // phone; gone at the next edit of any of the three (rules_global.receipt_identity SAVED MESSAGE).
   const shopSavedLine = saved && (
-    <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-status-green-900">{t("settings.shopDetailsSaved")}</p>
+    <p ref={savedLine} id="settings-shop-saved" role="status" className={`text-[17px] font-button text-status-green-900 ${wide ? "self-start" : "self-end text-right"}`}>{t("settings.shopDetailsSaved")}</p>
   );
 
   // Without change_shop_settings (a salesperson): only sign-in and sign-out; no shop name, profit, MoMo,
@@ -356,7 +356,8 @@ export function SettingsProfitTools({
       <PosPage className="flex flex-col gap-3">
         <ScreenHeader title={t("settings.title")} onBack={onBack} />
         <SettingsGroup id="settings-shop" title={t("settings.groupAccount")}><AccountRows onNavigate={onNavigate} /></SettingsGroup>
-        <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
+        {/* rules_global.settings_spacing: 24px above Done (the page's 12px gap and 12px more) and below it. */}
+        <PosPrimaryButton type="button" data-settings-done="" onClick={onBack} className="mt-3 mb-3">{t("credit.done")}</PosPrimaryButton>
       </PosPage>
     );
   }
@@ -390,7 +391,8 @@ export function SettingsProfitTools({
           <button
             type="submit"
             disabled={!nameChanged}
-            className={`flex min-h-14 min-w-[120px] shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
+            data-settings-save=""
+            className={`flex min-h-14 w-full max-w-[240px] shrink-0 items-center justify-center self-start rounded-2xl border-2 border-transparent px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
           >
             {t("settings.save")}
           </button>
@@ -444,8 +446,9 @@ export function SettingsProfitTools({
               with white bold text once something changes. */}
           <button
             type="submit"
+            data-settings-save=""
             disabled={!nameChanged}
-            className={`flex min-h-12 shrink-0 items-center justify-center self-end rounded-2xl border-2 border-transparent px-4 text-base font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
+            className={`flex min-h-14 w-full shrink-0 items-center justify-center rounded-2xl border-2 border-transparent px-4 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
           >
             {t("settings.save")}
           </button>
@@ -494,7 +497,8 @@ export function SettingsProfitTools({
       )}
 
       {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{shopNameErrors.message || error}</p>}
-      <PosPrimaryButton type="button" onClick={onBack} className="mt-1">{t("credit.done")}</PosPrimaryButton>
+      {/* rules_global.settings_spacing: 24px above Done (the page's 12px gap and 12px more) and below it. */}
+      <PosPrimaryButton type="button" data-settings-done="" onClick={onBack} className="mt-3 mb-3">{t("credit.done")}</PosPrimaryButton>
     </PosPage>
   );
 }

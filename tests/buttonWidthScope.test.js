@@ -86,7 +86,8 @@ const allowed = {
     ["export const PANE_BUTTON", "max-w-[240px]", "wide plan and backup Settings panes"]
   ],
   "SettingsScreens.jsx": [
-    ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]
+    ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"],
+    ["max-w-[240px] shrink-0 items-center justify-center self-start", "max-w-[240px]", "wide Settings Shop Save (settings_spacing)"]
   ],
   "LimitedList.jsx": [
     ["const size =", "max-w-[240px]", "wide Show more and Show less of every limited list"]

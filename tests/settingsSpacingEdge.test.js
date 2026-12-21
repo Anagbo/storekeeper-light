@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+
+// SLOW tier. Settings look (21 Dec 2026): the Shop Save is the card's width on the phone and 240px at most on wide,
+// left aligned, 56px; on the phone Done has 24px or more above it and below it. SHOTS=<folder> keeps pictures at 340.
+const SHOTS = process.env.SHOTS;
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const SEED = `
+  for (const info of await indexedDB.databases()) {
+    if (info.name && info.name.startsWith("storekeeper") && info.name !== "storekeeper-shop-test") {
+      await new Promise((done) => { const request = indexedDB.deleteDatabase(info.name); request.onsuccess = request.onerror = request.onblocked = () => done(); });
+    }
+  }
+  const { startShops, saveShopName } = await import("./src/db/shops.js");
+  await startShops();
+  await setPreference("posSetupCompleted", true);
+  await saveShopName("Ama’s Shop");`;
+
+const MEASURE = `(() => {
+  document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+  const save = document.querySelector("[data-settings-save]");
+  if (!save || document.fonts.status !== "loaded") return null;
+  const form = save.closest("form");
+  const style = getComputedStyle(form);
+  const done = document.querySelector("[data-settings-done]");
+  let above = null, below = null;
+  if (done) {
+    done.scrollIntoView({ block: "end" });
+    const area = document.querySelector("[data-page-area]");
+    area.scrollTop = area.scrollHeight;
+    const box = done.getBoundingClientRect();
+    above = box.top - done.previousElementSibling.getBoundingClientRect().bottom;
+    below = area.getBoundingClientRect().bottom - box.bottom;
+  }
+  const s = save.getBoundingClientRect();
+  const f = form.getBoundingClientRect();
+  return {
+    width: s.width, height: s.height, left: s.left - f.left - parseFloat(style.paddingLeft),
+    inner: f.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), above, below,
+    sw: document.documentElement.scrollWidth, iw: innerWidth
+  };
+})()`;
+
+async function shot(app, name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
+}
+
+test("Settings at 340 and 1280: the Shop Save width and the space around Done", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const [width, height] of [[340, 740], [1280, 900]]) {
+      await app.open("s", width, height);
+      // Wide: Settings is a row of the sidebar; on the phone it is in the account sheet.
+      if (width < 768) await app.openMenu("^Menu$");
+      await app.click("^Settings$");
+      await sleep(300);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-settings-save]")`), `${width}px: Settings`);
+      if (width === 340) await shot(app, "settings-340-top");
+      const m = await waitFor(() => app.evaluate(MEASURE), `${width}px: measured`);
+      assert.ok(m.sw <= m.iw, `${width}px: no sideways scroll`);
+      assert.ok(m.height >= 55.5, `${width}px: Save is 56px (${m.height})`);
+      assert.ok(Math.abs(m.left) <= 0.5, `${width}px: Save starts at the card's left (${m.left})`);
+      if (width === 340) {
+        assert.ok(Math.abs(m.width - m.inner) <= 0.5, `${width}px: Save is the card width (${m.width} of ${m.inner})`);
+        assert.ok(m.above >= 23.5, `${width}px: 24px above Done (${m.above})`);
+        assert.ok(m.below >= 23.5, `${width}px: 24px below Done (${m.below})`);
+        await shot(app, "settings-340-bottom");
+      } else {
+        assert.ok(m.width <= 240.5, `${width}px: Save is 240px at most (${m.width})`);
+      }
+    }
+  });
+});
