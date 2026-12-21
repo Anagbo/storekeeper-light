@@ -14,6 +14,7 @@ import CorrectDelivery from "./CorrectDelivery.jsx";
 import { focusElement } from "./dialogFocus.js";
 import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { useClosesForOtherSeller, useOtherSellerChosen } from "./otherSeller.js";
@@ -204,10 +205,12 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {/* Counting was switched off while it was open: the loader gives nothing. */}
       {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
       {/* The key is the place, not the id: a corrected line has a new id and the focus stays on its Correct. */}
-      {batches.map((batch, place) => {
+      <LimitedList rows={batches} resetKey={itemId} rowSelector="[data-delivery], [data-stock-group]">{(shownRows) => (
+      shownRows.map((batch, place) => {
         const Card = batch.source === "delivery" ? DeliveryCard : StockCard;
         return <Card key={place} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} readingAgain={readingAgain} onCorrect={mayCorrect ? (line) => void correct(line) : null} />;
-      })}
+      })
+      )}</LimitedList>
       {figures && <SalesCard name="soldBefore" heading={t("deliveries.soldBefore")} group={figures.before} unit={figures.unit} hidden={hidden} />}
       {figures && <SalesCard name="soldMore" heading={t("deliveries.soldMore")} group={figures.unassigned} unit={figures.unit} hidden={hidden} />}
       {shown && mayCorrect && correcting && <CorrectDelivery event={correcting} item={item} onClose={closeSheet} onCorrected={() => { closeSheet(); readAgain(); }} onRefused={readAgain} />}

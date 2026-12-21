@@ -25,6 +25,7 @@ import { getInstallmentsLeft, getPlanPeriodFigures, getPlanProgress } from "../u
 import { getCustomerLedgerRecords, getPlanPaidPesewas } from "../utils/debtLedgerMath.js";
 import { NoteInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
 import { AddButton, ChoiceChip, OptionCard, PaymentTile, TickBadge, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
@@ -333,7 +334,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         {/* owed_redesign, COLLECT SHEET: the owes line and the tag on ONE ROW; the tag drops under only when it does not fit. */}
         <div data-collect-owes-row="" className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <p data-collect-owes="" className="whitespace-nowrap text-[17px] font-body">{t("collect.owes")} <strong className="font-amount text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
-          <span data-collect-due="" className="flex max-w-full whitespace-nowrap"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
+          <span data-collect-due=""className="flex max-w-full whitespace-nowrap"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
             {getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate)}
           </PosStatusTag></span>
         </div>
@@ -1184,7 +1185,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             <section className="mt-2">
               <SectionHeading>Open debt entries</SectionHeading>
               <ul className={`overflow-hidden rounded-[18px] ${HAIRLINE} bg-white`}>
-                {data.unpaidDebts.map((debt) => {
+                <LimitedList rows={data.unpaidDebts} resetKey={data.customerId}>{(shownRows) => (
+                shownRows.map((debt) => {
                   const amountPesewas = debt.amountPesewas ?? 0;
                   // Each entry shows its own reason, generated words hidden, or "No reason written".
                   const detail = (data.entryReasons ? data.entryReasons[debt.id] : getDebtEntryReason(debt)) || t("creditRow.noReason");
@@ -1201,7 +1203,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                       </PosSecondaryButton>}
                     </li>
                   );
-                })}
+                })
+                )}</LimitedList>
               </ul>
             </section>
           )}
@@ -1233,7 +1236,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               // "+", full width, 52px, on its own line below the card's last row); it opens 72 for that entry
               // and 72 returns here.
               <ul className="flex min-w-0 flex-col gap-2.5">
-                {data.history.map((event) => (
+                <LimitedList rows={data.history} resetKey={data.customerId}>{(shownRows) => (
+                shownRows.map((event) => (
                   <EventRows
                     key={event.id}
                     event={event}
@@ -1245,7 +1249,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                       </AddButton>
                     ) : null}
                   />
-                ))}
+                ))
+                )}</LimitedList>
               </ul>
             ) : <p className="mt-2 text-slate-700">{t("collect.noPaymentHistory")}</p>}
           </section>

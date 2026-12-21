@@ -9,6 +9,7 @@ import { addPhoneSeller, removePhone, removePhoneSeller, setPhoneShared, setSell
 import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
@@ -301,7 +302,8 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
           {busy && !sheet && <FieldHint>{t("sharedPhone.saving")}</FieldHint>}
           <StaffList id="shared-phone-people" title={t("sharedPhone.people")}>
             {state.sellers.length === 0 && <p data-staff-row="" className={`flex min-h-16 items-center text-[15px] font-body text-[#475569] ${wide ? "px-1" : "px-4"}`}>{t("sharedPhone.nobody")}</p>}
-            {state.sellers.map((seller) => {
+            <LimitedList rows={state.sellers} rowSelector="[data-seller-open]">{(shownRows) => (
+            shownRows.map((seller) => {
               const name = displayName(seller.name);
               const pinLine = seller.pinSet ? t("sharedPhone.pinSet") : t("sharedPhone.pinNotSet");
               return (
@@ -321,7 +323,8 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
                   )}
                 </div>
               );
-            })}
+            })
+            )}</LimitedList>
           </StaffList>
           {state.shared && state.sellers.length === 0 && (
             <p data-shared-empty-note="" className="text-[15px] font-body text-[#475569]">

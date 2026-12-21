@@ -6,6 +6,7 @@ import { loadCustomerHistory } from "../utils/loadCustomerDebtHistory.js";
 import { groupCollectionHistory } from "./historyRows.js";
 import EventRows from "./EventRows.jsx";
 import { posText as t } from "./i18n.js";
+import { LimitedList } from "./LimitedList.jsx";
 import { PosPage, useTaskColumn } from "./PosComponents.jsx";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SOFT_TILE } from "./softTile.js";
@@ -61,7 +62,7 @@ export default function CustomerRecordView({ params = {}, onBack, onBackToShop }
           <SectionHeading>{t("collect.onTimeHistory")}</SectionHeading>
           {data.rows.length ? (
             <ul className="flex flex-col gap-2.5">
-              {data.rows.map((event) => <EventRows key={event.id} event={event} creditTitle={t("record.tookOnCredit")} />)}
+              <LimitedList rows={data.rows}>{(shownRows) => shownRows.map((event) => <EventRows key={event.id} event={event} creditTitle={t("record.tookOnCredit")} />)}</LimitedList>
             </ul>
           ) : <p className="text-lg text-slate-800">{t("record.nothingYet")}</p>}
         </>
