@@ -366,7 +366,7 @@ test("18: Save beside Back is two lines (Save / Owes GH₵12,345.00, and a short
       assert.equal(m.saveLabel, `Save · Kwabena A… owes ${screenMoney(1234500)}`, `${label}: the accessible name`);
       assert.equal(m.saveLines, 2, `${label}: Save is exactly two lines (${m.saveLines})`);
       assert.deepEqual([m.saveLine1.text, m.saveLine1.size, m.saveLine1.weight], ["Save", 18, roleWeight("button")], `${label}: line 1 is "Save", 18px, the button weight`);
-      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], [`Owes ${screenMoney(1234500)}`, 16, roleWeight("button"), "nowrap"], `${label}: line 2, 16px, the button weight, one line`);
+      assert.deepEqual([m.saveLine2.text, m.saveLine2.size, m.saveLine2.weight, m.saveLine2.whiteSpace], [`Owes ${screenMoney(1234500)}`, 17, roleWeight("button"), "nowrap"], `${label}: line 2, 17px, the button weight, one line`);
       assert.ok(m.saveLine1.rect.bottom <= m.saveLine2.rect.top + 0.5, `${label}: "Save" above the detail`);
       assert.ok(m.saveLine2Text.left >= m.saveInner.left - 0.5 && m.saveLine2Text.right <= m.saveInner.right + 0.5, `${label}: line 2's text fits inside the button (${m.saveLine2Text.left}-${m.saveLine2Text.right} in ${m.saveInner.left}-${m.saveInner.right})`);
       assert.equal(m.saveOverflow, false, `${label}: nothing spills out of Save`);

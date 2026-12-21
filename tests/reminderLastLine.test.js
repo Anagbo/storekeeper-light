@@ -70,7 +70,7 @@ for (const late of [false, true]) {
       const row = nodes.find((node) => node.props?.["data-row"] === "last-reminder");
       assert.equal(textOf(row), `Last reminder · ${lastReminderValue(at)}`);
       assert.match(row.props.className, /text-center/);
-      assert.match(row.props.className, /text-\[15px\]/);
+      assert.match(row.props.className, /text-\[17px\]/);
       // 43: directly under the wide WhatsApp reminder button (above the action row). 29: under the action row.
       if (late) assert.ok(nodes.indexOf(line) < nodes.indexOf(actions), "under the WhatsApp reminder button, above Collect and Call");
       else assert.ok(nodes.indexOf(actions) < nodes.indexOf(line), "under the action buttons");

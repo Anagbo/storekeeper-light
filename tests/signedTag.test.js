@@ -38,7 +38,7 @@ test("Signed ✓ and Not signed look the same on 29, 43 and 73 at 340, 360 and 3
     assert.deepEqual(result.tags.map((tag) => tag.kind), ["yes", "no"], `${where}: one signed and one unsigned tag`);
     for (const tag of result.tags) {
       assert.equal(tag.text, tag.kind === "yes" ? "Signed ✓" : "Not signed", `${where}: the tag has words`);
-      assert.equal(tag.size, "16px", `${where}: ${tag.text} is 16px`);
+      assert.equal(tag.size, "17px", `${where}: ${tag.text} is 17px`);
       assert.equal(Number(tag.weight), roleWeight("button"), `${where}: ${tag.text} is the badge (button) weight`);
       assert.equal(tag.borderWidth, "2px", `${where}: ${tag.text} has a border (a pill, not plain text)`);
       assert.notEqual(tag.fill, "rgba(0, 0, 0, 0)", `${where}: ${tag.text} has a fill`);

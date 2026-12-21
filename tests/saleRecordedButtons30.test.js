@@ -93,7 +93,7 @@ test("30: the owe row is the last row of the sale card: label, small grey line, 
   assert.equal(textOf(part("data-owe-label")), "Juju owes");
   assert.match(cls(part("data-owe-label")), /whitespace-nowrap/, "one line");
   assert.equal(textOf(part("data-owe-sub")), "from this sale");
-  assert.match(cls(part("data-owe-sub")), /text-sm text-slate-700/, "14px grey");
+  assert.match(cls(part("data-owe-sub")), /text-\[17px\] font-body text-\[#475569\]/, "17px grey");
   assert.equal(textOf(part("data-owe-amount")), `${screenMoney(500)}`);
   assert.equal(part("data-owe-amount").type, "strong");
   assert.match(cls(part("data-owe-amount")), /text-\[#0F172A\]/);

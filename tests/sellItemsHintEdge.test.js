@@ -22,8 +22,8 @@ test("wide Sell: the Items hint has the helper style of the keyboard hint, at 76
       if (process.env.SHOW_MEASURE) console.log(width, JSON.stringify(m));
       assert.equal(m.label.size, "17px", `${width}: label size`);
       assert.equal(Number(m.label.weight), roleWeight("name"), `${width}: label weight (name role)`);
-      assert.equal(m.hint.size, "15px", `${width}: Items hint size`);
-      assert.equal(m.keyboard.size, "15px", `${width}: keyboard hint size`);
+      assert.equal(m.hint.size, "17px", `${width}: Items hint size`);
+      assert.equal(m.keyboard.size, "17px", `${width}: keyboard hint size`);
       assert.equal(Number(m.hint.weight), roleWeight("body"), `${width}: Items hint weight (body role)`);
       assert.ok(m.hint.height <= 2 * 15 * 1.6, `${width}: Items hint at most two lines (${m.hint.height}px)`);
       assert.ok(m.hint.top >= m.label.bottom, `${width}: hint sits under the label row`);

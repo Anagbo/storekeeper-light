@@ -61,7 +61,7 @@ test("4: wide Owed with nobody in the filter shows one grey line in the pane, an
   assert.doesNotMatch(textOf(pane()), /Pick a person/, "All is the default and shows its first person");
   await app.tap("Due soon");
   assert.equal(textOf(pane()).trim(), PICK);
-  assert.match(byData(pane(), "data-owed-pick")[0].props.className, /text-\[15px\].*text-\[#475569\]/);
+  assert.match(byData(pane(), "data-owed-pick")[0].props.className, /text-\[17px\].*text-\[#475569\]/);
   await app.tap("All");
   assert.doesNotMatch(textOf(pane()), /Pick a person/);
   assert.match(textOf(pane()), /Sera/);

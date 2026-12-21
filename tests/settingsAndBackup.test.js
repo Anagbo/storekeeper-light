@@ -358,7 +358,7 @@ test("71: a backup of another format version (older or newer) shows the version 
     assert.equal(textOf(alert), formatVersion < BACKUP_FORMAT_VERSION
       ? "This backup was made with an older version of StoreKeeper. Nothing on this phone was changed."
       : "This backup was made by a different version of the app and cannot be restored. Nothing was changed.");
-    assert.match(alert.props.className, /text-base/);
+    assert.match(alert.props.className, /text-\[17px\]/);
     assert.equal(button(view.tree, "Restore"), undefined);
     assert.equal(await db.transactions.count(), 1);
   }

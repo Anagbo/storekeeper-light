@@ -90,7 +90,7 @@ test("cost price in Edge: Edit item field, saving, clearing, Cost not set and th
       const m = await app.evaluate(MEASURE_FORM);
       assert.match(m.label, /What you paid for one\s*\(optional\)/, `${at}: label and tag`);
       assert.equal(m.helper?.text, "Only you see this. We use it to work out your profit.", `${at}: helper`);
-      assert.equal(m.helper.size, "15px", `${at}: helper 15px`);
+      assert.equal(m.helper.size, "17px", `${at}: helper 17px`);
       assert.equal(m.helper.color, "rgb(71, 85, 105)", `${at}: helper #475569`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
       assert.equal(m.overflows, 0, `${at}: nothing in the cost field overflows`);

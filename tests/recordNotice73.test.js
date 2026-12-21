@@ -63,7 +63,7 @@ test("73 at 340, 360 and 393px with a long history: the notice is right under Yo
     assert.equal(result.pageOverflow, false, `${where}: no sideways scroll`);
     assert.ok(result.pageHeight > result.viewport * 3, `${where}: the history is long (${result.pageHeight}px page in a ${result.viewport}px screen)`);
     assert.equal(result.text, "Nothing can be changed here.");
-    assert.equal(result.size, "16px", `${where}: 16px`);
+    assert.equal(result.size, "17px", `${where}: 17px`);
     assert.equal(result.weight, "400", `${where}: plain weight`);
     assert.equal(result.color, "oklch(0.446 0.043 257.281)", `${where}: grey (slate-600)`);
     assert.equal(result.lines, 1, `${where}: one line`);

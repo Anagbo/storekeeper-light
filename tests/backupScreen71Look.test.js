@@ -95,7 +95,7 @@ test("71 look (phone): boxed sections, heading and text sizes, gap between secti
     // rules_global.screen_hierarchy: the title above the box is the shared section heading.
     assert.notEqual(heading.props["data-section-heading"], undefined, "the shared SectionHeading");
     assert.match(cls(heading), /text-\[22px\]/);
-    assert.match(cls(all(card, (n) => n.type === "p")[0]), /text-base[^"]*text-\[#475569\]|text-\[#475569\][^"]*text-base/);
+    assert.match(cls(all(card, (n) => n.type === "p")[0]), /text-\[17px\][^"]*text-\[#475569\]|text-\[#475569\][^"]*text-\[17px\]/);
   }
   const wrapper = all(tree, (n) => /gap-\[14px\]/.test(cls(n)));
   assert.ok(wrapper.length >= 1, "14px gap around the two sections");

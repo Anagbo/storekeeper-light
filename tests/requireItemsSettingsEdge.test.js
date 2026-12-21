@@ -68,7 +68,7 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
           assert.ok(why, `${at}: the reason line exists`);
           assert.equal(why.text, "Add items first.", `${at}: the reason words`);
           assert.ok(why.tied && why.visible && why.below, `${at}: tied, visible and under the row`);
-          assert.equal(why.size, "15px", `${at}: helper size`);
+          assert.equal(why.size, "17px", `${at}: helper size`);
           assert.ok(why.left >= 0 && why.right <= row.innerWidth, `${at}: inside the screen`);
         } else {
           assert.equal(why, null, `${at}: no reason line with an item`);

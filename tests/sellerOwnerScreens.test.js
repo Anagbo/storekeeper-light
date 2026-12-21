@@ -230,7 +230,7 @@ test("89: switch on with nobody listed shows the grey note under the list, with 
   const view = render({ type: app.StaffPhone, props: { params: { staffPhone: { ...PHONE, signedInName: "kofi" } }, onBack() {}, onNavigate() {} } }, { unmount: true });
   await until(view, () => toggle(view), "89 loaded again");
   assert.equal(textOf(note(view)), "Nobody is on the list, so this phone sells as Kofi until you add someone.");
-  assert.match(note(view).props.className, /text-\[15px\].*text-\[#475569\]/, "helper style");
+  assert.match(note(view).props.className, /text-\[17px\].*text-\[#475569\]/, "helper style");
   // Switch off, or someone on the list: no note.
   const off = await openPhone({ shared: false });
   assert.equal(note(off.view), undefined, "switch off");

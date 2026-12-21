@@ -72,7 +72,7 @@ test("20 selected tiles: the price and the ×n badge never meet, at 340, 360 and
       assert.equal(meets(tile.nameBox, tile.badge), false, `${at}: the badge does not cover the name`);
       assert.ok(tile.badge.right > tile.tile.right && tile.badge.top < tile.tile.top, `${at}: the badge sits over the top-right corner`);
       assert.ok(tile.badge.width >= 24 && tile.badge.height >= 24, `${at}: the badge is at least 24px`);
-      assert.equal(tile.badge.fontSize, 14, `${at}: badge text 14px`);
+      assert.equal(tile.badge.fontSize, 17, `${at}: badge text 17px`);
       assert.equal(Number(tile.badge.fontWeight), roleWeight("button"), `${at}: badge text in the button weight (600)`);
       assert.ok(tile.badge.right <= result.viewport, `${at}: the badge inside the screen`);
     }

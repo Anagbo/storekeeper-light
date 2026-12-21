@@ -57,7 +57,7 @@ test("15 on the one path at 340, 360, 393 and 1280: no tiles, Next with its reas
       assert.ok(m.why, `${label}: the reason line shows`);
       assert.equal(m.why.text, "Type an amount first.");
       if (!wide) {
-        assert.equal(m.why.size, 15, `${label}: the reason line is the 15px helper`);
+        assert.equal(m.why.size, 17, `${label}: the reason line is the 17px helper`);
         assert.equal(m.why.color, "rgb(71, 85, 105)", `${label}: #475569`);
       } else assert.ok(m.why.size >= 17, `${label}: the reason line is 17px or larger`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${label}: nothing scrolls sideways`);

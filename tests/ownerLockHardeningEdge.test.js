@@ -245,7 +245,7 @@ test("the marker Locked and the Change and Remove sheets fit at 340, 768 and 128
       await on.is(`!!document.querySelector("[data-locked-mark]")`, "the marker");
       const mark = await app.evaluate(MARK);
       await on.shot("marker");
-      assert.deepEqual(mark.mark, { words: "Locked", icon: true, size: 15, inside: true, seen: true }, `${width}px`);
+      assert.deepEqual(mark.mark, { words: "Locked", icon: true, size: 17, inside: true, seen: true }, `${width}px`);
       assert.equal(mark.page, true, `${width}px: nothing wider than the screen`);
       if (phone) {
         assert.deepEqual([mark.header, mark.apart, mark.lock], [56, true, 20], JSON.stringify(mark));

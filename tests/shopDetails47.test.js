@@ -68,7 +68,7 @@ for (const layoutMode of ["phone", "sidebar"]) {
       assert.match(field.props.className, /\bh-1[24]\b/, "48px or taller");
     }
     assert.equal(address.props.placeholder ?? "", "", "the address has no example text");
-    assert.match(byId(view.tree, "settings-shop-details-helper").props.className, /text-\[15px\].*text-\[#475569\]/, "helper style");
+    assert.match(byId(view.tree, "settings-shop-details-helper").props.className, /text-\[17px\].*text-\[#475569\]/, "helper style");
     assert.equal(nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Save").length, 1, "one Save for the card");
   });
 

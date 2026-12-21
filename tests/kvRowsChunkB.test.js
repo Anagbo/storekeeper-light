@@ -141,7 +141,7 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
       assert.deepEqual(result.rows.map((row) => row.name), EXPECTED_ROWS[result.page], `${where}: the rows`);
       for (const row of result.rows) {
         const at = `${where} / ${row.label}`;
-        assert.equal(row.fontSize, "16px", `${at}: 16px rows`);
+        assert.equal(row.fontSize, "17px", `${at}: 17px rows`);
         assert.ok(row.label.length <= 14, `${at}: a short label`);
         assert.equal(row.labelLines, 1, `${at}: the label never wraps`);
         assert.ok(row.valueBox.left >= row.labelBox.right - 0.5, `${at}: "${row.value}" stays right of the label`);
@@ -173,7 +173,7 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
       const owe = result.oweRow;
       assert.equal(owe.label, "Nana Akosu… owes", `${where}: the name is cut at 10 characters`);
       assert.equal(owe.labelLines, 1, `${where}: the owe label is one line`);
-      assert.equal(owe.subFont, "14px", `${where}: "from this sale" is 14px`);
+      assert.equal(owe.subFont, "17px", `${where}: "from this sale" is 17px`);
       assert.ok(owe.sub.top >= owe.labelBox.bottom - 0.5, `${where}: "from this sale" is under the label`);
       assert.ok(owe.amount.left >= owe.labelBox.right && owe.amount.right <= owe.row.right + 0.5, `${where}: the amount is on the right`);
       const middle = (owe.labelBox.top + owe.sub.bottom) / 2;

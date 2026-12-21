@@ -65,7 +65,7 @@ test("16/27 rows: name, chip and x are in line 1; the status is a separate full-
     assert.equal(all(line, (node) => node === status).length, 0, `${name}: status is not inside line 1`);
     assert.ok(cls(status).includes("w-full"), `${name}: status uses the full card width`);
     assert.equal(status.type, "dl", `${name}: the status is label-value rows`);
-    assert.ok(cls(status).includes("text-base"), `${name}: the rows are 16px`);
+    assert.ok(cls(status).includes("text-[17px]"), `${name}: the rows are 17px`);
   }
   assert.deepEqual(pairsOf(statusOf(rowOf(view.tree, "momo"))), [["Status", "Not confirmed yet"]]);
   assert.deepEqual(pairsOf(statusOf(rowOf(view.tree, "owe"))), [["Person", "Juju"], ["Payment", `${screenMoney(1000)} weekly`], ["First payment", "19/11/2026"]]);
