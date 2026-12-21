@@ -13,7 +13,40 @@ const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER
 const due = (days) => `new Date(Date.now() + ${days} * 86400000).toISOString().slice(0, 10)`;
 const sale = (name, amount, days) => `await recordCreditSale({ name: ${JSON.stringify(name)}, phone: "0244123456", amountPesewas: ${amount}, dueDate: ${days === null ? '""' : due(days)}, now: Date.now() - 86400000 * 40 });`;
 const LONG = "Nana Akosua Frimpomaa Asamoah-Boateng";
-const SEEDS = { owed: `await setPreference("posSetupCompleted", true); ${sale("Ama", 1750, -5)} ${sale("Yaw", 2000, null)} ${sale(LONG, 123456789, 6)}` };
+const head = `await setPreference("posSetupCompleted", true);`;
+const SEEDS = { owed: `${head} ${sale("Ama", 1750, -5)} ${sale("Yaw", 2000, null)} ${sale(LONG, 123456789, 6)}`, home: `${head} ${sale("Ama", 1750, 6)}` };
+
+const HOME = `(() => {
+  const row = document.querySelector("[data-owed-card] [data-person-open]");
+  const tag = row?.querySelector("[data-status-tag]");
+  if (!tag || document.fonts.status !== "loaded") return null;
+  const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+  return { innerWidth, scrollWidth: document.documentElement.scrollWidth, text: tag.textContent.trim(),
+    nameBox: box(row.querySelector("[data-party-name]")), tag: box(tag), amount: box(row.querySelector("[data-party-amount]")) };
+})()`;
+
+test("Home's Collect first card at 340: name, tag and amount on one row", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    await app.open("home", 340, 740);
+    await app.toHome();
+    await app.shows("^Collect");
+    await sleep(300);
+    const m = await waitFor(() => app.evaluate(HOME), "340px: the Collect first card");
+    const centre = (box) => (box.t + box.b) / 2;
+    assert.match(m.text, /^Due in [56] days$/);
+    assert.ok(m.scrollWidth <= m.innerWidth, "no sideways scroll");
+    assert.ok(Math.abs(centre(m.nameBox) - centre(m.tag)) <= 2, `name and tag centred on one row (${centre(m.nameBox)} and ${centre(m.tag)})`);
+    assert.ok(Math.abs(centre(m.amount) - centre(m.tag)) <= 2, "the amount centred with them");
+    assert.ok(Math.abs(m.tag.l - m.nameBox.r - 12) <= 1, `12px gap (${m.tag.l - m.nameBox.r})`);
+    assert.ok(m.tag.r <= m.amount.l + 0.5, "the tag clear of the amount");
+    if (SHOTS) {
+      mkdirSync(SHOTS, { recursive: true });
+      await app.evaluate(`document.querySelector("[data-owed-card]").scrollIntoView({ block: "center" }), true`);
+      const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(join(SHOTS, "home-collect-first-340.png"), Buffer.from(data, "base64"));
+    }
+  });
+});
 
 const CARDS = `(() => {
   const rows = [...document.querySelectorAll("main [data-person-open]")];
