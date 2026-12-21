@@ -34,7 +34,14 @@ async function mount(layout, data = rows) {
   const { default: TodaysTransactions } = await loadJsx("src/pos/TodaysTransactions.jsx");
   setLiveQuery(() => ({ status: "ready", transactions: data, totals }));
   try {
-    return render({ type: TodaysTransactions, props: { onBack() {}, layout } }).tree;
+    const view = render({ type: TodaysTransactions, props: { onBack() {}, layout } });
+    // Five rows first (rules_global.list_limit): these cases read every row, so Show more until all show.
+    for (;;) {
+      const more = all(view.tree, (n) => n.type === "button" && n.props["data-show-more"] !== undefined)[0];
+      if (!more) return view.tree;
+      more.props.onClick();
+      view.rerender();
+    }
   } finally {
     setLiveQuery(null);
   }
