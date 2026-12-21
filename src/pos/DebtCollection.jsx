@@ -330,11 +330,12 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
   const body = (
     <>
         <SheetHeader title={t("collect.from", { name: displayName(debt.customerName) })} titleId="collect-title" onClose={onClose} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
-        <div className="min-w-0">
-          <p className="mt-1 text-[17px] font-body">{t("collect.owes")} <strong className="font-amount text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
-          <div className="mt-1"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
+        {/* owed_redesign, COLLECT SHEET: the owes line and the tag on ONE ROW; the tag drops under only when it does not fit. */}
+        <div data-collect-owes-row="" className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <p data-collect-owes="" className="whitespace-nowrap text-[17px] font-body">{t("collect.owes")} <strong className="font-amount text-[#0F172A]">{formatGhs(debt.amountPesewas)}</strong></p>
+          <span data-collect-due="" className="flex max-w-full whitespace-nowrap"><PosStatusTag tone={getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate).startsWith("Late ") ? "red" : "amber"}>
             {getDebtDueLabel(debt.isInstallmentPlan ? debt.nextDueDate : debt.dueDate)}
-          </PosStatusTag></div>
+          </PosStatusTag></span>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
