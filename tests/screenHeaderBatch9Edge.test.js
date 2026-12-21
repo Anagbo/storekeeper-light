@@ -77,7 +77,7 @@ test("batch 9 at 340, 800 and 1280: the Menu sheet, Your shops and Review and pa
         await app.steps(["sell:amount", "^5$", "^Next · "]);
         await waitFor(() => has(app, "[data-charge-sheet]"), "Review and pay");
         await sleep(300);
-        checkSheetHeader(await app.evaluate(SHEET_HEADER), `review ${width}`, "Review and pay");
+        checkSheetHeader(await app.evaluate(SHEET_HEADER), `review ${width}`, "Review and charge");
       }
     }
   });

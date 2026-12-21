@@ -17,7 +17,7 @@ const MOMO_SEEDS = { ...SEEDS, momo: `${SEEDS.base}
 const SCREENS = [
   { name: "18 When will they pay?", steps: ["sell:amount", "^5$", "^Next · ", "^Owe$", "^Next$", "^[AK]?Amoto", "^Next"], title: "^When will", main: "^SaveOwes ", lines: 2 },
   { name: "62 Customer sends", seed: "momo", steps: ["sell:amount", "^5$", "^Next · ", "^MoMo$", "^Next$", "Customer sends to my number"], title: "^Customer sends$", main: "^Received$" },
-  { name: "55 Review and pay", steps: ["sell:amount", "^5$", "^Next · "], title: "Review and pay", main: "^Done$" },
+  { name: "55 Review and pay", steps: ["sell:amount", "^5$", "^Next · "], title: "Review and charge", main: "^Done$" },
   { name: "16 Split payment", steps: ["sell:amount", "^5$", "^Next · ", "^Split payment$", "^Next$"], title: "Split payment", main: "^Done$" },
 ];
 // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell; its pinned row is the sheet's own and its

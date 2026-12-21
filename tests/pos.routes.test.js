@@ -103,7 +103,7 @@ test("itemized sales route from Sell into a selectable item cart", () => {
   assert.ok(POS_LINKS.some((link) => link.from === "ReviewAndPay" && link.action === "owe" && link.to === "WhoOwesYou"));
   assert.ok(POS_LINKS.some((link) => link.from === "ReviewAndPay" && link.action === "done" && link.to === "SaleRecorded"));
   assert.equal(posText("sellItems.title"), "Sell with items");
-  assert.equal(posText("review.title"), "Review and pay");
+  assert.equal(posText("review.title"), "Review and charge");
 });
 
 test("completed cash and MoMo sales open the implemented receipt screen", () => {

@@ -52,7 +52,7 @@ const closed = (app) => waitFor(() => app.evaluate(`!document.querySelector("[da
 
 function checkSheet(s, at) {
   assert.equal(s.role, "dialog", `${at}: a dialog`);
-  assert.equal(s.name, "Review and pay", `${at}: named by today's word`);
+  assert.equal(s.name, "Review and charge", `${at}: named by today's word`);
   assert.equal(s.bg, "rgb(255, 255, 255)", `${at}: white`);
   assert.ok(s.radius >= 20, `${at}: rounded top (${s.radius})`);
   assert.ok(s.sheet.height <= s.innerHeight * 0.85 + 1, `${at}: at most 85% of the screen (${s.sheet.height} of ${s.innerHeight})`);

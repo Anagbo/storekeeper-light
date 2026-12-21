@@ -598,7 +598,7 @@ const ENGLISH = Object.freeze({
   "sellItems.saleCountOne": "{count} item in this sale",
   "sellItems.saleCountMany": "{count} items in this sale",
   "sellItems.showSale": "Show this sale",
-  "review.title": "Review and pay",
+  "review.title": "Review and charge",
   "review.back": "Back",
   "review.total": "Total",
   "review.howPaid": "How is it paid?",

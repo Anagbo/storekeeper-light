@@ -14,7 +14,7 @@ const skip = !browser && "no browser";
 const SIZES = [[340, 667], [360, 740]];
 // layout_v2 point 8 step b (V2-3): Next opens 55 as a sheet over Sell, a dialog named Review and pay (Sell's own
 // hidden heading stays below it).
-const OPENS_55 = `document.querySelector("[data-charge-sheet] h2")?.textContent === "Review and pay"`;
+const OPENS_55 = `document.querySelector("[data-charge-sheet] h2")?.textContent === "Review and charge"`;
 
 const openSell = async (app, width, height) => {
   await app.open("shop", width, height);

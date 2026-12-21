@@ -78,7 +78,7 @@ test("Next on the Sell bar opens 55 as a sheet over Sell: a dialog named Review 
   assert.equal(dialog.props.role, "dialog");
   assert.equal(dialog.props["aria-modal"], "true");
   const title = [...walk(dialog)].find((node) => node.props?.id === dialog.props["aria-labelledby"]);
-  assert.equal(textOf(title), "Review and pay", "named by today's word");
+  assert.equal(textOf(title), "Review and charge", "named by today's word");
   assert.equal(title.props.tabIndex, -1, "focus can move to it");
   // The same body: the sale-lines card with GH₵ amounts and the total, Cash, MoMo, Owe, Split payment, Back and Done.
   const text = textOf(dialog);

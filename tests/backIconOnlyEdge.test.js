@@ -14,7 +14,7 @@ const SHOTS = process.env.BOTTOM_BACK_SHOTS_DIR;
 const SALE = ["sell:amount", "^5$", "^Next · "];
 // before: the main button's width at 340 beside the worded Back (193.06px, measured on 7198cde).
 const SCREENS = [
-  { name: "55", steps: SALE, title: "Review and pay", main: "^Done$", before: 193.1 },
+  { name: "55", steps: SALE, title: "Review and charge", main: "^Done$", before: 193.1 },
   { name: "17", steps: [...SALE, "^Owe$", "^Next$"], title: "Who owes you", main: "^Next", before: 193.1 },
   { name: "19", steps: [...SALE, "^Owe$", "^Next$", "^[AK]?Amoto", "^Next", "A little at a time"], title: "A little at a time", main: "^Save", before: 193.1 },
   { name: "20", steps: ["sell:items"], title: null, main: "^Next", before: null },

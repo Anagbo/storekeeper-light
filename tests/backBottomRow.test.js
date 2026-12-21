@@ -39,7 +39,7 @@ test("55 Review and pay (phone): Back in the bottom row beside Done; disabled wi
   flushEffects(view);
   const back = check(view.tree, /^Done$/, "55");
   // The page's title is the shared header (screen_hierarchy); the app never draws this page on wide.
-  assert.equal(screenHeader(view.tree).title, "Review and pay");
+  assert.equal(screenHeader(view.tree).title, "Review and charge");
   back.props.onClick();
   assert.equal(backs, 1, "the same Back handler");
 });
