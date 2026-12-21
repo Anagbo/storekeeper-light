@@ -44,6 +44,9 @@ test("stock level: at the warning level is low, 0 or less is none, no warning le
 test("39 chips: text on every one, units, Not counted; amber only for low; never red", async () => {
   for (const wide of [false, true]) {
     const view = await show({ wide });
+    // rules_global.list_limit: the sixth item is behind Show more.
+    assert.equal(chips(view).length, 5);
+    await press(view, /^Show more$/);
     assert.deepEqual(chips(view).map((node) => textOf(node)), ["20 left", "3 left", "None left", "Not counted", "2.5 kg left", "None left"]);
     for (const chip of chips(view)) {
       const classes = new Set(chip.props.className.split(/\s+/));
@@ -57,11 +60,11 @@ test("39 filters: counts, and the list they show", async () => {
   for (const wide of [false, true]) {
     let kept = null;
     const view = await show({ wide, onUpdateParams: (patch) => { kept = patch; } });
-    assert.deepEqual(filters(view).map((node) => textOf(node)), ["All 6", "Low stock 2", "None left 2"]);
-    await press(view, /^Low stock/);
+    assert.deepEqual(filters(view).map((node) => textOf(node)), ["6All", "2Low stock", "2None left"]);
+    await press(view, /Low stock$/);
     assert.deepEqual(rows(view), ["Coffee", "Sugar"]);
     assert.deepEqual(kept, { itemsFilter: "low" });
-    await press(view, /^None left 2/);
+    await press(view, /^2None left$/);
     assert.deepEqual(rows(view), ["Rice", "Tea"]);
   }
 });

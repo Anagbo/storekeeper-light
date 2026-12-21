@@ -73,7 +73,8 @@ for (const width of [undefined, 1280]) {
     // See who: the owed list, with every page loaded.
     await goTo(app, "PeopleWhoOweYou");
     assert.equal(textOf(first(app.view.tree, (node) => node.props["data-owed-total"] !== undefined)), screenMoney(OWED));
-    await app.tap("Show more");
+    // rules_global.list_limit: five more each tap; the next page is loaded once the 25 loaded people show.
+    for (let tap = 0; tap < 5; tap += 1) await app.tap("Show more");
     // The phone's person rows, or the wide list's.
     const people = all(app.view.tree, (node) => node.props[width ? "data-owed-row" : "data-person-open"] !== undefined);
     assert.equal(people.length, 30, "30 people, not 31 debts");

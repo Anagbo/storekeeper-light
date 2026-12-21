@@ -44,11 +44,11 @@ test("a salesperson's Money tab and account sheet do not say spent", async () =>
   owner.restoreConsole();
 });
 
-test("items, wide: a filter that counts 0 is dimmed", async () => {
+test("items, wide: the count tiles never dim, a filter that counts 0 too", async () => {
   const app = await openAs(m, shopId, "owner", { width: 1280 });
   await goTo(app, "MyItems");
   const dimmed = [...walk(app.view.tree)].filter((node) => node.type === "button" && node.props["data-item-filter"]).map((node) => [node.props["data-item-filter"], node.props["data-dimmed"] === ""]);
-  assert.deepEqual(dimmed, [["all", false], ["low", true], ["none", true]]);
+  assert.deepEqual(dimmed, [["all", false], ["low", false], ["none", false]]);
   app.restoreConsole();
 });
 

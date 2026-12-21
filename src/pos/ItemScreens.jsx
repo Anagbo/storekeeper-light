@@ -13,6 +13,8 @@ import { isRecordId } from "../lib/ids.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
+import { CountTiles } from "./CountTiles.jsx";
+import { LimitedList } from "./LimitedList.jsx";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
@@ -72,19 +74,13 @@ function useItemFilter(products, query, params, onUpdateParams) {
   return { filter, choose, items };
 }
 
-// A filter that counts 0 is dimmed, on the phone and wide.
-function ItemFilterChips({ products, filter, onChoose }) {
+// rules_global.count_tiles: the Owed list's three count tiles, on the phone and wide. narrow (the rail's 260px list):
+// three equal tiles whose labels wrap.
+function ItemFilterTiles({ products, filter, onChoose, wide = false }) {
   const levels = countStockLevels(products);
   const counts = { all: products.length, low: levels.low, none: levels.none };
-  return (
-    <div role="group" data-item-filters="" aria-label={t("stock.filters")} className="flex shrink-0 flex-wrap gap-2">
-      {ITEM_FILTERS.map(([id, key]) => (
-        <ChoiceChip key={id} kind="view" data-item-filter={id} dimmed={counts[id] === 0} selected={filter === id} onClick={() => onChoose(id)} className="px-2.5 text-[17px]">
-          {t(key, { count: counts[id] })}
-        </ChoiceChip>
-      ))}
-    </div>
-  );
+  const filters = ITEM_FILTERS.map(([id, key]) => [id, t(key)]);
+  return <CountTiles filters={filters} counts={counts} selected={filter} onChoose={onChoose} mark="data-item-filter" label={t("stock.filters")} wide={wide} groupMark="data-item-filters" />;
 }
 
 // Nothing to show: a search that matches nothing, or an empty Low stock or None left.
@@ -150,7 +146,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
           <span className="sr-only">{t("items.find")}</span>
           <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
         </label>
-        {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
+        {products.length > 0 && <ItemFilterTiles products={products} filter={filter} onChoose={chooseFilter} wide={wide} />}
       </div>
       {empty ? (edits && emptyAddButtons) : result === undefined ? (
         <p role="status" className="rounded-xl bg-light-press p-3 font-body">{t("items.loading")}</p>
@@ -158,7 +154,8 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
         <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{result.error}</p>
       ) : filteredItems.length ? (
         <div className="flex flex-col gap-2">
-          {filteredItems.map((item) => {
+          <LimitedList rows={filteredItems} resetKey={`${filter}|${query}`} rowSelector="button">{(shownRows) => (
+          shownRows.map((item) => {
             const warns = seesCost && warnsOfCost(item);
             return (
               // rules_global.visual_system point 4 (run 3): an Items row is a card, a 1px #E2E8F0 hairline (no 2px outline).
@@ -176,7 +173,8 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
                 {warns && <CostPriceWarning plain className="basis-full pb-2" />}
               </ItemRow>
             );
-          })}
+          })
+)}</LimitedList>
         </div>
       ) : (
         <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{noItemsText(query, filter)}</p>
@@ -857,7 +855,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
             <span className="sr-only">{t("items.find")}</span>
             <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
           </label>
-          {products.length > 0 && <ItemFilterChips products={products} filter={filter} onChoose={chooseFilter} />}
+          {products.length > 0 && <ItemFilterTiles products={products} filter={filter} onChoose={chooseFilter} wide={!rail} />}
           {result === undefined ? (
             <p role="status" className="rounded-xl bg-light-press p-3 text-[17px] font-body">{t("items.loading")}</p>
           ) : result.error ? (
@@ -866,7 +864,8 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
             <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>
           ) : filteredItems.length ? (
             <div data-items-rows="" className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
-              {filteredItems.map((item) => {
+              <LimitedList rows={filteredItems} resetKey={`${filter}|${query}`} rowSelector="[data-item-row]">{(shownRows) => (
+              shownRows.map((item) => {
                 const current = selected === item.id;
                 const warns = seesCost && warnsOfCost(item);
                 return (
@@ -891,7 +890,8 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
                     {warns && <CostPriceWarning plain className="basis-full pb-2" />}
                   </ItemRow>
                 );
-              })}
+              })
+)}</LimitedList>
             </div>
           ) : (
             <p className="rounded-xl border-2 border-edge-mid bg-white p-4 text-[17px] font-body">{noItemsText(query, filter)}</p>

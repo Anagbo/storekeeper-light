@@ -5,6 +5,8 @@ import { db } from "../db/db.js";
 import { formatGhs, getOutstandingDebtPesewas } from "../lib/money.js";
 import { hasSearchText, squashSearchText } from "../lib/searchMatch.js";
 import { posText } from "./i18n.js";
+import { CountTiles } from "./CountTiles.jsx";
+import { LimitedList } from "./LimitedList.jsx";
 import { displayName } from "../lib/displayName.js";
 import { getDebtDueDate, groupUnpaidDebts, isDebtDueSoon, isDebtLate, loadAllUnpaidDebts, loadUnpaidDebtPage, matchesOwedSearch, OWED_PAGE_SIZE, owedFilterCounts } from "./owed.js";
 import SearchField from "./SearchField.jsx";
@@ -91,8 +93,6 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     }
   }, [searching, reloadKey], null);
   const searchKey = `${filter}|${squashSearchText(query)}`;
-  const [searchPaging, setSearchPaging] = useState({ key: "", extra: 0 });
-  const searchLimit = OWED_PAGE_SIZE + (searchPaging.key === searchKey ? searchPaging.extra : 0);
   const searchAll = useMemo(() => {
     if (!searching || searchSource?.status !== "ready" || customerResult.status !== "ready") return [];
     return groupUnpaidDebts(searchSource.debts, customerResult.customers)
@@ -102,10 +102,10 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   const searchLoading = searching && (!searchSource || customerResult.status === "loading");
   const searchFailed = searching && (searchSource?.status === "error" || customerResult.status === "error");
   const visibleCustomers = useMemo(() => {
-    if (searching) return searchMatches.slice(0, searchLimit);
+    if (searching) return searchMatches;
     if (!data) return [];
     return data.filter(matchesFilter);
-  }, [searching, searchMatches, searchLimit, data, filter]);
+  }, [searching, searchMatches, data, filter]);
   // money_rules.still_owed_now: with All and no search the tile is the sum of every open balance (the
   // same all-pages source as Home), not of the loaded page; Late and Due soon total their own people.
   const allOwed = useLiveQuery(async () => {
@@ -140,20 +140,16 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     }
   }
 
-  const showMoreControl = searching ? searchMatches.length > searchLimit && (
-    <div className="mt-3 flex w-full flex-col gap-2">
-      <PosSecondaryButton type="button" onClick={() => setSearchPaging({ key: searchKey, extra: (searchPaging.key === searchKey ? searchPaging.extra : 0) + OWED_PAGE_SIZE })} className="w-full">
-        Show more
-      </PosSecondaryButton>
-    </div>
-  ) : hasMore && (
-    <div className="mt-3 flex w-full flex-col gap-2">
-      {loadError && <p role="alert" className="text-sm font-name text-status-red-900">{loadError}</p>}
-      <PosSecondaryButton type="button" onClick={loadMore} disabled={loadingMore} className="w-full">
-        {loadingMore ? "Loading…" : loadError ? "Try again" : "Show more"}
-      </PosSecondaryButton>
-    </div>
-  );
+  // rules_global.list_limit: five people at first; the next page is loaded only when every loaded person shows.
+  const listProps = {
+    resetKey: searchKey,
+    hasMore: !searching && hasMore,
+    onLoadMore: loadMore,
+    disabled: !searching && loadingMore,
+    moreLabel: searching ? undefined : loadingMore ? "Loading…" : loadError ? "Try again" : undefined,
+    error: searching ? "" : loadError,
+    rowSelector: "[data-owed-person]"
+  };
 
   // rules_global.reminders: each row's WhatsApp button goes through the shared check and records the
   // reminder. No Last reminder text on this screen. rules_global.whatsapp_links: the button opens
@@ -212,7 +208,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         customers={visibleCustomers}
         searching={searching}
         totalPesewas={totalPesewas}
-        showMoreControl={showMoreControl}
+        listProps={listProps}
         selected={selected}
         onSelect={(customer) => onUpdateParams?.({ owedSelected: customer.id })}
         renderDetail={renderDetail}
@@ -248,12 +244,13 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
               <p className="mt-1 text-sm text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
             </>
           )}
-          {showMoreControl}
+          {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}
         </section>
       ) : (
         <section className="box-border flex min-w-0 w-full flex-col gap-3" aria-label={owedTileName(filter, searching, totalPesewas)}>
+          <LimitedList rows={visibleCustomers} {...listProps}>{(shownRows) => (
           <div className="flex flex-col gap-3" role="list">
-          {visibleCustomers.map((customer) => {
+          {shownRows.map((customer) => {
             const dueDate = getDebtDueDate(customer.debt);
             // rules_global.person_row: Home's row. WhatsApp and Call with any saved number; a number
             // that fails the WhatsApp check opens the share sheet through the opener.
@@ -280,7 +277,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
             );
           })}
           </div>
-          {showMoreControl}
+          )}</LimitedList>
         </section>
       )}
       {reminders.sheet}
@@ -313,45 +310,15 @@ function OwedSummary({ filter, searching, totalPesewas, showTotal, addDebtButton
   );
 }
 
-// rules_global.owed_redesign 2: three count tiles in place of the chips, the same state, filter and default
-// (All). Each shows the count in the big number style and the existing label under it; the selected look of
-// every chip (mint, 2px dark-green border, the tick top-right as on the payment tiles). The accessible name
-// stays the label. 56px or taller, three across at 340 (labels wrap, never cut off).
-// Wide: each tile sizes to its words and the three fill the row, so "Due soon" keeps one line in the 768 rail
-// list column (equal thirds were too narrow for it, as with the chips before).
+// rules_global.owed_redesign 2: three count tiles in place of the chips, the same state, filter and default (All).
 function OwedFilterTiles({ filter, setFilter, counts, wide = false }) {
-  return (
-    <div data-owed-tiles="" className={wide ? "flex gap-2" : "grid grid-cols-3 gap-2"} role="tablist" aria-label="Debt filters">
-      {FILTERS.map(([value, label]) => {
-        const selected = value === filter;
-        return (
-          <ChoiceChip
-            kind="view"
-            key={value}
-            role="tab"
-            aria-pressed={undefined}
-            aria-selected={selected}
-            aria-label={label}
-            data-owed-filter={value}
-            selected={selected}
-            tick={false}
-            onClick={() => setFilter(value)}
-            className={`relative min-h-14 flex-col gap-0.5! py-2 text-[17px] ${wide ? "flex-auto px-3" : "px-1.5"}`}
-          >
-            {selected && <TickBadge data-chip-tick="" className="absolute right-1 top-1" />}
-            {counts && <span data-owed-filter-count="" className="text-[28px] font-amount-big leading-none tabular-nums">{counts[value]}</span>}
-            <span data-owed-filter-label="" className={`min-w-0 max-w-full text-center ${wide ? "whitespace-nowrap" : "[overflow-wrap:anywhere]"}`}>{label}</span>
-          </ChoiceChip>
-        );
-      })}
-    </div>
-  );
+  return <CountTiles filters={FILTERS} counts={counts} selected={filter} onChoose={setFilter} mark="data-owed-filter" label="Debt filters" tabs wide={wide} groupMark="data-owed-tiles" />;
 }
 
 // D3 on wide layouts. Left (about 400px): the summary card with Add debt, search, the count tiles, the
 // people cards (name, tag and amount only: Collect, WhatsApp and Call are in the detail, same_as_phone (c))
 // and Show more. Right: the selected person (29/43).
-function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, searching, totalPesewas, showMoreControl, selected, onSelect, renderDetail }) {
+function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, searching, totalPesewas, listProps, selected, onSelect, renderDetail }) {
   const listed = !isLoading && !hasFailed && customers.length > 0;
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
@@ -382,12 +349,13 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, set
                   <p className="mt-1 text-sm text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
                 </>
               )}
-              {showMoreControl}
+              {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}
             </section>
           ) : (
             <>
+              <LimitedList rows={customers} {...listProps}>{(shownRows) => (
               <div className="flex flex-col gap-3" role="list">
-                {customers.map((customer) => {
+                {shownRows.map((customer) => {
                   const current = customer.id === selected?.id;
                   const shown = displayName(customer.customerName);
                   const dueDate = getDebtDueDate(customer.debt);
@@ -412,7 +380,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, set
                   );
                 })}
               </div>
-              {showMoreControl}
+              )}</LimitedList>
             </>
           )}
         </section>

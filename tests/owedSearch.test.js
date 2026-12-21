@@ -69,6 +69,8 @@ const names = (view) => [...walk(view.tree)].filter((node) => node.type === "art
 const tab = (view, label) => [...walk(view.tree)].find((node) => node.props?.role === "tab" && node.props["aria-label"] === label);
 const pick = (view, label) => { tab(view, label).props.onClick(); view.rerender(); };
 const showMore = async (view) => { await findButton(view.tree, "Show more").props.onClick(); await settle(); view.rerender(); };
+// rules_global.list_limit: five people at first, five more each tap.
+const showAll = async (view) => { for (let tap = 0; tap < 20 && findButton(view.tree, "Show more"); tap += 1) await showMore(view); };
 const rowCount = (view) => names(view).length;
 const personNames = PEOPLE.map(([name]) => name);
 
@@ -78,7 +80,7 @@ test("32 has the Search by name or phone field above the list, always visible, w
   const view = await openOwed();
   assert.ok(searchField(view), "the field is there");
   assert.equal(searchField(view).props["aria-label"], "Search by name or phone", "the accessible name from the contract");
-  assert.equal(rowCount(view), 25, "the first page of the list");
+  assert.equal(rowCount(view), 5, "the first five of the list");
   const order = [...walk(view.tree)].filter((node) => node === searchField(view) || node.props?.role === "listitem" || node.props?.role === "tablist");
   assert.equal(order[0].props?.role, "tablist", "after the filters");
   assert.equal(order[1], searchField(view), "above the list");
@@ -110,6 +112,7 @@ test("by name, ignoring case and spaces", async () => {
     assert.deepEqual(names(view), ["Kofi Boateng"], JSON.stringify(typed));
   }
   type(view, "fill");
+  await showAll(view);
   assert.equal(rowCount(view), 22, "every Filler");
   setLiveQuery(null);
 });
@@ -135,18 +138,18 @@ test("someone on a later page is found without tapping Show more", async () => {
   setLiveQuery(null);
 });
 
-test("many results are paged 25 at a time, with Show more, and clearing returns to the normal list", async () => {
+test("many results show five at a time, with Show more, and clearing returns to the normal list", async () => {
   const view = await openOwed();
   const expected = personNames.filter((name) => name.toLowerCase().includes("e"));
   assert.ok(expected.length > 25, "the fixture has more than one page of matches");
   type(view, "e");
-  assert.equal(rowCount(view), 25, "the first page of results");
+  assert.equal(rowCount(view), 5, "the first five results");
   assert.ok(findButton(view.tree, "Show more"));
-  await showMore(view);
+  await showAll(view);
   assert.equal(rowCount(view), expected.length, "every match after Show more, including page 2 people");
   assert.equal(findButton(view.tree, "Show more", { substring: true }), null);
   type(view, "");
-  assert.equal(rowCount(view), 25, "the normal list again");
+  assert.equal(rowCount(view), 5, "the normal list again");
   assert.ok(findButton(view.tree, "Show more"), "with its own Show more for the rest of the debts");
   assert.ok(!names(view).includes("Abena Tetteh"));
   setLiveQuery(null);
@@ -197,7 +200,7 @@ test("clearing the search shows the normal list again, in every filter", async (
   const view = await openOwed();
   type(view, "kofi");
   type(view, "");
-  assert.equal(rowCount(view), 25);
+  assert.equal(rowCount(view), 5);
   pick(view, "Late");
   const lateOnly = names(view);
   type(view, "zzz");
@@ -300,7 +303,7 @@ test("32: 024, 24 and +233 24 find the same person, and 0 or + alone hide nobody
   }
   for (const typed of ["0", "+", "233", " "]) {
     type(view, typed);
-    assert.equal(rowCount(view), 25, `${JSON.stringify(typed)} leaves the list as it is`);
+    assert.equal(rowCount(view), 5, `${JSON.stringify(typed)} leaves the list as it is`);
   }
   setLiveQuery(null);
 });
