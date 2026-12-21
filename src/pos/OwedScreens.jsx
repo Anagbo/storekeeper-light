@@ -263,7 +263,6 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
                   name={customer.customerName}
                   amountPesewas={customer.balancePesewas}
                   dueDate={dueDate}
-                  wording="owed"
                   phone={customer.phone}
                   onOpen={() => openDetails(customer)}
                   collectLabel={`Collect from ${displayName(customer.customerName)}`}
@@ -374,7 +373,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, set
                       >
                         <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-name leading-tight">{shown}</span>
                         <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-amount leading-tight`}>{formatGhs(customer.balancePesewas)}</span>
-                        {dueDate && <span data-party-tag="" className="col-span-full row-start-2 mt-1.5 whitespace-nowrap"><DueTag dueDate={dueDate} wording="owed" /></span>}
+                        {dueDate && <span data-party-tag="" className="col-span-full row-start-2 mt-1.5 whitespace-nowrap"><DueTag dueDate={dueDate} /></span>}
                       </button>
                     </article>
                   );

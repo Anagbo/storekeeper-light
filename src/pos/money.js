@@ -148,7 +148,7 @@ export function getDebtDueLabel(dueDate, today = new Date()) {
 export function getDebtDueLine(dueDate, today = new Date()) {
   if (!dueDate) return "";
   const days = daysUntilDue(dueDate, today);
-  const status = days === 0 ? t("debt.lineToday") : dayWords(days < 0 ? "debt.lineLateDays" : "debt.lineInDays", Math.abs(days));
+  const status = days === 0 ? t("debt.lineToday") : dayWords(days < 0 ? "debt.lateDays" : "debt.lineInDays", Math.abs(days));
   return t("debt.dueLine", { date: formatDate(dueDate), status });
 }
 

@@ -101,7 +101,7 @@ test("plan card header: the In n days tag follows the shared DueTag colours", as
     [5, "neutral", "Due in 5 days"],
     [3, "amber", "Due in 3 days"],
     [0, "amber", "Due today"],
-    [-2, "red", "Late by 2 days"]
+    [-2, "red", "Late 2 days"]
   ];
   for (const [days, tone, label] of cases) {
     const card = planCard((await detail({ nextDueDate: dateOffset(days) })).tree);

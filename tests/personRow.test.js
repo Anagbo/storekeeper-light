@@ -76,8 +76,8 @@ test("22 and 32: the top row is one button named Open {Name}’s details, with a
     assert.doesNotMatch(cls(open[0]).replace(/active:\S+|focus-visible:\S+/g, ""), /\bbg-|underline/, `${screen}: no fill or underline at rest`);
     // Name, tag and amount are all inside the one open button.
     const text = textOf(open[0]);
-    // owed_redesign 3: the Owed card (32) says "Late 1 day"; Home (22) keeps "Late by 1 day".
-    for (const want of ["Sera", screen === "22" ? "Late by 1 day" : "Late 1 day", `${screenMoney(2000)}`]) assert.ok(text.includes(want), `${screen}: ${want} opens the detail`);
+    // LATE WORD: Home (22) and the Owed card (32) say the same "Late 1 day".
+    for (const want of ["Sera", "Late 1 day",`${screenMoney(2000)}`]) assert.ok(text.includes(want), `${screen}: ${want} opens the detail`);
     // Collect, WhatsApp and Call never sit inside it.
     for (const label of [screen === "22" ? "Collect payment from Sera" : "Collect from Sera", "WhatsApp Sera", "Call Sera"]) {
       const control = byLabel(tree, label);

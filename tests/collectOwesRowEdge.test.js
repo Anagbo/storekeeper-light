@@ -70,7 +70,7 @@ test("Collect sheet at 340, 360 and 800: the owes text and the tag share one row
       assert.equal(await app.evaluate(`document.body.textContent.includes("Due date not set")`), false, `${width}px nodate: no "Due date not set"`);
       assert.ok(bare.row.h <= bare.owes.h + 0.5, `${width}px nodate: no empty space in the row (${bare.row.h} and ${bare.owes.h})`);
       if (width === 340) await shot(app, "collect-340-nodate");
-      for (const [name, words] of [["soon", /^Due in [56] days$/], ["late", /^Late by [456] days$/]]) {
+      for (const [name, words] of [["soon", /^Due in [56] days$/], ["late", /^Late [456] days$/]]) {
         const at = `${width}px ${name}`;
         const m = await openSheet(app, name, width, height);
         assert.match(m.tag.text, words, at);

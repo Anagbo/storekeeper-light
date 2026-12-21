@@ -14,18 +14,15 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Due tag wording and colour, shared by 22, 32 and 46: grey when more than 3 days away, amber when
 // 3 days or less or due today, red when late, nothing without a date. People and suppliers read
-// "Due today", "Due tomorrow", "Due in 5 days" and "Late by 2 days". `today` is a local yyyy-mm-dd.
+// "Due today", "Due tomorrow", "Due in 5 days" and "Late 2 days". `today` is a local yyyy-mm-dd.
 export function dueTag(dueDate, { today = localDateString(), wording = "person" } = {}) {
   if (!DATE.test(dueDate ?? "") || !DATE.test(today ?? "")) return null;
   const days = Math.round((Date.parse(`${dueDate}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / 86_400_000);
   if (!Number.isFinite(days)) return null;
   const plural = (n) => (n === 1 ? "" : "s");
   const keys = wording === "supplier"
-    ? { late: "supplier.late", today: "supplier.dueToday", tomorrow: "supplier.dueTomorrow", soon: "supplier.dueInDays" }
+    ? { late: "debt.lateDays", today: "supplier.dueToday", tomorrow: "supplier.dueTomorrow", soon: "supplier.dueInDays" }
     : { late: "debt.lateDays", today: "debt.dueToday", tomorrow: "debt.dueTomorrow", soon: "debt.inDays" };
-  // rules_global.owed_redesign 3 (20 Dec 2026): a late customer card on the Owed list (32) says "Late {n} days"
-  // ("Late 1 day" for exactly one day); every other wording (Home 22, suppliers 46) keeps its own late words.
-  if (days < 0 && wording === "owed") return { tone: "red", days, label: days === -1 ? t("owed.lateOneDay") : t("owed.lateDays", { days: -days }) };
   if (days < 0) return { tone: "red", days, label: t(keys.late, { days: -days, plural: plural(-days) }) };
   if (days === 0) return { tone: "amber", days, label: t(keys.today) };
   if (days === 1) return { tone: "amber", days, label: t(keys.tomorrow) };

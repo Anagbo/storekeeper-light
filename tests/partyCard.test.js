@@ -38,8 +38,8 @@ test("due tag: today amber, 3 days amber, 4 days grey, late red (people wording)
   assert.deepEqual(dueTag(day(3), { today: TODAY }), { tone: "amber", days: 3, label: "Due in 3 days" });
   assert.deepEqual(dueTag(day(1), { today: TODAY }), { tone: "amber", days: 1, label: "Due tomorrow" });
   assert.deepEqual(dueTag(day(4), { today: TODAY }), { tone: "neutral", days: 4, label: "Due in 4 days" });
-  assert.deepEqual(dueTag(day(-1), { today: TODAY }), { tone: "red", days: -1, label: "Late by 1 day" });
-  assert.deepEqual(dueTag(day(-5), { today: TODAY }), { tone: "red", days: -5, label: "Late by 5 days" });
+  assert.deepEqual(dueTag(day(-1), { today: TODAY }), { tone: "red", days: -1, label: "Late 1 day" });
+  assert.deepEqual(dueTag(day(-5), { today: TODAY }), { tone: "red", days: -5, label: "Late 5 days" });
   assert.equal(dueTag("", { today: TODAY }), null);
   assert.equal(dueTag(undefined, { today: TODAY }), null);
 });
@@ -51,7 +51,7 @@ test("due tag: suppliers read \"Due in n days\" with the same colours", async ()
   assert.deepEqual([supplier(3).tone, supplier(3).label], ["amber", "Due in 3 days"]);
   assert.deepEqual([supplier(4).tone, supplier(4).label], ["neutral", "Due in 4 days"]);
   assert.deepEqual([supplier(1).tone, supplier(1).label], ["amber", "Due tomorrow"]);
-  assert.deepEqual([supplier(-2).tone, supplier(-2).label], ["red", "Late by 2 days"]);
+  assert.deepEqual([supplier(-2).tone, supplier(-2).label], ["red", "Late 2 days"]);
 });
 
 test("due tag colours render as grey, amber and red tags", async () => {
@@ -161,7 +161,7 @@ test("22 Collect first: capitalised name opens 43, Collect opens 25, tag colour 
   const nameButton = all(debtor, (n) => n.type === "button" && textOf(n).includes("Sera") && textOf(n).includes(`${screenMoney(2000)}`))[0];
   nameButton.props.onClick();
   assert.equal(navigated.at(-1)[0], "DebtorDetail");
-  assert.match(cls(all(debtor, (n) => n.type === "span" && textOf(n) === "Late by 1 day" &&/rounded-lg/.test(cls(n)))[0]), /bg-status-red-100/);
+  assert.match(cls(all(debtor, (n) => n.type === "span" && textOf(n) === "Late 1 day" &&/rounded-lg/.test(cls(n)))[0]), /bg-status-red-100/);
   const amount = all(debtor, (n) => n.props["data-party-amount"] !== undefined && n.type === "span")[0];
   assert.match(cls(amount), /text-\[22px\]/);
   assert.match(cls(amount), /whitespace-nowrap/);

@@ -89,7 +89,7 @@ test("an installment plan keeps its own line and gets no fixed-date line (on tim
 
   const late = await detail({ ...plan, nextDueDate: dateOffset(-3), dueDate: "" });
   assert.deepEqual(dueLines(late.tree), []);
-  assert.match(textOf(late.tree), /Late by 3 days/, "the plan's late wording is the due label's");
+  assert.match(textOf(late.tree), /Late 3 days/, "the plan's late wording is the due label's");
   assert.match(textOf(late.tree), new RegExp(`Was due${formatDate(dateOffset(-3)).replaceAll("/", "\\/")}`), "late: Was due");
   assert.equal(hasReminder(late.tree), true);
 });
@@ -106,9 +106,8 @@ test("the line is built from existing wording and the shared date formatter", ()
   assert.equal(posText("debt.dueLine", { date: "20/11/2026", status: posText("debt.lineInDays", { days: 5, plural: "s" }) }), "Due 20/11/2026 · in 5 days");
   assert.equal(posText("debt.lineInDays", { days: 1, plural: "" }), "in 1 day");
   assert.equal(posText("debt.lineToday"), "today");
-  assert.equal(posText("debt.lineLateDays", { days: 7, plural: "s" }), "Late 7 days");
   assert.equal(posText("debt.inDays", { days: 5, plural: "s" }), "Due in 5 days");
   assert.equal(posText("debt.dueTomorrow"), "Due tomorrow");
-  assert.equal(posText("debt.lateDays", { days: 7, plural: "s" }), "Late by 7 days");
+  assert.equal(posText("debt.lateDays", { days: 7, plural: "s" }), "Late 7 days");
   assert.equal(posText("debt.dueToday"), "Due today");
 });

@@ -57,7 +57,7 @@ const type = (view, digits) => {
 
 test("53 card: never 'Due' twice; a late plan keeps the Due label", async () => {
   const late = await renderCard(planDebt({ nextDueDate: inDays(-3) }));
-  assert.equal(row(late.card(), "due"), "DueLate by 3 days");
+  assert.equal(row(late.card(), "due"), "DueLate 3 days");
   for (const days of [0, 1, 3]) {
     const soon = await renderCard(planDebt({ nextDueDate: inDays(days) }));
     assert.equal(row(soon.card(), "due").match(/Due/g).length, 1, `${days}`);

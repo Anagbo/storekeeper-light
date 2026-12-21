@@ -47,10 +47,9 @@ async function owedList() {
 test("the late tag: Late 5 days, Late 1 day, none when not late (0 days late is Due today)", async () => {
   const { dueTag } = await loadJsx("src/pos/PartyCard.jsx");
   const today = "2026-12-20";
-  const at = (dueDate) => dueTag(dueDate, { today, wording: "owed" });
+  const at = (dueDate) => dueTag(dueDate, { today });
   assert.deepEqual({ ...at("2026-12-15") }, { tone: "red", days: -5, label: "Late 5 days" });
   assert.deepEqual({ ...at("2026-12-19") }, { tone: "red", days: -1, label: "Late 1 day" });
-  assert.equal(posText("owed.lateOneDay"), "Late 1 day");
   // Due today (0 days) and later are not late: no Late tag, the existing due words.
   for (const [dueDate, label] of [["2026-12-20", "Due today"], ["2026-12-21", "Due tomorrow"], ["2026-12-25", "Due in 5 days"]]) {
     const tag = at(dueDate);
@@ -58,8 +57,8 @@ test("the late tag: Late 5 days, Late 1 day, none when not late (0 days late is 
     assert.notEqual(tag.tone, "red");
     assert.doesNotMatch(tag.label, /^Late/);
   }
-  // Home and the other screens keep their own late words.
-  assert.equal(dueTag("2026-12-15", { today }).label, "Late by 5 days");
+  // LATE WORD: suppliers read the same word.
+  assert.equal(dueTag("2026-12-15", { today, wording: "supplier" }).label, "Late 5 days");
 });
 
 test("the counts equal the filtered list lengths, from the people already loaded", async () => {

@@ -150,7 +150,6 @@ const ENGLISH = Object.freeze({
   "supplier.payAria": "Pay {name}",
   "supplier.dueToday": "Due today",
   "supplier.dueTomorrow": "Due tomorrow",
-  "supplier.late": "Late by {days} day{plural}",
   "supplier.dueDate": "Due {date}",
   "supplier.wasDue": "Was due {date}",
   "supplier.noDueDate": "No due date",
@@ -638,9 +637,6 @@ const ENGLISH = Object.freeze({
   "owed.stillOwedNow": "Still owed to you now",
   "owed.noOneOwes": "No one owes you right now.",
   "owed.noSearchMatches": "No one matches that search.",
-  // rules_global.owed_redesign 3: the late tag of a customer card on the Owed list (CONFIRMED, layout-v2-words.md).
-  "owed.lateDays": "Late {days} days",
-  "owed.lateOneDay": "Late 1 day",
   // Wide Owed (32), the right pane with nobody to show (C2a).
   "owed.pickPerson": "Pick a person to see what they owe.",
   "credit.noDebtors": "No existing debtors yet. Add a new person to continue.",
@@ -1053,13 +1049,13 @@ const ENGLISH = Object.freeze({
   "debt.dueNotSet": "Due date not set",
   "debt.dueToday": "Due today",
   "debt.dueTomorrow": "Due tomorrow",
-  "debt.lateDays": "Late by {days} day{plural}",
+  // rules_global.owed_redesign LATE WORD (21 Dec 2026): the one late word, on every tag and line.
+  "debt.lateDays": "Late {days} day{plural}",
   "debt.inDays": "Due in {days} day{plural}",
   "debt.dueLine": "Due {date} · {status}",
   // The status after the date on that line, which already says "Due" (wiring 29 and 43).
   "debt.lineToday": "today",
   "debt.lineInDays": "in {days} day{plural}",
-  "debt.lineLateDays": "Late {days} day{plural}",
   // Wiring 72 / 73 and the credit rows on 29/43 (rules_global.customer_proof, 16 Nov 2026). Never the
   // words legal, proof or guaranteed in what the customer reads.
   "creditRow.noReason": "No reason written",

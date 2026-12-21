@@ -24,13 +24,13 @@ test("the new names are the keys' words", () => {
   assert.equal(posText("money.debtsPaid"), "Paid back");
 });
 
-test("Owed rows: Due in 14 days, Due today, Due tomorrow, Late by 3 days", async () => {
+test("Owed rows: Due in 14 days, Due today, Due tomorrow, Late 3 days", async () => {
   const { dueTag } = await loadJsx("src/pos/PartyCard.jsx");
   const today = "2026-12-10";
   assert.equal(dueTag("2026-12-24", { today }).label, "Due in 14 days");
   assert.equal(dueTag("2026-12-10", { today }).label, "Due today");
   assert.equal(dueTag("2026-12-11", { today }).label, "Due tomorrow");
-  assert.equal(dueTag("2026-12-07", { today }).label, "Late by 3 days");
+  assert.equal(dueTag("2026-12-07", { today }).label, "Late 3 days");
 });
 
 test("wide Given on credit column: a sale shows the part not paid at the time, a correction shows 0", async () => {
