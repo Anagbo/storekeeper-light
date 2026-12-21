@@ -78,7 +78,7 @@ function keptRankingOf(shopId) {
 }
 
 // The sales of the last 30 days this phone holds (bestSellers.js): the lines, for the 4 most sold items, and what
-// each item sold, for the order of phone 20 (layout_v2 point 7). Undefined until the first read. Read only as Sell
+// each item sold, for the order of phone 20 (layout_v2 point 7). Undefined until the first read. Only read as Sell
 // opens with an empty cart, at most once a minute, so a sale saved or pulled while Sell is open moves no tile; with
 // something in the cart the answer is what was last drawn.
 function useRankingSales(kept, cartEmpty) {

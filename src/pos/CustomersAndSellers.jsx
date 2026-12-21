@@ -93,7 +93,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
     return { days, records: await getFinancialTransactions(days.before) };
   });
   const spending = useMemo(() => spendingOf(records, recordsBefore), [records, recordsBefore]);
-  // Names are read only once the screen may be shown. The customers again with each period: one who came with a
+  // Names are only read once the screen may be shown. The customers again with each period: one who came with a
   // sync since is in its records.
   const customerNames = useRead(shown, `customers-${start}-${end}`, loadCustomerNames);
   const customers = useMemo(() => customersOf(records, customerNames), [records, customerNames]);
