@@ -40,7 +40,7 @@ export function useLimit(count, { resetKey = "", start = LIST_STEP, hasMore = fa
 export function MoreLess({ limit, describedBy, moreLabel, disabled, error }) {
   const { wide } = useLayoutContext();
   if (!limit.more && !limit.less) return null;
-  const size = `h-14 min-h-14! flex-1 basis-40 ${wide ? "max-w-[240px]" : ""}`;
+  const size = `h-14 min-h-14! flex-1 basis-36 ${wide ? "max-w-[240px]" : ""}`;
   return (
     <div data-list-buttons="" className="mt-3 flex w-full min-w-0 flex-wrap gap-2">
       {error && <p role="alert" className="basis-full text-[17px] font-name text-status-red-900">{error}</p>}
