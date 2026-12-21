@@ -187,7 +187,8 @@ test("A saved sale (55 Done) clears the kept cart: New sale > Add items opens an
   assert.equal(app.route, "SellWithItems");
   assert.deepEqual(shown20(app).tiles, []);
   assert.deepEqual(shown20(app).lines, []);
-  assert.equal(nextLabel(app), `Next · ${screenMoney(0)}`);
+  // rules_global.sale_strip_placement 1 (bottom): the strip takes the Next bar's place while it shows.
+  assert.equal(nextLabel(app), undefined, "no Next bar while the strip shows");
 });
 
 // sell_items_first 7 and 8 (12 Dec 2026): with a kept cart 15 is the pay step, so Next · {total} goes

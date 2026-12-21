@@ -77,7 +77,10 @@ test("keypad sale, Cash: Done on 55 saves the record as before (no lines), once,
   assert.deepEqual(linesOf(rows[0]), [], "no lines, not an Other amount line");
   assert.equal(app.route, "Sell");
   assert.ok(!app.params.amountPesewas, "the draft is cleared");
-  assert.match(app.text(), /Next · (?<!GH)₵0\.00/);
+  // rules_global.sale_strip_placement 1 (bottom): the strip takes the Next bar's place while it shows; the
+  // cleared amount reads ₵0.00.
+  assert.match(app.text(), /Customer pays(?<!GH)₵0\.00/);
+  assert.ok(!buttonNames(app).some((name) => /^Next/.test(name)), "no Next bar while the strip shows");
 });
 
 test("keypad sale, MoMo: 55 > 62 Received saves a MoMo sale with no lines, once", async () => {
