@@ -132,7 +132,8 @@ test("the cards of a large shop: This month, then 366 days (timed at 6x slowdown
     await app.openMenu();
     await app.click("^More details");
     await app.click("^What sells$");
-    const settled = `document.querySelectorAll("[data-money-line]").length === 6 && document.querySelectorAll('[data-what-sells-list="slow"] [data-what-sells-row]').length === 10`;
+    // rules_global.list_limit: Not sold in 30 days shows 5 rows at first (it was 10).
+    const settled = `document.querySelectorAll("[data-money-line]").length === 6 && document.querySelectorAll('[data-what-sells-list="slow"] [data-what-sells-row]').length === 5`;
     await waitFor(() => app.evaluate(settled), "the screen of Today", 60_000);
     // From the tap to each part painted with the new period: its old content goes first (the loading line).
     const timed = (tap) => app.evaluate(`new Promise((resolve) => {

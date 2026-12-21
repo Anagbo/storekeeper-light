@@ -75,7 +75,8 @@ const OWNER_SCREENS = [
     assert.ok(badge.right > circle.right - 12 && badge.top >= circle.top - 0.5, "the badge is at the circle's top right, inside the float clearance");
     assert.equal(await app.evaluate(`document.querySelector("[data-sell-slot]").getAttribute("aria-label")`), "Sell, 3 items in this sale", "the badge's words are in Sell's name");
   } },
-  { name: "39 Items", current: "MyItems", rows: 1, go: async (app) => { await app.tab("Items"); await settle(app, "39", `document.querySelectorAll("[data-stock-chip]").length === 30`); } },
+  // rules_global.list_limit: 5 of the 30 items at first, then Show more.
+  { name: "39 Items", current: "MyItems", rows: 1, go: async (app) => { await app.tab("Items"); await settle(app, "39", `document.querySelectorAll("[data-stock-chip]").length === 5`); } },
   { name: "32 Owed", current: "PeopleWhoOweYou", go: async (app) => { await app.tab("Owed"); await settle(app, "32", mainHas("/Amoto/")); } },
   { name: "33 Money (My money)", current: "MyMoney", go: async (app) => { await app.tab("Money"); await settle(app, "33", `!!document.querySelector('[data-tab="MyMoney"][aria-current="page"]') && document.querySelectorAll("main button").length > 2`); } },
   { name: "24 Today’s transactions", current: "Home", go: async (app) => { await app.menuRow("Today’s transactions"); await settle(app, "24", `/Today/.test(document.querySelector("main h1")?.textContent ?? "")`); } },
@@ -125,7 +126,7 @@ test("V2-3b: a salesperson and a Free owner have Today and no Money, a role with
         await shot(app, `${width}-${seed}-home`);
         await check(app, `${seed} Home ${width}x${height}`, { tabs, current: "Home" });
         await app.tab("Items");
-        await settle(app, "39", `document.querySelectorAll("[data-stock-chip]").length === 30 || document.querySelectorAll("main button").length > 3`);
+        await settle(app, "39", `document.querySelectorAll("[data-stock-chip]").length === 5 || document.querySelectorAll("main button").length > 3`);
         await check(app, `${seed} Items ${width}x${height}`, { tabs, current: "MyItems" }, { rows: 0 });
       }
     }

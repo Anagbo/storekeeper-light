@@ -48,7 +48,8 @@ test("D8 at 768 and 1280: fits without page scroll, Save pinned, no sideways scr
       const at = `${width}x${height}`;
       await app.open("items", width, height);
       await app.click("^Items$");
-      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-row]").length === 6`), `${at}: the six rows`);
+      // rules_global.list_limit: 5 of the six items at first, then Show more.
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-row]").length === 5`), `${at}: the first five rows`);
       assert.equal((await app.evaluate(MEASURE)).choose, true, `${at}: nothing selected on first opening`);
       await app.click("^Sugar");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane]")`), `${at}: the form`);

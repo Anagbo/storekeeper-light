@@ -23,7 +23,8 @@ const settle = (app, what, check) => waitFor(() => app.evaluate(`!document.query
 const SCREENS = [
   { name: "20 Sell with items", rows: 1, go: async (app) => { await app.tab("Sell"); await settle(app, "20", `document.querySelectorAll("[data-item-tile]").length > 0`); } },
   { name: "15 Sell (keypad)", rows: 1, go: async (app) => { await app.sellByAmount(); } },
-  { name: "39 My items", rows: 1, go: async (app) => { await app.tab("Items"); await settle(app, "39", `document.querySelectorAll("[data-stock-chip]").length === 30`); } },
+  // rules_global.list_limit: 5 of the 30 items at first, then Show more.
+  { name: "39 My items", rows: 1, go: async (app) => { await app.tab("Items"); await settle(app, "39", `document.querySelectorAll("[data-stock-chip]").length === 5`); } },
   { name: "32 Owed", rows: 0, go: async (app) => { await app.tab("Owed"); await settle(app, "32", `/Amoto/.test(document.querySelector("main").textContent)`); } },
   // V2-3b (layout_v2 points 5 and 10): Home's content is the Home slot; the Money slot is My money 33.
   { name: "22 Home", rows: 0, go: async (app) => { await app.tab("Home"); await settle(app, "Home", `!!document.querySelector('[data-tab="Home"][aria-current="page"]') && document.querySelectorAll("main button").length > 2`); } },

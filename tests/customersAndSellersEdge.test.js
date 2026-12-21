@@ -85,7 +85,8 @@ test("the spending card of a large shop: This month (timed at 6x slowdown)", { s
     await app.click("^More details");
     await app.click("^Customers and sellers$");
     const rows = `document.querySelectorAll('[data-money-card="spending"] [data-money-row]').length`;
-    await waitFor(() => app.evaluate(`${rows} === 7`), "the card of Today", 60_000);
+    // rules_global.list_limit: 5 of the 6 categories, then Total (it was 6 and Total).
+    await waitFor(() => app.evaluate(`${rows} === 6`), "the card of Today", 60_000);
     // From the tap to the card painted with the new period: its old content goes first (the loading line).
     const timed = (tap) => app.evaluate(`new Promise((resolve) => {
       let gone = false;
