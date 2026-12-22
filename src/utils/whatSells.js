@@ -8,12 +8,12 @@ import { collectSaleReversals, STOCK_SALE_TYPES } from "./derivedStock.js";
 // Nothing here knows a cost or a profit.
 
 const isWholeMoney = (value) => Number.isSafeInteger(value) && value >= 0;
-const isRemoved = (product) => product.deletedAt !== undefined && product.deletedAt !== null;
+export const isRemoved = (product) => product.deletedAt !== undefined && product.deletedAt !== null;
 const byName = (left, right) => left.name.localeCompare(right.name) || (left.productId < right.productId ? -1 : 1);
 
 // What a line sold for: the one line-total rule, as profit and the batches. A credit sale that only describes
-// its goods has no unit price, only its total.
-function lineSales(line) {
+// its goods has no unit price, only its total. BigInt.
+export function lineSales(line) {
   if (isWholeMoney(line?.unitPricePesewas) && isQuantityMilli(line.quantityMilli)) return BigInt(lineTotalPesewas(line.unitPricePesewas, line.quantityMilli));
   return isWholeMoney(line?.total_amount) ? BigInt(line.total_amount) : 0n;
 }

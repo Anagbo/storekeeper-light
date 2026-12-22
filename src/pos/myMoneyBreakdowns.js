@@ -79,6 +79,14 @@ export function salesByDay(transactions, period) {
   return days;
 }
 
+// The one rule for the name of a seller id: the owner (`you`), the name `names` has for them, an id whose name this phone
+// does not have (`anotherPerson`), and nobody recorded (`notRecorded`). group: null for the first two.
+export function sellerNameOf(sellerId, { ownerId = null, names = new Map(), you, anotherPerson, notRecorded }) {
+  if (!sellerId) return { name: notRecorded, group: "not-recorded" };
+  const name = sellerId === ownerId ? you : String(names.get(sellerId) ?? "").trim();
+  return name ? { name, group: null } : { name: anotherPerson, group: "another-person" };
+}
+
 /**
  * The rows the screen shows: the owner's own sales as You (`you`), each other seller under the name
  * `names` has for them, biggest first, ties by name; then sales with a seller id whose name this phone
@@ -92,8 +100,8 @@ export function sellerBreakdown(raw, { ownerId = null, names = new Map(), sales,
   const another = { sellerId: null, group: "another-person", name: anotherPerson, pesewas: 0, count: 0 };
   const unrecorded = { sellerId: null, group: "not-recorded", name: notRecorded, pesewas: 0, count: 0, notRecorded: true };
   for (const row of raw) {
-    const name = row.sellerId && row.sellerId === ownerId ? you : String((row.sellerId && names.get(row.sellerId)) ?? "").trim();
-    if (name) {
+    const { name, group } = sellerNameOf(row.sellerId, { ownerId, names, you, anotherPerson, notRecorded });
+    if (!group) {
       named.push({ ...row, name });
       continue;
     }

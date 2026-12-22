@@ -5,6 +5,7 @@ import { salesBySeller } from "../pos/myMoneyBreakdowns.js";
 import { summarizeMyMoneyChecked } from "../pos/myMoneyReport.js";
 import { addDays, localDayKey, parseLocalDay } from "../pos/myMoneyPeriod.js";
 import { paymentMixOf } from "../pos/salesMoney.js";
+import { fileNames, isReversal, undosIn } from "./records.js";
 import { safeText } from "./safeText.js";
 import { columnsOf } from "./tableSheet.js";
 
@@ -39,25 +40,15 @@ export const DAILY_TABLE = Object.freeze({
 
 export const dailyColumns = ({ profit, day = true }) => columnsOf(DAILY_TABLE, { profit, csv: !day });
 
-const isReversal = (record) => record.type === "income_reversal";
-
 function daysOf({ from, to }) {
   const days = [];
   for (let date = parseLocalDay(from); date && localDayKey(date) <= to; date = addDays(date, 1)) days.push(localDayKey(date));
   return days;
 }
 
-// The records of each day (by the local date they were made), each day with the undos of its own records: an undo
-// may be made on a later day, or after the period.
+// The records of each day (by the local date they were made), each day with the undos of its own records.
 function recordsByDay(records) {
-  const undos = new Map();
-  const addUndo = (target, record) => {
-    if (target) undos.set(target, [...(undos.get(target) ?? []), record]);
-  };
-  for (const record of records.filter(isReversal)) {
-    addUndo(record.reversalOfTransactionId, record);
-    addUndo(record.reversalOfCollectionId, record);
-  }
+  const undosOf = undosIn(records);
   const days = new Map();
   for (const record of records) {
     if (isReversal(record)) continue;
@@ -65,7 +56,7 @@ function recordsByDay(records) {
     if (!days.has(day)) days.set(day, new Set());
     const group = days.get(day);
     group.add(record);
-    for (const target of [record.id, record.collectionId]) for (const undo of undos.get(target) ?? []) group.add(undo);
+    for (const undo of undosOf(record)) group.add(undo);
   }
   return days;
 }
@@ -93,19 +84,6 @@ function figuresOf({ records, summary, itemProfit }, profit) {
     countedOn: coverage === null ? null : Math.min(1, coverage),
     salesCount: salesBySeller(records).reduce((sum, seller) => sum + seller.count, 0)
   };
-}
-
-// The names as they are in the file: safe in a spreadsheet, and no two the same. The By shop sheet adds up by name
-// (and does not tell capitals apart), so a second "My shop" is "My shop (2)".
-function fileNames(shops) {
-  const taken = new Set();
-  return shops.map(({ name }) => {
-    const base = safeText(name);
-    let label = base;
-    for (let number = 2; taken.has(label.toLowerCase()); number += 1) label = `${base} (${number})`;
-    taken.add(label.toLowerCase());
-    return label;
-  });
 }
 
 /**
