@@ -46,6 +46,16 @@ for (const key of PRESETS) {
   });
 }
 
+for (const key of Object.keys(PALETTES)) {
+  test(`${key}: the pressed primary can be told from the primary (1.2 or more), with white words at 4.5:1`, (context) => {
+    const [primary, pressed] = ["primary", "primary-pressed"].map(colours(key));
+    const [apart, words] = [contrast(primary, pressed), contrast("#FFFFFF", pressed)];
+    context.diagnostic(`${key}: primary ${primary}, pressed ${pressed}, apart ${apart.toFixed(3)}, white on pressed ${words.toFixed(2)}`);
+    assert.ok(apart >= 1.2, `apart ${apart.toFixed(3)}`);
+    assert.ok(words >= 4.5, `white on pressed ${words.toFixed(2)}`);
+  });
+}
+
 test("the edge against white: at least 3:1, or listed with its number", () => {
   const under = PRESETS.map((key) => [key, round(contrast(colours(key)("edge-mid"), "#FFFFFF"))]).filter(([, number]) => number < 3);
   assert.deepEqual(Object.fromEntries(under), EDGE_UNDER_3);

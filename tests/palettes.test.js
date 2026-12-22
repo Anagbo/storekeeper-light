@@ -79,8 +79,12 @@ test("every preset keeps the default's order of lightness inside a role", () => 
   }
 });
 
-test("the pressed primary is 12 percent darker in lightness", () => {
-  for (const key of Object.keys(PRESETS)) {
+// The very dark primaries: darker still could not be seen, so their pressed look is lighter (paletteContrast.test.js).
+const PRESSED_LIGHTER = { slate: "#5B6370", charcoal: "#424951" };
+
+test("the pressed primary is 12 percent darker in lightness, or 18 percent white on a very dark one", () => {
+  for (const [key, wanted] of Object.entries(PRESSED_LIGHTER)) assert.equal(PALETTES[key].primaryPressed["primary-pressed"], wanted, key);
+  for (const key of Object.keys(PRESETS).filter((name) => !(name in PRESSED_LIGHTER))) {
     const { primary, primaryPressed } = PALETTES[key];
     const ratio = readColour(primaryPressed["primary-pressed"]).l / readColour(primary.primary).l;
     assert.ok(Math.abs(ratio - 0.88) < 0.01, `${key}: ${ratio}`);

@@ -76,16 +76,26 @@ function role(name, value, anchor, same) {
 }
 
 const PRESSED = 0.88;
+const PRESSED_WHITE = 0.18;
 
-function preset({ primary, light, onLight, edge, accent = primary }) {
-  const base = readColour(primary);
+// The pressed look: the primary 12 percent darker in OKLCH lightness, same hue and chroma. On a very dark primary
+// that can not be seen (a contrast under 1.2 between the two), so there it is the primary mixed with 18 percent white.
+function pressed(primary, lighter) {
+  if (!lighter) {
+    const base = readColour(primary);
+    return writeHex({ ...base, l: base.l * PRESSED });
+  }
+  const channels = [1, 3, 5].map((i) => parseInt(primary.slice(i, i + 2), 16));
+  return `#${channels.map((v) => Math.round(v + (255 - v) * PRESSED_WHITE).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+
+function preset({ primary, light, onLight, edge, accent = primary, pressedLighter = false }) {
   return Object.freeze({
     // The green text shades (alt, ink) are the primary itself; only the focus ring is a little lighter, as today.
     primary: role("primary", primary, "primary", ["primary", "primary-alt", "primary-ink"]),
     // White in every preset.
     onPrimary: DEFAULT.onPrimary,
-    // The primary 12 percent darker in OKLCH lightness, same hue and chroma.
-    primaryPressed: Object.freeze({ "primary-pressed": writeHex({ ...base, l: base.l * PRESSED }) }),
+    primaryPressed: Object.freeze({ "primary-pressed": pressed(primary, pressedLighter) }),
     // The base is `light`, the selected chip and tile. Tabs, rows, tiles and the page are lighter; strong, ring and selection darker.
     light: role("light", light, "light", ["light"]),
     // The base is all text on light; only deep is darker.
@@ -99,12 +109,12 @@ function preset({ primary, light, onLight, edge, accent = primary }) {
 
 export const PALETTES = Object.freeze({
   default: DEFAULT,
-  slate: preset({ primary: "#374151", light: "#F3F4F6", onLight: "#1F2937", edge: "#D1D5DB" }),
+  slate: preset({ primary: "#374151", light: "#F3F4F6", onLight: "#1F2937", edge: "#D1D5DB", pressedLighter: true }),
   lightgrey: preset({ primary: "#1D4ED8", light: "#EEF1F5", onLight: "#1E293B", edge: "#CBD5E1" }),
   mint: preset({ primary: "#047857", light: "#E4F6EE", onLight: "#064E3B", edge: "#9FD8BC" }),
   teal: preset({ primary: "#115E59", light: "#E3F3F1", onLight: "#134E4A", edge: "#A5D4CF" }),
   earth: preset({ primary: "#92400E", light: "#FAF1E4", onLight: "#5B2A0A", edge: "#E2CBA8" }),
-  charcoal: preset({ primary: "#18212B", light: "#EFF5F3", onLight: "#18212B", edge: "#C9D8D3", accent: "#10B981" })
+  charcoal: preset({ primary: "#18212B", light: "#EFF5F3", onLight: "#18212B", edge: "#C9D8D3", accent: "#10B981", pressedLighter: true })
 });
 
 // The palette a build asks for (VITE_PALETTE): a known key, else the fallback. It never throws and never logs the value.
