@@ -11,6 +11,8 @@ import "./pos/theme.css";
 let markShopOpen;
 const shopOpen = new Promise((resolve) => { markShopOpen = resolve; });
 const PosApp = lazy(() => shopOpen.then(() => import("./pos/PosApp.jsx")));
+// The open shop's colours. Until a shop is open the build's palette of main.jsx stays.
+const ShopPalette = lazy(() => shopOpen.then(() => import("./pos/ShopPalette.jsx")));
 
 // Wiring 90 reload rule: the unanswered records question, asked before any shop is open.
 const PendingRecordsQuestion = lazy(() => import("./pos/PendingRecordsQuestion.jsx"));
@@ -66,8 +68,11 @@ export default function App() {
     );
   }
   return (
-    <Suspense fallback={<main role="status" className="p-6 text-[17px] font-body">{t("home.loading")}</main>}>
-      <PosApp key={`shop-${generation}`} />
-    </Suspense>
+    <>
+      <Suspense fallback={null}><ShopPalette key={`palette-${generation}`} /></Suspense>
+      <Suspense fallback={<main role="status" className="p-6 text-[17px] font-body">{t("home.loading")}</main>}>
+        <PosApp key={`shop-${generation}`} />
+      </Suspense>
+    </>
   );
 }
