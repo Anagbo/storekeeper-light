@@ -9,8 +9,9 @@ import { LoadLine } from "./WhatSellsMoney.jsx";
 const FORMATS = [["xlsx", "export.excel"], ["csv", "export.csv"]];
 
 // The screen's own report as a file (docs/handoff/export-standard.md, BUTTONS): Excel and CSV side by side. While its
-// file is made a button is disabled and keeps its label. period: the period object the screen shows.
-export function ExportButtons({ period, wide = false }) {
+// file is made a button is disabled and keeps its label. period: the period object the screen shows. combined: on My
+// money, All shops, what loadCombinedShops gave; without it the file is of the open shop (What sells).
+export function ExportButtons({ period, combined = null, wide = false, className = "" }) {
   const allowed = useCan("view_reports");
   const [busy, setBusy] = useState([]);
   const [failed, setFailed] = useState(false);
@@ -20,7 +21,7 @@ export function ExportButtons({ period, wide = false }) {
     setFailed(false);
     setBusy((now) => [...now, format]);
     try {
-      await exportDailySummary({ format, period, look, unnamed: t("app.defaultShopName") });
+      await exportDailySummary({ format, period, look, combined });
     } catch (error) {
       console.error("Could not make the file.", error);
       setFailed(true);
@@ -29,7 +30,7 @@ export function ExportButtons({ period, wide = false }) {
     }
   }
   return (
-    <div data-export-buttons="" className={`min-w-0 ${wide ? "w-full max-w-[420px]" : ""}`}>
+    <div data-export-buttons="" className={`min-w-0 ${wide ? "w-full max-w-[420px]" : ""} ${className}`}>
       <div className="grid min-w-0 grid-cols-2 gap-2">
         {FORMATS.map(([format, label]) => (
           <PosSecondaryButton key={format} type="button" data-export={format} disabled={busy.includes(format)} onClick={() => save(format)} className="min-h-14! min-w-0 text-[17px]!">{t(label)}</PosSecondaryButton>

@@ -87,7 +87,8 @@ export function shopMoneyFigures(transactions, products = [], period = null) {
   };
 }
 
-function reasonFor(entry, openCurrency) {
+// null for a shop in the total. entry: one of readShopEntries.
+export function reasonFor(entry, openCurrency) {
   if (entry.parked) return NOT_IN_TOTAL.parked;
   if (entry.failed) return NOT_IN_TOTAL.failed;
   if (!entry.read?.found) return NOT_IN_TOTAL.notOnPhone;
@@ -160,13 +161,13 @@ export function combineShopMoney(entries, { openCurrency, period = null }) {
 }
 
 /**
- * Reads every owner shop once (outside any live query) and adds them up. shops: the owner's rows on
+ * Reads every owner shop once, one after the other (outside any live query). shops: the owner's rows on
  * this phone ({ id, name, parked }), the open one included; listedIds: every shop id in this phone's
  * list; sessionShops: the signed-in owner's server list ([{ id, name }]): an id not listed here is a
  * row "Not on this phone". period: the one period object of the screen.
- * failedIds: shops whose refresh failed (their figures are kept; only the line changes).
+ * Returns { entries, openRead, openCurrency }: the entries of combineShopMoney, and the open shop's own read.
  */
-export async function loadCombinedMoney({
+export async function readShopEntries({
   period,
   shops,
   openId,
@@ -196,13 +197,22 @@ export async function loadCombinedMoney({
     if (typeof shop?.id === "string" && !listed.has(shop.id)) entries.push({ id: shop.id, name: typeof shop.name === "string" ? shop.name : "", read: null });
   }
   const openRead = entries.find((entry) => entry.open)?.read;
+  return { entries, openRead, openCurrency: openRead?.found ? openRead.currency : null };
+}
+
+// Both profit figures of All shops follow the open shop's Settings switch, as on its own page.
+export const showsProfit = (openRead) => openRead?.record?.[SHOW_PROFIT_PREFERENCE] !== false;
+
+// The shops of readShopEntries (same argument) added up, with what the screen needs to show them.
+// failedIds: shops whose refresh failed (their figures are kept; only the line changes).
+export async function loadCombinedMoney({ period, ...shops }) {
+  const { entries, openRead, openCurrency } = await readShopEntries({ period, ...shops });
   const hideSetting = await appDb.settings.get(HIDE_AMOUNTS_PREFERENCE);
   return {
     period,
-    ...combineShopMoney(entries, { openCurrency: openRead?.found ? openRead.currency : null, period }),
+    ...combineShopMoney(entries, { openCurrency, period }),
     // rules_global.hide_amounts: read with the figures, so nothing shows before it is known.
     hideAmounts: hideSetting?.value === true,
-    // The open shop's Settings switch hides both profit cards, as it hides the one on its own page.
-    showProfit: openRead?.record?.[SHOW_PROFIT_PREFERENCE] !== false
+    showProfit: showsProfit(openRead)
   };
 }

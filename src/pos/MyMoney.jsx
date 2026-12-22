@@ -23,6 +23,7 @@ import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED, showShopRow } from "./combinedMoney.js";
 import { ShopDropdown, ShopRows, shopLabel } from "./MyMoneyShops.jsx";
+import { ExportButtons } from "./ExportButtons.jsx";
 import { MoreDetailsRow } from "./MoreDetails.jsx";
 import { currentShopName } from "../db/shops.js";
 import { switchShop } from "../sync/shopSwitch.js";
@@ -433,6 +434,9 @@ export default function MyMoney({
       {/* rules_global.analysis_screens point 1: the last row of the page. Its screens are of the open shop,
           so it is not under All shops. */}
       {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={`${layout.wide ? "max-w-[420px]" : ""} ${w("order-8 col-span-2")}`} />}
+      {/* rules_global.export_standard, DAILY SUMMARY BUILD DECISIONS 4: under All shops the file has every shop of the
+          total; the open shop's own file is on What sells. */}
+      {ready && allShops && <ExportButtons period={periodObject} combined={shopsInfo} wide={layout.wide} className={w("order-8 col-span-2")} />}
     </PosPage>
   );
 }

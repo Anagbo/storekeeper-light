@@ -28,9 +28,12 @@ const REASON_WORDS = {
   [NOT_IN_TOTAL.failed]: "money.couldNotUpdate"
 };
 
+// Why a shop is not in the total, in words (also in the exported file).
+export const reasonLine = (reason) => t(REASON_WORDS[reason]);
+
 // The small line of a row: why it has no amount, else how fresh its figures are (part 5).
 export function rowLine(row, refresh, now = new Date()) {
-  if (row.reason) return t(REASON_WORDS[row.reason]);
+  if (row.reason) return reasonLine(row.reason);
   const fresh = freshnessOf(row.sync, refresh);
   if (fresh.key === "updating") return t("money.updating");
   if (fresh.key === "failed") return t("money.couldNotUpdate");

@@ -7,8 +7,8 @@ import { browser, EXCEL_FILE, waitFor, withEdgeApp } from "./helpers/edgeApp.js"
 import { fillOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// The export in real Edge: Excel and CSV at the bottom of What sells at 340px and 1280px, a tap that puts a file on the
-// disk, and the Excel look row of Settings at 340px, closed, open and locked.
+// The export in real Edge: Excel and CSV at the bottom of What sells, and of My money under All shops, at 340px and
+// 1280px, a tap that puts a file on the disk, and the Excel look row of Settings at 340px, closed, open and locked.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 const NO_LOOKS = ALL.filter((name) => !["choose_palette", "choose_export_look"].includes(name));
@@ -19,6 +19,18 @@ const seed = (capabilities) => `
   await createProduct({ name: "Rice", pricePesewas: 500 });
   await db.shop.update(shopId, { exportLook: "ocean" });
   await recordCashSale({ amountPesewas: 1250, attemptId: "edge-export" });`;
+
+// The same owner with a second shop on this phone, 98.75 sold there.
+const TWO_SHOPS = `${seed(ALL)}
+  const shops = await import("./src/db/shops.js");
+  await shops.saveShopName("Kejetia shop");
+  const other = await shops.createShop("Adum Central Market Provisions and Cosmetics shop");
+  await rememberShopAccounts([shopId, other.id], { userId: "u-1", role: "owner", capabilities: ${JSON.stringify(ALL)}, planCapabilities: ${JSON.stringify(ALL)}, limits: {}, planId: "any" }, { replace: true });
+  const { createShopDatabase } = await import("./src/db/db.js");
+  const adum = createShopDatabase(other.id);
+  await adum.open();
+  await adum.transactions.put({ id: "0190aaaa-0000-7000-8000-0000000000a1", type: "sale", amountPesewas: 9875, total_amount: 9875, paymentType: "cash", payment_method: "cash", cashReceivedPesewas: 9875, momoReceivedPesewas: 0, items_json: "[]", createdAt: Date.now(), updatedAt: Date.now() });
+  adum.close();`;
 
 // What sticks out of `box`, and what is too small to read, inside an element.
 const PARTS = `
@@ -42,8 +54,18 @@ const BUTTONS = `(() => {
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     return { text: el.textContent, size: getComputedStyle(el).fontSize, height: r.height, width: r.width, top: r.top, x, y, over: el.scrollWidth > el.clientWidth, reached: el.contains(document.elementFromPoint(x, y)) };
   });
-  return { found, buttons };
+  const cards = [...document.querySelectorAll("main [data-card], main [data-shop-row]")].map((el) => el.getBoundingClientRect().bottom);
+  return { found, buttons, last: cards.every((bottom) => bottom <= root.getBoundingClientRect().top) };
 })()`;
+function checkButtons({ found, buttons }, width, at) {
+  assert.deepEqual(found, GOOD, at);
+  assert.deepEqual(buttons.map(({ text }) => text), ["Excel", "CSV"], at);
+  for (const { text, size, height: tall, over, reached, width: wide, top } of buttons) {
+    assert.deepEqual([size, tall, over, reached, top], ["17px", 56, false, true, buttons[0].top], `${at}: ${text}`);
+    if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);
+  }
+}
+const TODAY = `(() => { const now = new Date(); return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-"); })()`;
 const LIBRARY_LOADS = `performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(${JSON.stringify(EXCEL_FILE)})).length`;
 
 const ROW = `(() => {
@@ -75,7 +97,7 @@ async function tapForFile(app, button, folder, extension) {
 test("Excel and CSV on What sells save a file; the Excel look row", { skip, timeout: 300_000 }, async () => {
   const folder = mkdtempSync(join(tmpdir(), "export-edge-"));
   try {
-    await withEdgeApp({ seeds: { owner: seed(ALL), locked: seed(NO_LOOKS) }, env: ENV }, async (app) => {
+    await withEdgeApp({ seeds: { owner: seed(ALL), locked: seed(NO_LOOKS), twoShops: TWO_SHOPS }, env: ENV }, async (app) => {
       // A library kept from the first width is not always listed as a load at the second.
       await app.send("Network.enable");
       await app.send("Network.setCacheDisabled", { cacheDisabled: true });
@@ -85,14 +107,10 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
         await app.tab("Money");
         await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), `${at}: the More details row`);
         await app.click("^What sells$");
-        const { found, buttons } = await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`);
-        assert.deepEqual(found, GOOD, at);
-        assert.deepEqual(buttons.map(({ text }) => text), ["Excel", "CSV"], at);
-        for (const { text, size, height: tall, over, reached, width: wide, top } of buttons) {
-          assert.deepEqual([size, tall, over, reached, top], ["17px", 56, false, true, buttons[0].top], `${at}: ${text}`);
-          if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);
-        }
-        const today = await app.evaluate(`(() => { const now = new Date(); return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-"); })()`);
+        const page = await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`);
+        checkButtons(page, width, at);
+        const { buttons } = page;
+        const today = await app.evaluate(TODAY);
 
         const csv = await tapForFile(app, buttons[1], join(folder, `csv-${width}`), ".csv");
         assert.equal(csv.name, `Daily summary ${today} to ${today}.csv`, at);
@@ -118,8 +136,29 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
       assert.deepEqual([open.found, open.low, open.options], [GOOD, [], ["Green", "Ocean", "Sunset", "Berry", "Slate", "Sand", "Charcoal", "Plain"]], "open");
       // ENV has subscriptions on, so the locked row has My plan too.
       assert.deepEqual(await settings("locked"), { found: GOOD, disabled: true, text: "Excel look Plain Your plan does not include this. My plan", low: [], options: [] }, "locked");
+
+      // My money: the same two buttons under everything else, only while All shops is chosen; a file of both shops.
+      for (const [width, height] of [[340, 740], [1280, 800]]) {
+        const at = `My money, ${width}px`;
+        await app.open("twoShops", width, height);
+        await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-dropdown]") && !!document.querySelector("[data-card=money-in]")`), `${at}: the open shop`);
+        assert.equal(await app.evaluate(`!!document.querySelector("[data-export-buttons]")`), false, `${at}: no buttons for the open shop`);
+        await app.evaluate(`(document.querySelector("[data-shop-dropdown]").click(), true)`);
+        await app.click("^All shops$");
+        const page = await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`);
+        checkButtons(page, width, at);
+        assert.equal(page.last, true, `${at}: under every card and row`);
+        const today = await app.evaluate(TODAY);
+        const csv = await tapForFile(app, page.buttons[1], join(folder, `all-csv-${width}`), ".csv");
+        assert.equal(csv.name, `Daily summary ${today} to ${today}.csv`, at);
+        assert.deepEqual(csv.bytes.toString("utf8").trimEnd().split("\r\n").slice(1).map((line) => line.split(",").slice(0, 3)), [[today, "Kejetia shop", "12.50"], [today, "Adum Central Market Provisions and Cosmetics shop", "98.75"]], at);
+        const [excel] = (await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons again`)).buttons;
+        const book = await readBook((await tapForFile(app, excel, join(folder, `all-xlsx-${width}`), ".xlsx")).bytes);
+        assert.deepEqual(book.worksheets.map(({ name }) => name), ["Daily summary", "By shop", "Read me"], at);
+      }
       const files = Object.fromEntries(readdirSync(folder).map((name) => [name, readdirSync(join(folder, name)).length]));
-      assert.deepEqual(files, { "csv-1280": 1, "csv-340": 1, "xlsx-1280": 1, "xlsx-340": 1 }, "one file for each tap");
+      assert.deepEqual(files, Object.fromEntries(["all-csv", "all-xlsx", "csv", "xlsx"].flatMap((name) => [[`${name}-1280`, 1], [`${name}-340`, 1]])), "one file for each tap");
     });
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });

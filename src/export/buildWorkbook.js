@@ -177,6 +177,8 @@ function readMeRows(report, look) {
     ...(many ? [[BY_SHOP, look.plain
       ? "Totals for each shop and for all shops, by formula."
       : "Totals for each shop and for all shops. Formulas: change a number on the first sheet and these update."]] : []),
+    // A shop of the owner that is not in the file, and why, in the words of My money.
+    ...report.leftOut.map(({ name, why }) => [name, why]),
     ["Sales", "Cash + MoMo + Given on credit."],
     ["Debts paid", "Money collected from customers that day for older debts. Not part of Sales."],
     ...(report.profit ? [["Estimated profit", `Only goods with a cost are counted. ${look.plain ? "" : "The column "}Profit counted on shows how much of the sales that covers.`]] : []),
@@ -391,6 +393,7 @@ function byShopSheet(book, report, look, styles, { at: daily, last: lastDaily })
   });
 }
 
+const READ_ME_NAMES = 20;
 function readMeSheet(book, report, look, styles) {
   const sheet = addSheet(book, READ_ME);
   textAcross(sheet, 1, "What is in this file", styles.sheetTitle, styles, 2);
@@ -400,9 +403,10 @@ function readMeSheet(book, report, look, styles) {
     row.getCell(2).value = text;
     styles.readMe(row.getCell(1), row.getCell(2), index);
     for (const cell of [row.getCell(1), row.getCell(2)]) cell.alignment = { vertical: "top", wrapText: true };
-    row.height = 10 + 15 * Math.ceil((text.length * HEADING_CHAR) / styles.readMeWidth);
+    const linesOf = (words, width) => Math.ceil((words.length * HEADING_CHAR) / width);
+    row.height = 10 + 15 * Math.max(linesOf(name, READ_ME_NAMES), linesOf(text, styles.readMeWidth));
   });
-  sheet.getColumn(1).width = 20;
+  sheet.getColumn(1).width = READ_ME_NAMES;
   sheet.getColumn(2).width = styles.readMeWidth;
 }
 

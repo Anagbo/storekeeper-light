@@ -107,9 +107,10 @@ function fileNames(shops) {
  * shops: [{ name, currency, transactions, products }], the records of the period with every undo, as
  * getFinancialTransactions gives them. period: { from, to } ("yyyy-mm-dd", the local days). profit: may the person
  * see profit (can("view_profit")); without it the rows have no profit in them.
- * Returns { from, to, profit, shops: [name in the file], rows }: every day in order, and in it every shop.
+ * leftOut: [{ name, why }], shops of the person that are not in the file, with the reason in words.
+ * Returns { from, to, profit, shops: [name in the file], leftOut, rows }: every day in order, and in it every shop.
  */
-export function dailySummary({ shops, period, profit = false }) {
+export function dailySummary({ shops, period, profit = false, leftOut = [] }) {
   const names = fileNames(shops);
   const days = daysOf(period);
   const perShop = shops.map(({ transactions, products = [] }) => {
@@ -125,5 +126,5 @@ export function dailySummary({ shops, period, profit = false }) {
     const { profit: estimated, countedOn, ...figures } = perShop[index][at];
     return { date, day: formatWeekdayShort(date), shop: names[index], ...figures, ...(profit && { profit: estimated, countedOn }), currency };
   }));
-  return { from: period.from, to: period.to, profit, shops: names, rows };
+  return { from: period.from, to: period.to, profit, shops: names, leftOut: leftOut.map(({ name, why }) => ({ name: safeText(name), why })), rows };
 }
