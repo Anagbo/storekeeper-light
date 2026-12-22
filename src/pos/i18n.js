@@ -319,6 +319,9 @@ const ENGLISH = Object.freeze({
   "busiest.notEnough": "Not enough sales yet to show your busiest times.",
   "busiest.tapHour": "Tap a bar to see an hour",
   "busiest.failed": "Could not load your busiest times. Try again.",
+  // The two file types of the screen's report (docs/handoff/export-standard.md, 22 Dec 2026).
+  "export.excel": "Excel",
+  "export.csv": "CSV",
   "stockFared.heading": "How my stock fared",
   "stockFared.empty": "No deliveries in this period. Choose other dates to see more.",
   "shelf.heading": "Money on your shelf",

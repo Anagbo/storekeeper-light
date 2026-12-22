@@ -1,0 +1,134 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, mock, test } from "node:test";
+import { fillOf, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
+import { textOf, walk } from "./helpers/renderJsx.js";
+import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
+
+// Excel and CSV at the bottom of What sells, on the real PosApp: the Daily summary of the period the screen shows.
+// The clock stands at Saturday 19 December 2026. How they look, and a real download: tests/exportEdge.test.js.
+const NOW = new Date("2026-12-19T10:15:30").getTime();
+const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
+const DAYS = { kind: "custom", custom: { from: "2026-12-17", to: "2026-12-18" } };
+let m;
+let shopId;
+let app;
+let files;
+let released;
+
+beforeEach(async () => {
+  mock.timers.enable({ apis: ["Date"], now: NOW });
+  ({ m, shopId } = await freshShop());
+  files = [];
+  released = [];
+  const blobs = new Map();
+  mock.method(URL, "createObjectURL", (blob) => { blobs.set(`blob:${blobs.size}`, blob); return `blob:${blobs.size - 1}`; });
+  mock.method(URL, "revokeObjectURL", (url) => { released.push(url); });
+  globalThis.document = {
+    visibilityState: "visible", addEventListener() {}, removeEventListener() {}, body: { appendChild() {} },
+    createElement: () => ({ style: {}, remove() {}, click() { files.push({ name: this.download, url: this.href, blob: blobs.get(this.href) }); } })
+  };
+});
+afterEach(() => {
+  app?.unmount();
+  app?.restoreConsole();
+  app = null;
+  delete globalThis.document;
+  mock.restoreAll();
+  mock.timers.reset();
+});
+
+const at = (text) => new Date(text).getTime();
+async function shop() {
+  await m.shops.saveShopName("=Kejetia");
+  const rice = await m.products.createProduct({ name: "Rice", pricePesewas: 1_000, costPricePesewas: 600 });
+  await m.sales.recordCashSale({ amountPesewas: 2_000, saleItems: [{ productId: rice.id, name: "Rice", quantityMilli: 2_000, unit: "piece", unitPricePesewas: 1_000 }], attemptId: "a", now: at("2026-12-18T09:00:00") });
+  await m.sales.recordCashSale({ amountPesewas: 700, cashReceivedPesewas: 300, momoReceivedPesewas: 400, attemptId: "b", now: at("2026-12-17T09:00:00") });
+  await m.sales.recordCashSale({ amountPesewas: 9_900, attemptId: "outside", now: at("2026-12-16T09:00:00") });
+}
+async function open({ without = [], width } = {}) {
+  app = await openAs(m, shopId, "owner", { width });
+  await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities: ALL.filter((name) => !without.includes(name)), limits: {}, planId: "any" }, { replace: true });
+  await goTo(app, "WhatSells", { moneyChoice: DAYS });
+}
+const button = (format) => [...walk(app.view.tree)].find((node) => node.type === "button" && node.props["data-export"] === format);
+async function save(format) {
+  const done = button(format).props.onClick();
+  app.view.rerender();
+  const while_ = [button(format).props.disabled, textOf(button(format)), button(format === "csv" ? "xlsx" : "csv").props.disabled];
+  await done;
+  await app.settle();
+  return while_;
+}
+
+for (const width of [undefined, 1280]) {
+  test(`${width ? "wide" : "phone"}: CSV: the days the screen shows, and the button waits while the file is made`, async () => {
+    await shop();
+    await open({ width });
+    const main = [...walk(app.view.tree)].find((node) => node.type === "main");
+    assert.deepEqual([...walk(main)].filter((node) => node.type === "button").slice(-2).map(textOf), ["Excel", "CSV"], "the last two controls of the page");
+    assert.deepEqual(await save("csv"), [true, "CSV", false]);
+    assert.equal(button("csv").props.disabled, false);
+    assert.deepEqual(files.map(({ name, blob }) => [name, blob.type]), [["Daily summary 2026-12-17 to 2026-12-18.csv", "text/csv;charset=utf-8"]]);
+    const bytes = new Uint8Array(await files[0].blob.arrayBuffer());
+    assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF], "a UTF-8 BOM");
+    assert.equal(new TextDecoder().decode(bytes), [
+      "Date,Shop,Sales,Cash,MoMo,Given on credit,Debts paid,Money spent,Estimated profit,Profit counted on,Number of sales,Currency",
+      "2026-12-17,'=Kejetia,7.00,3.00,4.00,0.00,0.00,0.00,7.00,0,1,GHS",
+      "2026-12-18,'=Kejetia,20.00,20.00,0.00,0.00,0.00,0.00,8.00,100,1,GHS",
+      ""
+    ].join("\r\n"));
+    assert.deepEqual(released, [files[0].url], "the address of the file is given back");
+  });
+}
+
+test("Excel: the same days in a workbook, in the look of a shop that chose none", async () => {
+  await shop();
+  await open();
+  assert.deepEqual(await save("xlsx"), [true, "Excel", false]);
+  assert.deepEqual(files.map(({ name }) => name), ["Daily summary 2026-12-17 to 2026-12-18.xlsx"]);
+  const sheet = (await readBook(await files[0].blob.arrayBuffer())).getWorksheet("Daily summary");
+  assert.deepEqual([sheet.getCell("B5").value, shownIn(sheet.getCell("C5")), shownIn(sheet.getCell("C6")), shownIn(sheet.getCell("C7"))], ["'=Kejetia", 7, 20, 27]);
+  assert.equal(fillOf(sheet.getCell("A4")), "F2F2F2");
+  assert.equal(released.length, 1);
+});
+
+test("without view_profit the file has no profit; a shop with no name is My shop", async () => {
+  await open({ without: ["view_profit"] });
+  await save("xlsx");
+  const sheet = (await readBook(await files[0].blob.arrayBuffer())).getWorksheet("Daily summary");
+  assert.deepEqual(headingsOf(sheet, 4), ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Number of sales", "Currency"]);
+  assert.equal(sheet.getCell("B5").value, "My shop");
+});
+
+test("a file that cannot be made: the words, no file, and the next tap works", async () => {
+  await shop();
+  await open();
+  const transaction = m.db.transaction;
+  m.db.transaction = () => Promise.reject(new Error("test: the read failed"));
+  try {
+    await save("csv");
+  } finally {
+    m.db.transaction = transaction;
+  }
+  assert.deepEqual(files, []);
+  assert.deepEqual(released, []);
+  assert.match(app.text(), /Could not load this\. Try again\./);
+  assert.equal(button("csv").props.disabled, false);
+  await save("csv");
+  assert.equal(files.length, 1);
+  assert.doesNotMatch(app.text(), /Could not load this/);
+});
+
+test("a salesperson, and an owner without view_reports, never see the buttons", async () => {
+  for (const role of ["owner", "salesperson"]) {
+    app = await openAs(m, shopId, role);
+    if (role === "owner") await m.rememberShopAccounts([shopId], { userId: "u-1", role, capabilities: ALL.filter((name) => name !== "view_reports"), limits: {}, planId: "any" }, { replace: true });
+    await goTo(app, "WhatSells", { moneyChoice: DAYS });
+    assert.equal(button("xlsx"), undefined, role);
+    assert.equal(button("csv"), undefined, role);
+    app.unmount();
+    app.restoreConsole();
+  }
+});
