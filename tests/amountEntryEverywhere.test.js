@@ -254,6 +254,9 @@ const NUMBER_ALLOWED = [
 ];
 // Every "* 100" in src that is not the parser: percentages.
 const TIMES_100_ALLOWED = [
+  ["export/buildCsv.js", "Math.round(part * 100)", "Profit counted on as a whole percentage in the exported CSV"],
+  ["export/buildWorkbook.js", "(profit / sales) * 100", "Profit per 100 of sales on the By shop sheet"],
+  ["export/buildWorkbook.js", "/${at.sales}${row}*100)`", "the same, as the text of the sheet's formula"],
   ["pos/DebtCollection.jsx", "planProgress.progress * 100", "a percentage"],
   ["pos/ManualDebtScreens.jsx", "debt.installmentAmount) * 100", "a percentage"]
 ];

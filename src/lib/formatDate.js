@@ -59,6 +59,13 @@ export function formatDayMonthRange(fromKey, toKey, now = new Date()) {
   return fromKey === toKey ? day(from) : `${day(from)} – ${day(to)}`;
 }
 
+// One "yyyy-mm-dd" local day with its year, always: "8 Dec 2026" (the period named in an exported file).
+export function formatDayMonthYear(key) {
+  const match = ISO_DATE.exec(key ?? "");
+  const [year, month, day] = match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [];
+  return match && fromParts(year, month, day) ? `${day} ${MONTHS_SHORT[month - 1]} ${year}` : "";
+}
+
 const WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // One "yyyy-mm-dd" local day on My money's Sold each day (33): its short weekday ("Wed") and the
