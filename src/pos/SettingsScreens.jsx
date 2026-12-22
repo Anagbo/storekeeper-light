@@ -25,6 +25,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan } from "./PlanScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
+import ColoursRow from "./ColoursRow.jsx";
 import SwitchRow from "./SwitchRow.jsx";
 import { FieldHint } from "./AuthForm.jsx";
 import { SETTINGS_CARD, SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
@@ -366,7 +367,9 @@ export function SettingsProfitTools({
     // Wide D13 (wide_layout.screens["47 Settings"]): list with detail on this route. The selected section
     // is this route's own param (settingsSection), changed by replacing the entry, so the drafts kept in
     // the same params (shopNameDraft, momoSettingsDraft) survive switching sections. No Back, no Done.
-    const sections = SECTIONS.filter((id) => id !== "plan" || subscriptionEnabled);
+    // My plan is in the list with the subscription flag, and while it is open: the locked Colours row opens it
+    // without the flag too, as on the phone.
+    const sections = SECTIONS.filter((id) => id !== "plan" || subscriptionEnabled || params.settingsSection === "plan");
     const section = sections.includes(params.settingsSection) ? params.settingsSection : "shop";
     const select = (id) => { if (id !== section) onUpdateParams?.({ settingsSection: id }); };
     const rail = layoutMode === "rail";
@@ -409,6 +412,7 @@ export function SettingsProfitTools({
             <div data-preferences-rows="" className="divide-y divide-edge-soft">
               {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
               {requireItemsRow}
+              <ColoursRow wide onOpenPlan={() => select("plan")} />
             </div>
           </div>
         )}
@@ -461,6 +465,7 @@ export function SettingsProfitTools({
         <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
           {seesProfit && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
           {requireItemsRow}
+          <ColoursRow onOpenPlan={onOpenPlan} />
         </SettingsGroup>
       )}
 

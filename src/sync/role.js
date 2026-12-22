@@ -141,6 +141,16 @@ export function usePlanAllows(name) {
   return useSyncExternalStore(subscribe, () => planAllows(name));
 }
 
+// Has the server ever said what the shop's plan allows? While it has not, a no of planAllows is not the plan's own
+// answer, so a screen does not say "Your plan does not include this."
+export function planAnswered() {
+  return Array.isArray(accountPlan().planCapabilities);
+}
+
+export function usePlanAnswered() {
+  return useSyncExternalStore(subscribe, planAnswered);
+}
+
 // A plan limit (max_salespersons, max_shops, ...): a whole number, or null when there is none. For the
 // open shop, or for `shopId` (a server shop while a local-only one is still open, wiring 90).
 export function limit(name, { shopId } = {}) {
