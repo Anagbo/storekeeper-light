@@ -19,8 +19,10 @@ function recordsOf(shopNumber, size) {
     // The third shop sold nothing on Sunday the 13th: a day with no Profit counted on.
     const count = shopNumber === 3 && day === 13 ? 0 : size + random(size);
     for (let number = 0; number < count; number += 1) {
-      const lines = [saleLine({ productId: COSTED, name: "Rice", quantity: 1 + random(6), unitPricePesewas: 1_000 }, { saved: true })];
-      if (random(5) < 2) lines.push(saleLine({ productId: NO_COST, name: "Soap", quantity: 1 + random(5), unitPricePesewas: 850 }, { saved: true }));
+      // The third shop has a cost for few of its goods: well under one half of its sales.
+      const costed = shopNumber !== 3 || random(4) === 0;
+      const lines = costed ? [saleLine({ productId: COSTED, name: "Rice", quantity: 1 + random(6), unitPricePesewas: 1_000 }, { saved: true })] : [];
+      if (!costed || random(5) < 2) lines.push(saleLine({ productId: NO_COST, name: "Soap", quantity: 1 + random(5), unitPricePesewas: 850 }, { saved: true }));
       const amountPesewas = lines.reduce((sum, line) => sum + line.total_amount, 0);
       const cash = random(4) ? amountPesewas : random(amountPesewas);
       const owe = cash < amountPesewas && random(2) ? amountPesewas - cash : 0;

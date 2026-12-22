@@ -21,6 +21,14 @@ function keep(name, content) {
 
 test("the eight Excel files and the CSV of one sample", async () => {
   const report = sampleReport();
+  // What the sample is there to show: three shops, 14 days, a day without sales, one shop with a cost for less than half.
+  assert.deepEqual([report.shops.length, new Set(report.rows.map(({ date }) => date)).size], [3, 14]);
+  assert.ok(report.rows.some(({ sales, countedOn }) => sales === 0 && countedOn === null));
+  const covered = report.shops.map((name) => {
+    const rows = report.rows.filter(({ shop }) => shop === name);
+    return rows.reduce((sum, { sales, countedOn }) => sum + sales * (countedOn ?? 0), 0) / rows.reduce((sum, { sales }) => sum + sales, 0);
+  });
+  assert.deepEqual(covered.map((part) => part >= 0.5), [true, true, false], covered.join(", "));
   for (const look of Object.keys(EXPORT_LOOKS)) {
     const bytes = new Uint8Array(await buildWorkbook(report, look));
     assert.equal((await readBook(bytes)).worksheets.length, 3, look);
