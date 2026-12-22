@@ -3,6 +3,7 @@ import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
 import { raiseReceiptCounters } from "../db/receiptNumber.js";
 import { assertCan } from "../db/ownerOnly.js";
+import { withoutBadLooks } from "../db/shopLooks.js";
 import { abandonShopReplacement, beginShopReplacement, finishShopReplacement, withShopEnvelope } from "../db/shops.js";
 import { isShopCountryFields, shopCountryFields, withShopCountryDefaults } from "../lib/countries.js";
 import { recomputeDebtCache } from "../db/debtLedger.js";
@@ -178,7 +179,8 @@ function isIdText(value) {
 }
 
 // v8 (data model 1H-2): the shop settings on the shop record. Each one is optional (a shop that never
-// saved it uses the app's default); one of the wrong kind is refused.
+// saved it uses the app's default); one of the wrong kind is refused. Not here: the two looks (appPalette,
+// exportLook) are only cosmetic, so a bad one is left out and the restore goes on (withoutBadLooks).
 const SHOP_SETTING_CHECKS = Object.freeze({
   momoReceivingNumber: (value) => typeof value === "string",
   momoReceivingNetwork: (value) => typeof value === "string",
@@ -385,6 +387,8 @@ export async function importDatabaseFromJson(jsonFile) {
   const meta = await getMeta(database);
   let skippedLedgerRows = 0;
   let signaturesLeftOut = 0;
+  // The shop record (the shop name) comes back unless this phone holds a newer one.
+  const { record: incomingShop, leftOut: looksLeftOut } = withoutBadLooks(withShopCountryDefaults(backup.shop.record));
   try {
     await database.transaction("rw", ...BACKUP_TABLES.map((tableName) => database.table(tableName)), database.meta, database.shop, async () => {
       // A phone that already holds data for a different shop refuses before anything is written. An
@@ -396,9 +400,7 @@ export async function importDatabaseFromJson(jsonFile) {
         }
       }
       await setShopIdentity(backup.shop, database);
-      // The shop record (the shop name) comes back unless this phone holds a newer one.
-      const incomingShop = withShopCountryDefaults(backup.shop.record);
-      if (incomingShop && shouldRestoreBackupRecord(await database.shop.get(incomingShop.id), incomingShop)) {
+      if (shouldRestoreBackupRecord(await database.shop.get(incomingShop.id), incomingShop)) {
         await writeRestoredRecords(database.shop, [incomingShop]);
       }
       for (const tableName of BACKUP_TABLES) {
@@ -477,7 +479,8 @@ export async function importDatabaseFromJson(jsonFile) {
   return {
     ...Object.fromEntries(BACKUP_TABLES.map((tableName) => [tableName, data[tableName].length])),
     skippedLedgerRows,
-    signaturesLeftOut
+    signaturesLeftOut,
+    looksLeftOut
   };
 }
 
