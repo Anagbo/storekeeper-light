@@ -99,13 +99,37 @@ for (const look of LOOKS) {
     const flag = rules.at(-1);
     const counted = letter("Profit counted on");
     assert.equal(flag.ref, `${counted}${FIRST}:${counted}${LAST}`);
-    assert.deepEqual(flag.formulae, [`AND(${counted}5<>"",${counted}5<0.7)`]);
+    assert.equal(counted, plain ? "J" : "K");
+    assert.deepEqual(flag.formulae, [`AND(${counted}5<>"",ROUND(${counted}5,2)<0.7)`]);
     assert.deepEqual([hexOf(flag.style.fill.bgColor), hexOf(flag.style.font.color), flag.style.font.bold], [...(EXPECTED[look]?.flag ?? ["D9D9D9", "262626"]), true]);
     if (plain) return;
     const [scale] = rules;
     assert.equal(scale.ref, `${letter("Estimated profit")}${FIRST}:${letter("Estimated profit")}${LAST}`);
     assert.deepEqual(scale.color.map(hexOf), EXPECTED[look].scale);
     assert.deepEqual(scale.cfvo.map(({ type, value }) => [type, value]), [["min", undefined], ["percentile", 50], ["max", undefined]]);
+  });
+}
+
+// What the flag's own formula says of a cell, with or without ROUND in it, so the test is of the formula in the file.
+function flagged(formula, value) {
+  const [, cell, asked, below] = /^AND\(([A-Z]+5)<>"",(.+)<(0\.\d+)\)$/.exec(formula);
+  assert.ok([cell, `ROUND(${cell},2)`].includes(asked), `a formula this test does not know: ${formula}`);
+  const twoPlaces = (number) => Math.round(Number((number * 100).toPrecision(12))) / 100;
+  return value !== null && (asked === cell ? value : twoPlaces(value)) < Number(below);
+}
+
+for (const look of ["green", "plain"]) {
+  test(`${look}: the flag goes by the percentage the reader sees: 69.5% is 70%, no flag; 69.4% is 69%, a flag`, async () => {
+    const report = sampleReport();
+    const values = [0.695, 0.694, 0.7, 0.69, 0, null, 1];
+    values.forEach((countedOn, index) => { report.rows[index].countedOn = countedOn; });
+    const sheet = (await readBook(await buildWorkbook(report, look))).getWorksheet("Daily summary");
+    const column = columnOf(sheet, 4, "Profit counted on");
+    const [formula] = sheet.conditionalFormattings.flatMap(({ rules }) => rules).find(({ type }) => type === "expression").formulae;
+    const seen = values.map((_, index) => sheet.getCell(FIRST + index, column));
+    assert.deepEqual(seen.map(({ value }) => value), values, "the exact part is in the cell");
+    assert.ok(seen.every(({ numFmt }) => numFmt === "0%"), "shown with no decimals");
+    assert.deepEqual(seen.map(({ value }) => flagged(formula, value)), [false, true, false, true, true, false, false]);
   });
 }
 

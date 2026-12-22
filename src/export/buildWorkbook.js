@@ -289,8 +289,8 @@ function dailySheet(book, report, look, styles) {
   return { at, last };
 }
 
-// Estimated profit on its colour scale (not in Plain), and the one flag: Profit counted on below 70%, never on an
-// empty cell (a day with no sales).
+// Estimated profit on its colour scale (not in Plain), and the one flag: Profit counted on below 70%, as the cell shows
+// it (rounded: 69.5% is shown as 70% and has no flag), never on an empty cell (a day with no sales).
 function profitRules(sheet, look, at, last) {
   if (look.scale) {
     sheet.addConditionalFormatting({
@@ -304,7 +304,7 @@ function profitRules(sheet, look, at, last) {
     rules: [{
       type: "expression",
       priority: 2,
-      formulae: [`AND(${first}<>"",${first}<${LOW_COVER})`],
+      formulae: [`AND(${first}<>"",ROUND(${first},2)<${LOW_COVER})`],
       style: { fill: { type: "pattern", pattern: "solid", bgColor: argb(look.flag.fill) }, font: { color: argb(look.flag.ink), bold: true } }
     }]
   });
