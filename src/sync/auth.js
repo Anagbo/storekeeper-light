@@ -41,9 +41,10 @@ export class ApiError extends Error {
 
 let accessToken = null;
 let accessExpiresAt = 0;
-// capabilities, limits and planId: the plan part of the last session reply (src/sync/capabilities.js);
-// capabilities null = not sent (the role decides). Kept through sign-out, like the role.
-const NO_SESSION = Object.freeze({ state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "", capabilities: null, limits: {}, planId: null });
+// capabilities, limits, planCapabilities and planId: the plan part of the last session reply
+// (src/sync/capabilities.js); capabilities null = not sent (the role decides), planCapabilities null =
+// not sent (planAllows says no). Kept through sign-out, like the role.
+const NO_SESSION = Object.freeze({ state: "signedOut", userId: null, role: null, shopIds: [], needsRecoveryCode: false, phone: "", name: "", capabilities: null, limits: {}, planCapabilities: null, planId: null });
 let state = { ...NO_SESSION };
 let loaded = null;
 let refreshing = null;
@@ -197,8 +198,8 @@ async function request(path, { method = "POST", body, token, signal } = {}) {
 
 // What is kept for each shop of a session (src/db/shopAccounts.js): who, the role and, when the reply
 // sent capabilities, the plan part.
-function accountOf({ userId, role, capabilities = null, limits = {}, planId = null }) {
-  return Array.isArray(capabilities) ? { userId, role, capabilities, limits, planId } : { userId, role };
+function accountOf({ userId, role, capabilities = null, limits = {}, planCapabilities = null, planId = null }) {
+  return Array.isArray(capabilities) ? { userId, role, capabilities, limits, planCapabilities, planId } : { userId, role };
 }
 
 // A Session reply as the contract has it: tokens and their ends, userId, role, shopIds.
@@ -260,7 +261,7 @@ async function saveSession(reply, extra = {}) {
   accessExpiresAt = reply.accessExpiresAt;
   state = {
     state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name,
-    capabilities: next.capabilities, limits: next.limits, planId: next.planId
+    capabilities: next.capabilities, limits: next.limits, planCapabilities: next.planCapabilities, planId: next.planId
   };
   emit();
   return reply;

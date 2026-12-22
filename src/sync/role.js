@@ -69,9 +69,11 @@ export function useIsOwner() {
 // A session or account without a list (an older reply) has its role's capabilities.
 const LOCAL_ONLY = Object.freeze({ capabilities: CAPABILITIES, limits: Object.freeze({}) });
 
+// planCapabilities: the shop's plan before the role (planAllows below), null when it was never sent.
 function holderPlan(holder) {
-  if (Array.isArray(holder?.capabilities)) return { capabilities: holder.capabilities, limits: holder.limits ?? {} };
-  return { capabilities: capabilitiesForRole(known(holder?.role)), limits: {} };
+  const planCapabilities = Array.isArray(holder?.planCapabilities) ? holder.planCapabilities : null;
+  if (Array.isArray(holder?.capabilities)) return { capabilities: holder.capabilities, limits: holder.limits ?? {}, planCapabilities };
+  return { capabilities: capabilitiesForRole(known(holder?.role)), limits: {}, planCapabilities };
 }
 
 // Pure, the same arguments as roleFor.
@@ -125,6 +127,18 @@ export function useCan(name) {
 export function useCanCheck() {
   const capabilities = useSyncExternalStore(subscribe, () => currentPlan().capabilities);
   return (name) => isCapability(name) && capabilities.includes(name);
+}
+
+// rules_global.looks_setting: does the shop's PLAN allow it, for everyone who sees the shop? The same answer
+// for the owner, a salesperson and a locked phone. Not what the person may do: that is can(). Only the list
+// the server sent says yes: a shop never connected, or a session kept from before the list, is a no until
+// the next sign-in or refresh. Never works from the plan's id or price.
+export function planAllows(name) {
+  return isCapability(name) && accountPlan().planCapabilities?.includes(name) === true;
+}
+
+export function usePlanAllows(name) {
+  return useSyncExternalStore(subscribe, () => planAllows(name));
 }
 
 // A plan limit (max_salespersons, max_shops, ...): a whole number, or null when there is none. For the

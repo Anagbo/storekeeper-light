@@ -112,9 +112,9 @@ export async function keepAsAnotherShop({
     if (!getAuthState().shopIds?.includes(question.localId)) {
       await add({ shopId: question.localId, shopName, country: record?.country });
     }
-    const { userId, capabilities, limits, planId } = getAuthState();
+    const { userId, capabilities, limits, planCapabilities, planId } = getAuthState();
     // The owner's plan goes with it, when the session has one.
-    const plan = Array.isArray(capabilities) ? { capabilities, limits, planId } : {};
+    const plan = Array.isArray(capabilities) ? { capabilities, limits, planCapabilities, planId } : {};
     await remember([question.localId], { userId, role: "owner", ...plan }, { replace: true });
     // The name on this phone is the one sent; saved before the sync, so it goes with the shop record.
     if (shopName !== record?.name) await saveShopName(shopName, { database });

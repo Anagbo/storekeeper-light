@@ -2,6 +2,8 @@
 // tests/fixtures/contract/capabilities.json; a test keeps these lists equal to it). The SERVER decides
 // and enforces: every session reply carries `capabilities` (role AND the owner's plan), `limits` and
 // `planId`. The app only asks can(name) and limit(name) (src/sync/role.js).
+// `planCapabilities` is the owner's plan before the role is applied, the same for everyone in the shop:
+// planAllows(name). It never says what the person may do.
 
 export const CAPABILITIES = Object.freeze([
   "sell", "take_debt_payment", "view_today", "view_today_spent", "view_owed", "manage_customers",
@@ -23,12 +25,14 @@ export function capabilitiesForRole(role) {
   return role === "owner" ? CAPABILITIES : SALESPERSON_CAPABILITIES;
 }
 
+const knownNames = (list) => (Array.isArray(list) ? [...new Set(list.filter((name) => KNOWN.has(name)))] : null);
+
 // The plan part of a session reply as it is kept: capabilities a list of known names, or null when the
-// reply has none (an older server: the role decides); limits whole numbers of 0 or more; planId text.
+// reply has none (an older server: the role decides); planCapabilities the same way, null = not sent
+// (planAllows says no); limits whole numbers of 0 or more; planId text.
 export function planFromReply(reply) {
-  const capabilities = Array.isArray(reply?.capabilities)
-    ? [...new Set(reply.capabilities.filter((name) => KNOWN.has(name)))]
-    : null;
+  const capabilities = knownNames(reply?.capabilities);
+  const planCapabilities = knownNames(reply?.planCapabilities);
   const limits = {};
   if (reply?.limits && typeof reply.limits === "object" && !Array.isArray(reply.limits)) {
     for (const [name, value] of Object.entries(reply.limits)) {
@@ -36,7 +40,7 @@ export function planFromReply(reply) {
     }
   }
   const planId = typeof reply?.planId === "string" && reply.planId ? reply.planId : null;
-  return { capabilities, limits, planId };
+  return { capabilities, limits, planCapabilities, planId };
 }
 
 export function isCapability(name) {

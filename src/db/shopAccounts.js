@@ -24,7 +24,7 @@ function setAccounts(next) {
 }
 
 // { userId, role } or null (never signed in). role is null when it is not known. A reply that sent them
-// also left capabilities, limits and planId (src/sync/capabilities.js).
+// also left capabilities, limits, planCapabilities and planId (src/sync/capabilities.js).
 export function shopAccount(shopId) {
   return (shopId && accounts[shopId]) || null;
 }
@@ -42,7 +42,7 @@ export async function loadShopAccounts() {
   ]);
   const next = { ...(stored?.shops ?? {}) };
   if (auth?.refreshToken) {
-    const plan = Array.isArray(auth.capabilities) ? { capabilities: auth.capabilities, limits: auth.limits ?? {}, planId: auth.planId ?? null } : {};
+    const plan = Array.isArray(auth.capabilities) ? { capabilities: auth.capabilities, limits: auth.limits ?? {}, planCapabilities: auth.planCapabilities ?? null, planId: auth.planId ?? null } : {};
     for (const id of auth.shopIds ?? []) next[id] ??= { userId: auth.userId ?? null, role: auth.role ?? null, ...plan };
   }
   for (const id of Array.isArray(connected?.value) ? connected.value : []) next[id] ??= { userId: null, role: null };
@@ -50,7 +50,7 @@ export async function loadShopAccounts() {
 }
 
 // A session names these shops. A sign-in (replace) overwrites what was kept; a refresh only fills a gap,
-// and brings the plan part (capabilities, limits, planId) up to date for the same person.
+// and brings the plan part (capabilities, limits, planCapabilities, planId) up to date for the same person.
 // A sign-in also keeps the phone number it was made with (international form, not secret; never a PIN or
 // a token): a salesperson re-added after a server reset is known by it (src/sync/readdedAccount.js). An
 // account kept before numbers were kept has none.
