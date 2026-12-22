@@ -5265,7 +5265,9 @@
       "view_profit",
       "manage_staff",
       "manage_shops",
-      "change_shop_settings"
+      "change_shop_settings",
+      "choose_palette",
+      "choose_export_look"
     ],
     "salesperson": [
       "sell",
@@ -5291,6 +5293,7 @@
       "role",
       "capabilities",
       "limits",
+      "planCapabilities",
       "planId"
     ],
     "shared_phone": {
