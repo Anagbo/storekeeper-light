@@ -167,7 +167,7 @@ async function to20WithBread() {
   after(() => app.restoreConsole());
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
-  await app.tap(/^BBread/);
+  await app.tap(/^B?Bread/);
   await app.tap("2");
   await app.tap(/^Add 2/);
   assert.equal(app.route, "SellWithItems");
@@ -214,7 +214,7 @@ test("the phone's Back closes the sheet and stays on Sell; removing the last lin
   assert.deepEqual(lines(app), []);
   assert.equal(sheetOpen(app), false, "the sheet closes with the last line");
   assert.equal(find(app.view.tree, "data-sale-summary"), undefined, "and the row goes");
-  await app.tap(/^BBread/);
+  await app.tap(/^B?Bread/);
   await app.tap(/^Add 1/);
   assert.equal(sheetOpen(app), false, "a new item does not bring it back");
 });
