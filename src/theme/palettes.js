@@ -79,14 +79,11 @@ const PRESSED = 0.88;
 const PRESSED_WHITE = 0.18;
 
 // The pressed look: the primary 12 percent darker in OKLCH lightness, same hue and chroma. On a very dark primary
-// that can not be seen (a contrast under 1.2 between the two), so there it is the primary mixed with 18 percent white.
+// that can not be seen (a contrast under 1.2 between the two), so there it is the primary mixed with 18 percent white
+// (in OKLCH, as in `shade`: the chroma fades by the same share).
 function pressed(primary, lighter) {
-  if (!lighter) {
-    const base = readColour(primary);
-    return writeHex({ ...base, l: base.l * PRESSED });
-  }
-  const channels = [1, 3, 5].map((i) => parseInt(primary.slice(i, i + 2), 16));
-  return `#${channels.map((v) => Math.round(v + (255 - v) * PRESSED_WHITE).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  const { l, c, h } = readColour(primary);
+  return lighter ? writeHex({ l: l + (1 - l) * PRESSED_WHITE, c: c * (1 - PRESSED_WHITE), h }) : writeHex({ l: l * PRESSED, c, h });
 }
 
 function preset({ primary, light, onLight, edge, accent = primary, pressedLighter = false }) {
