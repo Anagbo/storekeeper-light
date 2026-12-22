@@ -56,7 +56,7 @@ async function to20(app) {
 
 // 38: Bread > Add 2.
 async function add38(app) {
-  await app.tap(/^BBread/);
+  await app.tap(/^B?Bread/);
   assert.equal(app.route, "HowManyItem");
   await app.tap("2");
   await app.tap(/^Add 2/);
@@ -65,7 +65,7 @@ async function add38(app) {
 
 // 37: Sugar (no price) > 3.00 > Save price.
 async function price37(app) {
-  await app.tap(/^SSugar/);
+  await app.tap(/^S?Sugar/);
   assert.equal(app.route, "HowMuchIsItem");
   await app.keys(["3"]);
   await app.tap(/Save price/);
