@@ -42,6 +42,7 @@ export const ALLOW = {
   // Fixed sets: choices, menus, facts of one record.
   "AccountSheet.jsx rowsFor(ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone)": "menu rows",
   "AmountKeypad.jsx AMOUNT_KEYPAD_LAST_ROW": "keypad keys",
+  "ExportButtons.jsx FORMATS": "the two file types, Excel and CSV",
   "AuthForm.jsx notes": "the lines of one error",
   "CountStock.jsx REASONS": "choices",
   "CountTiles.jsx filters": "three filter tiles",
