@@ -4,7 +4,7 @@ import { loadExcel } from "./loadExcel.js";
 import { EXPORT_LOOKS, PLAIN_LOOK } from "./looks.js";
 import { readMeSheet } from "./readMeSheet.js";
 import { stylesOf } from "./sheetStyles.js";
-import { addSheet, cedis, FIRST_ROW, headings, letterOf, lettersOf, manyShops, styleFor, sumOf, tableSheet, textAcross, widthOf, writeCell } from "./tableSheet.js";
+import { addSheet, cedis, FIRST_ROW, headings, letterOf, lettersOf, manyShops, sideBySide, styleFor, sumOf, tableSheet, textAcross, widthOf, writeCell } from "./tableSheet.js";
 
 // The Excel file of a screen (docs/handoff/export-standard.md; the colours and Plain's own layout: export-looks.md): one
 // sheet for each table (tableSheet.js), By shop after the Daily summary when there is more than one shop, and Read me.
@@ -31,7 +31,7 @@ function nameRule(name, cell) {
 // daily: where the Daily summary sheet has its columns and its last row (tableSheet).
 function byShopSheet(book, report, styles, { at: daily, last: lastDaily }) {
   const { title, subtitle, headerRow, share, rowHeight, totalHeight } = styles.byShop;
-  const columns = BY_SHOP_COLUMNS.filter((column) => (report.profit || !column.profit) && (share || column.key !== "share"));
+  const columns = sideBySide(BY_SHOP_COLUMNS.filter((column) => (report.profit || !column.profit) && (share || column.key !== "share")));
   const at = lettersOf(columns);
   const first = headerRow + 1;
   const totalRow = first + report.shops.length;

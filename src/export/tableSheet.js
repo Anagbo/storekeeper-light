@@ -20,8 +20,13 @@ const FORMATS = { date: "dd/mm/yyyy", money: DASH_FOR_ZERO, share: "0%", part: "
 const CENTRED = ["share", "count", "code"];
 const RIGHT = ["money", "part", "quantity"];
 
+const isLeft = ({ type }) => !CENTRED.includes(type) && !RIGHT.includes(type);
+// The columns side by side as they are in a sheet: one that is left-aligned directly after a right-aligned one gets an
+// indent, so its text does not touch the number.
+export const sideBySide = (columns) => columns.map((column, index) => (index > 0 && isLeft(column) && RIGHT.includes(columns[index - 1].type) ? { ...column, indent: 1 } : column));
+
 // The columns of a file: without the Day column in the CSV, without the cost and profit ones where they may not be seen.
-export const columnsOf = (table, { profit, csv = false }) => table.columns.filter((column) => (profit || !column.profit) && (!csv || column.csv !== false));
+export const columnsOf = (table, { profit, csv = false }) => sideBySide(table.columns.filter((column) => (profit || !column.profit) && (!csv || column.csv !== false)));
 
 export const letterOf = (index) => String.fromCharCode(65 + index);
 export const lettersOf = (columns) => Object.fromEntries(columns.map(({ key }, index) => [key, letterOf(index)]));
@@ -35,18 +40,20 @@ const HEADING_ROOM = 5.5;
 const DATA_CHAR = 1.3;
 const DATA_ROOM = 2;
 const DATE_WIDTH = 14;
+// What one step of indent takes of a column.
+const INDENT_ROOM = 2;
 // A spreadsheet has no wider column than this.
 const WIDEST = 255;
-const upToTenth = (width) => Math.ceil(width * 10) / 10;
 // The library takes a width of exactly 9 for "not set" and leaves it out of the file; a spreadsheet then draws its own,
 // narrower one. (The heading Day comes to 9.)
 const NOT_WRITTEN = 9;
-
-const longestOf = (texts) => texts.reduce((longest, text) => Math.max(longest, text.length), 0);
-export function widthOf(heading, texts = []) {
-  const width = upToTenth(Math.min(WIDEST, Math.max(heading.length * HEADING_CHAR + HEADING_ROOM, longestOf(texts) * DATA_CHAR + DATA_ROOM)));
+function writtenWidth(room) {
+  const width = Math.ceil(Math.min(WIDEST, room) * 10) / 10;
   return width === NOT_WRITTEN ? width + 0.1 : width;
 }
+
+const longestOf = (texts) => texts.reduce((longest, text) => Math.max(longest, text.length), 0);
+export const widthOf = (heading, texts = []) => writtenWidth(Math.max(heading.length * HEADING_CHAR + HEADING_ROOM, longestOf(texts) * DATA_CHAR + DATA_ROOM));
 
 // Of a money column only the largest, the smallest and the total can be the longest text.
 function amountTexts(rows, { key, total }) {
@@ -69,15 +76,15 @@ function columnWidth(column, { rows, shops }) {
   return widthOf(heading);
 }
 
-function alignmentOf(type, heading = false) {
+function alignmentOf({ type, indent }, heading = false) {
   if (CENTRED.includes(type)) return { horizontal: "center", vertical: "middle" };
   if (RIGHT.includes(type)) return { horizontal: "right", vertical: "middle", ...(heading && { indent: 2 }) };
-  return { horizontal: "left", vertical: "middle" };
+  return { horizontal: "left", vertical: "middle", ...(indent && { indent }) };
 }
 
 // --- Cells. ---
 // A style with the alignment and the number format of a column: one object for every cell that looks the same.
-export const styleFor = (style, { type }) => ({ ...style, alignment: alignmentOf(type), ...(FORMATS[type] && { numFmt: FORMATS[type] }) });
+export const styleFor = (style, column) => ({ ...style, alignment: alignmentOf(column), ...(FORMATS[column.type] && { numFmt: FORMATS[column.type] }) });
 
 export function writeCell(cell, value, style) {
   cell.value = value;
@@ -101,7 +108,7 @@ export function textAcross(sheet, row, text, { style, height }, styles, columnCo
 export function headings(sheet, rowNumber, columns, styles) {
   const row = sheet.getRow(rowNumber);
   row.height = styles.headerHeight;
-  columns.forEach(({ heading, type }, index) => writeCell(row.getCell(index + 1), heading, { ...styles.heading, alignment: alignmentOf(type, true) }));
+  columns.forEach((column, index) => writeCell(row.getCell(index + 1), column.heading, { ...styles.heading, alignment: alignmentOf(column, true) }));
 }
 
 // --- The table. ---
@@ -182,7 +189,10 @@ export function tableSheet(book, report, look, styles) {
 
   if (columns.some(({ total }) => total)) totalRowUnder(sheet, report, columns, look, styles, last);
 
-  columns.forEach((column, position) => { sheet.getColumn(position + 1).width = columnWidth(column, report); });
+  columns.forEach((column, position) => {
+    const width = columnWidth(column, report);
+    sheet.getColumn(position + 1).width = column.indent ? writtenWidth(width + INDENT_ROOM) : width;
+  });
   sheet.autoFilter = `A${HEADER_ROW}:${letterOf(columns.length - 1)}${last}`;
   colourRules(sheet, columns, look, at, last);
   return { at, last };

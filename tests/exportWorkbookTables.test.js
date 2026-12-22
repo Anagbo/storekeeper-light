@@ -73,6 +73,34 @@ for (const look of LOOKS) {
     }
   });
 
+  test(`${look}: in every sheet a left-aligned column directly after a right-aligned one has indent 1, heading and cells, and room for it; no other has`, async () => {
+    const indented = {};
+    for (const [screen, book] of Object.entries(await booksOf(look))) {
+      for (const sheet of book.worksheets.filter(({ name }) => name !== "Read me")) {
+        const header = [3, 4].find((row) => ["Date", "Shop"].includes(sheet.getCell(row, 1).value));
+        const headings = headingsOf(sheet, header);
+        const sideOf = (row, column) => sheet.getCell(row, column).alignment?.horizontal;
+        headings.forEach((heading, index) => {
+          const at = `${screen}, ${sheet.name}, ${heading}`;
+          if (sideOf(header, index + 1) !== "left") return;
+          const after = index > 0 && sideOf(header, index) === "right";
+          if (after) (indented[sheet.name] ??= new Set()).add(heading);
+          const { width } = sheet.getColumn(index + 1);
+          let longest = 0;
+          for (let row = header; row <= sheet.rowCount; row += 1) {
+            const cell = sheet.getCell(row, index + 1);
+            // Below the table, only the notes in the first column have no side.
+            if (cell.alignment?.horizontal !== "left") continue;
+            assert.equal(cell.alignment.indent ?? 0, after ? 1 : 0, `${at}, row ${row}`);
+            if (row > header && typeof cell.value === "string") longest = Math.max(longest, cell.value.length);
+          }
+          if (after) assert.ok(width >= Math.max(heading.length * 1.15 + 5.5, longest * 1.3 + 2) + 2 - 1e-9, `${at}: ${width} has no room for the indent`);
+        });
+      }
+    }
+    assert.deepEqual(Object.fromEntries(Object.entries(indented).map(([name, headings]) => [name, [...headings]])), { "Sale lines": ["Unit", "Sold by"], "Stock now": ["Unit"], "Money spent": ["Entered by"] });
+  });
+
   test(`${look}: the new tables are drawn as the look has it`, async () => {
     for (const { screen, report, sheet, last } of tablesIn(await booksOf(look))) {
       const headings = headingsOf(sheet, 4);
