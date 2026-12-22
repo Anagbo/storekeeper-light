@@ -61,7 +61,7 @@ function amountTexts(rows, { key, total }) {
 
 function columnWidth(column, { rows, shops }) {
   const { key, type, heading, total } = column;
-  if (type === "date") return DATE_WIDTH;
+  if (type === "date") return Math.max(DATE_WIDTH, widthOf(heading));
   if (type === "money") return widthOf(heading, amountTexts(rows, column));
   if (type === "shop") return widthOf(heading, shops);
   if (type === "text" || type === "quantity") return widthOf(heading, rows.map((row) => String(valueOf(column, row) ?? "")));
