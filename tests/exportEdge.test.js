@@ -155,7 +155,7 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
         assert.deepEqual(csv.bytes.toString("utf8").trimEnd().split("\r\n").slice(1).map((line) => line.split(",").slice(0, 3)), [[today, "Kejetia shop", "12.50"], [today, "Adum Central Market Provisions and Cosmetics shop", "98.75"]], at);
         const [excel] = (await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons again`)).buttons;
         const book = await readBook((await tapForFile(app, excel, join(folder, `all-xlsx-${width}`), ".xlsx")).bytes);
-        assert.deepEqual(book.worksheets.map(({ name }) => name), ["Daily summary", "By shop", "Money spent", "Read me"], at);
+        assert.deepEqual(book.worksheets.map(({ name }) => name), ["Daily summary", "By shop", "Money spent", "Stock now", "Read me"], at);
       }
       const files = Object.fromEntries(readdirSync(folder).map((name) => [name, readdirSync(join(folder, name)).length]));
       assert.deepEqual(files, Object.fromEntries(["all-csv", "all-xlsx", "csv", "xlsx"].flatMap((name) => [[`${name}-1280`, 1], [`${name}-340`, 1]])), "one file for each tap");

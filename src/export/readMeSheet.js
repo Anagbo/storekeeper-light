@@ -64,7 +64,9 @@ function readMeRows(reports, look, byShop) {
       [report.table.name, index === 0 && manyShops(report) ? `${report.table.about} ${filter}` : report.table.about],
       ...(index === 0 && byShop ? [[byShop, look.plain
         ? "Totals for each shop and for all shops, by formula."
-        : "Totals for each shop and for all shops. Formulas: change a number on the first sheet and these update."]] : [])
+        : "Totals for each shop and for all shops. Formulas: change a number on the first sheet and these update."]] : []),
+      // How fresh each shop is on this phone, under the table that is as of now.
+      ...(report.freshness ?? []).map(({ name, line }) => [name, line])
     ]),
     // A shop of the owner that is not in the file, and why, in the words of My money.
     ...first.leftOut.map(({ name, why }) => [name, why]),

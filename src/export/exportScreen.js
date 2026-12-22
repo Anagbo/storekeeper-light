@@ -5,7 +5,7 @@ import { readShopMoney, shopNameAndCurrency } from "../db/shopMoneyReader.js";
 import { getShopState } from "../db/shopState.js";
 import { canSeeBatchCosts, loadStockNow } from "../db/stockBatches.js";
 import { NOT_IN_TOTAL, readShopEntries, reasonFor, showsProfit } from "../pos/combinedMoney.js";
-import { reasonLine, shopLabel } from "../pos/MyMoneyShops.jsx";
+import { reasonLine, rowLine, shopLabel } from "../pos/MyMoneyShops.jsx";
 import { upToToday } from "../pos/myMoneyPeriod.js";
 import { keptSellerNames } from "../pos/myMoneyReport.js";
 import { rememberedStaffNames } from "../pos/staffNames.js";
@@ -50,14 +50,25 @@ const NAMES = Object.freeze({
     return { customers, suppliers, sellers: { ownerId: meta ? actorIdNow(meta) : null, names: new Map([...kept, ...staff]) } };
   }
 });
-const readWithNames = (shopId, range, options) => readShopMoney(shopId, range, { ...options, more: NAMES });
+// The names and the stock of now, as the Stock screen has it.
+const namesAndStock = (stockOptions) => ({
+  tables: [...NAMES.tables, "stockEvents"],
+  async read(database) {
+    const [names, stock] = await Promise.all([NAMES.read(database), loadStockNow(stockOptions, database)]);
+    return { ...names, stock };
+  }
+});
 
 // The shops of a file over a period. combined: the shops of My money, All shops, as loadCombinedShops gives them; without
 // it the open shop alone. Each shop is read once, one after the other, with the read-only reader of My money, and the
 // shops in the file are the ones in its total (reasonFor); the others are named in the file with their reason.
-async function readShops(period, combined) {
+// withStock: also each shop's stock, in the same read, so a shop whose stock cannot be read is left out of every sheet.
+async function readShops(period, combined, withStock) {
+  const now = Date.now();
+  const more = withStock ? namesAndStock({ withCost: await canSeeBatchCosts(), now }) : NAMES;
+  const read = (shopId, range, options) => readShopMoney(shopId, range, { ...options, more });
   const { shops, openId, listedIds, sessionShops } = combined ?? openShopOnly();
-  const { entries, openRead, openCurrency } = await readShopEntries({ period, shops, openId, listedIds, sessionShops, read: readWithNames });
+  const { entries, openRead, openCurrency } = await readShopEntries({ period, shops, openId, listedIds, sessionShops, read });
   const all = entries.map((entry) => {
     const reason = reasonFor(entry, openCurrency);
     return { ...entry.read, reason, name: shopLabel(entry.name || entry.read?.name, reason === NOT_IN_TOTAL.parked) };
@@ -65,6 +76,7 @@ async function readShops(period, combined) {
   const included = all.filter(({ reason }) => !reason);
   if (included.length === 0) throw new Error("No shop could be read for the file.");
   return {
+    now,
     period,
     shops: included,
     leftOut: all.filter(({ reason }) => reason).map(({ name, reason }) => ({ name, why: reasonLine(reason) })),
@@ -74,10 +86,16 @@ async function readShops(period, combined) {
   };
 }
 
-const overPeriod = (name, reports) => async ({ period: shown, combined, tables }) => {
+const overPeriod = (name, reports, { stock = false } = {}) => async ({ period: shown, combined, tables }) => {
   const period = upToToday(shown);
-  return { name: `${name} ${period.from} to ${period.to}`, reports: reports(await readShops(period, combined), tables) };
+  return { name: `${name} ${period.from} to ${period.to}`, reports: reports(await readShops(period, combined, stock && tables === "all"), tables) };
 };
+
+const stockOfShops = ({ shops, now, profit }) => stockNowReport({
+  shops: shops.map(({ name, currency, stock, sync }) => ({ ...stock, name, currency, freshness: rowLine({ sync }, undefined, new Date(now)) })),
+  now,
+  profit
+});
 
 // What each screen gives: the name of its file and its reports, the sheets in order. The CSV is the first of them, so the
 // others are not made for it (tables: "all" or "first").
@@ -88,7 +106,7 @@ const SCREENS = Object.freeze({
     const { sales, lines } = saleReports(read);
     return [daily, sales, lines];
   }),
-  allShops: overPeriod("Daily summary", (read, tables) => [dailySummary(read), ...(tables === "first" ? [] : [moneySpentReport(read)])]),
+  allShops: overPeriod("Daily summary", (read, tables) => [dailySummary(read), ...(tables === "first" ? [] : [moneySpentReport(read), stockOfShops(read)])], { stock: true }),
   customers: overPeriod("Money spent", (read) => [moneySpentReport(read)]),
   async stock() {
     const now = Date.now();
@@ -96,7 +114,7 @@ const SCREENS = Object.freeze({
     const profit = await canSeeBatchCosts();
     const { shop, ...stock } = await loadStockNow({ shopId: getShopState().shopId, withCost: profit, now });
     const { name, currency } = shopNameAndCurrency(shop);
-    const report = stockNowReport({ shop: { ...stock, name: shopLabel(name), currency }, now, profit });
+    const report = stockNowReport({ shops: [{ ...stock, name: shopLabel(name), currency }], now, profit });
     return { name: `${report.table.name} ${report.from}`, reports: [report] };
   }
 });

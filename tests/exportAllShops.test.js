@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { createShopDatabase, shopDatabaseName } from "../src/db/db.js";
+import { loadStockBatches } from "../src/db/stockBatches.js";
 import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
-import { product, sale, saleLine } from "./helpers/builders.js";
+import { shelfValue } from "../src/utils/shelfValue.js";
+import { product, sale, saleLine, stockEvent } from "./helpers/builders.js";
 import { allTexts, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
@@ -172,11 +174,102 @@ test("the shops of the total and only those, each with its own My money figures;
   const lines = Array.from({ length: readMe.rowCount }, (_, index) => [1, 2].map((column) => readMe.getCell(index + 1, column).value));
   const reasons = Object.fromEntries(lines);
   assert.deepEqual([reasons.Lagos, reasons["Old local"], reasons["'=Gone"], reasons.Takoradi], ["Different currency", "Only on this phone", "Not on this phone", "Not on this phone"]);
-  assert.equal(reasons.Kejetia, undefined, "a shop in the file has no such line");
+  assert.equal(reasons.Kejetia, "Not updated yet", "a shop in the file has how fresh it is instead");
 
   const rows = (await csv.blob.text()).trimEnd().split("\r\n").slice(1);
   assert.equal(rows.length, 6 * 2, "six days up to today, two shops");
   assert.deepEqual([...new Set(rows.map((row) => row.split(",")[1]))], ["Kejetia", "Adum"]);
+});
+
+// Counted goods in the shops: Kejetia has more rice than Adum, at two costs; the beans of Adum have no cost and were sold
+// below zero in Kejetia. Kejetia was updated today, Adum yesterday and not wholly, Lagos never.
+async function withStock() {
+  await fiveShops();
+  const arrived = { kejetia: [["Rice", 20, 300], ["Rice", 10, 345], ["Beans", 2, null]], adum: [["Rice", 5, 280], ["Beans", 9, null]], lagos: [["Rice", 99, 100]] };
+  const updated = { kejetia: { lastPullAt: at(19, 8) }, adum: { lastPullAt: at(18, 17), pullPending: true } };
+  for (const [key, lines] of Object.entries(arrived)) {
+    await using(ids[key], async (database) => {
+      const items = await database.products.toArray();
+      await database.products.bulkPut(items.map((item) => ({ ...item, trackStock: true, category: "Food" })));
+      await database.stockEvents.bulkPut(lines.map(([name, quantity, unitCostPesewas], index) => stockEvent({ productId: items.find((item) => item.name === name).id, quantity, unitCostPesewas, createdAt: at(1) + index })));
+      if (updated[key]) await database.syncState.put({ key: "sync", ...updated[key] });
+    });
+  }
+}
+const tableOf = (sheet) => {
+  const names = headingsOf(sheet, 4);
+  const rows = [];
+  for (let row = 5; sheet.getCell(row, 2).value; row += 1) rows.push(Object.fromEntries(names.map((name, index) => [name, shownIn(sheet.getCell(row, index + 1))])));
+  return rows;
+};
+const readMeOf = (book) => {
+  const sheet = book.getWorksheet("Read me");
+  return Array.from({ length: sheet.rowCount }, (_, index) => [1, 2].map((column) => sheet.getCell(index + 1, column).value));
+};
+
+// Dexie looks at the design of every table in one transaction when it opens a database; no record is read in it.
+const isOpening = (database, stores) => [...stores].length === database.objectStoreNames.length;
+
+test("Stock now: the items of the shops of the total, each shop tied to its own Money on your shelf; read only for the Excel file, one shop at a time", async () => {
+  await withStock();
+  await openMyMoney();
+  // Every transaction that touches the stock of a shop from here on.
+  const reads = new Set();
+  const objectStore = IDBTransaction.prototype.objectStore;
+  mock.method(IDBTransaction.prototype, "objectStore", function storeOf(name) {
+    if (name === "stockEvents" && !isOpening(this.db, this.objectStoreNames)) reads.add(this);
+    return objectStore.call(this, name);
+  });
+  await chooseAll();
+  await save("csv");
+  assert.equal(reads.size, 0, "no stock is read by the page or for the CSV");
+  const before = await everything();
+  reads.clear();
+  const xlsx = await save("xlsx");
+  assert.deepEqual([...reads].map(({ db, mode }) => [db.name, mode]), [ids.kejetia, ids.adum, ids.lagos].map((id) => [shopDatabaseName(id), "readonly"]), "each shop once, in turn");
+  IDBTransaction.prototype.objectStore.mock.restore();
+  assert.deepEqual(await everything(), before, "nothing is written");
+
+  const book = await readBook(await xlsx.blob.arrayBuffer());
+  assert.deepEqual(book.worksheets.map(({ name }) => name), ["Daily summary", "By shop", "Money spent", "Stock now", "Read me"]);
+  const sheet = book.getWorksheet("Stock now");
+  const rows = tableOf(sheet);
+  assert.deepEqual(rows.map((row) => [row.Shop, row.Item, row["In stock"]]), [["Kejetia", "Beans", -2], ["Kejetia", "Rice", 13], ["Adum", "Beans", 4], ["Adum", "Rice", 4]]);
+  assert.equal(sheet.getCell("A2").value, "19 Dec 2026  ·  2 shops  ·  4 items", "today, not the week");
+  for (const [name, id] of [["Kejetia", ids.kejetia], ["Adum", ids.adum]]) {
+    const { totalPesewas } = await using(id, async (database) => shelfValue(await loadStockBatches({ withCost: true, now: NOW }, database), new Map((await database.products.toArray()).map((item) => [item.id, item.name]))));
+    const inFile = rows.filter(({ Shop }) => Shop === name).reduce((sum, row) => sum + Math.round((row["Value at cost"] ?? 0) * 100), 0);
+    assert.ok(inFile > 0);
+    assert.equal(BigInt(inFile), totalPesewas, name);
+  }
+
+  const lines = readMeOf(book);
+  const from = lines.findIndex(([name]) => name === "Stock now");
+  assert.deepEqual(lines.slice(from + 1, from + 4), [["Kejetia", "Updated 08:00"], ["Adum", "Partly updated 18/12/2026, 17:00"], ["Lagos", "Different currency"]]);
+});
+
+test("Stock now: a shop whose stock cannot be read is in no sheet and named with its reason; without profit no cost", async () => {
+  await withStock();
+  await m.preferences.setPreference("showEstimatedProfit", false);
+  await openMyMoney();
+  await chooseAll();
+  const objectStore = IDBTransaction.prototype.objectStore;
+  let refused = 0;
+  mock.method(IDBTransaction.prototype, "objectStore", function storeOf(name) {
+    if (name === "stockEvents" && this.db.name === shopDatabaseName(ids.adum) && !isOpening(this.db, this.objectStoreNames)) {
+      refused += 1;
+      throw new Error("test: the stock cannot be read");
+    }
+    return objectStore.call(this, name);
+  });
+  const xlsx = await save("xlsx");
+  IDBTransaction.prototype.objectStore.mock.restore();
+  assert.ok(refused > 0, "only the stock was refused");
+  const book = await readBook(await xlsx.blob.arrayBuffer());
+  for (const name of ["Daily summary", "Money spent", "Stock now"]) assert.ok(![...allTexts({ worksheets: [book.getWorksheet(name)] })].includes("Adum"), name);
+  assert.deepEqual([...new Set(tableOf(book.getWorksheet("Stock now")).map(({ Shop }) => Shop))], ["Kejetia"]);
+  assert.equal(Object.fromEntries(readMeOf(book)).Adum, "Could not update");
+  assert.doesNotMatch([...allTexts(book)].join("\n"), /cost|profit/i);
 });
 
 test("Show estimated profit of the open shop decides for All shops, as on the screen; without view_reports no buttons", async () => {

@@ -17,6 +17,9 @@ const at = (day, hour = 9, minute = 0) => new Date(2026, 11, day, hour, minute).
 // What must never be in a file.
 export const PRIVATE = Object.freeze({ customer: "0241112223", supplier: "0243334445", note: "owes since Easter" });
 
+// How fresh each of the three shops is on this phone, in the words of My money.
+export const FRESHNESS = Object.freeze(["Updated 11:45", "Updated 20/12/2026, 18:05", "Not updated yet"]);
+
 const [RICE, SOAP, OIL, BREAD, LAMP] = [1, 2, 3, 4, 5].map(productIdFor);
 // sign: put before every name and note a person typed (a spreadsheet could take it for a formula).
 function productsOf(sign) {
@@ -104,10 +107,12 @@ export function screenReports({ profit = true, sign = "" } = {}) {
   const one = { shops: [own], period: PERIOD, profit };
   const all = { shops: [own, ...others], period: PERIOD, profit };
   const { sales, lines } = saleReports(one);
+  const stockOfShop = ({ name, currency, transactions, products }, freshness) => ({ name, currency, ...stockOf(transactions, products), freshness });
+  const stockOfAll = all.shops.map((shop, index) => stockOfShop(shop, FRESHNESS[index]));
   return {
     whatSells: [dailySummary(one), sales, lines],
-    stock: [stockNowReport({ shop: { name: own.name, currency: own.currency, ...stockOf(own.transactions, own.products) }, now: NOW, profit })],
+    stock: [stockNowReport({ shops: [stockOfShop(own)], now: NOW, profit })],
     customers: [moneySpentReport(one)],
-    allShops: [dailySummary(all), moneySpentReport(all)]
+    allShops: [dailySummary(all), moneySpentReport(all), stockNowReport({ shops: stockOfAll, now: NOW, profit })]
   };
 }

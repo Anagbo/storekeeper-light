@@ -44,7 +44,7 @@ async function sell(day, product, units) {
 
 async function reportNow(profit = true) {
   const { products, items, lastSaleAt } = await loadStockNow({ withCost: profit, now: NOW });
-  return stockNowReport({ shop: { name: "My shop", currency: "GHS", products, items, lastSaleAt }, now: NOW, profit });
+  return stockNowReport({ shops: [{ name: "My shop", currency: "GHS", products, items, lastSaleAt }], now: NOW, profit });
 }
 const rowsByItem = ({ rows }) => Object.fromEntries(rows.map((row) => [row.item, row]));
 
@@ -128,7 +128,7 @@ test("without the right to see costs: no cost and no value in the rows, the colu
 
 test("a hidden item is in it; a name and a category a spreadsheet would take for a formula are text; no price is empty", () => {
   const products = ["=", "+", "-", "@"].map((sign, index) => ({ id: productIdFor(index + 1), name: `${sign}1+1`, category: `${sign}2`, unit: "piece", active: false }));
-  const { rows } = stockNowReport({ shop: { name: "My shop", currency: "GHS", products, items: new Map(), lastSaleAt: new Map() }, now: NOW });
+  const { rows } = stockNowReport({ shops: [{ name: "My shop", currency: "GHS", products, items: new Map(), lastSaleAt: new Map() }], now: NOW });
   assert.deepEqual(rows.map(({ item: name }) => name).sort(), ["'+1+1", "'-1+1", "'=1+1", "'@1+1"].sort());
   for (const { category, price, lastSold } of rows) assert.ok(category.startsWith("'") && price === null && lastSold === null);
 });

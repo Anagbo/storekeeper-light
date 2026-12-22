@@ -5,7 +5,7 @@ import { buildCsv } from "../src/export/buildCsv.js";
 import { buildWorkbook } from "../src/export/buildWorkbook.js";
 import { EXPORT_LOOKS } from "../src/export/looks.js";
 import { allTexts, calculate, columnOf, fillOf, headingsOf, hexOf, inkOf, readBook, shownIn } from "./helpers/exportSample.js";
-import { NO_SALES_ON, PRIVATE, screenReports } from "./helpers/exportScreens.js";
+import { FRESHNESS, NO_SALES_ON, PRIVATE, screenReports } from "./helpers/exportScreens.js";
 
 // The files of the four screens, read back in each look: Sales, Sale lines, Stock now and Money spent beside the Daily
 // summary. How the Daily summary itself is drawn: tests/exportWorkbook.test.js. The figures: the exportSaleTables,
@@ -15,7 +15,7 @@ const SHEETS = {
   whatSells: ["Daily summary", "Sales", "Sale lines", "Read me"],
   stock: ["Stock now", "Read me"],
   customers: ["Money spent", "Read me"],
-  allShops: ["Daily summary", "By shop", "Money spent", "Read me"]
+  allShops: ["Daily summary", "By shop", "Money spent", "Stock now", "Read me"]
 };
 const TABLES = {
   Sales: { frozen: [4, "E5"], totals: ["Sales", "Cash", "MoMo", "Given on credit"], headings: ["Date", "Day", "Time", "Shop", "Customer", "Sold by", "Items", "Sales", "Cash", "MoMo", "Given on credit", "Currency"] },
@@ -187,18 +187,32 @@ test("the numbers in the cells: a kilo item, an item with no cost, a stock below
   assert.ok(items.Rice["In stock"] > 0 && items.Rice["Value at cost"] > 0 && items.Rice["Days left"] > 14 && items.Rice["Last sold"] instanceof Date);
 });
 
+test("Stock now of All shops: the items of all three shops, by shop, category and item; the line under the title has today and not the period", async () => {
+  for (const [look, book] of [["green", (await booksOf("green")).allShops], ["plain", (await booksOf("plain")).allShops]]) {
+    const sheet = book.getWorksheet("Stock now");
+    const rows = Array.from({ length: 12 }, (_, index) => [1, 2].map((column) => sheet.getCell(FIRST + index, column).value));
+    const items = ["Bread", "Cooking oil", "Rice", "Washing soap"];
+    assert.deepEqual(rows, ["My shop", "Ama’s Shop", "Kofi’s Shop"].flatMap((shop) => items.map((item) => [shop, item])), look);
+    assert.equal(sheet.getCell("A2").value, "22 Dec 2026  ·  3 shops  ·  12 items", look);
+  }
+});
+
 test("Read me: the sheets and the columns of this file and no others; a column with the name of a sheet is called a column", async () => {
   const expected = {
     whatSells: ["Daily summary", "Sales", "Sale lines", "Column Sales", "Debts paid", "Estimated profit", "Items", "Cost for one", "Profit", "Colours", "CSV"],
     stock: ["Stock now", "In stock", "Cost for one", "Value at cost", "Days left", "Last sold", "Colours", "CSV"],
     customers: ["Money spent", "Cash", "Column Money spent", "Colours", "CSV"],
-    allShops: ["Daily summary", "By shop", "Money spent", "Sales", "Debts paid", "Estimated profit", "Cash", "Column Money spent", "Colours", "CSV"]
+    allShops: [
+      "Daily summary", "By shop", "Money spent", "Stock now", "My shop", "Ama’s Shop", "Kofi’s Shop",
+      "Sales", "Debts paid", "Estimated profit", "Cash", "Column Money spent", "In stock", "Cost for one", "Value at cost", "Days left", "Last sold", "Colours", "CSV"
+    ]
   };
   for (const [screen, book] of Object.entries(await booksOf("green"))) {
     const sheet = book.getWorksheet("Read me");
     const rows = Array.from({ length: sheet.rowCount - 2 }, (_, index) => [1, 2].map((column) => sheet.getCell(3 + index, column).value));
     assert.deepEqual(rows.map(([name]) => name), expected[screen], screen);
-    const { Colours: colours, CSV: csv } = Object.fromEntries(rows);
+    const { Colours: colours, CSV: csv, ...texts } = Object.fromEntries(rows);
+    if (screen === "allShops") assert.deepEqual(["My shop", "Ama’s Shop", "Kofi’s Shop"].map((name) => texts[name]), FRESHNESS);
     assert.equal(/Estimated profit|Profit goes/.test(colours), ["whatSells", "allShops"].includes(screen), screen);
     assert.equal(/Weekends/.test(colours), screen !== "stock", screen);
     assert.match(csv, ["whatSells", "allShops"].includes(screen) ? /^The first sheet as/ : /^The same table as/, screen);
