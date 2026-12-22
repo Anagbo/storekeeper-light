@@ -8,7 +8,7 @@ import {
 } from "./helpers/softLook.js";
 
 // Run 2 of the soft look (rules_global.visual_system points 5, 7, 8, 13, 14), real Edge at 340 and 360:
-// Sell item tiles (hairline, 34px avatar, nowrap stock chip, names never cut, two columns), the search field and
+// Sell item tiles (hairline, no avatar on the phone and 34px on wide, nowrap stock chip, names never cut, two columns), the search field and
 // date field (1px #64748B, one 2px focus ring), Sale recorded (Send alone, Copy and Done in one 56px row, New
 // sale the one filled button), no dashed buttons, and every chip row (view chips are mint with the 2px border
 // and a tick when selected; the rows still fit at 48px with nothing cut).
@@ -62,9 +62,20 @@ async function checkChipRow(app, selector, label, { tick = true, minHeight = 48 
   }
 }
 
-test("Sell item tiles: hairline, 34px tinted avatar, nowrap stock chip, names never cut, two columns; selected keeps its 2px border and badge (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+test("wide Sell item tiles keep the 34px tinted avatar (1024px)", { skip: SKIP, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    for (const width of WIDTHS) {
+    await app.open("shop", 1024, 768);
+    await app.toSell();
+    await app.allItems();
+    await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length >= 6`), "the item tiles");
+    await sleep(300);
+    for (const tile of await app.evaluate(TILE_PROBE)) assertSoftTile(tile, `1024: ${tile.name}`);
+  });
+});
+
+test("Sell item tiles: hairline, no avatar, nowrap stock chip, names never cut, two columns; selected keeps its 2px border and badge (340, 360, 393px)", { skip: SKIP, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of [...WIDTHS, 393]) {
       await app.open("shop", width, 740);
       await app.toSell();
       await app.allItems();
@@ -114,6 +125,8 @@ test("Sell search field and Stock arrived date field: 1px #64748B border, one 2p
     await waitFor(() => app.evaluate(`!![...document.querySelectorAll("button")].find((b) => /^Stock arrived$/.test(b.textContent.trim()) && b.offsetParent)`), "Stock arrived");
     await app.click("^Stock arrived$");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "the tiles");
+    const avatars = (await app.evaluate(TILE_PROBE)).map((tile) => tile.avatar?.w);
+    assert.ok(avatars.length > 0 && avatars.every((w) => w === 34), `Stock arrived keeps the 34px avatar on the phone (${avatars})`);
     await app.click("^Sugar, ");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-arrived-on] input")`), "Arrived on");
     const date = await app.evaluate(lookOf("[data-arrived-on] input"));

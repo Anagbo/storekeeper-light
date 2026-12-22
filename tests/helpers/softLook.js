@@ -145,15 +145,16 @@ export const TILE_PROBE = `[...document.querySelectorAll("[data-item-tile]")].fi
     badge: Boolean(t.querySelector("[data-count-badge]")), overflowX: t.scrollWidth > t.clientWidth + 0.5 };
 })`;
 
-// An unselected tile: a 1px #E2E8F0 hairline (never a 2px dark border), the 34px tinted avatar, the price in
-// dark green, a stock chip that never wraps, nothing cut, at least 48px high (62px or more by design).
+// An unselected Sell tile: a 1px #E2E8F0 hairline (never a 2px dark border), no avatar on the phone and the 34px
+// tinted one on wide, the price in dark green, a stock chip that never wraps, nothing cut, at least 48px high (62px or more by design).
 export function assertSoftTile(tile, label) {
   assert.equal(tile.borderWidth, 1, `${label}: a 1px border`);
   assert.equal(tile.borderColor, HAIRLINE, `${label}: the #E2E8F0 hairline`);
-  // Below 390px the avatar may be smaller or missing (architect, 22 Dec 2026: room for the price and the chip).
-  if (tile.screen >= 390) assert.deepEqual([tile.avatar?.w, tile.avatar?.h], [34, 34], `${label}: the avatar is 34px`);
-  if (tile.avatar) {
-    assert.ok(tile.avatar.w <= 34 && tile.avatar.w === tile.avatar.h, `${label}: the avatar is 34px or less, as wide as tall`);
+  // The phone Sell grid (below 768px) has no avatar at any width (owner, 22 Dec 2026); wide Sell keeps the 34px one.
+  if (tile.screen < 768) {
+    assert.equal(tile.avatar, null, `${label}: no avatar on the phone`);
+  } else {
+    assert.deepEqual([tile.avatar?.w, tile.avatar?.h], [34, 34], `${label}: the avatar is 34px`);
     assert.equal(tile.avatar.bg, AVATAR_BG, `${label}: the avatar tint #E3F4EA`);
     assert.equal(tile.avatar.color, TINT_TEXT, `${label}: the letter is #064E3B`);
     assert.ok(parseFloat(tile.avatar.radius) >= tile.avatar.w / 2, `${label}: the avatar is a circle`);

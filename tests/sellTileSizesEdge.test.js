@@ -7,7 +7,7 @@ import { addItem, readSell, sellSeed } from "./helpers/sellBar.js";
 
 // The Sell item tiles (rules_global.visual_system point 7) measured in real Edge at 340x667, 360x740 and 393x852:
 // tile width, own height, avatar, how many lines the name takes, and whether the stock chip sits beside the price.
-// Checked: 48px or taller, 17px text, no name, price or chip cut, the chip never wrapped, nothing sideways.
+// Checked: 48px or taller, 17px text, no avatar, no name, price or chip cut, the chip never wrapped, nothing sideways.
 // The sizes are printed. TILE_SHOTS_DIR=<folder> also saves pictures (TILE_SHOTS_NAME names the set).
 const skip = !browser && "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.TILE_SHOTS_DIR;
@@ -53,6 +53,7 @@ function check(tiles, at) {
     assert.ok(tile.smallest >= 17, `${what}: 17px text (${tile.smallest})`);
     assert.equal(tile.cut, false, `${what}: nothing is cut`);
     assert.equal(tile.inside, true, `${what}: name, price and chip stay inside the tile`);
+    assert.equal(tile.avatar, 0, `${what}: no avatar on the phone`);
     assert.equal(tile.priceLines, 1, `${what}: the price is on one line`);
     if (tile.chipLines) assert.equal(tile.chipLines, 1, `${what}: the stock chip is not wrapped`);
   }
