@@ -47,11 +47,11 @@ async function shop() {
   await m.sales.recordCashSale({ amountPesewas: 700, cashReceivedPesewas: 300, momoReceivedPesewas: 400, attemptId: "b", now: at("2026-12-17T09:00:00") });
   await m.sales.recordCashSale({ amountPesewas: 9_900, attemptId: "outside", now: at("2026-12-16T09:00:00") });
 }
-async function open({ without = [], width } = {}) {
+async function open({ without = [], width, choice = DAYS } = {}) {
   app = await openAs(m, shopId, "owner", { width });
   const capabilities = ALL.filter((name) => !without.includes(name));
   await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities, planCapabilities: capabilities, limits: {}, planId: "any" }, { replace: true });
-  await goTo(app, "WhatSells", { moneyChoice: DAYS });
+  await goTo(app, "WhatSells", { moneyChoice: choice });
 }
 const button = (format) => [...walk(app.view.tree)].find((node) => node.type === "button" && node.props["data-export"] === format);
 async function save(format) {
@@ -94,6 +94,27 @@ test("Excel: the same days in a workbook, in the look of a shop that chose none"
   assert.deepEqual([sheet.getCell("B5").value, shownIn(sheet.getCell("C5")), shownIn(sheet.getCell("C6")), shownIn(sheet.getCell("C7"))], ["'=Kejetia", 7, 20, 27]);
   assert.equal(fillOf(sheet.getCell("A4")), "F2F2F2");
   assert.equal(released.length, 1);
+});
+
+test("This week and This month end today: no row, no title and no name with a day still to come", async () => {
+  await shop();
+  // A phone whose clock was wrong: a sale of tomorrow.
+  await m.sales.recordCashSale({ amountPesewas: 5_500, attemptId: "tomorrow", now: at("2026-12-20T09:00:00") });
+  for (const [kind, first, rows] of [["week", "14", 6], ["month", "01", 19], ["day", "19", 1]]) {
+    await open({ choice: { kind } });
+    await save("csv");
+    await save("xlsx");
+    const [csv, xlsx] = files.slice(-2);
+    assert.deepEqual([csv.name, xlsx.name], ["csv", "xlsx"].map((type) => `Daily summary 2026-12-${first} to 2026-12-19.${type}`));
+    const days = (await csv.blob.text()).trimEnd().split("\r\n").slice(1).map((line) => line.slice(0, 10));
+    assert.deepEqual([days.length, days[0], days.at(-1)], [rows, `2026-12-${first}`, "2026-12-19"], kind);
+    const sheet = (await readBook(await xlsx.blob.arrayBuffer())).getWorksheet("Daily summary");
+    assert.match(sheet.getCell("A2").value, kind === "day" ? /^19 Dec 2026 {2}·/ : /^\d+ Dec 2026 to 19 Dec 2026 {2}·/);
+    assert.equal(sheet.getCell(5 + rows, 1).value, "Total", kind);
+    app.unmount();
+    app.restoreConsole();
+  }
+  app = null;
 });
 
 test("Excel: in the look the shop chose; in a plan without the choice, in the build's look", async () => {

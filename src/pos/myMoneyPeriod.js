@@ -93,6 +93,12 @@ export function buildMyMoneyPeriod(kind, now = new Date(), custom = {}) {
   throw new TypeError(`Unknown My money period: ${kind}`);
 }
 
+// The period without the days still to come (This week and This month end later): the same object when it ends today or
+// before. For the exported files; the screens show the whole period.
+export function upToToday(period, now = new Date()) {
+  return period.to > localDayKey(now) ? fromDays(period.kind, parseLocalDay(period.from), startOfDay(now)) : period;
+}
+
 // A period given as a kind ("day", "week" ...) or as a period object becomes the period object.
 export function toMyMoneyPeriod(period, now = new Date()) {
   if (period && typeof period === "object") {
