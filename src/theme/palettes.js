@@ -110,8 +110,7 @@ export const PALETTES = Object.freeze({
   lightgrey: preset({ primary: "#1D4ED8", light: "#EEF1F5", onLight: "#1E293B", edge: "#CBD5E1" }),
   mint: preset({ primary: "#047857", light: "#E4F6EE", onLight: "#064E3B", edge: "#9FD8BC" }),
   teal: preset({ primary: "#115E59", light: "#E3F3F1", onLight: "#134E4A", edge: "#A5D4CF" }),
-  // A dark moss, not a brown: brown is the fixed colour of a notice (tests/paletteStatusDistance.test.js).
-  earth: preset({ primary: "#283A12", light: "#FAF1E4", onLight: "#5B2A0A", edge: "#E2CBA8", pressedLighter: true }),
+  earth: preset({ primary: "#92400E", light: "#FAF1E4", onLight: "#5B2A0A", edge: "#E2CBA8" }),
   charcoal: preset({ primary: "#18212B", light: "#EFF5F3", onLight: "#18212B", edge: "#C9D8D3", accent: "#059669", pressedLighter: true })
 });
 

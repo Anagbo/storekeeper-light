@@ -27,14 +27,17 @@ for (const key of Object.keys(PALETTES).filter((name) => name !== "default")) {
   });
 }
 
-// Earth's primary was the notice brown itself until 22 Dec 2026. The owner's rule: at least 18 apart, and at least 8
-// as a colour-blind person sees them.
-test("earth: the primary can be told from the notice brown, in all four views", () => {
-  const primary = paletteVariables("earth")["--color-primary"];
-  const views = [distance(STATUS.notice, primary), ...BLIND_KINDS.map((kind) => distance(seenWith(kind, STATUS.notice), seenWith(kind, primary)))];
+// How far a palette's primary is from the fixed notice brown: normal sight, no red, no green, no blue.
+const fromNotice = (key) => {
+  const primary = paletteVariables(key)["--color-primary"];
+  return [distance(STATUS.notice, primary), ...BLIND_KINDS.map((kind) => distance(seenWith(kind, STATUS.notice), seenWith(kind, primary)))];
+};
+const rounded = (views) => views.map((number) => number.toFixed(1));
+
+// The owner accepted this overlap on 22 Dec 2026: earth keeps its brown, and a notice still has its words and its amber.
+test("earth: the primary is the notice brown itself, an overlap the owner accepted", () => {
   assert.equal(STATUS.notice, "#92400E");
-  assert.deepEqual(views.map((number) => number.toFixed(1)), ["20.2", "9.2", "16.7", "23.1"]);
-  assert.ok(views[0] >= 18 && views.every((number) => number >= 8));
+  assert.deepEqual(rounded(fromNotice("earth")), ["0.0", "0.0", "0.0", "0.0"]);
 });
 
 test("the simulation: a grey stays grey, and red and green come closer without red or green sight", () => {
