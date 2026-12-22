@@ -236,6 +236,10 @@ const NUMBER_ALLOWED = [
   ["config/plans.js", "Number(raw)", "price from the build environment, checked as digits first"],
   ["db/receiptNumber.js", "Number(match[2])", "the running number of a restored receipt_no, digits checked by the pattern first"],
   ["db/debts.js", "Number(right.id === debtResult.id)", "a boolean in a sort"],
+  ["export/saleTables.js", "sales: Number(sales)", "a BigInt line total of saved records back to whole pesewas for a cell of the file; lineSales only gives safe amounts"],
+  ["export/saleTables.js", "sales: Number(unexplained)", "a BigInt rest of a saved sale, its total less its lines, back to whole pesewas for a cell of the file"],
+  ["export/stockNowTable.js", "Number(left === null) - Number(right === null)", "booleans in a sort"],
+  ["export/stockNowTable.js", "[id, Number(pesewas)]", "the BigInt value of an item on the shelf back to whole pesewas for a cell of the file"],
   ["lib/blendedProfit.js", "Number(big)", "a BigInt Estimated profit back to whole pesewas, checked as safe first (rules_global.blended_profit)"],
   ["lib/formatDate.js", "Number(match[", "digits of an ISO date"],
   ["lib/formatGhs.js", "Number(minorUnits)", "shows whole pesewas (minor units, 1G-2), nothing is parsed"],
@@ -249,6 +253,7 @@ const NUMBER_ALLOWED = [
   ["pos/receiptTemplates.js", "Number(year)", "digits of an ISO date"],
   ["pos/reminderLabel.js", "Number(lastReminderAt)", "a timestamp"],
   ["utils/runOut.js", "Number(daysLeft)", "a BigInt count of days, 14 or less, not money (rules_global.stock_leftovers)"],
+  ["utils/runOut.js", "Number(rate.daysLeft)", "the same count of days for the exported Stock now, however long, not money"],
   ["utils/stockBatches.js", "Number((BigInt(totalPesewas) * BigInt(quantity)) / BigInt(quantityMilli))", "a BigInt part of a line total back to whole pesewas, never more than the safe total (rules_global.batch_engine)"],
   ["utils/whatSells.js", "Number(milli)", "a BigInt sum of sold quantities back to thousandths, only when it is a safe number (rules_global.what_sells)"]
 ];
