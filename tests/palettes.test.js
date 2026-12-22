@@ -42,7 +42,7 @@ const PRESETS = {
   lightgrey: ["#1D4ED8", "#EEF1F5", "#1E293B", "#CBD5E1", "#1D4ED8"],
   mint: ["#047857", "#E4F6EE", "#064E3B", "#9FD8BC", "#047857"],
   teal: ["#115E59", "#E3F3F1", "#134E4A", "#A5D4CF", "#115E59"],
-  earth: ["#92400E", "#FAF1E4", "#5B2A0A", "#E2CBA8", "#92400E"],
+  earth: ["#283A12", "#FAF1E4", "#5B2A0A", "#E2CBA8", "#283A12"],
   charcoal: ["#18212B", "#EFF5F3", "#18212B", "#C9D8D3", "#059669"]
 };
 
@@ -80,7 +80,7 @@ test("every preset keeps the default's order of lightness inside a role", () => 
 });
 
 // The very dark primaries: darker still could not be seen, so their pressed look is lighter (paletteContrast.test.js).
-const PRESSED_LIGHTER = { slate: "#57606E", charcoal: "#3B434C" };
+const PRESSED_LIGHTER = { slate: "#57606E", earth: "#4A5A39", charcoal: "#3B434C" };
 
 test("the pressed primary is 12 percent darker in lightness, or 18 percent white on a very dark one", () => {
   for (const [key, wanted] of Object.entries(PRESSED_LIGHTER)) assert.equal(PALETTES[key].primaryPressed["primary-pressed"], wanted, key);

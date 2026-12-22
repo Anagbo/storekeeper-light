@@ -27,6 +27,16 @@ for (const key of Object.keys(PALETTES).filter((name) => name !== "default")) {
   });
 }
 
+// Earth's primary was the notice brown itself until 22 Dec 2026. The owner's rule: at least 18 apart, and at least 8
+// as a colour-blind person sees them.
+test("earth: the primary can be told from the notice brown, in all four views", () => {
+  const primary = paletteVariables("earth")["--color-primary"];
+  const views = [distance(STATUS.notice, primary), ...BLIND_KINDS.map((kind) => distance(seenWith(kind, STATUS.notice), seenWith(kind, primary)))];
+  assert.equal(STATUS.notice, "#92400E");
+  assert.deepEqual(views.map((number) => number.toFixed(1)), ["20.2", "9.2", "16.7", "23.1"]);
+  assert.ok(views[0] >= 18 && views.every((number) => number >= 8));
+});
+
 test("the simulation: a grey stays grey, and red and green come closer without red or green sight", () => {
   for (const kind of BLIND_KINDS) assert.ok(distance("#808080", seenWith(kind, "#808080")) < 1, kind);
   const apart = distance("#C00000", "#008000");

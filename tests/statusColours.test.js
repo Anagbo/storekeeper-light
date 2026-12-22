@@ -60,8 +60,6 @@ test("no screen writes its own red, amber, WhatsApp or online shade", () => {
     const file = `src/${String(entry).replaceAll("\\", "/")}`;
     if (!/\.jsx?$/.test(file)) continue;
     read(file).split(/\r?\n/).forEach((line, index) => {
-      // The owner's earth preset has the same brown as its primary (palette run 4); it is not a status there.
-      if (file === "src/theme/palettes.js" && line.includes('earth: preset({ primary: "#92400E"')) return;
       if (/\b(rose|(?<!status-)amber)-\d{2,3}\b|#(B91C1C|92400E|F59E0B|FEF3C7|FDE68A|25D366|22C55E|14532D)\b/i.test(line)) found.push(`${file}:${index + 1}`);
     });
   }
