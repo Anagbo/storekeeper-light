@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { fillOf, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
+import { allTexts, fillOf, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
 
@@ -129,12 +129,30 @@ test("Excel: in the look the shop chose; in a plan without the choice, in the bu
   }
 });
 
-test("without view_profit the file has no profit; a shop with no name is My shop", async () => {
-  await open({ without: ["view_profit"] });
-  await save("xlsx");
-  const sheet = (await readBook(await files[0].blob.arrayBuffer())).getWorksheet("Daily summary");
-  assert.deepEqual(headingsOf(sheet, 4), ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Number of sales", "Currency"]);
-  assert.equal(sheet.getCell("B5").value, "My shop");
+for (const [why, without, showProfit] of [["without view_profit", ["view_profit"], true], ["with Show estimated profit switched off", [], false]]) {
+  test(`${why} the word profit is nowhere in the files; a shop with no name is My shop`, async () => {
+    await m.preferences.setPreference("showEstimatedProfit", showProfit);
+    await open({ without });
+    await save("xlsx");
+    await save("csv");
+    const book = await readBook(await files[0].blob.arrayBuffer());
+    const sheet = book.getWorksheet("Daily summary");
+    const headings = ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Number of sales", "Currency"];
+    assert.deepEqual(headingsOf(sheet, 4), headings);
+    assert.equal(sheet.getCell("B5").value, "My shop");
+    const csv = await files[1].blob.text();
+    assert.equal(csv.split("\r\n")[0].replace("\uFEFF", ""), headings.join(","));
+    assert.doesNotMatch([...allTexts(book), csv].join("\n"), /profit/i);
+    assert.deepEqual(sheet.conditionalFormattings, []);
+  });
+}
+
+test("Hide amounts does not change the file", async () => {
+  await shop();
+  await m.preferences.saveHideAmounts(true);
+  await open();
+  await save("csv");
+  assert.match(await files[0].blob.text(), /'=Kejetia,20\.00,20\.00,0\.00,0\.00,0\.00,0\.00,8\.00,100,1,GHS/);
 });
 
 test("a file that cannot be made: the words, no file, and the next tap works", async () => {

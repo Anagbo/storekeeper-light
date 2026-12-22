@@ -3,6 +3,7 @@ import { assertCan } from "../db/ownerOnly.js";
 import { readShopMoney } from "../db/shopMoneyReader.js";
 import { getShopState } from "../db/shopState.js";
 import { upToToday } from "../pos/myMoneyPeriod.js";
+import { SHOW_PROFIT_PREFERENCE } from "../pos/myMoneyReport.js";
 import { can } from "../sync/role.js";
 import { buildCsv } from "./buildCsv.js";
 import { buildWorkbook } from "./buildWorkbook.js";
@@ -22,7 +23,10 @@ export async function exportDailySummary({ format, period: shown, look, unnamed 
   const { type, build } = BUILDERS[format];
   const period = upToToday(shown);
   const read = await readShopMoney(getShopState().shopId, { start: period.start, end: period.end }, { database: currentShopDatabase() });
-  const report = dailySummary({ shops: [{ ...read, name: read.name || unnamed }], period, profit: can("view_profit") });
+  // As the profit cards of My money: the right to see profit, and the shop's Show estimated profit switch. Hide amounts
+  // does not change a file: the owner asked for it by a tap.
+  const profit = can("view_profit") && read.record?.[SHOW_PROFIT_PREFERENCE] !== false;
+  const report = dailySummary({ shops: [{ ...read, name: read.name || unnamed }], period, profit });
   const content = await build(report, look);
   saveFile(content, type, `Daily summary ${period.from} to ${period.to}.${format}`);
 }
