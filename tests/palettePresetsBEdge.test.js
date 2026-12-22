@@ -1,3 +1,3 @@
 import { checkPresets } from "./helpers/palettePresetEdge.js";
 
-checkPresets(["teal", "earth", "charcoal"]);
+checkPresets(["teal", "earth", "charcoal", "moss"]);

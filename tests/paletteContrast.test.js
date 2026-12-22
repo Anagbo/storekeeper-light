@@ -12,7 +12,7 @@ const colours = (key) => {
 };
 const round = (number) => Math.round(number * 100) / 100;
 
-const EDGE_UNDER_3 = { slate: 1.47, lightgrey: 1.48, mint: 1.61, teal: 1.63, earth: 1.57, charcoal: 1.47 };
+const EDGE_UNDER_3 = { slate: 1.47, lightgrey: 1.48, mint: 1.61, teal: 1.63, earth: 1.57, charcoal: 1.47, moss: 1.57 };
 const ACCENT_UNDER_3 = {};
 
 for (const key of PRESETS) {

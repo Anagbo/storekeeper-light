@@ -12,7 +12,7 @@ test("shopPaletteKey: nothing to draw until a shop is open and its record is rea
 
 test("shopPaletteKey: the shop's choice when the plan allows it, else the build's palette", () => {
   for (const [appPalette, planAllows, expected] of [
-    ["teal", true, "teal"], ["default", true, "default"], [null, true, "mint"], ["teal", false, "mint"], ["sunrise", true, "default"]
+    ["teal", true, "teal"], ["moss", true, "moss"],["default", true, "default"], [null, true, "mint"], ["teal", false, "mint"], ["sunrise", true, "default"]
   ]) assert.equal(shopPaletteKey({ shopId: "s-1", appPalette, planAllows, buildKey: "mint" }), expected, `${appPalette} ${planAllows}`);
   assert.equal(shopPaletteKey({ shopId: "s-1", appPalette: null, planAllows: true }), "default", "no VITE_PALETTE here");
 });

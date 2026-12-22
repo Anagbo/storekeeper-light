@@ -476,6 +476,7 @@ const ENGLISH = Object.freeze({
   "palette.teal": "Teal",
   "palette.earth": "Earth",
   "palette.charcoal": "Charcoal",
+  "palette.moss": "Moss",
   "settings.groupPayments": "Payments and plan",
   "settings.groupRecords": "Your records",
   "settings.groupShops": "Your shops",

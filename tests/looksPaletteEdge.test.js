@@ -67,7 +67,7 @@ async function settings(app, width) {
 
 const openList = async (app) => {
   await waitFor(() => app.evaluate(`(() => { const b = document.querySelector("[data-palette-dropdown]"); if (!b || b.disabled) return false; b.click(); return true; })()`), "the Colours button");
-  await waitFor(() => app.evaluate(`document.querySelectorAll("[data-palette-option]").length === 7`), "the seven palettes");
+  await waitFor(() => app.evaluate(`document.querySelectorAll("[data-palette-option]").length === 8`), "the eight palettes");
 };
 const pick = async (app, key) => {
   await openList(app);
@@ -121,11 +121,21 @@ test("a build with Mint: the owner's choice, a locked row, a salesperson and a l
       await openList(app);
       assert.deepEqual(await app.evaluate(FIT), GOOD, `${at}: the list open`);
       await picture(app, `colours-open-${width}`);
+      // The last row can be scrolled to, clear of the bottom bar: a tap in its middle lands on it.
+      assert.equal(await app.evaluate(`(() => {
+        const last = document.querySelector('[data-palette-option="moss"]');
+        last.scrollIntoView({ block: "center" });
+        const r = last.getBoundingClientRect();
+        return last.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      })()`), true, `${at}: Moss can be tapped`);
       await press(app, "Escape", 27);
       assert.equal(await app.evaluate(`!document.querySelector("[role=listbox]") && document.activeElement.matches("[data-palette-dropdown]")`), true, `${at}: Escape closes`);
       await pick(app, "teal");
       await drawn(app, "teal", `${at}, Teal picked`);
       assert.equal(await shownName(app), "Teal");
+      await pick(app, "moss");
+      await drawn(app, "moss", `${at}, Moss picked`);
+      assert.equal(await shownName(app), "Moss");
       await pick(app, "default");
       await drawn(app, "default", `${at}, Green picked`);
       assert.equal(await shownName(app), "Green");

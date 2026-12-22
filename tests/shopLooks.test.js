@@ -202,7 +202,7 @@ test("sync: a look travels alone in the shop's change, and both are in the chang
 test("backup: the two looks come back on a new phone, null too, with format 8", async () => {
   await accountIs("owner");
   await saveShopName("Ama Stores");
-  await setShopLook("palette", "mint");
+  await setShopLook("palette", "moss");
   await setShopLook("export", "ocean");
   await setShopLook("export", null);
   const backup = await buildBackup();
@@ -210,7 +210,7 @@ test("backup: the two looks come back on a new phone, null too, with format 8", 
   await freshPhone();
   const result = await importDatabaseFromJson(file(backup));
   const record = await getShopRecord();
-  assert.deepEqual([record.name, record.appPalette, record.exportLook, result.looksLeftOut], ["Ama Stores", "mint", null, 0]);
+  assert.deepEqual([record.name, record.appPalette, record.exportLook, result.looksLeftOut], ["Ama Stores", "moss", null, 0]);
 });
 
 test("backup: a bad look is left out and counted, and the rest is restored", async () => {

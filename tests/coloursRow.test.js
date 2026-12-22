@@ -10,7 +10,7 @@ import { textOf, walk } from "./helpers/renderJsx.js";
 // in tests/looksPaletteEdge.test.js; here its states, its words and what is saved.
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 const NO_LOOKS = ALL.filter((name) => !["choose_palette", "choose_export_look"].includes(name));
-const NAMES = ["Green", "Slate", "Light grey", "Mint", "Teal", "Earth", "Charcoal"];
+const NAMES = ["Green", "Slate", "Light grey", "Mint", "Teal", "Earth", "Charcoal", "Moss"];
 const LOCKED_WORDS = "Your plan does not include this.";
 const SUBSCRIPTIONS_ON = { VITE_ENABLE_SUBSCRIPTION: "true" };
 
@@ -42,7 +42,7 @@ async function pick(app, key) {
 for (const width of [undefined, 1280]) {
   const where = width ? "wide" : "phone";
 
-  test(`${where}: the plan has it: the seven palettes by name, and a pick is saved and shown`, async () => {
+  test(`${where}: the plan has it: the eight palettes by name, and a pick is saved and shown`, async () => {
     const app = await openSettings({ planCapabilities: ALL, width });
     assert.match(app.text(), /Colours/);
     assert.equal(textOf(button(app)), "Green", "nothing chosen: the build's palette");

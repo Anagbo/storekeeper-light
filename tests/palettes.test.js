@@ -36,17 +36,18 @@ test("every palette has all the roles, each with sub-roles that are colours, and
   }
 });
 
-// key: primary, light, onLight, edge, accent (the owner's six mocks; white on the primary everywhere).
+// key: primary, light, onLight, edge, accent (the owner's six mocks, and moss of 22 Dec 2026; white on the primary everywhere).
 const PRESETS = {
   slate: ["#374151", "#F3F4F6", "#1F2937", "#D1D5DB", "#374151"],
   lightgrey: ["#1D4ED8", "#EEF1F5", "#1E293B", "#CBD5E1", "#1D4ED8"],
   mint: ["#047857", "#E4F6EE", "#064E3B", "#9FD8BC", "#047857"],
   teal: ["#115E59", "#E3F3F1", "#134E4A", "#A5D4CF", "#115E59"],
   earth: ["#92400E", "#FAF1E4", "#5B2A0A", "#E2CBA8", "#92400E"],
-  charcoal: ["#18212B", "#EFF5F3", "#18212B", "#C9D8D3", "#059669"]
+  charcoal: ["#18212B", "#EFF5F3", "#18212B", "#C9D8D3", "#059669"],
+  moss: ["#283A12", "#FAF1E4", "#5B2A0A", "#E2CBA8", "#283A12"]
 };
 
-test("the six presets have the owner's exact values, and every shade is a 6-digit hex", () => {
+test("the seven presets have the owner's exact values, and every shade is a 6-digit hex", () => {
   assert.deepEqual(Object.keys(PALETTES), ["default", ...Object.keys(PRESETS)]);
   for (const [key, wanted] of Object.entries(PRESETS)) {
     const { primary, onPrimary, light, onLight, edge, accent } = PALETTES[key];
@@ -80,7 +81,7 @@ test("every preset keeps the default's order of lightness inside a role", () => 
 });
 
 // The very dark primaries: darker still could not be seen, so their pressed look is lighter (paletteContrast.test.js).
-const PRESSED_LIGHTER = { slate: "#57606E", charcoal: "#3B434C" };
+const PRESSED_LIGHTER = { slate: "#57606E", charcoal: "#3B434C", moss: "#4A5A39" };
 
 test("the pressed primary is 12 percent darker in lightness, or 18 percent white on a very dark one", () => {
   for (const [key, wanted] of Object.entries(PRESSED_LIGHTER)) assert.equal(PALETTES[key].primaryPressed["primary-pressed"], wanted, key);
