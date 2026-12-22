@@ -29,3 +29,4 @@ export * as ownerLock from "../../src/sync/ownerLock.js";
 export * as sellerList from "../../src/sync/sellerList.js";
 export * as sellingAs from "../../src/sync/sellingAs.js";
 export { applyPullPage } from "../../src/sync/pull.js";
+export * as exporting from "../../src/export/exportScreen.js";

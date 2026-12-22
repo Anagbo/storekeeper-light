@@ -14,9 +14,17 @@ import { buildCsv } from "./buildCsv.js";
 import { buildWorkbook } from "./buildWorkbook.js";
 import { dailySummary } from "./dailySummary.js";
 import { moneySpentReport } from "./moneySpentTable.js";
-import { saleReports } from "./saleTables.js";
+import { SALE_LINES_TABLE, saleReports } from "./saleTables.js";
 import { saveFile } from "./saveFile.js";
 import { stockNowReport } from "./stockNowTable.js";
+
+// The most rows of Sale lines in one Excel file. Measured on 22 Dec 2026 with tests/exportBigShopEdge.test.js (Edge, CPU
+// 6x slower, 3 lines in each sale): 12,000 rows take 17 seconds and 104 MB, 15,000 take 20 seconds and 130 MB. The bounds
+// are 20 seconds and 150 MB.
+export const MAX_SALE_LINES = 12_000;
+export class TooManyRowsError extends Error {
+  name = "TooManyRowsError";
+}
 
 const BUILDERS = Object.freeze({
   xlsx: { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", build: buildWorkbook },
@@ -95,11 +103,13 @@ const SCREENS = Object.freeze({
 // each table, drawn in `look`) or "csv" (the first table). period: the one the screen shows ({ kind, from, to, start,
 // end }); the days after today are left out. Stock has none: it is as it is now. combined: see readShops.
 // The data is read now, once, and nothing is written. The file is handed over only when it is whole; whatever goes wrong
-// before that leaves nothing behind.
-export async function exportScreen({ screen, format, look, period = null, combined = null }) {
+// before that leaves nothing behind. An Excel file with more than maxLines rows of Sale lines is not made at all
+// (TooManyRowsError), and that is known before the library is loaded.
+export async function exportScreen({ screen, format, look, period = null, combined = null, maxLines = MAX_SALE_LINES }) {
   assertCan("view_reports");
   const { type, build } = BUILDERS[format];
   const { name, reports } = await SCREENS[screen]({ period, combined, tables: format === "csv" ? "first" : "all" });
+  if (reports.some(({ table, rows }) => table === SALE_LINES_TABLE && rows.length > maxLines)) throw new TooManyRowsError();
   const content = await build(reports, look);
   saveFile(content, type, `${name}.${format}`);
 }

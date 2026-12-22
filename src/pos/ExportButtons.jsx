@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { exportScreen } from "../export/exportScreen.js";
+import { exportScreen, TooManyRowsError } from "../export/exportScreen.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
@@ -15,17 +15,20 @@ const FORMATS = [["xlsx", "export.excel"], ["csv", "export.csv"]];
 export function ExportButtons({ screen, period = null, combined = null, wide = false, className = "" }) {
   const allowed = useCan("view_reports");
   const [busy, setBusy] = useState([]);
-  const [failed, setFailed] = useState(false);
+  // What went wrong, and for which days: another period takes the line away.
+  const [failed, setFailed] = useState(null);
   const look = useExportLook();
   if (!allowed || !look) return null;
+  const days = `${period?.from}-${period?.to}`;
   async function save(format) {
-    setFailed(false);
+    setFailed(null);
     setBusy((now) => [...now, format]);
     try {
       await exportScreen({ screen, format, look, period, combined });
     } catch (error) {
-      console.error("Could not make the file.", error);
-      setFailed(true);
+      const tooMany = error instanceof TooManyRowsError;
+      if (!tooMany) console.error("Could not make the file.", error);
+      setFailed({ days, words: tooMany ? "export.tooManyRows" : "details.loadFailed" });
     } finally {
       setBusy((now) => now.filter((one) => one !== format));
     }
@@ -37,7 +40,7 @@ export function ExportButtons({ screen, period = null, combined = null, wide = f
           <PosSecondaryButton key={format} type="button" data-export={format} disabled={busy.includes(format)} onClick={() => save(format)} className="min-h-14! min-w-0 text-[17px]!">{t(label)}</PosSecondaryButton>
         ))}
       </div>
-      {failed && <LoadLine loaded={{ failed: true }} failed={t("details.loadFailed")} />}
+      {failed?.days === days && <LoadLine loaded={{ failed: true }} failed={t(failed.words)} />}
     </div>
   );
 }
