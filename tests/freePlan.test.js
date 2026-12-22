@@ -6,11 +6,11 @@ import { thingToWire } from "../src/sync/wire.js";
 import { freshShop, goTo, has, openAs } from "./helpers/roleApp.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 
-// The Free plan (owner, 6 Dec 2026): everything the role allows except view_reports, view_profit and
-// set_costs; max_salespersons 1 and max_shops 1. Costs already saved stay stored, only hidden.
+// The Free plan (owner, 6 Dec 2026): everything the role allows except view_reports, view_profit,
+// set_costs and the two looks (22 Dec); max_salespersons 1 and max_shops 1. Costs already saved stay stored, only hidden.
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 const FREE = {
-  capabilities: ALL.filter((name) => !["view_reports", "view_profit", "set_costs"].includes(name)),
+  capabilities: ALL.filter((name) => !["view_reports", "view_profit", "set_costs", "choose_palette", "choose_export_look"].includes(name)),
   limits: { max_salespersons: 1, max_shops: 1 },
   planId: "free"
 };

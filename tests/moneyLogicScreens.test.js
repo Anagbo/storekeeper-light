@@ -83,7 +83,7 @@ for (const width of [undefined, 1280]) {
 // ---- the real app: salesperson and Free plan ----------------------------------------------------------------
 
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
-const FREE = { capabilities: ALL.filter((name) => !["view_reports", "view_profit", "set_costs"].includes(name)), limits: { max_salespersons: 1, max_shops: 1 }, planId: "free" };
+const FREE = { capabilities: ALL.filter((name) => !["view_reports", "view_profit", "set_costs", "choose_palette", "choose_export_look"].includes(name)), limits: { max_salespersons: 1, max_shops: 1 }, planId: "free" };
 
 let m;
 let shopId;

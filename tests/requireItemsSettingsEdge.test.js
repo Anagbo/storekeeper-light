@@ -9,7 +9,7 @@ import { ENV } from "./helpers/lookChecks.js";
 // Settings pane, on the pilot plan and on Free (where it is the only Preferences row). Nothing
 // overflows and the row is a 48px target.
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
-const FREE = ALL.filter((name) => !["view_reports", "view_profit", "set_costs"].includes(name));
+const FREE = ALL.filter((name) => !["view_reports", "view_profit", "set_costs", "choose_palette", "choose_export_look"].includes(name));
 const owner = (caps, plan) => `await rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities: ${JSON.stringify(caps)}, limits: { max_salespersons: 1, max_shops: 1 }, planId: "${plan}" }, { replace: true });`;
 const ITEM = `await createProduct({ name: "Sugar", pricePesewas: 800 });`;
 

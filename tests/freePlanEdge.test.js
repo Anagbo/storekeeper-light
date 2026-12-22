@@ -8,7 +8,7 @@ import { ENV } from "./helpers/lookChecks.js";
 // no empty space where it was (Price to the next field is the same step as Name to Price), Settings has
 // no profit switch, and nothing scrolls sideways.
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
-const FREE = ALL.filter((name) => !["view_reports", "view_profit", "set_costs"].includes(name));
+const FREE = ALL.filter((name) => !["view_reports", "view_profit", "set_costs", "choose_palette", "choose_export_look"].includes(name));
 
 const SEEDS = {
   free: `const shopId = await openFreshShop();

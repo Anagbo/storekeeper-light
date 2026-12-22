@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import React from "react";
 import { appDb } from "../src/db/appDb.js";
@@ -37,6 +38,7 @@ const PIN = "4821";
 const OTHER_PIN = "1357";
 // Written out by hand, not read from the app: what a salesperson may do.
 const SALESPERSON = ["sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock"];
+const CONTRACT_CAPABILITIES = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 const OK = { status: "ok" };
 const WRONG = { status: "wrong" };
 
@@ -92,7 +94,8 @@ afterEach(() => resetAuthMemory());
 test("every capability: the owner's answer unlocked, the salesperson's locked, the owner's again after Unlock", async () => {
   await signInAs("owner");
   const answers = () => CAPABILITIES.filter((name) => can(name));
-  assert.equal(CAPABILITIES.length, 22);
+  assert.deepEqual([...CAPABILITIES], CONTRACT_CAPABILITIES);
+  assert.equal(CONTRACT_CAPABILITIES.length, 24);
   for (const name of CAPABILITIES) assert.equal(can(name), true, `unlocked: ${name}`);
   await setLockPin(PIN);
   for (const name of CAPABILITIES) assert.equal(can(name), SALESPERSON.includes(name), `locked: ${name}`);

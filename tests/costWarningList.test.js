@@ -10,7 +10,7 @@ import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
 const WARNING = "Selling price is not above the cost.";
 const NO_COST = "Cost not set";
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
-const FREE = { userId: "u-1", role: "owner", capabilities: ALL.filter((name) => !["view_reports", "view_profit", "set_costs"].includes(name)), limits: {}, planId: "free" };
+const FREE = { userId: "u-1", role: "owner", capabilities: ALL.filter((name) => !["view_reports", "view_profit", "set_costs", "choose_palette", "choose_export_look"].includes(name)), limits: {}, planId: "free" };
 const PIN = "4821";
 const WIDTHS = [["phone", undefined], ["wide", 1280]];
 let m;
