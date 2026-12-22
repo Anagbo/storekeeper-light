@@ -38,6 +38,21 @@ function hasEnoughData({ unitChanged, historyDays, windowSoldMilli, sellingDays 
     Number.isSafeInteger(windowSoldMilli) && windowSoldMilli > 0;
 }
 
+// days left = left / sold, both as whole numbers, so that two items can be compared without rounding. null when nothing
+// is on hand.
+function rateOf({ onHandMilli, historyDays, windowSoldMilli }) {
+  if (!(onHandMilli > 0)) return null;
+  const left = BigInt(onHandMilli) * BigInt(Math.min(historyDays, BEST_SELLER_DAYS));
+  const sold = BigInt(windowSoldMilli);
+  return { left, sold, daysLeft: left / sold };
+}
+
+// How many days what one item has on hand will last, however long that is; null when there is no telling.
+export function daysLeftOf(figures) {
+  const rate = hasEnoughData(figures) ? rateOf(figures) : null;
+  return rate && Number(rate.daysLeft);
+}
+
 const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 
 // items: Map(itemId -> the loader's figures), counted items only. names: Map(itemId -> name) of the items that
@@ -49,13 +64,10 @@ export function runningOut(items, names) {
   for (const [id, figures] of items) {
     if (!names.has(id) || !hasEnoughData(figures)) continue;
     enoughData = true;
-    const { unit, onHandMilli, historyDays, windowSoldMilli } = figures;
-    if (!(onHandMilli > 0)) continue;
-    // days left = left / sold, both as whole numbers, so that two items can be compared without rounding.
-    const left = BigInt(onHandMilli) * BigInt(Math.min(historyDays, BEST_SELLER_DAYS));
-    const sold = BigInt(windowSoldMilli);
-    const daysLeft = left / sold;
-    if (daysLeft > BigInt(RUN_OUT_WITHIN_DAYS)) continue;
+    const { unit, onHandMilli } = figures;
+    const rate = rateOf(figures);
+    if (!rate || rate.daysLeft > BigInt(RUN_OUT_WITHIN_DAYS)) continue;
+    const { left, sold, daysLeft } = rate;
     found.push({ row: { id, name: names.get(id), unit, onHandMilli, daysLeft: Number(daysLeft) }, left, sold });
   }
   found.sort((a, b) => compare(a.left * b.sold, b.left * a.sold) || compare(a.row.name, b.row.name) || compare(a.row.id, b.row.id));

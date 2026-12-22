@@ -1,4 +1,5 @@
 import { db as defaultDb, resolveDatabase } from "./db.js";
+import { isDeleted } from "./envelope.js";
 import { getPreference } from "./preferences.js";
 import { visitSaleBatches } from "./stock.js";
 import { isRecordId } from "../lib/ids.js";
@@ -34,31 +35,51 @@ export async function loadStockBatches({ productIds = null, withCost = false, no
     const found = productIds === null
       ? await shop.products.toArray()
       : await shop.products.bulkGet([...new Set(productIds.filter(isRecordId))]);
-    const products = found.filter((product) => product?.trackStock === true);
-    if (!products.length) return new Map();
+    return readFigures(shop, found.filter((product) => product?.trackStock === true), { withCost, now });
+  });
+}
 
-    const wanted = new Set(products.map(({ id }) => id));
-    const eventsByProduct = new Map(products.map(({ id }) => [id, []]));
-    for (const event of await shop.stockEvents.where("productId").anyOf([...wanted]).toArray()) {
-      eventsByProduct.get(event.productId).push(event);
-    }
-    const reversedSaleIds = collectSaleReversals(await shop.transactions.where("type").equals("income_reversal").toArray());
-    const linesByProduct = new Map();
-    await visitSaleBatches(shop, (sales) => collectSaleLines(linesByProduct, sales, wanted));
+// The figures of these items, inside the read transaction of the caller.
+async function readFigures(shop, products, { withCost, now }) {
+  if (!products.length) return new Map();
+  const wanted = new Set(products.map(({ id }) => id));
+  const eventsByProduct = new Map(products.map(({ id }) => [id, []]));
+  for (const event of await shop.stockEvents.where("productId").anyOf([...wanted]).toArray()) {
+    eventsByProduct.get(event.productId).push(event);
+  }
+  const reversedSaleIds = collectSaleReversals(await shop.transactions.where("type").equals("income_reversal").toArray());
+  const linesByProduct = new Map();
+  await visitSaleBatches(shop, (sales) => collectSaleLines(linesByProduct, sales, wanted));
 
-    return new Map(products.map(({ id, unit }) => {
-      const stockEvents = eventsByProduct.get(id);
-      const saleLines = linesByProduct.get(id) ?? [];
-      return [id, {
-        ...allocateStockBatches({
-          productId: id,
-          unit,
-          stockEvents: withCost ? stockEvents : withoutCost(stockEvents, "unitCostPesewas"),
-          saleLines: withCost ? saleLines : withoutCost(saleLines, "cost_at_sale_pesewas"),
-          reversedSaleIds
-        }),
-        ...recentSales({ stockEvents, saleLines, reversedSaleIds, now })
-      }];
-    }));
+  return new Map(products.map(({ id, unit }) => {
+    const stockEvents = eventsByProduct.get(id);
+    const saleLines = linesByProduct.get(id) ?? [];
+    return [id, {
+      ...allocateStockBatches({
+        productId: id,
+        unit,
+        stockEvents: withCost ? stockEvents : withoutCost(stockEvents, "unitCostPesewas"),
+        saleLines: withCost ? saleLines : withoutCost(saleLines, "cost_at_sale_pesewas"),
+        reversedSaleIds
+      }),
+      ...recentSales({ stockEvents, saleLines, reversedSaleIds, now })
+    }];
+  }));
+}
+
+// The whole stock at one moment, for a file of it: every item that is not removed, the figures loadStockBatches gives
+// for the counted ones, and the last sale of each (also of an item that is not counted), in one read transaction.
+// { shop: the shop record, products, items: Map(productId -> figures), lastSaleAt: Map(productId -> time or null) }.
+export async function loadStockNow({ withCost = false, now = Date.now() } = {}, database = defaultDb) {
+  const shop = resolveDatabase(database);
+  return shop.transaction("r", shop.products, shop.stockEvents, shop.transactions, shop.shop, async () => {
+    const products = (await shop.products.toArray()).filter((product) => !isDeleted(product));
+    const all = await readFigures(shop, products, { withCost, now });
+    return {
+      shop: (await shop.shop.toCollection().first()) ?? null,
+      products,
+      items: new Map(products.filter(({ trackStock }) => trackStock === true).map(({ id }) => [id, all.get(id)])),
+      lastSaleAt: new Map(products.map(({ id }) => [id, all.get(id).lastSaleAt]))
+    };
   });
 }
