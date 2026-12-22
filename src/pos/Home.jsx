@@ -334,7 +334,7 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
   const credit = !moneyIn && !spent && view.owedPesewas > 0;
   const line = compactLine(row, amount);
   return (
-    <li {...(measure ? {} : { "data-wide-row": "", "data-home-row": "", "data-home-compact-row": "", "data-row-kind": row.kind, "data-row-id": row.id })} className="flex items-start justify-between gap-3 border-b border-edge-soft py-2 last:border-b-0">
+    <li {...(measure ? {} : { "data-wide-row": "", "data-home-row": "", "data-home-compact-row": "", "data-row-kind": row.kind, "data-row-id": row.id })} className="flex items-start justify-between gap-3 border-b border-edge-soft py-1.5 last:border-b-0">
       <span className="min-w-0">
         <span data-cell="what" className="block text-[17px] font-name leading-tight [overflow-wrap:break-word]"><WhatText text={view.title} masked={hidden ? <HiddenAmount /> : null} /></span>
         <span data-cell="when" className="block text-[17px] leading-tight text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time>{view.person ? ` · ${view.person}` : ""}</span>
