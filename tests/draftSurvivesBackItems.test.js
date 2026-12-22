@@ -50,7 +50,7 @@ async function to20WithBread(app) {
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
-  await app.tap(/^BBread/);
+  await app.tap(/^B?Bread/);
   assert.equal(app.route, "HowManyItem");
   await app.tap("2");
   await app.tap(/^Add 2/);
@@ -62,7 +62,7 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
   test(`20: the cart survives 37 (price), 38 (quantity) and 41 (new item) and ${name}`, async () => {
     const app = await open();
     await to20WithBread(app);
-    await app.tap(/^SSugar/);
+    await app.tap(/^S?Sugar/);
     assert.equal(app.route, "HowMuchIsItem");
     await back(app);
     assert.deepEqual(cart(app), [["Bread", 2]]);

@@ -69,9 +69,9 @@ async function to15(app, typed = "") {
 async function cartOfTwo(app) {
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
-  await app.tap(/^CCabbage/);
+  await app.tap(/^C?Cabbage/);
   await app.tap(/^Add 1/);
-  await app.tap(/^CCarrots/);
+  await app.tap(/^C?Carrots/);
   await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
 }
