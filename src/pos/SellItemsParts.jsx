@@ -264,7 +264,7 @@ export function ItemSearch({ query, onChange, onFocusChange }) {
 export const SELECTED_TILE_COLOURS = "border-primary bg-light-tab";
 export const SELECTED_TILE_TEXT = "text-on-light-tab";
 
-const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, badgeSign, className }) {
+const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, badgeSign, tight, className }) {
   const unitPrice = itemPricePesewas(product);
   const hasPrice = unitPrice !== null;
   const priceText = hasPrice ? formatGhs(unitPrice) : t(edits ? "items.setPrice" : "items.noPrice");
@@ -276,6 +276,9 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
     : t("sellItems.tileName", { name: product.name, price: priceText });
   const left = stockText(product);
   const off = !edits && !hasPrice && !inSaleLine && badgeSign === "×";
+  // tight (the phone Sell grid): the price and the chip take the name's line height and no gap, so 17px text still
+  // gives a tile of about 62px. Wide Sell and Stock arrived keep their spacing.
+  const priceClass = `block whitespace-nowrap text-[17px] font-amount ${tight ? "leading-tight " : ""}tabular-nums text-primary-ink`;
   return (
     <button
       type="button"
@@ -291,14 +294,14 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-[17px] font-button ${AVATAR_TINT}`}>
         {product.name.charAt(0).toUpperCase()}
       </span>
-      <span className={`flex min-w-0 flex-1 flex-col gap-0.5 `}>
+      <span className={`flex min-w-0 flex-1 flex-col ${tight ? "" : "gap-0.5"}`}>
         <strong data-tile-name="" className={`min-w-0 break-words text-[17px] font-name leading-tight text-slate-900 ${inSaleLine ? "mr-9" : ""}`}>{product.name}</strong>
         {left ? (
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span data-tile-price="" className="block whitespace-nowrap text-[17px] font-amount tabular-nums text-primary-ink">{priceText}</span>
-            <StockChip product={product} compact />
+          <span className={`flex min-w-0 flex-wrap items-center gap-x-2 ${tight ? "" : "gap-y-0.5"}`}>
+            <span data-tile-price="" className={priceClass}>{priceText}</span>
+            <StockChip product={product} compact tight={tight} />
           </span>
-        ) : <span data-tile-price="" className="block whitespace-nowrap text-[17px] font-amount tabular-nums text-primary-ink">{priceText}</span>}
+        ) : <span data-tile-price="" className={priceClass}>{priceText}</span>}
       </span>
       {/* The badge hangs over the corner so it clears the name and price. The accessible name also says the count. */}
       {inSaleLine && (
@@ -310,7 +313,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
 
 const TILE_BATCH_SIZE = 24;
 
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", children }) {
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", tight = false, children }) {
   const edits = useCan("edit_items");
   const onNewItem = edits ? onNewItemAsked : undefined;
   const [tileLimit, setTileLimit] = useState(TILE_BATCH_SIZE);
@@ -338,6 +341,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           edits={edits}
           onChoose={onChoose}
           badgeSign={badgeSign}
+          tight={tight}
           className={`${tileClassName}${offscreenClass}`}
         />
       ))}

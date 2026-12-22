@@ -104,7 +104,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
         <ItemSearch query={sale.query} onChange={sale.setQuery} />
 
-        <SellTiles sale={sale} onNewItem={() => onNavigate("NewItem")} />
+        <SellTiles sale={sale} tight onNewItem={() => onNavigate("NewItem")} />
 
         {error && !showSheet && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       </div>
