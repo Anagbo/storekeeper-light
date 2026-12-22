@@ -30,6 +30,8 @@ export async function loadJsx(repoPath, env = {}, fresh = "") {
           name: "react-shim",
           setup(context) {
             context.onResolve({ filter: /^(react|react\/jsx-runtime|react\/jsx-dev-runtime|react-dom|dexie-react-hooks)$/ }, () => ({ path: shimPath }));
+            // The spreadsheet library stays a file of its own, loaded only when it is asked for, as in the build.
+            context.onResolve({ filter: /^exceljs$/ }, () => ({ path: import.meta.resolve("exceljs"), external: true }));
           }
         }]
       });

@@ -92,9 +92,30 @@ async function bundle(seeds, env, startUp, eachLoad) {
     loader: { ".js": "jsx", ".css": "empty" },
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": JSON.stringify(env) },
     nodePaths: [join(root, "node_modules")],
-    logLevel: "silent"
+    logLevel: "silent",
+    // The spreadsheet library stays a file of its own (EXCEL_FILE), fetched only when it is asked for, as in the build.
+    plugins: [{
+      name: "excel-file",
+      setup(context) {
+        context.onResolve({ filter: /^exceljs$/ }, () => ({ path: EXCEL_FILE, external: true }));
+      }
+    }]
   });
   return result.outputFiles[0].text;
+}
+
+export const EXCEL_FILE = "/excel-library.js";
+let excelLibrary = null;
+function excelFile() {
+  excelLibrary ??= build({
+    stdin: { contents: `export { default } from "exceljs";`, resolveDir: root, loader: "js" },
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "browser",
+    logLevel: "silent"
+  }).then((result) => result.outputFiles[0].text);
+  return excelLibrary;
 }
 
 async function launch(dir, attempt = 1) {
@@ -162,6 +183,13 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
     if (request.url.startsWith("/app.js")) {
       response.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
       response.end(script);
+      return;
+    }
+    if (request.url === EXCEL_FILE) {
+      excelFile().then((library) => {
+        response.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
+        response.end(library);
+      }, () => response.writeHead(500).end());
       return;
     }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
