@@ -277,7 +277,8 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
   const left = stockText(product);
   const off = !edits && !hasPrice && !inSaleLine && badgeSign === "×";
   // tight (the phone Sell grid): the price and the chip take the name's line height and no gap, so 17px text still
-  // gives a tile of about 62px. Wide Sell and Stock arrived keep their spacing.
+  // gives a tile of about 62px; below 390px there is no avatar, so a short price and the chip share one line.
+  // Wide Sell and Stock arrived keep their spacing and the avatar.
   const priceClass = `block whitespace-nowrap text-[17px] font-amount ${tight ? "leading-tight " : ""}tabular-nums text-primary-ink`;
   return (
     <button
@@ -291,7 +292,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       // The padding is one px larger unselected so the 1px/2px border never changes the tile's size.
       className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
     >
-      <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] ${tight ? "max-[389px]:h-7 max-[389px]:w-7 " : ""}shrink-0 place-items-center rounded-full text-[17px] font-button ${AVATAR_TINT}`}>
+      <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-[17px] font-button ${AVATAR_TINT} ${tight ? "max-[389px]:hidden" : ""}`}>
         {product.name.charAt(0).toUpperCase()}
       </span>
       <span className={`flex min-w-0 flex-1 flex-col ${tight ? "" : "gap-0.5"}`}>
