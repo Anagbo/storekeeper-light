@@ -3,7 +3,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // How long the Excel file of What sells takes and how much memory it needs, in real Edge at 6x CPU slowdown: the
-// measurement behind MAX_SALE_LINES (src/export/exportScreen.js). It only prints, so it runs only when it is asked for:
+// measurement behind MAX_SALE_ROWS (src/export/exportScreen.js). It only prints, so it runs only when it is asked for:
 //   EXPORT_BIG=1000,5000,20000 [EXPORT_BIG_LOOK=plain] [EXPORT_BIG_LINES=1] node --test tests/exportBigShopEdge.test.js
 // Each size is that many sales of 3 lines each (or EXPORT_BIG_LINES) over 200 days, built with no limit.
 const SIZES = (process.env.EXPORT_BIG ?? "").split(",").filter(Boolean).map(Number);
@@ -49,7 +49,7 @@ const HOOK = `
     window.__file = null;
     window.__result = null;
     const period = buildMyMoneyPeriod("custom", new Date(), { from: key(365), to: key(0) });
-    exportScreen({ screen: "whatSells", format: "xlsx", look: ${JSON.stringify(LOOK)}, period, maxLines: Infinity })
+    exportScreen({ screen: "whatSells", format: "xlsx", look: ${JSON.stringify(LOOK)}, period, maxRows: Infinity })
       .then(() => { window.__result = { seconds: (window.__file.at - start) / 1000, bytes: window.__file.size }; }, (error) => { window.__result = { failed: String(error) }; });
   };`;
 

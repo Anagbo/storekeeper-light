@@ -20,12 +20,12 @@ async function seedShop() {
   await recordExpense({ category: "transport", amountPesewas: 1500, paidAmountPesewas: 1500, paidWith: "cash", note: "Taxi" });
   return shopId;
 }
-// 12,001 sales of today from the keypad: one more than a file takes.
+// 7,001 sales of today from the keypad, two rows each: one sale more than a file takes.
 async function seedMany() {
   const shopId = await openFreshShop();
   await becomeRole(shopId, "owner");
   const start = new Date().setHours(0, 0, 0, 0);
-  await db.transactions.bulkAdd(Array.from({ length: 12001 }, (_, index) => ({
+  await db.transactions.bulkAdd(Array.from({ length: 7001 }, (_, index) => ({
     id: `0190aaaa-0000-7000-8000-${String(index).padStart(12, "0")}`, shopId, type: "sale", amountPesewas: 100, total_amount: 100, paymentType: "cash", payment_method: "cash",
     cashReceivedPesewas: 100, momoReceivedPesewas: 0, items_json: "[]", createdAt: start + index, updatedAt: start + index
   })));

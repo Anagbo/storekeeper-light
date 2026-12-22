@@ -322,7 +322,6 @@ const ENGLISH = Object.freeze({
   // The two file types of the screen's report (docs/handoff/export-standard.md, 22 Dec 2026).
   "export.excel": "Excel",
   "export.csv": "CSV",
-  // PROPOSED (22 Dec 2026): the owner has still to confirm these words.
   "export.tooManyRows": "Too many sales for one file. Choose a shorter period.",
   "stockFared.heading": "How my stock fared",
   "stockFared.empty": "No deliveries in this period. Choose other dates to see more.",

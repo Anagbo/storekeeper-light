@@ -14,17 +14,19 @@ import { buildCsv } from "./buildCsv.js";
 import { buildWorkbook } from "./buildWorkbook.js";
 import { dailySummary } from "./dailySummary.js";
 import { moneySpentReport } from "./moneySpentTable.js";
-import { SALE_LINES_TABLE, saleReports } from "./saleTables.js";
+import { SALE_LINES_TABLE, saleReports, SALES_TABLE } from "./saleTables.js";
 import { saveFile } from "./saveFile.js";
 import { stockNowReport } from "./stockNowTable.js";
 
-// The most rows of Sale lines in one Excel file. Measured on 22 Dec 2026 with tests/exportBigShopEdge.test.js (Edge, CPU
-// 6x slower, 3 lines in each sale): 12,000 rows take 17 seconds and 104 MB, 15,000 take 20 seconds and 130 MB. The bounds
-// are 20 seconds and 150 MB.
-export const MAX_SALE_LINES = 12_000;
+// The most rows of Sales and Sale lines, together, in one Excel file (rules_global.export_standard, AFTER RUN 2). Measured
+// on 23 Dec 2026 with tests/exportBigShopEdge.test.js (Edge, CPU 6x slower): 14,000 rows take 12 seconds and 95 MB with 3
+// lines in each sale, 15 seconds and 126 MB with one. The bounds are 20 seconds and 150 MB.
+export const MAX_SALE_ROWS = 14_000;
 export class TooManyRowsError extends Error {
   name = "TooManyRowsError";
 }
+
+const saleRowsOf = (reports) => reports.reduce((sum, { table, rows }) => sum + ([SALES_TABLE, SALE_LINES_TABLE].includes(table) ? rows.length : 0), 0);
 
 const BUILDERS = Object.freeze({
   xlsx: { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", build: buildWorkbook },
@@ -103,13 +105,13 @@ const SCREENS = Object.freeze({
 // each table, drawn in `look`) or "csv" (the first table). period: the one the screen shows ({ kind, from, to, start,
 // end }); the days after today are left out. Stock has none: it is as it is now. combined: see readShops.
 // The data is read now, once, and nothing is written. The file is handed over only when it is whole; whatever goes wrong
-// before that leaves nothing behind. An Excel file with more than maxLines rows of Sale lines is not made at all
-// (TooManyRowsError), and that is known before the library is loaded.
-export async function exportScreen({ screen, format, look, period = null, combined = null, maxLines = MAX_SALE_LINES }) {
+// before that leaves nothing behind. An Excel file with more than maxRows rows of Sales and Sale lines is not made
+// at all (TooManyRowsError), and that is known before the library is loaded.
+export async function exportScreen({ screen, format, look, period = null, combined = null, maxRows = MAX_SALE_ROWS }) {
   assertCan("view_reports");
   const { type, build } = BUILDERS[format];
   const { name, reports } = await SCREENS[screen]({ period, combined, tables: format === "csv" ? "first" : "all" });
-  if (reports.some(({ table, rows }) => table === SALE_LINES_TABLE && rows.length > maxLines)) throw new TooManyRowsError();
+  if (format === "xlsx" && saleRowsOf(reports) > maxRows) throw new TooManyRowsError();
   const content = await build(reports, look);
   saveFile(content, type, `${name}.${format}`);
 }
