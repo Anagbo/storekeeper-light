@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { exportDailySummary } from "../export/exportDailySummary.js";
-import { PLAIN_LOOK } from "../export/looks.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
+import { useExportLook } from "./useExportLook.js";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
 const FORMATS = [["xlsx", "export.excel"], ["csv", "export.csv"]];
@@ -14,12 +14,13 @@ export function ExportButtons({ period, wide = false }) {
   const allowed = useCan("view_reports");
   const [busy, setBusy] = useState([]);
   const [failed, setFailed] = useState(false);
-  if (!allowed) return null;
+  const look = useExportLook();
+  if (!allowed || !look) return null;
   async function save(format) {
     setFailed(false);
     setBusy((now) => [...now, format]);
     try {
-      await exportDailySummary({ format, period, look: PLAIN_LOOK, unnamed: t("app.defaultShopName") });
+      await exportDailySummary({ format, period, look, unnamed: t("app.defaultShopName") });
     } catch (error) {
       console.error("Could not make the file.", error);
       setFailed(true);

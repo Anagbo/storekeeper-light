@@ -20,8 +20,8 @@ const ALLOWED = [
   ["pos/AccountSheet.jsx", "const owner = useIsOwner();", "the name and role line of the account sheet"],
   ["pos/AccountSheet.jsx", "accountName(auth, owner, locked)", "the account's name; locked, never the number (point 4)"],
   ["pos/AccountSheet.jsx", "<AccountRole owner={owner} locked={locked} />", "the role word; locked, the marker Locked (point 4)"],
-  ["pos/ColoursRow.jsx", "const owner = useIsOwner();", "the shop's colours, no figures; drawn only after Settings' change_shop_settings check, which a locked phone fails"],
-  ["pos/ColoursRow.jsx", "if (!owner || !answered ||", "the same; choosing also asks can(\"choose_palette\")"],
+  ["pos/LookRow.jsx", "const owner = useIsOwner();", "the shop's colours and the look of its Excel files, no figures; drawn only after Settings' change_shop_settings check, which a locked phone fails"],
+  ["pos/LookRow.jsx", "if (!owner || !answered ||", "the same; choosing also asks can(\"choose_palette\") or can(\"choose_export_look\")"],
   ["pos/LocalRecordsNote.jsx", "const owner = useIsOwner();", "a note for a salesperson only"],
   ["pos/LocalRecordsNote.jsx", "if (owner || !note) return null;", "an owner sees nothing"],
   ["pos/MenuAccount.jsx", "export function accountName(auth, owner, locked)", "the account's name"],
@@ -101,7 +101,7 @@ test("Settings: the rows reviewed as behind change_shop_settings are drawn after
   const source = readFileSync("src/pos/SettingsScreens.jsx", "utf8");
   const check = source.indexOf("if (!changesSettings) {");
   assert.ok(check > 0);
-  for (const row of ["{requireItemsRow}", "seesProfit || owner", "<ColoursRow"]) {
+  for (const row of ["{requireItemsRow}", "seesProfit || owner", "<ColoursRow", "<ExcelLookRow"]) {
     assert.ok(source.indexOf(row) > check, row);
   }
 });

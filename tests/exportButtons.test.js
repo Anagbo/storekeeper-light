@@ -49,7 +49,8 @@ async function shop() {
 }
 async function open({ without = [], width } = {}) {
   app = await openAs(m, shopId, "owner", { width });
-  await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities: ALL.filter((name) => !without.includes(name)), limits: {}, planId: "any" }, { replace: true });
+  const capabilities = ALL.filter((name) => !without.includes(name));
+  await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities, planCapabilities: capabilities, limits: {}, planId: "any" }, { replace: true });
   await goTo(app, "WhatSells", { moneyChoice: DAYS });
 }
 const button = (format) => [...walk(app.view.tree)].find((node) => node.type === "button" && node.props["data-export"] === format);
@@ -92,6 +93,18 @@ test("Excel: the same days in a workbook, in the look of a shop that chose none"
   assert.deepEqual([sheet.getCell("B5").value, shownIn(sheet.getCell("C5")), shownIn(sheet.getCell("C6")), shownIn(sheet.getCell("C7"))], ["'=Kejetia", 7, 20, 27]);
   assert.equal(fillOf(sheet.getCell("A4")), "F2F2F2");
   assert.equal(released.length, 1);
+});
+
+test("Excel: in the look the shop chose; in a plan without the choice, in the build's look", async () => {
+  await m.db.shop.update(shopId, { exportLook: "ocean" });
+  for (const [without, header] of [[[], "0284C7"], [["choose_export_look"], "F2F2F2"]]) {
+    await open({ without });
+    await save("xlsx");
+    const sheet = (await readBook(await files.at(-1).blob.arrayBuffer())).getWorksheet("Daily summary");
+    assert.equal(fillOf(sheet.getCell("A4")), header);
+    app.unmount();
+    app.restoreConsole();
+  }
 });
 
 test("without view_profit the file has no profit; a shop with no name is My shop", async () => {

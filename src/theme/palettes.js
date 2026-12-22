@@ -117,8 +117,8 @@ export const PALETTES = Object.freeze({
 });
 
 // The palette a build asks for (VITE_PALETTE): a known key, else the fallback. It never throws and never logs the value.
-export function resolvePalette(value, palettes = PALETTES) {
-  return typeof value === "string" && Object.hasOwn(palettes, value) ? value : FALLBACK_PALETTE;
+export function resolvePalette(value, palettes = PALETTES, fallback = FALLBACK_PALETTE) {
+  return typeof value === "string" && Object.hasOwn(palettes, value) ? value : fallback;
 }
 
 export const ACTIVE_PALETTE = resolvePalette(import.meta.env?.VITE_PALETTE);

@@ -26,6 +26,7 @@ import { PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan } from "./PlanScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
 import ColoursRow from "./ColoursRow.jsx";
+import ExcelLookRow from "./ExcelLookRow.jsx";
 import SwitchRow from "./SwitchRow.jsx";
 import { FieldHint } from "./AuthForm.jsx";
 import { SETTINGS_CARD, SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
@@ -411,6 +412,7 @@ export function SettingsProfitTools({
               {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
               {requireItemsRow}
               <ColoursRow wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
+              <ExcelLookRow wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
             </div>
           </div>
         )}
@@ -464,6 +466,7 @@ export function SettingsProfitTools({
           {seesProfit && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
           {requireItemsRow}
           <ColoursRow subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
+          <ExcelLookRow subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
         </SettingsGroup>
       )}
 

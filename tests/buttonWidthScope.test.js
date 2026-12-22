@@ -14,8 +14,8 @@ const allowed = {
   "BackupRestore.jsx": [
     ["pane ? PANE_BUTTON", "PANE_BUTTON", "wide backup Settings pane actions"]
   ],
-  "ColoursRow.jsx": [
-    ['wide ? "w-full max-w-[240px]"', "max-w-[240px]", "wide Settings Colours dropdown and My plan"]
+  "LookRow.jsx": [
+    ['wide ? "w-full max-w-[240px]"', "max-w-[240px]", "wide Settings Colours and Excel look dropdowns and their My plan"]
   ],
   "ConnectNotice.jsx": [
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home connect notice"]
