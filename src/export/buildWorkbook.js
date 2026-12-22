@@ -36,10 +36,14 @@ const HEADING_ROOM = 5.5;
 const DATA_CHAR = 1.3;
 const DATA_ROOM = 2;
 const upToTenth = (width) => Math.ceil(width * 10) / 10;
+// The library takes a width of exactly 9 for "not set" and leaves it out of the file; a spreadsheet then draws its own,
+// narrower one. (The heading Day comes to 9.)
+const NOT_WRITTEN = 9;
 
 function widthOf(heading, texts = []) {
   const longest = Math.max(0, ...texts.map((text) => text.length));
-  return upToTenth(Math.max(heading.length * HEADING_CHAR + HEADING_ROOM, longest * DATA_CHAR + DATA_ROOM));
+  const width = upToTenth(Math.max(heading.length * HEADING_CHAR + HEADING_ROOM, longest * DATA_CHAR + DATA_ROOM));
+  return width === NOT_WRITTEN ? width + 0.1 : width;
 }
 
 function alignmentOf(type, heading = false) {
