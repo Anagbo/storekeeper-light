@@ -1,3 +1,4 @@
+import { posText as t } from "../pos/i18n.js";
 import { addSheet, columnsOf, HEADING_CHAR, manyShops, textAcross, writeCell } from "./tableSheet.js";
 
 // The Read me sheet: what is in THIS file, and nothing that is not: its sheets, the columns that need a word, the shops
@@ -13,7 +14,7 @@ function coloursText(reports, look) {
   const columns = columnsIn(reports);
   const has = (test) => columns.some(test);
   const flagged = has(({ flagBelow }) => flagBelow);
-  if (look.plain) return `None. Black text on white, grey header and total row.${flagged ? " A day where Profit counted on is below 70% is shaded grey and bold." : ""}`;
+  if (look.plain) return `None. Black text on white, grey header${has(({ total }) => total) ? " and total row" : ""}.${flagged ? " A day where Profit counted on is below 70% is shaded grey and bold." : ""}`;
   const { words } = look;
   const rowColours = look.shops.some(({ fill }) => fill !== "FFFFFF");
   // More sheets may have a Profit of their own, which has no scale.
@@ -43,7 +44,19 @@ function columnNotes(reports, sheetNames) {
   return [...notes.values()];
 }
 
+// Records left out because their amounts do not match, in the words of the screens. The tables of a file are of the same
+// records, so each kind is counted once.
+function uncountedText(reports) {
+  const most = (kind) => Math.max(...reports.map(({ uncounted }) => uncounted?.[kind] ?? 0));
+  const [sales, other] = [most("sales"), most("other")];
+  return [
+    ...(sales > 0 ? [sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })] : []),
+    ...(other > 0 ? [other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })] : [])
+  ].join(" ");
+}
+
 function readMeRows(reports, look, byShop) {
+  const uncounted = uncountedText(reports);
   const [first] = reports;
   const filter = `${look.plain ? "Filter by Shop for one shop" : "Filter by Shop to see one shop"}, or leave it to see all shops together.`;
   return [
@@ -55,6 +68,7 @@ function readMeRows(reports, look, byShop) {
     ]),
     // A shop of the owner that is not in the file, and why, in the words of My money.
     ...first.leftOut.map(({ name, why }) => [name, why]),
+    ...(uncounted ? [[t("stock.notCounted"), uncounted]] : []),
     ...columnNotes(reports, reports.map(({ table }) => table.name)),
     [look.plain ? "Colour" : "Colours", coloursText(reports, look)],
     ["CSV", csvText(reports, look)]

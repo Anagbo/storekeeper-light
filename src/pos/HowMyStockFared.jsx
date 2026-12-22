@@ -7,6 +7,7 @@ import { loadHideAmounts } from "../db/preferences.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { formatDate } from "../lib/formatDate.js";
 import { formatQuantity } from "../lib/quantity.js";
+import { ExportButtons } from "./ExportButtons.jsx";
 import { posText as t } from "./i18n.js";
 import { profitLine, quantityLines, salesLine } from "./ItemDeliveries.jsx";
 import { useLayoutContext } from "./layout.js";
@@ -22,7 +23,7 @@ import { useStockBatches } from "./useStockBatches.js";
 // rules_global.analysis_screens point 3 and stock_leftovers point 1: the Stock screen of More details: Money on your
 // shelf (only for a person who may see costs), Running out soon, then How my stock fared. Owner only, as More
 // details. The period chooses the deliveries by the day they arrived; their figures are as of now, so another
-// period reads nothing again.
+// period reads nothing again. Last, the stock of now as a file (ExportButtons), read and made only when it is asked for.
 
 const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -134,6 +135,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
       {rows?.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("stockFared.empty")}</p>}
       {rows?.length > 0 && <DeliveryList key={periodKey} rows={rows} start={params.stockPage?.periodKey === periodKey ? params.stockPage.shownRows : undefined}
         seesCost={loaded.seesCost} hidden={hidden} wide={wide} onOpen={open} />}
+      {shown && <ExportButtons screen="stock" wide={wide} />}
     </PosPage>
   );
 }

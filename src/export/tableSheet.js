@@ -180,22 +180,27 @@ export function tableSheet(book, report, look, styles) {
     });
   });
 
+  if (columns.some(({ total }) => total)) totalRowUnder(sheet, report, columns, look, styles, last);
+
+  columns.forEach((column, position) => { sheet.getColumn(position + 1).width = columnWidth(column, report); });
+  sheet.autoFilter = `A${HEADER_ROW}:${letterOf(columns.length - 1)}${last}`;
+  colourRules(sheet, columns, look, at, last);
+  return { at, last };
+}
+
+// The totals follow the filter; under them, the notes. A table with nothing to add up has neither.
+function totalRowUnder(sheet, report, columns, look, styles, last) {
   const totalRow = last + styles.totalGap + 1;
   if (styles.totalHeight) sheet.getRow(totalRow).height = styles.totalHeight;
   columns.forEach((column, position) => {
     const letter = letterOf(position);
-    const sum = column.total ? sumOf(rows, column.key) : null;
+    const sum = column.total ? sumOf(report.rows, column.key) : null;
     const value = position === 0 ? (manyShops(report) && !look.plain ? "Total, all shops" : "Total")
       : sum === null ? null
         : { formula: `SUBTOTAL(109,${letter}${FIRST_ROW}:${letter}${last})`, result: column.type === "money" ? cedis(sum) : sum };
     writeCell(sheet.getCell(totalRow, position + 1), value, styleFor(styles.total, column));
   });
   notesOf(report, look).forEach((text, index) => writeCell(sheet.getCell(totalRow + styles.noteGap + 1 + index, 1), text, styles.note));
-
-  columns.forEach((column, position) => { sheet.getColumn(position + 1).width = columnWidth(column, report); });
-  sheet.autoFilter = `A${HEADER_ROW}:${letterOf(columns.length - 1)}${last}`;
-  colourRules(sheet, columns, look, at, last);
-  return { at, last };
 }
 
 // The colour scale (not in Plain), and the flag of a percentage below a limit, as the cell shows it (rounded: 69.5% is

@@ -1,0 +1,105 @@
+import { actorIdNow } from "../db/envelope.js";
+import { META_KEY } from "../db/meta.js";
+import { assertCan } from "../db/ownerOnly.js";
+import { readShopMoney, shopNameAndCurrency } from "../db/shopMoneyReader.js";
+import { getShopState } from "../db/shopState.js";
+import { canSeeBatchCosts, loadStockNow } from "../db/stockBatches.js";
+import { NOT_IN_TOTAL, readShopEntries, reasonFor, showsProfit } from "../pos/combinedMoney.js";
+import { reasonLine, shopLabel } from "../pos/MyMoneyShops.jsx";
+import { upToToday } from "../pos/myMoneyPeriod.js";
+import { keptSellerNames } from "../pos/myMoneyReport.js";
+import { rememberedStaffNames } from "../pos/staffNames.js";
+import { can } from "../sync/role.js";
+import { buildCsv } from "./buildCsv.js";
+import { buildWorkbook } from "./buildWorkbook.js";
+import { dailySummary } from "./dailySummary.js";
+import { moneySpentReport } from "./moneySpentTable.js";
+import { saleReports } from "./saleTables.js";
+import { saveFile } from "./saveFile.js";
+import { stockNowReport } from "./stockNowTable.js";
+
+const BUILDERS = Object.freeze({
+  xlsx: { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", build: buildWorkbook },
+  csv: { type: "text/csv;charset=utf-8", build: buildCsv }
+});
+
+const openShopOnly = () => {
+  const { shopId } = getShopState();
+  return { shops: [{ id: shopId, name: "" }], openId: shopId };
+};
+
+// The names a table has, read with the shop's money. Of a customer and a supplier only the id and the name: a phone
+// number goes no further than this. The names of sellers are the ones this phone keeps (nothing is asked or written).
+const NAMES = Object.freeze({
+  tables: ["customers", "suppliers", "meta"],
+  async read(database) {
+    const namesOf = async (table) => new Map((await table.toArray()).map(({ id, name }) => [id, name]));
+    const [customers, suppliers, staff, kept, meta] = await Promise.all([
+      namesOf(database.customers), namesOf(database.suppliers), rememberedStaffNames(database), keptSellerNames(database), database.meta.get(META_KEY)
+    ]);
+    return { customers, suppliers, sellers: { ownerId: meta ? actorIdNow(meta) : null, names: new Map([...kept, ...staff]) } };
+  }
+});
+const readWithNames = (shopId, range, options) => readShopMoney(shopId, range, { ...options, more: NAMES });
+
+// The shops of a file over a period. combined: the shops of My money, All shops, as loadCombinedShops gives them; without
+// it the open shop alone. Each shop is read once, one after the other, with the read-only reader of My money, and the
+// shops in the file are the ones in its total (reasonFor); the others are named in the file with their reason.
+async function readShops(period, combined) {
+  const { shops, openId, listedIds, sessionShops } = combined ?? openShopOnly();
+  const { entries, openRead, openCurrency } = await readShopEntries({ period, shops, openId, listedIds, sessionShops, read: readWithNames });
+  const all = entries.map((entry) => {
+    const reason = reasonFor(entry, openCurrency);
+    return { ...entry.read, reason, name: shopLabel(entry.name || entry.read?.name, reason === NOT_IN_TOTAL.parked) };
+  });
+  const included = all.filter(({ reason }) => !reason);
+  if (included.length === 0) throw new Error("No shop could be read for the file.");
+  return {
+    period,
+    shops: included,
+    leftOut: all.filter(({ reason }) => reason).map(({ name, reason }) => ({ name, why: reasonLine(reason) })),
+    // As the profit cards of My money: the right to see profit, and the Show estimated profit switch. Hide amounts does
+    // not change a file: the owner asked for it by a tap.
+    profit: can("view_profit") && showsProfit(openRead)
+  };
+}
+
+const overPeriod = (name, reports) => async ({ period: shown, combined, tables }) => {
+  const period = upToToday(shown);
+  return { name: `${name} ${period.from} to ${period.to}`, reports: reports(await readShops(period, combined), tables) };
+};
+
+// What each screen gives: the name of its file and its reports, the sheets in order. The CSV is the first of them, so the
+// others are not made for it (tables: "all" or "first").
+const SCREENS = Object.freeze({
+  whatSells: overPeriod("Daily summary", (read, tables) => {
+    const daily = dailySummary(read);
+    if (tables === "first") return [daily];
+    const { sales, lines } = saleReports(read);
+    return [daily, sales, lines];
+  }),
+  allShops: overPeriod("Daily summary", (read, tables) => [dailySummary(read), ...(tables === "first" ? [] : [moneySpentReport(read)])]),
+  customers: overPeriod("Money spent", (read) => [moneySpentReport(read)]),
+  async stock() {
+    const now = Date.now();
+    // The costs of the Stock screen: the same right and the same switch as the profit.
+    const profit = await canSeeBatchCosts();
+    const { shop, ...stock } = await loadStockNow({ shopId: getShopState().shopId, withCost: profit, now });
+    const { name, currency } = shopNameAndCurrency(shop);
+    const report = stockNowReport({ shop: { ...stock, name: shopLabel(name), currency }, now, profit });
+    return { name: `${report.table.name} ${report.from}`, reports: [report] };
+  }
+});
+
+// The tables of a screen, built on this phone and saved as a file. screen: a key of SCREENS. format: "xlsx" (one sheet for
+// each table, drawn in `look`) or "csv" (the first table). period: the one the screen shows ({ kind, from, to, start,
+// end }); the days after today are left out. Stock has none: it is as it is now. combined: see readShops.
+// The data is read now, once, and nothing is written. The file is handed over only when it is whole; whatever goes wrong
+// before that leaves nothing behind.
+export async function exportScreen({ screen, format, look, period = null, combined = null }) {
+  assertCan("view_reports");
+  const { type, build } = BUILDERS[format];
+  const { name, reports } = await SCREENS[screen]({ period, combined, tables: format === "csv" ? "first" : "all" });
+  const content = await build(reports, look);
+  saveFile(content, type, `${name}.${format}`);
+}

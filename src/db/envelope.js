@@ -58,8 +58,8 @@ function stampCommon(record, meta, now) {
 }
 
 // Who a new record is by: the signed-in user; signed out, the user who last signed in to this shop;
-// never signed in, the local owner (whose id becomes the user id at sign-up).
-function actorIdNow(meta) {
+// never signed in, the local owner (whose id becomes the user id at sign-up). meta: the shop's local identity record.
+export function actorIdNow(meta) {
   const auth = getAuthState();
   if (auth.state === "signedIn" && auth.userId) return auth.userId;
   return shopAccount(meta.shopId)?.userId ?? meta.localOwnerActorId;

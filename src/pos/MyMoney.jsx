@@ -436,7 +436,7 @@ export default function MyMoney({
       {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={`${layout.wide ? "max-w-[420px]" : ""} ${w("order-8 col-span-2")}`} />}
       {/* rules_global.export_standard, DAILY SUMMARY BUILD DECISIONS 4: under All shops the file has every shop of the
           total; the open shop's own file is on What sells. */}
-      {ready && allShops && <ExportButtons period={periodObject} combined={shopsInfo} wide={layout.wide} className={w("order-8 col-span-2")} />}
+      {ready && allShops && <ExportButtons screen="allShops" period={periodObject} combined={shopsInfo} wide={layout.wide} className={w("order-8 col-span-2")} />}
     </PosPage>
   );
 }

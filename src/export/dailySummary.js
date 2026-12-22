@@ -1,6 +1,7 @@
 import { estimatedProfitByDay, estimatedProfitOf } from "../lib/blendedProfit.js";
 import { formatWeekdayShort } from "../lib/formatDate.js";
 import { getItemProfit } from "../lib/itemProfit.js";
+import { isSaleRecord } from "../lib/money.js";
 import { salesBySeller } from "../pos/myMoneyBreakdowns.js";
 import { summarizeMyMoneyChecked } from "../pos/myMoneyReport.js";
 import { addDays, localDayKey, parseLocalDay } from "../pos/myMoneyPeriod.js";
@@ -91,15 +92,18 @@ function figuresOf({ records, summary, itemProfit }, profit) {
  * getFinancialTransactions gives them. period: { from, to } ("yyyy-mm-dd", the local days). profit: may the person
  * see profit (can("view_profit")); without it the rows have no profit in them.
  * leftOut: [{ name, why }], shops of the person that are not in the file, with the reason in words.
- * Returns the report { table, from, to, profit, shops: [name in the file], leftOut, rows }: every day in order, and in it
- * every shop.
+ * Returns the report { table, from, to, profit, shops: [name in the file], leftOut, uncounted, rows }: every day in
+ * order, and in it every shop. uncounted: { sales, other }, how many records are left out because their amounts do not match.
  */
 export function dailySummary({ shops, period, profit = false, leftOut = [] }) {
   const names = fileNames(shops);
   const days = daysOf(period);
+  const uncounted = { sales: 0, other: 0 };
   const perShop = shops.map(({ transactions, products = [] }) => {
     // Over the whole period first, so a record that cannot be counted is left out (and logged) once, as on the screen.
-    const byDay = recordsByDay(summarizeMyMoneyChecked(transactions).countable);
+    const { countable, skipped } = summarizeMyMoneyChecked(transactions);
+    for (const record of skipped) uncounted[isSaleRecord(record) ? "sales" : "other"] += 1;
+    const byDay = recordsByDay(countable);
     const busy = days.filter((day) => byDay.has(day));
     const money = busy.map((day) => moneyOf([...byDay.get(day)], products));
     const profits = estimatedProfitByDay(money);
@@ -110,5 +114,5 @@ export function dailySummary({ shops, period, profit = false, leftOut = [] }) {
     const { profit: estimated, countedOn, ...figures } = perShop[index][at];
     return { date, day: formatWeekdayShort(date), shop: names[index], ...figures, ...(profit && { profit: estimated, countedOn }), currency };
   }));
-  return { table: DAILY_TABLE, from: period.from, to: period.to, profit, shops: names, leftOut: leftOut.map(({ name, why }) => ({ name: safeText(name), why })), rows };
+  return { table: DAILY_TABLE, from: period.from, to: period.to, profit, shops: names, leftOut: leftOut.map(({ name, why }) => ({ name: safeText(name), why })), uncounted, rows };
 }

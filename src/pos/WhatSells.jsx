@@ -27,7 +27,8 @@ import { AgainstBefore, HowSalesWerePaid } from "./WhatSellsMoney.jsx";
 // last 8 whole weeks, whatever the period is (rules_global.busiest_times). Owner only, as More details. Each
 // part has its own loading line and waits only for the records it needs, so a slow one never holds another: the
 // sales of the period are read once for three of them. No cost and no profit: the stock is read without its costs.
-// Under them the Daily summary of the same period as a file (ExportButtons), read and made only when it is asked for.
+// Under them the Daily summary and the sales of the same period as a file (ExportButtons), read and made only when it is
+// asked for.
 
 const HELPER = "text-[17px] font-body leading-snug text-[#475569]";
 
@@ -152,7 +153,7 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
       <BestSellers key={`${start}-${end}`} loaded={sales} list={best} setting={hideSetting} wide={wide} />
       <NotSold loaded={stock} list={slow} wide={wide} />
       <BusiestTimes loaded={busiest} wide={wide} sideBySide={wideMyMoney} />
-      {shown && <ExportButtons period={period.periodObject} wide={wide} />}
+      {shown && <ExportButtons screen="whatSells" period={period.periodObject} wide={wide} />}
     </PosPage>
   );
 }

@@ -15,21 +15,28 @@ import { createShopDatabase, shopDatabaseName } from "./db.js";
 // not import the sync engine.
 const SYNC_KEY = "sync";
 
-async function readOpenDatabase(database, shopId, range) {
-  return database.transaction("r", [database.transactions, database.products, database.shop, database.syncState], async () => {
-    const [transactions, products, record, sync] = await Promise.all([
+// The name ("" when it has none) and the currency of a shop record.
+export function shopNameAndCurrency(record) {
+  const shop = withShopCountryDefaults(record ?? {});
+  return { name: typeof record?.name === "string" ? record.name : "", currency: shop.currency ?? COUNTRIES[shop.country]?.currency ?? null };
+}
+
+async function readOpenDatabase(database, shopId, range, more) {
+  const tables = ["transactions", "products", "shop", "syncState", ...(more?.tables ?? [])];
+  return database.transaction("r", tables.map((name) => database.table(name)), async () => {
+    const [transactions, products, record, sync, extra] = await Promise.all([
       getFinancialTransactions(range, database),
       database.products.toArray(),
       database.shop.get(shopId),
-      database.syncState.get(SYNC_KEY)
+      database.syncState.get(SYNC_KEY),
+      more?.read(database)
     ]);
-    const shop = withShopCountryDefaults(record ?? {});
     return {
+      ...extra,
       found: true,
       shopId,
-      name: typeof record?.name === "string" ? record.name : "",
+      ...shopNameAndCurrency(record),
       record: record ?? null,
-      currency: shop.currency ?? COUNTRIES[shop.country]?.currency ?? null,
       transactions,
       products,
       sync: { lastPullAt: Number.isFinite(sync?.lastPullAt) ? sync.lastPullAt : null, pullPending: sync?.pullPending === true }
@@ -40,15 +47,17 @@ async function readOpenDatabase(database, shopId, range) {
 // { found: false } when this phone has no data of the shop (no row in the list, or no database).
 // `database`: the open shop's database, read as it is and left open. Without it the shop's own
 // database is opened for this read and closed after it.
-export async function readShopMoney(shopId, range, { database = null, create = createShopDatabase, exists = (name) => Dexie.exists(name) } = {}) {
+// `more`: { tables: [names], read(database) }, what else the caller needs of the shop, read in the same transaction
+// (reads only); what it gives is added to the answer.
+export async function readShopMoney(shopId, range, { database = null, create = createShopDatabase, exists = (name) => Dexie.exists(name), more = null } = {}) {
   if (typeof shopId !== "string" || !shopId) return { found: false, shopId };
-  if (database) return readOpenDatabase(database, shopId, range);
+  if (database) return readOpenDatabase(database, shopId, range, more);
   if (!(await appDb.shops.get(shopId))) return { found: false, shopId };
   if (!(await exists(shopDatabaseName(shopId)))) return { found: false, shopId };
   const shopDatabase = create(shopId);
   await shopDatabase.open();
   try {
-    return await readOpenDatabase(shopDatabase, shopId, range);
+    return await readOpenDatabase(shopDatabase, shopId, range, more);
   } finally {
     shopDatabase.close();
   }

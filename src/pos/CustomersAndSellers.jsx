@@ -8,6 +8,7 @@ import { hasLockPin } from "../sync/ownerLock.js";
 import { bestCustomers } from "./bestCustomers.js";
 import { BestCustomers } from "./BestCustomers.jsx";
 import { useRead } from "./DetailsList.jsx";
+import { ExportButtons } from "./ExportButtons.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
@@ -27,6 +28,7 @@ import { loadStaffNames } from "./staffNames.js";
 // rules_global.group_c: the third screen of More details. Owner only, as What sells, with its period picker.
 // Open shop only. The sales of the period are read once, for every card that needs them; each card loads apart.
 // The first card, who owes you, is about now and has a read of its own.
+// Under them the Money spent of the same period as a file (ExportButtons), read and made only when it is asked for.
 
 // Both periods' spending, with the days that name them. Figures that cannot be worked out never take the
 // screen down.
@@ -124,6 +126,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
             <SellersCard key={`sellers-${start}-${end}`} loaded={sellers} setting={hideSetting} lockNote={lockPin?.value === true} />
             <SpendingAgainst key={`spending-${start}-${end}`} loaded={spending} now={period.now} setting={hideSetting} />
           </div>
+          <ExportButtons screen="customers" period={period.periodObject} wide={wide} />
         </>
       )}
     </PosPage>

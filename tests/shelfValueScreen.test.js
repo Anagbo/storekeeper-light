@@ -278,10 +278,10 @@ test("it is not profit: Estimated profit on My money and the Profit of a deliver
   assert.deepEqual(profits, ["Profit ₵0.00", "Profit ₵8.00"]);
 });
 
-test("the value is used by the card alone", () => {
+test("the value is used by the card and by the exported table of the same screen, and by nothing else", () => {
   const files = readdirSync("src", { recursive: true }).filter((name) => /\.jsx?$/.test(name));
   const users = files.filter((name) => /shelfValue\.js"/.test(readFileSync(join("src", name), "utf8"))).map((name) => name.replaceAll("\\", "/"));
-  assert.deepEqual(users, ["pos/MoneyOnShelf.jsx"]);
+  assert.deepEqual(users.sort(), ["export/stockNowTable.js", "pos/MoneyOnShelf.jsx"]);
 });
 
 test("opening the screen writes no record and logs nothing", async () => {

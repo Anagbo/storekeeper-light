@@ -69,14 +69,15 @@ async function readFigures(shop, products, { withCost, now }) {
 
 // The whole stock at one moment, for a file of it: every item that is not removed, the figures loadStockBatches gives
 // for the counted ones, and the last sale of each (also of an item that is not counted), in one read transaction.
-// { shop: the shop record, products, items: Map(productId -> figures), lastSaleAt: Map(productId -> time or null) }.
-export async function loadStockNow({ withCost = false, now = Date.now() } = {}, database = defaultDb) {
+// { shop: the record of shopId (null without one), products, items: Map(productId -> figures), lastSaleAt: Map(productId
+// -> time or null) }.
+export async function loadStockNow({ shopId = null, withCost = false, now = Date.now() } = {}, database = defaultDb) {
   const shop = resolveDatabase(database);
   return shop.transaction("r", shop.products, shop.stockEvents, shop.transactions, shop.shop, async () => {
     const products = (await shop.products.toArray()).filter((product) => !isDeleted(product));
     const all = await readFigures(shop, products, { withCost, now });
     return {
-      shop: (await shop.shop.toCollection().first()) ?? null,
+      shop: (shopId && await shop.shop.get(shopId)) || null,
       products,
       items: new Map(products.filter(({ trackStock }) => trackStock === true).map(({ id }) => [id, all.get(id)])),
       lastSaleAt: new Map(products.map(({ id }) => [id, all.get(id).lastSaleAt]))

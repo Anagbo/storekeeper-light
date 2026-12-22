@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { exportDailySummary } from "../export/exportDailySummary.js";
+import { exportScreen } from "../export/exportScreen.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { PosSecondaryButton } from "./PosComponents.jsx";
@@ -9,9 +9,10 @@ import { LoadLine } from "./WhatSellsMoney.jsx";
 const FORMATS = [["xlsx", "export.excel"], ["csv", "export.csv"]];
 
 // The screen's own report as a file (docs/handoff/export-standard.md, BUTTONS): Excel and CSV side by side. While its
-// file is made a button is disabled and keeps its label. period: the period object the screen shows. combined: on My
-// money, All shops, what loadCombinedShops gave; without it the file is of the open shop (What sells).
-export function ExportButtons({ period, combined = null, wide = false, className = "" }) {
+// file is made a button is disabled and keeps its label. screen: "whatSells", "stock", "customers" or "allShops"
+// (exportScreen.js). period: the period object the screen shows; Stock has none for its file. combined: on My money, All
+// shops, what loadCombinedShops gave; without it the file is of the open shop.
+export function ExportButtons({ screen, period = null, combined = null, wide = false, className = "" }) {
   const allowed = useCan("view_reports");
   const [busy, setBusy] = useState([]);
   const [failed, setFailed] = useState(false);
@@ -21,7 +22,7 @@ export function ExportButtons({ period, combined = null, wide = false, className
     setFailed(false);
     setBusy((now) => [...now, format]);
     try {
-      await exportDailySummary({ format, period, look, combined });
+      await exportScreen({ screen, format, look, period, combined });
     } catch (error) {
       console.error("Could not make the file.", error);
       setFailed(true);
