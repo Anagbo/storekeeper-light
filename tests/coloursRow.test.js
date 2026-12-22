@@ -12,13 +12,14 @@ const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json",
 const NO_LOOKS = ALL.filter((name) => !["choose_palette", "choose_export_look"].includes(name));
 const NAMES = ["Green", "Slate", "Light grey", "Mint", "Teal", "Earth", "Charcoal"];
 const LOCKED_WORDS = "Your plan does not include this.";
+const SUBSCRIPTIONS_ON = { VITE_ENABLE_SUBSCRIPTION: "true" };
 
 let m;
 let shopId;
 beforeEach(async () => { ({ m, shopId } = await freshShop()); });
 
-async function openSettings({ role = "owner", capabilities = ALL, planCapabilities, width } = {}) {
-  const app = await openAs(m, shopId, role, { width });
+async function openSettings({ role = "owner", capabilities = ALL, planCapabilities, width, env = {} } = {}) {
+  const app = await openAs(m, shopId, role, { width, env });
   app.restoreConsole();
   await m.rememberShopAccounts([shopId], { userId: "u-1", role, capabilities, limits: {}, planCapabilities, planId: "any" }, { replace: true });
   await goTo(app, "SettingsProfitTools");
@@ -63,13 +64,24 @@ for (const width of [undefined, 1280]) {
     assert.deepEqual([await chosen(), textOf(button(app)), options(app).length], ["teal", "Teal", 0]);
   });
 
-  test(`${where}: a plan without it: locked on the palette drawn, with the words and My plan`, async () => {
+  // The app is compiled without VITE_ENABLE_SUBSCRIPTION here: subscriptions are off.
+  test(`${where}: a plan without it, subscriptions off: locked on the palette drawn, with the words and no My plan`, async () => {
     await m.db.shop.update(shopId, { appPalette: "teal" });
     const app = await openSettings({ capabilities: NO_LOOKS, planCapabilities: NO_LOOKS, width });
     assert.deepEqual([textOf(button(app)), button(app).props.disabled], ["Green", true], "the build's palette, not the kept choice");
     assert.equal(button(app).props["aria-describedby"], "settings-colours-why");
     assert.equal(textOf(nodes(app).find((node) => node.type === "p" && node.props.id === "settings-colours-why")), LOCKED_WORDS);
-    // The subscription flag is off here: My plan opens from this row all the same.
+    assert.equal(marked(app, "data-colours-plan").length, 0, "no My plan button");
+    assert.doesNotMatch(app.text(), /My plan/);
+    assert.equal(await chosen(), "teal", "the choice is kept");
+  });
+
+  test(`${where}: a plan without it, subscriptions on: the words and a My plan button that opens it`, async () => {
+    await m.shops.closeShop();
+    ({ m, shopId } = await freshShop({ env: SUBSCRIPTIONS_ON }));
+    const app = await openSettings({ capabilities: NO_LOOKS, planCapabilities: NO_LOOKS, width, env: SUBSCRIPTIONS_ON });
+    assert.equal(button(app).props.disabled, true);
+    assert.equal(textOf(nodes(app).find((node) => node.type === "p" && node.props.id === "settings-colours-why")), LOCKED_WORDS);
     const plan = marked(app, "data-colours-plan")[0];
     assert.equal(textOf(plan), "My plan");
     plan.props.onClick();
@@ -77,7 +89,7 @@ for (const width of [undefined, 1280]) {
     if (width) assert.equal(app.params.settingsSection, "plan");
     else assert.equal(app.route, "MyPlan");
     assert.ok(nodes(app).some((node) => node.type?.name === "MyPlan"), "My plan is drawn");
-    assert.equal(await chosen(), "teal", "the choice is kept");
+    await m.shops.closeShop();
   });
 
   test(`${where}: no row without a plan answer, or for a salesperson`, async () => {

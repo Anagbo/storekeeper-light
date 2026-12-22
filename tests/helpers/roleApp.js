@@ -24,11 +24,12 @@ function liveQueries() {
   });
 }
 
-export const loadRoleApp = () => loadJsx(ENTRY, ENV);
+export const loadRoleApp = (env = ENV) => loadJsx(ENTRY, env);
 
-// A fresh shop, set up by its owner (nobody signed in yet).
-export async function freshShop() {
-  const m = await loadRoleApp();
+// A fresh shop, set up by its owner (nobody signed in yet). env: a build with a feature flag on; the same env must
+// then be passed to openAs, because each env is its own copy of the app's modules.
+export async function freshShop({ env = ENV } = {}) {
+  const m = await loadRoleApp(env);
   await m.shops.closeShop();
   for (const name of await Dexie.getDatabaseNames()) if (name !== m.appDb.name) await Dexie.delete(name);
   for (const table of m.appDb.tables) await table.clear();

@@ -92,6 +92,7 @@ const FIT = `(() => {
   };
 })()`;
 const GOOD = { sideways: false, out: 0, small: [], low: [], overlaps: false };
+const LOCKED = `(() => { const row = document.querySelector("[data-colours-row]"); return { text: row.innerText.replace(/\\s+/g, " ").trim(), disabled: row.querySelector("[data-palette-dropdown]").disabled, plan: !!row.querySelector("[data-colours-plan]") }; })()`;
 
 async function picture(app, name) {
   if (!SHOTS) return;
@@ -129,18 +130,15 @@ test("a build with Mint: the owner's choice, a locked row, a salesperson and a l
       await drawn(app, "default", `${at}, Green picked`);
       assert.equal(await shownName(app), "Green");
 
-      // The plan lacks it: the kept choice is not drawn, the row says why and opens My plan.
+      // The plan lacks it: the kept choice is not drawn, the row says why. Subscriptions are off: no My plan.
       await app.open("locked", width, height);
       await settings(app, width);
       await waitFor(() => app.evaluate(ROW), `${at}: the locked row`);
       await sleep(300);
       await drawn(app, "mint", `${at}, locked`);
-      const row = await app.evaluate(`(() => { const row = document.querySelector("[data-colours-row]"); return { text: row.innerText.replace(/\\s+/g, " ").trim(), disabled: row.querySelector("[data-palette-dropdown]").disabled }; })()`);
-      assert.deepEqual(row, { text: "Colours Mint Your plan does not include this. My plan", disabled: true }, at);
+      assert.deepEqual(await app.evaluate(LOCKED), { text: "Colours Mint Your plan does not include this.", disabled: true, plan: false }, at);
       assert.deepEqual(await app.evaluate(FIT), GOOD, `${at}: locked`);
       await picture(app, `colours-locked-${width}`);
-      await app.evaluate(`(document.querySelector("[data-colours-plan]").click(), true)`);
-      await waitFor(() => app.evaluate(`!document.querySelector("[data-colours-row]") && [...document.querySelectorAll("h1, h2")].some((el) => el.offsetParent && el.textContent.trim() === "My plan")`), `${at}: My plan`);
     }
 
     // No plan answer yet: no row, and the build's palette.
@@ -175,6 +173,21 @@ test("a build with Mint: the owner's choice, a locked row, a salesperson and a l
     await sleep(300);
     assert.equal(await app.evaluate(ROW), false, "locked phone: no row");
     await drawn(app, "teal", "locked phone");
+  });
+});
+
+test("subscriptions on: the locked row has the My plan button, and it opens My plan", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, env: { VITE_ENABLE_SUBSCRIPTION: "true" }, startUp: true, eachLoad: EACH_LOAD }, async (app) => {
+    for (const [width, height] of [[340, 667], [1280, 800]]) {
+      const at = `${width}px`;
+      await app.open("locked", width, height);
+      await settings(app, width);
+      await waitFor(() => app.evaluate(ROW), `${at}: the locked row`);
+      assert.deepEqual(await app.evaluate(LOCKED), { text: "Colours Green Your plan does not include this. My plan", disabled: true, plan: true }, at);
+      assert.deepEqual(await app.evaluate(FIT), GOOD, `${at}: locked, with My plan`);
+      await app.evaluate(`(document.querySelector("[data-colours-plan]").click(), true)`);
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-colours-row]") && [...document.querySelectorAll("h1, h2")].some((el) => el.offsetParent && el.textContent.trim() === "My plan")`), `${at}: My plan`);
+    }
   });
 });
 

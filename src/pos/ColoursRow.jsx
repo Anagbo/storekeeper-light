@@ -13,8 +13,9 @@ const OPTIONS = Object.entries(PALETTES).map(([key, { primary, accent, light }])
 
 // rules_global.looks_setting on 47, in Preferences: the shop's palette, for the owner. The entry shown is the palette
 // that is drawn (without the ?palette= preview), read from the shop record: a choice that is not saved leaves it
-// as it was. Not drawn while the server never said what the plan allows; a plan without it: locked, with My plan.
-export default function ColoursRow({ wide = false, onOpenPlan }) {
+// as it was. Not drawn while the server never said what the plan allows; a plan without it: locked, with the words, and
+// with My plan only while subscriptions are on.
+export default function ColoursRow({ wide = false, subscriptionEnabled = false, onOpenPlan }) {
   const owner = useIsOwner();
   const answered = usePlanAnswered();
   const allowed = usePlanAllows("choose_palette");
@@ -32,7 +33,7 @@ export default function ColoursRow({ wide = false, onOpenPlan }) {
         {!allowed && (
           <>
             <FieldHint id="settings-colours-why">{t("plan.notInPlan")}</FieldHint>
-            <PosSecondaryButton type="button" data-colours-plan="" onClick={onOpenPlan} className="w-full">{t("settings.myPlan")}</PosSecondaryButton>
+            {subscriptionEnabled && <PosSecondaryButton type="button" data-colours-plan="" onClick={onOpenPlan} className="w-full">{t("settings.myPlan")}</PosSecondaryButton>}
           </>
         )}
       </div>
