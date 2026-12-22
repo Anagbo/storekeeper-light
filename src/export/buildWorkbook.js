@@ -181,7 +181,7 @@ function readMeRows(report, look) {
     ...report.leftOut.map(({ name, why }) => [name, why]),
     ["Sales", "Cash + MoMo + Given on credit."],
     ["Debts paid", "Money collected from customers that day for older debts. Not part of Sales."],
-    ...(report.profit ? [["Estimated profit", `Only goods with a cost are counted. ${look.plain ? "" : "The column "}Profit counted on shows how much of the sales that covers.`]] : []),
+    ...(report.profit ? [["Estimated profit", "A good guess, not exact. The days add up to Estimated profit on My money for the same days."]] : []),
     [look.plain ? "Colour" : "Colours", coloursText(look, report)],
     ["CSV", look.plain
       ? "The same table as a plain CSV file: ISO dates, plain numbers, a Currency column, for accountants and other tools."
@@ -328,7 +328,7 @@ function nameRule(name, cell) {
   return `"="&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${cell},"~","~~"),"*","~*"),"?","~?")`;
 }
 
-function byShopSheet(book, report, look, styles, { at: daily, last: lastDaily }) {
+function byShopSheet(book, report, styles, { at: daily, last: lastDaily }) {
   const { title, subtitle, headerRow, share, rowHeight, totalHeight } = styles.byShop;
   const columns = BY_SHOP_COLUMNS.filter((column) => (report.profit || !column.profit) && (share || column.key !== "share"));
   const at = lettersOf(columns);
@@ -380,9 +380,7 @@ function byShopSheet(book, report, look, styles, { at: daily, last: lastDaily })
   });
   if (report.profit) {
     const note = sheet.getCell(totalRow + 2, 1);
-    note.value = look.plain
-      ? "Profit counts only goods that have a cost. See “Profit counted on” on the first sheet."
-      : "Profit is counted only on goods that have a cost; see the column “Profit counted on” on the first sheet.";
+    note.value = "Profit counted on is the part of the sales that has a cost.";
     styles.note(note);
   }
   columns.forEach(({ key, heading, type }, position) => {
@@ -417,7 +415,7 @@ export async function buildWorkbook(report, lookKey) {
   const styles = look.plain ? plainStyles(look) : colouredStyles(look);
   const book = new Workbook();
   const daily = dailySheet(book, report, look, styles);
-  if (manyShops(report)) byShopSheet(book, report, look, styles, daily);
+  if (manyShops(report)) byShopSheet(book, report, styles, daily);
   readMeSheet(book, report, look, styles);
   return book.xlsx.writeBuffer();
 }

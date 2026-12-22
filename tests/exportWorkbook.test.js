@@ -171,7 +171,12 @@ test("the words: the short name, and none of the mock's own", async () => {
     assert.doesNotMatch(words, /mock|green bar|% of sales\)/i, look);
     const readMe = book.getWorksheet("Read me");
     const names = [];
-    readMe.eachRow((row, number) => { if (number > 1) names.push(row.getCell(1).value); });
+    const texts = {};
+    readMe.eachRow((row, number) => { if (number > 1) names.push(row.getCell(1).value); texts[row.getCell(1).value] = row.getCell(2).value; });
+    assert.equal(texts["Estimated profit"], "A good guess, not exact. The days add up to Estimated profit on My money for the same days.", look);
+    const byShop = book.getWorksheet("By shop");
+    assert.equal(byShop.getCell(headerRowOf(byShop, look) + 3 + 1 + 2, 1).value, "Profit counted on is the part of the sales that has a cost.", look);
+    assert.doesNotMatch(words, /only (on )?goods/i, `${look}: the words before`);
     assert.deepEqual(names, ["Daily summary", "By shop", "Sales", "Debts paid", "Estimated profit", look === "plain" ? "Colour" : "Colours", "CSV"], look);
   }
 });
