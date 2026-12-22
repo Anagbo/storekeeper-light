@@ -11,6 +11,7 @@ import { safeText } from "../src/export/safeText.js";
 import { getItemProfit } from "../src/lib/itemProfit.js";
 import { estimatedProfitOf } from "../src/lib/blendedProfit.js";
 import { getFinancialTransactions } from "../src/lib/money.js";
+import { shopMoneyFigures } from "../src/pos/combinedMoney.js";
 import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { summarizeMyMoneyChecked } from "../src/pos/myMoneyReport.js";
 import { salesMoneyOf } from "../src/pos/salesMoney.js";
@@ -47,8 +48,8 @@ test("records the app saved: the days add up to the figures of What sells, and e
 
   assert.deepEqual(rows.map(({ date, day }) => [date, day]), [["2026-12-08", "Tue"], ["2026-12-09", "Wed"], ["2026-12-10", "Thu"], ["2026-12-11", "Fri"], ["2026-12-12", "Sat"], ["2026-12-13", "Sun"], ["2026-12-14", "Mon"]]);
   const zero = { shop: "My shop", sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 0, spent: 0, salesCount: 0, profit: 0, countedOn: null, currency: "GHS" };
-  // 8 Dec: 30.00 of Rice at a profit of 9.00 is 75% of the sales, so 9.00 × 40.00 / 30.00.
-  assert.deepEqual(rows[0], { ...zero, date: "2026-12-08", day: "Tue", sales: 4_000, cash: 3_400, momo: 600, salesCount: 2, profit: 1_200, countedOn: 0.75 });
+  // 8 Dec: 30.00 of the 40.00 has a cost, but only 30.00 of the period's 90.00: cash-based, on every day.
+  assert.deepEqual(rows[0], { ...zero, date: "2026-12-08", day: "Tue", sales: 4_000, cash: 3_400, momo: 600, salesCount: 2, profit: 4_000, countedOn: 0.75 });
   assert.deepEqual(rows[1], { ...zero, date: "2026-12-09", day: "Wed" }, "the undone sale is nowhere");
   assert.deepEqual([rows[2].sales, rows[2].cash, rows[2].credit, rows[2].salesCount, rows[2].countedOn], [5_000, 2_000, 3_000, 1, 0]);
   assert.deepEqual(rows[4], { ...zero, date: "2026-12-12", day: "Sat", debtsPaid: 1_100, spent: 250, profit: -250 });
@@ -91,6 +92,82 @@ test("random shops: Sales = Cash + MoMo + Given on credit in every row, and the 
     assert.equal(total(rows, "sales"), salesMoneyOf(records).sales, `shop ${seed}`);
     assert.equal(total(rows, "salesCount"), records.filter((record) => record.type !== "income_reversal" && !undone.has(record.id)).length, `shop ${seed}: how many`);
   }
+});
+
+// The shared figure of My money for the same records and days.
+const moneyFigure = (records, products) => shopMoneyFigures(records, products).estimated;
+const PRICED = [{ id: productIdFor(1), cost_price_pesewas: 333 }, { id: productIdFor(2) }, { id: productIdFor(3), cost_price_pesewas: 1_207 }];
+const lineOf = (product, quantity, unitPricePesewas) => saleLine({ productId: productIdFor(product), quantity, unitPricePesewas }, { saved: true });
+const saleOf = (createdAt, lines, more = {}) => sale({ amountPesewas: lines.reduce((sum, line) => sum + line.total_amount, 0), items: lines, createdAt, ...more });
+const spentOn = (createdAt, category, amountPesewas) => ({ id: `spent-${createdAt}-${amountPesewas}`, type: "expense", category, amountPesewas, paidWith: "cash", createdAt });
+const correctedOn = (createdAt, lowered) => ({ id: `corrected-${createdAt}-${lowered}`, type: "debt_adjustment", deltaPesewas: -lowered, amountPesewas: 0, createdAt });
+const profitsOf = (records, products = PRICED) => dailySummary({ shops: [shop(records, { products })], period: WEEK, profit: true }).rows;
+
+test("random shops, both methods: the days add up to Estimated profit on My money, to the pesewa", () => {
+  const seen = { blended: 0, cash: 0, costsWithoutSales: 0, negative: 0 };
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const random = randomBelow(seed);
+    // From shops that hardly sell anything with a cost to shops that sell little else.
+    const withCost = seed % 11;
+    const quiet = 8 + (seed % 7);
+    const records = [];
+    for (let number = 0; number < 30; number += 1) {
+      const day = 8 + random(7);
+      const when = at(day, random(24), random(60), random(60));
+      if (day !== quiet) {
+        const lines = Array.from({ length: 1 + random(3) }, () => lineOf(random(10) < withCost ? 1 + 2 * random(2) : 2, 1 + random(7), 100 + random(1_900)));
+        const made = saleOf(when, lines);
+        records.push(made);
+        if (random(8) === 0) records.push(saleReversal(made, { createdAt: at(8 + random(14)) }));
+      }
+      if (random(6) === 0) records.push(spentOn(when, ["transport", "stock"][random(2)], 1 + random(3_000)));
+      if (random(12) === 0) records.push(correctedOn(when, 1 + random(900)));
+    }
+    // One shop in five has a cost its sales do not cover.
+    if (seed % 5 === 0) records.push(spentOn(at(quiet), "transport", 900_000));
+    const rows = profitsOf(records);
+    const { amount, method } = moneyFigure(records, PRICED);
+    assert.equal(total(rows, "profit"), amount, `shop ${seed}, ${method}`);
+    assert.ok(rows.every(({ profit }) => Number.isSafeInteger(profit)), `shop ${seed}: whole pesewas`);
+    seen[method] += 1;
+    if (rows.some(({ sales, profit }) => sales === 0 && profit < 0)) seen.costsWithoutSales += 1;
+    if (amount < 0) seen.negative += 1;
+  }
+  for (const [what, count] of Object.entries(seen)) assert.ok(count >= 20, `${what}: only ${count} shops (${JSON.stringify(seen)})`);
+});
+
+test("one method for the whole period: just under one half cash-based, one half and just over blended, on every day", () => {
+  // 8 Dec has only goods with a cost, 9 Dec only goods without; 10 Dec has a cost and no sales.
+  const of = (counted, uncounted) => [saleOf(at(8), [lineOf(1, 1, counted)]), saleOf(at(9), [lineOf(2, 1, uncounted)]), spentOn(at(10), "transport", 70), correctedOn(at(11), 30)];
+  const under = of(5_000, 5_001);
+  assert.equal(moneyFigure(under, PRICED).method, "cash");
+  assert.deepEqual(profitsOf(under).slice(0, 4).map(({ profit, countedOn }) => [profit, countedOn]), [[5_000, 1], [5_001, 0], [-70, null], [-30, null]]);
+  for (const [counted, uncounted, second] of [[5_000, 5_000, 4_667], [5_001, 5_000, 4_667]]) {
+    const records = of(counted, uncounted);
+    const rows = profitsOf(records);
+    // The day with no cost of its own takes the period's margin: 5,000 × 4,667 / 5,000 (4,668 / 5,001 is 4,667.07).
+    assert.deepEqual(rows.slice(0, 4).map(({ profit, countedOn }) => [profit, countedOn]), [[counted - 333, 1], [second, 0], [-70, null], [-30, null]]);
+    assert.deepEqual([total(rows, "profit"), "blended"], [moneyFigure(records, PRICED).amount, moneyFigure(records, PRICED).method]);
+  }
+});
+
+test("rounding: the running total is rounded, so seven days of a third of a pesewa end on the period's rounding", () => {
+  // Every day 1 pesewa without a cost, at a margin of 1/3.
+  const products = [{ id: productIdFor(1), cost_price_pesewas: 200 }, { id: productIdFor(2) }];
+  const records = [saleOf(at(8, 1), [lineOf(1, 1, 300)]), ...[8, 9, 10, 11, 12, 13, 14].map((day) => saleOf(at(day), [lineOf(2, 1, 1)]))];
+  const rows = profitsOf(records, products);
+  assert.deepEqual(rows.map(({ profit }) => profit), [100, 1, 0, 0, 1, 0, 0]);
+  assert.equal(moneyFigure(records, products).amount, 102);
+});
+
+test("counted sales larger than the sales: the profit is not scaled, on the days as on My money", () => {
+  // The lines of the first sale come to 20.00, the sale itself to 12.00.
+  const records = [saleOf(at(8), [lineOf(1, 2, 1_000)], { amountPesewas: 1_200 }), saleOf(at(9), [lineOf(1, 1, 500)]), saleOf(at(10), [lineOf(2, 1, 100)])];
+  const { summary, countable } = summarizeMyMoneyChecked(records);
+  assert.ok(getItemProfit(countable, PRICED).countedSalesPesewas > summary.sales);
+  const rows = profitsOf(records);
+  assert.deepEqual(rows.slice(0, 3).map(({ profit }) => profit), [1_334, 167, 0]);
+  assert.equal(total(rows, "profit"), moneyFigure(records, PRICED).amount);
 });
 
 test("without profit: no profit in the rows or the columns", () => {

@@ -76,7 +76,8 @@ for (const width of [undefined, 1280]) {
     assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF], "a UTF-8 BOM");
     assert.equal(new TextDecoder().decode(bytes), [
       "Date,Shop,Sales,Cash,MoMo,Given on credit,Debts paid,Money spent,Estimated profit,Profit counted on,Number of sales,Currency",
-      "2026-12-17,'=Kejetia,7.00,3.00,4.00,0.00,0.00,0.00,7.00,0,1,GHS",
+      // 20.00 of the 27.00 has a cost: the 7.00 takes the period's margin, 8.00 / 20.00.
+      "2026-12-17,'=Kejetia,7.00,3.00,4.00,0.00,0.00,0.00,2.80,0,1,GHS",
       "2026-12-18,'=Kejetia,20.00,20.00,0.00,0.00,0.00,0.00,8.00,100,1,GHS",
       ""
     ].join("\r\n"));

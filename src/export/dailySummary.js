@@ -1,5 +1,6 @@
+import { estimatedProfitByDay, estimatedProfitOf } from "../lib/blendedProfit.js";
 import { formatWeekdayShort } from "../lib/formatDate.js";
-import { shopMoneyFigures } from "../pos/combinedMoney.js";
+import { getItemProfit } from "../lib/itemProfit.js";
 import { salesBySeller } from "../pos/myMoneyBreakdowns.js";
 import { summarizeMyMoneyChecked } from "../pos/myMoneyReport.js";
 import { addDays, localDayKey, parseLocalDay } from "../pos/myMoneyPeriod.js";
@@ -8,8 +9,9 @@ import { safeText } from "./safeText.js";
 
 // The Daily summary report (docs/handoff/export-standard.md): one row per shop per day of a period. Pure: no
 // database, no clock, no can(). Every figure comes from the functions the screens use, given one day's records:
-// Sales, Cash, MoMo and Given on credit as What sells (paymentMixOf), Debts paid, Money spent, Estimated profit
-// and Profit counted on as My money (shopMoneyFigures). Amounts are whole pesewas.
+// Sales, Cash, MoMo and Given on credit as What sells (paymentMixOf), Debts paid, Money spent and Profit counted on
+// as My money. Estimated profit is the one of the shop's whole period, divided over the days (estimatedProfitByDay):
+// they add up to My money's. Amounts are whole pesewas.
 
 // The columns in order. type says how a cell is written; profit: only for a person who may see profit.
 export const DAILY_COLUMNS = Object.freeze([
@@ -65,9 +67,15 @@ function recordsByDay(records) {
 
 const NOTHING = Object.freeze({ sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 0, spent: 0, profit: 0, countedOn: null, salesCount: 0 });
 
-function figuresOf(records, products) {
-  const { summary, estimated } = shopMoneyFigures(records, products);
+function moneyOf(records, products) {
+  const { summary } = summarizeMyMoneyChecked(records);
+  return { records, summary, itemProfit: getItemProfit(records, products) };
+}
+
+// profit: the day's part of the period's Estimated profit (estimatedProfitByDay).
+function figuresOf({ records, summary, itemProfit }, profit) {
   const mix = paymentMixOf(records);
+  const { coverage } = estimatedProfitOf(summary, itemProfit);
   return {
     sales: summary.sales,
     cash: mix.cash,
@@ -75,9 +83,9 @@ function figuresOf(records, products) {
     credit: mix.owe,
     debtsPaid: summary.collectedIn,
     spent: summary.moneySpent,
-    profit: estimated.amount,
-    // The part of the day's sales the profit is worked out from: a fraction, null on a day with no sales.
-    countedOn: estimated.coverage === null ? null : Math.min(1, estimated.coverage),
+    profit,
+    // The part of the day's own sales that has a cost: a fraction, null on a day with no sales.
+    countedOn: coverage === null ? null : Math.min(1, coverage),
     salesCount: salesBySeller(records).reduce((sum, seller) => sum + seller.count, 0)
   };
 }
@@ -107,7 +115,11 @@ export function dailySummary({ shops, period, profit = false }) {
   const perShop = shops.map(({ transactions, products = [] }) => {
     // Over the whole period first, so a record that cannot be counted is left out (and logged) once, as on the screen.
     const byDay = recordsByDay(summarizeMyMoneyChecked(transactions).countable);
-    return days.map((day) => (byDay.has(day) ? figuresOf([...byDay.get(day)], products) : NOTHING));
+    const busy = days.filter((day) => byDay.has(day));
+    const money = busy.map((day) => moneyOf([...byDay.get(day)], products));
+    const profits = estimatedProfitByDay(money);
+    const figures = new Map(busy.map((day, index) => [day, figuresOf(money[index], profits[index])]));
+    return days.map((day) => figures.get(day) ?? NOTHING);
   });
   const rows = days.flatMap((date, at) => shops.map(({ currency }, index) => {
     const { profit: estimated, countedOn, ...figures } = perShop[index][at];

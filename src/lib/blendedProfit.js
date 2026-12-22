@@ -32,6 +32,9 @@ export function roundHalfUpDiv(a, b) {
   return floorDiv(2n * a + b, 2n * b);
 }
 
+// Build decision 5: the sales money the counted profit is scaled by.
+const scaleOf = (S, Sc) => (Sc > S ? S : Sc);
+
 export function blendedProfit({ sales, countedSales, countedProfit, otherCosts, stockBought, corrected = 0 }) {
   const S = toBig(sales, "Sales");
   const Sc = toBig(countedSales ?? 0, "Counted sales");
@@ -42,7 +45,7 @@ export function blendedProfit({ sales, countedSales, countedProfit, otherCosts, 
   // Shown nowhere: Sc / S for tests and the report, from the checked whole-pesewa inputs.
   const coverage = sales > 0 ? (countedSales ?? 0) / sales : null;
   if (S > 0n && Sc > 0n && Sc * 2n >= S) {
-    const scaleBy = Sc > S ? S : Sc;
+    const scaleBy = scaleOf(S, Sc);
     const amount = roundHalfUpDiv(Pc * S, scaleBy) - other - lowered;
     return { amount: toSafeNumber(amount), method: "blended", coverage };
   }
@@ -52,12 +55,42 @@ export function blendedProfit({ sales, countedSales, countedProfit, otherCosts, 
 // The Estimated profit of one shop and period: summary from summarizeMyMoneyChecked, itemProfit from
 // getItemProfit (BEFORE withCorrections: Pc is the counted profit before Corrected).
 export function estimatedProfitOf(summary, itemProfit) {
-  return blendedProfit({
-    sales: summary.sales,
-    countedSales: itemProfit?.countedSalesPesewas ?? 0,
-    countedProfit: itemProfit?.profitPesewas ?? 0,
-    otherCosts: summary.otherCosts,
-    stockBought: summary.stockBought,
-    corrected: summary.corrected
+  return blendedProfit(inputsOf(summary, itemProfit));
+}
+
+const inputsOf = (summary, itemProfit) => ({
+  sales: summary.sales,
+  countedSales: itemProfit?.countedSalesPesewas ?? 0,
+  countedProfit: itemProfit?.profitPesewas ?? 0,
+  otherCosts: summary.otherCosts,
+  stockBought: summary.stockBought,
+  corrected: summary.corrected
+});
+
+/**
+ * The Estimated profit of one shop and period divided over its days (rules_global.export_standard, DAILY SUMMARY
+ * BUILD DECISIONS 1). days: [{ summary, itemProfit }] in order, each worked out from that day's records alone, as for
+ * estimatedProfitOf. Returns whole pesewas per day; they add up EXACTLY to the period's own figure.
+ * The method is chosen once, for the whole period. Cash-based: the day's cash-based figure. Blended: the day's counted
+ * profit plus the PERIOD's counted margin on the day's sales without a cost, minus the day's other costs and Corrected.
+ * The running total is rounded, not the day, so the last day ends on the period's one rounding.
+ */
+export function estimatedProfitByDay(days) {
+  const inputs = days.map(({ summary, itemProfit }) => inputsOf(summary, itemProfit));
+  const period = { sales: 0, countedSales: 0, countedProfit: 0, otherCosts: 0, stockBought: 0, corrected: 0 };
+  for (const day of inputs) for (const key of Object.keys(period)) period[key] += day[key];
+  if (blendedProfit(period).method === "cash") return days.map(({ summary }) => summary.profit);
+  const [S, Sc, Pc] = [BigInt(period.sales), BigInt(period.countedSales), BigInt(period.countedProfit)];
+  const scaleBy = scaleOf(S, Sc);
+  let exact = 0n;
+  let given = 0n;
+  return inputs.map((day) => {
+    // Counted sales above the sales (build decision 5): the counted profit is not scaled, so there is nothing to add.
+    const withoutCost = Sc > S ? 0n : BigInt(day.sales) - BigInt(day.countedSales);
+    exact += BigInt(day.countedProfit) * scaleBy + Pc * withoutCost;
+    const upToHere = roundHalfUpDiv(exact, scaleBy);
+    const amount = upToHere - given - BigInt(day.otherCosts) - BigInt(day.corrected);
+    given = upToHere;
+    return toSafeNumber(amount);
   });
 }
