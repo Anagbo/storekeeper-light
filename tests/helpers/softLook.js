@@ -133,11 +133,12 @@ export const FIELD_BORDER = "rgb(100, 116, 139)";
 // An item tile read in the page (data-item-tile): its box, border, avatar, price, name lines and stock chip.
 export const TILE_PROBE = `[...document.querySelectorAll("[data-item-tile]")].filter((t) => t.offsetParent).map((t) => {
   const cs = getComputedStyle(t); const r = t.getBoundingClientRect();
-  const av = t.querySelector("[data-tile-avatar]"); const avs = getComputedStyle(av); const avr = av.getBoundingClientRect();
+  const av = [t.querySelector("[data-tile-avatar]")].find((el) => el?.getClientRects().length); const avs = av && getComputedStyle(av); const avr = av?.getBoundingClientRect();
   const name = t.querySelector("[data-tile-name]"); const chip = t.querySelector("[data-stock-chip]"); const price = t.querySelector("[data-tile-price]");
   return { name: t.dataset.itemTile, left: Math.round(r.left), top: r.top, bottom: r.bottom, height: r.height, width: r.width,
     borderWidth: parseFloat(cs.borderTopWidth), borderColor: cs.borderTopColor, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
-    avatar: { w: avr.width, h: avr.height, radius: avs.borderTopLeftRadius, bg: avs.backgroundColor, color: avs.color },
+    screen: innerWidth,
+    avatar: av ? { w: avr.width, h: avr.height, radius: avs.borderTopLeftRadius, bg: avs.backgroundColor, color: avs.color } : null,
     priceColor: getComputedStyle(price).color,
     nameCut: name.scrollHeight > name.clientHeight + 1, nameOverflow: name.scrollWidth > name.clientWidth + 0.5,
     chip: chip ? { h: chip.getBoundingClientRect().height, whiteSpace: getComputedStyle(chip).whiteSpace, lineH: parseFloat(getComputedStyle(chip).lineHeight), cut: chip.scrollWidth > chip.clientWidth + 0.5 } : null,
@@ -149,10 +150,14 @@ export const TILE_PROBE = `[...document.querySelectorAll("[data-item-tile]")].fi
 export function assertSoftTile(tile, label) {
   assert.equal(tile.borderWidth, 1, `${label}: a 1px border`);
   assert.equal(tile.borderColor, HAIRLINE, `${label}: the #E2E8F0 hairline`);
-  assert.deepEqual([tile.avatar.w, tile.avatar.h], [34, 34], `${label}: the avatar is 34px`);
-  assert.equal(tile.avatar.bg, AVATAR_BG, `${label}: the avatar tint #E3F4EA`);
-  assert.equal(tile.avatar.color, TINT_TEXT, `${label}: the letter is #064E3B`);
-  assert.ok(parseFloat(tile.avatar.radius) >= 17, `${label}: the avatar is a circle`);
+  // Below 390px the avatar may be smaller or missing (architect, 22 Dec 2026: room for the price and the chip).
+  if (tile.screen >= 390) assert.deepEqual([tile.avatar?.w, tile.avatar?.h], [34, 34], `${label}: the avatar is 34px`);
+  if (tile.avatar) {
+    assert.ok(tile.avatar.w <= 34 && tile.avatar.w === tile.avatar.h, `${label}: the avatar is 34px or less, as wide as tall`);
+    assert.equal(tile.avatar.bg, AVATAR_BG, `${label}: the avatar tint #E3F4EA`);
+    assert.equal(tile.avatar.color, TINT_TEXT, `${label}: the letter is #064E3B`);
+    assert.ok(parseFloat(tile.avatar.radius) >= tile.avatar.w / 2, `${label}: the avatar is a circle`);
+  }
   assert.equal(tile.priceColor, TINT_TEXT, `${label}: the price is dark green`);
   assert.ok(tile.height >= 62, `${label}: at least 62px high (${tile.height})`);
   assert.equal(tile.nameCut, false, `${label}: the name is never cut`);
