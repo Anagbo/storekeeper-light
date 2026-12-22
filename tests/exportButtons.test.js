@@ -91,7 +91,7 @@ test("Excel: the same days in a workbook, in the look of a shop that chose none"
   assert.deepEqual(await save("xlsx"), [true, "Excel", false]);
   assert.deepEqual(files.map(({ name }) => name), ["Daily summary 2026-12-17 to 2026-12-18.xlsx"]);
   const sheet = (await readBook(await files[0].blob.arrayBuffer())).getWorksheet("Daily summary");
-  assert.deepEqual([sheet.getCell("B5").value, shownIn(sheet.getCell("C5")), shownIn(sheet.getCell("C6")), shownIn(sheet.getCell("C7"))], ["'=Kejetia", 7, 20, 27]);
+  assert.deepEqual([sheet.getCell("C5").value, shownIn(sheet.getCell("D5")), shownIn(sheet.getCell("D6")), shownIn(sheet.getCell("D7"))], ["'=Kejetia", 7, 20, 27]);
   assert.equal(fillOf(sheet.getCell("A4")), "F2F2F2");
   assert.equal(released.length, 1);
 });
@@ -137,11 +137,11 @@ for (const [why, without, showProfit] of [["without view_profit", ["view_profit"
     await save("csv");
     const book = await readBook(await files[0].blob.arrayBuffer());
     const sheet = book.getWorksheet("Daily summary");
-    const headings = ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Number of sales", "Currency"];
+    const headings = ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Number of sales", "Currency"];
     assert.deepEqual(headingsOf(sheet, 4), headings);
-    assert.equal(sheet.getCell("B5").value, "My shop");
+    assert.equal(sheet.getCell("C5").value, "My shop");
     const csv = await files[1].blob.text();
-    assert.equal(csv.split("\r\n")[0].replace("\uFEFF", ""), headings.join(","));
+    assert.equal(csv.split("\r\n")[0].replace("\uFEFF", ""), headings.filter((heading) => heading !== "Day").join(","), "no Day in the CSV");
     assert.doesNotMatch([...allTexts(book), csv].join("\n"), /profit/i);
     assert.deepEqual(sheet.conditionalFormattings, []);
   });

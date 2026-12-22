@@ -15,7 +15,10 @@ const HEADER_ROW = 4;
 const FIRST_ROW = HEADER_ROW + 1;
 const LOW_COVER = 0.7;
 const DASH_FOR_ZERO = '#,##0.00;-#,##0.00;"–"';
-const FORMATS = { money: DASH_FOR_ZERO, share: "0%", part: "0.0%", count: "#,##0" };
+const DATE_WIDTH = 14;
+// Date, Day and Shop stay in sight.
+const FROZEN_COLUMNS = 3;
+const FORMATS = { date: "dd/mm/yyyy", money: DASH_FOR_ZERO, share: "0%", part: "0.0%", count: "#,##0" };
 const CENTRED = ["share", "count", "code"];
 const RIGHT = ["money", "part"];
 const ADDED_UP = ["money", "count"];
@@ -62,7 +65,7 @@ function colouredStyles(look) {
     cell.worksheet.getRow(cell.row).height = height;
   };
   return {
-    day: true, frozenColumns: 3, dateFormat: "dd/mm/yyyy", dateWidth: 14, headerHeight: 30, rowHeight: 21, totalHeight: 28, bars: true,
+    headerHeight: 30, rowHeight: 21, totalHeight: 28, bars: true,
     // Rows left empty between the table and its total, and between the total and the note.
     totalGap: 1, noteGap: 0, readMeWidth: 95,
     byShop: { title: "Each shop and all shops together", subtitle: null, headerRow: 3, share: false, rowHeight: 26, totalHeight: 30 },
@@ -104,7 +107,7 @@ function plainStyles(look) {
   const total = { top: line("thin", look.ink), bottom: line("double", look.ink) };
   const title = (cell) => { cell.font = arial(14, look.ink, { bold: true }); };
   return {
-    day: false, frozenColumns: 2, dateFormat: "ddd dd mmm yyyy", dateWidth: 18, headerHeight: 26, bars: false, totalGap: 0, noteGap: 1, readMeWidth: 90,
+    headerHeight: 26, bars: false, totalGap: 0, noteGap: 1, readMeWidth: 90,
     byShop: { title: BY_SHOP, subtitle: "Formulas read the first sheet: change a number there and this page updates.", headerRow: 4, share: true },
     title,
     sheetTitle: title,
@@ -116,7 +119,7 @@ function plainStyles(look) {
     },
     body(cell, { key }, { again = false, endOfDay = false }) {
       if (key === "currency") cell.font = arial(9, look.soft);
-      else cell.font = arial(10, key === "date" && again ? look.again : look.ink, ["shop", "sales", "profit"].includes(key) ? { bold: true } : {});
+      else cell.font = arial(10, ["date", "day"].includes(key) && again ? look.again : look.ink, ["shop", "sales", "profit"].includes(key) ? { bold: true } : {});
       cell.border = { bottom: line("thin", endOfDay ? look.dayLine : look.hair) };
     },
     total(cell) {
@@ -228,11 +231,11 @@ const excelDay = (key) => new Date(`${key}T00:00:00Z`);
 const isWeekend = (key) => [0, 6].includes(excelDay(key).getUTCDay());
 
 function dailySheet(book, report, look, styles) {
-  const columns = dailyColumns({ profit: report.profit, day: styles.day });
+  const columns = dailyColumns({ profit: report.profit });
   const at = lettersOf(columns);
   const { rows } = report;
   const last = HEADER_ROW + rows.length;
-  const sheet = addSheet(book, DAILY, { state: "frozen", xSplit: styles.frozenColumns, ySplit: HEADER_ROW }, { printTitlesRow: `${HEADER_ROW}:${HEADER_ROW}` });
+  const sheet = addSheet(book, DAILY, { state: "frozen", xSplit: FROZEN_COLUMNS, ySplit: HEADER_ROW }, { printTitlesRow: `${HEADER_ROW}:${HEADER_ROW}` });
   textAcross(sheet, 1, titleOf(report, look), styles.title, styles, columns.length);
   textAcross(sheet, 2, subtitleOf(report), styles.subtitle, styles, columns.length);
   headings(sheet, HEADER_ROW, columns, styles);
@@ -254,9 +257,7 @@ function dailySheet(book, report, look, styles) {
         : type === "money" ? cedis(data[key])
           : type === "date" ? excelDay(data.date)
             : data[key];
-      const cell = row.getCell(position + 1);
-      writeCell(cell, column, value, (target) => styles.body(target, column, place));
-      if (type === "date") cell.numFmt = styles.dateFormat;
+      writeCell(row.getCell(position + 1), column, value, (cell) => styles.body(cell, column, place));
     });
   });
 
@@ -282,7 +283,7 @@ function dailySheet(book, report, look, styles) {
       : key === "shop" ? report.shops
         : key === "salesCount" ? [String(sumOf(rows, key))]
           : [];
-    sheet.getColumn(position + 1).width = type === "date" ? styles.dateWidth : widthOf(heading, texts);
+    sheet.getColumn(position + 1).width = type === "date" ? DATE_WIDTH : widthOf(heading, texts);
   });
   sheet.autoFilter = `A${HEADER_ROW}:${letterOf(columns.length - 1)}${last}`;
   if (report.profit) profitRules(sheet, look, at, last);

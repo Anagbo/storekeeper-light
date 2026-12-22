@@ -48,10 +48,10 @@ for (const look of LOOKS) {
     const [daily, byShop] = book.worksheets;
 
     const [view] = daily.views;
-    assert.deepEqual([view.state, view.xSplit, view.ySplit, view.topLeftCell], plain ? ["frozen", 2, 4, "C5"] : ["frozen", 3, 4, "D5"]);
-    assert.equal(daily.autoFilter, `A4:${plain ? "L" : "M"}${LAST}`);
-    assert.equal(headingsOf(daily, 4).at(-1), "Currency");
-    assert.deepEqual([headingsOf(daily, 4).includes("Day"), headingsOf(byShop, headerRowOf(byShop, look)).includes("Share of sales")], [!plain, plain]);
+    assert.deepEqual([view.state, view.xSplit, view.ySplit, view.topLeftCell], ["frozen", 3, 4, "D5"]);
+    assert.equal(daily.autoFilter, `A4:M${LAST}`);
+    assert.deepEqual(headingsOf(daily, 4), ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"]);
+    assert.equal(headingsOf(byShop, headerRowOf(byShop, look)).includes("Share of sales"), plain);
 
     const totalRow = plain ? LAST + 1 : LAST + 2;
     for (const heading of ["Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Estimated profit", "Number of sales"]) {
@@ -82,7 +82,10 @@ for (const look of LOOKS) {
       for (const cell of cellsOf(sheet)) if (cell.value !== null) assert.equal(cell.font.name, "Arial", `${sheet.name} ${cell.address}`);
     }
     assert.equal(daily.pageSetup.printTitlesRow, "4:4");
-    assert.deepEqual([daily.getCell("A5").numFmt, daily.getCell(FIRST, columnOf(daily, 4, "Profit counted on")).numFmt], [plain ? "ddd dd mmm yyyy" : "dd/mm/yyyy", "0%"]);
+    assert.deepEqual([daily.getCell("A5").numFmt, daily.getCell(FIRST, columnOf(daily, 4, "Profit counted on")).numFmt], ["dd/mm/yyyy", "0%"]);
+    assert.deepEqual([5, 8, 17, 20, 23].map((row) => daily.getCell(row, 2).value), ["Tue", "Wed", "Sat", "Sun", "Mon"]);
+    for (const row of [4, 5]) assert.deepEqual([1, 2].map((column) => daily.getCell(row, column).alignment.horizontal), ["left", "left"]);
+    assert.deepEqual([1, 2].map((column) => daily.getColumn(column).width), [14, 9.1]);
 
     // A name that a spreadsheet could take for a formula is text, with a quote before it.
     assert.equal(daily.getCell(FIRST, columnOf(daily, 4, "Shop")).value, "'=Kejetia");
@@ -99,7 +102,7 @@ for (const look of LOOKS) {
     const flag = rules.at(-1);
     const counted = letter("Profit counted on");
     assert.equal(flag.ref, `${counted}${FIRST}:${counted}${LAST}`);
-    assert.equal(counted, plain ? "J" : "K");
+    assert.equal(counted, "K");
     assert.deepEqual(flag.formulae, [`AND(${counted}5<>"",ROUND(${counted}5,2)<0.7)`]);
     assert.deepEqual([hexOf(flag.style.fill.bgColor), hexOf(flag.style.font.color), flag.style.font.bold], [...(EXPECTED[look]?.flag ?? ["D9D9D9", "262626"]), true]);
     if (plain) return;
@@ -183,9 +186,29 @@ test("plain: only its greys, its lines, and the date in grey on the later rows o
     assert.deepEqual([fillOf(at(LAST + 1)), edge(at(LAST + 1).border.top), edge(at(LAST + 1).border.bottom)], ["F2F2F2", ["thin", "262626"], ["double", "262626"]], heading);
     assert.equal(Boolean(at(5).font.bold), ["Shop", "Sales", "Estimated profit"].includes(heading), heading);
   });
-  assert.deepEqual([5, 6, 7, 8].map((row) => inkOf(daily.getCell(row, 1))), ["262626", "A6A6A6", "A6A6A6", "262626"]);
-  assert.deepEqual([daily.getColumn(1).width, daily.getCell("A5").alignment.horizontal, daily.getCell(LAST + 1, 1).value], [18, "left", "Total"]);
+  for (const column of [1, 2]) assert.deepEqual([5, 6, 7, 8].map((row) => inkOf(daily.getCell(row, column))), ["262626", "A6A6A6", "A6A6A6", "262626"], `column ${column}`);
+  assert.equal(daily.getCell(LAST + 1, 1).value, "Total");
   assert.equal(byShop.getCell("C5").numFmt, "0.0%");
+});
+
+test("plain: every formula names the column it is about, with and without profit", async () => {
+  for (const [profit, last, sums] of [
+    [true, "M", { B: "D", D: "G", E: "H", F: "I", G: "J" }],
+    [false, "K", { B: "D", D: "G", E: "H", F: "I" }]
+  ]) {
+    const [daily, byShop] = (await open("plain", { profit })).worksheets;
+    assert.equal(daily.autoFilter, `A4:${last}${LAST}`);
+    assert.equal(daily.getCell("D5").formula, "E5+F5+G5");
+    const totals = headingsOf(daily, 4).map((_, index) => daily.getCell(LAST + 1, index + 1)).filter(({ formula }) => formula).map(({ address }) => address.replace(/\d+/, ""));
+    assert.deepEqual(totals, profit ? ["D", "E", "F", "G", "H", "I", "J", "L"] : ["D", "E", "F", "G", "H", "I", "J"]);
+    const range = (letter) => `'Daily summary'!$${letter}$5:$${letter}$${LAST}`;
+    for (const [column, source] of Object.entries(sums)) {
+      assert.equal(byShop.getCell(`${column}5`).formula, `SUMIFS(${range(source)},${range("C")},$A5)`, column);
+      assert.equal(byShop.getCell(`${column}4`).value, daily.getCell(`${source}4`).value, `${column}: the same heading as ${source}`);
+    }
+    const best = columnOf(byShop, 4, "Best day (sales)");
+    assert.equal(byShop.getCell(5, best).formula, `_xlfn.MAXIFS(${range("D")},${range("C")},$A5)`);
+  }
 });
 
 test("the words: the short name, and none of the mock's own", async () => {

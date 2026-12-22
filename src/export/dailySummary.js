@@ -30,8 +30,7 @@ export const DAILY_COLUMNS = Object.freeze([
   { key: "currency", heading: "Currency", type: "code" }
 ].map(Object.freeze));
 
-// The columns of a file: without the Day column where the weekday is not shown on its own, without the profit ones
-// where the person may not see profit.
+// The columns of a file: without the Day column in the CSV, without the profit ones where the person may not see profit.
 export const dailyColumns = ({ profit, day = true }) => DAILY_COLUMNS.filter((column) => (profit || !column.profit) && (day || column.key !== "day"));
 
 const isReversal = (record) => record.type === "income_reversal";

@@ -48,7 +48,7 @@ for (const look of ["green", "plain"]) {
     report.rows.forEach((row, index) => {
       const number = 5 + index;
       assert.equal(cell(number, "Date").value.toISOString(), `${row.date}T00:00:00.000Z`);
-      if (look === "green") assert.equal(cell(number, "Day").value, row.day);
+      assert.equal(cell(number, "Day").value, row.day);
       assert.equal(cell(number, "Shop").value, row.shop);
       for (const [heading, key] of Object.entries(money)) near(shownIn(cell(number, heading)), row[key] / 100, `${row.date} ${row.shop} ${heading}`);
       assert.deepEqual([cell(number, "Profit counted on").value, cell(number, "Number of sales").value, cell(number, "Currency").value], [row.countedOn, row.salesCount, "GHS"]);
