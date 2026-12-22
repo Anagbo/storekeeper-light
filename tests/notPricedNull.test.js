@@ -61,7 +61,7 @@ for (const [label, price] of [["a new item with no price (null)", null], ["an ol
     const tile = [...walk(app.view.tree)].find((node) => node.type === "button" && /Sugar/.test(textOf(node)));
     assert.ok(tile, "the Sugar tile");
     assert.match(textOf(tile), /Set price/);
-    await app.tap(/^SSugar/);
+    await app.tap(/^S?Sugar/);
     assert.equal(app.route, "HowMuchIsItem");
     assert.deepEqual(app.params.saleItems ?? [], [], "nothing was added at ₵0");
     await app.keys(["3"]);

@@ -97,9 +97,9 @@ test("20, 55, 16 and 30: a sale with items shows every amount with ₵", async (
   after(() => app.restoreConsole());
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
-  await app.tap(/^BBread/);
+  await app.tap(/^B?Bread/);
   await app.tap(/^Add 1/);
-  await app.tap(/^RRice/);
+  await app.tap(/^R?Rice/);
   await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
   assertSigned(app, "20");
