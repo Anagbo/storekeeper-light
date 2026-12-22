@@ -13,7 +13,7 @@ const colours = (key) => {
 const round = (number) => Math.round(number * 100) / 100;
 
 const EDGE_UNDER_3 = { slate: 1.47, lightgrey: 1.48, mint: 1.61, teal: 1.63, earth: 1.57, charcoal: 1.47 };
-const ACCENT_UNDER_3 = { charcoal: 2.54 };
+const ACCENT_UNDER_3 = {};
 
 for (const key of PRESETS) {
   test(`${key}: the words on the button, on a light surface and on white have at least 4.5:1`, () => {

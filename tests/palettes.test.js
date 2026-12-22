@@ -43,7 +43,7 @@ const PRESETS = {
   mint: ["#047857", "#E4F6EE", "#064E3B", "#9FD8BC", "#047857"],
   teal: ["#115E59", "#E3F3F1", "#134E4A", "#A5D4CF", "#115E59"],
   earth: ["#92400E", "#FAF1E4", "#5B2A0A", "#E2CBA8", "#92400E"],
-  charcoal: ["#18212B", "#EFF5F3", "#18212B", "#C9D8D3", "#10B981"]
+  charcoal: ["#18212B", "#EFF5F3", "#18212B", "#C9D8D3", "#059669"]
 };
 
 test("the six presets have the owner's exact values, and every shade is a 6-digit hex", () => {
