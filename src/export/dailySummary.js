@@ -6,6 +6,7 @@ import { summarizeMyMoneyChecked } from "../pos/myMoneyReport.js";
 import { addDays, localDayKey, parseLocalDay } from "../pos/myMoneyPeriod.js";
 import { paymentMixOf } from "../pos/salesMoney.js";
 import { safeText } from "./safeText.js";
+import { columnsOf } from "./tableSheet.js";
 
 // The Daily summary report (docs/handoff/export-standard.md): one row per shop per day of a period. Pure: no
 // database, no clock, no can(). Every figure comes from the functions the screens use, given one day's records:
@@ -13,25 +14,30 @@ import { safeText } from "./safeText.js";
 // as My money. Estimated profit is the one of the shop's whole period, divided over the days (estimatedProfitByDay):
 // they add up to My money's. Amounts are whole pesewas.
 
-// The columns in order. type says how a cell is written; profit: only for a person who may see profit.
-export const DAILY_COLUMNS = Object.freeze([
-  { key: "date", heading: "Date", type: "date" },
-  { key: "day", heading: "Day", type: "day" },
-  { key: "shop", heading: "Shop", type: "shop" },
-  { key: "sales", heading: "Sales", type: "money" },
-  { key: "cash", heading: "Cash", type: "money" },
-  { key: "momo", heading: "MoMo", type: "money" },
-  { key: "credit", heading: "Given on credit", type: "money" },
-  { key: "debtsPaid", heading: "Debts paid", type: "money" },
-  { key: "spent", heading: "Money spent", type: "money" },
-  { key: "profit", heading: "Estimated profit", type: "money", profit: true },
-  { key: "countedOn", heading: "Profit counted on", type: "share", profit: true },
-  { key: "salesCount", heading: "Number of sales", type: "count" },
-  { key: "currency", heading: "Currency", type: "code" }
-].map(Object.freeze));
+// The table as tableSheet.js draws it; the note of a column is for Read me.
+export const DAILY_TABLE = Object.freeze({
+  name: "Daily summary",
+  rowsAre: "one row per shop per day",
+  about: "One row per shop per day.",
+  frozen: 3,
+  columns: Object.freeze([
+    { key: "date", heading: "Date", type: "date" },
+    { key: "day", heading: "Day", type: "day", csv: false },
+    { key: "shop", heading: "Shop", type: "shop" },
+    { key: "sales", heading: "Sales", type: "money", total: true, sumOf: ["cash", "momo", "credit"], note: "Cash + MoMo + Given on credit." },
+    { key: "cash", heading: "Cash", type: "money", total: true },
+    { key: "momo", heading: "MoMo", type: "money", total: true },
+    { key: "credit", heading: "Given on credit", type: "money", total: true },
+    { key: "debtsPaid", heading: "Debts paid", type: "money", total: true, note: "Money collected from customers that day for older debts. Not part of Sales." },
+    { key: "spent", heading: "Money spent", type: "money", total: true },
+    { key: "profit", heading: "Estimated profit", type: "money", total: true, profit: true, scale: true, note: "A good guess, not exact. The days add up to Estimated profit on My money for the same days." },
+    { key: "countedOn", heading: "Profit counted on", type: "share", profit: true, flagBelow: 0.7 },
+    { key: "salesCount", heading: "Number of sales", type: "count", total: true },
+    { key: "currency", heading: "Currency", type: "code" }
+  ].map(Object.freeze))
+});
 
-// The columns of a file: without the Day column in the CSV, without the profit ones where the person may not see profit.
-export const dailyColumns = ({ profit, day = true }) => DAILY_COLUMNS.filter((column) => (profit || !column.profit) && (day || column.key !== "day"));
+export const dailyColumns = ({ profit, day = true }) => columnsOf(DAILY_TABLE, { profit, csv: !day });
 
 const isReversal = (record) => record.type === "income_reversal";
 
@@ -107,7 +113,8 @@ function fileNames(shops) {
  * getFinancialTransactions gives them. period: { from, to } ("yyyy-mm-dd", the local days). profit: may the person
  * see profit (can("view_profit")); without it the rows have no profit in them.
  * leftOut: [{ name, why }], shops of the person that are not in the file, with the reason in words.
- * Returns { from, to, profit, shops: [name in the file], leftOut, rows }: every day in order, and in it every shop.
+ * Returns the report { table, from, to, profit, shops: [name in the file], leftOut, rows }: every day in order, and in it
+ * every shop.
  */
 export function dailySummary({ shops, period, profit = false, leftOut = [] }) {
   const names = fileNames(shops);
@@ -125,5 +132,5 @@ export function dailySummary({ shops, period, profit = false, leftOut = [] }) {
     const { profit: estimated, countedOn, ...figures } = perShop[index][at];
     return { date, day: formatWeekdayShort(date), shop: names[index], ...figures, ...(profit && { profit: estimated, countedOn }), currency };
   }));
-  return { from: period.from, to: period.to, profit, shops: names, leftOut: leftOut.map(({ name, why }) => ({ name: safeText(name), why })), rows };
+  return { table: DAILY_TABLE, from: period.from, to: period.to, profit, shops: names, leftOut: leftOut.map(({ name, why }) => ({ name: safeText(name), why })), rows };
 }
