@@ -45,13 +45,32 @@ test("without storage the address still works", () => {
   assert.equal(blocked(""), "default");
 });
 
+// <html> as applyPalette uses it; `other` is a style of someone else, which no palette may touch.
+const fakePage = () => {
+  const set = { other: "kept" };
+  return { set, page: { style: { setProperty: (name, value) => { set[name] = value; }, removeProperty: (name) => { delete set[name]; } } } };
+};
+
 test("a palette sets its variables on the page, the default sets nothing", () => {
-  const set = {};
-  const page = { style: { setProperty: (name, value) => { set[name] = value; } } };
+  const { set, page } = fakePage();
   applyPalette("default", page);
-  assert.deepEqual(set, {});
+  assert.deepEqual(set, { other: "kept" });
   applyPalette("mint", page);
-  assert.deepEqual(set, paletteVariables("mint"));
+  assert.deepEqual(set, { other: "kept", ...paletteVariables("mint") });
+});
+
+test("default clears the palette that was on, and one preset after another leaves only the last one", () => {
+  const { set, page } = fakePage();
+  applyPalette("mint", page);
+  applyPalette("default", page);
+  assert.deepEqual(set, { other: "kept" }, "mint, then default");
+  applyPalette("default", page);
+  assert.deepEqual(set, { other: "kept" }, "default twice changes nothing");
+  applyPalette("mint", page);
+  applyPalette("teal", page);
+  assert.deepEqual(set, { other: "kept", ...paletteVariables("teal") }, "mint, then teal");
+  applyPalette("default", page);
+  assert.deepEqual(set, { other: "kept" }, "teal, then default");
 });
 
 // The app's real start, built as Vite does it (the same constants put in, dead code dropped).
