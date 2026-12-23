@@ -57,7 +57,8 @@ const SCREENS = [
   { name: "add-salesperson", title: /^Add a salesperson$/, steps: [...STAFF, "Add a salesperson$"], headings: [] },
   { name: "salesperson", title: /^Kofi Boateng$/, steps: [...STAFF, "^Kofi Boateng, "], headings: [] },
   { name: "phone", title: /^Shared phone$/, steps: [...STAFF, "^Shared phone"], headings: ["People on this phone"] },
-  { name: "planned", seed: "planned", title: /^This screen$/, steps: [], headings: [] }
+  // Opened as the first page: on wide nothing is behind it, so no Back (wide_v2 H); the sidebar leaves it.
+  { name: "planned", seed: "planned", title: /^This screen$/, steps: [], headings: [], wideBack: false }
 ];
 
 const HEADINGS = `[...document.querySelectorAll("main [data-section-heading], main [data-card-title]")].filter((el) => el.offsetParent).map((el) => ({ words: el.textContent.trim(), size: parseFloat(getComputedStyle(el).fontSize) }))`;

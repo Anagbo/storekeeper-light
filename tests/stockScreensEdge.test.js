@@ -83,7 +83,9 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await check(`${width} 39`, 5);
       if (wide) {
         // The four header buttons: one height, + New item never stretched, one row at 1280.
-        const buttons = await app.evaluate(`[...document.querySelectorAll("[data-items-top] button")].map((b) => { const r = b.getBoundingClientRect(); return { w: r.width, h: Math.round(r.height), t: Math.round(r.top) }; })`);
+        // Opened from Home, so Back is there too (wide_v2 H).
+        assert.equal(await app.evaluate(`document.querySelectorAll("[data-items-top] button[aria-label=Back]").length`), 1, `${width} 39: Back to Home`);
+        const buttons = await app.evaluate(`[...document.querySelectorAll("[data-items-top] button:not([aria-label=Back])")].map((b) => { const r = b.getBoundingClientRect(); return { w: r.width, h: Math.round(r.height), t: Math.round(r.top) }; })`);
         assert.equal(buttons.length, 4, `${width} 39: four header buttons`);
         assert.equal(new Set(buttons.map((b) => b.h)).size, 1, `${width} 39: one height (${JSON.stringify(buttons)})`);
         assert.ok(buttons.every((b) => b.w <= 240.5), `${width} 39: no stretched button (${JSON.stringify(buttons)})`);
