@@ -21,6 +21,7 @@ function stepLine(line, steps) {
 import { SearchInput } from "./fields.jsx";
 import StockChip, { stockText } from "./StockChip.jsx";
 import { AVATAR_TINT, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
+import { patchSaleDraft } from "./saleDraft.js";
 import { overStockLine } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
 import { useCan } from "../sync/role.js";
@@ -50,6 +51,8 @@ export function useSellableProducts() {
     }
   }, [], undefined);
 }
+
+const isOtherAmount = (line) => line.productId === null;
 
 export function getCart(params) {
   const items = normalizeSaleItems(params.saleItems ?? []);
@@ -184,6 +187,9 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
       }
       const nextTotal = totalSaleItemsPesewas(normalized);
       onUpdateParams({ amountPesewas: nextTotal, saleItems: normalized });
+      // The Other amount line is the amount typed on the keypad (15): taken out here, it is gone there too, or it would
+      // be in the sale again after Amount.
+      if (cart.some(isOtherAmount) && !normalized.some(isOtherAmount)) patchSaleDraft("Sell", { amountText: "", amountPesewas: 0 });
       setError("");
     } catch (cartError) {
       setError(cartError instanceof RangeError ? t("sellItems.totalTooLarge") : t("sellItems.updateFailed"));

@@ -225,6 +225,27 @@ sellTest("an amount typed on the keypad, another page, then Sell on Items: the s
   assert.deepEqual(await sales(), [[2500]], "25.00 from the keypad");
 });
 
+// Other amount taken out on Items is gone from the keypad too: it never comes back into the sale.
+sellTest("Other amount taken out on Items: the keypad is empty and the sale never counts it again", async (app, on) => {
+  await on.start("noChoice", "items");
+  await on.press('[role="radio"][aria-label="Sell by amount"]');
+  await app.click("^2$");
+  await app.click("^5$");
+  await on.press('[role="radio"]:not([aria-label="Sell by amount"])');
+  await on.addRice();
+  if (!on.wide) await app.click("^Show this sale$");
+  await app.click("^Remove Other amount$");
+  if (!on.wide) await app.click("^Close$");
+  await on.press('[role="radio"][aria-label="Sell by amount"]');
+  await on.is(`window.__mode() === "amount"`, "the keypad");
+  const keypad = await app.evaluate(`document.querySelector("main output").textContent`);
+  await on.press('[role="radio"]:not([aria-label="Sell by amount"])');
+  await on.is(`window.__mode() === "items"`, "Items again");
+  await on.pay();
+  await on.is("window.__sales().then((sales) => sales.length === 1)", "the sale saved");
+  assert.deepEqual({ keypad, sales: await app.evaluate("window.__sales()") }, { keypad: "₵0.00", sales: [[500, "Rice 500"]] });
+});
+
 // The pages with a Sell row or slot to tap.
 const pages = (wide) => (wide ? ["Home", "MyItems", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "SettingsProfitTools"] : ["Home", "MyItems", "PeopleWhoOweYou", "MyMoney"]);
 

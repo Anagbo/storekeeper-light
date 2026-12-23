@@ -102,6 +102,35 @@ test("phone: an amount typed on the keypad is the Other amount line when Sell op
   assert.deepEqual(lines(app), []);
 });
 
+test("Other amount taken out on Items is gone from the keypad too, on the phone and on wide; a new amount counts", async (t) => {
+  for (const width of [360, 1280]) {
+    resetBrowserBack();
+    const app = await open(t, width);
+    await app.tap("Sell by amount");
+    await app.keys(["7"]);
+    await app.tap("Sell with items");
+    await addRice(app);
+    if (width < 768) await app.tap("Show this sale");
+    await app.tap("Remove Other amount");
+    assert.deepEqual(lines(app), ["Rice 400"], `${width}: the item stays`);
+    await app.tap("Sell by amount");
+    assert.equal(app.params.amountText, "", `${width}: an empty keypad`);
+    await app.tap(/^Next · (?<!GH)₵4\.00$/);
+    await app.phoneBack();
+    // The keypad is not locked: what is typed now is the amount.
+    await app.keys(["3"]);
+    await app.tap(/^Items, 1 added$/);
+    assert.deepEqual(lines(app), ["Other amount 300", "Rice 400"], `${width}: the new amount, once`);
+    // The amount alone, taken out: no sale in progress is left.
+    if (width < 768) await app.tap("Show this sale");
+    await app.tap("Remove Rice");
+    await app.tap("Remove Other amount");
+    assert.deepEqual(lines(app), []);
+    assert.equal(app.saleDraft.Sell?.amountPesewas ?? 0, 0, `${width}: nothing held on the keypad`);
+    app.unmount();
+  }
+});
+
 test("wide: an amount typed on the keypad is the Other amount line when the sidebar opens Sell on Items again", async (t) => {
   const app = await open(t, 1280);
   assert.equal(app.route, "SellWithItems");
