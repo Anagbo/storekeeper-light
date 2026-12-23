@@ -379,18 +379,20 @@ async function myMoney(layout) {
   return view;
 }
 
-test("33: Back on the phone only; the phone arrangement up to 1023px, D7 from 1024px (one decision: getLayout)", async () => {
+// wide_v2 H: My money hands its Back to the header on every width; whether a wide page shows it is the shell's one
+// rule (wideBackRule.test.js, wideFrameEdge.test.js), not My money's.
+test("33: Back is handed over on every width; the phone arrangement up to 1023px, D7 from 1024px (one decision: getLayout)", async () => {
   const backOf = (view) => [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["aria-label"] === "Back");
   const gridOf = (view) => [...walk(view.tree)].find((node) => node.type === "main").props.className;
   const phone = await myMoney(getLayout(360));
   assert.ok(backOf(phone), "the phone keeps Back");
   assert.match(gridOf(phone), /\bflex-col\b/);
   const rail = await myMoney(getLayout(768));
-  assert.equal(backOf(rail), undefined, "no Back on a wide screen: the sidebar reaches My money");
+  assert.ok(backOf(rail), "a wide screen hands Back over too");
   assert.match(gridOf(rail), /\bflex-col\b/, "768: the phone arrangement");
   for (const width of [1024, 1280, 1440]) {
     const view = await myMoney(getLayout(width));
-    assert.equal(backOf(view), undefined);
+    assert.ok(backOf(view));
     assert.match(gridOf(view), /(^|\s)grid-cols-2(\s|$)/, `${width}: D7`);
     assert.match(gridOf(view), /\btabular-nums\b/, `${width}: equal-width digits`);
   }

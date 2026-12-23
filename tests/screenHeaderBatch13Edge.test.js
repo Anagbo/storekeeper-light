@@ -88,7 +88,8 @@ test("batch 13 at 800 and 1280: Sell with items (wide) and the Settings panes", 
       await app.sellByAmount();
       await app.steps(["Sell with items"]);
       await waitFor(() => visible(app, "[data-sell-items-wide]"), `${width}px: Sell with items`);
-      await header(app, `${width}px Sell with items`, /./, { back: true });
+      // wide_v2 H: the Items and Amount choices are one Sell page, here the first page of the app: no Back.
+      await header(app, `${width}px Sell with items`, /./, { back: false });
       const sale = await app.evaluate(cardTitle("#this-sale"));
       assert.deepEqual({ card: sale.card, tag: sale.tag, size: sale.size }, { card: true, tag: "H2", size: 18 }, `${width}px: This sale is a card title`);
 

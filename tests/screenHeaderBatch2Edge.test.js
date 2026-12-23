@@ -88,7 +88,8 @@ test("batch 2 at 340, 800 and 1280: the shared header, centred or from the left,
         const texts = page.headings.map(({ text }) => text);
         for (const heading of screen.headings) assert.ok(texts.some((text) => text.startsWith(heading)), `${at}: "${heading}" is a shared heading (${texts.join(" | ")})`);
         const header = await app.evaluate(HEADER_STATE);
-        const kind = checkHeader(header, at);
+        // On wide the sidebar opens More details, so it has no Back; its screens have one (wide_v2 H).
+        const kind = checkHeader(header, at, { back: width < 768 || screen.name !== "more-details" });
         assert.equal(header.title, screen.title, `${at}: the same words`);
         // "Customers and sellers" is too long for one line at 340 even from the left: two lines, left-aligned.
         if (screen.name === "customers-and-sellers" && width === 340) assert.equal(kind, "wrapped", `${at}: two lines from the left`);

@@ -183,10 +183,17 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
     onNavigate(params.manualDebt ? "ManualDebtAmount" : "WhenWillTheyPay", { ...params, customer: selectedCustomer });
   }
 
+  const nextButton = (
+    <PosPrimaryButton type="button" disabled={!selectedCustomer || loading} onClick={continueToPaymentDate}>
+      {t("credit.next")}
+    </PosPrimaryButton>
+  );
+
   return (
     <PosPage className={`flex flex-col gap-3 ${wideLayout ? "" : BOTTOM_ROW_PAGE}`}>
-      {/* screen_hierarchy f: Back sits in the bottom row, so the header has none. */}
-      <ScreenHeader title={t("credit.whoOwes")} wide={wideLayout} />
+      {/* screen_hierarchy f: on the phone Back sits in the bottom row, so the header has none. On wide it is at the
+          top, as in the other task columns (rules_global.wide_v2 H). */}
+      <ScreenHeader title={t("credit.whoOwes")} onBack={wideLayout ? onBack : undefined} wide={wideLayout} />
       {!params.manualDebt && <CreditAmount amountPesewas={amountOwedPesewas} />}
       <SearchField value={query} onChange={(next) => { setQuery(next); onUpdateParams?.({ customerSearch: next }); }} />
       <SectionHeading>{hasSearchText(query) ? t("credit.searchResults") : t("credit.topDebtors")}</SectionHeading>
@@ -206,11 +213,7 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
       <AddButton onClick={() => onNavigate("NewPerson", { ...params })}>{t("credit.newPerson")}</AddButton>
-      <PosBottomRow onBack={onBack}>
-        <PosPrimaryButton type="button" disabled={!selectedCustomer || loading} onClick={continueToPaymentDate}>
-          {t("credit.next")}
-        </PosPrimaryButton>
-      </PosBottomRow>
+      {wideLayout ? nextButton : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
     </PosPage>
   );
 }

@@ -82,8 +82,8 @@ function TitleAndTotal({ children, amountPesewas, hidden, wide = false, stacked 
 // Back returns to the screen My money was opened from (Home, or the page under the Menu drawer, wiring
 // 23); with nothing behind it, Home (wiring 33: Back to 22).
 // layout comes from PosApp (layout.js, the one decision). D7 from 1024px (layout.wideMyMoney); below that
-// the phone layout. On every wide screen (rail or sidebar) Back is not shown: the sidebar reaches every
-// page (wide_layout.same_as_phone (b)).
+// the phone layout. On a wide screen (rail or sidebar) Back follows the one rule of the shell (wide_v2 H,
+// ScreenHeader): not when the sidebar opened the page.
 // rules_global.combined_money part 1: a row tapped in All shops opens that shop on My money with the
 // same period, handed over in the route parameters (the app remounts on a shop switch).
 export default function MyMoney({
@@ -197,7 +197,7 @@ export default function MyMoney({
     <ScreenHeader
       title={t("money.title")}
       titleProps={{ id: shopsInfo.combine ? "my-money-title" : undefined }}
-      onBack={layout.wide ? undefined : onBack}
+      onBack={onBack}
       wide={layout.wide}
       right={<HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT}`} />}
     />

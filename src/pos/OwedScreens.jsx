@@ -199,6 +199,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     return (
       <WideOwed
         layout={layout}
+        onBack={onBack}
         addDebtButton={addDebtButton}
         filter={filter}
         setFilter={setFilter}
@@ -327,12 +328,12 @@ function OwedFilterTiles({ filter, setFilter, counts, wide = false }) {
 // D3 on wide layouts. Left (about 400px): the summary card with Add debt, search, the count tiles, the
 // people cards (name, tag and amount only: Collect, WhatsApp and Call are in the detail, same_as_phone (c))
 // and Show more. Right: the selected person (29/43).
-function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, nobodyOwes,searching, totalPesewas, listProps, selected, onSelect, renderDetail }) {
+function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, nobodyOwes,searching, totalPesewas, listProps, selected, onSelect, renderDetail }) {
   const listed = !isLoading && !hasFailed && customers.length > 0;
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
       <div data-owed-top="" className="flex min-w-0 flex-col gap-3">
-        <ScreenHeader wide title="Owed" />
+        <ScreenHeader wide title="Owed" onBack={onBack} />
         {!isLoading && !hasFailed && <p data-owed-count="" className="text-[17px] text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p>}
       </div>
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>

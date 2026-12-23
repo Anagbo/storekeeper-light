@@ -28,6 +28,10 @@ import {
   showsBottomBar,
   navigateState,
   phoneBackState,
+  isSidebarPageShowing,
+  screenBelow,
+  sideSection,
+  wideBackShown,
   signedState,
   VIA_SIDEBAR,
   VIA_TAB,
@@ -70,6 +74,7 @@ import WhatsAppOfflineSheet from "./WhatsAppOfflineSheet.jsx";
 import { posText as t } from "./i18n.js";
 import { spentSavedNotice, stockSavedNotice } from "./expenseNotice.js";
 import { PosBottomNav, PosHeader, PosPage, PosSideNav, TaskColumnContext } from "./PosComponents.jsx";
+import { PageBackContext } from "./ScreenHeader.jsx";
 import PlannedScreen from "./PlannedScreen.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import CreditScreens from "./CreditScreens.jsx";
@@ -276,12 +281,13 @@ export default function PosApp() {
   }, []);
 
   // The phone's back button and the browser / swipe back: the same as the on-screen Back.
+  const wideRef = useRef(false);
   useEffect(() => {
     if (typeof window === "undefined" || !window.history) return undefined;
     const controller = createBrowserBack({
       history: window.history,
       getState: () => routeRef.current,
-      goBack: () => backFromScreen(phoneBackState)
+      goBack: () => backFromScreen((state) => phoneBackState(state, { wide: wideRef.current }))
     });
     browserBackRef.current = controller;
     controller.sync();
@@ -316,7 +322,8 @@ export default function PosApp() {
   const openSyncChip = (kind) => {
     const target = syncChipRoute(kind);
     if (!target || target === routeRef.current.current || (isLocked() && closedWhileLocked(target))) return;
-    navigate(target);
+    // On wide the chip is in the sidebar, so the page it opens is opened from the sidebar.
+    navigate(target, layout.wide ? { [VIA_SIDEBAR]: true } : {});
   };
   const {
     subscriptionExpiry,
@@ -468,6 +475,7 @@ export default function PosApp() {
   const menuWasOpen = useRef(false);
   // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
   const layout = useLayout();
+  wideRef.current = layout.wide;
   const typingOnSell = useTypingOnSellShown();
   // layout_v2 point 9 (V2-4): the strip after a sale, kept in the sale-draft store.
   const lastSale = useLastSale();
@@ -536,13 +544,13 @@ export default function PosApp() {
     });
   }
 
-  async function openSell({ fromHome = false } = {}) {
+  async function openSell({ fromHome = false, viaSidebar = false } = {}) {
     const origin = routeRef.current;
     const withItems = await hasSellableProduct();
     const enter = () => {
       if (routeRef.current !== origin) return;
       const destination = withItems ? POS_ROUTES.SellWithItems : POS_ROUTES.Sell;
-      commit(fromHome ? navigateState(origin, destination) : createRouteState(destination));
+      commit(fromHome ? navigateState(origin, destination, viaSidebar ? { [VIA_SIDEBAR]: true } : {}) : createRouteState(destination));
       setNotice("");
     };
     if (withItems && askSellerFirst(enter)) return;
@@ -550,7 +558,7 @@ export default function PosApp() {
   }
 
   function navigate(route, params = {}) {
-    if (route === POS_ROUTES.Sell && routeRef.current.current === POS_ROUTES.Home) return openSell({ fromHome: true });
+    if (route === POS_ROUTES.Sell && routeRef.current.current === POS_ROUTES.Home) return openSell({ fromHome: true, viaSidebar: params[VIA_SIDEBAR] === true });
     if (!Object.values(POS_ROUTES).includes(route)) {
       throw new Error(`Unknown POS route: ${route}`);
     }
@@ -730,7 +738,7 @@ export default function PosApp() {
   // A screen with unsaved values (useLeaveGuard) asks first when the push would drop them; Home goes
   // through leaveDraft, which asks once.
   function chooseFromSidebar(target) {
-    if (target === routeRef.current.current) return;
+    if (isSidebarPageShowing(routeRef.current, target)) return;
     const go = () => navigate(target, { [VIA_SIDEBAR]: true });
     if (target === POS_ROUTES.Home) go();
     else askLeaveGuard(go);
@@ -1006,7 +1014,9 @@ export default function PosApp() {
       <div inert aria-hidden="true" className="contents">
         {/* With its draft: with an empty cart it would read the order of the tiles again during a sale
             (rules_global.sell_tiles_four point 10). */}
-        {combinedSale(withSaleDraft({ current: combinedBelow.current, params: combinedBelow.params ?? {} }).params, { background: true })}
+        <PageBackContext.Provider value={wideBackShown(screenBelow(routeState))}>
+          {combinedSale(withSaleDraft({ current: combinedBelow.current, params: combinedBelow.params ?? {} }).params, { background: true })}
+        </PageBackContext.Provider>
       </div>
       <WideDialog
         label={t(route === POS_ROUTES.HowMuchIsItem ? "setup.priceTitle" : quantityTitleKey(routeState.params.product), { name: routeState.params.product?.name ?? "" })}
@@ -1147,6 +1157,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}
+      onBack={navigateBack}
       onNavigate={navigate}
       onUpdateParams={updateCurrentParams}
       layout={layout}
@@ -1253,7 +1264,7 @@ export default function PosApp() {
     />
   ) : route === POS_ROUTES.PeopleWhoOweYou ? (
     <PeopleWhoOweYou
-      onBack={backGoesHome(routeState) ? goToStart : navigateBack}
+      onBack={!layout.wide && backGoesHome(routeState) ? goToStart : navigateBack}
       onNavigate={navigate}
       shopName={shopName}
       onCollect={(debt) => navigate(POS_ROUTES.CollectPayment, { debtId: debt.id, customerName: debt.customerName })}
@@ -1395,7 +1406,7 @@ export default function PosApp() {
             collapsible={layout.mode === "sidebar"}
             collapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebar}
-            current={route}
+            current={sideSection(routeState)}
             onNavigate={chooseFromSidebar}
             ownerAlone={ownerAlone}
             shopName={shopName}
@@ -1419,7 +1430,9 @@ export default function PosApp() {
           </div>
           {layout.wide ? (
             <div data-wide-content="" className="mx-auto flex w-full min-w-0 flex-[1_0_auto] flex-col" style={{ maxWidth: WIDE_CONTENT_MAX_PX }}>
-              <TaskColumnContext.Provider value={taskColumn ? layout.mode : null}>{page}</TaskColumnContext.Provider>
+              <PageBackContext.Provider value={wideBackShown(routeState)}>
+                <TaskColumnContext.Provider value={taskColumn ? layout.mode : null}>{page}</TaskColumnContext.Provider>
+              </PageBackContext.Provider>
             </div>
           ) : page}
         </div>

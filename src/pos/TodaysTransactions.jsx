@@ -115,12 +115,12 @@ function UncountedTransactions({ uncounted }) {
   );
 }
 
-function WideTransactions({ seesSpent, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
+function WideTransactions({ onBack, seesSpent, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
   const rail = layout.mode === "rail";
   return (
     <PosPage wide rail={rail} className="flex flex-col gap-5 tabular-nums">
       <div className="flex min-w-0 flex-col gap-1">
-        <ScreenHeader wide title={t("transactions.title")} />
+        <ScreenHeader wide title={t("transactions.title")} onBack={onBack} />
         <p data-today-date="" className="text-center text-[17px] font-body text-slate-800">{t("transactions.todayDate", { date })}</p>
       </div>
       {data.status === "loading" ? (
@@ -238,7 +238,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
   }, [data.status, restoreScroll]);
 
   if (layout.wide) {
-    return <WideTransactions seesSpent={seesSpent} data={data} filter={filter} setFilter={pick}visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
+    return <WideTransactions onBack={onBack} seesSpent={seesSpent} data={data} filter={filter} setFilter={pick} visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
   }
 
   return (

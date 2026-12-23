@@ -783,7 +783,6 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 // Unsaved changes: another row, New item, Back or another page (useLeaveGuard) with values that
 // differ from the saved ones asks the leave question first; with nothing changed it just goes.
 // Without edit_items (a salesperson) the list is view only: no pane, no New item, no starter list.
-// onBack: only when the setup card on Home opened the page (params.fromSetup); a list with detail has no Back otherwise.
 function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const edits = useCan("edit_items");
   const seesCost = useSeesRowCosts();
@@ -929,7 +928,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
 }
 
 export default function ItemScreens({ route, params = {}, onBack, onNavigate, onReturnToItems, onCompleteSetup, onUpdateParams, wide = false, layoutMode = "phone" }) {
-  if (wide && route === "MyItems") return <ItemsWide mode={layoutMode} params={params} onBack={params.fromSetup ? onBack : undefined} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
+  if (wide && route === "MyItems") return <ItemsWide mode={layoutMode} params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "MyItems") return <MyItems params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "NewItem") return <ItemEditor onBack={onBack} onSave={createProduct} onNavigate={onNavigate} setupFlow={params.setupFlow === true} onCompleteSetup={onCompleteSetup} />;
   // Wide: 40 and 42 become 39 with the item selected (PosApp); nothing is drawn for the moment between.

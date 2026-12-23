@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { X } from "lucide-react";
 import { PosBackButton } from "./PosComponents.jsx";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
@@ -12,18 +13,23 @@ function Spacer({ side }) {
   return <span data-header-spacer={side} aria-hidden="true" className="h-12 w-[60px] min-w-0 shrink-[1000000]" />;
 }
 
+// rules_global.wide_v2 H: false on a wide page opened from the sidebar (routes.js wideBackShown decides, PosApp gives
+// it). A screen hands over its onBack and never decides by itself. Always true on the phone.
+export const PageBackContext = createContext(true);
+
 /**
  * Back (icon only, 48px, accessible name Back) | title | right slot (a 48px button, or an empty spacer).
  * The title is centred in the bar when it fits on one line; a longer one starts right after Back and uses the empty
  * spacer too; only one that still does not fit wraps, from the left, never cut off. No measuring: the h1 grows and
  * centres its words, and is never wider than it needs once the room runs out.
- * onBack: left out on a screen that has no Back (a tab, a wide page the sidebar reaches).
+ * onBack: left out on a screen that has no Back (a tab); not drawn where PageBackContext is false.
  * titleProps: id, ref or tabIndex for the h1.
  */
 export function ScreenHeader({ title, onBack, backProps, right = null, wide = false, titleProps, className = "" }) {
+  const pageBack = useContext(PageBackContext);
   return (
     <div data-header-bar="" className={`flex min-w-0 items-center ${className}`}>
-      {onBack ? <PosBackButton iconOnly onClick={onBack} {...backProps} className="mr-3" /> : <Spacer side="left" />}
+      {onBack && pageBack ?<PosBackButton iconOnly onClick={onBack} {...backProps} className="mr-3" /> : <Spacer side="left" />}
       <h1 {...titleProps} className={`flex min-w-0 grow justify-center font-title leading-tight text-[#0F172A] outline-none ${wide ? "text-[30px]" : "text-2xl"}`}>
         <span data-header-title="" className="min-w-0 text-left [overflow-wrap:anywhere]">{title}</span>
       </h1>

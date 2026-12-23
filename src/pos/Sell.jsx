@@ -35,7 +35,8 @@ import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 // background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert: it takes no keys and
 // writes nothing.
 // strip: the strip after a sale (layout_v2 point 9), above the bar on the phone; PosApp passes it only while it shows.
-export default function Sell({ params = {}, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday, background = false, strip = null, topNote = null }) {
+// onBack: for the wide header (the phone's 15 is a tab root).
+export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, layout = PHONE_LAYOUT, loadLastSale = loadLastSaleToday, background = false, strip = null, topNote = null }) {
   const [amount, setAmount] = useState(typeof params.amountText === "string"
     ? params.amountText
     : Number.isSafeInteger(params.amountPesewas) && params.amountPesewas > 0
@@ -160,7 +161,7 @@ export default function Sell({ params = {}, onNavigate, onUpdateParams, layout =
     // only the layout changes.
     return (
       <PosPage wide rail={layout.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
-        <ScreenHeader title={t("sell.title")} wide />
+        <ScreenHeader title={t("sell.title")} onBack={onBack} wide />
         {topNote}
         <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: "minmax(0, 1fr) clamp(300px, 45%, 410px)" }}>
           <div className="flex min-h-0 min-w-0 flex-col gap-3">

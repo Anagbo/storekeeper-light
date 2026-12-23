@@ -757,7 +757,9 @@ export function backFromCombinedSale(state) {
 export function amountFromItems(state) {
   if (state.current === POS_ROUTES.ReviewAndPay) state = combinedSaleOn20(state);
   if (state.history.at(-1)?.current === POS_ROUTES.Sell) return backRoute(state);
-  return replaceRoute(state, POS_ROUTES.Sell, keepDraftOnBack(state));
+  // Opened from the sidebar, it still is: the keypad is the same Sell page.
+  const opened = state.params?.[VIA_SIDEBAR] === true ? { [VIA_SIDEBAR]: true } : {};
+  return replaceRoute(state, POS_ROUTES.Sell, keepDraftOnBack(state, opened));
 }
 
 // A cart change on D9 on the 55 route also goes to the 20 below it, so narrowing the window back to
@@ -789,10 +791,76 @@ export function backGoesHome(state) {
   return BACK_TO_HOME.has(state.current) && state.params?.[VIA_SIDEBAR] !== true;
 }
 
+// The screen below the one showing, with what came before it.
+export function screenBelow(state) {
+  const below = state.history.at(-1);
+  return below ? { current: below.current, params: below.params ?? {}, history: state.history.slice(0, -1) } : null;
+}
+
+// 15, 20 and 55 are one page on wide screens (Sell), so the sidebar's Sell row is the page showing on each of them.
+const SELL_PAGE = new Set([POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.ReviewAndPay]);
+export function isSidebarPageShowing(state, target) {
+  return target === state.current || (target === POS_ROUTES.Sell && SELL_PAGE.has(state.current));
+}
+
+// rules_global.wide_v2 H, the one rule for Back on wide screens (ScreenHeader follows it, PageBackContext): Back only
+// when the page was reached from another page, never on a page opened from the sidebar or on the first page. The
+// sign-in screens have no sidebar rows to leave by, so they keep the Back they give themselves.
+export function wideBackShown(state) {
+  if (AUTH_FLOW_ROUTES.has(state.current)) return true;
+  let page = state;
+  if (SELL_PAGE.has(page.current)) while (SELL_PAGE.has(page.history.at(-1)?.current)) page = screenBelow(page);
+  return page.history.length > 0 && page.params?.[VIA_SIDEBAR] !== true;
+}
+
+// rules_global.wide_v2 H, the marked row: the sidebar row (its route) of the section each screen belongs to. FROM_BELOW:
+// a step used by more than one section belongs to the screen that opened it. null: a screen without sidebar rows.
+const FROM_BELOW = "below";
+const SIDE_SECTIONS = Object.freeze({
+  Home: "Home", SpentMoney: "Home", StockOnCredit: "Home",
+  Sell: "Sell", SellWithItems: "Sell", ReviewAndPay: "Sell", HowMuchIsItem: "Sell", HowManyItem: "Sell", CreditSaved: "Sell",
+  PeopleWhoOweYou: "PeopleWhoOweYou", DebtorDetail: "PeopleWhoOweYou", ManualDebtAmount: "PeopleWhoOweYou", ManualDebtSaved: "PeopleWhoOweYou",
+  CollectPayPart: "PeopleWhoOweYou", PaymentReceived: "PeopleWhoOweYou", CustomerRecordView: "PeopleWhoOweYou",
+  TodaysTransactions: "TodaysTransactions",
+  MyMoney: "MyMoney", YouOweSuppliers: "MyMoney",
+  MoreDetails: "MoreDetails", WhatSells: "MoreDetails", HowMyStockFared: "MoreDetails", CustomersAndSellers: "MoreDetails",
+  MyItems: "MyItems", EditItem: "MyItems", NewItem: "MyItems", DeleteItem: "MyItems", CountStock: "MyItems",
+  YourStarterList: "MyItems", YourStarterListGrouped: "MyItems",
+  SettingsProfitTools: "SettingsProfitTools", BackupRestore: "SettingsProfitTools", MyPlan: "SettingsProfitTools", PlanPayMethod: "SettingsProfitTools",
+  PlanPayCash: "SettingsProfitTools", PlanPayMoMo: "SettingsProfitTools", PlanPayPhone: "SettingsProfitTools", PlanPaymentResult: "SettingsProfitTools",
+  StaffAndDevices: "SettingsProfitTools", AddSalesperson: "SettingsProfitTools", StaffMember: "SettingsProfitTools", StaffPhone: "SettingsProfitTools",
+  AddShop: "SettingsProfitTools", ConnectShop: "SettingsProfitTools", RecoveryCode: "SettingsProfitTools",
+  WhoOwesYou: FROM_BELOW, NewPerson: FROM_BELOW, WhenWillTheyPay: FROM_BELOW, ALittleAtATime: FROM_BELOW,
+  MoMoChoice: FROM_BELOW, MoMoDirect: FROM_BELOW, MoMoPayment: FROM_BELOW, MoMoWaiting: FROM_BELOW, MoMoCode: FROM_BELOW, MoMoNotCompleted: FROM_BELOW,
+  PaymentSettings: FROM_BELOW, MoMoSetup: FROM_BELOW, StockArrived: FROM_BELOW, ItemDeliveries: FROM_BELOW, NotSent: FROM_BELOW,
+  CollectPayment: FROM_BELOW, CustomerSignature: FROM_BELOW, SplitPayment: FROM_BELOW, SaleRecorded: FROM_BELOW,
+  HowDoYouWantToSell: null, WhatDoYouSell: null, MoreCategories: null, SignIn: null, ReconnectShop: null, ForgotPin: null, ChoosePin: null
+});
+export { SIDE_SECTIONS };
+
+export function sideSection(state) {
+  const { current, params = {} } = state;
+  const below = screenBelow(state);
+  // 72 right after a save has nothing below: it belongs to the screen the save goes on to.
+  if (current === POS_ROUTES.CustomerSignature && params.next?.route) return sideSection({ current: params.next.route, params: params.next.params ?? {}, history: [] });
+  // 16 is a sale; 27 is a debt being collected, or a step of 19.
+  if (current === POS_ROUTES.SplitPayment && !params.installmentSplit) return params.debtId ? POS_ROUTES.PeopleWhoOweYou : POS_ROUTES.Sell;
+  // 30 just saved is a sale; looked at again (view mode) it belongs to the page it was opened on.
+  if (current === POS_ROUTES.SaleRecorded && !params.viewSaleId) return POS_ROUTES.Sell;
+  // 60 and 63 are Settings pages, except as a step of a MoMo payment.
+  if (current === POS_ROUTES.PaymentSettings || current === POS_ROUTES.MoMoSetup) {
+    const step = below && (MOMO_FLOW_ROUTES.has(below.current) || below.current === POS_ROUTES.PaymentSettings);
+    return step ? sideSection(below) : POS_ROUTES.SettingsProfitTools;
+  }
+  const section = SIDE_SECTIONS[current];
+  if (section !== FROM_BELOW) return section ?? null;
+  return below ? sideSection(below) : null;
+}
+
 // The phone's back button: exactly what the screen's own Back does (the BACK rule). Nothing behind
-// a screen other than Sell means Sell.
-export function phoneBackState(state) {
-  if (backGoesHome(state)) return startRouteState();
+// a screen other than Sell means Sell. wide: Back is always to the page it was opened from (wide_v2 H and I).
+export function phoneBackState(state, { wide = false } = {}) {
+  if (!wide && backGoesHome(state)) return startRouteState();
   // 72: the phone back is Skip for now (SIGNED).
   if (state.current === POS_ROUTES.CustomerSignature) return signedState(state);
   return backRoute(state);

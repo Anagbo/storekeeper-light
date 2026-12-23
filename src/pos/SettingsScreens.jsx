@@ -347,7 +347,7 @@ export function SettingsProfitTools({
   if (!changesSettings) {
     return wide ? (
       <PosPage wide rail={layoutMode === "rail"} className="flex flex-col gap-5">
-        <ScreenHeader wide title={t("settings.title")} />
+        <ScreenHeader wide title={t("settings.title")} onBack={onBack} />
         <div className="w-full max-w-[640px]">
           <SettingsPaneContext.Provider value={layoutMode}>
             <SettingsPane id="shop" title={t("settings.groupAccount")}><AccountRows wide onNavigate={onNavigate} /></SettingsPane>
@@ -367,7 +367,7 @@ export function SettingsProfitTools({
   if (wide) {
     // Wide D13 (wide_layout.screens["47 Settings"]): list with detail on this route. The selected section
     // is this route's own param (settingsSection), changed by replacing the entry, so the drafts kept in
-    // the same params (shopNameDraft, momoSettingsDraft) survive switching sections. No Back, no Done.
+    // the same params (shopNameDraft, momoSettingsDraft) survive switching sections. No Done.
     const sections = SECTIONS.filter((id) => id !== "plan" || subscriptionEnabled);
     const section = sections.includes(params.settingsSection) ? params.settingsSection : "shop";
     const select = (id) => { if (id !== section) onUpdateParams?.({ settingsSection: id }); };
@@ -421,7 +421,7 @@ export function SettingsProfitTools({
     );
     return (
       <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5">
-        <ScreenHeader wide title={t("settings.title")} />
+        <ScreenHeader wide title={t("settings.title")} onBack={onBack} />
         <div data-settings-columns="" className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "280px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}

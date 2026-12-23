@@ -73,7 +73,8 @@ test("batch 1 at 340, 800 and 1280: the shared header, centred or from the left,
           assert.equal(page.h1.some((h1) => h1.shown), false, `${at}: no visible title`);
           continue;
         }
-        const back = expected.back && !(wide && screen.name === "my-items");
+        // 17: Back is in the bottom row on the phone and at the top on wide (wide_v2 H).
+        const back = wide && screen.name === "who-owes-you" ? true : expected.back && !(wide && screen.name === "my-items");
         const kind = checkHeader(header, at, { back });
         if (expected.title) assert.equal(header.title, expected.title, `${at}: the same words`);
         if (screen.name === "edit-item") assert.equal(kind, "wrapped", `${at}: the long name starts from the left`);
