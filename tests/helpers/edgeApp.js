@@ -38,7 +38,10 @@ export async function waitFor(check, what, ms = 20_000) {
 // put a fake in saveModuleLoaders (the app's loader table), to make a save module fail to load.
 // `startUp` renders App.jsx (the app's real start, before any shop is open) instead of PosApp.
 // `eachLoad` is a body run on every load, also after app.reload() (no seed runs then): for a hook on window.
-function entry(seeds, startUp, eachLoad) {
+// `site` (createSite in builtApp.js) serves the real production build at "/"; app.open then only seeds the phone's data
+// (no app is drawn) on a page of its own, and app.visit() opens the build on that data.
+const SEED_PATH = "/__seed";
+function entry(seeds, startUp, eachLoad, seedOnly) {
   const cases = Object.entries(seeds).map(([name, body]) => `${JSON.stringify(name)}: async () => {\n${body}\n}`).join(",\n");
   return `
 import { createRoot } from "react-dom/client";
@@ -74,14 +77,14 @@ const SEEDS = {${cases}};
     if (seed) await seed();
   }
   window.__seeded = true;
-  createRoot(document.getElementById("root")).render(<Root />);
+  ${seedOnly ? "" : `createRoot(document.getElementById("root")).render(<Root />);`}
 })();
 `;
 }
 
-async function bundle(seeds, env, startUp, eachLoad) {
+async function bundle(seeds, env, startUp, eachLoad, seedOnly) {
   const result = await build({
-    stdin: { contents: entry(seeds, startUp, eachLoad), resolveDir: root, loader: "jsx", sourcefile: "edge-app-entry.jsx" },
+    stdin: { contents: entry(seeds, startUp, eachLoad, seedOnly), resolveDir: root, loader: "jsx", sourcefile: "edge-app-entry.jsx" },
     bundle: true,
     write: false,
     format: "esm",
@@ -174,13 +177,17 @@ async function launch(dir, attempt = 1) {
 // Runs `run(app)` with one browser for all the cases. app.open(caseName, width, height) loads the app
 // with that seed at that viewport; app.click(source) clicks the first visible, enabled button or link
 // whose text (or aria-label) matches the regex source, once the screen shows it.
-export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad = "" }, run) {
+export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad = "", site = null }, run) {
   const dir = mkdtempSync(join(tmpdir(), "edge-app-"));
-  const script = await bundle(seeds, env, startUp, eachLoad);
-  const css = await appCss();
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${css}</style></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`;
+  const script = await bundle(seeds, env, startUp, eachLoad, Boolean(site));
+  const css = site ? "" : await appCss();
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${css}</style></head><body><div id="root"></div><script type="module" src="${site ? SEED_PATH : ""}/app.js"></script></body></html>`;
   const server = createServer((request, response) => {
-    if (request.url.startsWith("/app.js")) {
+    if (site && !request.url.startsWith(SEED_PATH)) {
+      site.handle(request, response).catch((error) => { console.warn(`the site could not answer ${request.url}: ${error.message}`); response.destroy(); });
+      return;
+    }
+    if (request.url.startsWith(`${site ? SEED_PATH : ""}/app.js`)) {
       response.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
       response.end(script);
       return;
@@ -216,9 +223,22 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
       evaluate,
       async open(caseName, width, height) {
         await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
-        await send("Page.navigate", { url: `${base}?case=${encodeURIComponent(caseName)}` });
-        await waitFor(() => evaluate("window.__seeded === true && !!document.querySelector('main')"), "the seeded app", SEED_WAIT_MS);
+        await send("Page.navigate", { url: `${base}${site ? SEED_PATH.slice(1) : ""}?case=${encodeURIComponent(caseName)}` });
+        await waitFor(() => evaluate(`window.__seeded === true${site ? "" : " && !!document.querySelector('main')"}`), "the seeded app", SEED_WAIT_MS);
         await evaluate("document.fonts.ready.then(() => true)");
+      },
+      // Only with `site`: the production build, opened (or opened again) on the phone's data as it is.
+      async visit() {
+        await send("Page.navigate", { url: "about:blank" });
+        await waitFor(() => evaluate("location.href === 'about:blank'").catch(() => false), "the empty page");
+        await send("Page.navigate", { url: base });
+        await waitFor(() => evaluate("!!document.querySelector('main')").catch(() => false), "the built app", SEED_WAIT_MS);
+      },
+      // Only with `site`: a phone that never opened the app, with its data kept (no service worker, no kept files).
+      async forgetApp() {
+        await send("Page.navigate", { url: "about:blank" });
+        await send("Storage.clearDataForOrigin", { origin: base.slice(0, -1), storageTypes: "service_workers,cache_storage" });
+        await send("Network.clearBrowserCache");
       },
       // A real page reload on the same data (only with startUp: PosApp alone has no start of its own).
       async reload() {

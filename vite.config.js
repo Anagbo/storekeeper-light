@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import initiateSubscription from "./api/subscription/initiate.js";
 import verifySubscription from "./api/subscription/verify.js";
+import { weightModules } from "./scripts/weight-modules.mjs";
 
 function localSubscriptionApi() {
   const routes = new Map([
@@ -87,7 +88,9 @@ export default defineConfig(({ mode }) => {
         injectManifest: {
           globPatterns: ["**/*.{css,html,ico,js,json,png,svg,webmanifest,woff,woff2}"]
         }
-      })
+      }),
+      // What is inside each chunk, printed only when it is asked for (scripts/weight-modules.mjs).
+      ...(process.env.WEIGHT_MODULES === "1" ? [weightModules()] : [])
     ],
     build: {
       target: "es2020"

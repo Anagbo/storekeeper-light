@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "weight": "node scripts/check-weight.mjs",
     "test": "node --test --test-concurrency=4",
     "test:fast": "node scripts/tier-lists.mjs fast",
     "test:slow": "node scripts/tier-lists.mjs slow",
