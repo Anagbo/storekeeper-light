@@ -48,7 +48,7 @@ import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
 import { useTypingOnSellShown } from "./typingOnSell.js";
 import { absorbSaleDraft, dropSaleDraft, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
-import { can, isOwnerSession, useCanCheck } from "../sync/role.js";
+import { can, isOwnerSession, useCan, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import SignedInLine from "./SignedInLine.jsx";
@@ -103,6 +103,7 @@ import { MoMoChoice,MoMoCode, MoMoDirect, MoMoNotCompleted, MoMoPayment, MoMoWai
 import { nameWithQuantity } from "../lib/quantity.js";
 import { lazyScreen } from "./lazyScreens.jsx";
 import { firstScreenShown } from "../firstScreen.js";
+import { useKeepExportFile } from "../export/keepExportFile.js";
 
 // The screens that are not in the first load (lazyScreens.jsx).
 const MoreDetails = lazyScreen("analysis", "MoreDetails");
@@ -293,6 +294,7 @@ export default function PosApp() {
   const [setupCategories, setSetupCategories] = useState([]);
   const [setupReady, setSetupReady] = useState(false);
   useEffect(() => { if (setupReady) firstScreenShown(); }, [setupReady]);
+  useKeepExportFile(useCan("view_reports"));
   const [notice, setNotice] = useState("");
   // The header follows the shop record: read again on mount, and after a save or a restore.
   useEffect(() => {

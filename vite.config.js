@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import initiateSubscription from "./api/subscription/initiate.js";
 import verifySubscription from "./api/subscription/verify.js";
+import { markOnDemand } from "./scripts/on-demand-files.mjs";
 import { weightModules } from "./scripts/weight-modules.mjs";
 
 function localSubscriptionApi() {
@@ -86,7 +87,8 @@ export default defineConfig(({ mode }) => {
         injectRegister: false,
         manifest: false,
         injectManifest: {
-          globPatterns: ["**/*.{css,html,ico,js,json,png,svg,webmanifest,woff,woff2}"]
+          globPatterns: ["**/*.{css,html,ico,js,json,png,svg,webmanifest,woff,woff2}"],
+          manifestTransforms: [markOnDemand]
         }
       }),
       // What is inside each chunk, printed only when it is asked for (scripts/weight-modules.mjs).

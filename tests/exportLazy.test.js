@@ -3,7 +3,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 // The spreadsheet library is big (about 1 MB), so it is loaded only when an Excel button is tapped: one file names
-// it, and only inside import(). Offline it comes from the service worker's list of app files (the precache).
+// it, and only inside import(). Offline it comes from the service worker's copy, which only the phone of a person who may
+// export has (weight run, ITEM 4: it left the list every phone downloads; exportKeptEdge.test.js).
 const LOADER = "export/loadExcel.js";
 const root = new URL("../src/", import.meta.url);
 const files = readdirSync(root, { recursive: true })
@@ -24,12 +25,13 @@ test("the loader names it once, inside import()", () => {
   assert.doesNotMatch(code, /^\s*(?:import|export)\b[^(]*\bfrom\b/m, "no static import");
 });
 
-test("offline: the precache takes every .js file of the build, and the library's chunk is not too big for it", () => {
+test("offline: the worker's list has every .js file of the build, the library marked, and its chunk is not too big for it", () => {
   const config = readFileSync(new URL("../vite.config.js", import.meta.url), "utf8");
   const [, patterns] = config.match(/globPatterns:\s*\[([^\]]*)\]/) ?? [];
   assert.match(patterns ?? "", /"\*\*\/\*\.\{[^}"]*\bjs\b[^}"]*\}"/);
   assert.doesNotMatch(config, /globIgnores|maximumFileSizeToCacheInBytes|manualChunks/);
-  assert.match(read("sw.js"), /precacheAndRoute\(self\.__WB_MANIFEST\)/);
+  assert.match(config, /manifestTransforms:\s*\[markOnDemand\]/);
+  assert.match(read("sw.js"), /const files = self\.__WB_MANIFEST;\s*precacheAndRoute\(files\.filter\(\(\{ onDemand \}\) => !onDemand\)\);/);
   // The file a browser build takes, against the 2 MiB above which workbox leaves a file out.
   const { browser } = JSON.parse(readFileSync(new URL("../node_modules/exceljs/package.json", import.meta.url), "utf8"));
   const { size } = statSync(new URL(`../node_modules/exceljs/${browser}`, import.meta.url));

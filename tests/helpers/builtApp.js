@@ -34,6 +34,19 @@ export async function buildApp() {
   }
 }
 
+// The same app as a new version: every script has another name, in every file that names it, and the worker's list says that
+// index.html is new. So a page of the first version asks for files this one does not have, and the other way round.
+export function nextVersion(files) {
+  const names = [...files.keys()].filter((path) => /^\/assets\/.+\.js$/.test(path)).map((path) => path.slice("/assets/".length));
+  const renamed = new Map(names.map((name) => [name, name.replace(/-([\w-]{8})\.js$/, (_, hash) => `-v2${hash.slice(2)}.js`)]));
+  const rename = (text) => names.reduce((all, name) => all.replaceAll(name, renamed.get(name)), text);
+  return new Map([...files].map(([path, body]) => {
+    if (!PACKED.has(extname(path))) return [path, body];
+    const text = rename(body.toString("utf8"));
+    return [rename(path), Buffer.from(path === "/sw.js" ? text.replace(/"revision":"[^"]+",("url":"index\.html")/, `"revision":"version-2",$1`) : text)];
+  }));
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const PART = 16_384;
 

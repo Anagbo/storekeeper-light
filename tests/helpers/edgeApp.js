@@ -234,6 +234,15 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
         await send("Page.navigate", { url: base });
         await waitFor(() => evaluate("!!document.querySelector('main')").catch(() => false), "the built app", SEED_WAIT_MS);
       },
+      // Only with `site`: the app is closed, and the phone has put its service worker to rest (a browser does that some time
+      // after the last page went; only then does a waiting new version take over).
+      async closeApp() {
+        await send("Page.navigate", { url: "about:blank" });
+        await waitFor(() => evaluate("location.href === 'about:blank'").catch(() => false), "the empty page");
+        await send("ServiceWorker.enable");
+        await send("ServiceWorker.stopAllWorkers");
+        await send("ServiceWorker.disable");
+      },
       // Only with `site`: a phone that never opened the app, with its data kept (no service worker, no kept files).
       async forgetApp() {
         await send("Page.navigate", { url: "about:blank" });
