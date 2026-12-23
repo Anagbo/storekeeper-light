@@ -474,10 +474,10 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       </div>
       {/* rules_global.wide_v2 HOME ROW (owner 23 Dec 2026): Sell and Money spent directly under the title, above the setup
           card, so they are in the window at once; they do not wait for the figures. The same width and height; Sell is the
-          primary look, Money spent the secondary. Without record_expenses Sell keeps its half. */}
+          primary look, Money spent the secondary; both 64px high. Without record_expenses Sell keeps its half. */}
       <div data-home-actions="" className="grid grid-cols-2 gap-4">
-        <SellButton wide onNavigate={onNavigate} className="h-24" />
-        {recordsSpent && <SpentButton wide onNavigate={onNavigate} className="h-24 whitespace-nowrap" />}
+        <SellButton wide onNavigate={onNavigate} className="h-16" />
+        {recordsSpent && <SpentButton wide onNavigate={onNavigate} className="h-16 whitespace-nowrap" />}
       </div>
       {topNote}
       {noticeLine}

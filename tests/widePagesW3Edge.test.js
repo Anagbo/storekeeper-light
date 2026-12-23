@@ -135,7 +135,9 @@ test("the two hints on Settings are 13px and one line", { skip, timeout: 300_000
 // Home with the setup card: the boxes of its first parts and the window.
 const HOME = `(() => {
   const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
-  return { title: document.querySelector("main h1") ? box("main h1") : null, setup: box("[data-setup-card]"), card: box("[data-block]"), sell: box("[data-home-sell]"), spent: box("button[data-home-spent]"), innerHeight };
+  // How far the icon and the words are from the middle of their button, up or down.
+  const offCentre = (selector) => { const el = document.querySelector(selector); const range = document.createRange(); range.selectNodeContents(el); const inner = range.getBoundingClientRect(), outer = el.getBoundingClientRect(); return Math.abs((inner.top + inner.bottom - outer.top - outer.bottom) / 2); };
+  return { title: document.querySelector("main h1") ? box("main h1") : null, setup: box("[data-setup-card]"), card: box("[data-block]"), sell: box("[data-home-sell]"), spent: box("button[data-home-spent]"), offCentre: Math.max(offCentre("[data-home-sell]"), offCentre("button[data-home-spent]")), innerHeight };
 })()`;
 const near = (a, b) => Math.abs(a - b) < 1;
 const homeWithSetupCard = async (app, width) => {
@@ -150,8 +152,9 @@ test("Home at 768, 1024, 1280 and 1920 with the setup card: title, Sell and Mone
     for (const width of [768, 1024, 1280, 1920]) {
       await app.send("Emulation.setDeviceMetricsOverride", { width, height: SIZES[width], deviceScaleFactor: 1, mobile: false });
       await settle(app);
-      const { title, setup, card, sell, spent, innerHeight } = await app.evaluate(HOME);
-      assert.ok(near(sell.top, spent.top) && near(sell.height, spent.height), `${width}: the same top and height`);
+      const { title, setup, card, sell, spent, offCentre, innerHeight } = await app.evaluate(HOME);
+      assert.ok(near(sell.top, spent.top) && near(sell.height, 64) && near(spent.height, 64), `${width}: the same top, both 64px high (${sell.height}, ${spent.height})`);
+      assert.ok(offCentre <= 2, `${width}: icon and words in the middle (${offCentre}px off)`);
       assert.ok(Math.abs(sell.width - spent.width) <= 2, `${width}: the same width (${sell.width}, ${spent.width})`);
       assert.ok(title.bottom <= sell.top && sell.top >= 0 && sell.bottom <= innerHeight, `${width}: under the title, fully inside the window (${sell.top} to ${sell.bottom} of ${innerHeight})`);
       assert.ok(near(setup.top - sell.bottom, 20) && card.top >= setup.bottom, `${width}: then the setup card, then the money card (${sell.bottom}, ${setup.top}, ${setup.bottom}, ${card.top})`);
