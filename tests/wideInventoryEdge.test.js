@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -13,14 +13,18 @@ import { ENV } from "./helpers/lookChecks.js";
 //   WIDE_INVENTORY_OUT=<folder>      the folder under agent-handoff (wide-shots when it is not given)
 //   WIDE_INVENTORY_WINDOWS=1280x720  only these window sizes (several with commas), and the pictures show the window as it is,
 //                                    not the whole page: what is in view without scrolling
+//   WIDE_INVENTORY_FULL=1            with WIDE_INVENTORY_WINDOWS: the whole page after all
 // Pictures: agent-handoff/wide-shots/<screen number>-<short name>-<shop>-<width>.png, and measures.jsonl with one line for
-// each picture. Neither is committed.
+// each picture; details/<picture>.txt has every control, small text, heading and bar of it. Neither is committed.
+// The final visual sweep (tracker step 30b) is parts 1 to 4 at 340x667,360x740,1280x720,1024x768 with FULL, then part 6 (what a
+// still picture cannot show: chips that move, late rows, the colours at the start; points.txt) and part 7 (many pictures on one sheet).
 const skip = process.env.WIDE_INVENTORY !== "1" ? "set WIDE_INVENTORY=1 to take the pictures" : browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const ONLY = process.env.WIDE_INVENTORY_ONLY ? new RegExp(process.env.WIDE_INVENTORY_ONLY) : null;
 const OUT = fileURLToPath(new URL(`../agent-handoff/${process.env.WIDE_INVENTORY_OUT ?? "wide-shots"}/`, import.meta.url));
 const LINES = join(OUT, "measures.jsonl");
 const WINDOWED = (process.env.WIDE_INVENTORY_WINDOWS ?? "").split(",").filter(Boolean).map((size) => size.split("x").map(Number));
-const HEIGHTS = { 360: 740, 1024: 768, 1280: 800, 1920: 1080, ...Object.fromEntries(WINDOWED) };
+const FULL = !WINDOWED.length || process.env.WIDE_INVENTORY_FULL === "1";
+const HEIGHTS = { 340: 667, 360: 740, 1024: 768, 1280: 800, 1920: 1080, ...Object.fromEntries(WINDOWED) };
 const WIDE = WINDOWED.length ? WINDOWED.map(([width]) => width).filter((width) => width >= 768) : [1280, 1024, 1920];
 const PHONE = WINDOWED.length ? WINDOWED.map(([width]) => width).filter((width) => width < 768) : [360];
 const TALLEST = 5000;
@@ -109,6 +113,23 @@ const RECORDS = `
   await setPreference("momoReceivingNumber", "0241234567");
   await setPreference("momoReceivingNetwork", "MTN");`;
 
+// After SIGNED_IN: the plan's answer, so Settings has every Preferences row (Colours and Excel look too). look: the shop's palette.
+const ALL = JSON.parse(readFileSync(new URL("./fixtures/contract/capabilities.json", import.meta.url), "utf8")).capabilities;
+const PLAN = (look = null) => `
+  const plan = { capabilities: ${JSON.stringify(ALL)}, limits: {}, planCapabilities: ${JSON.stringify(ALL)}, planId: "any" };
+  await appDb.meta.put({ ...(await appDb.meta.get("auth")), ...plan });
+  await rememberShopAccounts([shopId], { ...me, role: "owner", ...plan }, { replace: true });
+  sessionStorage.setItem("inventoryServer", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("inventoryServer")), plan }));
+  ${look ? `await db.shop.update(shopId, { appPalette: ${JSON.stringify(look)} });` : ""}`;
+
+// After RECORDS: the longest names and an amount of seven figures.
+const LONG = `
+  await createProduct({ name: "Golden Tree premium dark chocolate bar 100g, box of 24 pcs", pricePesewas: 24000, stock: { trackStock: true, unit: "piece", lowStockAtMilli: 2000, countedQuantityMilli: 12000 } });
+  await createProduct({ name: "Generator 15 kVA", pricePesewas: 123456700 });
+  await recordCreditSale({ name: "Nana Akosua Frimpomaa Asamoah-Boateng", phone: "0245556667", amountPesewas: 123456700, dueDate: day(-3), creditReason: "Generator", now: at(9, 4) });
+  await recordCreditSale({ name: "Abena Serwaa Konadu-Yiadom Oppong", phone: "", amountPesewas: 4500, dueDate: day(2), creditReason: "Milo", now: at(1, 4) });
+  const second = await (await import("./src/db/shops.js")).createShop("Nana Akosua Frimpomaa Provisions and Wholesale, Adum");`;
+
 const CONNECTED_NO_SESSION = `await (await import("./src/sync/connection.js")).rememberConnectedShops([shopId]);`;
 const SHARED_SELLERS = `await (await import("./src/sync/sellerList.js")).writeStoredSellers(db, { shared: true, sellers: [
     { userId: "c3", name: "Kofi Boateng", pinSet: true, salt: "AQIDBAUGBwgJCgsMDQ4PEA==", hash: "Lxzb3W3RugthZCLfRdjrGHqveXcdTKUHQLmbZARY/+A=", pinVersion: 1, iterations: 20000 },
@@ -133,6 +154,9 @@ const SEEDS = kept({
   datatwo: `${START}\n${RECORDS}
   const second = await (await import("./src/db/shops.js")).createShop("Adum shop");
   ${SIGNED_IN().replaceAll("[shopId]", "[shopId, second.id]")}`,
+  datalong: `${START}\n${RECORDS}\n${LONG}\n${SIGNED_IN().replaceAll("[shopId]", "[shopId, second.id]")}`,
+  dataplan: `${START}\n${RECORDS}\n${SIGNED_IN()}\n${PLAN()}`,
+  datateal: `${START}\n${RECORDS}\n${SIGNED_IN()}\n${PLAN("teal")}`,
   datasignedout: `${START}\n${RECORDS}\n${CONNECTED_NO_SESSION}\nawait rememberShopAccounts([shopId], { userId: "owner-1", role: "owner" }, { replace: true });
   await (await import("./src/sync/auth.js")).setApiUrl("http://fake.test");
   await (await import("./src/db/rememberedOwner.js")).rememberOwner({ id: shopId, name: ${JSON.stringify(SHOP)}, country: "GH" }, { userId: "owner-1", role: "owner", name: "Ama Mensah", phone: "+233244123456", shopIds: [shopId] });
@@ -186,10 +210,10 @@ const EACH_LOAD = `
   window.fetch = async (url, init = {}) => {
     const kept = sessionStorage.getItem("inventoryServer");
     if (!String(url).startsWith("http://fake.test")) return realFetch(url, init);
-    const { me, role, shopIds, deviceId, others, shared, sync, login, register } = JSON.parse(kept ?? "{}");
+    const { me, role, shopIds, deviceId, others, shared, sync, login, register, plan } = JSON.parse(kept ?? "{}");
     const path = new URL(url).pathname.replace("/v1", "");
     const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-    const session = { accessToken: "a", accessExpiresAt: Date.now() + 9e5, refreshToken: "stub-refresh", refreshExpiresAt: Date.now() + 9e8, userId: me?.userId, role, shopIds, name: me?.name, deviceId, needsRecoveryCode: false };
+    const session = { accessToken: "a", accessExpiresAt: Date.now() + 9e5, refreshToken: "stub-refresh", refreshExpiresAt: Date.now() + 9e8, userId: me?.userId, role, shopIds, name: me?.name, deviceId, needsRecoveryCode: false, ...plan };
     if (path.startsWith("/sync")) {
       if (sync === "never") return never();
       if (sync === "down") throw new TypeError("Failed to fetch");
@@ -336,6 +360,47 @@ const MEASURE = `(() => {
       };
     }`})(nav) : null
   };
+})()`;
+
+// Every control, text under 17px, heading and bar of the topmost dialog, else of the page (without the sidebar), one short line
+// each: colours as they are drawn, their contrast with what is behind them, lines of text, and the free px left and right of a control's words.
+const DETAILS = `(() => {
+  const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const known = new Map();
+  const paint = (colour) => {
+    if (!known.has(colour)) { pen.clearRect(0, 0, 1, 1); pen.fillStyle = colour; pen.fillRect(0, 0, 1, 1); known.set(colour, [...pen.getImageData(0, 0, 1, 1).data]); }
+    return known.get(colour);
+  };
+  const hex = ([r, g, b, a]) => a === 0 ? "none" : "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("") + (a < 255 ? "/" + Math.round(a / 2.55) + "%" : "");
+  const behind = (el) => { for (let node = el; node; node = node.parentElement) { const c = paint(getComputedStyle(node).backgroundColor); if (c[3] === 255) return c; } return [255, 255, 255, 255]; };
+  const light = (c) => { const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return ((x + 0.05) / (y + 0.05)).toFixed(2); };
+  const words = (el) => el.textContent.replace(/\\s+/g, " ").trim().slice(0, 110);
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden" && !el.closest(".sr-only, [inert], [data-side-nav]");
+  const box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(" "); };
+  const rects = (el) => { const all = []; const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = walk.nextNode(); n; n = walk.nextNode()) { if (!n.textContent.trim() || n.parentElement.closest(".sr-only")) continue; const range = document.createRange(); range.selectNodeContents(n); all.push(...[...range.getClientRects()].filter((r) => r.width > 0)); } return all; };
+  const lines = (el) => new Set(rects(el).map((r) => Math.round(r.top / 6))).size;
+  const type = (el) => { const s = getComputedStyle(el); return parseFloat(s.fontSize) + "px " + s.fontWeight; };
+  const edge = (el) => { const s = getComputedStyle(el); const c = paint(s.borderTopColor); const width = parseFloat(s.borderTopWidth); return width ? width + "px " + hex(c) + (c[3] ? " " + contrast(c, behind(el.parentElement ?? el)) + ":1" : "") : "0"; };
+  const scope = [...document.querySelectorAll("[role=dialog], [role=alertdialog]")].filter(shown).at(-1) ?? document.body;
+  const all = [...scope.querySelectorAll("*")].filter(shown);
+  const cut = (el) => [el, ...el.querySelectorAll("*")].some((one) => !one.matches("svg, svg *, input") && one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0 && getComputedStyle(one).overflowX !== "visible") ? " CUT" : "";
+  const controls = all.filter((el) => el.matches("button, a[href], [role=radio], input, select, textarea")).map((el) => {
+    const r = el.getBoundingClientRect();
+    const ink = [...rects(el), ...[...el.querySelectorAll("svg")].map((s) => s.getBoundingClientRect())];
+    const free = ink.length ? Math.round(Math.min(...ink.map((i) => i.left)) - r.left) + "/" + Math.round(r.right - Math.max(...ink.map((i) => i.right))) : "-";
+    const state = [el.disabled && "off", el.getAttribute("aria-pressed") === "true" && "pressed", el.getAttribute("aria-checked") === "true" && "checked", el.getAttribute("aria-current") && "current", r.height < 47.5 && "LOW " + Math.round(r.height), r.width < 47.5 && "NARROW " + Math.round(r.width)].filter(Boolean).join(",");
+    return ["C", (el.getAttribute("aria-label") || words(el) || el.getAttribute("placeholder") || el.type || "").slice(0, 60), "text: " + words(el).slice(0, 40), "look " + (el.getAttribute("data-look") ?? "-"), "box " + box(el), type(el), "lines " + lines(el), "free " + free, "fill " + hex(paint(getComputedStyle(el).backgroundColor)), "edge " + edge(el), "ink " + hex(paint(getComputedStyle(el).color)), state].join(" | ") + cut(el);
+  });
+  const isText = (el) => !el.matches("input, textarea, select, svg *") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
+  const texts = all.filter((el) => isText(el) && parseFloat(getComputedStyle(el).fontSize) < 17).map((el) => {
+    const ink = paint(getComputedStyle(el).color), under = behind(el);
+    return ["T", type(el), hex(ink) + " on " + hex(under) + " " + contrast(ink, under) + ":1", "lines " + lines(el), words(el)].join(" | ");
+  });
+  const headings = all.filter((el) => el.matches("h1, h2, h3, [data-card-title], [data-section-heading]")).map((el) => ["H", el.tagName.toLowerCase(), type(el), "lines " + lines(el), "box " + box(el), words(el)].join(" | ") + cut(el));
+  const tags = all.filter((el) => el.matches("[data-status-tag]")).map((el) => ["G", type(el), "box " + box(el), "fill " + hex(paint(getComputedStyle(el).backgroundColor)), "edge " + edge(el), words(el)].join(" | "));
+  const bars = all.filter((el) => el.matches("[data-pinned-bar], [data-tab-bar], [data-tab-float-space], [data-bottom-row], [data-sale-strip], [data-action-bar], [data-header-bar], [data-sheet-header]")).map((el) => ["B", [...el.attributes].map((a) => a.name).filter((name) => name.startsWith("data-")).join(","), "box " + box(el), "fill " + hex(paint(getComputedStyle(el).backgroundColor)) + " over " + hex(behind(el.parentElement)), "edge " + edge(el)].join(" | "));
+  return [...bars, ...headings, ...tags, ...controls, ...texts];
 })()`;
 
 // ---------- The camera ----------
@@ -511,7 +576,8 @@ async function take(app, state, screen, shop) {
         await still(app);
         const measured = await app.evaluate(MEASURE);
         writeLine({ ...base, width, height, reached: true, picture: file(width), how: on.path.join(" > ") || "the app's start", ...measured });
-        await photograph(app, file(width), width, height, { full: !WINDOWED.length });
+        writeFileSync(join(OUT, "details", file(width).replace(/png$/, "txt")), `${(await app.evaluate(DETAILS)).join("\n")}\n`);
+        await photograph(app, file(width), width, height, { full: FULL });
       } catch (error) {
         console.log(`NOT MEASURED ${label} at ${width}: ${error.message}`);
         writeLine({ ...base, width, height, reached: false, why: `not measured: ${error.message}` });
@@ -520,9 +586,9 @@ async function take(app, state, screen, shop) {
   }
 }
 
-async function run(screens) {
-  mkdirSync(OUT, { recursive: true });
-  await withEdgeApp({ seeds: SEEDS, env: ENV, startUp: true, eachLoad: EACH_LOAD }, async (app) => {
+async function run(screens, env = ENV) {
+  mkdirSync(join(OUT, "details"), { recursive: true });
+  await withEdgeApp({ seeds: SEEDS, env, startUp: true, eachLoad: EACH_LOAD }, async (app) => {
     const state = { shop: null, changed: false };
     const shops = [...new Set(screens.flatMap((screen) => screen.shops))];
     // Shop by shop, the screens that save last, so a shop is seeded as few times as can be.
@@ -539,6 +605,7 @@ async function run(screens) {
 const BOTH = ["empty", "data"];
 const DATA = ["data"];
 const EMPTY = ["empty"];
+const LONG_NAMES = ["datalong"];
 const title = (words) => `[...document.querySelectorAll("main h1")].some((h) => h.getClientRects().length && ${words}.test(h.textContent.trim()))`;
 const open = (words) => `[...document.querySelectorAll("[role=dialog], [role=alertdialog]")].some((d) => d.getClientRects().length && ${words}.test(d.textContent))`;
 
@@ -569,10 +636,16 @@ const debtor = async (on, action) => {
   await sleep(300);
   if (action) await on.tap(action);
 };
-const collect = async (on) => {
+const collect = async (on, name = "Ama Boateng") => {
   await on.tab("Owed");
-  if (on.phone) await on.tap("^Collect from Ama Boateng");
-  else { await on.tap("Ama Boateng"); await on.tap("^Collect"); }
+  if (on.phone) await on.tap(`^Collect from ${name}`);
+  else { await on.tap(name); await on.tap("^Collect"); }
+};
+const allShops = async (on) => {
+  await on.tab("Money");
+  await on.css("[data-shop-dropdown]", "the shop");
+  await on.css(`[data-shop-option="all"]`, "All shops");
+  await sleep(900);
 };
 const items = (on) => on.tab("Items");
 const tile = async (on, name) => { await on.app.toSell(); on.path.push("Sell"); await on.tap(name); };
@@ -612,6 +685,25 @@ const SELLING = [
   { n: "59", name: "payment-not-completed", shops: DATA, route: { route: "MoMoNotCompleted", params: { amountPesewas: 500 } } },
   { n: "30", name: "sale-recorded", shops: BOTH, saves: true, go: async (on) => { await pay(on, "^Cash$"); await on.tap("^Done$"); if (on.phone) await on.tap("^Details"); }, see: `document.querySelector("[data-result-amount]")` },
   { n: "30", name: "sale-strip", shops: DATA, saves: true, only: "phone", onlyWhy: "only on the phone: wide shows Sale recorded (30)", go: async (on) => { await pay(on, "^Cash$"); await on.tap("^Done$"); }, see: `document.querySelector("[data-sale-strip]")` },
+  { n: "30", name: "sale-strip-receipt-failed", shops: DATA, saves: true, only: "phone", onlyWhy: "only on the phone: wide shows Sale recorded (30)", go: async (on) => {
+    await on.app.evaluate(`Object.defineProperty(navigator, "share", { configurable: true, value: () => Promise.reject(new Error("no share sheet")) }), window.open = () => { throw new Error("blocked"); }, true`);
+    await pay(on, "^Cash$");
+    await on.steps(["^Done$", "Send receipt"]);
+  }, see: `document.querySelector("[data-sale-strip-message] [role=alert]")` },
+  { n: "30", name: "sale-strip-offline", shops: DATA, saves: true, only: "phone", onlyWhy: "only on the phone: wide shows Sale recorded (30)", go: async (on) => {
+    await on.app.evaluate(`Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false }), window.dispatchEvent(new Event("offline")), true`);
+    await pay(on, "^Cash$");
+    await on.tap("^Done$");
+  }, see: `document.querySelector("[data-sale-strip]")` },
+  { n: "30", name: "sale-recorded-part-owed", shops: DATA, saves: true, go: async (on) => {
+    await pay(on, "^Split payment$");
+    await on.steps(["^Next$", "^Edit Cash amount$"]);
+    await on.type("2", "#split-draft-amount");
+    await on.steps(["^Save$", "^Owe$"]);
+    await person(on);
+    await on.steps([SAVE, "^Done$"]);
+  }, see: `document.querySelector("[data-result-amount], [data-saved-owes]")` },
+  { n: "20", name: "sell-big-total", shops: LONG_NAMES, go: async (on) => { await tile(on, "^Generator"); await sleep(300); if (await on.has(`[...document.querySelectorAll("button")].some((b) => /^Add 1$/.test(b.textContent.trim()) && b.getClientRects().length)`)) await on.tap("^Add 1$"); } },
   { n: "31", name: "saved-as-credit", shops: BOTH, saves: true, go: async (on) => { await owe(on); await person(on); await on.tap(SAVE); }, see: `document.querySelector("[data-saved-owes]")` },
   { n: "72", name: "customer-signs-after-sale", shops: BOTH, saves: true, go: async (on) => { await owe(on, "95"); await person(on); await on.tap(SAVE); }, see: title("/Please sign/") },
   { n: "00", name: "large-amount-question", shops: DATA, saves: true, go: async (on) => { await on.app.evaluate(`window.__inventory.pref("largeAmountLimitPesewas", 100)`); await pay(on, "^Cash$"); await on.tap("^Done$"); }, see: `document.querySelector("#large-amount-title")` }
@@ -627,6 +719,13 @@ const RECORDS_AND_MONEY = [
   { n: "29", name: "debtor-detail", shops: DATA, go: async (on) => { await on.tab("Owed"); await on.tap(on.phone ? "^Open Yaw Darko" : "Yaw Darko"); } },
   { n: "43", name: "debtor-detail-late", shops: DATA, go: (on) => debtor(on) },
   { n: "25", name: "collect", shops: DATA, go: collect, see: `document.querySelector("#collect-title")` },
+  { n: "25", name: "collect-momo", shops: DATA, go: async (on) => { await collect(on); await on.tap("^MoMo$"); }, see: `document.querySelector("#collect-title")` },
+  { n: "25", name: "collect-split", shops: DATA, go: async (on) => { await collect(on); await on.tap("^Split payment$"); }, see: `document.querySelector("#collect-title")` },
+  { n: "25", name: "collect-long-name", shops: LONG_NAMES, go: (on) => collect(on, "Nana Akosua"), see: `document.querySelector("#collect-title")` },
+  { n: "22", name: "home-long-names", shops: LONG_NAMES, go: (on) => on.tab("Home") },
+  { n: "32", name: "owed-long-names", shops: LONG_NAMES, go: (on) => on.tab("Owed") },
+  { n: "43", name: "debtor-detail-long-name", shops: LONG_NAMES, go: async (on) => { await on.tab("Owed"); await on.tap(on.phone ? "^Open Nana Akosua" : "Nana Akosua"); } },
+  { n: "39", name: "items-long-names", shops: LONG_NAMES, go: items },
   { n: "26", name: "collect-pay-part", shops: DATA, go: async (on) => { await collect(on); await on.tap("^Pay part$"); }, see: title("/^Collect/") },
   { n: "27", name: "split-payment-collect", shops: DATA, go: async (on) => { await collect(on); await on.steps(["^Pay part$", "^5$", "^Split payment$", "^Next$"]); }, see: title("/Split payment/") },
   { n: "28", name: "payment-received", shops: DATA, saves: true, go: async (on) => { await collect(on); await on.tap("^Cash$").catch(() => {}); await on.tap("Received$"); }, see: title("/Payment received/") },
@@ -648,6 +747,9 @@ const RECORDS_AND_MONEY = [
   { n: "80", name: "stock-arrived", shops: DATA, go: async (on) => { await items(on); await on.tap("^Stock arrived$"); }, see: title("/Stock arrived/") },
   { n: "80", name: "stock-arrived-one-line", shops: DATA, go: async (on) => { await items(on); await on.steps(["^Stock arrived$", "^Sugar"]); }, see: `document.querySelector("[data-stock-line]")` },
   { n: "80", name: "stock-arrived-from-suppliers", shops: EMPTY, go: async (on) => { await on.tab("Money"); await on.steps(["See list|^You owe", "^Stock arrived$"]); }, see: title("/Stock arrived/") },
+  { n: "80", name: "stock-arrived-saved-undo", shops: DATA, saves: true, go: async (on) => { await items(on); await on.steps(["^Stock arrived$", "^Sugar", "^Save"]); }, see: `document.querySelector("[data-stock-undo-strip]")` },
+  { n: "40", name: "edit-item-long-name", shops: LONG_NAMES, go: async (on) => { await items(on); await on.type("Golden"); await on.tap("^Golden Tree"); } },
+  { n: "33", name: "my-money-long-shop-names", shops: LONG_NAMES, go: allShops },
   { n: "81", name: "count-stock", shops: DATA, go: async (on) => { await items(on); await on.tap("^Count stock$"); }, see: title("/Count stock/") },
   { n: "40", name: "item-deliveries", shops: DATA, go: async (on) => { await items(on); await on.steps(["^Bread", "^Deliveries$"]); }, see: title("/Deliveries/") },
   { n: "40", name: "correct-this-delivery", shops: DATA, go: async (on) => { await items(on); await on.steps(["^Bread", "^Deliveries$"]); await on.css("[data-correct-delivery]", "Correct"); }, see: `document.querySelector("[role=dialog]")` },
@@ -677,6 +779,7 @@ const typeSignIn = async (on, phone) => { await signInScreen(on); await on.type(
 
 const SETTINGS_AND_ACCOUNT = [
   { n: "47", name: "settings", shops: BOTH, go: setting() },
+  { n: "47", name: "settings-every-preference", shops: ["dataplan"], go: setting(), see: `document.querySelector("[data-colours-row]") && document.getElementById("settings-profit")` },
   { n: "63", name: "momo-payments", shops: BOTH, go: setting("^MoMo payments") },
   { n: "64", name: "my-plan", shops: BOTH, go: setting("^My plan") },
   { n: "65", name: "pay-for-my-plan", shops: DATA, go: setting("^My plan", "^Pay now") },
@@ -695,6 +798,7 @@ const SETTINGS_AND_ACCOUNT = [
   { n: "86", name: "add-a-shop", shops: ["emptysigned", "data"], go: setting("^Add a shop"), see: `document.querySelector("#settings-pane-add-shop") || ${title("/Add a shop/")}` },
   { n: "85", name: "your-shops", shops: ["datatwo"], go: async (on) => { if (on.phone) { await on.app.openMenu(); await on.css("button[data-account-row=shop]", "account button > the shop"); } else await on.css("[data-side-shop-block]", "sidebar: the shop"); }, see: `document.querySelector("[data-shop-switcher]")` },
   { n: "33", name: "my-money-two-shops", shops: ["datatwo"], go: (on) => on.tab("Money") },
+  { n: "33", name: "my-money-all-shops", shops: ["datatwo"], go: allShops },
   { n: "75", name: "connect-my-shop", shops: BOTH.slice(0, 1).concat("dataregister"), go: setting("^Connect my shop$"), see: title("/Connect my shop/") },
   { n: "75", name: "connect-from-the-setup-card", shops: EMPTY, go: async (on) => { await on.tab("Home"); await on.css("[data-setup-row=connect]", "Set up your shop: Connect my shop"); }, see: title("/Connect my shop/") },
   { n: "60", name: "momo-from-the-setup-card", shops: EMPTY, go: async (on) => { await on.tab("Home"); await on.css("[data-setup-row=momo]", "Set up your shop: Receive MoMo"); }, see: title("/Receive MoMo/") },
@@ -768,6 +872,286 @@ test("wide inventory, part 2b: one item, stock, suppliers, My money and the anal
 test("wide inventory, part 3a: Settings, plan, staff and shops", { skip, timeout: LIMIT }, () => run(TO_CONNECT));
 test("wide inventory, part 3b: connect, sign-in, first run and the lock", { skip, timeout: LIMIT }, () => run(FROM_CONNECT));
 test("wide inventory, part 4: the salesperson's screens and the shared phone", { skip, timeout: LIMIT }, () => run(SALESPERSON));
+
+// ---------- Part 6, the sweep: what a still picture cannot show. Every answer is a line of points.txt ----------
+
+const point = (line) => { mkdirSync(OUT, { recursive: true }); appendFileSync(join(OUT, "points.txt"), `${line}\n`); console.log(line); };
+const shoot = async (app, name) => { const { data } = await app.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(OUT, `${name}.png`), Buffer.from(data, "base64")); };
+const inApp = (work) => withEdgeApp({ seeds: SEEDS, env: ENV, startUp: true, eachLoad: EACH_LOAD }, work);
+// The first of these screens in a fresh start of the app, at one window size.
+async function at(app, state, shop, width, go) {
+  await begin(app, state, {}, shop, width);
+  const on = hand(app, width < 768);
+  await go(on);
+  await still(app);
+  return on;
+}
+
+// Two screens as other builds draw them: receipts off, and Home with the latest transactions.
+const OTHER_BUILDS = [
+  { n: "22", name: "home-latest-transactions", shops: DATA, only: "phone", onlyWhy: "a choice for the phone's Home only", go: (on) => on.tab("Home") },
+  { n: "30", name: "sale-strip-receipts-off", shops: DATA, saves: true, only: "phone", onlyWhy: "only on the phone: wide shows Sale recorded (30)", go: async (on) => { await pay(on, "^Cash$"); await on.tap("^Done$"); }, see: `document.querySelector("[data-sale-strip]")` }
+];
+test("sweep, part 6a: receipts off, and Home with the latest transactions", { skip, timeout: LIMIT }, () => run(OTHER_BUILDS, { ...ENV, VITE_ENABLE_POS_RECEIPTS: "false", VITE_HOME_TRANSACTIONS: "latest" }));
+
+// Point 24. The heading's own width on one line, the room beside it with Excel and CSV at 48px and 15px words (padding 12, 10 and 8px
+// a side, 8px between them, 12px before them), and two trials drawn on the page: beside the heading, and on the line under it.
+const EXPORT_FIT = (heading) => `(() => {
+  const head = document.querySelector(${JSON.stringify(heading)});
+  const width = (text, like, more = "") => { const s = document.createElement("span"); const c = getComputedStyle(like); s.textContent = text; s.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font-family:" + c.fontFamily + ";font-size:" + c.fontSize + ";font-weight:" + c.fontWeight + ";letter-spacing:" + c.letterSpacing + ";" + more; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; };
+  const words = head.textContent.trim();
+  const bar = head.closest("[data-header-bar]");
+  const row = (bar ?? head).getBoundingClientRect();
+  const back = bar?.querySelector("button[aria-label=Back]") ? 60 : 0;
+  const right = bar?.querySelector("[data-header-right]");
+  const eye = right ? right.getBoundingClientRect().width + 12 : 0;
+  const buttonLike = document.querySelector("main button[data-look]") ?? head;
+  const small = (text) => width(text, buttonLike, "font-size:15px;font-weight:600;");
+  const padding = bar ? 0 : 8;
+  const out = { heading: words, size: getComputedStyle(head).fontSize, needs: Math.round(width(words, head)), longestWord: Math.round(Math.max(...words.split(" ").map((word) => width(word, head)))), row: Math.round(row.width), back, eye, excel: Math.round(small("Excel")), csv: Math.round(small("CSV")), one: Math.round(small("Export")) };
+  out.room = Object.fromEntries([12, 10, 8].map((pad) => { const each = (text) => Math.max(48, small(text) + 2 * pad + 2); const both = each("Excel") + 8 + each("CSV"); return [pad, { both: Math.round(both), left: Math.round(row.width - padding - back - eye - 12 - both), leftWithOneButton: Math.round(row.width - padding - back - eye - 12 - each("Export")) }]; }));
+  return out;
+})()`;
+const EXPORT_TRIAL = (heading, place) => `(() => {
+  const head = document.querySelector(${JSON.stringify(heading)});
+  const group = document.querySelector("[data-export-buttons]");
+  const buttons = [...group.querySelectorAll("button")];
+  const holder = document.createElement("div");
+  holder.style.cssText = "display:flex;gap:8px;flex:none;margin-left:12px";
+  for (const button of buttons) {
+    for (const [name, value] of [["min-height", "48px"], ["height", "48px"], ["width", "auto"], ["font-size", "15px"], ["padding", "0 12px"], ["min-width", "48px"]]) button.style.setProperty(name, value, "important");
+    holder.append(button);
+  }
+  group.style.display = "none";
+  const bar = head.closest("[data-header-bar]");
+  if (${JSON.stringify(place)} === "under") { holder.style.justifyContent = "flex-end"; holder.style.marginLeft = "0"; (bar ?? head).after(holder); }
+  else if (bar) { bar.querySelector("[data-header-spacer=right]")?.remove(); head.after(holder); }
+  else { const row = document.createElement("div"); row.style.cssText = "display:flex;align-items:center;min-width:0"; head.replaceWith(row); head.style.flex = "1"; head.style.minWidth = "0"; row.append(head, holder); }
+  document.querySelector("[data-page-area]")?.scrollTo(0, 0);
+  holder.scrollIntoView({ block: "center" });
+  const range = document.createRange(); range.selectNodeContents(head);
+  const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 6)));
+  return { lines: tops.size, headingHeight: Math.round(head.getBoundingClientRect().height), buttons: buttons.map((b) => b.textContent + " " + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height)), sideways: document.documentElement.scrollWidth - innerWidth, outside: Math.max(0, Math.round(holder.getBoundingClientRect().right - (innerWidth - 16))) };
+})()`;
+const EXPORTS = [
+  { key: "what-sells", shop: "data", heading: "main h1", go: (on) => on.more("WhatSells") },
+  { key: "stock-title", shop: "data", heading: "main h1", go: (on) => on.more("HowMyStockFared") },
+  { key: "stock-section", shop: "data", heading: "#stock-fared-heading", go: (on) => on.more("HowMyStockFared") },
+  { key: "customers-and-sellers", shop: "data", heading: "main h1", go: (on) => on.more("CustomersAndSellers") },
+  { key: "my-money-one-shop", shop: "data", heading: "main h1", none: true, go: (on) => on.tab("Money") },
+  { key: "my-money-all-shops", shop: "datatwo", heading: "main h1", go: allShops }
+];
+test("sweep, part 6b: Excel and CSV beside their heading at 340 and 360", { skip, timeout: LIMIT }, () => inApp(async (app) => {
+  const state = { shop: null, changed: false };
+  for (const { key, shop, heading, none, go } of EXPORTS) for (const width of [340, 360]) {
+    await at(app, state, shop, width, go);
+    await waitFor(() => app.evaluate(`!!document.querySelector(${JSON.stringify(none ? heading : "[data-export-buttons]")})`), `${key}: the buttons`, STEP_MS);
+    const drawn = await app.evaluate(`!!document.querySelector("[data-export-buttons]")`);
+    point(`24 | ${key} ${width} | buttons there now: ${drawn} | ${JSON.stringify(await app.evaluate(EXPORT_FIT(heading)))}`);
+    if (!drawn) continue;
+    for (const place of ["beside", "under"]) {
+      if (place === "under") await at(app, state, shop, width, go);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-export-buttons] button")`), `${key}: the buttons`, STEP_MS);
+      point(`24 | ${key} ${width} | trial ${place} | ${JSON.stringify(await app.evaluate(EXPORT_TRIAL(heading, place)))}`);
+      await still(app);
+      await shoot(app, `P24-trial-${key}-${place}-${width}`);
+    }
+  }
+}));
+
+// Point 25. Settings from the tap on: every state the Preferences card is drawn in, frame by frame.
+const PREFERENCES = `(() => {
+  window.__rows = [];
+  let tapped = performance.now();
+  document.addEventListener("click", () => { tapped = performance.now(); }, true);
+  const look = () => {
+    const card = document.querySelector("[data-preferences-rows]") ?? document.querySelector("section[aria-labelledby=settings-preferences] > div");
+    if (card) {
+      const under = document.querySelector("section[aria-labelledby=settings-payments]") ?? card;
+      const r = under.getBoundingClientRect();
+      const now = { rows: card.children.length, has: ["settings-profit", "settings-require-items"].filter((id) => document.getElementById(id)).join("+") || "neither", colours: !!card.querySelector("[data-colours-row]"), card: Math.round(card.getBoundingClientRect().height), under: Math.round(under === card ? r.bottom : r.top) };
+      const last = window.__rows.at(-1);
+      if (last && JSON.stringify(last.now) === JSON.stringify(now)) last.frames += 1;
+      else window.__rows.push({ ms: Math.round(performance.now() - tapped), frames: 1, now });
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+  return true;
+})()`;
+test("sweep, part 6c: the Preferences rows that come late", { skip, timeout: LIMIT }, () => inApp(async (app) => {
+  const state = { shop: null, changed: false };
+  for (const shop of ["data", "dataplan"]) for (const width of [340, 1280]) for (const slower of [1, 4]) for (const time of [1, 2, 3]) {
+    await begin(app, state, {}, shop, width);
+    const on = hand(app, width < 768);
+    await app.send("Emulation.setCPUThrottlingRate", { rate: slower });
+    await app.evaluate(PREFERENCES);
+    if (width < 768) { await app.openMenu(); await on.tap("^Settings"); } else await on.tap("^Settings");
+    await sleep(1_500);
+    const states = await app.evaluate("window.__rows");
+    await app.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    const first = states[0], last = states.at(-1);
+    point(`25 | ${shop} ${width} | processor ${slower}x slower | opening ${time} | the rows under move ${last.now.under - first.now.under}px, ${last.ms - first.ms} ms after the first drawing | ${states.map(({ ms, frames, now }) => `${ms} ms ${frames}f ${now.has}${now.colours ? "+colours" : ""} card ${now.card} under ${now.under}`).join(" > ")}`);
+  }
+}));
+
+// Point 26, on the real production build: from the first frame that shows a colour of the palette to the first one in the shop's (Teal).
+const COLOURS = `(() => {
+  window.__colours = [];
+  const SHOWN = "[class*=bg-primary], [class*=text-primary], [class*=border-primary], [class*=bg-light], [class*=text-accent], [class*=border-accent], [class*=text-on-light]";
+  const look = () => {
+    const root = document.documentElement;
+    if (root && document.body) {
+      const now = { palette: root.style.getPropertyValue("--color-primary-ink").trim() ? "shop" : "build", coloured: [...document.querySelectorAll(SHOWN)].filter((el) => el.getClientRects().length).length, screen: document.querySelector("[data-tab-bar]") ? "app" : document.querySelector("main") ? "loading" : "empty" };
+      const last = window.__colours.at(-1);
+      if (last && JSON.stringify(last.now) === JSON.stringify(now)) last.frames += 1;
+      else window.__colours.push({ ms: Math.round(performance.now()), frames: 1, now });
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+})()`;
+test("sweep, part 6d: the colours at the start of the built app", { skip, timeout: LIMIT }, async () => {
+  const { buildApp, createSite, WORKER_READY } = await import("./helpers/builtApp.js");
+  const site = createSite(await buildApp());
+  await withEdgeApp({ seeds: SEEDS, site }, async (app) => {
+    await app.open("datateal", 340, 667);
+    await app.send("Page.addScriptToEvaluateOnNewDocument", { source: COLOURS });
+    const measure = async (how, slower, time) => {
+      const drawn = await waitFor(async () => { const all = await app.evaluate("window.__colours ?? []").catch(() => []); return all.at(-1)?.now.palette === "shop" && all.at(-1).now.screen === "app" && all; }, `${how}: the shop's colours`, 30_000);
+      const wrong = drawn.filter(({ now }) => now.coloured > 0 && now.palette === "build");
+      const right = drawn.find(({ now }) => now.palette === "shop");
+      point(`26 | ${how} | processor ${slower}x slower | start ${time} | build colours for ${wrong.length ? right.ms - wrong[0].ms : 0} ms, ${wrong.reduce((sum, one) => sum + one.frames, 0)} frames (${wrong.length ? `from ${wrong[0].ms} ms` : "never"}, up to ${Math.max(0, ...wrong.map(({ now }) => now.coloured))} coloured parts) | ${drawn.slice(0, 12).map(({ ms, frames, now }) => `${ms} ms ${frames}f ${now.screen} ${now.palette} ${now.coloured}`).join(" > ")}`);
+    };
+    for (const slower of [1, 4]) {
+      for (const time of [1, 2, 3, 4, 5]) {
+        await app.forgetApp();
+        await app.send("Emulation.setCPUThrottlingRate", { rate: slower });
+        await app.visit();
+        await measure("cold start (nothing kept)", slower, time);
+        await app.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      }
+      await app.evaluate(WORKER_READY);
+      for (const time of [1, 2, 3, 4, 5]) {
+        await app.send("Emulation.setCPUThrottlingRate", { rate: slower });
+        await app.visit();
+        await measure("start with the app kept on the phone", slower, time);
+        await app.evaluate("window.__colours = undefined, true");
+        await app.send("Page.reload");
+        await measure("reload", slower, time);
+        await app.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      }
+    }
+    await still(app);
+    await shoot(app, "P26-the-shops-colours-340");
+    await app.evaluate(`document.documentElement.removeAttribute("style"), true`);
+    await still(app);
+    await shoot(app, "P26-the-builds-colours-340");
+  });
+});
+
+// Points 3, 12, 18 and 23, and the owner's rail on a short window.
+const MOVES = (group) => `(async () => {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const ink = (el) => { const range = document.createRange(); const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node = walk.nextNode(); while (node && !node.textContent.trim()) node = walk.nextNode(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+  const list = () => [...document.querySelectorAll(${JSON.stringify(group)})].filter((el) => el.getClientRects().length && !el.disabled);
+  const said = [];
+  for (let i = 0; i < Math.min(4, list().length); i += 1) {
+    const el = list()[i];
+    if (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-checked") === "true") continue;
+    const before = ink(el), box = el.getBoundingClientRect(), line = getComputedStyle(el).borderTopWidth;
+    el.click();
+    await wait(400);
+    const same = list()[i];
+    if (!same) { said.push("gone"); break; }
+    const after = ink(same), now = same.getBoundingClientRect();
+    said.push(same.textContent.trim().slice(0, 20) + ": words " + (after.left - before.left).toFixed(1) + "/" + (after.top - before.top).toFixed(1) + "px, box " + (now.width - box.width).toFixed(1) + "/" + (now.height - box.height).toFixed(1) + "px, line " + line + " to " + getComputedStyle(same).borderTopWidth);
+  }
+  return said.join("; ");
+})()`;
+const BAR = `(() => {
+  const bar = document.querySelector("[data-tab-bar]").getBoundingClientRect();
+  const tab = document.querySelector("[data-tab-bar] [data-tab=Home]");
+  const icon = tab.querySelector("svg").getBoundingClientRect(), label = tab.querySelector("span").getBoundingClientRect();
+  const circle = document.querySelector("[data-sell-circle]").getBoundingClientRect(), word = document.querySelector("[data-sell-label]").getBoundingClientRect();
+  const space = document.querySelector("[data-tab-float-space]").getBoundingClientRect();
+  const pinned = [...document.querySelectorAll("[data-pinned-bar]")].filter((el) => el.getClientRects().length).at(-1)?.getBoundingClientRect();
+  const size = (el) => getComputedStyle(el).fontSize;
+  return { barHeight: bar.height, iconUnderTheTop: icon.top - bar.top, labelAboveTheBottom: bar.bottom - label.bottom, labelSize: size(tab), circle: circle.width, circleAboveTheBar: bar.top - circle.top, airUnderTheCircle: +(word.top - circle.bottom).toFixed(1), airUnderItsWord: +(bar.bottom - word.bottom).toFixed(1), bandOverTheBar: space.height, pinnedRowTouchesTheBand: pinned ? Math.abs(pinned.bottom - space.top) < 1 : null, pageColour: getComputedStyle(document.querySelector("[data-page-area]").parentElement).backgroundColor };
+})()`;
+const TILES = `(() => {
+  const area = document.querySelector("[data-page-area]").getBoundingClientRect();
+  const bar = [...document.querySelectorAll("[data-pinned-bar]")].filter((el) => el.getClientRects().length).at(-1)?.getBoundingClientRect();
+  const bottom = Math.min(area.bottom, bar?.top ?? area.bottom);
+  const tiles = [...document.querySelectorAll("[data-item-tile]")].filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect());
+  const rows = [...new Map(tiles.map((r) => [Math.round(r.top), r])).values()];
+  return { tiles: tiles.length, rowHeights: rows.map((r) => +r.height.toFixed(2)), rowsWhole: rows.filter((r) => r.bottom <= bottom + 0.5).length, room: Math.round(bottom - (rows[0]?.top ?? 0)), avatar: !!document.querySelector("[data-item-tile] [class*=bg-light-avatar]")?.getClientRects().length };
+})()`;
+test("sweep, part 6e: chips that move, the bottom bar, the Sell tiles and the short rail", { skip, timeout: LIMIT }, () => inApp(async (app) => {
+  const state = { shop: null, changed: false };
+  const CHIPS = [
+    ["My money, periods", "[data-periods] button", (on) => on.tab("Money")],
+    ["Collect, how much and how", "[role=dialog] button[aria-pressed], [role=dialog] [role=radio]", (on) => collect(on)],
+    ["Review and charge, ways to pay", "[role=dialog] button[aria-pressed], [role=dialog] [role=radio], main button[aria-pressed]", (on) => pay(on)],
+    ["Owed, filters", "main button[aria-pressed]", (on) => on.tab("Owed")],
+    ["Money spent, what for", "main button[aria-pressed], main [role=radio]", async (on) => { await on.tab("Home"); await on.tap("^Money spent"); }]
+  ];
+  for (const [name, group, go] of CHIPS) {
+    await at(app, state, "data", 340, go);
+    point(`3 | ${name} 340 | ${await app.evaluate(MOVES(group)) || "no chip to choose"}`);
+  }
+  for (const width of [340, 360]) for (const [name, go] of [["Items", items], ["Sell", (on) => on.app.toSell()]]) {
+    await at(app, state, "data", width, go);
+    point(`12, 18 | ${name} ${width} | ${JSON.stringify(await app.evaluate(BAR))}`);
+    await shoot(app, `P12-bar-${name.toLowerCase()}-${width}`);
+  }
+  HEIGHTS[393] = 786;
+  for (const shop of ["data", "datalong"]) for (const width of [340, 360, 393]) {
+    await at(app, state, shop, width, (on) => on.app.toSell());
+    point(`23 | ${shop} ${width} as it opens | ${JSON.stringify(await app.evaluate(TILES))}`);
+    await shoot(app, `P23-sell-${shop}-${width}`);
+    await app.evaluate(`(document.querySelector("[data-sell-tiles-toggle]")?.click(), true)`);
+    await still(app);
+    point(`23 | ${shop} ${width} after Show more | ${JSON.stringify(await app.evaluate(TILES))}`);
+    await shoot(app, `P23-sell-${shop}-more-${width}`);
+  }
+  for (const shop of ["chiplocked", "chipworst"]) for (const [width, height] of [[768, 700], [768, 640], [1280, 640]]) {
+    await begin(app, state, {}, shop, 1280);
+    await setWindow(app, width, height);
+    await still(app);
+    const { sidebar } = await app.evaluate(MEASURE);
+    point(`rail | ${shop} ${width}x${height} | ${JSON.stringify({ mode: sidebar.mode, height: sidebar.height, rowsScrollBy: sidebar.scrollsDownBy, below: sidebar.belowTheFold, cutThrough: sidebar.cutThrough, accountBottom: sidebar.accountBottom, rows: sidebar.rows })}`);
+    await shoot(app, `P-rail-${shop}-${width}x${height}`);
+  }
+}));
+
+// Part 7: the pictures of a width on sheets to look through, four on each, with their names. Not one of them is a new picture.
+const SHEETS = [[340, 1, 4], [360, 1, 4], [1280, 0.58, 2], [1024, 0.72, 2]];
+test("sweep, part 7: the pictures on sheets", { skip, timeout: LIMIT }, async () => {
+  mkdirSync(join(OUT, "sheets"), { recursive: true });
+  await withEdgeApp({ seeds: { empty: SEEDS.empty }, env: ENV, startUp: true, eachLoad: EACH_LOAD }, async (app) => {
+    await app.send("Page.navigate", { url: "about:blank" });
+    await sleep(500);
+    for (const [width, scale, across] of SHEETS) {
+      const names = readdirSync(OUT).filter((name) => name.endsWith(`-${width}.png`) && !/^(P|SB)/.test(name) && (!ONLY || ONLY.test(name))).sort();
+      for (let first = 0; first < names.length; first += 4) {
+        const some = names.slice(first, first + 4);
+        const sheet = Math.ceil(across * (width * scale + 12) + 12);
+        await setWindow(app, sheet, 800);
+        await app.evaluate(`(async () => {
+          document.body.style.cssText = "margin:0;padding:12px;background:#777;display:grid;gap:12px;align-items:start;grid-template-columns:repeat(${across}, ${width * scale}px)";
+          document.body.innerHTML = ${JSON.stringify(some.map((name) => `<figure style="margin:0"><figcaption style="font:bold 15px sans-serif;background:#ff0;overflow-wrap:anywhere">${name.replace(".png", "")}</figcaption><img style="display:block;width:100%" src="data:image/png;base64,${readFileSync(join(OUT, name)).toString("base64")}"></figure>`).join(""))};
+          await Promise.all([...document.images].map((image) => image.decode()));
+          return true;
+        })()`);
+        const tall = await app.evaluate("Math.ceil(document.documentElement.scrollHeight)");
+        await setWindow(app, sheet, tall);
+        await still(app);
+        await shoot(app, join("sheets", `${width}-${String(first / 4 + 1).padStart(2, "0")}`));
+      }
+    }
+  });
+});
 
 // The sidebar with every badge it can show, open and folded, in real window heights (nothing grows for these pictures); then
 // its sides at many widths, for a sideways scroll or a cut edge.
