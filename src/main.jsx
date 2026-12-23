@@ -1,7 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { Analytics } from "@vercel/analytics/react";
 import App from "./App.jsx";
+import { afterFirstScreen } from "./firstScreen.js";
 import { BUILT_HOME_TRANSACTIONS, devHomeTransactions, setHomeTransactionsPlacement } from "./config/homeTransactions.js";
 import { BUILT_PLACEMENT, devSaleStrip, setSaleStripPlacement } from "./config/saleStrip.js";
 import { applyPalette } from "./theme/applyPalette.js";
@@ -48,9 +48,14 @@ if (import.meta.env.DEV) {
   import("./sync/devConsole.js").then(({ installDevConsole }) => installDevConsole(window));
 }
 
+// The visit count: its code is asked for after the first screen is shown. Without it the app is the same.
+const Analytics = React.lazy(() => afterFirstScreen()
+  .then(() => import("@vercel/analytics/react"))
+  .then((module) => ({ default: module.Analytics }), () => ({ default: () => null })));
+
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <App />
-    {import.meta.env.PROD && <Analytics />}
+    {import.meta.env.PROD && <React.Suspense fallback={null}><Analytics /></React.Suspense>}
   </React.StrictMode>
 );

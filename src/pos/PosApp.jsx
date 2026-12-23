@@ -102,6 +102,7 @@ import { PHONE_REQUEST_ENABLED, getMerchantMomoSettings } from "./momoConfig.js"
 import { MoMoChoice,MoMoCode, MoMoDirect, MoMoNotCompleted, MoMoPayment, MoMoWaiting } from "./MoMoScreens.jsx";
 import { nameWithQuantity } from "../lib/quantity.js";
 import { lazyScreen } from "./lazyScreens.jsx";
+import { firstScreenShown } from "../firstScreen.js";
 
 // The screens that are not in the first load (lazyScreens.jsx).
 const MoreDetails = lazyScreen("analysis", "MoreDetails");
@@ -291,6 +292,7 @@ export default function PosApp() {
   const [savedShopName, setSavedShopName] = useState(getRawSavedShopName);
   const [setupCategories, setSetupCategories] = useState([]);
   const [setupReady, setSetupReady] = useState(false);
+  useEffect(() => { if (setupReady) firstScreenShown(); }, [setupReady]);
   const [notice, setNotice] = useState("");
   // The header follows the shop record: read again on mount, and after a save or a restore.
   useEffect(() => {

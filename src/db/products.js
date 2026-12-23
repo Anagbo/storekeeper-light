@@ -9,10 +9,6 @@ import { normalizeUnit, unitAllowsFraction } from "../lib/units.js";
 import { QUANTITY_SCALE } from "../lib/quantity.js";
 import { addStockCount, productIdsOfLines, recomputeOnHand } from "./stock.js";
 
-import { findStarterItem, STARTER_CATEGORIES } from "./starterItems.js";
-
-export { getStarterItemsForCategories, STARTER_CATEGORIES, STARTER_ITEMS } from "./starterItems.js";
-
 export function isSellableProduct(product) {
   return !isDeleted(product) && product.active !== false;
 }
@@ -224,6 +220,8 @@ export async function restoreProduct(productId) {
 export async function addStarterProducts(names) {
   assertCan("edit_items");
   if (!Array.isArray(names)) throw new TypeError("Choose items from the starter list.");
+  // The starter names are not in the first load; the screens that add them have loaded them already.
+  const { findStarterItem, STARTER_CATEGORIES } = await import("./starterItems.js");
   const selectedItems = new Map();
   for (const entry of names) {
     const name = typeof entry === "string" ? entry.trim() : entry?.name?.trim();
