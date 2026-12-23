@@ -85,6 +85,65 @@ async function openSettings(app, width) {
   else await app.click("^Settings$");
 }
 
+// On the real production build: every frame of a start, with the palette it is painted in and how many coloured parts it shows.
+const COLOURS = `(() => {
+  window.__colours = [];
+  const SHOWN = "[class*=bg-primary], [class*=text-primary], [class*=border-primary], [class*=bg-light], [class*=text-accent], [class*=border-accent], [class*=text-on-light]";
+  const look = () => {
+    const root = document.documentElement;
+    if (root && document.body) {
+      const now = { palette: root.style.getPropertyValue("--color-primary-ink").trim() ? "shop" : "build", coloured: [...document.querySelectorAll(SHOWN)].filter((el) => el.getClientRects().length).length, app: !!document.querySelector("[data-tab-bar]") };
+      const last = window.__colours.at(-1);
+      if (last && JSON.stringify(last.now) === JSON.stringify(now)) last.frames += 1;
+      else window.__colours.push({ ms: Math.round(performance.now()), frames: 1, now });
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+})()`;
+
+test("the start paints the remembered palette from its first frame (cold, app kept, reload; also on a slow phone)", { skip, timeout: 300_000 }, async (t) => {
+  const { buildApp, createSite, WORKER_READY } = await import("./helpers/builtApp.js");
+  const site = createSite(await buildApp());
+  await withEdgeApp({ seeds: SEEDS, site }, async (app) => {
+    await app.open("teal", 340, 667);
+    await app.send("Page.addScriptToEvaluateOnNewDocument", { source: COLOURS });
+    // The build's colours on parts that are drawn, before the shop's (Teal).
+    const wrongFrames = async (how) => {
+      const frames = await waitFor(async () => {
+        const all = await app.evaluate("window.__colours ?? []").catch(() => []);
+        return all.at(-1)?.now.palette === "shop" && all.at(-1).now.app && all;
+      }, `${how}: the shop's colours`, 30_000);
+      const wrong = frames.filter(({ now }) => now.coloured > 0 && now.palette === "build");
+      const right = frames.find(({ now }) => now.palette === "shop");
+      const count = wrong.reduce((sum, one) => sum + one.frames, 0);
+      t.diagnostic(`${how}: the build's colours for ${wrong.length ? right.ms - wrong[0].ms : 0} ms, ${count} frame(s)`);
+      return count;
+    };
+    await app.visit();
+    await wrongFrames("the very first start, nothing remembered");
+    assert.equal(await app.evaluate(`localStorage.getItem("shop.palette")`), "teal", "only the palette's name is remembered");
+    for (const slower of [1, 4]) {
+      for (const time of [1, 2]) {
+        const at = (how) => `${how}, ${slower}x slower, start ${time}`;
+        // A frame before the app's script has run is an empty page: it has no coloured part and does not count.
+        const check = async (how) => assert.equal(await wrongFrames(at(how)), 0, `${at(how)}: no frame with a part in the build's colours`);
+        await app.forgetApp();
+        await app.send("Emulation.setCPUThrottlingRate", { rate: slower });
+        await app.visit();
+        await check("cold start");
+        await app.evaluate(WORKER_READY);
+        await app.visit();
+        await check("start with the app kept");
+        await app.evaluate("window.__colours = undefined, true");
+        await app.send("Page.reload");
+        await check("reload");
+        await app.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      }
+    }
+  });
+});
+
 test("47 is drawn in one go: its title, then every row at once, at 340 and 1280 and on a slow phone", { skip, timeout: 300_000 }, async (t) => {
   await inApp(async (app) => {
     for (const [width, height] of SIZES) {

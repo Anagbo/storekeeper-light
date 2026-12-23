@@ -403,7 +403,17 @@ test("auth: logout sends the contract body (204, no reply) and ends the sign-in,
   const { deviceId } = await getDevice();
   await signIn();
   routes["POST /v1/auth/logout"] = answer("logout");
-  await logout();
+  // sweep_30b point 26: the palette remembered for the next start goes with the sign-in.
+  const removed = [];
+  const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null, setItem() {}, removeItem: (key) => removed.push(key) } });
+  try {
+    await logout();
+  } finally {
+    if (storage) Object.defineProperty(globalThis, "localStorage", storage);
+    else delete globalThis.localStorage;
+  }
+  assert.deepEqual(removed, ["shop.palette"]);
   assertMatchesFixture(calls[0], "logout", "/auth/logout");
   assert.deepEqual(calls[0].body, { refreshToken: fixture("login").response.refreshToken, deviceId, unlinkDevice: false });
   assert.equal(getAuthState().state, "signedOut");

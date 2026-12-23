@@ -15,6 +15,7 @@ import { forgetShopAccounts, rememberShopAccounts } from "../db/shopAccounts.js"
 import { shopsOpenedBySomeoneElse } from "../db/shopOpener.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
+import { forgetPalette } from "../theme/rememberedPalette.js";
 import { planFromReply } from "./capabilities.js";
 import { clearOnFreshSignIn } from "./ownerLock.js";
 import { noteJustSignedOut } from "./signInNotice.js";
@@ -470,6 +471,8 @@ export async function logout({ unlinkDevice = false } = {}) {
   try {
     if (stored?.refreshToken) await request("/auth/logout", { body: { refreshToken: stored.refreshToken, ...(await deviceBody()), unlinkDevice } });
   } finally {
+    // The colours the next start would paint first (theme/rememberedPalette.js) go with the person who signs out.
+    forgetPalette();
     await endSession();
     // Wiring 22: the app says "Signed out." Only here: a session that ends by itself says nothing.
     if (stored?.refreshToken) noteJustSignedOut();

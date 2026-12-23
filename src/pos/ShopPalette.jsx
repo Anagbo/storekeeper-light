@@ -4,6 +4,7 @@ import { getShopState, subscribeShop } from "../db/shopState.js";
 import { usePlanAllows } from "../sync/role.js";
 import { applyPalette } from "../theme/applyPalette.js";
 import { devChoice } from "../theme/devPalette.js";
+import { rememberPalette } from "../theme/rememberedPalette.js";
 import { shopPaletteKey } from "../theme/shopPalette.js";
 import { useShopLooks } from "./useShopLooks.js";
 
@@ -22,7 +23,10 @@ export function useShopPaletteKey() {
 export default function ShopPalette() {
   const key = useShopPaletteKey();
   useEffect(() => {
-    if (key) applyPalette((import.meta.env.DEV ? devChoice() : null) ?? key);
+    if (!key) return;
+    applyPalette((import.meta.env.DEV ? devChoice() : null) ?? key);
+    // The next start paints it from its first frame.
+    rememberPalette(key);
   }, [key]);
   return null;
 }

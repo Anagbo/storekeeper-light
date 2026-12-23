@@ -6,11 +6,12 @@ import { BUILT_HOME_TRANSACTIONS, devHomeTransactions, setHomeTransactionsPlacem
 import { BUILT_PLACEMENT, devSaleStrip, setSaleStripPlacement } from "./config/saleStrip.js";
 import { applyPalette } from "./theme/applyPalette.js";
 import { devPalette } from "./theme/devPalette.js";
-import { ACTIVE_PALETTE } from "./theme/palettes.js";
+import { startPalette } from "./theme/rememberedPalette.js";
 import "./styles.css";
 
-// The colours (VITE_PALETTE). Only in development can the address pick others: ?palette=mint.
-applyPalette(import.meta.env.DEV ? devPalette() : ACTIVE_PALETTE);
+// The colours: the ones the shop was last drawn in on this phone, or the build's (VITE_PALETTE). Only in development can
+// the address pick others: ?palette=mint.
+applyPalette(import.meta.env.DEV ? devPalette(window, startPalette()) : startPalette());
 // Where the sale strip sits (VITE_SALE_STRIP). Only in development can the address pick: ?saleStrip=top.
 setSaleStripPlacement(import.meta.env.DEV ? devSaleStrip() : BUILT_PLACEMENT);
 // Where Home shows Today’s transactions (VITE_HOME_TRANSACTIONS). Only in development can the address pick: ?homeTransactions=latest.
