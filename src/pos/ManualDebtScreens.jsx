@@ -10,7 +10,7 @@ import { isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { db } from "../db/db.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { getPlanPeriodFigures, isValidInstallmentPlanForBalance, localDateString } from "../utils/installments.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, useTaskColumn } from "./PosComponents.jsx";
+import { PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { useLayoutContext } from "./layout.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
@@ -239,7 +239,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           {!amountValid && <p id="manual-debt-change-why" data-field-reason="" className="mt-1 text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
         </section>
       )}
-      {wide ? <>{nextButton}{amountReason}</> : <PosBottomRow onBack={onBack} reason={amountReason}>{nextButton}</PosBottomRow>}
+      {wide ? <PosActionBar reason={amountReason}>{nextButton}</PosActionBar> : <PosBottomRow onBack={onBack} reason={amountReason}>{nextButton}</PosBottomRow>}
     </PosPage>
   );
 }
@@ -278,6 +278,8 @@ export function ManualDebtSaved({ params, onDone, onNavigate, onSaveCustomerCont
     console.error("Could not build the debt receipt.", receiptError);
   }
   const contact = { customerId: reminderCustomerId, id: reminderCustomerId, name: reminderName, phone, ghanaCardNumber: stored?.ghanaCardNumber ?? params.customer?.ghanaCardNumber ?? "" };
+  const details = <PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("DebtorDetail", { customerId: result?.customer?.id ?? params.customer?.id, customerName: params.customer?.name, debtId: result?.debt?.id })}>{t("credit.seeDetails", { name: displayName(params.customer?.name) })}</PosSecondaryButton>;
+  const done = <PosPrimaryButton type="button" onClick={onDone}>Done</PosPrimaryButton>;
   return (
     <PosPage className="flex flex-col gap-4 text-center">
       <SavedCreditSummary
@@ -292,7 +294,8 @@ export function ManualDebtSaved({ params, onDone, onNavigate, onSaveCustomerCont
         planLine={params.installmentPlan?.isInstallmentPlan ? params.payBackLabel ?? null : null}
       />
       {/* Buttons on this screen (wiring ManualDebtSaved rules): "WhatsApp {Name}" and "See {Name}’s details"
-          are other buttons, full width, 52px, stacked; Done is the main button at the bottom. */}
+          are other buttons, full width, 52px, stacked; Done is the main button at the bottom. Wide: the details button is
+          in the action bar, to the left of Done. */}
       <div data-debt-saved-actions="" className="flex flex-col gap-2">
         {receiptsOn && receiptText && (
           <SavedCreditReceiptActions
@@ -305,11 +308,9 @@ export function ManualDebtSaved({ params, onDone, onNavigate, onSaveCustomerCont
             wide={wide}
           />
         )}
-        <PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("DebtorDetail", { customerId: result?.customer?.id ?? params.customer?.id, customerName: params.customer?.name, debtId: result?.debt?.id })}>{t("credit.seeDetails", { name: displayName(params.customer?.name) })}</PosSecondaryButton>
+        {!wide && details}
       </div>
-      <div className="mt-auto grid gap-2">
-        <PosPrimaryButton type="button" onClick={onDone}>Done</PosPrimaryButton>
-      </div>
+      {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : <div className="mt-auto grid gap-2">{done}</div>}
     </PosPage>
   );
 }

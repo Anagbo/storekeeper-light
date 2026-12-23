@@ -9,11 +9,9 @@ export function useSettingsPane() {
   return useContext(SettingsPaneContext);
 }
 
-// Buttons in the pane are not stretched to its width (design_principles: 160 to 240px).
 // The look of a Settings list card (main Settings screen): the phone boxes in 63 and 71 reuse it.
 // Soft look run 3 (rules_global.visual_system point 4): cards and the pane are the 1px #E2E8F0 hairline.
 export const SETTINGS_CARD = "rounded-[18px] border border-edge bg-white";
-export const PANE_BUTTON = "w-full max-w-[240px]";
 
 // The pane: the section title, the section's content (scrolls by itself), and an optional footer pinned at
 // the bottom of the pane (63's Save). The pane is as tall as its content, at most the column.

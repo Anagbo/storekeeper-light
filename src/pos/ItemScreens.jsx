@@ -16,7 +16,7 @@ import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
 import { LimitedList } from "./LimitedList.jsx";
 import { shortSaveName } from "./saveLabel.js";
-import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
@@ -347,8 +347,8 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   );
 
   // Wide D8 pane: title, then the phone's fields (Price full width: the wide form has exactly the phone's
-  // fields), the fields scroll by themselves and the buttons stay at the bottom of the pane: Delete item
-  // outlined red at the left (not on New item), Save at the right. Save is first in the DOM, the row reverses.
+  // fields), the fields scroll by themselves and the buttons stay at the bottom of the pane, in the shared action
+  // bar: Save at the right, Delete item outlined red to its left (not on New item).
   if (pane) {
     return (
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-edge-mid bg-white">
@@ -358,16 +358,15 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
           {fields}
         </div>
         <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-edge-soft px-6 py-4">
-          <div data-items-pane-buttons="" className="flex flex-col gap-4 @[440px]:flex-row-reverse @[440px]:items-center @[440px]:justify-between">
-            <PosPrimaryButton type="submit" disabled={saving} className="w-full @[440px]:w-auto @[440px]:min-w-[160px] @[440px]:max-w-[240px]">
+          <PosActionBar pane secondary={item && deletes ? (
+            <PosSecondaryButton type="button" data-delete-item="" disabled={saving} onClick={onDelete} tone="danger" className="whitespace-nowrap">
+              <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
+            </PosSecondaryButton>
+          ) : null}>
+            <PosPrimaryButton type="submit" disabled={saving}>
               <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
             </PosPrimaryButton>
-            {item && deletes ? (
-              <PosSecondaryButton type="button" data-delete-item="" disabled={saving} onClick={onDelete} tone="danger" className="w-full whitespace-nowrap @[440px]:w-auto @[440px]:max-w-[240px]">
-                <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
-              </PosSecondaryButton>
-            ) : <span className="hidden @[440px]:block" />}
-          </div>
+          </PosActionBar>
           {/* The quiet Saved line (no toast); its space is kept so the buttons never move. */}
           <p role="status" data-items-saved="" className="min-h-[26px] text-right text-[17px] font-button text-slate-600">{showSaved && !dirty ? t("items.saved") : ""}</p>
         </div>

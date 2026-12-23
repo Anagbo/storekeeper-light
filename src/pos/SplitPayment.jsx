@@ -3,7 +3,7 @@ import { Banknote, Check, Pencil, Smartphone, UserRound, X } from "lucide-react"
 import { formatGhs } from "../lib/money.js";
 import { formatPesewasText, parseAmountToPesewas } from "../lib/parsePesewas.js";
 import { posText as t } from "./i18n.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
+import { PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { useLayoutContext } from "./layout.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
@@ -244,7 +244,7 @@ export default function SplitPayment({
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {notice}
       <div className="flex-1" />
-      {wide ? <>{doneButton}{doneReason}</> : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }} reason={doneReason}>{doneButton}</PosBottomRow>}
+      {wide ? <PosActionBar reason={doneReason}>{doneButton}</PosActionBar> : <PosBottomRow onBack={onBack} backProps={{ disabled: busy }} reason={doneReason}>{doneButton}</PosBottomRow>}
       {largeAmount.dialog}
     </PosPage>
   );

@@ -8,7 +8,7 @@ import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { Check, Plus, Undo2 } from "lucide-react";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
-import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
+import { PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
 import { enterMeansNewSale } from "./resultKeys.js";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { posText as t } from "./i18n.js";
@@ -50,9 +50,11 @@ function SaleSaved({ onDone }) {
         </div>
         <ScreenHeader title={t("saleRecorded.savedFallback")} wide={wide} />
       </section>
-      <PosPrimaryButton type="button" onClick={onDone} className="mt-auto h-[68px] text-2xl">
-        {t("saleRecorded.done")}
-      </PosPrimaryButton>
+      <PosActionBar>
+        <PosPrimaryButton type="button" onClick={onDone} className="mt-auto h-[68px] text-2xl">
+          {t("saleRecorded.done")}
+        </PosPrimaryButton>
+      </PosActionBar>
     </PosPage>
   );
 }
@@ -237,8 +239,8 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
           icon), the offline line 8px under it, Copy receipt (other), Done (other), New sale (main). The receipt
           buttons only with the receipts flag on. */}
       {/* As on 31: the stack follows the card and the main button sits at the bottom. */}
-      {/* Wide D11: Send and Copy side by side with the offline line under the pair, then New sale (main)
-          and Done; the same buttons as the phone. */}
+      {/* Wide D11: Send and Copy side by side with the offline line under the pair, then the action bar with Done and
+          New sale (main); the same buttons as the phone. */}
       {wide ? (
         <>
           {receiptsOn && (
@@ -249,14 +251,13 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               failed={actions.failed}
             />
           )}
-          {!viewMode && (
-            <PosPrimaryButton type="button" onClick={onNewSale} className="h-[68px] text-2xl">
-              <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
-            </PosPrimaryButton>
-          )}
-          <PosSecondaryButton type="button" className="w-full" onClick={onDone}>
-            {t("saleRecorded.done")}
-          </PosSecondaryButton>
+          <PosActionBar secondary={<PosSecondaryButton type="button" className="w-full" onClick={onDone}>{t("saleRecorded.done")}</PosSecondaryButton>}>
+            {!viewMode && (
+              <PosPrimaryButton type="button" onClick={onNewSale} className="h-[68px] text-2xl">
+                <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
+              </PosPrimaryButton>
+            )}
+          </PosActionBar>
         </>
       ) : <>
       {receiptsOn && (

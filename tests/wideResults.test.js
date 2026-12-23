@@ -8,7 +8,7 @@ import { screenMoney } from "./helpers/money.js";
 // Wide D11 (wiring "30, 31, 28 results", clarified 23 Nov 2026): each result screen keeps exactly its
 // phone buttons (New sale only on 30; 31: See {Name}'s details and Done; 28: Undo, See details and Done).
 // Send receipt and Copy receipt sit side by side with the offline line full width directly under the
-// pair. On 28 Done is not sticky inside the panel. On 30 Enter means New sale on wide, ignored while a
+// pair. The buttons that leave the screen are in the panel's action bar (wide_v2 B). On 30 Enter means New sale on wide, ignored while a
 // button or text field has focus.
 const ON = { VITE_ENABLE_POS_RECEIPTS: "true" };
 const OFFLINE_LINE = "You are offline. WhatsApp will send it when you are back online.";
@@ -94,21 +94,25 @@ for (const screen of ["30", "31", "28"]) {
   });
 }
 
-test("30 wide: New sale (main) above Done; the amount is the 56px hero (amount-big weight)", async () => {
+const actionBar = (view) => [...walk(view.tree)].find((node) => node.props?.["data-action-bar"] === "panel");
+
+// wide_v2 B: the main button is at the right of the action bar, so the secondary one comes before it.
+test("30 wide: New sale (main) to the right of Done in the action bar; the amount is the 56px hero (amount-big weight)", async () => {
   setOnline(true);
   const view = await show("30", { wide: true });
-  const names = buttons(view.tree).map(nameOf);
-  assert.ok(names.indexOf("New sale") < names.indexOf("Done"), names.join(", "));
+  assert.deepEqual(buttons(actionBar(view)).map(nameOf), ["Done", "New sale"]);
   const amount = [...walk(view.tree)].find((node) => node.props?.["data-result-amount"] !== undefined);
   assert.equal(textOf(amount), `${screenMoney(1234500)}`);
   assert.match(amount.props.className, /text-\[56px\]/);
   assert.equal(weightRole(amount), "amountBig", "the hero amount: amount-big (700)");
 });
 
-test("28 wide: Done sits at the bottom of the panel, not sticky; phone keeps it pinned", async () => {
+test("28 wide: Done is in the panel's action bar, the details to its left; phone keeps it pinned", async () => {
   setOnline(true);
   const row = (view) => [...walk(view.tree)].find((node) => node.props?.["data-bottom-row"] !== undefined);
-  assert.doesNotMatch(row(await show("28", { wide: true })).props.className, /sticky/);
+  const wide = await show("28", { wide: true });
+  assert.equal(row(wide), undefined, "no phone row on wide");
+  assert.deepEqual(buttons(actionBar(wide)).map(nameOf), ["See Ama’s details", "Done"]);
   assert.match(row(await show("28", { wide: false })).props.className, /sticky bottom-0/);
 });
 

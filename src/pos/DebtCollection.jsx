@@ -29,7 +29,7 @@ import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
-import { AddButton, ChoiceChip, OptionCard, PaymentTile, TickBadge, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, OptionCard, PaymentTile, TickBadge, PosActionBar, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -620,7 +620,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
           />
           <CollectionError>{error}</CollectionError>
           <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />
-          {wide ? <>{receivedButton}{enterReasonLine}</> : <PosBottomRow onBack={onBack} reason={enterReasonLine}>{receivedButton}</PosBottomRow>}
+          {wide ? <PosActionBar reason={enterReasonLine}>{receivedButton}</PosActionBar> : <PosBottomRow onBack={onBack} reason={enterReasonLine}>{receivedButton}</PosBottomRow>}
         </>
       )}
     </PosPage>
@@ -703,6 +703,12 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
     }
   }
 
+  const details = (
+    <PosSecondaryButton type="button" onClick={() => onNavigate("DebtorDetail", { debtId: result.debtId, customerName: result.customerName })} className="w-full">
+      {t("collect.seeDetails", { name: displayName(result.customerName) })}
+    </PosSecondaryButton>
+  );
+  const done = <PosPrimaryButton type="button" onClick={onHome} className="h-[68px] min-h-0 rounded-[20px] text-2xl">{t("collect.done")}</PosPrimaryButton>;
   return (
     // Wiring 28 "Done on small phones" (4k, 21 Nov 2026): the check circle is 80px like 30, and Done is
     // pinned at the bottom like Save on 18 (the page fills the page area and does not clip, so the
@@ -773,13 +779,12 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
           {t("collect.addPhoneForReceipt")}
         </AddButton>
       )}
-      <PosSecondaryButton type="button" onClick={() => onNavigate("DebtorDetail", { debtId: result.debtId, customerName: result.customerName })} className="w-full">
-        {t("collect.seeDetails", { name: displayName(result.customerName) })}
-      </PosSecondaryButton>
-      {/* Wide D11: Done is not sticky inside the panel; it sits at the bottom of the panel. */}
-      <div data-bottom-row="" className={wide ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6"}>
-        <PosPrimaryButton type="button" onClick={onHome} className="h-[68px] min-h-0 rounded-[20px] text-2xl">{t("collect.done")}</PosPrimaryButton>
-      </div>
+      {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : (
+        <>
+          {details}
+          <div data-bottom-row="" className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">{done}</div>
+        </>
+      )}
       {contactEditorOpen && (
         <CustomerContactEditor
           customer={contact}

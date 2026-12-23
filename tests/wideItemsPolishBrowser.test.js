@@ -6,8 +6,7 @@ import { TINT_BG } from "./helpers/softLook.js";
 import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Items polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar), and the phone at 390:
-// title Items (phone My items); Save and Delete item inside the pane, 12px apart or Save full width above
-// Delete item; + New item solid green and pressed while its form is open; field text 17px or more;
+// title Items (phone My items); Save (240px, at the right) and Delete item inside the pane, 12px apart; + New item solid green and pressed while its form is open; field text 17px or more;
 // the starter dialog has Close (icon-only since back_button) and keeps its action visible while the list scrolls by itself.
 const LONG = "Extra long item name that keeps going to test the wide form pane ".repeat(2).trim().slice(0, 80);
 const SEEDS = { items: `await setPreference("posSetupCompleted", true); await createProduct({ name: ${JSON.stringify(LONG)}, pricePesewas: 123456 }); await createProduct({ name: "Bread", pricePesewas: 500 });` };
@@ -57,8 +56,10 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
       const m = await app.evaluate(PANE);
       for (const [name, b] of [["Save", m.save], ["Delete item", m.del]]) assert.ok(b.l >= m.pane.l && b.r <= m.pane.r, `${at}: ${name} inside the pane (${b.l}-${b.r} in ${m.pane.l}-${m.pane.r})`);
       const sameRow = Math.abs(m.save.t - m.del.t) < 4;
-      if (sameRow) assert.ok(m.save.l - m.del.r >= 12 || m.del.l - m.save.r >= 12, `${at}: 12px between Delete item and Save`);
-      else assert.ok(m.save.b <= m.del.t && Math.abs(m.save.w - (m.pane.r - m.pane.l - 100)) < 60, `${at}: Save full width above Delete item`);
+      // wide_v2 C: Save 240px at the right end, Delete item to its left; in a narrow pane the two wrap, both at the right.
+      assert.ok(Math.abs(m.save.w - 240) < 1 && m.pane.r - m.save.r < 30, `${at}: Save 240px at the right (${m.save.w}px, ${m.pane.r - m.save.r}px from the edge)`);
+      if (sameRow) assert.ok(m.save.l - m.del.r >= 11.5, `${at}: Delete item to the left of Save, 12px apart`);
+      else assert.ok(m.del.b <= m.save.t && Math.abs(m.del.r - m.save.r) < 1, `${at}: wrapped, both at the right`);
       assert.ok(m.scroll, `${at}: no sideways scroll`);
       for (const size of [...m.inputs, m.prefix]) assert.ok(size >= 17, `${at}: field text 17px or more (${JSON.stringify([m.inputs, m.prefix])})`);
 

@@ -7,7 +7,7 @@ import { groupCollectionHistory } from "./historyRows.js";
 import EventRows from "./EventRows.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
-import { PosPage, useTaskColumn } from "./PosComponents.jsx";
+import { PosActionBar, PosPage } from "./PosComponents.jsx";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SOFT_TILE } from "./softTile.js";
 
@@ -36,8 +36,6 @@ export async function loadCustomerRecord({ customerId, customerName }) {
 // onBack is the ordinary Back (to 29/43); onBackToShop is "Back to shop", which goes to the start, Sell
 // (layout_v2 point 12). Without it the button is a plain Back.
 export default function CustomerRecordView({ params = {}, onBack, onBackToShop }) {
-  // Wide: inside the task column panel, where Back to shop is not stretched to the panel's width.
-  const taskColumn = useTaskColumn();
   const data = useLiveQuery(
     () => loadCustomerRecord({ customerId: params.customerId, customerName: params.customerName }),
     [params.customerId, params.customerName],
@@ -69,9 +67,11 @@ export default function CustomerRecordView({ params = {}, onBack, onBackToShop }
           ) : <p className="text-lg text-slate-800">{t("record.nothingYet")}</p>}
         </>
       )}
-      <button type="button" onClick={onBackToShop ?? onBack} className={`h-[60px] ${taskColumn ? "w-60 self-center" : "w-full"} rounded-2xl border-[3px] border-transparent bg-primary px-3 text-xl font-button text-on-primary`}>
-        {t("record.backToShop")}
-      </button>
+      <PosActionBar>
+        <button type="button" data-look="main" onClick={onBackToShop ?? onBack} className="h-[60px] w-full rounded-2xl border-[3px] border-transparent bg-primary px-3 text-xl font-button text-on-primary">
+          {t("record.backToShop")}
+        </button>
+      </PosActionBar>
     </PosPage>
   );
 }

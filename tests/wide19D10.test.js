@@ -107,9 +107,12 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     assert.match(classOf(owedTile), /bg-light-tile/);
     assert.match(textOf(owedTile), /Owed(?<!GH)₵8\.00/);
 
-    const summaryControls = controlNames(summary);
-    assert.deepEqual(summaryControls, ["Save plan"], `${width}: Save plan is the one action in the summary`);
-    assert.equal(nodes(summary).filter((node) => node.props["data-look"] === "main").length, 1);
+    // wide_v2 B: Save plan is in the panel's action bar, no longer at the bottom of the summary.
+    assert.deepEqual(controlNames(summary), [], `${width}: no button in the summary`);
+    const bars = byAttr(panel, "data-action-bar");
+    assert.equal(bars.length, 1, `${width}: one action bar`);
+    assert.deepEqual(controlNames(bars[0]), ["Save plan"], `${width}: Save plan is the one action`);
+    assert.equal(nodes(panel).filter((node) => node.props["data-look"] === "main").length, 1);
   }
 });
 

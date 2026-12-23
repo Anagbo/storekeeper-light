@@ -6,7 +6,7 @@ import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 // Wide D10 (19 A little at a time) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900: Kofi Mensah
 // owes GH₵987,700.00, a GH₵12,345.00 sale on credit makes Owed GH₵1,000,045.00; GH₵12,345.00 paid today
 // in cash. Two columns from 1024 (summary right), stacked at 768; no sideways scroll; no clipped amount;
-// one Paying today panel; Save plan at the bottom of the summary; labels 17px or larger, helper lines
+// one Paying today panel; Save plan in the action bar (wide_v2 B); labels 17px or larger, helper lines
 // 15px or larger (none 16px); targets 48px or taller.
 const SEEDS = { kofi: `await setPreference("posSetupCompleted", true); await recordCreditSale({ name: "Kofi Mensah", amountPesewas: 98770000, now: Date.now() - 3 * 86400000 });` };
 
@@ -29,7 +29,8 @@ const MEASURE = `(() => {
     const cs = getComputedStyle(el);
     texts.push({ text: n.textContent.trim().slice(0, 40), size: parseFloat(cs.fontSize), clipped: el.scrollWidth > el.clientWidth + 0.5 && cs.overflow !== "visible" });
   }
-  const save = [...summary.querySelectorAll("button")].find((b) => /Save plan/.test(b.textContent));
+  const bar = panel.querySelector("[data-action-bar=panel]");
+  const save = [...bar.querySelectorAll("button")].find((b) => /Save plan/.test(b.textContent));
   const paying = [...document.querySelectorAll("[data-paying-today]")];
   const owed = summary.querySelector("[data-owed-tile] p:last-child");
   const payingBox = paying[0] && box(paying[0]);
@@ -37,7 +38,7 @@ const MEASURE = `(() => {
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
     panel: box(panel), form: box(form), summary: box(summary), save: save && { ...box(save), lines: lines(save) },
-    lastInSummary: summary.lastElementChild.contains(save),
+    bar: box(bar),
     paying: paying.length, payingInSummary: paying.every((el) => summary.contains(el)), payingBg: paying[0] && getComputedStyle(paying[0]).backgroundColor, payingBorder: paying[0] && getComputedStyle(paying[0]).borderTopWidth, payingBox, amountEdges,
     owed: owed && { text: owed.textContent, size: owed.style.fontSize, px: parseFloat(getComputedStyle(owed).fontSize), clipped: owed.scrollWidth > owed.clientWidth + 0.5 },
     controls, texts,
@@ -103,9 +104,12 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       assert.match(m.text, /Still owed · Kofi Mensah\s*(?<!GH)₵987,700\.00/);
       assert.equal(m.owed.text, `${screenMoney(100004500)}`);
       assert.ok(!m.owed.clipped && m.owed.px >= 28 && m.owed.px <= 40, `${at}: Owed ${m.owed.px}px, not clipped`);
-      assert.ok(m.save && m.lastInSummary && m.save.lines === 1 && Math.abs(m.save.w - m.summary.w) < 1 && m.save.h >= 56, `${at}: Save plan at the bottom of the summary (${m.save?.w}px wide, ${m.save?.h}px tall)`);
-      if (width === 1280) assert.ok(m.save.t >= 0 && m.save.b <= height + 0.5, `${at}: Save plan visible without scrolling (${m.save.t}-${m.save.b})`);
-      assert.ok(Math.abs(m.save.b - Math.max(m.form.b, m.summary.b)) < 1, `${at}: Save plan pinned at the bottom`);
+      // wide_v2 B: Save plan is 240px at the right of the action bar, always in the window, with no empty height
+      // above it (before: 380px at the bottom of the summary, 270 to 397px below the last line).
+      assert.ok(m.save && m.save.lines === 1 && Math.abs(m.save.w - 240) < 1 && m.save.h >= 56, `${at}: Save plan 240px (${m.save?.w}px wide, ${m.save?.h}px tall)`);
+      assert.ok(Math.abs(m.bar.r - m.save.r - 28) < 1.5, `${at}: Save plan at the right of the bar`);
+      assert.ok(m.save.t >= 0 && m.save.b <= height + 0.5, `${at}: Save plan visible without scrolling (${m.save.t}-${m.save.b})`);
+      assert.ok(m.bar.t - Math.max(m.form.b, m.summary.b) <= 24, `${at}: no gap above the bar (${m.bar.t - Math.max(m.form.b, m.summary.b)}px)`);
       for (const c of m.controls) {
         assert.ok(!c.overflow && c.r <= m.panel.r + 0.5, `${at}: "${c.label}" not clipped`);
         assert.ok(c.h >= 48, `${at}: "${c.label}" 48px or taller (${c.h})`);

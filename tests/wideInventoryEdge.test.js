@@ -11,14 +11,18 @@ import { ENV } from "./helpers/lookChecks.js";
 //   WIDE_INVENTORY=1                 all of it (about half an hour); --test-name-pattern "part 2" runs one part
 //   WIDE_INVENTORY_ONLY=<regex>      only the screens whose "<number> <name> <shop>" matches
 //   WIDE_INVENTORY_OUT=<folder>      the folder under agent-handoff (wide-shots when it is not given)
+//   WIDE_INVENTORY_WINDOWS=1280x720  only these window sizes (several with commas), and the pictures show the window as it is,
+//                                    not the whole page: what is in view without scrolling
 // Pictures: agent-handoff/wide-shots/<screen number>-<short name>-<shop>-<width>.png, and measures.jsonl with one line for
 // each picture. Neither is committed.
 const skip = process.env.WIDE_INVENTORY !== "1" ? "set WIDE_INVENTORY=1 to take the pictures" : browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const ONLY = process.env.WIDE_INVENTORY_ONLY ? new RegExp(process.env.WIDE_INVENTORY_ONLY) : null;
 const OUT = fileURLToPath(new URL(`../agent-handoff/${process.env.WIDE_INVENTORY_OUT ?? "wide-shots"}/`, import.meta.url));
 const LINES = join(OUT, "measures.jsonl");
-const HEIGHTS = { 360: 740, 1024: 768, 1280: 800, 1920: 1080 };
-const WIDE = [1280, 1024, 1920];
+const WINDOWED = (process.env.WIDE_INVENTORY_WINDOWS ?? "").split(",").filter(Boolean).map((size) => size.split("x").map(Number));
+const HEIGHTS = { 360: 740, 1024: 768, 1280: 800, 1920: 1080, ...Object.fromEntries(WINDOWED) };
+const WIDE = WINDOWED.length ? WINDOWED.map(([width]) => width).filter((width) => width >= 768) : [1280, 1024, 1920];
+const PHONE = WINDOWED.length ? WINDOWED.map(([width]) => width).filter((width) => width < 768) : [360];
 const TALLEST = 5000;
 const STEP_MS = 7_000;
 const SHOP = "Ama’s Provision Store";
@@ -305,6 +309,7 @@ const MEASURE = `(() => {
     overflow: { page: document.documentElement.scrollWidth - innerWidth, area: area ? area.scrollWidth - area.clientWidth : 0, outside: outside.slice(0, 6) },
     pageScrolls: area ? area.scrollHeight - area.clientHeight : 0,
     cut: cut.slice(0, 8), twoLineButtons: buttons.filter((el) => el.querySelectorAll("*").length < 6 && lines(el) > 1).map(name).slice(0, 8),
+    actionBars: all.filter((el) => el.matches("[data-action-bar]")).map((el) => ({ kind: el.getAttribute("data-action-bar"), ...box(el), buttons: [...el.querySelectorAll("button")].map((button) => name(button) + " " + box(button).width) })),
     widestButton: buttons.length ? buttons.map((el) => ({ label: name(el), width: box(el).width })).sort((a, b) => b.width - a.width)[0] : null,
     sidebar: nav ? (${`(nav) => {
       const scroller = nav.querySelector("[data-side-scroll]");
@@ -473,7 +478,7 @@ async function take(app, state, screen, shop) {
   if (ONLY && !ONLY.test(label)) return;
   const file = (width) => `${screen.n}-${screen.name}-${short}-${width}.png`;
   const base = { screen: screen.n, name: screen.name, shop: short, seed: shop };
-  for (const widths of [WIDE, [360]]) {
+  for (const widths of [WIDE, PHONE].filter((list) => list.length)) {
     const phone = widths[0] < 768;
     if ((phone && screen.only === "wide") || (!phone && screen.only === "phone")) {
       for (const width of widths) writeLine({ ...base, width, height: HEIGHTS[width], reached: false, why: screen.onlyWhy });
@@ -506,7 +511,7 @@ async function take(app, state, screen, shop) {
         await still(app);
         const measured = await app.evaluate(MEASURE);
         writeLine({ ...base, width, height, reached: true, picture: file(width), how: on.path.join(" > ") || "the app's start", ...measured });
-        await photograph(app, file(width), width, height);
+        await photograph(app, file(width), width, height, { full: !WINDOWED.length });
       } catch (error) {
         console.log(`NOT MEASURED ${label} at ${width}: ${error.message}`);
         writeLine({ ...base, width, height, reached: false, why: `not measured: ${error.message}` });

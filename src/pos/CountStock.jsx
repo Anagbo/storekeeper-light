@@ -9,7 +9,7 @@ import { QuantityInput } from "./fields.jsx";
 import { useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import { useLeaveGuard } from "./leaveGuard.js";
-import { ChoiceChip, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
+import { ChoiceChip, PosActionBar, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { ItemSearch, useSellableProducts } from "./SellItemsParts.jsx";
 
@@ -148,9 +148,11 @@ export default function CountStock({ onBack, onSaved }) {
       )}
       {(formErrors.message || error) && <p id={formErrors.message ? "count-stock-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
       {offReason && <FieldHint id="count-stock-off-why">{offReason}</FieldHint>}
-      <PosPrimaryButton type="button" disabled={saving || !changes.length} aria-describedby={!saving && !changes.length ? (offReason ? "count-stock-off-why" : "count-stock-why") : undefined} onClick={() => void save()} className="mt-auto">
-        {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}
-      </PosPrimaryButton>
+      <PosActionBar>
+        <PosPrimaryButton type="button" disabled={saving || !changes.length} aria-describedby={!saving && !changes.length ? (offReason ? "count-stock-off-why" : "count-stock-why") : undefined} onClick={() => void save()} className="mt-auto">
+          {saving ? t("items.saving") : changes.length === 0 ? t("stock.saveCount") : t(changes.length === 1 ? "stock.saveCountOne" : "stock.saveCountMany", { count: changes.length })}
+        </PosPrimaryButton>
+      </PosActionBar>
     </PosPage>
   );
 }

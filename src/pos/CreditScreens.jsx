@@ -14,7 +14,7 @@ import { PLAN_ERROR } from "../lib/planErrors.js";
 import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, isValidDateString, localDateString, PAYMENT_FREQUENCIES, prepareInstallmentPlan } from "../utils/installments.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
-import { AddButton, ChoiceChip, TickBadge, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, TickBadge, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
@@ -213,7 +213,7 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
       <AddButton onClick={() => onNavigate("NewPerson", { ...params })}>{t("credit.newPerson")}</AddButton>
-      {wideLayout ? nextButton : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
+      {wideLayout ? <PosActionBar>{nextButton}</PosActionBar> : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
     </PosPage>
   );
 }
@@ -325,7 +325,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
           <span className="text-[17px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
         {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message}</p>}
-        {wide ? <PosPrimaryButton type="submit" className="mt-auto">{t("credit.next")}</PosPrimaryButton> : (
+        {wide ? <PosActionBar><PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton></PosActionBar> : (
           <PosBottomRow onBack={onBack}>
             <PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton>
           </PosBottomRow>
@@ -338,7 +338,6 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
 function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnToSplit, onSaveCredit }) {
   const [dueChoice, setDueChoice] = useState(params.creditDueChoice ?? "week");
   const [saving, setSaving] = useState(false);
-  const taskColumn = useTaskColumn();
   const { wide } = useLayoutContext();
   useBackBlock(saving);
   const [error, setError] = useState("");
@@ -470,13 +469,8 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void save(true)} />
       {/* Save: at least 56px, line 1 "Save" (800, 18px), line 2 "Owes GH₵x" (one line, never cut; the
           title already names the person); the name for screen readers stays "Save · {Name} owes GH₵x".
-          Phone: Back beside it in the pinned PosBottomRow. Wide: as before (Back in the title row; in the
-          task column Save sits at the bottom of the panel, not pinned). */}
-      {wide ? (
-        <div data-bottom-row="" className={taskColumn ? "mt-auto flex flex-col items-stretch pt-2" : "sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}>
-          {saveButton}
-        </div>
-      ) : <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow>}
+          Phone: Back beside it in the pinned PosBottomRow. Wide: Back in the title row, Save in the action bar. */}
+      {wide ? <PosActionBar>{saveButton}</PosActionBar> : <PosBottomRow onBack={onBack}>{saveButton}</PosBottomRow>}
       {largeAmount.dialog}
     </PosPage>
   );
@@ -1054,7 +1048,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
 
   if (wide) {
     // Wide D10: Back and the title on top; the form on the left (its fields paired, in the phone's
-    // order) and the summary on the right (Owed, the one Paying today panel, Save plan at the bottom).
+    // order) and the summary on the right (Owed, the one Paying today panel); Save plan is in the action bar.
     // The panel is a container: below about 820px of room (768px rail) the summary stacks under the form.
     return (
       <PosPage taskWidth={WIDE_TASK_COLUMN_WIDTH_PX} className="flex flex-col gap-4">
@@ -1066,10 +1060,10 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
               <CreditAmount amountPesewas={maxCreditPesewas} wide />
               {payingToday}
               {notices}
-              <div data-d10-save="" className="sticky bottom-0 mt-auto flex flex-col bg-white pt-2">{saveButton}{saveHint}</div>
             </div>
           </div>
         </div>
+        <PosActionBar reason={saveHint}>{saveButton}</PosActionBar>
         {largeAmount.dialog}
       </PosPage>
     );
@@ -1118,6 +1112,8 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
   const receiptsOn = isReceiptTemplatesEnabled();
   const receiptText = buildCreditReceiptText(result, shopName);
   const wide = Boolean(useTaskColumn());
+  const details = result?.debtId ? <PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("DebtorDetail", { debtId: result.debtId, customerName })}>{t("credit.seeDetails", { name: shownName })}</PosSecondaryButton> : null;
+  const done = <PosPrimaryButton type="button" onClick={onHome} className="mt-auto h-14 text-2xl">{t("credit.done")}</PosPrimaryButton>;
   return (
     <PosPage className="flex flex-col gap-2">
       <SavedCreditSummary
@@ -1147,8 +1143,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
           wide={wide}
         />
       )}
-      {result?.debtId && <PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("DebtorDetail", { debtId: result.debtId, customerName })}>{t("credit.seeDetails", { name: shownName })}</PosSecondaryButton>}
-      <PosPrimaryButton type="button" onClick={onHome} className="mt-auto h-14 text-2xl">{t("credit.done")}</PosPrimaryButton>
+      {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : <>{details}{done}</>}
     </PosPage>
   );
 }

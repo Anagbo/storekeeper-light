@@ -7,7 +7,7 @@ import { roleWeight } from "./helpers/weights.js";
 // Wide task column (wide_layout.page_types.task_column), D5 and D11 in real Edge at 768x1024, 1024x768,
 // 1280x800 and 1440x900, receipts on: a GH₵12,345.00 cash sale ends on 30 inside the 640px panel
 // (centred, no sideways scroll, text 17px or larger, targets 48px or taller, nothing clipped, Send and
-// Copy side by side, New sale above Done, the 56px bold hero), Enter there is New sale; then
+// Copy side by side, New sale to the right of Done, the 56px bold hero), Enter there is New sale; then
 // GH₵1,000,045.00 with Split payment opens 16 in the same panel.
 const SEEDS = { base: `await setPreference("posSetupCompleted", true);` };
 const ENV = { VITE_ENABLE_POS_RECEIPTS: "true" };
@@ -77,7 +77,9 @@ test("wide task column at 768, 1024, 1280 and 1440: 30 with GH₵12,345.00 (D11)
       assert.ok(send && copy && Math.abs(send.t - copy.t) < 1 && send.r <= copy.l, `${at}: Send and Copy side by side`);
       for (const c of [send, copy]) assert.equal(c.lines, 1, `${at}: "${c.label}" on one line`);
       const labels = m30.controls.map((c) => c.label);
-      assert.ok(labels.indexOf("New sale") > labels.indexOf("Copy receipt") && labels.indexOf("New sale") < labels.indexOf("Done"), `${at}: ${labels.join(", ")}`);
+      // wide_v2 B: Done, then the main button at the right of the same bar.
+      const [done, newSale] = ["Done", "New sale"].map((label) => m30.controls.find((c) => c.label === label));
+      assert.ok(labels.indexOf("Done") > labels.indexOf("Copy receipt") && done.r <= newSale.l && Math.abs(done.t - newSale.t) < 1.5, `${at}: ${labels.join(", ")}`);
 
       // Enter with nothing focused is New sale (focus on a button would be that button's own Enter).
       await app.evaluate(`document.activeElement?.blur?.(), true`);

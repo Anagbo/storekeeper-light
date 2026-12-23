@@ -197,7 +197,9 @@ test("D13d Backup pane: two flat sections with the phone's arrows, green Downloa
     // 16b a (17 Dec 2026): the secondary look is now white with the 1px #CBD5E1 hairline.
     assert.ok(chooseClasses.includes("bg-white") && chooseClasses.includes("border-edge-strong!") && chooseClasses.includes("text-primary-ink"), `${width}: Choose backup file is the secondary look`);
     assert.ok(!chooseClasses.includes("border-[#0F172A]") && !chooseClasses.some((name) => /^bg-(\[#03543F\]|primary)/.test(name)), `${width}: Choose backup file has no dark outline and is not the green primary`);
-    for (const button of [download, choose]) assert.match(button.props.className, /max-w-\[240px\]/);
+    // wide_v2 C: each button alone in the shared bar at the right end of its section (240px, styles.css).
+    const bars = nodes(pane(app)).filter((node) => node.props["data-action-bar"] === "pane");
+    assert.deepEqual(bars.map((bar) => textOf(bar)), ["Download backup", "Choose backup file"], `${width}: each button in its bar`);
 
     const input = nodes(app.view.tree).find((node) => node.type === "input" && node.props.type === "file");
     await input.props.onChange({ target: { files: [backupFile()], value: "x" } });

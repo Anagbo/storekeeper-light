@@ -15,7 +15,7 @@ import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
 import PinField, { isFullPin } from "./PinField.jsx";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
-import { AddButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
@@ -319,9 +319,11 @@ export function AddSalesperson({ onBack, onReturnTo }) {
         {failure === "failed" && <AuthErrorLine id="staff-add-failed">{t("staff.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
         {reason && <FieldHint>{reason}</FieldHint>}
-        <PosPrimaryButton type="submit" disabled={!ready || !online || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined}>
-          {busy ? t("staff.adding") : t("staff.addButton")}
-        </PosPrimaryButton>
+        <PosActionBar>
+          <PosPrimaryButton type="submit" disabled={!ready || !online || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined}>
+            {busy ? t("staff.adding") : t("staff.addButton")}
+          </PosPrimaryButton>
+        </PosActionBar>
       </form>
     </StaffPage>
   );

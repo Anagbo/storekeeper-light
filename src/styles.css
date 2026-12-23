@@ -308,6 +308,58 @@ button {
   font-size: 17px;
 }
 
+/* rules_global.wide_v2 B and C: the one action bar of the wide forms (PosActionBar). In a panel it is the strip at the
+   bottom with a hairline above it: it covers the panel's own padding (26px 28px, PosComponents.jsx) and sticks to the
+   bottom of the window while the panel is taller. The main button is 240px, wider only when its words need it; a
+   secondary one is as wide as its words. */
+[data-action-bar] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+[data-action-bar="panel"] {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin: auto -28px -26px;
+  border-top: 1px solid var(--color-edge);
+  border-radius: 0 0 23px 23px;
+  background: #fff;
+  padding: 14px 28px max(16px, env(safe-area-inset-bottom));
+}
+[data-action-buttons] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+[data-action-buttons] > button {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 56px;
+  margin: 0;
+  border-radius: 16px;
+  padding-inline: 14px;
+  font-size: 18px;
+}
+[data-action-buttons] > :is(button[data-look="main"], button:only-child) {
+  min-width: 240px;
+}
+[data-action-reason] > * {
+  margin: 0;
+  text-align: right;
+}
+/* A field reached with Tab is brought above the bar, never behind it. */
+[data-task-column]:has([data-action-bar="panel"]) :is(input, textarea, select, button) {
+  scroll-margin-bottom: 120px;
+}
+[data-task-column] [data-action-bar="panel"] button {
+  scroll-margin-bottom: 0;
+}
+
 /* form_fields (polish 6): the grey example in a name or phone field stays readable (at least #64748B). */
 input[data-example-placeholder]::placeholder,
 textarea[data-example-placeholder]::placeholder {

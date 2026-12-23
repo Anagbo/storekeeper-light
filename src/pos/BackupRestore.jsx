@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
 import { BackupIncompleteError, BackupShopError, BackupVersionError, exportDatabaseToJson, importDatabaseFromJson, validateBackupData } from "../utils/backup.js";
 import { posText as t } from "./i18n.js";
-import { PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosActionBar, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
-import { PANE_BUTTON, SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
+import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
@@ -34,9 +34,8 @@ function countRecords(data) {
 export default function BackupRestore({ onBack }) {
   const wideDialog = useWideDialogs();
   // Wide Settings (D13d): drawn in the Settings pane, without Back. The two sections are flat (no tile) with the
-  // phone's download and upload arrows; the buttons keep their looks at most 240px wide.
+  // phone's download and upload arrows; the buttons keep their looks, each at the right end of its section.
   const pane = useSettingsPane();
-  const paneButton = pane ? PANE_BUTTON : "";
   // Phone only (below 768px, layout.js): each section is a bordered box with its title above it (decided 11 Dec 2026).
   const boxed = useLayoutContext().mode === "phone" && !pane;
   const boxClass = boxed ? `flex flex-col gap-[10px] ${SETTINGS_CARD} p-[14px]` : null;
@@ -133,9 +132,9 @@ export default function BackupRestore({ onBack }) {
         <div data-backup-box={boxed ? "save" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.saveHelp")}</p>
         <p className={textClass}>{t("backup.privacy")}</p>
-        <button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} ${paneButton} bg-primary-alt text-on-primary`}>
+        <PosActionBar pane={Boolean(pane)}><button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} bg-primary-alt text-on-primary`}>
           {busy ? t("backup.working") : t("backup.download")}
-        </button>
+        </button></PosActionBar>
         </div>
       </section>
 
@@ -146,14 +145,14 @@ export default function BackupRestore({ onBack }) {
         </div>
         <div data-backup-box={boxed ? "restore" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.restoreHelp")}</p>
-        <button
+        <PosActionBar pane={Boolean(pane)}><button
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={busy}
-          className={`${buttonBase} ${paneButton} ${SECONDARY_TINT}`}
+          className={`${buttonBase} ${SECONDARY_TINT}`}
         >
           {t("backup.choose")}
-        </button>
+        </button></PosActionBar>
         <input data-field-exempt="file" ref={fileInput} type="file" accept="application/json,.json" onChange={(event) => void chooseFile(event)} className="hidden" tabIndex={-1} />
         </div>
       </section>

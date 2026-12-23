@@ -11,9 +11,6 @@ const allowed = {
   "AccessLost.jsx": [
     ["const buttonSize = wide ?", "max-w-60", "wide access-lost actions"]
   ],
-  "BackupRestore.jsx": [
-    ["pane ? PANE_BUTTON", "PANE_BUTTON", "wide backup Settings pane actions"]
-  ],
   "LookRow.jsx": [
     ['wide ? "w-full max-w-[240px]"', "max-w-[240px]", "wide Settings Colours and Excel look dropdowns and their My plan"]
   ],
@@ -24,9 +21,6 @@ const allowed = {
     ["<MoneyField label=", "w-[184px]", "Correct this delivery cost field, not a button"],
     ['staff.cancel")', "max-w-[240px]", "wide Correct this delivery dialog Cancel"]
   ],
-  "CustomerRecordView.jsx": [
-    ['taskColumn ? "w-60 self-center"', "w-60", "wide customer record exit action"]
-  ],
   "Home.jsx": [
     ['wide ? "max-w-60 rounded-2xl', "max-w-60", "wide Home Sell"],
     ['wide ? "max-w-60" : ""', "max-w-60", "wide Home Money spent"]
@@ -35,17 +29,12 @@ const allowed = {
     ["data-correct-delivery=", "max-w-[200px]", "wide Deliveries card Correct"]
   ],
   "ItemScreens.jsx": [
-    ["data-delete-item=", "max-w-[240px]", "wide Items detail pane Delete item"],
-    ["@[440px]:min-w-[160px]", "max-w-[240px]", "wide Items detail pane Save"],
     ['wide ? "max-w-[240px] self-end"', "max-w-[240px]", "wide starter list footer"],
     ["choose(\"new\")", "max-w-60", "wide Items header New item"],
     ["data-new-item=", "max-w-60", "wide My items New item under the header (screen_hierarchy g)"]
   ],
   "LocalRecordsNote.jsx": [
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home local-records notice"]
-  ],
-  "MoMoSettings.jsx": [
-    ['pane ? "max-w-[240px]"', "max-w-[240px]", "wide Settings MoMo payments pane"]
   ],
   "MyMoney.jsx": [
     ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"],
@@ -72,9 +61,6 @@ const allowed = {
     ['wide ? "h-12 w-40 shrink-0"', "w-40", "wide Home Collect-first row"],
     ['cardWide ? "h-[52px] w-48 shrink-0"', "w-48", "wide supplier card Pay"]
   ],
-  "PlanScreens.jsx": [
-    ["className={PANE_BUTTON}", "PANE_BUTTON", "wide plan Settings pane Pay now"]
-  ],
   "ProfitDetails.jsx": [
     ['wide ? "max-w-[240px] self-start"', "max-w-[240px]", "wide Profit details dialog"]
   ],
@@ -85,12 +71,8 @@ const allowed = {
     ['staff.cancel")', "max-w-[240px]", "wide owner Seller PIN dialog Cancel"],
     ["data-seller-pin-remove=", "max-w-[240px]", "wide owner Seller PIN dialog Remove"]
   ],
-  "SettingsPane.jsx": [
-    ["export const PANE_BUTTON", "max-w-[240px]", "wide plan and backup Settings panes"]
-  ],
   "SettingsScreens.jsx": [
-    ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"],
-    ["max-w-[240px] shrink-0 items-center justify-center self-start", "max-w-[240px]", "wide Settings Shop Save (settings_spacing)"]
+    ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]
   ],
   "LimitedList.jsx": [
     ["const size =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
@@ -128,8 +110,14 @@ const allowed = {
   ],
   "TransactionTable.jsx": [
     ["personColumn && <col", "width: 160", "Person table column"]
+  ],
+  // wide_v2 B, C: the one size of the main button of every form lives here (PosActionBar), not on the screens.
+  "../styles.css": [
+    ["min-width: 240px;", "width: 240px", "the main button of the shared wide action bar"]
   ]
 };
+
+const keyOf = (file) => file.startsWith("pos/") ? file.slice(4) : `../${file}`;
 
 function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -147,7 +135,7 @@ function widthCaps(line) {
       : Number(spacing) * 4;
     return pixels >= 160 && pixels <= 240;
   }).map(([token]) => token);
-  const helper = /\b(PANE_BUTTON|ITEM_DIALOG_BUTTON|useButtonWidth)\b/g;
+  const helper = /\b(ITEM_DIALOG_BUTTON|useButtonWidth)\b/g;
   for (const [name] of line.matchAll(helper)) {
     if (!line.trimStart().startsWith("import ") && !line.includes(`const ${name} =`)) caps.push(name);
   }
@@ -156,16 +144,16 @@ function widthCaps(line) {
 
 test("160–240px caps and fixed widths appear only in the listed places", () => {
   const expected = Object.entries(allowed).flatMap(([file, entries]) =>
-    entries.map(([, cap, place]) => `pos/${file} — ${place}: ${cap}`)).sort();
+    entries.map(([, cap, place]) => `${file} — ${place}: ${cap}`)).sort();
   const actual = sourceFiles(sourceRoot).flatMap((path) => {
     const file = relative(sourceRoot, path).replaceAll("\\", "/");
-    const places = (file.startsWith("pos/") ? allowed[file.slice(4)] ?? [] : [])
+    const places = (allowed[keyOf(file)] ?? [])
       .map(([snippet, cap, place]) => ({ snippet, cap, place, seen: false }));
     return readFileSync(path, "utf8").split(/\r?\n/).flatMap((line, index) => widthCaps(line).map((cap) => {
       const expectedPlace = places.find((entry) => !entry.seen && entry.cap === cap && line.includes(entry.snippet));
       if (!expectedPlace) return `${file}:${index + 1} — unexpected: ${cap}`;
       expectedPlace.seen = true;
-      return `${file} — ${expectedPlace.place}: ${cap}`;
+      return `${keyOf(file)} — ${expectedPlace.place}: ${cap}`;
     }));
   }).sort();
   assert.deepEqual(actual, expected);

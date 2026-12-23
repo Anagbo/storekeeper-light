@@ -97,7 +97,8 @@ const PHONE_PAGE_BOX =/^(?:[a-z]+:)*!?(?:p[xytrbl]?|m[xy]?|max-w|overflow(?:-[xy
 function TaskColumnPage({ mode, className, style, width = TASK_COLUMN_WIDTH_PX, children }) {
   const kept = className.split(/\s+/).filter((token) => token && !PHONE_PAGE_BOX.test(token)).join(" ");
   return (
-    <main data-task-column-page="" className={`${PAGE_BASE} ${mode === "rail" ? "px-5" : "px-8"} pb-10 pt-8`}>
+    // Not a scroll box of its own: the page area scrolls, so the action bar sticks to the bottom of the window.
+    <main data-task-column-page="" className={`${PAGE_BASE} overflow-x-clip! overflow-y-visible! ${mode === "rail" ? "px-5" : "px-8"} pb-10 pt-8`}>
       <div
         data-task-column=""
         style={{ ...style, maxWidth: width, padding: "26px 28px" }}
@@ -711,6 +712,22 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
       {/* REASON LINE UNDER THE MAIN BUTTON (14 Dec 2026): in the main button’s column (the second), inside the pinned
           row, never under Back; it wraps inside the button’s width. A screen passes its disabled reason here. */}
       {reason && <div data-bottom-reason="" className="col-start-2 min-w-0 text-center">{reason}</div>}
+    </div>
+  );
+}
+
+// rules_global.wide_v2 B and C: the ONE action bar of every wide form. In a task column it is the strip at the bottom of
+// the panel (always in view: it sticks inside the panel); pane: the same row at the end of a section of a pane, not
+// sticky. The main button (children) is at the right, the secondary actions to its left, first in the DOM so that Tab
+// follows the eye; the reason line is under them. Every size is in styles.css ([data-action-bar]), never on a screen.
+// On the phone it draws nothing of its own: the main button, the secondary, then the line, as the screen had them.
+export function PosActionBar({ children, secondary = null, reason = null, pane = false }) {
+  const taskColumn = useTaskColumn();
+  if (!taskColumn && !pane) return <>{children}{secondary}{reason}</>;
+  return (
+    <div data-action-bar={pane ? "pane" : "panel"}>
+      <div data-action-buttons="">{secondary}{children}</div>
+      {reason && <div data-action-reason="">{reason}</div>}
     </div>
   );
 }

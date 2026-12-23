@@ -137,7 +137,7 @@ export function LockPinSettings({ auth, wide = false, buttonClass = "" }) {
   if (!shown) return null;
   return (
     <>
-      <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
+      <div className={wide ? "flex flex-wrap justify-end gap-2" : "flex flex-col gap-2"}>
         <PosSecondaryButton type="button" data-lock-pin-open="change" aria-haspopup="dialog" onClick={() => setSheet("change")} className={buttonClass}>{t("ownerLock.changePin")}</PosSecondaryButton>
         <PosSecondaryButton type="button" data-lock-pin-open="remove" aria-haspopup="dialog" onClick={() => setSheet("remove")} className={buttonClass}>{t("ownerLock.removePin")}</PosSecondaryButton>
       </div>

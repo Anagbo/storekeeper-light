@@ -6,7 +6,7 @@ import { setPreference } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, saveReceivingNumber } from "./momoConfig.js";
 import { networkLook, NETWORKS } from "./MoMoScreens.jsx";
-import { PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, useTaskColumn } from "./PosComponents.jsx";
+import { PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { PhoneInput } from "./fields.jsx";
@@ -136,7 +136,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         {!PHONE_REQUEST_ENABLED && <PosStatusTag>Coming soon</PosStatusTag>}
       </div>
       {/* rules_global.button_system.open_text_sweep: "Set up" is an other button on its own line under the card text. */}
-      {PHONE_REQUEST_ENABLED && <PosSecondaryButton type="button" aria-label="Phone request: set up" onClick={() => onNavigate("MoMoSetup")} className="mt-2 w-full">Set up</PosSecondaryButton>}
+      {PHONE_REQUEST_ENABLED && <PosActionBar pane={Boolean(pane || taskColumn)}><PosSecondaryButton type="button" aria-label="Phone request: set up" onClick={() => onNavigate("MoMoSetup")} className="mt-2 w-full">Set up</PosSecondaryButton></PosActionBar>}
     </div>;
   const tapTitle = <SectionHeading className={boxed ? "" : "border-t-2 border-edge"}>When I tap MoMo</SectionHeading>;
   const tapGroup = <div>
@@ -164,17 +164,19 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
     {tapGroup}
     {saved && <p role="status">Saved.</p>}
   </>;
-  const saveButton = <PosPrimaryButton type="button" onClick={() => void save()} className={`h-[60px] min-h-0 rounded-[18px] ${pane ? "max-w-[240px]" : ""}`}><Check size={28} aria-hidden="true" />Save</PosPrimaryButton>;
+  const saveButton = <PosPrimaryButton type="button" onClick={() => void save()} className="h-[60px] min-h-0 rounded-[18px]"><Check size={28} aria-hidden="true" />Save</PosPrimaryButton>;
   const confirmDialog = confirming && wideDialog && <WideDialog role="alertdialog" labelledBy="momo-confirm-question" onClose={() => setConfirming(false)}><div className="flex flex-col gap-2">{confirmBody}</div></WideDialog>;
   // Wide Settings (D13b): Save is pinned at the bottom of the pane while the content scrolls.
-  if (pane) return <><SettingsPane id="momo" title="MoMo payments" footer={saveButton}>{content}</SettingsPane>{confirmDialog}</>;
+  if (pane) return <><SettingsPane id="momo" title="MoMo payments" footer={<PosActionBar pane>{saveButton}</PosActionBar>}>{content}</SettingsPane>{confirmDialog}</>;
   return <PosPage className="flex flex-col gap-3">
     <ScreenHeader title="MoMo payments" onBack={onBack} />
     {content}
     {confirmDialog}
-    <div className={taskColumn ? "mt-auto pt-3" : "safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-white px-4 pt-3 lg:left-60"}>
-      <div className="mx-auto max-w-3xl">{saveButton}</div>
-    </div>
+    {taskColumn ? <PosActionBar>{saveButton}</PosActionBar> : (
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-white px-4 pt-3 lg:left-60">
+        <div className="mx-auto max-w-3xl">{saveButton}</div>
+      </div>
+    )}
   </PosPage>;
 }
 
@@ -195,12 +197,12 @@ export function MoMoSetup({ params = {}, onBack, onNavigate, onUpdateParams, sho
     <label className="font-name">Payout MoMo number<PhoneInput value={number} onChange={(event) => { setNumber(event.target.value); onUpdateParams?.({ payoutNumber: event.target.value }); }} className="mt-1 h-14 w-full rounded-2xl border border-slate-500 px-3 text-xl" /></label>
     <p className="text-[17px] text-slate-800">Payouts come on Paystack’s schedule, not the moment a customer pays.</p>
     <div className="flex-1" />
-    <PosPrimaryButton type="button" onClick={async () => {
+    <PosActionBar><PosPrimaryButton type="button" onClick={async () => {
       // The payout account is separate from the number customers send to directly (62).
       await setPreference("paystackPayoutNumber", number);
       await setPreference("paystackPayoutNetwork", network);
       if (params.returnToMomo) onNavigate("MoMoPayment", { ...params, paystackSetUp: true });
       else onBack();
-    }}><Check size={28} aria-hidden="true" />Save and verify</PosPrimaryButton>
+    }}><Check size={28} aria-hidden="true" />Save and verify</PosPrimaryButton></PosActionBar>
   </PosPage>;
 }

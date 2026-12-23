@@ -9,7 +9,7 @@ import { formatGhs } from "../lib/money.js";
 import { isValidDateString } from "../utils/installments.js";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
-import { LeaveButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { LeaveButton, PosActionBar, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import SignatureBox from "./SignatureBox.jsx";
 import { SOFT_TILE } from "./softTile.js";
@@ -100,17 +100,22 @@ export default function CustomerSignature({ params = {}, onFinish, shopName }) {
       <SignatureBox strokes={strokes} onChange={setStrokes} disabled={saving || !event} />
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-lg font-name text-status-red-950">{error}</p>}
       {/* Wiring 72 rules.8 (owner's choice, 16 Nov 2026): Done, then Clear, both full width, 60px.
-          Done: disabled until there is ink. */}
-      <button type="button" onClick={() => void done()} disabled={!hasInk || saving || !event} className="h-[60px] w-full rounded-2xl border-[3px] border-transparent bg-primary px-2 text-xl font-button text-on-primary disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B]">
-        {saving ? t("signature.saving") : t("signature.done")}
-      </button>
-      <PosSecondaryButton type="button" onClick={() => { setStrokes([]); setError(""); }} disabled={saving} data-clear-72="" className="h-[60px] w-full">
-        {t("signature.clear")}
-      </PosSecondaryButton>
-      {/* Skip for now: grey outline (rules_global.button_system.leave), full width, 52px, below Clear. */}
-      <LeaveButton onClick={skip} disabled={saving}>
-        {t("signature.skip")}
-      </LeaveButton>
+          Done: disabled until there is ink. Wide: all three in the action bar, Done at the right. */}
+      <PosActionBar secondary={(
+        <>
+          <PosSecondaryButton type="button" onClick={() => { setStrokes([]); setError(""); }} disabled={saving} data-clear-72="" className="h-[60px] w-full">
+            {t("signature.clear")}
+          </PosSecondaryButton>
+          {/* Skip for now: grey outline (rules_global.button_system.leave), full width, 52px, below Clear. */}
+          <LeaveButton onClick={skip} disabled={saving}>
+            {t("signature.skip")}
+          </LeaveButton>
+        </>
+      )}>
+        <button type="button" data-look="main" onClick={() => void done()} disabled={!hasInk || saving || !event} className="h-[60px] w-full rounded-2xl border-[3px] border-transparent bg-primary px-2 text-xl font-button text-on-primary disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B]">
+          {saving ? t("signature.saving") : t("signature.done")}
+        </button>
+      </PosActionBar>
     </PosPage>
   );
 }

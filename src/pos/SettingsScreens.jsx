@@ -10,7 +10,7 @@ import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { getMerchantMomoSettings } from "./momoConfig.js";
 import { SHOW_PROFIT_PREFERENCE } from "./myMoneyReport.js";
-import { PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { LockPinSettings } from "./LockPinSettings.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
@@ -132,7 +132,7 @@ function AccountRows({ onNavigate, wide = false }) {
           <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
           {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[17px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
-        {!locked && <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
+        {!locked && <div className={wide ? "flex flex-wrap justify-end gap-2" : "flex flex-col gap-2"}>
           <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={accountButtonWidth}>{t("settings.signOut")}</PosSecondaryButton>
           {owner && !asking && (
             <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={accountButtonWidth}>{t("auth.newRecoveryCode")}</PosSecondaryButton>
@@ -140,7 +140,7 @@ function AccountRows({ onNavigate, wide = false }) {
         </div>}
         {/* rules_global.owner_lock point 3: Change and Remove lock PIN, for an unlocked owner with a lock PIN. */}
         <LockPinSettings auth={auth} wide={wide} buttonClass={accountButtonWidth} />
-        {asking && !locked && <NewRecoveryCodeAsk onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
+        {asking && !locked && <NewRecoveryCodeAsk wide={wide} onCancel={() => setAsking(false)} onNavigate={onNavigate} />}
         {signingOut && !locked && <SignOutDialog onStay={() => setSigningOut(false)} onSignedOut={signedOut} />}
       </div>
     );
@@ -339,7 +339,7 @@ export function SettingsProfitTools({
   // “Shop details saved.” directly under Save, inside the Shop card, after a save of name, address or
   // phone; gone at the next edit of any of the three (rules_global.receipt_identity SAVED MESSAGE).
   const shopSavedLine = saved && (
-    <p ref={savedLine} id="settings-shop-saved" role="status" className={`text-[17px] font-button text-status-green-900 ${wide ? "self-start" : "self-end text-right"}`}>{t("settings.shopDetailsSaved")}</p>
+    <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-status-green-900">{t("settings.shopDetailsSaved")}</p>
   );
 
   // Without change_shop_settings (a salesperson): only sign-in and sign-out; no shop name, profit, MoMo,
@@ -390,15 +390,16 @@ export function SettingsProfitTools({
           <label htmlFor="settings-shop-name" className="block text-[17px] font-name">{t("settings.shopName")}</label>
           <TextInput fieldType="shopName" placeholderException={shopNamePlaceholder} id="settings-shop-name" maxLength={60} value={draft} onChange={(event) => changeDraft(event.target.value)} {...fieldErrorProps(Boolean(shopNameErrors.message), "settings-shop-name-error")} className="h-14 w-full min-w-0 rounded-xl border border-slate-500 px-3 text-lg placeholder:text-slate-500" />
           {shopDetailFields}
-          <button
-            type="submit"
-            disabled={!nameChanged}
-            data-settings-save=""
-            className={`flex min-h-14 w-full max-w-[240px] shrink-0 items-center justify-center self-start rounded-2xl border-2 border-transparent px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
-          >
-            {t("settings.save")}
-          </button>
-          {shopSavedLine}
+          <PosActionBar pane reason={shopSavedLine}>
+            <button
+              type="submit"
+              disabled={!nameChanged}
+              data-settings-save=""
+              className={`flex min-h-14 shrink-0 items-center justify-center rounded-2xl border-2 border-transparent px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${nameChanged ? SAVE_ON : SAVE_OFF}`}
+            >
+              {t("settings.save")}
+            </button>
+          </PosActionBar>
         </form>
         {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{shopNameErrors.message || error}</p>}
         <div className="border-t-2 border-edge pt-2">

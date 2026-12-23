@@ -14,7 +14,7 @@ import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import MoneyField from "./MoneyField.jsx";
 import { PartyCard, callHrefFor, dueTag } from "./PartyCard.jsx";
-import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosActionBar, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -128,7 +128,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       {saving ? t("expense.saving") : t("expense.save")}
     </PosPrimaryButton>
   );
-  const hint = noAmount && <p id="expense-save-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[17px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
+  const hint = noAmount && <p id="expense-save-why" data-save-hint="" className="text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>;
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
@@ -166,7 +166,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       {/* Wiring 44: Paid with under Paid all now?, for Yes (Save). No asks it on 45 or at Pay on 46. */}
       <PaidWithChoice value={paidWith} onChange={(method) => { setPaidWith(method); onUpdateParams?.({ expensePaidWith: method }); }} />
       {(formErrors.message || error) && <p id={formErrors.message ? "expense-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-      {wide ? <>{saveButton}{hint}</> : <PosBottomRow onBack={onBack} reason={hint || null}>{saveButton}</PosBottomRow>}
+      {wide ? <PosActionBar reason={hint}>{saveButton}</PosActionBar> : <PosBottomRow onBack={onBack} reason={hint || null}>{saveButton}</PosBottomRow>}
     </PosPage>
   );
 }
@@ -292,7 +292,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
       {saving ? t("expense.saving") : t("expense.save")}
     </PosPrimaryButton>
   );
-  const hint = !saving && validPaidAmount && noAmount && <p id="stock-credit-why" data-save-hint="" className={`${wide ? "-mt-1 " : ""}text-center text-[17px] font-body text-[#475569]`}>{t("expense.enterAmountHint")}</p>;
+  const hint = !saving && validPaidAmount && noAmount && <p id="stock-credit-why" data-save-hint="" className="text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>;
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
@@ -354,7 +354,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
         </>
       )}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-credit-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-      {wide ? <>{saveButton}{hint}</> : <PosBottomRow onBack={onBack} reason={hint || null}>{saveButton}</PosBottomRow>}
+      {wide ? <PosActionBar reason={hint}>{saveButton}</PosActionBar> : <PosBottomRow onBack={onBack} reason={hint || null}>{saveButton}</PosBottomRow>}
     </PosPage>
   );
 }

@@ -37,8 +37,11 @@ function checkOrder(m, label, { phone, offline, wide }) {
     const prev = m.buttons[i - 1];
     const cur = m.buttons[i];
     const below = cur.top >= prev.bottom - 0.5;
-    const beside = wide && i === 1 && Math.abs(cur.top - prev.top) < 1 && cur.left >= prev.right - 0.5;
-    assert.ok(below || beside, `${label}: "${cur.text}" is below (or beside, Send | Copy on wide) "${prev.text}"`);
+    // wide_v2 B: on wide See details and Done share the action bar too, Done at the right.
+    const pair = i === 1 || cur.text === "Done";
+    const beside = wide && pair && Math.abs((cur.top + cur.bottom) - (prev.top + prev.bottom)) < 2 && cur.left >= prev.right - 0.5;
+    assert.ok(below || beside, `${label}: "${cur.text}" is below (or beside, on wide) "${prev.text}"`);
+    if (wide && cur.text === "Done") assert.ok(beside, `${label}: Done to the right of See details`);
   }
   for (const b of m.buttons) assert.ok(b.height >= 47.5, `${label}: "${b.text}" is 48px or more (${b.height})`);
   assert.ok(m.scrollWidth <= m.innerWidth, `${label}: nothing overflows`);
@@ -94,7 +97,9 @@ test("Saved as credit with the receipts flag off: See details, then Done (340px 
         await sleep(200);
         const m = await app.evaluate(MEASURE);
         assert.deepEqual(m.buttons.map((b) => b.text), ["See Amoto’s details", "Done"], `${label}: only See details and Done`);
-        assert.ok(m.buttons[1].top >= m.buttons[0].bottom - 0.5, `${label}: Done is below See details`);
+        const [details, done] = m.buttons;
+        if (width === 340) assert.ok(done.top >= details.bottom - 0.5, `${label}: Done is below See details`);
+        else assert.ok(done.left >= details.right - 0.5 && done.top < details.bottom, `${label}: Done to the right of See details`);
       }
     }
   });

@@ -16,7 +16,7 @@ import { fieldErrorProps } from "./formErrors.js";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
-import { LeaveButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { LeaveButton, PosActionBar, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
 
 // 75. The shop (id, name and country) is the one open on this phone; the owner adds name, phone and
@@ -89,7 +89,7 @@ export function ConnectShop({ onBack, onNavigate }) {
 }
 
 // Settings > New recovery code: the PIN first, then new-recovery-code, then 76.
-export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
+export function NewRecoveryCodeAsk({ onCancel, onNavigate, wide = false }) {
   const [pin, setPin] = useState("");
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -116,8 +116,9 @@ export function NewRecoveryCodeAsk({ onCancel, onNavigate }) {
       <PinField label={t("auth.yourPin")} value={pin} onChange={(value) => { setPin(value); setFailure(null); }} invalid={failure?.kind === "wrong"} ariaInvalid={failure?.kind === "wrong" || refusedField(failure, "pin")} describedBy={failure?.kind === "wrong" || refusedField(failure, "pin") ? "new-code-error" : undefined} autoFocus />
       <AuthFailureLine failure={failure} id="new-code-error" refused="auth.refused.newCode" />
       <div className="flex flex-col gap-2">
-        <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="w-full">{t("auth.newRecoveryCode")}</PosSecondaryButton>
-        <LeaveButton onClick={onCancel}>{t("backup.cancel")}</LeaveButton>
+        <PosActionBar pane={wide} secondary={<LeaveButton onClick={onCancel}>{t("backup.cancel")}</LeaveButton>}>
+          <PosSecondaryButton type="submit" disabled={!isFullPin(pin) || busy} className="w-full">{t("auth.newRecoveryCode")}</PosSecondaryButton>
+        </PosActionBar>
       </div>
     </form>
   );
