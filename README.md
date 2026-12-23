@@ -91,4 +91,4 @@ Local `npm run dev` also routes `/api/subscription/initiate` and `/api/subscript
 
 ## Third-party notices
 
-The app font is Inter (bundled from `@fontsource-variable/inter`, latin and latin-ext subsets), SIL Open Font License 1.1: [licenses/Inter-OFL.txt](licenses/Inter-OFL.txt).
+The app font is Inter (bundled from `@fontsource-variable/inter`, latin and latin-ext subsets), SIL Open Font License 1.1: [licenses/Inter-OFL.txt](licenses/Inter-OFL.txt). Its currency signs are a small file cut from the same family (`src/fonts/inter-currency-wght-normal.woff2`), under the same licence: [licenses/Inter-currency-OFL.txt](licenses/Inter-currency-OFL.txt).

@@ -95,7 +95,7 @@ export async function appCss() {
 // The app's bundled Inter files (src/styles.css) as data URLs: the test pages have no server for them
 // (srcdoc frames, withEdgeApp), and without them Edge would fall back to the machine's font.
 function inlineFonts(css) {
-  return css.replace(/url\("?\.\.\/(node_modules\/[^")]+\.woff2)"?\)/g, (_, path) => `url("data:font/woff2;base64,${readFileSync(join(root, path)).toString("base64")}")`);
+  return css.replace(/url\("?(\.\.\/node_modules\/[^")]+\.woff2|\.\/fonts\/[^")]+\.woff2)"?\)/g, (_, path) => `url("data:font/woff2;base64,${readFileSync(join(root, "src", path)).toString("base64")}")`);
 }
 
 // `pages` [{ name, html }] in frames of each width; `measure` is the source of a function
