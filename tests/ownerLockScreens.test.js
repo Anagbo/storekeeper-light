@@ -100,12 +100,12 @@ test("phone: Lock is under Settings and above Sign out, with its helper; locked,
   assert.equal(textOf(find("data-account-row", "unlock")), "Unlock");
 });
 
-test("sidebar and rail: Lock, then Unlock; the sidebar has the helper, the rail the word as its name", async () => {
+test("sidebar and rail: Lock, then Unlock; the sidebar has the word alone (wide_v2 A), the rail the word as its name", async () => {
   for (const width of [WIDE, 900]) {
     await openOwner({ width });
     const row = () => find("data-side-lock");
     assert.equal(sideLock(), "lock");
-    if (width === WIDE) assert.equal(textOf(row()), "Lock Hides money and costs until you unlock.");
+    if (width === WIDE) assert.equal(textOf(row()), "Lock");
     else assert.equal(row().props["aria-label"], "Lock");
     assert.ok(find("data-menu-account-action", "sign-out"));
     await lockPhoneAgainOrFirst();

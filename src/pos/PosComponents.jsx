@@ -10,6 +10,8 @@ import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { displayName } from "../lib/displayName.js";
 import MenuAccount, { accountName } from "./MenuAccount.jsx";
+import { useSellerList } from "./sellingAsHooks.js";
+import { switchSeller } from "../sync/sellingAs.js";
 import { AVATAR_TINT, SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { LOCK_ROWS } from "./useLockRow.js";
@@ -370,24 +372,25 @@ export const SIDEBAR_ROWS = Object.freeze([
   { route: "TodaysTransactions", label: "menu.transactions", icon: List },
   { route: "MyMoney", label: "menu.myMoney", icon: BarChart3 },
   // ownerAlone: also hidden while somebody else is chosen on a shared phone (rules_global.analysis_screens).
-  { route: "MoreDetails", label: "details.title", detail: "details.menuDetail", icon: TrendingUp, ownerAlone: true },
+  { route: "MoreDetails", label: "details.title", icon: TrendingUp, ownerAlone: true },
   { route: "MyItems", label: "menu.items", icon: Package },
   { route: "SettingsProfitTools", label: "menu.settings", icon: Settings, bottom: true }
 ]);
 
-// Labels 18px bold on one line, rows 54px; the rail is icons only with 60px targets and the label as the
-// accessible name. The active row has a light green background AND a 2px green outline (never colour alone).
-const SIDE_ROW_BASE = "flex shrink-0 items-center rounded-[14px] border-2 text-[18px] font-button leading-tight focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]";
+// rules_global.wide_v2 A: labels 17px bold on one line, rows 48px, no second line (the phone's account sheet keeps
+// it), so that nothing is below the fold at 1280x720 and on the rail at 1024x768. The rail is icons only, 60px by
+// 48px, with the label as the accessible name. The active row has a light green background AND a 2px green outline
+// (never colour alone).
+const SIDE_ROW_BASE = "flex shrink-0 items-center rounded-[14px] border-2 text-[17px] font-button leading-tight focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]";
 const SIDE_ROW_MODES = {
-  sidebar: "min-h-[54px] w-full gap-3 whitespace-nowrap px-3.5 text-left",
-  rail: "h-[60px] w-[60px] justify-center"
+  sidebar: "min-h-12 w-full gap-3 whitespace-nowrap px-3.5 text-left",
+  rail: "h-12 w-[60px] justify-center"
 };
 const SIDE_ROW_ACTIVE = "border-primary-alt bg-light text-on-light-alt";
 const SIDE_ROW_IDLE = "border-transparent bg-white text-slate-900 hover:border-edge-mid hover:bg-light-press";
 
-// detail: a helper line under the label (sidebar only; it may take two lines).
-// rowProps: more attributes for a row that is not a route (Lock, data-side-lock).
-function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate, rowProps }) {
+// rowProps: more attributes for a row that is not a route (Lock, data-side-lock; Switch, data-side-switch).
+function SideRow({ route, label, icon: Icon, mode, active, onNavigate, rowProps }) {
   const name = t(label);
   return (
     <button
@@ -401,13 +404,7 @@ function SideRow({ route, label, detail, icon: Icon, mode, active, onNavigate, r
       className={`${SIDE_ROW_BASE} ${SIDE_ROW_MODES[mode]} ${active ? SIDE_ROW_ACTIVE : SIDE_ROW_IDLE}`}
     >
       <Icon size={mode === "rail" ? 26 : 24} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${active ? "text-on-light-alt" : "text-primary"}`} />
-      {mode === "sidebar" && !detail && <span className="min-w-0 truncate">{name}</span>}
-      {mode === "sidebar" && detail && (
-        <span className="min-w-0 flex-1 py-1.5">
-          <span className="block truncate">{name}</span>{" "}
-          <span data-side-detail="" className="block whitespace-normal text-[17px] font-body leading-snug text-[#475569]">{t(detail)}</span>
-        </span>
-      )}
+      {mode === "sidebar" && <span className="min-w-0 truncate">{name}</span>}
     </button>
   );
 }
@@ -436,6 +433,8 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   const rows = bare ? [] : ownRows;
   const top = rows.filter((row) => !row.bottom);
   const bottom = rows.filter((row) => row.bottom);
+  // A shared phone: Switch, the word and the action of the phone's account sheet.
+  const { shared } = useSellerList();
   // Sidebar mode only (layout.js decides): a 48px button folds the sidebar into the 84px rail (same rail
   // component and styles) and back. Expanded it ends the brand row; folded it sits under the logo.
   const toggle = collapsible && onToggleCollapse ? (
@@ -446,32 +445,35 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   // On a window too short for all of it the rows scroll (data-side-scroll) and the account block, with Sign out, stays
   // in sight at the bottom.
   // relative: the rail's sr-only words (position absolute) stay inside; without it they make the page
-  // longer than a short screen. They never scroll it sideways (overflow-x-hidden).
-  const sidePad = rail ? "items-center px-3" : "px-4";
-  const bottomPad = "pb-[max(1rem,env(safe-area-inset-bottom))]";
+  // longer than a short screen. They never scroll it sideways (overflow-x-hidden). The rail's rows have no side padding:
+  // with a scrollbar the 84px strip has 67px left, and a row is 60px wide.
+  const bottomPad = "pb-[max(0.5rem,env(safe-area-inset-bottom))]";
+  // The shop name is never cut: it takes a second line.
+  const shopNameClass = "block text-[17px] font-button leading-tight text-slate-900 [overflow-wrap:anywhere]";
+  const shopTile = (
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-[14px] bg-primary text-on-primary ${rail ? "h-12 w-12" : "h-10 w-10"}`}>
+      <Store size={rail ? 26 : 24} strokeWidth={2.2} />
+    </span>
+  );
   return (
     <nav aria-label={t("nav.main")} data-side-nav={mode} className={`flex h-full shrink-0 flex-col border-r-2 border-edge-soft bg-white ${rail ? "w-[84px]" : "w-[300px]"}`}>
-      <div data-side-scroll="" className={`relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-[max(1rem,env(safe-area-inset-top))] ${sidePad} ${bare ? bottomPad : ""}`}>
-      <div data-side-brand="" className={`flex items-center gap-3 border-b-2 border-edge-soft pb-3 ${rail ? "justify-center" : "px-1"}`}>
+      <div data-side-scroll="" className={`relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-[max(0.5rem,env(safe-area-inset-top))] ${rail ? "items-center" : "px-3"} ${bare ? bottomPad : ""}`}>
+      <div data-side-brand="" className={`flex items-center gap-2 border-b-2 border-edge-soft pb-1 ${rail ? "justify-center" : ""}`}>
         {onOpenShops ? (
           // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.
-          <button type="button" data-side-shop-block="" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className={`flex min-h-12 min-w-0 items-center gap-3 rounded-[14px] text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A] ${rail ? "" : "flex-1"}`}>
-            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-primary text-on-primary">
-              <Store size={26} strokeWidth={2.2} />
-            </span>
+          <button type="button" data-side-shop-block="" onClick={onOpenShops} aria-haspopup="dialog" aria-label={t("shops.open", { name: shopName })} className={`flex min-h-12 min-w-0 items-center gap-2 rounded-[14px] text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A] ${rail ? "" : "flex-1"}`}>
+            {shopTile}
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
-              <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
+              <span data-side-shop="" className={shopNameClass}>{shopName}</span>
               {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[17px] font-body text-slate-700">{dateText}</span>}
             </span>
-            {!rail && <ShopChevron />}
+            {!rail && <ShopChevron size={20} />}
           </button>
         ) : (
           <>
-            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-primary text-on-primary">
-              <Store size={26} strokeWidth={2.2} />
-            </span>
+            {shopTile}
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
-              <span data-side-shop="" className="block truncate text-[19px] font-button text-slate-900">{shopName}</span>
+              <span data-side-shop="" className={shopNameClass}>{shopName}</span>
               {owner
                 ? !collapsible && <span data-side-date="" className="block whitespace-nowrap text-[17px] font-body text-slate-700">{dateText}</span>
                 : sellerName && <span data-side-person="" className="block truncate text-[17px] font-body text-slate-700">{sellerName}</span>}
@@ -480,13 +482,14 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
         )}
         {!rail && toggle}
       </div>
-      {rail && toggle && <div className="mt-3 flex justify-center">{toggle}</div>}
-      <div className={`${rail && toggle ? "mt-2" : "mt-3"} flex flex-col gap-1.5 ${rail ? "items-center" : ""}`}>
+      {rail && toggle && <div className="mt-1 flex justify-center">{toggle}</div>}
+      <div className={`${rail && toggle ? "mt-0.5" : "mt-1"} flex flex-col gap-px ${rail ? "items-center" : ""}`}>
         {top.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
       </div>
-      <div className={`mt-auto flex flex-col gap-1.5 pt-4 ${rail ? "items-center" : ""}`}>
+      <div className={`mt-auto flex flex-col gap-px pt-px ${rail ? "items-center" : ""}`}>
         {bottom.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
         {!bare && lockRow && <SideRow {...LOCK_ROWS[lockRow]} icon={lockRow === "unlock" ? LockOpen : Lock} mode={mode} active={false} onNavigate={() => onLock()} rowProps={{ "data-side-lock": lockRow, "aria-haspopup": "dialog" }} />}
+        {!bare && shared && <SideRow label="sell.switchSeller" icon={UsersRound} mode={mode} active={false} onNavigate={() => switchSeller()} rowProps={{ "data-side-switch": "", "aria-haspopup": "dialog" }} />}
         {statusLabel && <p role="status" className={`flex items-center gap-1 text-[17px] font-button text-status-green-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
         {!statusLabel && sync?.kind === "syncing" && (
@@ -497,7 +500,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
       </div>
       {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
       {!bare && (
-        <div className={`relative flex shrink-0 flex-col pt-1.5 ${sidePad} ${bottomPad}`}>
+        <div className={`relative flex shrink-0 flex-col px-3 pt-1 ${rail ? "items-center" : ""} ${bottomPad}`}>
           <MenuAccount rail={rail} onSignOut={onSignOut} onSignIn={() => onNavigate("SignIn")} />
         </div>
       )}
@@ -505,7 +508,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   );
 }
 
-// The bottom of the sidebar on wide screens: the same status, with "Saved on this device" under it.
+// The bottom of the sidebar on wide screens: the same status, with "Saved on this device" after it.
 // The rail shows the dot or the crossed Wi-Fi icon only; the words stay as its accessible name.
 // The sidebar's chip, above the connection status; the waiting chip explains in place.
 function SideChip({ sync, rail, onSyncChip }) {
@@ -520,17 +523,19 @@ function SideChip({ sync, rail, onSyncChip }) {
 }
 
 // sync: "Saved ✓" once connected and synced; "Saved on this device" otherwise (as before).
+// One line (rules_global.wide_v2 A). "Can’t reach the server" fills it alone, as on the phone's strip; the saved words
+// are then for a screen reader.
 function SideConnectionStatus({ rail = false, sync = null }) {
   const online = useOnline();
   const unreachable = useServerUnreachable();
   const savedWords = sync?.kind === "saved" ? t("status.savedCheck") : t("status.savedOnDevice");
   const word = !online ? t("status.offlineWord") : unreachable ? t("status.serverUnreachable") : t("status.onlineWord");
   return (
-    <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-1 flex items-start gap-3 border-t-2 border-edge-soft pt-3 ${rail ? "w-full justify-center" : "px-4"}`}>
-      <span className="mt-1.5 grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
-      <span className={rail ? "sr-only" : "flex flex-col text-[17px]"}>
+    <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-0.5 flex min-h-8 items-center gap-1.5 border-t-2 border-edge-soft pt-1 ${rail ? "w-[60px] justify-center" : "px-1"}`}>
+      <span className="grid w-5 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
+      <span data-side-status="" className={rail ? "sr-only" : "whitespace-nowrap text-[17px] leading-tight"}>
         <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "var(--color-status-online-text)" }}>{word}</span>
-        <span className="text-slate-700">{savedWords}</span>
+        <span className={online && unreachable ? "sr-only" : "text-slate-700"}> · {savedWords}</span>
       </span>
     </div>
   );

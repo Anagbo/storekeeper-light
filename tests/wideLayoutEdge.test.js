@@ -72,7 +72,9 @@ test("Home columns, the sidebar fold and the footer (1856, 1366, 1280, 1100, 390
     assert.ok(m.toggle && m.toggle.width >= 48 && m.toggle.height >= 48, "toggle 48px or larger");
     assert.equal(m.toggle.label, "Collapse menu");
     assert.ok(m.footerSize.length > 0 && m.footerSize.every((size) => size >= 15), `footer text 15px or more (${m.footerSize})`);
-    assert.ok(Math.abs(m.dotCentre - m.iconCentre) <= 1.5, `status dot lines up with the nav icons (${m.dotCentre} / ${m.iconCentre})`);
+    // wide_v2 A: the status is one line. "Offline · Saved on this device" needs the width, so its dot starts at the
+    // left edge of the rows, before their icons (it stood under them while the status had two lines).
+    assert.ok(m.dotCentre > 12 && m.dotCentre <= m.iconCentre, `status dot inside the rows' left edge (${m.dotCentre} / ${m.iconCentre})`);
 
     // Fold, then it survives a reload.
     await app.click("^Collapse menu$");

@@ -113,7 +113,7 @@ const SIDE = `(() => {
 
 test("rail and sidebar on a short window: Sign out in sight, every row reached by scrolling and no smaller", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { in: seed } }, async (app) => {
-    for (const [width, height, rowHeight] of [[768, 700, 60], [768, 640, 60], [1280, 640, 54]]) {
+    for (const [width, height, rowHeight] of [[768, 700, 48], [768, 640, 48], [1280, 640, 48]]) {
       const at = `${width} x ${height}`;
       await app.open("in", width, height);
       await waitFor(() => exists(app, '[data-side-lock="lock"]'), `the Lock row at ${at}`);

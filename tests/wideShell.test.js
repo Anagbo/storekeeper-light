@@ -290,7 +290,7 @@ async function sideNav(props) {
 }
 const rows = (view) => [...walk(view.tree)].filter((node) => node.type === "button" && node.props?.["data-side-row"]);
 
-test("sidebar (1280+): 300px, shop name with the weekday date, labels 18px bold on one line, rows 54px", async () => {
+test("sidebar (1280+): 300px, shop name with the weekday date, labels 17px bold on one line, rows 48px (wide_v2 A)", async () => {
   const view = await sideNav({ mode: "sidebar" });
   const nav = [...walk(view.tree)].find((node) => node.type === "nav");
   assert.match(nav.props.className, /\bw-\[300px\]/);
@@ -300,21 +300,29 @@ test("sidebar (1280+): 300px, shop name with the weekday date, labels 18px bold 
   const labels = rows(view).map((row) => textOf(row).trim());
   assert.deepEqual(labels, ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Settings"]);
   for (const row of rows(view)) {
-    for (const cls of ["min-h-[54px]", "text-[18px]", "whitespace-nowrap"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${textOf(row)}: ${cls}`);
+    for (const cls of ["min-h-12", "text-[17px]", "whitespace-nowrap"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${textOf(row)}: ${cls}`);
     assert.equal(weightRole(row), "button", `${textOf(row)}: the button weight role (600)`);
   }
   const text = textOf(view.tree);
   assert.ok(text.indexOf("Settings") < text.indexOf("Online"), "Settings, then the connection status");
 });
 
-test("rail (768 to 1279): 84px, icons only, 60px targets, accessible names", async () => {
+test("the shop name in the sidebar is never cut: it takes a second line (wide_v2 A)", async () => {
+  const shopName = "Ama Mensah’s Provision Store and Cold Drinks";
+  const view = await sideNav({ mode: "sidebar", shopName });
+  const name = [...walk(view.tree)].find((node) => node.props?.["data-side-shop"] !== undefined);
+  assert.equal(textOf(name), shopName);
+  assert.doesNotMatch(name.props.className, /truncate|line-clamp|whitespace-nowrap|overflow-hidden/);
+});
+
+test("rail (768 to 1279): 84px, icons only, targets 60px by 48px, accessible names", async () => {
   const view = await sideNav({ mode: "rail" });
   const nav = [...walk(view.tree)].find((node) => node.type === "nav");
   assert.match(nav.props.className, /\bw-\[84px\]/);
   for (const row of rows(view)) {
     assert.ok(row.props["aria-label"], "an accessible name");
     assert.equal(textOf(row).trim(), "", `${row.props["aria-label"]}: icon only`);
-    for (const cls of ["h-[60px]", "w-[60px]"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${row.props["aria-label"]}: ${cls}`);
+    for (const cls of ["h-12", "w-[60px]"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${row.props["aria-label"]}: ${cls}`);
   }
   assert.deepEqual(rows(view).map((row) => row.props["aria-label"]), ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Settings"]);
 });

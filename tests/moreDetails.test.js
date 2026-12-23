@@ -93,8 +93,8 @@ test("account sheet: under the person and shop, above Settings, with its line; o
   app.expectAtHome();
 });
 
-test("sidebar and rail: right under My money; the line in the sidebar only; opens the same list", async () => {
-  for (const [width, words] of [[1280, "More details What sells, stock, customers"], [800, ""]]) {
+test("sidebar and rail: right under My money; no second line (wide_v2 A); opens the same list", async () => {
+  for (const [width, words] of [[1280, "More details"], [800, ""]]) {
     await open({ width });
     const routes = sideRoutes();
     assert.equal(routes.indexOf("MoreDetails"), routes.indexOf("MyMoney") + 1);

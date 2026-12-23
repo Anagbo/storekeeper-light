@@ -139,7 +139,9 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
         return { height: r.height, inside, sideways: !!nav && nav.offsetHeight - nav.clientHeight > 1, cut: [...row.querySelectorAll("span")].some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === "hidden") };
       })()`), `${at}: the Menu row`);
       await shot(`menu-${width}`);
-      assert.ok(menuRow.height >= 54, `${at}: the Menu row is 54px or taller (${menuRow.height})`);
+      // The phone's Menu row keeps its 54px; the sidebar and rail rows are 48px (rules_global.wide_v2 A).
+      const least = width === 340 ? 54 : 48;
+      assert.ok(menuRow.height >= least, `${at}: the Menu row is ${least}px or taller (${menuRow.height})`);
       assert.equal(menuRow.sideways, false, `${at}: no sideways scroll bar in the rail or sidebar`);
       assert.ok(menuRow.inside && !menuRow.cut, `${at}: its words are inside it and not cut`);
     }

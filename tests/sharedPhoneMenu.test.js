@@ -110,6 +110,15 @@ for (const [place, menu] of Object.entries(MENUS)) {
     assert.equal(block.props.title, place === "rail" ? "Ama Mensah · Shared phone · Sign out is in Settings." : undefined);
   });
 
+  test(`${place}: Switch is a row on a shared phone only (wide_v2 A), with the word of the phone's Menu`, async () => {
+    await signedIn();
+    const switchRow = () => nodes(render(menu())).find((node) => node.type === "button" && node.props["data-side-switch"] !== undefined);
+    assert.equal(switchRow(), undefined, "not shared");
+    await share();
+    const row = switchRow();
+    assert.equal(place === "rail" ? row.props["aria-label"] : textOf(row).trim(), "Switch");
+  });
+
   test(`23 ${place}: not shared, name, role and the Sign out row`, async () => {
     await signedIn();
     const { name, role, action, notes } = accountOf(render(menu()));

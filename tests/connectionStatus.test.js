@@ -96,7 +96,7 @@ test("Saving… shows while a save runs, in place of the connection status", asy
   assert.equal(statusButton(tree), undefined);
 });
 
-test("wide layout: the sidebar ends with Online or Offline and Saved on this device", async () => {
+test("wide layout: the sidebar ends with Online or Offline and Saved on this device, on one line (wide_v2 A)", async () => {
   const { PosSideNav } = await loadJsx("src/pos/PosComponents.jsx");
   for (const [onLine, word, name] of [[true, "Online", ONLINE_NAME], [false, "Offline", OFFLINE_NAME]]) {
     setOnline(onLine);
@@ -104,7 +104,9 @@ test("wide layout: the sidebar ends with Online or Offline and Saved on this dev
     flushEffects(view);
     const node = [...walk(view.tree)].find((item) => item.props?.["aria-label"] === name);
     assert.ok(node, "the sidebar status carries the accessible name");
-    assert.equal(textOf(node), `${word}Saved on this device`);
+    assert.equal(textOf(node), `${word} · Saved on this device`);
+    const line = [...walk(node)].find((item) => item.props?.["data-side-status"] !== undefined);
+    assert.match(line.props.className, /\bwhitespace-nowrap\b/);
   }
 });
 

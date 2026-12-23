@@ -50,7 +50,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
   if (signedIn && shared) {
     const words = [name, t("staff.sharedPhoneName"), t("menu.signOutInSettings")].filter(Boolean);
     return (
-      <div data-menu-account="" data-menu-account-shared="" title={rail ? words.join(" · ") : undefined} className={`flex shrink-0 flex-col border-t-2 border-edge-soft pt-2 ${rail ? "w-14 items-center gap-1" : "min-w-0 px-4"}`}>
+      <div data-menu-account="" data-menu-account-shared="" title={rail ? words.join(" · ") : undefined} className={`flex shrink-0 flex-col border-t-2 border-edge-soft pt-1 leading-tight ${rail ? "w-14 items-center gap-1" : "min-w-0 px-4"}`}>
         {rail && <Users size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary" />}
         {name && <p data-menu-account-name="" className={`truncate font-name text-[#0F172A] text-[17px]${rail ? " w-full text-center" : ""}`}>{name}</p>}
         <p data-menu-account-note="" className={rail ? "sr-only" : "text-[17px] font-body text-[#475569]"}>{t("staff.sharedPhoneName")}</p>
@@ -60,9 +60,9 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
   }
   const railMark = rail && owner && locked;
   return (
-    <div data-menu-account="" className={rail && signedIn && locked && !railMark ? "sr-only" : `flex shrink-0 flex-col gap-1 border-t-2 border-edge-soft pt-2 ${rail ? "w-full items-center" : ""}`}>
+    <div data-menu-account="" className={rail && signedIn && locked && !railMark ? "sr-only" : `flex shrink-0 flex-col border-t-2 border-edge-soft pt-1 ${rail ? "w-full items-center" : ""}`}>
       {signedIn && (
-        <p className={railMark ? "text-center" : rail ? "sr-only" : "min-w-0 px-4"}>
+        <p className={railMark ? "text-center" : rail ? "sr-only" : "min-w-0 px-4 leading-tight"}>
           {name && <span data-menu-account-name="" className={railMark ? "sr-only" : "block truncate text-[17px] font-name text-[#0F172A]"}>{name}</span>}
           <span data-menu-account-role="" className="block text-[17px] font-body text-[#475569]"><AccountRole owner={owner} locked={locked} stacked={rail} /></span>
         </p>
@@ -74,7 +74,7 @@ export default function MenuAccount({ rail = false, onSignOut, onSignIn }) {
         aria-label={rail ? label : undefined}
         title={rail ? label : undefined}
         onClick={signedIn ? onSignOut : onSignIn}
-        className={`flex min-h-12 items-center gap-3.5 rounded-[14px] text-[18px] font-button text-slate-900 hover:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${rail ? "w-12 justify-center" : "w-full px-4 text-left"}`}
+        className={`flex min-h-12 items-center gap-3 rounded-[14px] text-[17px] font-button text-slate-900 hover:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${rail ? "w-12 justify-center" : "w-full px-4 text-left"}`}
       >
         <Icon size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary" />
         {!rail && <span className="min-w-0">{label}</span>}
