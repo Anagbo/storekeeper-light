@@ -29,7 +29,7 @@ import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
-import { AddButton, ChoiceChip, OptionCard, PaymentTile, TickBadge, PosActionBar, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, OptionCard, PaymentTile, PosActionBar, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
@@ -194,7 +194,6 @@ function PaymentMethodPicker({ value, onChange, splitDisabled = false, disabled 
         {/* split_icons (20 Nov 2026): the tile keeps the joined Cash + MoMo icons (the plus signs between them),
             with no separate "+" before the label; Owe cannot be part of a collection split. */}
         <AddButton plus={false} pressed={splitSelected} disabled={splitOff} aria-describedby={splitOff && reasonId ? reasonId : undefined} onClick={() => { if (!splitOff) onChange("split"); }} aria-label={t("collect.splitPayment")} data-split-tile="" className={`relative min-h-14 flex-col gap-0.5! overflow-hidden px-1! text-[17px]! sm:min-h-16 sm:gap-1! sm:px-2! ${splitSelected ? "bg-light!" : ""}`}>
-          {splitSelected && !splitOff && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
           <SplitIcons size={16} />
           <span className="w-full min-w-0 text-center leading-tight [overflow-wrap:anywhere]">{t("collect.splitPayment")}</span>
         </AddButton>
@@ -1322,7 +1321,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                     ["debt_forgiven", "Debt forgiven"],
                     ["other", "Other"]
                   ].map(([value, label]) => (
-                    <ChoiceChip key={value} selected={correctionReason === value} onClick={() => { setCorrectionReason(value); setCorrectionError(""); }} className="rounded-full! px-3.5 text-[17px]">
+                    <ChoiceChip key={value} selected={correctionReason === value} onClick={() => { setCorrectionReason(value); setCorrectionError(""); }} pill className="px-3.5 text-[17px]">
                       {label}
                     </ChoiceChip>
                   ))}

@@ -5,14 +5,10 @@ import { secondsUntil } from "../lib/countdown.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, getMerchantMomoSettings, recordMomoLastUsed } from "./momoConfig.js";
 import { getMomoAmountPesewas } from "./paymentAmount.js";
-import { PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBottomRow, BOTTOM_ROW_PAGE, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { ChoiceChip, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 
-// rules_global.visual_system points 2 and 4 (run 3): a network button is the tint when not chosen; chosen it is
-// the selected fill with the 2px dark-green border. No tick: these buttons never had one, and at 340px three of
-// them share a row (AirtelTigo would not fit beside a tick). Same 3px-to-2px frame in both states.
-export const networkLook = (chosen) => `border-2 ${chosen ? VIEW_SELECTED_LOOK : `border-transparent ${SECONDARY_TINT}`}`;
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";
@@ -232,7 +228,7 @@ export function MoMoPayment({ params = {}, onBack, onNavigate, onUpdateParams })
     </section>
     <fieldset>
       <legend className="mb-2 text-lg font-name">Customer’s network</legend>
-      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Network ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ requestNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-xl px-2 font-button ${networkLook(network === item)}`}>{item}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <ChoiceChip key={item} aria-label={`Network ${item}`} selected={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ requestNetwork: item }); }} className="min-h-14 min-w-[6.5rem] flex-1 px-2">{item}</ChoiceChip>)}</div>
     </fieldset>
     <label className="font-name">Customer’s MoMo number<PhoneInput aria-label="Customer’s MoMo number" value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ requestPhone: event.target.value }); }} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>
     <PosActionBar

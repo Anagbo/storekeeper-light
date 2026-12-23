@@ -34,7 +34,7 @@ const CHIP_ROW = (selector) => `(() => {
   if (!row) return null;
   const chips = [...row.querySelectorAll("button")].filter((b) => b.offsetParent);
   return { rowScroll: row.scrollWidth > row.clientWidth + 0.5, pageOverflow: document.documentElement.scrollWidth > innerWidth,
-    chips: chips.map((b) => { const cs = getComputedStyle(b); const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), w: r.width, h: r.height, selected: b.getAttribute("aria-pressed") === "true", bg: cs.backgroundColor, color: cs.color, top: { width: parseFloat(cs.borderTopWidth), style: cs.borderTopStyle, color: cs.borderTopColor }, right: { width: parseFloat(cs.borderRightWidth), style: cs.borderRightStyle, color: cs.borderRightColor }, bottom: { width: parseFloat(cs.borderBottomWidth), style: cs.borderBottomStyle, color: cs.borderBottomColor }, left: { width: parseFloat(cs.borderLeftWidth), style: cs.borderLeftStyle, color: cs.borderLeftColor }, tick: Boolean(b.querySelector("[data-chip-tick]")), cut: b.scrollWidth > b.clientWidth + 0.5, wraps: r.height > 56 }; }) };
+    chips: chips.map((b) => { const cs = getComputedStyle(b); const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), w: r.width, h: r.height, selected: b.getAttribute("aria-pressed") === "true", bg: cs.backgroundColor, color: cs.color, shadow: cs.boxShadow, top: { width: parseFloat(cs.borderTopWidth), style: cs.borderTopStyle, color: cs.borderTopColor }, right: { width: parseFloat(cs.borderRightWidth), style: cs.borderRightStyle, color: cs.borderRightColor }, bottom: { width: parseFloat(cs.borderBottomWidth), style: cs.borderBottomStyle, color: cs.borderBottomColor }, left: { width: parseFloat(cs.borderLeftWidth), style: cs.borderLeftStyle, color: cs.borderLeftColor }, tick: Boolean(b.querySelector("[data-chip-tick]")), cut: b.scrollWidth > b.clientWidth + 0.5, wraps: r.height > 56 }; }) };
 })()`;
 
 async function checkChipRow(app, selector, label, { tick = true, minHeight = 48 } = {}) {
@@ -125,8 +125,8 @@ test("Sell search field and Stock arrived date field: 1px #64748B border, one 2p
     await waitFor(() => app.evaluate(`!![...document.querySelectorAll("button")].find((b) => /^Stock arrived$/.test(b.textContent.trim()) && b.offsetParent)`), "Stock arrived");
     await app.click("^Stock arrived$");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "the tiles");
-    const avatars = (await app.evaluate(TILE_PROBE)).map((tile) => tile.avatar?.w);
-    assert.ok(avatars.length > 0 && avatars.every((w) => w === 34), `Stock arrived keeps the 34px avatar on the phone (${avatars})`);
+    // sweep_30b point 34 (23 Dec 2026): the phone tile is Sell's tile (no avatar), so the stock tag is inside it.
+    for (const tile of await app.evaluate(TILE_PROBE)) assertSoftTile(tile, `Stock arrived 340: ${tile.name}`);
     await app.click("^Sugar, ");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-arrived-on] input")`), "Arrived on");
     const date = await app.evaluate(lookOf("[data-arrived-on] input"));
@@ -222,8 +222,8 @@ test("chip rows: view chips are the tint when unselected, mint with a 2px border
       await app.open("shop", width, 740);
       await app.menuRow("My money", { menu: "^Open menu$|^Menu$" });
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-periods]")`), "the period chips");
-      // My money's three equal period chips have no tick at 340 (it does not fit beside "This month"): reported.
-      await checkChipRow(app, "[data-periods]", `${width} My money periods`, { tick: false });
+      // sweep_30b point 3 (23 Dec 2026): the tick is in the corner, so the three period chips have it too.
+      await checkChipRow(app, "[data-periods]", `${width} My money periods`);
     }
   });
 });

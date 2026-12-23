@@ -27,7 +27,7 @@ export const lookOf = (selector) => `(() => {
   const cs = getComputedStyle(el);
   const r = el.getBoundingClientRect();
   const side = (s) => ({ width: parseFloat(cs["border" + s + "Width"]), style: cs["border" + s + "Style"], color: cs["border" + s + "Color"] });
-  return { bg: cs.backgroundColor, color: cs.color, top: side("Top"), right: side("Right"), bottom: side("Bottom"), left: side("Left"), radius: cs.borderTopLeftRadius, padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft], height: r.height, width: r.width };
+  return { bg: cs.backgroundColor, color: cs.color, shadow: cs.boxShadow, top: side("Top"), right: side("Right"), bottom: side("Bottom"), left: side("Left"), radius: cs.borderTopLeftRadius, padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft], height: r.height, width: r.width };
 })()`;
 
 // The same for a list of elements: `selector` matches many; returns the looks in document order (visible ones).
@@ -35,7 +35,7 @@ export const looksOf = (selector) => `[...document.querySelectorAll(${JSON.strin
   const cs = getComputedStyle(el);
   const r = el.getBoundingClientRect();
   const side = (s) => ({ width: parseFloat(cs["border" + s + "Width"]), style: cs["border" + s + "Style"], color: cs["border" + s + "Color"] });
-  return { text: (el.getAttribute("aria-label") || el.textContent).replace(/\\s+/g, " ").trim(), bg: cs.backgroundColor, color: cs.color, top: side("Top"), right: side("Right"), bottom: side("Bottom"), left: side("Left"), radius: cs.borderTopLeftRadius, padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft], height: r.height, width: r.width };
+  return { text: (el.getAttribute("aria-label") || el.textContent).replace(/\\s+/g, " ").trim(), bg: cs.backgroundColor, color: cs.color, shadow: cs.boxShadow, top: side("Top"), right: side("Right"), bottom: side("Bottom"), left: side("Left"), radius: cs.borderTopLeftRadius, padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft], height: r.height, width: r.width };
 })`;
 
 const channels = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
@@ -93,10 +93,14 @@ export function assertTintIsNotReadOnlyTile() {
   assert.ok(b[2] > b[1] && b[1] > b[0], "the read-only tile stays grey-blue");
 }
 
-// A selected chip or tile: 2px dark-green border, never colour alone.
+// The px of a line drawn just inside the border (Tailwind inset-ring), read from a computed box-shadow.
+export const insetLine = (shadow) => Number(/0px 0px 0px (\d+)px inset/.exec(shadow ?? "")?.[1] ?? 0);
+
+// A selected chip or tile: a 2px dark-green line, never colour alone. sweep_30b point 3 (23 Dec 2026): a chip draws
+// it as the 1px border plus 1px inside it, so its words do not move; a payment tile keeps the 2px border.
 export function assertSelectedLook(look, label) {
   assert.ok(look, `${label}: the control is on the page`);
-  assert.ok(look.top.width >= 2, `${label}: selected keeps its 2px border`);
+  assert.ok(look.top.width + insetLine(look.shadow) >= 2, `${label}: selected keeps its 2px line`);
   assert.equal(look.top.color, "rgb(3, 84, 63)", `${label}: the dark-green border`);
 }
 

@@ -605,7 +605,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
       {...props}
       className={`relative flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 ${look} ${layout} text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}
     >
-      {selected && <TickBadge data-add-tick="" className="absolute right-1 top-1" />}
+      {selected && !props.disabled && <TickBadge data-add-tick="" data-tile-tick="" className="absolute right-1 top-1" />}
       {plus && <span aria-hidden="true" className="shrink-0">+</span>}
       {plus && " "}
       {children}
@@ -617,7 +617,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
 // Selected: mint #D1FAE5, 2px #03543F border, icon and label #03543F and a 16px tick badge top-right
 // (never dropped). Not selected: white, 2px #64748B border, #0F172A label. Disabled: #CBD5E1 border, #94A3B8 label.
 // The one selected tick (rules_global.selected_states, ONE TICK MARK): a 16px #03543F filled circle with a
-// white tick. Used by the tiles (top-right corner) and the chips (inline before the label).
+// white tick. Used by the tiles and the chips, in the top-right corner of both.
 export function TickBadge({ className = "", ...props }) {
   return <span aria-hidden="true" className={`grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary-alt text-on-primary ${className}`} {...props}><Check size={11} strokeWidth={3.5} /></span>;
 }
@@ -741,7 +741,7 @@ export function PosActionBar({ children, secondary = null, secondaryNote = null,
 
 // The one selected-state component (rules_global.selected_states). kind="view" switches a view: navy
 // #0F172A with white text when selected. kind="choice" sets a value in a form: mint #D1FAE5, 2px #03543F
-// border, dark text and a 16px tick on the left (so it is never colour only). Unselected is white with a
+// border, dark text and a 16px tick in the corner (so it is never colour only). Unselected is white with a
 // 2px #64748B border. Solid green stays only on the one action of a screen.
 // Disabled: the payment tiles' disabled look (#CBD5E1 border, #94A3B8 label, white), not a half fade.
 // dimmed (39, 2 Dec 2026): a filter with nothing in it; it stays tappable (data-dimmed marks it). Since run 3
@@ -750,13 +750,16 @@ export function PosActionBar({ children, secondary = null, secondaryNote = null,
 // CUSTOM DATE RANGE: shown as selected exactly like a selected period button).
 // rules_global.visual_system point 14 (17 Dec 2026): the dark filled selected chip is removed; a selected view
 // chip is the same selected look as every chip (mint, 2px #03543F border, the tick).
-export const VIEW_SELECTED_LOOK = "border-primary-alt bg-light text-[#0F172A]";
+// sweep_30b points 3 and U30(2) (23 Dec 2026): choosing a chip moves nothing. The tick sits in the chip's corner
+// (CHIP_TICK; PILL_TICK inside the curve of a round chip), not before the words, and the 2px line is the 1px border
+// plus 1px drawn inside it (inset ring), so a chosen chip has exactly the inside of the chip beside it.
+export const VIEW_SELECTED_LOOK = "border! border-primary-alt bg-light text-[#0F172A] inset-ring-1 inset-ring-primary-alt";
 export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight";
+export const CHIP_TICK = "absolute right-0.5 top-0.5";
+const PILL_TICK = "absolute right-2.5 top-0.5";
 
-// tick={false}: the My money period row only. At 340px its three equal chips are 100px wide and the tick does
-// not fit beside "This month" (measured, 17 Dec 2026); the selected mint fill and the 2px border still show it.
-// Left to the owner (rules_global.visual_system point 14: STOP and report, no layout or word change).
-export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, tick = true, children, className = "", ...props }) {
+// pill: a round chip (the categories, the reasons of a balance correction).
+export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, pill = false, children, className = "", ...props }) {
   const look = disabled
     ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
     : selected
@@ -772,11 +775,9 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`flex min-h-12 min-w-0 items-center justify-center gap-1 ${CHIP_FRAME} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
+      className={`relative flex min-h-12 min-w-0 items-center justify-center gap-1 ${CHIP_FRAME} ${pill ? "rounded-full!" : ""} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
     >
-      {tick && selected && !disabled && (
-        <TickBadge data-chip-tick="" />
-      )}
+      {selected && !disabled && <TickBadge data-chip-tick="" className={pill ? PILL_TICK : CHIP_TICK} />}
       {children}
     </button>
   );

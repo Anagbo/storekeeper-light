@@ -1,4 +1,4 @@
-import { ChoiceChip, TickBadge } from "./PosComponents.jsx";
+import { ChoiceChip } from "./PosComponents.jsx";
 
 // rules_global.owed_redesign 2 and rules_global.count_tiles: one count tile per filter, on the Owed list (32) and the
 // Items list (39). Each shows the count in the big number style and the existing label under it; the selected look of
@@ -19,11 +19,9 @@ export function CountTiles({ filters, counts, selected: current, onChoose, mark,
             aria-label={label}
             {...{ [mark]: value }}
             selected={selected}
-            tick={false}
             onClick={() => onChoose(value)}
-            className={`relative min-h-14 flex-col gap-0.5! py-2 text-[17px] ${wide ? "flex-auto px-3" : "px-1.5"}`}
+            className={`min-h-14 flex-col gap-0.5! py-2 text-[17px] ${wide ? "flex-auto px-3" : "px-1.5"}`}
           >
-            {selected && <TickBadge data-chip-tick="" className="absolute right-1 top-1" />}
             {counts && <span data-count-tile-number="" {...{ [`${mark}-count`]: "" }} className={`text-[28px] font-amount-big leading-none tabular-nums ${wide ? "px-2.5" : ""}`}>{counts[value]}</span>}
             <span data-count-tile-label="" {...{ [`${mark}-label`]: "" }} className={`min-w-0 max-w-full text-center ${wide ? "whitespace-nowrap" : "[overflow-wrap:anywhere]"}`}>{label}</span>
           </ChoiceChip>

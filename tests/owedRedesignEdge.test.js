@@ -42,7 +42,8 @@ const LIST = `(() => {
       const label = tile.querySelector("[data-owed-filter-label]");
       return { name: tile.getAttribute("aria-label"), selected: tile.getAttribute("aria-selected"), count: tile.querySelector("[data-owed-filter-count]")?.textContent ?? null,
         ...box(tile), labelBox: box(label), labelSize: parseFloat(cs(label).fontSize), cut: label.scrollWidth > label.clientWidth + 0.5 || tile.scrollWidth > tile.clientWidth + 0.5,
-        tick: !!tile.querySelector("[data-chip-tick]"), border: cs(tile).borderTopWidth };
+        tick: !!tile.querySelector("[data-chip-tick]"), border: cs(tile).borderTopWidth,
+        line: parseFloat(cs(tile).borderTopWidth) + Number((/0px 0px 0px (\\d+)px inset/.exec(cs(tile).boxShadow) || [0, 0])[1]) };
     }),
     cards: cards.map((card) => {
       const name = card.querySelector("[data-party-name]");
@@ -102,7 +103,9 @@ function checkList(at, m, wide) {
     assert.ok(!t.cut && t.labelBox.l >= t.l - 0.5 && t.labelBox.r <= t.r + 0.5, `${at}: ${t.name} not cut off`);
     assert.ok(t.labelSize >= 17, `${at}: ${t.name} label 17px or larger (${t.labelSize})`);
     assert.equal(t.tick, t.selected === "true", `${at}: ${t.name} tick only when selected`);
-    assert.equal(t.border, t.selected === "true" ? "2px" : "1px", `${at}: ${t.name} border`);
+    // sweep_30b point 3: the chosen 2px line is the 1px border plus 1px inside it, so nothing moves.
+    assert.equal(t.border, "1px", `${at}: ${t.name} border`);
+    assert.equal(t.line, t.selected === "true" ? 2 : 1, `${at}: ${t.name} line`);
     assert.ok(t.r <= m.innerWidth, `${at}: ${t.name} inside the screen`);
   }
   // 3 Customer cards: name left, amount at the right on the name's line, inside the card; Late only on the late card.

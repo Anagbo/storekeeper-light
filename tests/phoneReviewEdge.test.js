@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
-import { assertTintFlat } from "./helpers/softLook.js";
+import { assertTintFlat, insetLine } from "./helpers/softLook.js";
 
 // Phone review fixes, part 2 (25 Nov 2026), real Edge at 340 and 390px: the selected looks differ as
 // specified (navy view, mint choice with a tick, solid action), Money spent shows exactly one solid green
@@ -14,7 +14,7 @@ const WIDTHS = [340, 390];
 
 const CHIPS = `(() => [...document.querySelectorAll("[data-chip]")].map((el) => {
   const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
-  return { kind: el.dataset.chip, selected: el.dataset.selected === "true", text: el.textContent.trim(), bg: cs.backgroundColor, color: cs.color, border: cs.borderTopColor, borderWidth: cs.borderTopWidth, tick: Boolean(el.querySelector("[data-chip-tick]")), left: r.left, right: r.right, top: r.top, height: r.height };
+  return { kind: el.dataset.chip, selected: el.dataset.selected === "true", text: el.textContent.trim(), bg: cs.backgroundColor, color: cs.color, border: cs.borderTopColor, borderWidth: cs.borderTopWidth, shadow: cs.boxShadow, tick: Boolean(el.querySelector("[data-chip-tick]")), left: r.left, right: r.right, top: r.top, height: r.height };
 }))()`;
 
 const PAGE = `(() => ({
@@ -48,7 +48,8 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       for (const chip of selected) {
         assert.equal(chip.bg, "rgb(209, 250, 229)", `${width} ${chip.text}: mint`);
         assert.equal(chip.border, "rgb(3, 84, 63)", `${width} ${chip.text}: #03543F border`);
-        assert.equal(chip.borderWidth, "2px", `${width} ${chip.text}: 2px border`);
+        // sweep_30b point 3: 1px border + 1px inside it, so choosing moves no word.
+        assert.equal(parseFloat(chip.borderWidth) + insetLine(chip.shadow), 2, `${width} ${chip.text}: a 2px line`);
         assert.ok(chip.tick, `${width} ${chip.text}: has the tick`);
         assert.ok(chip.left >= 0 && chip.right <= width, `${width} ${chip.text}: inside the screen`);
       }
@@ -57,7 +58,7 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
         assert.ok(!chip.tick, `${width} ${chip.text}: no tick`);
       }
       // My money periods are a view switch: since point 14 (17 Dec 2026) the selected one is mint with the 2px dark-green
-      // border, never the dark navy fill. (No tick on this row: it does not fit at 340px; reported to the owner.)
+      // line, never the dark navy fill. sweep_30b point 3 (23 Dec 2026): the tick is in the corner, so it fits at 340.
       await app.open("base", width, 800);
       await app.menuRow("My money");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-chip=view]").length === 3`), `${width}: the period buttons`);
@@ -68,7 +69,8 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       assert.equal(navy.length, 1, `${width}: one period is selected`);
       assert.notEqual(navy[0].bg, "rgb(15, 23, 42)", `${width}: never the dark fill`);
       assert.equal(navy[0].bg, "rgb(209, 250, 229)", `${width}: mint`);
-      assert.equal(navy[0].borderWidth, "2px", `${width}: the 2px border`);
+      assert.equal(parseFloat(navy[0].borderWidth) + insetLine(navy[0].shadow), 2, `${width}: the 2px line`);
+      assert.equal(navy[0].tick, true, `${width}: the period has the tick, in its corner`);
       // Collect sheet: Due now and Cash are mint choices with a tick, the three of a row fit on one line.
       await app.open("base", width, 800);
       await app.steps(["^Owed$", "^Collect from Amoto"]);

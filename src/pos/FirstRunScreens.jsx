@@ -7,16 +7,18 @@ import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searc
 import { SECONDARY_TINT } from "./softTile.js";
 import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
-import { LeaveButton, TickBadge, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
+import { ChoiceChip, LeaveButton, TickBadge, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 
 // Soft look run 3 (rules_global.visual_system points 2 and 3): a sell-mode tile is the tint at rest; chosen it
 // keeps its green fill with the 2px dark-green border and a tick. A 2px frame and 1px more padding keep the inside
-// where it was with the old 3px border.
-const MODE_TILE = "flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-2 px-[17px] py-[13px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring";
-const MODE_CHOSEN = "border-primary bg-light-strong";
+// where it was with the old 3px border. The tick is in the corner, so the words never wrap anew (sweep_30b point 3).
+const MODE_TICK = "absolute right-2 top-2";
+const MODE_TILE = "relative flex min-h-[110px] shrink-0 items-center gap-4 rounded-[22px] border-2 px-[17px] py-[13px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring";
+// The chosen 2px line: the 1px border plus 1px inside it, so the words stay where they are.
+const MODE_CHOSEN = "border! border-primary bg-light-strong inset-ring-1 inset-ring-primary";
 const MODE_REST = `border-transparent ${SECONDARY_TINT}`;
 
 export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
@@ -75,7 +77,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
           <strong className="block text-[22px] font-button">{t("setup.amountMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.amountModeHint")}</span>
         </span>
-        {sellMode === "numbers" && <TickBadge data-mode-tick="" />}
+        {sellMode === "numbers" && <TickBadge data-mode-tick="" className={MODE_TICK} />}
       </button>
       <button
         type="button"
@@ -89,7 +91,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
           <strong className="block text-[22px] font-button">{t("setup.itemsMode")}</strong>
           <span className="text-[17px] text-slate-800">{t("setup.itemsModeHint")}</span>
         </span>
-        {sellMode === "items" && <TickBadge data-mode-tick="" />}
+        {sellMode === "items" && <TickBadge data-mode-tick="" className={MODE_TICK} />}
       </button>
       <p className="text-[17px] text-slate-800">{t("setup.laterHint")}</p>
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
@@ -125,7 +127,7 @@ function CategoryTile({ category, checked, disabled, onToggle }) {
       aria-pressed={checked}
       disabled={disabled}
       onClick={() => onToggle(category.id)}
-      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${checked ? "border-primary bg-light-strong" :`border-transparent ${SECONDARY_TINT}`}`}
+      className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${checked ? MODE_CHOSEN : MODE_REST}`}
     >
       <span data-tick-box="" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500"}`}>
         {checked && <Check size={19} aria-hidden="true" />}
@@ -222,10 +224,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
             {categories.map(({ id, name }) => {
               const checked = selected.includes(id);
               return (
-                <button key={id} type="button" aria-pressed={checked} onClick={() => onSelectedChange(toggleId(selected, id))}
-                  className={`min-h-12 rounded-full border-2 px-4 text-[17px] font-button ${checked ? "border-primary bg-light-strong" : `border-transparent ${SECONDARY_TINT}`}`}>
-            {checked && <TickBadge className="mr-1.5 inline-grid align-middle" />}{name}
-                </button>
+                <ChoiceChip key={id} pill selected={checked} onClick={() => onSelectedChange(toggleId(selected, id))} className="px-4 text-[17px]">{name}</ChoiceChip>
               );
             })}
           </div>

@@ -5,8 +5,8 @@ import { Check } from "lucide-react";
 import { setPreference } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, saveReceivingNumber } from "./momoConfig.js";
-import { networkLook, NETWORKS } from "./MoMoScreens.jsx";
-import { PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, useTaskColumn } from "./PosComponents.jsx";
+import { NETWORKS } from "./MoMoScreens.jsx";
+import { ChoiceChip, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { PhoneInput } from "./fields.jsx";
@@ -122,7 +122,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         {boxed && numberErrors.message && <p id="momo-number-error" role="alert" className="mt-2 text-[17px] font-name text-status-red-900">{numberErrors.message}</p>}
         <fieldset className="mt-2">
           <legend className="mb-2 text-lg font-name">Network</legend>
-          <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className={`min-h-14 min-w-0 rounded-xl px-1 text-[17px] font-button ${networkLook(settings.network === item)}`}>{item}</button>)}</div>
+          <div className="grid grid-cols-3 gap-2">{RECEIVING_NETWORKS.map((item) => <ChoiceChip key={item} selected={settings.network === item} onClick={() => { setSettings((current) => ({ ...current, network: item })); keepDraft({ network: item }); setConfirming(false); }} className="min-h-14 px-1 text-[17px]">{item}</ChoiceChip>)}</div>
         </fieldset>
         {maskedLine && <p className="mt-2 text-[17px] font-body text-primary">{maskedLine}</p>}
       </>}
@@ -192,7 +192,7 @@ export function MoMoSetup({ params = {}, onBack, onNavigate, onUpdateParams, sho
     <label className="font-name">Business name<input data-field-exempt="readOnly" value={shopName} readOnly className="mt-1 h-14 w-full rounded-2xl border border-slate-500 bg-white px-3 text-xl" /></label>
     <fieldset>
       <legend className="mb-2 text-lg font-name">Payout network</legend>
-      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Payout ${item}`} aria-pressed={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ payoutNetwork: item }); }} className={`min-h-14 min-w-[6.5rem] flex-1 rounded-2xl px-2 font-button ${networkLook(network === item)}`}>{item}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{NETWORKS.map((item) => <ChoiceChip key={item} aria-label={`Payout ${item}`} selected={network === item} onClick={() => { setNetwork(item); onUpdateParams?.({ payoutNetwork: item }); }} className="min-h-14 min-w-[6.5rem] flex-1 px-2">{item}</ChoiceChip>)}</div>
     </fieldset>
     <label className="font-name">Payout MoMo number<PhoneInput value={number} onChange={(event) => { setNumber(event.target.value); onUpdateParams?.({ payoutNumber: event.target.value }); }} className="mt-1 h-14 w-full rounded-2xl border border-slate-500 px-3 text-xl" /></label>
     <p className="text-[17px] text-slate-800">Payouts come on Paystack’s schedule, not the moment a customer pays.</p>

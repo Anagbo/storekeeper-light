@@ -3,7 +3,7 @@ import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { getCart } from "./SellItemsParts.jsx";
-import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBottomRow, BOTTOM_ROW_PAGE, TickBadge } from "./PosComponents.jsx";
+import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import { useLayoutContext } from "./layout.js";
 import { posText as t } from "./i18n.js";
@@ -96,7 +96,6 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
         onClick={() => choosePayment("split")}
         className={`relative min-h-[68px]! w-full ${paymentMethod === "split" ? "bg-light!" : ""}`}
       >
-        {paymentMethod === "split" && <TickBadge data-tile-tick="" className="absolute right-1 top-1" />}
         <SplitIcons withOwe size={18} /> {t("review.split")}
       </AddButton>
 

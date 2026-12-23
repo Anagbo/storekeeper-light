@@ -16,7 +16,7 @@ import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
 import { LimitedList } from "./LimitedList.jsx";
 import { shortSaveName } from "./saveLabel.js";
-import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
@@ -625,10 +625,6 @@ function useSetupCategories() {
   }, ["starterCategories"], undefined);
 }
 
-// rules_global.visual_system points 2 and 14 (run 3): the starter category chips are chips like every other:
-// the secondary tint when not chosen; chosen = the selected fill, the 2px dark-green border and the tick (the
-// dark-green filled chip is gone: a filled dark-green button means the one primary action).
-const chipClass = (pressed) => `inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 text-[17px] font-button ${pressed ? VIEW_SELECTED_LOOK : `border-transparent ${SECONDARY_TINT}`}`;
 // A starter list row (a tappable choice with its tick box): the secondary tint, no outline (point 2).
 const STARTER_ROW = SECONDARY_TINT;
 
@@ -696,7 +692,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
   const needsTick = result !== undefined && selectedCount === 0;
 
   const chipButton = ({ id, name }) => (
-    <button key={id} type="button" aria-pressed={chip === id} onClick={() => pickChip(id)} className={chipClass(chip === id)}>{chip === id && <TickBadge data-chip-tick="" />}{name}</button>
+    <ChoiceChip key={id} pill selected={chip === id} onClick={() => pickChip(id)} className="px-4 text-[17px]">{name}</ChoiceChip>
   );
 
   const body = (
@@ -707,7 +703,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
           <div role="group" aria-label={t("items.starterCategories")} className="flex flex-wrap gap-2">
             {chipButton({ id: "all", name: t("items.starterAll") })}
             {chips.chosen.map(chipButton)}
-            <button type="button" aria-pressed={chip === "more"} aria-expanded={moreOpen} onClick={() => pickChip("more")} className={chipClass(chip === "more")}>{chip === "more" && <TickBadge data-chip-tick="" />}{t("setup.moreCategories")}</button>
+            <ChoiceChip pill selected={chip === "more"} aria-expanded={moreOpen} onClick={() => pickChip("more")} className="px-4 text-[17px]">{t("setup.moreCategories")}</ChoiceChip>
           </div>
           {moreOpen && (
             <div role="group" aria-label={t("setup.moreCategories")} className="flex flex-wrap gap-2">

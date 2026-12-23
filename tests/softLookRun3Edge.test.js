@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 import {
-  HEAVY_BORDERS, assertHairline, assertNoHeavyBorders, assertSecondaryTint, assertSelectedLook, lookOf, looksOf
+  HEAVY_BORDERS, assertHairline, assertNoHeavyBorders, assertSecondaryTint, assertSelectedLook, insetLine, lookOf, looksOf
 } from "./helpers/softLook.js";
 
 // Run 3 of the soft look (rules_global.visual_system points 2, 4, 13, 14 and 15), real Edge at 340 and 360: the
@@ -113,7 +113,7 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
 
 const SETUP_SEEDS = { ...SEEDS, firstRun: `await openFreshShop(); await setPreference("posSetupCompleted", false);` };
 
-test("group 4, My money, Settings and setup: cards are the hairline, the period chips have no tick, tiles, rows, the eye and the chips are the tint, Save off is the disabled grey (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+test("group 4, My money, Settings and setup: cards are the hairline, the chosen period has a corner tick, tiles, rows, the eye and the chips are the tint, Save off is the disabled grey (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SETUP_SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       const at = (what) => `${width} ${what}`;
@@ -131,12 +131,13 @@ test("group 4, My money, Settings and setup: cards are the hairline, the period 
         assertSecondaryTint(tile, at(`33 ${tile.text.slice(0, 16)}`));
         assert.ok(tile.height >= 48, at(`33 ${tile.text.slice(0, 16)} keeps 48px`));
       }
-      // Point 15a: the period chips show the chosen one by the mint fill and the 2px border, no tick.
-      const periods = await app.evaluate(`[...document.querySelectorAll("main button")].filter((b) => /^(Today|This week|This month)$/.test(b.textContent.trim())).map((b) => ({ text: b.textContent.trim(), selected: b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true" || b.dataset.selected === "true", tick: Boolean(b.querySelector("svg, [data-chip-tick]")), border: parseFloat(getComputedStyle(b).borderTopWidth), color: getComputedStyle(b).borderTopColor }))`);
+      // sweep_30b point 3 (23 Dec 2026): the chosen period has the tick of every chip, in its corner, and its 2px line is
+      // the 1px border plus 1px inside it (point 15a had no tick here: it did not fit before the words).
+      const periods = await app.evaluate(`[...document.querySelectorAll("main button")].filter((b) => /^(Today|This week|This month)$/.test(b.textContent.trim())).map((b) => ({ text: b.textContent.trim(), selected: b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true" || b.dataset.selected === "true", tick: Boolean(b.querySelector("svg, [data-chip-tick]")), border: parseFloat(getComputedStyle(b).borderTopWidth), shadow: getComputedStyle(b).boxShadow, color: getComputedStyle(b).borderTopColor }))`);
       assert.equal(periods.length, 3, at("33 the three period chips"));
-      for (const chip of periods) assert.equal(chip.tick, false, at(`33 ${chip.text}: no tick`));
+      for (const chip of periods) assert.equal(chip.tick, chip.selected, at(`33 ${chip.text}: a tick only when chosen`));
       const chosen = periods.find((chip) => chip.selected);
-      assert.ok(chosen && chosen.border === 2 && chosen.color === "rgb(3, 84, 63)", at("33 the chosen period: 2px dark-green border"));
+      assert.ok(chosen && chosen.border + insetLine(chosen.shadow) === 2 && chosen.color === "rgb(3, 84, 63)", at("33 the chosen period: 2px dark-green border"));
       // The Other dates sheet: quick rows are the tint, the sheet edge the hairline.
       await app.click("^Other dates$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-other-dates-sheet] [role=dialog]")`), "the Other dates sheet");

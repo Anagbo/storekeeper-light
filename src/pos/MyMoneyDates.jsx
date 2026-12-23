@@ -4,7 +4,7 @@ import { formatDayMonthRange } from "../lib/formatDate.js";
 import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
 import { buildMyMoneyPeriod, customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
-import { CHIP_FRAME, ChoiceChip, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { CHIP_FRAME, CHIP_TICK, ChoiceChip, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 import { SheetHeader } from "./ScreenHeader.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 
@@ -36,14 +36,14 @@ export const PERIOD_TEXT = "text-[17px] tracking-tight";
 
 // The dates of the range showing, and an X (48px) that returns to the period before it. Shown as selected
 // exactly like a selected period button (changed 14 Dec 2026): the same selected look and frame, the same
-// height (48px phone, 52px from sm) and text; the X is white. On the phone the 48px X reaches over the 2px
-// border (same colour as the fill) so the chip stays 48px like Today.
+// height (48px phone, 52px from sm) and text, and the tick of every chip in its corner (over the X's empty edge). On
+// the phone the 48px X reaches over the 1px border so the chip stays 48px like Today.
 export function RangeChip({ dates, onClear, className = "" }) {
   return (
-    <div data-range-chip="" className={`flex min-h-12 min-w-0 items-center gap-1 self-start pl-3 sm:min-h-[52px] ${CHIP_FRAME} ${VIEW_SELECTED_LOOK} ${PERIOD_TEXT} ${className}`}>
-      <TickBadge data-range-tick="" />
+    <div data-range-chip="" className={`relative flex min-h-12 min-w-0 items-center gap-1 self-start pl-3 sm:min-h-[52px] ${CHIP_FRAME} ${VIEW_SELECTED_LOOK} ${PERIOD_TEXT} ${className}`}>
+      <TickBadge data-range-tick="" className={CHIP_TICK} />
       <span className="min-w-0 break-words" aria-label={t("money.showingDates", { dates })}>{dates}</span>
-      <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`-my-0.5 -mr-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-[#0F172A] sm:my-0 sm:mr-0 ${FOCUS_RING}`}>
+      <button type="button" data-clear-range="" onClick={onClear} aria-label={t("money.clearRange", { dates })} className={`-my-px -mr-px flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-[#0F172A] sm:my-0 sm:mr-0 ${FOCUS_RING}`}>
         <X size={22} aria-hidden="true" />
       </button>
     </div>
@@ -92,7 +92,7 @@ export function PeriodChoice({ period, onOtherDates, shopRow = null, inRow = fal
       {!period.isButtonPeriod && <RangeChip dates={period.rangeDates} onClear={period.clearRange} />}
       <div data-periods="" className="grid grid-cols-3 gap-1 sm:gap-2" role="group" aria-label={t("money.choosePeriod")}>
         {MY_MONEY_PERIODS.map(([value, label]) => (
-          <ChoiceChip kind="view" key={value} tick={false} selected={period.choice.kind === value} onClick={() => period.chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
+          <ChoiceChip kind="view" key={value} selected={period.choice.kind === value} onClick={() => period.chooseButton(value)} className={`h-11 whitespace-nowrap px-0 ${PERIOD_TEXT} sm:h-[52px]`}>{t(label)}</ChoiceChip>
         ))}
       </div>
     </>

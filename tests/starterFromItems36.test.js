@@ -120,7 +120,7 @@ test("36 from 39: chips All, the setup categories, More categories; More shows t
   const labels = chipLabels(view.tree);
   assert.ok(labels.includes("Paint and finishing") && !labels.includes("Something else"));
   assert.equal(labels.filter((label) => label === "Hair and beauty").length, 1, "a setup category is not repeated under More");
-  assert.ok(chipGroups(view.tree).every((group) => buttons(group).every((chip) => /min-h-11/.test(chip.props.className))), "chips at least 44px high");
+  assert.ok(chipGroups(view.tree).every((group) => buttons(group).every((chip) => /min-h-12/.test(chip.props.className))), "chips at least 48px high (sweep_30b point 45)");
   assert.ok(chipGroups(view.tree).every((group) => /flex-wrap/.test(group.props.className)), "the chip rows wrap, no chip is hidden");
 });
 
