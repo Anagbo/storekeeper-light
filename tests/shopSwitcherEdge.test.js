@@ -78,7 +78,7 @@ async function openSwitcher(app, width) {
 }
 
 const has = (app, selector) => app.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].some((el) => el.offsetParent)`);
-const addShopRow = (width) => (phone(width) ? '[aria-labelledby="settings-add-shop-row-title"]' : '[data-settings-link="add-shop"]');
+const addShopRow = (width) => (phone(width) ? '[aria-labelledby="settings-add-shop-row-title"]' : '[data-settings-row="add-shop"]');
 
 async function openSettings(app, width) {
   if (phone(width)) await openMenu(app);
@@ -114,12 +114,20 @@ test("47 at 360 and 1280: the Add a shop row for every signed-in owner, and Back
         assert.equal(await has(app, row), false, `${caseName} has no Add a shop at ${width}px`);
       }
 
-      // Two shops: from the Settings row, Back returns to Settings.
+      // Two shops: from the Settings row, Back returns to Settings. On wide 86 is a pane of Settings (wide_v2 F): the
+      // list stays and there is no Back; the row Shop goes back to the first pane.
       await app.open("ownerTwo", width, height);
       await openSettings(app, width);
       await app.click("^Add a shop");
       await onAddShop(app);
-      await app.click("^Back$");
+      if (phone(width)) await app.click("^Back$");
+      else {
+        assert.equal(await has(app, '[data-settings-pane="add-shop"] [data-add-shop-submit]'), true, "86 is a pane");
+        assert.equal(await has(app, row), true, "the Settings list stays");
+        assert.equal(await has(app, 'main button[aria-label="Back"]'), false, "a pane has no Back");
+        await app.evaluate(`document.querySelector('[data-settings-row="shop"]').click(), true`);
+        await waitFor(() => has(app, '[data-settings-pane="shop"]'), "the Shop pane");
+      }
       await waitFor(() => has(app, row), `Back returns to Settings at ${width}px`);
       assert.equal(await has(app, "[data-shop-switcher]"), false, "no list after Back to Settings");
 

@@ -157,7 +157,9 @@ test("(b) Back only on a page opened from another page, and the sidebar marks th
       await pageIs(app, at("41 in Items"), { title: "^Items$", back: false, marked: "MyItems" });
       await row(app, "SettingsProfitTools");
       await onPage(app, "^Staff and devices");
-      await pageIs(app, at("82 from Settings"), { title: "^Staff and devices$", back: true, marked: "SettingsProfitTools" });
+      // 82 is a pane of Settings since W3 (rules_global.wide_v2 F): no page of its own, so no Back. 84 opened from it is a page.
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-settings-pane=staff]")`), at("the pane 82"));
+      await pageIs(app, at("82 in Settings"), { title: "^Settings$", back: false, marked: "SettingsProfitTools" });
     }
   });
 });

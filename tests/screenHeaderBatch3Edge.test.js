@@ -50,7 +50,8 @@ const SCREENS = [
   { name: "record", title: "Amoto", headings: [], section: true, go: amoto("^Show Amoto the record$") },
   { name: "signature", title: "Please sign", headings: [], go: amoto("^Get signature$") },
   {
-    name: "add-shop", title: "Add a shop", headings: [], ready: `!!document.querySelector("[data-add-shop-note]")`,
+    // On wide 86 is a pane of Settings (wide_v2 F): a card title in the pane, no header of its own.
+    name: "add-shop", title: "Add a shop", headings: [], phoneOnly: true, ready: `!!document.querySelector("[data-add-shop-note]")`,
     go: async (app, width) => { if (phone(width)) await app.menuRow("Settings"); else await app.click("^Settings$"); await app.click("^Add a shop"); }
   }
 ];
@@ -84,6 +85,7 @@ test("batch 3 at 340, 800 and 1280: the shared header, centred, Back by its name
     for (const [width, height] of [[340, 740], [800, 1000], [1280, 800]]) {
       for (const screen of SCREENS) {
         const at = `${screen.name} ${width}`;
+        if (screen.phoneOnly && !phone(width)) continue;
         await reach(app, screen, width, height);
         const page = await app.evaluate(PAGE);
         assert.equal(page.overflow, false, `${at}: nothing overflows`);

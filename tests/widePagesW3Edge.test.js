@@ -115,6 +115,32 @@ test("What sells and Customers and sellers at 1280 and 1024: the cards in two co
   });
 });
 
+test("Staff and devices and Add a shop at 1280 and 1024: panes, the Settings list stays, no Back", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    for (const width of [1280, 1024]) {
+      await open(app, "empty", width);
+      await settings(app, width);
+      for (const [id, name] of [["staff", "Staff and devices"], ["add-shop", "Add a shop"]]) {
+        await app.click(`^${name}`);
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-settings-pane=${id}]")`), `${width}: the ${name} pane`);
+        await settle(app);
+        const seen = await app.evaluate(`(() => {
+          const shown = (el) => el.getClientRects().length > 0;
+          const rows = [...document.querySelectorAll("[data-settings-row]")].filter(shown);
+          return {
+            title: [...document.querySelectorAll("main h1")].filter(shown).map((h) => h.textContent.trim()),
+            rows: rows.map((row) => row.dataset.settingsRow),
+            current: rows.filter((row) => row.getAttribute("aria-current") === "true").map((row) => row.dataset.settingsRow),
+            beside: document.querySelector("[data-settings-pane]").getBoundingClientRect().left > rows[0].getBoundingClientRect().right,
+            back: [...document.querySelectorAll('main [aria-label^="Back"]')].filter(shown).length
+          };
+        })()`);
+        assert.deepEqual(seen, { title: ["Settings"], rows: ["shop", "momo", "backup", "staff", "add-shop"], current: [id], beside: true, back: 0 }, `${width}: ${name}`);
+      }
+    }
+  });
+});
+
 const TITLES = `[...document.querySelectorAll("main h1")].filter((h) => h.getClientRects().length).map((h) => h.textContent.trim())`;
 test("a page is titled as its row in the bar or the sidebar: Items at 360, Items and Sell at 1280", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds, startUp: true }, async (app) => {

@@ -62,12 +62,14 @@ async function fill(app, selector, text) {
 }
 const addDisabled = (app) => app.evaluate(`[...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Add salesperson")?.disabled`);
 
+// 82 on wide is a pane of Settings (wide_v2 F): its title is the pane's.
+const ON_82 = `(document.querySelector("#settings-pane-staff") ?? document.querySelector("main h1"))?.textContent === "Staff and devices"`;
 async function openStaff(app, caseName, width, height) {
   await app.open(caseName, width, height);
   if (width < 768) await app.openMenu("^Open menu$|^Menu$");
   await app.click("^Settings$");
   await app.click("^Staff and devices");
-  await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Staff and devices"`), "82");
+  await waitFor(() => app.evaluate(ON_82), "82");
 }
 
 async function noOverflow(app, where) {
@@ -101,7 +103,7 @@ test("staff in the browser: the owner adds and removes a salesperson at 360, 800
       assert.equal(under, true, `${width}: the phone_in_use line is under the Phone field`);
       await fill(app, "main input[type=tel]", "0241234567");
       await app.click("^Add salesperson$");
-      await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Staff and devices"`), `${width}: back on 82`);
+      await waitFor(() => app.evaluate(ON_82), `${width}: back on 82`);
       await shows(app, /Esi Owusu was added\./, `${width}: the added notice`);
       assert.match(await mainText(app), /Salesperson · 024 123 4567/);
 
@@ -115,7 +117,7 @@ test("staff in the browser: the owner adds and removes a salesperson at 360, 800
       await app.click("^Remove Esi Owusu$");
       await waitFor(() => app.evaluate(`/Remove Esi Owusu\\? Their phone will stop selling\\. Sales they already made stay\\./.test(document.body.innerText)`), `${width}: the question`);
       await app.click("^Remove$");
-      await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Staff and devices"`), `${width}: back on 82 after remove`);
+      await waitFor(() => app.evaluate(ON_82), `${width}: back on 82 after remove`);
       await shows(app, /Esi Owusu was removed\./, `${width}: the removed notice`);
       await sleep(200);
       assert.equal((await mainText(app)).match(/Esi Owusu/g).length, 1, `${width}: only the notice names Esi`);

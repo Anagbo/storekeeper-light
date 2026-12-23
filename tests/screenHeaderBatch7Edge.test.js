@@ -52,8 +52,8 @@ const STAFF = [...SETTINGS, "^Staff and devices"];
 const SCREENS = [
   { name: "settings", title: /^Settings$/, steps: SETTINGS, headings: ["Shop", "Preferences", "Payments and plan", "Your records", "Your shops", "Staff"], wideHeadings: ["Shop", "Preferences"], wideBack: false },
   { name: "settings-salesperson", seed: "salesperson", title: /^Settings$/, steps: SETTINGS, headings: ["Account"], wideHeadings: ["Account"], wideBack: false },
-  { name: "backup", title: /^Backup and restore$/, steps: [...SETTINGS, "^Backup and restore"], headings: ["Save a backup", "Restore from a backup"], wideHeadings: ["Backup and restore", "Save a backup", "Restore from a backup"], pane: true },
-  { name: "staff", title: /^Staff and devices$/, steps: STAFF, headings: ["Staff", "Phones"] },
+  { name: "backup", title: /^Backup and restore$/, steps: [...SETTINGS, "^Backup and restore"], headings: ["Save a backup", "Restore from a backup"], wideHeadings: ["Backup and restore", "Save a backup", "Restore from a backup"], pane: "backup" },
+  { name: "staff", title: /^Staff and devices$/, steps: STAFF, headings: ["Staff", "Phones"], wideHeadings: ["Staff and devices", "Staff", "Phones"], pane: "staff" },
   { name: "add-salesperson", title: /^Add a salesperson$/, steps: [...STAFF, "Add a salesperson$"], headings: [] },
   { name: "salesperson", title: /^Kofi Boateng$/, steps: [...STAFF, "^Kofi Boateng, "], headings: [] },
   { name: "phone", title: /^Shared phone$/, steps: [...STAFF, "^Shared phone"], headings: ["People on this phone"] },
@@ -68,7 +68,7 @@ async function reach(app, screen, width, height) {
   await app.open(screen.seed ?? "owner", width, height);
   if (screen.steps.length && phone(width)) await app.openMenu("^Open menu$|^Menu$");
   for (const step of screen.steps) await app.click(step);
-  if (!phone(width) && screen.pane) await shown(app, `!!document.querySelector("[data-settings-pane=backup]")`);
+  if (!phone(width) && screen.pane) await shown(app, `!!document.querySelector("[data-settings-pane=${screen.pane}]")`);
   else await shown(app, `[...document.querySelectorAll("main h1")].some((h) => ${screen.title}.test(h.textContent.trim()))`);
   const wanted = phone(width) ? screen.headings : screen.wideHeadings ?? screen.headings;
   await shown(app, `${HEADINGS}.length >= ${wanted.length}`);

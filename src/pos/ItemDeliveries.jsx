@@ -14,6 +14,7 @@ import CorrectDelivery from "./CorrectDelivery.jsx";
 import { focusElement } from "./dialogFocus.js";
 import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
+import { useLayoutContext } from "./layout.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
@@ -170,6 +171,7 @@ export default function ItemDeliveries({ itemId, onBack }) {
   const [openFailed, setOpenFailed] = useState(false);
   const opener = useRef(null);
   const wide = useWideDialogs();
+  const page = useLayoutContext();
   // While the lines of before are still shown, none of them can be corrected: one is no longer there.
   const readingAgain = Boolean(loaded) && loaded.version !== version;
 
@@ -193,9 +195,11 @@ export default function ItemDeliveries({ itemId, onBack }) {
     if (!wide) focusElement(opener.current);
   }
 
+  // Wide (rules_global.wide_v2 F): the whole page, the cards in two columns from 1024px, newest first from left to right.
+  const cardsIn = (cards) => (page.wideMyMoney ? <div data-delivery-cards="" className="grid min-w-0 grid-cols-2 gap-4">{cards}</div> : cards);
   return (
-    <PosPage className="flex flex-col gap-3">
-      <ScreenHeader title={t("deliveries.title")} onBack={onBack} />
+    <PosPage wide={Boolean(page.wide)} rail={page.mode === "rail"} className="flex flex-col gap-3">
+      <ScreenHeader title={t("deliveries.title")} onBack={onBack} wide={Boolean(page.wide)} />
       {(removed || (shown && loaded?.failed)) && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t(removed ? "items.notFound" : "items.loadFailed")}</p>}
       {shown && <p data-deliveries-item="" className="break-words text-[18px] font-name text-[#0F172A]">{item.name}</p>}
       {openFailed && <AuthErrorLine>{t("deliveries.correctFailed")}</AuthErrorLine>}
@@ -206,13 +210,15 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {shown && loaded && !loaded.failed && !result && <p className="text-[17px] font-body">{t("stock.notCounted")}</p>}
       {/* The key is the place, not the id: a corrected line has a new id and the focus stays on its Correct. */}
       <LimitedList rows={batches} resetKey={itemId} rowSelector="[data-delivery], [data-stock-group]">{(shownRows) => (
-      shownRows.map((batch, place) => {
+      shownRows.length > 0 && cardsIn(shownRows.map((batch, place) => {
         const Card = batch.source === "delivery" ? DeliveryCard : StockCard;
         return <Card key={place} batch={batch} unit={result.unit} seesCost={seesCost} hidden={hidden} readingAgain={readingAgain} onCorrect={mayCorrect ? (line) => void correct(line) : null} />;
-      })
+      }))
       )}</LimitedList>
-      {figures && <SalesCard name="soldBefore" heading={t("deliveries.soldBefore")} group={figures.before} unit={figures.unit} hidden={hidden} />}
-      {figures && <SalesCard name="soldMore" heading={t("deliveries.soldMore")} group={figures.unassigned} unit={figures.unit} hidden={hidden} />}
+      {(figures?.before.soldMilli > 0 || figures?.unassigned.soldMilli > 0) && cardsIn(<>
+        <SalesCard name="soldBefore" heading={t("deliveries.soldBefore")} group={figures.before} unit={figures.unit} hidden={hidden} />
+        <SalesCard name="soldMore" heading={t("deliveries.soldMore")} group={figures.unassigned} unit={figures.unit} hidden={hidden} />
+      </>)}
       {shown && mayCorrect && correcting && <CorrectDelivery event={correcting} item={item} onClose={closeSheet} onCorrected={() => { closeSheet(); readAgain(); }} onRefused={readAgain} />}
     </PosPage>
   );

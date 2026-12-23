@@ -11,6 +11,7 @@ import { posText as t } from "./i18n.js";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { PosActionBar, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
+import { SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import { planLimitLine, planRefusalLine } from "./staff.js";
 import { ServerUnreachable, StaffLine } from "./StaffScreens.jsx";
@@ -32,6 +33,8 @@ function failureOf(error) {
 
 export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
   const online = useOnline();
+  // Wide, opened from Settings (rules_global.wide_v2 F): a pane of Settings, without Back.
+  const pane = useSettingsPane();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -71,9 +74,8 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
 
   const offline = !online;
   const unreachable = online && failure === "offline";
-  return (
-    <PosPage className="flex flex-col gap-4">
-      <ScreenHeader title={t("shops.addTitle")} onBack={onBack} backProps={{ disabled: busy }} />
+  const content = (
+    <>
       {reached && <PlanLimitNotice line={failure === "limit" ? planLine : planLimitLine("max_shops", max)} />}
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
         <fieldset data-plan-fields="" disabled={reached} className={`flex min-w-0 flex-col gap-4${reached ? " opacity-50" : ""}`}>
@@ -84,12 +86,19 @@ export default function AddShop({ onBack, addAndOpen = addShopAndOpen }) {
         {!offline && !unreachable &&(!signedIn || failure === "signIn") && <StaffLine>{t("shops.addSignIn")}</StaffLine>}
         {failure === "failed" && <AuthErrorLine id="add-shop-failed">{t("shops.addFailed")}</AuthErrorLine>}
         {failure === "plan" && planLine && <StaffLine>{planLine}</StaffLine>}
-        <PosActionBar>
+        <PosActionBar pane={Boolean(pane)}>
           <PosPrimaryButton type="submit" data-add-shop-submit="" disabled={!ready || !online || !signedIn || busy || reached} aria-describedby={reached ? PLAN_LIMIT_NOTICE_ID : undefined}>
             {busy ? t("shops.adding") : t("shops.addButton")}
           </PosPrimaryButton>
         </PosActionBar>
       </form>
+    </>
+  );
+  if (pane) return <SettingsPane id="add-shop" grow title={t("shops.addTitle")}>{content}</SettingsPane>;
+  return (
+    <PosPage className="flex flex-col gap-4">
+      <ScreenHeader title={t("shops.addTitle")} onBack={onBack} backProps={{ disabled: busy }} />
+      {content}
     </PosPage>
   );
 }

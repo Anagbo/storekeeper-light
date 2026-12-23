@@ -18,7 +18,7 @@ import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { reachProblem } from "./serverReach.js";
 import { phoneSeenText } from "./staff.js";
 import { loadPhone, phoneChangeFailure, phoneLoadFailure, phonePlanNotice } from "./staffPhone.js";
-import { ServerUnreachable, StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
+import { ServerUnreachable, StaffCard, StaffColumns, StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
 import SwitchRow from "./SwitchRow.jsx";
 import { useOnline } from "./useOnline.js";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
@@ -181,7 +181,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
     );
   }
 
-  if (!phone || !manages) return <StaffPage title={t("sharedPhone.title")} onBack={onBack}><StaffLine>{t("sharedPhone.loadFailed")}</StaffLine></StaffPage>;
+  if (!phone || !manages) return <StaffPage title={t("sharedPhone.title")} onBack={onBack} columns><StaffLine>{t("sharedPhone.loadFailed")}</StaffLine></StaffPage>;
 
   const ready = state.status === "ready";
   // Why a control that asks the server is off: offline, or the plan (the amber notice).
@@ -278,7 +278,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
   const seenLine = namedShared && signedIn ? t("staff.sharedPhoneUser", { name: signedIn, seen }) : seen;
 
   return (
-    <StaffPage title={heading} onBack={sheet ? close : onBack} busy={busy}>
+    <StaffPage title={heading} onBack={sheet ? close : onBack} busy={busy} columns>
       <p data-phone-seen="" className="-mt-2 min-w-0 break-words text-helper font-body text-[#475569]">{seenLine}</p>
       {plan && <PlanLimitNotice title={plan.title} line={plan.line} />}
       {notice && <StaffNotice key={notice} text={notice} added />}
@@ -287,7 +287,9 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
       {ready && (
         <>
           {!online && <div id={OFFLINE_ID}><StaffLine>{t("sharedPhone.offline")}</StaffLine></div>}
-          <div data-shared-switch="" className={wide ? "border-y border-edge" : `overflow-hidden ${SETTINGS_CARD}`}>
+          {/* Wide (wide_v2 F): the switch's card at the left, the people's card at the right. */}
+          <StaffColumns>
+          <div data-shared-switch="" className={`overflow-hidden ${SETTINGS_CARD} ${wide ? "px-5" : ""}`}>
             <SwitchRow
               id={SWITCH_ID}
               label={t("sharedPhone.switch")}
@@ -299,6 +301,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
               onChange={() => void switchTo(!state.shared)}
             />
           </div>
+          <StaffCard>
           {busy && !sheet && <FieldHint>{t("sharedPhone.saving")}</FieldHint>}
           <LimitedList rows={state.sellers} rowSelector="[data-seller-open]">{(shownRows) => (
           <StaffList id="shared-phone-people" title={t("sharedPhone.people")}>
@@ -336,6 +339,8 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
               {t("sharedPhone.add")}
             </AddButton>
           )}
+          </StaffCard>
+          </StaffColumns>
         </>
       )}
       {!phone.thisOne && (!sheet || wideDialog) && (

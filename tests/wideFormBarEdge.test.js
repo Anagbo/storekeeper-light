@@ -161,8 +161,7 @@ const COLUMNS = [
   { name: "18 When will they pay", steps: [...OWE, "Ama Boateng", "^Next"], see: "/^When will/" },
   { name: "26 Collect, pay part", steps: ["tab:Owed", "Ama Boateng", "^Collect", "^Pay part$"], see: "/^Collect/" },
   { name: "62 Customer sends", steps: ["sell:amount", "^5$", "^Next · ", "^MoMo$", "^Next$", "Customer sends to my number"], see: "/Customer sends/" },
-  { name: "84 Add a salesperson", steps: ["^Settings", "^Staff and devices", "Add a salesperson$"], see: "/Add a salesperson/" },
-  { name: "86 Add a shop", steps: ["^Settings", "^Add a shop"], see: "/Add a shop/" }
+  { name: "84 Add a salesperson", steps: ["^Settings", "^Staff and devices", "Add a salesperson$"], see: "/Add a salesperson/" }
 ];
 
 test("task columns: the main button is 240px at the right of a bar that is in the window (selling and credit)", { skip, timeout: 300_000 }, async () => {
@@ -230,6 +229,8 @@ test("Settings Shop, 40 and 41: the bar of a pane, and one green button while an
   };
   await run(async (app) => {
     await bothSizes(app, "data", { name: "47 Settings, Shop", steps: ["^Settings"], see: "/^Settings/" }, (at, where) => goodBar(at, where, { scope: '[data-action-bar="pane"]:has([data-settings-save])' }));
+    // A pane of Settings since W3 (wide_v2 F), as the Shop pane.
+    await bothSizes(app, "data", { name: "86 Add a shop", steps: ["^Settings", "^Add a shop"], see: "/^Settings/" }, (at, where) => goodBar(at, where, { scope: '[data-action-bar="pane"]:has([data-add-shop-submit])' }));
     await bothSizes(app, "data", { name: "41 New item", steps: ["tab:Items", "New item$"], see: "/Items/" }, oneGreen);
     await bothSizes(app, "data", { name: "40 Edit item", steps: ["tab:Items", "^Item 01"], see: "/Items/" }, oneGreen);
   });

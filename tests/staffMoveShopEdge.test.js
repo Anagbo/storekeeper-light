@@ -47,7 +47,8 @@ test("83 Move to another shop at 360 and 1280: opens, moves, and the shop block 
       const phone = width < 768;
       // layout_v2 point 4: on the phone the person-and-shop row of the account sheet (a button for an owner with two shops).
       const block = phone ? 'button[data-account-row="shop"]' : "[data-side-shop-block]";
-      const heading = (title) => waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === ${JSON.stringify(title)}`), `${width}: ${title}`);
+      // 82 on wide is a pane of Settings (wide_v2 F): its title is the pane's.
+      const heading = (title) => waitFor(() => app.evaluate(`(document.querySelector("#settings-pane-staff") ?? document.querySelector("main h1"))?.textContent === ${JSON.stringify(title)}`), `${width}: ${title}`);
       const shows = (pattern, what) => waitFor(async () => pattern.test(await app.evaluate("document.body.innerText")), `${width}: ${what}`);
       const openMenu = async () => {
         if (!phone) return;

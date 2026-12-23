@@ -95,7 +95,7 @@ test("batch 13 at 800 and 1280: Sell with items (wide) and the Settings panes", 
 
       await app.open("settings", width, height);
       await app.click("^Settings$");
-      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-settings-row]").length === 4`), `${width}px: the four rows`);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-settings-row]").length === 5`), `${width}px: the five rows (82 is a pane, wide_v2 F)`);
       await app.click("^Shop");
       await waitFor(() => visible(app, "[data-settings-pane] [data-card-title]"), `${width}px: the Shop pane`);
       const pane = await app.evaluate(`(() => { const el = document.querySelector("[data-settings-pane] h2"); const s = getComputedStyle(el); return { card: el.hasAttribute("data-card-title"), size: parseFloat(s.fontSize), weight: Number(s.fontWeight) }; })()`);

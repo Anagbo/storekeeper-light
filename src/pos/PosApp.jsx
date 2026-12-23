@@ -189,17 +189,28 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.ManualDebtAmount, POS_ROUTES.ManualDebtSaved, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit,
   POS_ROUTES.MoMoChoice, POS_ROUTES.MoMoDirect, POS_ROUTES.PaymentSettings, POS_ROUTES.MoMoSetup,
   POS_ROUTES.MoMoPayment, POS_ROUTES.MoMoWaiting, POS_ROUTES.MoMoCode, POS_ROUTES.MoMoNotCompleted,
-  POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock, POS_ROUTES.ItemDeliveries,
+  POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
-  POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone, POS_ROUTES.AddShop,
+  POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.AddShop,
   POS_ROUTES.NotSent,
   // wide_v2 D: the sign-in family is in the same panel.
   POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin, POS_ROUTES.ConnectShop, POS_ROUTES.RecoveryCode, POS_ROUTES.ReconnectShop
 ]);
 
-// Wide D13: the Settings section each of 63, 64 and 71 is drawn in.
-const SETTINGS_PANES = Object.freeze({ [POS_ROUTES.PaymentSettings]: "momo", [POS_ROUTES.MyPlan]: "plan", [POS_ROUTES.BackupRestore]: "backup" });
+// Wide D13: the Settings section each of 63, 64, 71, 82 and 86 is drawn in.
+const SETTINGS_PANES = Object.freeze({
+  [POS_ROUTES.PaymentSettings]: "momo", [POS_ROUTES.MyPlan]: "plan", [POS_ROUTES.BackupRestore]: "backup",
+  [POS_ROUTES.StaffAndDevices]: "staff", [POS_ROUTES.AddShop]: "add-shop"
+});
+// Settings, the screen right below, with that section in its pane; null when the screen has no pane or was not opened
+// from Settings (Add another shop in Your shops: its Back goes to Your shops).
+function settingsPaneState(current, route, params) {
+  const section = SETTINGS_PANES[route];
+  const settings = current.history.at(-1);
+  if (!section || params.fromShops || settings?.current !== POS_ROUTES.SettingsProfitTools) return null;
+  return { ...settings, history: current.history.slice(0, -1), params: { ...settings.params, settingsSection: section, ...params } };
+}
 
 // The latest My items (39) entry in the history, with what came before it; a fresh 39 when there is none.
 function itemListState(current) {
@@ -666,17 +677,13 @@ export default function PosApp() {
     });
   }, [layout.wide, routeState.current]);
 
-  // Wide D13 is one page on the Settings route: 63, 64 or 71 opened from Settings when the window grows
-  // past the phone layout become Settings with that section in the pane (an unsaved MoMo draft goes along).
+  // Wide D13 is one page on the Settings route: 63, 64, 71, 82 or 86 opened from Settings when the window grows
+  // past the phone layout become Settings with that section in the pane (an unsaved MoMo draft and 82's notice go along).
   useEffect(() => {
-    if (!layout.wide) return;
-    const section = SETTINGS_PANES[routeState.current];
-    const below = routeState.history.at(-1);
-    if (!section || below?.current !== POS_ROUTES.SettingsProfitTools) return;
+    if (!layout.wide || !settingsPaneState(routeState, routeState.current, routeState.params)) return;
     commit((current) => {
-      const { momoSettingsDraft } = current.params;
-      const settings = current.history.at(-1);
-      return { ...settings, history: current.history.slice(0, -1), params: { ...settings.params, settingsSection: section, ...(momoSettingsDraft && { momoSettingsDraft }) } };
+      const { momoSettingsDraft, staffNotice, staffAdded } = current.params;
+      return settingsPaneState(current, current.current, { ...(momoSettingsDraft && { momoSettingsDraft }), ...(staffNotice && { staffNotice, staffAdded }) }) ?? current;
     });
   }, [layout.wide, routeState.current]);
 
@@ -695,9 +702,9 @@ export default function PosApp() {
   }
 
   // Go back to an existing hub screen (16, 19) instead of stacking a copy (K4, E3).
-  // If it is not in history, open it as before.
+  // If it is not in history, open it as before. On wide 82 is a pane of Settings: 84, 83 and 89 go back to it there.
   function returnTo(route, params = {}, predicate) {
-    commit((current) => popToRoute(current, route, params, predicate) ?? pushRoute(current, route, params));
+    commit((current) => popToRoute(current, route, params, predicate) ?? (layout.wide ? settingsPaneState(current, route, params) : null) ?? pushRoute(current, route, params));
     setNotice("");
   }
 
@@ -923,12 +930,14 @@ export default function PosApp() {
   const reconnecting = route === POS_ROUTES.ReconnectShop;
   const hidePhoneHeader = route === POS_ROUTES.SignIn || reconnecting;
   const showResend = !accessLost && !hidePhoneHeader && route !== POS_ROUTES.ChoosePin;
+  // 82 as the pane of Settings on wide.
+  const staffPane = layout.wide && route === POS_ROUTES.SettingsProfitTools && pageState.params?.settingsSection === "staff";
   useEffect(() => {
-    if (!blocked && isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices)) {
+    if (!blocked && isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices || staffPane)) {
       const shopId = currentShopId();
       if (shopId) void startShopSync(shopId).run("ownerView");
     }
-  }, [route, blocked]);
+  }, [route, blocked, staffPane]);
   // Shared phone (87, 88): who is selling. A touch, a key or a navigation is activity for the 5-minute
   // idle lock (src/sync/sellingAs.js).
   const sellerList = useSellerList();

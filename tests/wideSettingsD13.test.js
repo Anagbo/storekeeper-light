@@ -43,20 +43,21 @@ async function row(app, id) {
 }
 const buttonNames = (root) => [...walk(root)].filter((node) => node.type === "button").map((node) => node.props["aria-label"] ?? textOf(node).trim());
 
-test("D13 at 768 and 1280: four rows, Shop selected first, each section in the pane, no Back or Done", async () => {
+// Staff and devices (82) is a section too since rules_global.wide_v2 F (23 Dec 2026); Add a shop (86) for a signed-in owner.
+test("D13 at 768 and 1280: five rows, Shop selected first, each section in the pane, no Back or Done", async () => {
   for (const width of [768, 1280]) {
     const app = await open(width);
     await app.side("SettingsProfitTools");
     assert.equal(app.route, "SettingsProfitTools");
-    assert.deepEqual(rows(app).map((node) => node.props["data-settings-row"]), ["shop", "momo", "plan", "backup"], `${width}: the four rows`);
-    assert.deepEqual(rows(app).map((node) => textOf(node)), ["ShopName and preferences", "MoMo paymentsNot set up", "My planNot active", "Backup and restoreSave or restore your records"]);
+    assert.deepEqual(rows(app).map((node) => node.props["data-settings-row"]), ["shop", "momo", "plan", "backup", "staff"], `${width}: the five rows`);
+    assert.deepEqual(rows(app).slice(0, 4).map((node) => textOf(node)), ["ShopName and preferences", "MoMo paymentsNot set up", "My planNot active", "Backup and restoreSave or restore your records"]);
     assert.equal(rows(app)[0].props["aria-current"], "true", `${width}: Shop selected first`);
     assert.equal(pane(app).props["data-settings-pane"], "shop");
     assert.match(textOf(pane(app)), /Shop name.*Save.*Preferences.*Show estimated profit.*A good guess, not exact/);
     const names = buttonNames(app.view.tree);
     assert.ok(!names.includes("Back") && !names.includes("Done"), `${width}: no Back and no Done (${names.join(", ")})`);
 
-    for (const [id, title, route] of [["momo", "MoMo payments", "PaymentSettings"], ["plan", "My plan", "MyPlan"], ["backup", "Backup and restore", "BackupRestore"]]) {
+    for (const [id, title, route] of [["momo", "MoMo payments", "PaymentSettings"], ["plan", "My plan", "MyPlan"], ["backup", "Backup and restore", "BackupRestore"], ["staff", "Staff and devices", "StaffAndDevices"]]) {
       await row(app, id);
       assert.equal(app.route, "SettingsProfitTools", `${width}: ${id} stays on Settings (not ${route})`);
       assert.equal(pane(app).props["data-settings-pane"], id);
@@ -70,7 +71,7 @@ test("D13 at 768 and 1280: four rows, Shop selected first, each section in the p
 test("D13 without the subscription flag: no My plan row", async () => {
   const app = await open(1280, { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" });
   await app.side("SettingsProfitTools");
-  assert.deepEqual(rows(app).map((node) => node.props["data-settings-row"]), ["shop", "momo", "backup"]);
+  assert.deepEqual(rows(app).map((node) => node.props["data-settings-row"]), ["shop", "momo", "backup", "staff"]);
 });
 
 test("phone: 47 keeps its groups, Back and Done; 63, 64 and 71 stay screens of their own", async () => {
@@ -88,14 +89,16 @@ test("phone: 47 keeps its groups, Back and Done; 63, 64 and 71 stay screens of t
   }
 });
 
-test("a 63, 64 or 71 opened from Settings on the phone becomes that pane when the window grows", async () => {
-  const app = await open(undefined);
-  await app.menuRow("Settings");
-  await app.tap(/^Backup and restore/);
-  assert.equal(app.route, "BackupRestore");
-  await app.resize(1280);
-  assert.equal(app.route, "SettingsProfitTools");
-  assert.equal(pane(app).props["data-settings-pane"], "backup");
+test("a 63, 64, 71 or 82 opened from Settings on the phone becomes that pane when the window grows", async () => {
+  for (const [label, route, id] of [[/^Backup and restore/, "BackupRestore", "backup"], [/^Staff and devices/, "StaffAndDevices", "staff"]]) {
+    const app = await open(undefined);
+    await app.menuRow("Settings");
+    await app.tap(label);
+    assert.equal(app.route, route);
+    await app.resize(1280);
+    assert.equal(app.route, "SettingsProfitTools");
+    assert.equal(pane(app).props["data-settings-pane"], id);
+  }
 });
 
 const pressKey = (key) => { for (const listener of [...(window.__listeners.keydown ?? [])]) listener({ key, target: null, preventDefault() {}, stopPropagation() {} }); };

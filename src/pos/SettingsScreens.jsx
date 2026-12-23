@@ -22,7 +22,9 @@ import { NewRecoveryCodeAsk } from "./ConnectShop.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { PaymentSettings } from "./MoMoSettings.jsx";
 import { MyPlan } from "./PlanScreens.jsx";
+import AddShop from "./AddShop.jsx";
 import BackupRestore from "./BackupRestore.jsx";
+import { StaffAndDevices } from "./StaffScreens.jsx";
 import ColoursRow from "./ColoursRow.jsx";
 import ExcelLookRow from "./ExcelLookRow.jsx";
 import SellChoiceRow from "./SellChoiceRow.jsx";
@@ -69,13 +71,11 @@ function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }
 
 // Wide D13: one section row in the list, a 60px+ button with the phone row's icon, the title, its status
 // line (one line) and the Active tag on My plan. The selected one is marked (aria-current).
-// link: the row opens a screen of its own (Staff and devices, 82) instead of a section in the pane.
-function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link = false }) {
+function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick }) {
   return (
     <button
       type="button"
-      data-settings-row={link ? undefined : id}
-      data-settings-link={link ? id : undefined}
+      data-settings-row={id}
       aria-current={current ? "true" : undefined}
       aria-labelledby={`settings-row-${id}-title`}
       aria-describedby={`settings-row-${id}-detail`}
@@ -153,7 +153,8 @@ function AccountRows({ onNavigate, wide = false }) {
   );
 }
 
-const SECTIONS = ["shop", "momo", "plan", "backup"];
+// The sections of the wide list; Staff and devices (82) and Add a shop (86) are panes too (rules_global.wide_v2 F).
+const SECTIONS = ["shop", "momo", "plan", "backup", "staff", "add-shop"];
 // Save (63, 71): green with no outline once something changes; the one disabled grey (#E2E8F0, text #64748B)
 // while there is nothing to save (rules_global.visual_system, soft look run 3).
 const SAVE_ON = "bg-primary-alt text-on-primary";
@@ -368,15 +369,19 @@ export function SettingsProfitTools({
     // Wide D13 (wide_layout.screens["47 Settings"]): list with detail on this route. The selected section
     // is this route's own param (settingsSection), changed by replacing the entry, so the drafts kept in
     // the same params (shopNameDraft, momoSettingsDraft) survive switching sections. No Done.
-    const sections = SECTIONS.filter((id) => id !== "plan" || subscriptionEnabled);
+    const may = { plan: subscriptionEnabled, staff: managesStaff, "add-shop": canAdd };
+    const sections = SECTIONS.filter((id) => may[id] !== false);
     const section = sections.includes(params.settingsSection) ? params.settingsSection : "shop";
-    const select = (id) => { if (id !== section) onUpdateParams?.({ settingsSection: id }); };
+    // The notice 84, 83 or 89 came back to 82 with is shown once: another section drops it.
+    const select = (id) => { if (id !== section) onUpdateParams?.({ settingsSection: id, ...(params.staffNotice && { staffNotice: undefined, staffAdded: undefined }) }); };
     const rail = layoutMode === "rail";
     const rows = {
       shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit || owner ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
       plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-[17px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> },
-      backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") }
+      backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") },
+      staff: { icon: Users, title: t("settings.staff"), detail: t("settings.staffDetail") },
+      "add-shop": { icon: Store, title: t("settings.addShop"), detail: t("settings.addShopDetail") }
     };
     const pane = section === "momo" ? (
       <PaymentSettings params={params} onBack={() => {}} onNavigate={onNavigate} onUpdateParams={onUpdateParams} onPaneSaved={() => loadMomoSetUp()} />
@@ -384,6 +389,10 @@ export function SettingsProfitTools({
       <MyPlan expiry={subscriptionExpiry} onNavigate={onNavigate} subscriptionExpiry={subscriptionExpiry} trialActive={trialActive} trialExpiry={trialExpiry} />
     ) : section === "backup" ? (
       <BackupRestore />
+    ) : section === "staff" ? (
+      <StaffAndDevices params={params} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />
+    ) : section === "add-shop" ? (
+      <AddShop />
     ) : (
       <SettingsPane id="shop" grow title={t("settings.groupShop")}>
         <form onSubmit={saveShopName} className="flex flex-col gap-2">
@@ -426,8 +435,6 @@ export function SettingsProfitTools({
         <div data-settings-columns="" className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "280px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
-            {managesStaff && <SectionRow link id="staff" icon={Users} title={t("settings.staff")} detail={t("settings.staffDetail")} onClick={() => onNavigate?.("StaffAndDevices")} />}
-            {canAdd && <SectionRow link id="add-shop" icon={Store} title={t("settings.addShop")} detail={t("settings.addShopDetail")} onClick={() => onNavigate?.("AddShop")} />}
           </nav>
           <div data-settings-detail="" className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
             <SettingsPaneContext.Provider value={layoutMode}>{pane}</SettingsPaneContext.Provider>

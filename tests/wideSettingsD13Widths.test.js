@@ -55,15 +55,15 @@ test("D13 at 768 and 1280: list and pane visible, no sideways scroll, Save in th
       const at = `${width}x${height}`;
       await app.open("settings", width, height);
       await app.click("^Settings$");
-      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-settings-row]").length === 4`), `${at}: the four rows`);
-      for (const id of ["shop", "momo", "plan", "backup"]) {
-        await app.click(`^${{ shop: "Shop", momo: "MoMo payments", plan: "My plan", backup: "Backup and restore" }[id]}`);
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-settings-row]").length === 5`), `${at}: the five rows`);
+      for (const id of ["shop", "momo", "plan", "backup", "staff"]) {
+        await app.click(`^${{ shop: "Shop", momo: "MoMo payments", plan: "My plan", backup: "Backup and restore", staff: "Staff and devices" }[id]}`);
         await waitFor(() => app.evaluate(`document.querySelector("[data-settings-pane]")?.dataset.settingsPane === ${JSON.stringify(id)}`), `${at}: the ${id} pane`);
         await sleep(300);
         const m = await app.evaluate(MEASURE);
         assert.ok(m.scrollWidth <= m.innerWidth, `${at} ${id}: no sideways scroll (${m.scrollWidth} > ${m.innerWidth})`);
         assert.ok(m.pageScroll <= 0, `${at} ${id}: no page scroll (${m.pageScroll})`);
-        assert.deepEqual(m.rows.map((row) => row.id), ["shop", "momo", "plan", "backup"], `${at} ${id}: no section lost`);
+        assert.deepEqual(m.rows.map((row) => row.id), ["shop", "momo", "plan", "backup", "staff"], `${at} ${id}: no section lost`);
         for (const row of m.rows) assert.ok(row.t >= 0 && row.b <= m.innerHeight && row.h >= 60, `${at} ${id}: row ${row.id} visible and 60px+ (${row.h})`);
         for (const detail of m.details) assert.ok(!detail.cut, `${at}: "${detail.text}" not cut (it may wrap to a second line)`);
         assert.ok(m.pane.l >= m.list.r && m.pane.t >= 0, `${at} ${id}: the pane beside the list, not above the window`);

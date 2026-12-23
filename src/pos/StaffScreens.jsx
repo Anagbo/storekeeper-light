@@ -17,7 +17,7 @@ import PinField, { isFullPin } from "./PinField.jsx";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
-import { SETTINGS_CARD } from "./SettingsPane.jsx";
+import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, phoneSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
 import { keepStaffNames } from "./staffNames.js";
@@ -28,26 +28,43 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // 82 to 84 (approved 2 Dec 2026, mock). Owner only: ownerRoutes.js sends a salesperson Home. The open shop
 // only. Everything comes from the server each time; offline a soft grey line says so, never a kept list.
 // Phone: each list is a card with the Settings list card's border and radius, its heading above it.
-// Wide (the task column): the same lists flat, rows separated by thin #E2E8F0 lines.
+// Wide: the same lists flat, rows separated by thin #E2E8F0 lines. 82 opened from Settings is a pane of Settings
+// (rules_global.wide_v2 F), 84 is a task column, 83 and 89 have the whole page with cards in two columns.
 
 export function useWide() {
   return useLayoutContext().mode !== "phone";
 }
 
-export function StaffPage({ title, onBack, busy = false, children }) {
+// columns: a wide page of its own, not a task column (83, 89).
+export function StaffPage({ title, onBack, busy = false, columns = false, children }) {
+  const { wide, mode } = useLayoutContext();
+  const pane = useSettingsPane();
+  if (pane) return <SettingsPane id="staff" grow title={title}>{children}</SettingsPane>;
+  const page = columns && Boolean(wide);
   return (
-    <PosPage className="flex flex-col gap-4">
-      <ScreenHeader title={title} onBack={onBack} backProps={{ disabled: busy }} />
+    <PosPage wide={page} rail={mode === "rail"} className="flex flex-col gap-4">
+      <ScreenHeader title={title} onBack={onBack} backProps={{ disabled: busy }} wide={page} />
       {children}
     </PosPage>
   );
 }
 
+// 83 and 89 on wide: two columns of cards from 1024px, one under 1024px. On the phone nothing of its own.
+export function StaffColumns({ children }) {
+  const { wide, wideMyMoney } = useLayoutContext();
+  return wide ? <div data-staff-columns="" className={`grid min-w-0 items-start gap-4 ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>{children}</div> : children;
+}
+export function StaffCard({ children }) {
+  return useWide() ? <div data-staff-card="" className={`flex min-w-0 flex-col gap-4 ${SETTINGS_CARD} px-5 py-4`}>{children}</div> : children;
+}
+
 export function StaffList({ id, title, children }) {
   const wide = useWide();
+  // Inside the pane of Settings, under its title, and inside a card: a card title, not a section heading.
+  const Heading = wide ? CardTitle : SectionHeading;
   return (
     <section aria-labelledby={id} data-staff-list={id}>
-      <SectionHeading id={id}>{title}</SectionHeading>
+      <Heading id={id} className={wide ? "pb-2" : ""}>{title}</Heading>
       <div className={wide ? "divide-y divide-edge border-y border-edge" : `divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>{children}</div>
     </section>
   );
@@ -349,7 +366,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
   // What Try again repeats after a request got no answer.
   const retryRef = useRef(null);
   useBackBlock(busy);
-  if (!person) return <StaffPage title={t("staff.memberTitle")} onBack={onBack}><StaffLine>{t("staff.loadFailed")}</StaffLine></StaffPage>;
+  if (!person) return <StaffPage title={t("staff.memberTitle")} onBack={onBack} columns><StaffLine>{t("staff.loadFailed")}</StaffLine></StaffPage>;
   const name = displayName(person.name);
   const device = latestDevice(person);
   const openShopId = getShopState().shopId;
@@ -441,15 +458,17 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
   const unreachable = online && (failure === "offline" || moveFailure === "offline");
   const tryAgain = () => retryRef.current?.();
   return (
-    <StaffPage title={name} onBack={onBack} busy={busy}>
-      <dl data-staff-details="" className={wide ? "divide-y divide-edge border-y border-edge" : `divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>
+    <StaffPage title={name} onBack={onBack} busy={busy} columns>
+      <StaffColumns>
+      <dl data-staff-details="" className={`divide-y divide-edge-soft overflow-hidden ${SETTINGS_CARD}`}>
         {details.map(([label, value]) => (
-          <div key={label} className={`flex min-h-16 flex-col justify-center ${wide ? "px-1 py-3" : "px-4 py-3"}`}>
+          <div key={label} className={`flex min-h-16 flex-col justify-center ${wide ? "px-5 py-3" : "px-4 py-3"}`}>
             <dt className="text-[17px] font-body text-[#475569]">{label}</dt>
             <dd className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{value}</dd>
           </div>
         ))}
       </dl>
+      <StaffCard>
       <p data-staff-note="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569]`}>{t("staff.memberNote", { name })}</p>
       {moveOffline && <StaffLine>{t("staff.moveOffline", { name })}</StaffLine>}
       {unreachable && <ServerUnreachable onTryAgain={tryAgain} disabled={busy} />}
@@ -480,6 +499,8 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       ) : (
         <section role="alertdialog" aria-labelledby="staff-remove-title" className="flex flex-col gap-3 rounded-[18px] border border-edge bg-white p-4">{ask}</section>
       ))}
+      </StaffCard>
+      </StaffColumns>
     </StaffPage>
   );
 }

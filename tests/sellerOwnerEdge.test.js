@@ -46,7 +46,8 @@ const SEEDS = { owner: `
 
 const text = (app) => app.evaluate("document.body.innerText");
 const shows = (app, re, what) => waitFor(async () => re.test(await text(app)), what);
-const title = (app, value) => waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === ${JSON.stringify(value)}`), value);
+// 82 on wide is a pane of Settings (wide_v2 F): its title is the pane's.
+const title = (app, value) => waitFor(() => app.evaluate(`(document.querySelector("#settings-pane-staff") ?? document.querySelector("main h1"))?.textContent === ${JSON.stringify(value)}`), value);
 
 async function fits(app, where) {
   const measured = await app.measure();

@@ -101,7 +101,8 @@ test("Deliveries in Edge at 340, 800 and 1280: the row, the three cards, Back", 
       assert.deepEqual(screen.outsideCard, [], `${at}: nothing outside its card`);
       assert.deepEqual(screen.small, [], `${at}: no text under 17px`);
       assert.ok(screen.back.height >= 48 && screen.back.width >= 48, `${at}: Back is 48px or more`);
-      if (width > 340) assert.ok(screen.cardWidth <= 640, `${at}: the cards stay in the 640px column (${screen.cardWidth})`);
+      // rules_global.wide_v2 F (23 Dec 2026): two columns of cards from 1024px; at 800 the page's one column beside the rail.
+      if (width > 340) assert.ok(screen.cardWidth <= (width === 1280 ? 600 : 680), `${at}: the cards stay in their column (${screen.cardWidth})`);
       await app.click("^Back$");
       await waitFor(() => app.evaluate(ROW), `${at}: the item again after Back`);
     }
