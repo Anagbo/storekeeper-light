@@ -36,7 +36,6 @@ const seeds = {
 const EACH_LOAD = `
   window.__do = {
     item: (name, pricePesewas) => createProduct({ name, pricePesewas }).then(() => true),
-    mode: (mode) => setPreference("sellMode", mode).then(() => true),
     price: (name, pricePesewas) => db.products.filter((product) => product.name === name).modify({ defaultPricePesewas: pricePesewas }).then(() => true),
     connect: async () => { const { getShopState } = await import("./src/db/shopState.js"); await (await import("./src/sync/connection.js")).rememberConnectedShops([getShopState().shopId]); return true; }
   };
@@ -49,7 +48,17 @@ const EACH_LOAD = `
   };
   // __now is kept apart from the list, so emptying the list does not record the state still on the page again.
   window.__now = null;
+  // The same for the row of 47: every choice ever drawn as the chosen one, for each time the row came on the page.
+  window.__choices = [];
+  let choiceRow = null;
+  const watchChoice = () => {
+    const row = document.querySelector("[data-sell-choice]");
+    const chosen = row ? [...row.querySelectorAll("[data-sell-choice-value]")].filter((chip) => chip.getAttribute("aria-pressed") === "true").map((chip) => chip.textContent.trim()).join(" and ") : null;
+    if (chosen !== choiceRow && chosen !== null) window.__choices.push(chosen);
+    choiceRow = chosen;
+  };
   new MutationObserver(() => {
+    watchChoice();
     const now = state();
     if (now === window.__now) return;
     window.__now = now;

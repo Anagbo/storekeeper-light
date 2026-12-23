@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { setupChecklist } from "../src/pos/setupChecklist.js";
-import { becomeRole, freshShop } from "./helpers/roleApp.js";
-import { render, setLiveQuery } from "./helpers/renderJsx.js";
+import { becomeRole, freshShop, goTo, openAs, reloadQueries } from "./helpers/roleApp.js";
+import { render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // rules_global.setup_checklist, the check that comes with the first load: the rows from facts, the facts read together,
 // “not known” until every one is read, and “Skip for now” kept on this phone only.
@@ -84,6 +84,34 @@ test("the facts are the shop's own: choice, items, prices, MoMo number, connecti
   assert.equal((await read()).salespersonCount, 0, "the owner is not a salesperson");
   await m.db.syncState.put({ key: "staffNames", staff: [{ userId: "u-1", name: "Ama" }, { userId: "u-2", name: "Kofi" }] });
   assert.equal((await read()).salespersonCount, 1);
+});
+
+test("47, Preferences: How do you want to sell? is the choice of 21, saved on the shop record; a salesperson has no row", async () => {
+  const { m, shopId } = await newShop();
+  const nodes = (app, name) => [...walk(app.view.tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
+  const row = (app) => nodes(app, "data-sell-choice")[0];
+  const chips = (app) => nodes(app, "data-sell-choice-value").map((node) => [textOf(node), node.props["aria-pressed"]]);
+  const owner = await openAs(m, shopId, "owner");
+  try {
+    await goTo(owner, "SettingsProfitTools");
+    assert.match(textOf(row(owner)), /^How do you want to sell\?/);
+    assert.deepEqual(chips(owner), [["Just numbers", true], ["With items", false]], "nothing saved: as 21 and the setup card read it");
+    await m.db.outbox.clear();
+    nodes(owner, "data-sell-choice-value")[1].props.onClick();
+    await owner.settle();
+    reloadQueries();
+    await owner.settle();
+    assert.deepEqual(chips(owner), [["Just numbers", false], ["With items", true]]);
+    assert.equal((await m.shops.getShopRecord()).sellMode, "items", "where 21 saves it");
+    assert.ok((await m.db.outbox.toArray()).some((record) => record.table === "shop" && record.recordId === shopId), "waits to be sent");
+    assert.equal((await m.setup.readSetupFacts(shopId)).sellMode, "items", "the setup card reads the same field");
+  } finally { owner.restoreConsole(); }
+  const seller = await openAs(m, shopId, "salesperson");
+  try {
+    await goTo(seller, "SettingsProfitTools");
+    assert.equal(row(seller), undefined);
+    assert.doesNotMatch(seller.text(), /How do you want to sell/);
+  } finally { seller.restoreConsole(); }
 });
 
 // The hook, with the answer of the live query given by the test.

@@ -25,6 +25,7 @@ import { MyPlan } from "./PlanScreens.jsx";
 import BackupRestore from "./BackupRestore.jsx";
 import ColoursRow from "./ColoursRow.jsx";
 import ExcelLookRow from "./ExcelLookRow.jsx";
+import SellChoiceRow from "./SellChoiceRow.jsx";
 import SwitchRow from "./SwitchRow.jsx";
 import { FieldHint } from "./AuthForm.jsx";
 import { SETTINGS_CARD, SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
@@ -408,6 +409,7 @@ export function SettingsProfitTools({
             <CardTitle id="settings-preferences">{t("settings.groupPreferences")}</CardTitle>
             {/* The thin row line of the phone's Settings cards between the two switches. */}
             <div data-preferences-rows="" className="divide-y divide-edge-soft">
+              <SellChoiceRow wide onError={setError} />
               {seesProfit && showProfit !== null && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
               {requireItemsRow}
               <ColoursRow wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
@@ -462,6 +464,7 @@ export function SettingsProfitTools({
 
       {(seesProfit || owner) && (
         <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
+          <SellChoiceRow onError={setError} />
           {seesProfit && showProfit !== null && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
           {requireItemsRow}
           <ColoursRow subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />

@@ -40,6 +40,44 @@ async function shot(app, name, width) {
   writeFileSync(`${SHOTS}/${name}-${width}.png`, Buffer.from(data, "base64"));
 }
 
+const CHOICE = `(() => {
+  const row = document.querySelector("[data-sell-choice]");
+  if (!row) return null;
+  row.scrollIntoView({ block: "center" });
+  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, height: r.height }; };
+  const chips = [...row.querySelectorAll("[data-sell-choice-value]")];
+  const texts = [...row.querySelectorAll("*")].filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()));
+  return {
+    label: row.querySelector("#settings-sell-choice-label").textContent, ...box(row),
+    chips: chips.map((chip) => ({ ...box(chip), text: chip.textContent.trim(), chosen: chip.getAttribute("aria-pressed") === "true", tick: !!chip.querySelector("[data-chip-tick]"), clipped: chip.scrollWidth > chip.clientWidth + 1, lines: Math.round((() => { const range = document.createRange(); range.selectNodeContents(chip); return range.getBoundingClientRect().height; })() / parseFloat(getComputedStyle(chip).lineHeight)) })),
+    group: row.closest("section, div.border-t-2")?.querySelector("h2, h3")?.textContent,
+    smallest: Math.min(...texts.map((el) => parseFloat(getComputedStyle(el).fontSize))),
+    innerWidth, sideways: document.documentElement.scrollWidth > innerWidth
+  };
+})()`;
+
+// Opens Settings from Home, looks at the row (first drawn with the saved choice, never the other), taps the other choice
+// and goes back to Home.
+async function chooseInSettings(app, width, saved, next) {
+  const at = `${width}px, 47 with ${saved} saved`;
+  await app.evaluate("(window.__choices.splice(0), true)");
+  if (width >= 1024) await app.click("^Settings$");
+  else await app.menuRow("Settings");
+  const row = await waitFor(() => app.evaluate(CHOICE), `${at}: the row`);
+  await sleep(300);
+  assert.deepEqual(await app.evaluate("window.__choices"), [saved], `${at}: never drawn with the other choice`);
+  assert.equal(row.label, "How do you want to sell?");
+  assert.equal(row.group, "Preferences", at);
+  assert.deepEqual(row.chips.map(({ text, chosen, tick }) => [text, chosen, tick]), ["Just numbers", "With items"].map((text) => [text, text === saved, text === saved]), at);
+  assert.ok(row.chips.every((chip) => chip.height >= 48 && !chip.clipped && chip.lines === 1), `${at}: 48px, on one line, not clipped: ${JSON.stringify(row.chips)}`);
+  assert.ok(row.smallest >= 17 && !row.sideways && row.left >= 0 && row.right <= row.innerWidth, `${at}: 17px or more, inside the screen`);
+  await shot(app, `settings-sell-choice-${saved === "With items" ? "items" : "numbers"}`, width);
+  await app.click(`^${next}$`);
+  await waitFor(async () => (await app.evaluate(CHOICE)).chips.find((chip) => chip.chosen)?.text === next, `${at}: ${next} is chosen`);
+  await app.toHome();
+  await onHome(app);
+}
+
 // My items (39) is titled “Items” on wide.
 const itemsTitle = (width) => (width >= 1024 ? "Items" : "My items");
 const openRows = (width) => [["^Add items$", itemsTitle(width)], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"], ["^Add a salesperson$", "Add a salesperson"]];
@@ -95,9 +133,10 @@ for (const [width, height] of WIDTHS) {
       await app.evaluate(`Promise.all([__do.price("Milo", 500), __do.price("Sugar", 700)]).then(() => true)`);
       await until(app, PRICED, `${at}: every item has a price`);
 
-      await app.evaluate(`__do.mode("numbers")`);
+      // The choice of 21 is changed on 47, by tapping; the card's rows follow at once.
+      await chooseInSettings(app, width, "With items", "Just numbers");
       await until(app, "0 of 2 done | Receive MoMo payments | Connect my shop | Add a salesperson", `${at}: Just numbers has no item rows`);
-      await app.evaluate(`__do.mode("items")`);
+      await chooseInSettings(app, width, "Just numbers", "With items");
       await until(app, PRICED, `${at}: With items again`);
 
       await drawn(app);
