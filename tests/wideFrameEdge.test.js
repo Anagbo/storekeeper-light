@@ -130,9 +130,10 @@ test("(b) Back only on a page opened from another page, and the sidebar marks th
     for (const [width, height] of [[1280, 800], [1024, 768]]) {
       await app.open("worst", width, height);
       const at = (words) => `${width} ${words}`;
-      await pageIs(app, at("20 as the first page"), { title: "^Sell with items$", back: false, marked: "Sell" });
+      // 20's title is the sidebar's name of the page (wide_v2 E, W3).
+      await pageIs(app, at("20 as the first page"), { title: "^Sell$", back: false, marked: "Sell" });
 
-      for (const [route, title] of [["PeopleWhoOweYou", "^Owed$"], ["TodaysTransactions", "ransactions"], ["MyMoney", "^My money$"], ["MoreDetails", "^More details$"], ["MyItems", "^Items$"], ["SettingsProfitTools", "^Settings$"], ["Home", ""], ["Sell", "^Sell with items$"]]) {
+      for (const [route, title] of [["PeopleWhoOweYou", "^Owed$"], ["TodaysTransactions", "ransactions"], ["MyMoney", "^My money$"], ["MoreDetails", "^More details$"], ["MyItems", "^Items$"], ["SettingsProfitTools", "^Settings$"], ["Home", ""], ["Sell", "^Sell$"]]) {
         await row(app, route);
         await pageIs(app, at(`${route} from the sidebar`), { title, back: false, marked: route });
       }
@@ -222,7 +223,7 @@ test("(c) Who is selling (87) and Seller PIN (88) at the start have Sell behind 
       await app.open("shared", width, height);
       const never = async (at) => {
         await sleep(300);
-        assert.equal((await app.evaluate(PAGE)).title, "Sell with items", `${width} ${at}: Sell is behind`);
+        assert.equal((await app.evaluate(PAGE)).title, "Sell",`${width} ${at}: Sell is behind`);
         assert.equal(await app.evaluate("window.__loadingBehind"), 0, `${width} ${at}: no loading line behind`);
         assert.equal(await app.evaluate(`/Loading this screen/.test(document.body.textContent)`), false, `${width} ${at}: no loading line`);
       };

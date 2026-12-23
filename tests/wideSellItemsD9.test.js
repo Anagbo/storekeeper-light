@@ -90,7 +90,8 @@ test("D9 at 768, 1024, 1280, 1440: the controls of phone 20 and 55 with the same
     assert.deepEqual(wide.state.history.map((entry) => entry.current), ["Sell"], `${width}: opened from 15, the first page`);
     assert.deepEqual([...new Set(names(main(wide)))].sort(), expected, `${width}: same controls and names`);
     const text = wide.text();
-    for (const words of ["Sell with items", "Find item", "This sale", "Total", "How is it paid?", "Tap an item to add it to the sale."]) assert.ok(text.includes(words), `${width}: ${words}`);
+    // The title is the sidebar's name of the page (wide_v2 E, 23 Dec 2026), not "Sell with items".
+    for (const words of ["Sell", "Find item", "This sale", "Total", "How is it paid?", "Tap an item to add it to the sale."]) assert.ok(text.includes(words), `${width}: ${words}`);
     assert.match(text, /Total(?<!GH)₵2\.00/);
     assert.doesNotMatch(text, /Next ·/);
   }

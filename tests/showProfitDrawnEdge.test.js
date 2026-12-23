@@ -63,7 +63,7 @@ const SCREENS = [
   { name: "My money", steps: ["tab:Money"], title: "My money", ready: `!!document.querySelector("[data-my-money-section]")`, profit: true },
   { name: "What sells", steps: ["tab:Money", "^More details", "^What sells"], title: "What sells", ready: `/Sugar/.test(document.querySelector("main").textContent)` },
   { name: "How my stock fared", steps: ["tab:Money", "^More details", "^Stock"], title: "Stock", ready: `!!document.querySelector("[data-stock-row]")`, profit: true },
-  { name: "Items list", steps: ["tab:Items"], title: "My items",ready: `/Sugar/.test(document.querySelector("main").textContent)` },
+  { name: "Items list", steps: ["tab:Items"], title: "Items", ready: `/Sugar/.test(document.querySelector("main").textContent)` },
   { name: "Edit item", steps: ["tab:Items", "^Sugar"], title: null, ready: `!!document.querySelector("[data-cost-field]")` },
   { name: "Deliveries", steps: ["tab:Items", "^Sugar", "^Deliveries"], title: "Deliveries", ready: `!!document.querySelector("[data-delivery]")`, profit: true },
   { name: "New item", steps: ["tab:Items", "^New item$"], title: "New item", ready: `!!document.querySelector("[data-cost-field]")` },

@@ -832,7 +832,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   return (
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
       <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-col gap-3">
-        <ScreenHeader wide title={t("items.wideTitle")} onBack={onBack} />
+        <ScreenHeader wide title={t("items.title")} onBack={onBack} />
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
         {count !== null ? (
           <p data-items-count="" className="whitespace-nowrap text-helper text-slate-600">
@@ -860,7 +860,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
       </div>
       {!edits && <ViewOnlyNote className="max-w-[640px] shrink-0" />}
       <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
-        <section data-items-list="" aria-label={t("items.wideTitle")} className="flex min-h-0 min-w-0 flex-col gap-3">
+        <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
           <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.find")}</span>

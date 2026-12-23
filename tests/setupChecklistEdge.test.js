@@ -91,9 +91,9 @@ async function pressBack(app, at) {
   await app.click("^Back$");
 }
 
-// My items (39) is titled “Items” on wide.
-const itemsTitle = (width) => (width >= 1024 ? "Items" : "My items");
-const openRows = (width) => [["^Add items$", itemsTitle(width)], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"]];
+// 39 is titled “Items” on phone and wide (wide_v2 E, 23 Dec 2026).
+const ITEMS_TITLE = "Items";
+const openRows = () => [["^Add items$", ITEMS_TITLE], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"]];
 
 for (const [width, height] of WIDTHS) {
   test(`${width}px: the card, its rows and Back, what ticks and changes them, the selling choice, Skip for now and a reload`, { skip, timeout: 240_000 }, async () => {
@@ -117,12 +117,12 @@ for (const [width, height] of WIDTHS) {
       assert.deepEqual([card.wider, card.sideways], [0, false], `${at}: nothing overflows`);
       await shot(app, "card-new-shop", width);
 
-      for (const [row, opens] of openRows(width)) {
+      for (const [row, opens] of openRows()) {
         // The screen's own Back, then the device's.
         for (const back of [() => pressBack(app, `${at}: ${opens}`), () => app.evaluate("history.back()")]) {
           await app.click(row);
           await title(app, opens);
-          if (opens === itemsTitle(width)) await shot(app, "items-from-setup", width);
+          if (opens === ITEMS_TITLE) await shot(app, "items-from-setup", width);
           await back();
           await onHome(app);
           await until(app, NEW_SHOP, `${at}: back from ${opens}`);
@@ -145,13 +145,13 @@ for (const [width, height] of WIDTHS) {
       assert.deepEqual([full.wider, full.sideways], [0, false], `${at}: nothing overflows`);
       await shot(app, "card-partly-done", width);
       await app.click("^Set a price for 2 items$");
-      await title(app, itemsTitle(width));
+      await title(app, ITEMS_TITLE);
       await pressBack(app, `${at}: the prices`);
       await until(app, TWO_PRICES, `${at}: back from the prices`);
       if (width >= 1024) {
         // From the sidebar the same page has no Back, as before.
         await app.tab("Items");
-        await title(app, itemsTitle(width));
+        await title(app, ITEMS_TITLE);
         assert.equal(await app.evaluate(BACK), null, `${at}: Items from the sidebar`);
         await app.toHome();
         await onHome(app);

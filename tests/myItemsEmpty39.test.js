@@ -5,7 +5,7 @@ import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx
 import { product, productIdFor } from "./helpers/builders.js";
 
 // Wiring 39, "Empty list on 39" (decided 17 Nov 2026): with no items the hint "You have no items yet. Add one
-// or choose from the starter list." is plain text (17px, no box) directly under the Back and "My items" row,
+// or choose from the starter list." is plain text (17px, no box) directly under the Back and "Items" row,
 // above Find item; then Find item, "+ New item", "+ Add from starter list" (the two add buttons together).
 // PHONE LAYOUT (2 Dec 2026), with items: no hint, "+ New item" in the title row; Find item, the item list,
 // "+ Add from starter list" at the end.

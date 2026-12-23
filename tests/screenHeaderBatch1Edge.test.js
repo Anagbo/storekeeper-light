@@ -27,7 +27,7 @@ const SCREENS = [
   { name: "owed", go: async (app) => app.tab("Owed"), ready: `!!document.querySelector("[data-owed-summary]")`, phoneHeader: null },
   { name: "today", go: async (app) => app.menuRow("Today’s transactions"), ready: `!!document.querySelector("[data-summary=money-in]")`, phoneHeader: { title: "Today’s transactions", back: true } },
   { name: "who-owes-you", go: async (app) => { await app.tab("Owed"); await app.click("Add debt$"); }, ready: `/Amoto/.test(document.querySelector("main").textContent)`, header: { title: "Who owes you?", back: false }, wide: true },
-  { name: "my-items", go: async (app) => app.tab("Items"), ready: `/Rice/.test(document.querySelector("main").textContent)`, phoneHeader: { title: "My items", back: true } },
+  { name: "my-items", go: async (app) => app.tab("Items"), ready: `/Rice/.test(document.querySelector("main").textContent)`, phoneHeader: { title: "Items", back: true } },
   { name: "edit-item", go: async (app) => { await app.tab("Items"); await app.click("^A very long item name"); }, ready: `!!document.querySelector("[data-cost-field]")`, phoneHeader: { title: "A very long item name for a very long header title", back: true } },
   { name: "starter-list", go: async (app) => { await app.tab("Items"); await app.click("Add from starter list$"); }, ready: `!!document.querySelector("main [aria-pressed]")`, header: { title: null, back: true } }
 ];

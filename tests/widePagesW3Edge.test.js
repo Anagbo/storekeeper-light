@@ -17,12 +17,17 @@ const START = `localStorage.clear(); sessionStorage.clear();
   await rememberShopAccounts([shopId], { userId: "u-1", role: "owner", ...plan }, { replace: true });
   await (await import("./src/sync/auth.js")).loadAuth();`;
 
-const seeds = { empty: START };
+const seeds = { empty: START, item: `${START}\n  await createProduct({ name: "Bread", pricePesewas: 1500 });` };
 
 const settle = async (app) => {
   await sleep(300);
   await app.evaluate(`(document.getAnimations().forEach((a) => { try { a.finish(); } catch {} }), true)`);
 };
+// The shop at this size, with its bar or sidebar drawn.
+async function open(app, shop, width) {
+  await app.open(shop, width, SIZES[width]);
+  await waitFor(() => app.evaluate(`!!document.querySelector("[data-tab-bar], [data-side-nav]")`), `${width}px: the bar or the sidebar`);
+}
 async function settings(app, width) {
   if (width < 768) await app.menuRow("Settings");
   else await app.click("^Settings$");
@@ -48,7 +53,7 @@ const WORDS = { colours: "For every phone of this shop.", "export-look": "The co
 test("the two hints on Settings are 13px and one line", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds, startUp: true }, async (app) => {
     for (const width of [340, 360, 1280]) {
-      await app.open("empty", width, SIZES[width]);
+      await open(app, "empty", width);
       await settings(app, width);
       for (const id of Object.keys(WORDS)) {
         const hint = await app.evaluate(HINT(id));
@@ -62,5 +67,21 @@ test("the two hints on Settings are 13px and one line", { skip, timeout: 300_000
         assert.equal(long.lines, 2, `${width}px: the long words of Colours`);
       }
     }
+  });
+});
+
+const TITLES = `[...document.querySelectorAll("main h1")].filter((h) => h.getClientRects().length).map((h) => h.textContent.trim())`;
+test("a page is titled as its row in the bar or the sidebar: Items at 360, Items and Sell at 1280", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    await open(app, "item", 360);
+    await app.tab("Items");
+    await waitFor(() => app.evaluate(`!!document.querySelector("main [data-find-group]")`), "39 on the phone");
+    assert.deepEqual(await app.evaluate(TITLES), ["Items"]);
+    await open(app, "item", 1280);
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-sell-items-wide]")`), "20 on wide");
+    assert.deepEqual(await app.evaluate(TITLES), ["Sell"]);
+    await app.tab("Items");
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-columns]")`), "39 on wide");
+    assert.deepEqual(await app.evaluate(TITLES), ["Items"]);
   });
 });

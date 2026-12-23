@@ -71,7 +71,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
   const error = sale.error || pay.error;
   return (
     <PosPage wide rail={layout?.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
-      <ScreenHeader wide title={t("sellItems.title")} onBack={onBack} backProps={{ disabled: busy }} />
+      {/* The sidebar's name of the page, as on 15 (rules_global.wide_v2 E). */}
+      <ScreenHeader wide title={t("sell.title")} onBack={onBack} backProps={{ disabled: busy }} />
       {topNote}
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={{ gridTemplateColumns: layout?.mode === "rail" ? "minmax(0, 1fr) clamp(380px, 45%, 450px)" : "minmax(0, 1fr) clamp(440px, 40%, 520px)" }}>
         <div className="flex min-w-0 flex-col gap-3">

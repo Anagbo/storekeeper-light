@@ -343,11 +343,10 @@ const ENGLISH = Object.freeze({
   "runOut.days": "About {n} days left",
   "runOut.empty": "Nothing looks like running out in the next 14 days.",
   "runOut.noData": "Not enough sales yet to tell how long your stock will last.",
-  "items.title": "My items",
+  // The bottom bar's and the sidebar's name of the page (rules_global.wide_v2 E).
+  "items.title": "Items",
   "items.find": "Find item",
   "items.new": "New item",
-  // The wide Items page (list with detail) is titled Items; the phone page keeps My items.
-  "items.wideTitle": "Items",
   "items.loading": "Loading items…",
   "items.loadFailed": "Items could not be loaded. Try again.",
   "items.noMatches": "No items match that search.",
@@ -1071,7 +1070,7 @@ const ENGLISH = Object.freeze({
   "planned.titles.YourStarterList": "Your starter list",
   "planned.titles.HowMuchIsItem": "How much is the item?",
   "planned.titles.HowManyItem": "How many?",
-  "planned.titles.MyItems": "My items",
+  "planned.titles.MyItems": "Items",
   "planned.titles.EditItem": "Edit item",
   "planned.titles.NewItem": "New item",
   "planned.titles.DeleteItem": "Delete item",

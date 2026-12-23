@@ -6,7 +6,7 @@ import { TINT_BG } from "./helpers/softLook.js";
 import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Items polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar), and the phone at 390:
-// title Items (phone My items); Save (240px, at the right) and Delete item inside the pane, 12px apart; + New item solid green, secondary while a form is open; field text 17px or more;
+// title Items; Save (240px, at the right) and Delete item inside the pane, 12px apart; + New item solid green, secondary while a form is open; field text 17px or more;
 // the starter dialog has Close (icon-only since back_button) and keeps its action visible while the list scrolls by itself.
 const LONG = "Extra long item name that keeps going to test the wide form pane ".repeat(2).trim().slice(0, 80);
 const SEEDS = { items: `await setPreference("posSetupCompleted", true); await createProduct({ name: ${JSON.stringify(LONG)}, pricePesewas: 123456 }); await createProduct({ name: "Bread", pricePesewas: 500 });` };
@@ -91,6 +91,6 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
     }
     await app.open("items", 390, 844);
     await app.tab("Items"); // Items is a tab of the shell (layout_v2 point 5).
-    await waitFor(() => app.evaluate(`document.body.innerText.includes("My items")`), "phone title My items");
+    await waitFor(() => app.evaluate(`[...document.querySelectorAll("main h1")].some((h) => h.textContent.trim() === "Items")`), "phone title Items (wide_v2 E, 23 Dec 2026)");
   });
 });
