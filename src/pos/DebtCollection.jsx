@@ -30,7 +30,7 @@ import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
 import { AddButton, ChoiceChip, OptionCard, PaymentTile, PosActionBar, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
-import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, SectionHeading, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -48,7 +48,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { useCan } from "../sync/role.js";
 import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
-import { fittedAmountSize, SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
+import { fittedAmountSize, SECONDARY_DISABLED, SECONDARY_TINT, SHEET_EDGE, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
 
 // rules_global.visual_system (run 3): the action buttons keep their 2px frame, transparent, so every button keeps
 // its size. Collect is the one filled dark-green button (no outline); Reminder and Call are the tint; a disabled
@@ -383,8 +383,8 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
   if (wideDialog) return <WideDialog labelledBy="collect-title" onClose={() => { if (!busy) onClose(); }}>{body}</WideDialog>;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="collect-title" className="safe-bottom max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t border-edge bg-white p-4 shadow-2xl sm:rounded-[28px] sm:border">
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-500" aria-hidden="true" />
+      <section role="dialog" aria-modal="true" aria-labelledby="collect-title" className={`safe-bottom relative max-h-[94dvh] w-full max-w-xl overflow-y-auto ${SHEET_EDGE} bg-white p-4 pt-5 shadow-2xl sm:rounded-[28px] sm:border`}>
+        <SheetHandle phoneOnly />
         {body}
       </section>
     </div>
@@ -415,7 +415,8 @@ function CollectionSheetError({ loading, onClose }) {
   if (wideDialog) return <WideDialog onClose={onClose}>{body}</WideDialog>;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4">
-      <section role="dialog" aria-modal="true" className="safe-bottom w-full max-w-xl rounded-t-[28px] bg-white p-6 sm:rounded-[28px]">
+      <section role="dialog" aria-modal="true" className={`safe-bottom relative w-full max-w-xl ${SHEET_EDGE} bg-white p-6 sm:rounded-[28px] sm:border`}>
+        <SheetHandle phoneOnly />
         {body}
       </section>
     </div>
@@ -1345,8 +1346,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
         if (wideDialog) return <WideDialog labelledBy="pos-correction-title" onClose={() => { if (!correctionSaving) setCorrectionOpen(false); }}>{correctionBody}</WideDialog>;
         return (
           <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4">
-            <section role="dialog" aria-modal="true" aria-labelledby="pos-correction-title" className="safe-bottom max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[28px] border-t-[3px] border-slate-900 bg-white px-4 pb-4 pt-3 shadow-xl sm:rounded-t-[28px]">
-              <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-slate-500" aria-hidden="true" />
+            <section role="dialog" aria-modal="true" aria-labelledby="pos-correction-title" className={`safe-bottom relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain ${SHEET_EDGE} bg-white px-4 pb-4 pt-5 shadow-xl sm:rounded-[28px] sm:border`}>
+              <SheetHandle phoneOnly />
               {correctionBody}
             </section>
           </div>

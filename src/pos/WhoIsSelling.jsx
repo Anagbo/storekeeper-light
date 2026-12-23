@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { posText as t } from "./i18n.js";
-import { SheetHeader } from "./ScreenHeader.jsx";
-import { SECONDARY_DISABLED, SECONDARY_FILL } from "./softTile.js";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SECONDARY_DISABLED, SECONDARY_FILL, SHEET_EDGE } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 87 Who is selling? (shared phone, approved 5 Dec 2026): a bottom sheet on phone, the same list
@@ -80,7 +80,8 @@ export default function WhoIsSelling({ sellers, onChoose, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" data-who-selling-sheet="">
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
-      <section ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="who-selling-title" className="safe-bottom relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl">
+      <section ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="who-selling-title" className={`safe-bottom relative max-h-[85dvh] w-full max-w-md overflow-y-auto ${SHEET_EDGE} bg-white p-5 shadow-2xl`}>
+        <SheetHandle />
         {body}
       </section>
     </div>

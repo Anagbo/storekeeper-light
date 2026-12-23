@@ -5,8 +5,8 @@ import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
 import { buildMyMoneyPeriod, customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
 import { CHIP_FRAME, CHIP_TICK, ChoiceChip, PosPrimaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
-import { SheetHeader } from "./ScreenHeader.jsx";
-import { SECONDARY_TINT } from "./softTile.js";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SECONDARY_TINT, SHEET_EDGE } from "./softTile.js";
 
 // Wiring 33 CUSTOM DATE RANGE (7 Dec 2026): the quiet "Other dates" row under the three period buttons,
 // the sheet it opens (bottom sheet on the phone, small dialog on wide) and the chip with the dates and
@@ -151,8 +151,9 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
         aria-modal="true"
         aria-labelledby="other-dates-title"
         onKeyDown={handleKeyDown}
-        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border border-edge" : "rounded-t-[28px] border-t border-edge"}`}
+        className={`safe-bottom relative flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border border-edge" : SHEET_EDGE}`}
       >
+        {!wide && <SheetHandle />}
         <SheetHeader title={t("money.otherDatesTitle")} titleId="other-dates-title" onClose={onClose} closeLabel={t("money.closeOtherDates")} />
         {QUICK_RANGES.map(([kind, label], index) => (
           <button key={kind} ref={index === 0 ? firstRef : undefined} type="button" data-quick-range={kind} onClick={() => onChoose(kind)} className={rowClass}>

@@ -3,6 +3,7 @@ import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
+import { QUESTION_EDGE } from "./softTile.js";
 import { getLargeAmountLimitPesewas, isLargeAmount, largeAmountLimitOf } from "./largeAmount.js";
 import { getShopRecord } from "../db/shops.js";
 import { useBackHandler } from "./browserBack.js";
@@ -118,7 +119,7 @@ function LargeAmountDialog({ amountPesewas, momo = false, onChange, onConfirm })
         aria-labelledby="large-amount-title"
         aria-describedby="large-amount-body"
         onKeyDown={handleKeyDown}
-        className="safe-bottom flex w-full max-w-md flex-col gap-3 rounded-[24px] border-[3px] border-slate-900 bg-white p-5 shadow-2xl"
+        className={`safe-bottom flex w-full max-w-md flex-col gap-3 ${QUESTION_EDGE} bg-white p-5 shadow-2xl`}
       >
         {body}
       </section>

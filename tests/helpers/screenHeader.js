@@ -36,7 +36,7 @@ export const HEADER_STATE = `(() => {
   const s = getComputedStyle(h1);
   return {
     title: h1.textContent.trim(), bar: box(bar), back: back && { ...box(back), words: back.textContent.trim() }, right: box(right), natural,
-    text: { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)), lefts: rects.map((r) => r.left) },
+    text: { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)), lefts: rects.map((r) => r.left), middles: rects.map((r) => (r.left + r.right) / 2) },
     lines: new Set(rects.map((r) => Math.round(r.top))).size,
     cut: words.scrollWidth > words.clientWidth + 1 || ["hidden", "clip"].includes(s.overflowX) || s.webkitLineClamp !== "none",
     size: parseFloat(s.fontSize), weight: Number(s.fontWeight), overflow: document.documentElement.scrollWidth > innerWidth
@@ -81,6 +81,13 @@ export function checkHeader(state, at, { back = true } = {}) {
     assert.equal(state.lines, 1, `${at}: one line beside the files`);
     assert.ok(Math.abs(state.text.right - (state.right.left - GAP)) <= 1, `${at}: as near the middle as it can`);
     return "beside";
+  }
+  // sweep_30b point 43 (23 Dec 2026): with neither Back nor a right button the lines of a wrapped title are centred.
+  if (!back && !state.right) {
+    const middle = (state.bar.left + state.bar.right) / 2;
+    for (const at50 of state.text.middles) assert.ok(Math.abs(at50 - middle) <= 1, `${at}: each line is centred (${at50}, not ${middle})`);
+    assert.ok(state.lines >= 2, `${at}: wraps`);
+    return "wrapped";
   }
   const start = back ? state.back.right + GAP : state.bar.left;
   for (const left of state.text.lefts) assert.ok(Math.abs(left - start) <= 1, `${at}: starts right after Back (${left}, not ${start})`);

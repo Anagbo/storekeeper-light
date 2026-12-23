@@ -9,7 +9,8 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
-import { SheetHeader } from "./ScreenHeader.jsx";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 const FIELD = "h-[52px] w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
@@ -71,8 +72,8 @@ export default function SupplierEditor({ supplier, onClose, onSave }) {
     return <WideDialog labelledBy="supplier-editor-title" onClose={() => { if (!busy) onClose(); }}>{form}</WideDialog>;
   }
   return (
-    <section role="dialog" aria-modal="true" aria-labelledby="supplier-editor-title" className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 p-3 sm:items-center">
-      <div className="max-h-[92dvh] w-full min-w-0 max-w-md overflow-y-auto rounded-2xl border border-edge bg-white p-4">{form}</div>
+    <section role="dialog" aria-modal="true" aria-labelledby="supplier-editor-title" className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4">
+      <div className={`safe-bottom relative max-h-[92dvh] w-full min-w-0 max-w-md overflow-y-auto ${SHEET_EDGE} bg-white p-4 pt-5 sm:rounded-[28px] sm:border`}><SheetHandle phoneOnly />{form}</div>
     </section>
   );
 }

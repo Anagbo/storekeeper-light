@@ -6,7 +6,8 @@ import { FOCUSABLE, trapTabTarget } from "./dialogFocus.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
-import { SheetHeader } from "./ScreenHeader.jsx";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { useKeyboardInset,useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -37,7 +38,8 @@ export function LockSheet({ titleId, mark = "data-owner-lock-sheet", onClose, ch
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" {...{ [mark]: "" }} onKeyDown={onKeyDown} style={keyboard ? { paddingBottom: keyboard } : undefined}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
-      <section ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="safe-bottom relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl" style={keyboard ? { maxHeight: `calc(90dvh - ${keyboard}px)` } : undefined}>
+      <section ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`safe-bottom relative max-h-[90dvh] w-full max-w-md overflow-y-auto ${SHEET_EDGE} bg-white p-5 shadow-2xl`} style={keyboard ? { maxHeight: `calc(90dvh - ${keyboard}px)` } : undefined}>
+        <SheetHandle />
         {children}
       </section>
     </div>

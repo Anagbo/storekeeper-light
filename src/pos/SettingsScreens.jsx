@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
+import { ChevronRight, Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { getShopRecord, saveShopName as saveShopRecordName, SHOP_ADDRESS_MAX, SHOP_PHONE_MAX, updateShopFields } from "../db/shops.js";
 import { useRequireItemsSwitch } from "./useRequireItems.js";
@@ -65,6 +65,7 @@ function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }
         {detail && <span id={`${id}-detail`} className="block text-helper text-slate-700">{detail}</span>}
       </span>
       {tag}
+      <ChevronRight data-row-arrow="" size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
     </button>
   );
 }

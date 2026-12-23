@@ -124,8 +124,9 @@ test("2 or more shops: the dropdown shows the open shop by default; All shops sh
 
   // {time}: HH:mm today (with the date before it just after midnight).
   showAllShops(view);
-  assert.match(textOf(shopRow(view.tree, "shop-a")), /Accra Main.*Updated (\d\d\/\d\d\/\d{4}, )?\d\d:\d\d$/);
-  assert.match(textOf(shopRow(view.tree, "shop-b")), /Kumasi.*Partly updated (\d\d\/\d\d\/\d{4}, )?\d\d:\d\d$/);
+  // sweep_30b point 43 (23 Dec 2026): no comma between a date and its time.
+  assert.match(textOf(shopRow(view.tree, "shop-a")), /Accra Main.*Updated (\d\d\/\d\d\/\d{4} )?\d\d:\d\d$/);
+  assert.match(textOf(shopRow(view.tree, "shop-b")), /Kumasi.*Partly updated (\d\d\/\d\d\/\d{4} )?\d\d:\d\d$/);
   assert.match(textOf(shopRow(view.tree, "shop-c")), /^LagosDifferent currency$/);
   assert.match(textOf(shopRow(view.tree, "shop-d")), /^Old localOnly on this phone$/);
   assert.match(textOf(shopRow(view.tree, "shop-e")), /^TakoradiNot on this phone$/);

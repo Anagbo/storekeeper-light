@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { posText as t } from "./i18n.js";
+import { SECONDARY_TINT } from "./softTile.js";
 
 // Wiring 74 to 78 (sign-in mock, 30 Nov 2026): six PIN boxes with a Show / Hide toggle (48px, one
 // width for both words; owner, 4 Dec 2026). One real
@@ -83,7 +84,8 @@ export default function PinField({ label, value, onChange, invalid = false, aria
     target?.focus();
   }, [digits]);
   const activeIndex = Math.min(digits.length, length - 1);
-  const boxBorder = invalid ? "border-status-error" : "border-[#0F172A]";
+  // sweep_30b point 43: a PIN box has the thin slate line of every field, filled or empty (2px only on focus).
+  const boxBorder = invalid ? "border-status-error" : "border-slate-500";
   return (
     <div data-pin-field="" className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-[17px] font-name text-[#334155]">{label}</label>
@@ -99,7 +101,7 @@ export default function PinField({ label, value, onChange, invalid = false, aria
                 aria-hidden="true"
                 data-pin-box=""
                 data-pin-active={active ? "" : undefined}
-                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border-2 text-[22px] font-input text-[#0F172A] ${disabled ? "bg-slate-100" : "bg-white"} ${filled || invalid ? boxBorder : "border-edge-strong"}${active ? (thinRing ? " !border-primary-ink ring-1 ring-primary-ink" : " ring-2 ring-[#0F172A] ring-offset-2") : ""}`}
+                className={`grid min-w-0 flex-1 place-items-center rounded-[12px] border text-[22px] font-input text-[#0F172A] ${disabled ? "bg-slate-100" : "bg-white"} ${boxBorder}${active ? (thinRing ? " !border-primary-ink ring-1 ring-primary-ink" : " ring-2 ring-[#0F172A] ring-offset-2") : ""}`}
               >
                 {filled ? (shown ? digit : <span className="block h-3.5 w-3.5 rounded-full bg-[#0F172A]" />) : null}
               </span>
@@ -141,7 +143,7 @@ export default function PinField({ label, value, onChange, invalid = false, aria
           aria-pressed={shown}
           aria-controls={inputId}
           onClick={() => setShown((open) => !open)}
-          className="flex min-h-12 w-16 shrink-0 items-center justify-center rounded-[12px] border-2 border-[#0F172A] bg-white text-[17px] font-button text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring"
+          className={`flex min-h-12 w-16 shrink-0 items-center justify-center rounded-[12px] ${SECONDARY_TINT} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
         >
           {shown ? t("auth.hide") : t("auth.show")}
         </button>

@@ -19,12 +19,12 @@ import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import { useLayoutContext } from "./layout.js";
-import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
+import { SECONDARY_DISABLED, SECONDARY_TINT, SHEET_EDGE, SOFT_TILE } from "./softTile.js";
 import { findDuplicatePerson } from "./duplicatePerson.js";
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
 import SupplierEditor from "./SupplierEditor.jsx";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { CardTitle, ScreenHeader, SheetHeader } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 
@@ -479,8 +479,8 @@ export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = nu
           );
         }
         return (
-          <section role="dialog" aria-modal="true" aria-labelledby="supplier-payment-title" className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 p-3 sm:items-center">
-            <div className="w-full min-w-0 max-w-md space-y-3 rounded-2xl border border-edge bg-white p-4">{payBody}</div>
+          <section role="dialog" aria-modal="true" aria-labelledby="supplier-payment-title" className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4">
+            <div className={`safe-bottom relative w-full min-w-0 max-w-md ${SHEET_EDGE} bg-white p-4 pt-5 sm:rounded-[28px] sm:border`}><SheetHandle phoneOnly /><div className="min-w-0 space-y-3">{payBody}</div></div>
           </section>
         );
       })()}

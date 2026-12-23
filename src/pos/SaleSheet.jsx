@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { SheetHeader } from "./ScreenHeader.jsx";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { SaleLines } from "./SellItemsParts.jsx";
@@ -48,9 +49,10 @@ export default function SaleSheet({ cart, error, barRef, onUpdateCart, onQuantit
       role="dialog"
       aria-labelledby="sale-sheet-title"
       data-sale-sheet=""
-      className="absolute inset-x-0 bottom-full flex max-h-[70dvh] min-w-0 flex-col rounded-t-[28px] border-t border-edge bg-white"
+      className={`absolute inset-x-0 bottom-full flex max-h-[70dvh] min-w-0 flex-col ${SHEET_EDGE} bg-white`}
       style={maxHeight === null ? undefined : { maxHeight }}
     >
+      <SheetHandle />
       <SheetHeader title={t("sellItems.thisSale")} titleId="sale-sheet-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeRef={closeRef} closeProps={{ "data-close-sale-sheet": "" }} className="px-4 pb-2 pt-3" />
       <div data-sale-sheet-lines="" className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-3">
         <SaleLines cart={cart} onUpdateCart={onUpdateCart} onQuantity={onQuantity} />

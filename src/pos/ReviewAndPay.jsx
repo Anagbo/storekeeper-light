@@ -4,7 +4,8 @@ import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { getCart } from "./SellItemsParts.jsx";
 import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
-import { ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
+import { ScreenHeader, SectionHeading, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { posText as t } from "./i18n.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
@@ -120,8 +121,9 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
           aria-modal="true"
           aria-labelledby="charge-sheet-title"
           data-charge-sheet=""
-          className="fixed inset-x-0 bottom-0 z-[25] flex max-h-[85dvh] min-w-0 flex-col rounded-t-[28px] border-t border-edge bg-white shadow-2xl"
+          className={`fixed inset-x-0 bottom-0 z-[25] flex max-h-[85dvh] min-w-0 flex-col ${SHEET_EDGE} bg-white shadow-2xl`}
         >
+          <SheetHandle />
           <div data-charge-body="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-3 pt-4">
             <SheetHeader title={t("review.title")} titleId="charge-sheet-title" titleRef={titleRef} onClose={onBack} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
             {body}

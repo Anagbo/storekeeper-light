@@ -3,6 +3,7 @@ import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { LeaveButton, PosPrimaryButton } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
+import { QUESTION_EDGE } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 16 (11 Nov 2026): leaving a sale draft that holds MoMo money already received asks first.
@@ -67,7 +68,7 @@ export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, 
         aria-modal="true"
         aria-labelledby="leave-draft-question"
         onKeyDown={handleKeyDown}
-        className="safe-bottom flex w-full min-w-0 max-w-md flex-col gap-3 rounded-[24px] border-[3px] border-slate-900 bg-white p-5 shadow-2xl"
+        className={`safe-bottom flex w-full min-w-0 max-w-md flex-col gap-3 ${QUESTION_EDGE} bg-white p-5 shadow-2xl`}
       >
         {body}
       </section>

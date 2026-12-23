@@ -43,18 +43,25 @@ export function useLimit(count, { resetKey = "", start = LIST_STEP, hasMore = fa
   return { shown, listRef, showMore, showLess, more: count > shown || hasMore, less: visible > LIST_STEP };
 }
 
-// Under the list: Show more, and Show less beside it (under it when they do not fit). Phone: the width of the list
-// column. Wide: 240px at most, left aligned. moreLabel and disabled: a page that is loading or failed to load.
+// The place and the size of every Show more, Show less and Show all (sweep_30b point 43): at the left of the list; phone:
+// the width of the list column; wide: 240px at most.
+export const listButtonSize = (wide) => `h-14 min-h-14! flex-1 basis-36 ${wide ? "max-w-[240px]" : ""}`;
+export function ListButtons({ buttonsRef, className = "", children }) {
+  return <div ref={buttonsRef} data-list-buttons="" className={`flex w-full min-w-0 flex-wrap gap-2 ${className}`}>{children}</div>;
+}
+
+// Under the list: Show more, and Show less beside it (under it when they do not fit).
+// moreLabel and disabled: a page that is loading or failed to load.
 export function MoreLess({ limit, describedBy, moreLabel, disabled, error, buttonsRef }) {
   const { wide } = useLayoutContext();
   if (!limit.more && !limit.less) return null;
-  const size = `h-14 min-h-14! flex-1 basis-36 ${wide ? "max-w-[240px]" : ""}`;
+  const size = listButtonSize(wide);
   return (
-    <div ref={buttonsRef} data-list-buttons="" className="mt-3 flex w-full min-w-0 flex-wrap gap-2">
+    <ListButtons buttonsRef={buttonsRef} className="mt-3">
       {error && <p role="alert" className="basis-full text-[17px] font-name text-status-red-900">{error}</p>}
       {limit.more && <PosSecondaryButton type="button" data-show-more="" onClick={limit.showMore} disabled={disabled} aria-describedby={describedBy} className={size}>{moreLabel ?? t("whatSells.showMore")}</PosSecondaryButton>}
       {limit.less && <PosSecondaryButton type="button" data-show-less="" onClick={limit.showLess} aria-describedby={describedBy} className={size}>{t("sellItems.showLess")}</PosSecondaryButton>}
-    </div>
+    </ListButtons>
   );
 }
 

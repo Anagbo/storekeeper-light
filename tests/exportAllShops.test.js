@@ -245,7 +245,8 @@ test("Stock now: the items of the shops of the total, each shop tied to its own 
 
   const lines = readMeOf(book);
   const from = lines.findIndex(([name]) => name === "Stock now");
-  assert.deepEqual(lines.slice(from + 1, from + 4), [["Kejetia", "Updated 08:00"], ["Adum", "Partly updated 18/12/2026, 17:00"], ["Lagos", "Different currency"]]);
+  // sweep_30b point 43 (23 Dec 2026): no comma between a date and its time, as on My money (freshTime).
+  assert.deepEqual(lines.slice(from + 1, from + 4), [["Kejetia", "Updated 08:00"], ["Adum", "Partly updated 18/12/2026 17:00"], ["Lagos", "Different currency"]]);
 });
 
 test("Stock now: a shop whose stock cannot be read is in no sheet and named with its reason; without profit no cost", async () => {

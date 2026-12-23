@@ -54,9 +54,9 @@ export function freshnessOf(sync, refresh) {
   return { key: sync.pullPending ? "partly" : "updated", at: sync.lastPullAt };
 }
 
-// {time}: the app's time (HH:mm) for today, else its date and time (16/11/2026, 09:30, as on Not sent).
+// {time}: the app's time (HH:mm) for today, else its date and time (16/11/2026 09:30, as on Not sent).
 export function freshTime(at, now = new Date()) {
-  return formatDate(at) === formatDate(now) ? formatTime(at) : `${formatDate(at)}, ${formatTime(at)}`;
+  return formatDate(at) === formatDate(now) ? formatTime(at) : `${formatDate(at)} ${formatTime(at)}`;
 }
 
 // Why a shop is not in the total (its row shows no amount).

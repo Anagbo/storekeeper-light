@@ -165,7 +165,7 @@ export function AuthPhoneField({ label, value, onChange, check, errorId }) {
   return (
     <div className="flex flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className={`flex h-14 min-w-0 items-center rounded-[14px] border-2 bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-ring ${check.showError ? "border-status-red-900" : "border-[#0F172A]"}`}>
+      <div className={`flex h-14 min-w-0 items-center rounded-[14px] border bg-white px-4 ${check.showError ? "border-status-red-900" : "border-slate-500"}`}>
         <span data-auth-country="" aria-hidden="true" className="shrink-0 whitespace-nowrap border-r-2 border-edge pr-3 text-[19px] font-input text-[#0F172A]">{country.code} +{country.callingCode}</span>
         <PhoneInput
           prefixed

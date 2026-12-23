@@ -7,7 +7,8 @@ import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton } from "./PosComponents.jsx";
-import { SheetHeader } from "./ScreenHeader.jsx";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 import { useKeyboardInset, useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
@@ -141,7 +142,8 @@ export default function SellerPin({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" data-seller-pin-sheet="" style={keyboard ? { paddingBottom: keyboard } : undefined}>
       <div aria-hidden="true" onClick={onBack} className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
-      <section role="dialog" aria-modal="true" aria-labelledby="seller-pin-title" className="safe-bottom relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl" style={keyboard ? { maxHeight: `calc(90dvh - ${keyboard}px)` } : undefined}>
+      <section role="dialog" aria-modal="true" aria-labelledby="seller-pin-title" className={`safe-bottom relative max-h-[90dvh] w-full max-w-md overflow-y-auto ${SHEET_EDGE} bg-white p-5 shadow-2xl`} style={keyboard ? { maxHeight: `calc(90dvh - ${keyboard}px)` } : undefined}>
+        <SheetHandle />
         {body}
       </section>
     </div>

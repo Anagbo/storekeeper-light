@@ -14,7 +14,7 @@ import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
-import { LimitedList } from "./LimitedList.jsx";
+import { LimitedList, ListButtons, listButtonSize } from "./LimitedList.jsx";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
@@ -165,7 +165,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
                   {seesCost && hasNoCost(item) && <CostNotSetLine />}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
-                  <span className={`font-amount ${itemPricePesewas(item) !== null ? "text-primary" : "text-[#0F172A]"}`}>
+                  <span className="font-amount text-[#0F172A]">
                     {itemPriceText(item, edits)}
                   </span>
                   <StockChip product={item} showUncounted />
@@ -537,6 +537,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
 
   // Wide (rules_global.wide_v2 D): the rows two or three beside each other in a wider panel, never as wide as the page.
   const rows = (items) => (taskColumn ? <div data-starter-rows="" className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">{items}</div> : items);
+  const listButton = listButtonSize(wide);
   const nothingTicked = !saving && result !== undefined && selectedCount === 0;
   const continueButton = (
     <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={nothingTicked ? "starter-continue-why" : undefined} onClick={() => void addSelected()} className="mt-auto">
@@ -568,10 +569,11 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
                   <span className="text-[17px] text-slate-700">{t("items.groupCount", { count: items.length })}</span>
                 </div>
                 {rows((expanded ? items : items.slice(0, GROUP_PREVIEW_COUNT)).map(renderItem))}
-                {items.length > GROUP_PREVIEW_COUNT && <PosActionBar pane={taskColumn}>{expanded ? (
+                {items.length > GROUP_PREVIEW_COUNT && <ListButtons>{expanded ? (
                   <PosSecondaryButton
                     type="button"
                     aria-expanded
+                    className={listButton}
                     onClick={() => setExpandedGroups((current) => {
                       const next = new Set(current);
                       next.delete(category);
@@ -585,18 +587,19 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
                     type="button"
                     aria-label={t("items.showAllCategory", { category })}
                     aria-expanded={false}
+                    className={listButton}
                     onClick={() => setExpandedGroups((current) => new Set(current).add(category))}
                   >
                     {t("items.showAll", { count: items.length })}
                   </PosSecondaryButton>
-                )}</PosActionBar>}
+                )}</ListButtons>}
               </section>
             );
           }) : (
             <>
               {rows(<>{visibleCore.map(renderItem)}{visibleMore.map(renderItem)}</>)}
               {isSetup && !showMore && hiddenMore.length > 0 && (
-                <PosActionBar pane={taskColumn}><PosSecondaryButton type="button" onClick={() => setShowMore(true)}>{t("items.showMore", { count: hiddenMore.length })}</PosSecondaryButton></PosActionBar>
+                <ListButtons><PosSecondaryButton type="button" className={listButton} onClick={() => setShowMore(true)}>{t("items.showMore", { count: hiddenMore.length })}</PosSecondaryButton></ListButtons>
               )}
             </>
           )}
@@ -858,7 +861,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
       {/* wide_v2 G: view only is one 640px list, centred in the content area. */}
       <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 gap-6 ${edits ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
         <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
-          <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
+          <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.find")}</span>
             <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
@@ -883,7 +886,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
                     data-item-row={item.id}
                     aria-current={current ? "true" : undefined}
                     onOpen={() => choose(item.id)}
-                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : edits ? `${SECONDARY_FILL} hover:bg-light-page` : "border-2 border-edge-mid bg-white"}`}
+                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl text-left ${current ? "px-2.5" : "px-3"} ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : edits ? `${SECONDARY_FILL} hover:bg-light-page` : "border-2 border-edge-mid bg-white"}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>

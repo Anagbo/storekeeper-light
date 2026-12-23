@@ -6,7 +6,8 @@ import { Amount, amountText } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { PosSecondaryButton } from "./PosComponents.jsx";
-import { CardTitle, SheetHeader } from "./ScreenHeader.jsx";
+import { CardTitle, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 
 // Wiring 33 PROFIT DETAILS (8 Dec 2026): the line "Profit counts N of M sales lines" on the profit card
 // is a 48px tappable row with a chevron; it opens a sheet (bottom sheet on the phone, small dialog on
@@ -78,8 +79,9 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
         aria-modal="true"
         aria-labelledby="profit-details-title"
         onKeyDown={handleKeyDown}
-        className={`safe-bottom flex max-h-full w-full min-w-0 flex-col gap-2 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[560px] rounded-[28px] border-[3px] border-slate-950" : "rounded-t-[28px] border-t-[3px] border-slate-950"}`}
+        className={`safe-bottom relative flex max-h-full w-full min-w-0 flex-col gap-2 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[560px] rounded-[28px] border border-edge" : SHEET_EDGE}`}
       >
+        {!wide && <SheetHandle />}
         <div className="flex min-w-0 flex-col">
           <SheetHeader title={t("money.profitDetails")} titleId="profit-details-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeProps={{ "data-close-profit-details-x": "" }} />
           {period && <p data-profit-details-period="" className="text-[17px] font-body leading-snug text-[#0F172A]">{period}</p>}

@@ -32,6 +32,11 @@ export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:border-t
 export const DISABLED_LOOK = "border-transparent bg-[#E2E8F0] text-[#64748B]";
 export const DISABLED_ROW = `${SECONDARY_DISABLED} disabled:[&_*]:text-[#64748B]`;
 export const DISABLED_FILL = "bg-[#E2E8F0]";
+
+// sweep_30b point 43 (23 Dec 2026): the ONE edge of every sheet that rises from the bottom of the phone (with the grab
+// handle, SheetHandle in ScreenHeader.jsx), and the one thin frame of every question laid over a page.
+export const SHEET_EDGE = "rounded-t-[28px] border-t border-edge";
+export const QUESTION_EDGE = "rounded-[24px] border border-edge";
 // The soft hero (rules_global.soft_tiles, Home hero, 24 Nov 2026): Money left today on Home (22) and
 // My money (33). Fill #F1F5F9, 24px radius, dark text; label #334155; chips inside are white;
 // the eye button is white with a 2px #94A3B8 border. 16b b: on the grey page it has the 1px #E2E8F0 hairline.

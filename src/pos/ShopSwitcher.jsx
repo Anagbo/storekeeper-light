@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { posText as t } from "./i18n.js";
 import { AddButton, PosStatusTag } from "./PosComponents.jsx";
-import { SheetHeader } from "./ScreenHeader.jsx";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 85 Your shops (approved 2 Dec 2026): a bottom sheet over the Menu on phone; on the rail and the
@@ -86,7 +87,8 @@ export default function ShopSwitcher({ shops, currentId, onChoose, onAdd, onClos
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" data-shop-sheet="">
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
-      <section ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="shop-switcher-title" className="safe-bottom relative w-full max-w-md rounded-t-[24px] bg-white p-5 shadow-2xl">
+      <section ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="shop-switcher-title" className={`safe-bottom relative w-full max-w-md ${SHEET_EDGE} bg-white p-5 shadow-2xl`}>
+        <SheetHandle />
         {body}
       </section>
     </div>

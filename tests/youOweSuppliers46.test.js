@@ -31,7 +31,8 @@ async function mount(suppliers, props = {}) {
 const all = (tree, match) => [...walk(tree)].filter((node) => node.props && match(node));
 const cls = (node) => String(node.props.className ?? "");
 const cardOf = (tree, name) => all(tree, (n) => n.type === "section" && n.props["data-supplier"] === name)[0];
-const tagOf = (tree, name) => all(cardOf(tree, name), (n) => /rounded-lg border-2/.test(cls(n)))[0];
+// sweep_30b point 6 (23 Dec 2026): a status tag has a 1px line (was 2px).
+const tagOf = (tree, name) => all(cardOf(tree, name), (n) => /rounded-lg border /.test(cls(n)))[0];
 
 test("46 summary: count is plural and singular, total is amount-big, neutral soft tile (never amber)", async () => {
   const two = (await mount([supplier({ name: "Kofi Wholesale", balancePesewas: 20000 }), supplier({ name: "Madam Ama", balancePesewas: 8000 })])).tree;
@@ -178,7 +179,9 @@ test("46 Pay sheet: a long supplier name wraps in the title and cannot run past 
   assert.ok(classes.includes("[overflow-wrap:anywhere]"), "overflow-wrap anywhere");
   assert.ok(classes.includes("min-w-0"));
   assert.ok(!classes.some((c) => /^(truncate|whitespace-nowrap|line-clamp-)/.test(c)), "the title wraps onto more lines, never cut");
-  const panel = all(sheet, (n) => n.type === "div" && /rounded-2xl/.test(cls(n)))[0];
+  // sweep_30b point 43 (23 Dec 2026): a sheet with the grab handle, as every sheet (was a floating card).
+  const panel = all(sheet, (n) => n.type === "div" && /rounded-t-\[28px\]/.test(cls(n)))[0];
+  assert.equal(all(panel, (n) => n.props["data-sheet-handle"] !== undefined).length, 1);
   assert.match(cls(panel), /\bw-full\b/);
   assert.match(cls(panel), /\bmin-w-0\b/);
 });

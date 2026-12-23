@@ -4,7 +4,8 @@ import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { LeaveButton } from "./PosComponents.jsx";
 import { needsReminderCheck, reminderAgainText } from "./reminderLabel.js";
-import { CardTitle } from "./ScreenHeader.jsx";
+import { CardTitle, SheetHandle } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 
 // rules_global.reminders: ONE shared path for every WhatsApp reminder button (Home Collect first 22,
 // Owed rows 32, debtor detail 29/43, wide D3). A tap that hands over to WhatsApp records a local
@@ -134,8 +135,9 @@ export function ReminderAgainSheet({ text, onSendAgain, onNotNow }) {
         aria-labelledby="reminder-again-title"
         aria-describedby="reminder-again-text"
         onKeyDown={handleKeyDown}
-        className="safe-bottom flex w-full min-w-0 max-w-md flex-col gap-3 rounded-t-[28px] border-t-[3px] border-slate-950 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:border-[3px]"
+        className={`safe-bottom relative flex w-full min-w-0 max-w-md flex-col gap-3 ${SHEET_EDGE} bg-white p-5 shadow-2xl sm:rounded-[28px] sm:border`}
       >
+        <SheetHandle phoneOnly />
         <CardTitle as="h2" id="reminder-again-title">{t("reminderAgain.title")}</CardTitle>
         <p id="reminder-again-text" className="text-lg text-slate-900 [overflow-wrap:anywhere]">{text}</p>
         <button type="button" onClick={onSendAgain} className={STRONG}>{t("reminderAgain.sendAgain")}</button>

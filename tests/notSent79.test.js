@@ -113,7 +113,7 @@ test("79: a card per refused record with type, amount, date and time and its rea
   const [sale, signature] = cards(view);
   assert.match(textOf(view.tree), /These records are saved on this phone, but the server did not accept them\. Nothing is lost\./);
   assert.match(textOf(sale), /^Sale/);
-  assert.match(textOf(sale), /\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/);
+  assert.match(textOf(sale), /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "no comma between the date and the time (sweep_30b point 43)");
   assert.match(textOf(sale), new RegExp(`The date on this phone looks wrong\\. It says ${app.formatDate(Date.now()).replace(/\//g, "\\/")}\\. Fix the date and time, then try again\\.`));
   assert.ok(buttonIn(sale, "Try again"));
   assert.equal(buttonIn(sale, "Got it"), undefined);

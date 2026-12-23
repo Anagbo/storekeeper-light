@@ -6,8 +6,8 @@ import { reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
 import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
-import { CardTitle } from "./ScreenHeader.jsx";
-import { SOFT_TILE } from "./softTile.js";
+import { CardTitle, SheetHandle } from "./ScreenHeader.jsx";
+import { SHEET_EDGE, SOFT_TILE } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 90 This phone has records from before (LocalRecordsQuestion, approved 5 Dec 2026): a bottom
@@ -97,7 +97,8 @@ export function LocalRecordsQuestionDialog({ question, busy = null, blocked = ""
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" data-local-records-sheet="">
       <div aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: "rgba(15, 23, 42, 0.55)" }} />
-      <section ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="local-records-title" aria-describedby="local-records-line" className="safe-bottom relative w-full max-w-md rounded-t-[24px] bg-white p-5 shadow-2xl">
+      <section ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="local-records-title" aria-describedby="local-records-line" className={`safe-bottom relative w-full max-w-md ${SHEET_EDGE} bg-white p-5 shadow-2xl`}>
+        <SheetHandle />
         {body}
       </section>
     </div>

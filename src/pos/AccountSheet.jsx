@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Lock, LockOpen, LogIn, LogOut, Settings, TrendingUp, UserRound, Users } from "lucide-react";
-import { SheetHeader } from "./ScreenHeader.jsx";
+import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
+import { SHEET_EDGE } from "./softTile.js";
 import { posText as t } from "./i18n.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
@@ -102,10 +103,11 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
         role="dialog"
         aria-modal="true"
         aria-label={t("app.menu")}
-        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[85%] w-full max-w-[480px] flex-col rounded-t-[20px] bg-white text-slate-900"
+        className={`absolute inset-x-0 bottom-0 mx-auto flex max-h-[85%] w-full max-w-[480px] flex-col ${SHEET_EDGE} bg-white text-slate-900`}
         style={{ boxShadow: "0 -6px 24px rgba(15, 23, 42, 0.35)" }}
       >
-        <SheetHeader title={t("app.menu")} onClose={onClose} closeLabel={t("nav.menuClose")} closeRef={closeRef} className="border-b border-edge py-2 pl-4 pr-3" />
+        <SheetHandle />
+        <SheetHeader title={t("app.menu")} onClose={onClose} closeLabel={t("nav.menuClose")} closeRef={closeRef} className="border-b border-edge pb-2 pl-4 pr-3 pt-3" />
         <nav aria-label={t("app.menu")} className="flex-1 overflow-y-auto py-1">
           {onOpenShops ? (
             // Wiring 85: an owner with two or more shops opens Your shops from here.
