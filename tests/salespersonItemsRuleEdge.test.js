@@ -5,7 +5,7 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // rules_global.sell_items_first 4 and 6 in real Edge at 340, 768, 1024 and 1280: a salesperson with
 // “Salespersons must add items” on sees the quiet tile and the disabled Next (Done on wide) with
 // “Add an item to continue.”; no switch, nothing overflows, the tile is never wider than 480px, the
-// reason is a helper line (15px or more) and the buttons are 48px targets.
+// reason is a helper line (13px, wide_v2, 23 Dec 2026) and the buttons are 48px targets.
 const SEEDS = {
   rule: `const shopId = await openFreshShop();
   await createProduct({ name: "Sugar", pricePesewas: 800 });
@@ -46,7 +46,7 @@ test("salesperson must add items in Edge at 340, 768, 1024 and 1280: tile, disab
       assert.ok(m.tileWidth <= 480.5 && m.tileFits, `${at}: tile fits (${m.tileWidth}px)`);
       assert.ok(m.tileSize >= 17, `${at}: tile text 17px+ (${m.tileSize})`);
       assert.equal(m.tileClipped, false, `${at}: tile text not clipped`);
-      assert.ok(m.whySize >= 15 && m.whyFits, `${at}: reason 15px+ and inside (${m.whySize})`);
+      assert.ok(m.whySize === 13 && m.whyFits, `${at}: reason 13px and inside (${m.whySize})`);
       assert.ok(m.go, `${at}: the button the reason describes`);
       assert.match(m.go.text, width >= 768 ? /Done/ : /^Next/, `${at}: Next on the phone, Done on wide`);
       assert.equal(m.go.disabled, true, `${at}: disabled until an item is in the sale`);

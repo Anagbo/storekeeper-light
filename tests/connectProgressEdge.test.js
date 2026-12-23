@@ -76,7 +76,7 @@ test("75 at 340px: the progress line and spinner while a slow server answers, no
     assert.equal(during.describedBy, "connect-reason", "the line is its reason");
     assert.equal(during.spinner, true, "the spinner is in the button");
     assert.equal(during.lineAbove, true, "the line sits above the button");
-    assert.ok(during.lineFont >= 15, `the line is readable (${during.lineFont}px)`);
+    assert.equal(during.lineFont, 13, "the line is a 13px helper line (wide_v2, 23 Dec 2026)");
     assert.equal(during.lineFits, true, "the line fits");
     assert.ok(during.buttonHeight >= 48, "48px button");
     assert.equal(during.targets, true, "48px targets");
