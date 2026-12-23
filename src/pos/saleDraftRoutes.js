@@ -1,5 +1,5 @@
 import { clearSaleDraft, getSaleDraft, keptDraftsOf, patchSaleDraft, saleDraftFor, SALE_DRAFT_KEYS, setKeptDrafts } from "./saleDraft.js";
-import { POS_ROUTES } from "./routes.js";
+import { isSidebarPageShowing, POS_ROUTES, withKeptDraft } from "./routes.js";
 
 // The seam between the route state (routes.js, the stack of screens) and the sale-draft store (saleDraft.js).
 // The route functions keep working on params as before; PosApp puts the draft in before a change is computed
@@ -72,6 +72,18 @@ export function withSaleDraft(state) {
   const values = { ...saleDraftFor(state.current), ...(Object.keys(kept).length && { keptDrafts: kept }) };
   if (!Object.keys(values).length) return state;
   return { ...state, params: { ...state.params, ...values } };
+}
+
+// Sell opened (PosApp): `entry` is the Sell entry as it is pushed or started, onItems the answer of sellOpening.js.
+// The sale in progress comes along. Items over a keypad (15) left behind in the history (the wide sidebar) gets what
+// 15's own Items segment hands over: the typed amount as the Other amount line, and the items kept from 20.
+export function openedSell(entry, onItems) {
+  if (!onItems) return entry;
+  const left = entry.history.findLast((below) => isSidebarPageShowing(below, POS_ROUTES.Sell));
+  if (left?.current !== POS_ROUTES.Sell) return { ...entry, current: POS_ROUTES.SellWithItems };
+  const { amountPesewas = 0, saleItems = [] } = saleDraftFor(POS_ROUTES.Sell);
+  const params = withKeptDraft(POS_ROUTES.SellWithItems, { ...entry.params, amountPesewas, saleItems }, { keptDrafts: keptDraftsOf() });
+  return { ...entry, current: POS_ROUTES.SellWithItems, params };
 }
 
 // A sale that is gone (Leave on a draft that held received MoMo, Cancel sale).

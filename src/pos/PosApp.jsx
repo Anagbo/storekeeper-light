@@ -51,7 +51,7 @@ import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, saleDraftPro
 import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
 import { useTypingOnSellShown } from "./typingOnSell.js";
-import { absorbSaleDraft, dropSaleDraft, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
+import { absorbSaleDraft, dropSaleDraft, openedSell, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
 import { can, isOwnerSession, useCan, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
@@ -83,7 +83,7 @@ import { hasLockPin, isLocked, lock, useIsLocked } from "../sync/ownerLock.js";
 import { LockFailedLine, SetLockPin, UnlockPhone } from "./OwnerLock.jsx";
 import { useLockRow } from "./useLockRow.js";
 import { useItemsRequired } from "./useRequireItems.js";
-import { hasSellableProduct } from "../db/products.js";
+import { sellOpensOnItems } from "./sellOpening.js";
 import WhoIsSelling from "./WhoIsSelling.jsx";
 import SellerPin from "./SellerPin.jsx";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
@@ -281,16 +281,12 @@ export default function PosApp() {
     let active = true;
     const origin = storedRouteState;
     const { [START_ROOT]: _start, ...params } = origin.params;
-    function enter(withItems) {
+    void sellOpensOnItems().then((onItems) => {
       if (!active || routeRef.current !== origin) return;
-      commit({ ...origin, current: withItems ? POS_ROUTES.SellWithItems : POS_ROUTES.Sell, params });
+      commit(openedSell({ ...origin, params }, onItems));
       setNotice("");
-    }
-    hasSellableProduct().then((withItems) => {
-      if (!active || routeRef.current !== origin) return;
-      enter(withItems);
-      if (withItems) askSellerFirst(null);
-    }, () => enter(false));
+      if (onItems) askSellerFirst(null);
+    });
     return () => { active = false; };
   }, [storedRouteState]);
   // Every module a save loads on demand is requested once the shop opens, so no save, sale or
@@ -561,21 +557,22 @@ export default function PosApp() {
     });
   }
 
-  async function openSell({ fromHome = false, viaSidebar = false } = {}) {
+  // Sell opened from anywhere, on Items or the keypad as sellOpening.js says. push: over the page it was opened on
+  // (Home's Sell button, the wide sidebar on every page); otherwise a fresh stack (the bottom bar, New sale).
+  async function openSell({ push = false, viaSidebar = false } = {}) {
     const origin = routeRef.current;
-    const withItems = await hasSellableProduct();
+    const onItems = await sellOpensOnItems();
     const enter = () => {
       if (routeRef.current !== origin) return;
-      const destination = withItems ? POS_ROUTES.SellWithItems : POS_ROUTES.Sell;
-      commit(fromHome ? navigateState(origin, destination, viaSidebar ? { [VIA_SIDEBAR]: true } : {}) : createRouteState(destination));
+      commit((current) => openedSell(push ? pushRoute(current, POS_ROUTES.Sell, viaSidebar ? { [VIA_SIDEBAR]: true } : {}) : createRouteState(POS_ROUTES.Sell), onItems));
       setNotice("");
     };
-    if (withItems && askSellerFirst(enter)) return;
+    if (onItems && askSellerFirst(enter)) return;
     enter();
   }
 
   function navigate(route, params = {}) {
-    if (route === POS_ROUTES.Sell && routeRef.current.current === POS_ROUTES.Home) return openSell({ fromHome: true, viaSidebar: params[VIA_SIDEBAR] === true });
+    if (route === POS_ROUTES.Sell) return openSell({ push: true, viaSidebar: params[VIA_SIDEBAR] === true });
     if (!Object.values(POS_ROUTES).includes(route)) {
       throw new Error(`Unknown POS route: ${route}`);
     }
