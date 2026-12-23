@@ -10,11 +10,12 @@ import { ENV } from "./helpers/lookChecks.js";
 // becomes a line that says why. It runs only when it is asked for, from the repo folder:
 //   WIDE_INVENTORY=1                 all of it (about half an hour); --test-name-pattern "part 2" runs one part
 //   WIDE_INVENTORY_ONLY=<regex>      only the screens whose "<number> <name> <shop>" matches
+//   WIDE_INVENTORY_OUT=<folder>      the folder under agent-handoff (wide-shots when it is not given)
 // Pictures: agent-handoff/wide-shots/<screen number>-<short name>-<shop>-<width>.png, and measures.jsonl with one line for
 // each picture. Neither is committed.
 const skip = process.env.WIDE_INVENTORY !== "1" ? "set WIDE_INVENTORY=1 to take the pictures" : browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const ONLY = process.env.WIDE_INVENTORY_ONLY ? new RegExp(process.env.WIDE_INVENTORY_ONLY) : null;
-const OUT = fileURLToPath(new URL("../agent-handoff/wide-shots/", import.meta.url));
+const OUT = fileURLToPath(new URL(`../agent-handoff/${process.env.WIDE_INVENTORY_OUT ?? "wide-shots"}/`, import.meta.url));
 const LINES = join(OUT, "measures.jsonl");
 const HEIGHTS = { 360: 740, 1024: 768, 1280: 800, 1920: 1080 };
 const WIDE = [1280, 1024, 1920];
@@ -162,6 +163,10 @@ const SEEDS = kept({
   await recordCashSale({ amountPesewas: 500 });
   sessionStorage.setItem("inventoryServer", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("inventoryServer")), sync: "down" }));`,
   chipnotsent: `${START}\n${SIGNED_IN()}\n${REFUSED}`,
+  // The tallest sidebar: a signed-in owner of two shops with Not sent.
+  chipworst: `${START}
+  const second = await (await import("./src/db/shops.js")).createShop("Adum shop");
+  ${SIGNED_IN().replaceAll("[shopId]", "[shopId, second.id]")}\n${REFUSED}`,
   // The owner's own phone, signed out: it still knows the owner, so every owner row shows.
   chipsignin: `${START}\n${CONNECTED_NO_SESSION}\nawait rememberShopAccounts([shopId], { userId: "owner-1", role: "owner" }, { replace: true });`,
   chipoffline: `${START}\n${SIGNED_IN()}\nsessionStorage.setItem("inventoryOffline", "1");`,
@@ -760,10 +765,10 @@ test("wide inventory, part 4: the salesperson's screens and the shared phone", {
 // The sidebar with every badge it can show, open and folded, in real window heights (nothing grows for these pictures); then
 // its sides at many widths, for a sideways scroll or a cut edge.
 const BADGES = [
-  ["device", "empty"], ["saved", "emptysigned"], ["waiting", "chipwaiting"], ["syncing", "chipsyncing"], ["not-sent", "chipnotsent"], ["sign-in", "chipsignin"],
+  ["device", "empty"], ["saved", "emptysigned"], ["waiting", "chipwaiting"], ["syncing", "chipsyncing"], ["not-sent", "chipnotsent"], ["not-sent-two-shops", "chipworst"], ["sign-in", "chipsignin"],
   ["offline", "chipoffline"], ["server-unreachable", "chipunreachable"], ["locked", "chiplocked"], ["salesperson", "emptyseller"], ["shared-phone", "datashared"]
 ];
-const WINDOWS = [[1024, 768], [1280, 800], [1920, 1080], [1280, 620], [1366, 657], [1920, 950]];
+const WINDOWS = [[1024, 768], [1280, 800], [1920, 1080], [1280, 620], [1280, 720], [1366, 657], [1920, 950]];
 const SWEEP = [768, 800, 900, 1024, 1100, 1200, 1279, 1280, 1300, 1366, 1440, 1536, 1600, 1920, 2560];
 
 test("wide inventory, part 5: the sidebar with every badge, and at many widths", { skip, timeout: LIMIT }, async () => {
