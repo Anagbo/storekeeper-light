@@ -50,6 +50,7 @@ const ALLOWED = [
   ["pos/TodaysTransactions.jsx", "owner ? [meta?.localOwnerActorId]", "which sales are the person's own (Mine, Sold by)"],
   ["pos/TodaysTransactions.jsx", "owner,", "the Sold by tags"],
   ["pos/combinedMoney.js", "const session = isOwnerSession(auth)", "whose shops; can(\"manage_shops\") decides whether they show"],
+  ["pos/sellOpening.js", "shop.requireItems === true && (isLocked() || !isOwner())", "where Sell opens for a person who must add items, as useRequireItems.js: a locked phone follows the salesperson rule (point 4)"],
   ["pos/setupChecklist.js", "const owner = useIsOwner();", "the owner's setup card (rules_global.setup_checklist): what is left to set up, no figures; never while locked"],
   ["pos/setupChecklist.js", "const asks = owner && !locked && Boolean(shopId);", "the same: a locked phone does not even read the facts"],
   ["pos/setupChecklist.js", "refreshStaffNamesIfDue({ owner: true, online })", "the same, only while the card shows: is there a salesperson"],
