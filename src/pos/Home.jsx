@@ -354,7 +354,8 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
 // Wide (D1 on the sidebar, D6 on the rail): the same pieces in cards; only one strong green block
 // (Money left; Sell is a button).
 // transactionsPlacement: where the phone shows Today’s transactions (VITE_HOME_TRANSACTIONS, src/config/homeTransactions.js).
-// setupCard: the owner's setup card (rules_global.setup_checklist, SetupChecklistSlot.jsx), first on Home, full width.
+// setupCard: the owner's setup card (rules_global.setup_checklist, SetupChecklistSlot.jsx), full width: first on the phone
+// Home, under the Sell and Money spent row on wide.
 export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null, setupCard = null,transactionsPlacement = homeTransactionsPlacement() }) {
   const seesToday = useCan("view_today");
   const seesSpent = useCan("view_today_spent");
@@ -471,19 +472,19 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
         {/* The rail has no room for the date under the shop name (D6): it sits on a row under the header. */}
         {!sidebar && <p data-home-date="" className="text-center text-helper font-body text-slate-600">{formatWeekdayDate(range.start)}</p>}
       </div>
+      {/* rules_global.wide_v2 HOME ROW (owner 23 Dec 2026): Sell and Money spent directly under the title, above the setup
+          card, so they are in the window at once; they do not wait for the figures. */}
+      <div data-home-actions="" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
+        <SellButton wide onNavigate={onNavigate} className="h-24" />
+        {recordsSpent && <SpentButton wide onNavigate={onNavigate} className="h-24 whitespace-nowrap" />}
+      </div>
       {topNote}
       {noticeLine}
       {setupCard}
       {!data ? loading : (
         <>
-          <div data-home-row-1="" className="flex flex-col gap-4">
+          <div data-home-row-1="" className="flex flex-col empty:hidden">
             <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} wide />
-            {/* rules_global.wide_v2 L: Sell two thirds and Money spent one third, one row, the same height, at every wide
-                width. Without record_expenses Sell keeps its two thirds. */}
-            <div data-home-actions="" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
-              <SellButton wide onNavigate={onNavigate} className="h-24" />
-              {recordsSpent && <SpentButton wide onNavigate={onNavigate} className="h-24 whitespace-nowrap" />}
-            </div>
           </div>
           <StockNotice wide slim attention={data.stock} onNavigate={onNavigate} />
           <Uncounted data={data} />

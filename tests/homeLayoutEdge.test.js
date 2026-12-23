@@ -9,7 +9,7 @@ import { ENV } from "./helpers/lookChecks.js";
 // the row 52px or taller inside the Today card; Sell and Money spent 56px side by side, Sell the wider, one line;
 // the Latest card with the last three of today, no money spent for a salesperson or a locked phone, no amount while
 // Hide amounts is on; Needs attention only when needed; Sell, Money spent, See all and the row open their screens;
-// nothing wider than the screen. 800 and 1280px: the same order in the columns. HOME_LAYOUT_SHOTS_DIR=<folder>
+// nothing wider than the screen. 800 and 1280px: the same order but for the actions, which come first. HOME_LAYOUT_SHOTS_DIR=<folder>
 // saves the 340px pictures.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.HOME_LAYOUT_SHOTS_DIR;
@@ -160,12 +160,13 @@ for (const placement of ["row", "latest"]) {
     });
   });
 
-  test(`800 and 1280px, ${placement}: the same order in the columns, nothing wider than the screen`, { skip, timeout: 600_000 }, async () => {
+  test(`800 and 1280px, ${placement}: the actions first, then the same order, nothing wider than the screen`, { skip, timeout: 600_000 }, async () => {
     await withEdgeApp({ seeds, env: { ...ENV, VITE_HOME_TRANSACTIONS: placement } }, async (app) => {
       for (const [width, height] of [[800, 1100], [1280, 800]]) {
         await app.open("owner", width, height);
         const look = await home(app, `${width}`, "wide");
-        assert.deepEqual(look.order, ["today", "actions", "attention", "owed", "table"], `${width}: the order`);
+        // wide_v2 HOME ROW (owner 23 Dec 2026): on wide the actions come first; the phone keeps its order.
+        assert.deepEqual(look.order, ["actions", "today", "attention", "owed", "table"], `${width}: the order`);
         assert.ok(look.scrollWidth <= look.innerWidth && look.wider === 0, `${width}: nothing wider than the screen`);
         assert.deepEqual(look.banner, { border: "1px", icon: true }, `${width}: the slim banner`);
         assert.equal(look.row, null, `${width}: the wide table, no row`);

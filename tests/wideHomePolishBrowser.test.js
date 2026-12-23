@@ -4,7 +4,7 @@ import { browser, withEdgeApp } from "./helpers/edgeApp.js";
 import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Home polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar): the hero card lines up
-// with the Sell and Money spent row under it, chips are #F1F5F9, the amount is centred on the Collect button,
+// with the Sell and Money spent row above it, chips are #F1F5F9, the amount is centred on the Collect button,
 // and the Collect first label matches the Today's transactions title.
 const SEEDS = {
   base: `
@@ -41,8 +41,8 @@ test("wide Home polish in Edge (768, 1280)", { skip: browser ? false : "no Chrom
       await app.toHome();
       const m = await (await import("./helpers/edgeApp.js")).waitFor(() => app.evaluate(MEASURE).catch(() => null), `${width}: Home`);
       const at = String(width);
-      // wide_v2 L (23 Dec 2026): the row of Sell and Money spent is under the hero, as wide as it.
-      assert.ok(Math.abs(m.hero.l - m.col.l) <= 1 && Math.abs(m.hero.r - m.col.r) <= 1 && m.col.t > m.hero.b, `${at}: the actions row is under the hero, as wide as it (${JSON.stringify([m.hero, m.col])})`);
+      // wide_v2 HOME ROW (owner 23 Dec 2026): the row of Sell and Money spent is above the hero, as wide as it.
+      assert.ok(Math.abs(m.hero.l - m.col.l) <= 1 && Math.abs(m.hero.r - m.col.r) <= 1 && m.col.b < m.hero.t, `${at}: the actions row is above the hero, as wide as it (${JSON.stringify([m.hero, m.col])})`);
       assert.equal(m.fill, "rgb(255, 255, 255)", `${at}: white hero`);
       assert.equal(m.border, "2px rgb(203, 213, 225)", `${at}: 2px #CBD5E1 border`);
       assert.equal(m.radius, "20px", `${at}: 20px radius`);

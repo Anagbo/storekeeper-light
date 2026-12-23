@@ -23,7 +23,8 @@ const CARD = `(() => {
     rows: [...card.querySelectorAll("[data-setup-row]")].map((row) => ({ ...box(row), button: row.tagName === "BUTTON" })),
     skip: { ...box(card.querySelector("[data-setup-skip]")), text: card.querySelector("[data-setup-skip]").textContent },
     smallest: Math.min(...texts.map((el) => parseFloat(getComputedStyle(el).fontSize))),
-    above: [...main.querySelectorAll("[data-block], [data-home-actions], [data-home-row-1]")].every((el) => card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
+    above: [...main.querySelectorAll("[data-block], [data-home-row-1]")].every((el) => card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
+    actionsFirst: main.querySelector("[data-home-actions]").getBoundingClientRect().bottom <= card.getBoundingClientRect().top,
     gridLeft: box(main.querySelector("[data-home-row-1]") ?? main.querySelector("[data-block]")).left,
     gridRight: box(main.querySelector("[data-home-row-1]") ?? main.querySelector("[data-block]")).right,
     wider: [...card.querySelectorAll("*")].filter((el) => el.getBoundingClientRect().right > innerWidth + 0.5 || (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline")).length,
@@ -109,7 +110,9 @@ for (const [width, height] of WIDTHS) {
       const card = await app.evaluate(CARD);
       assert.equal(card.title, "Set up your shop");
       assert.equal(card.skip.text, "Skip for now");
-      assert.ok(card.above, `${at}: first on Home`);
+      assert.ok(card.above, `${at}: before the figures`);
+      // wide_v2 HOME ROW (owner 23 Dec 2026): on wide Sell and Money spent are above the card; on the phone it is first.
+      assert.equal(card.actionsFirst, width >= 768, `${at}: Sell and Money spent above the card on wide only`);
       assert.ok(Math.abs(card.left - card.gridLeft) < 1 && Math.abs(card.right - card.gridRight) < 1, `${at}: full width, as the grid under it`);
       assert.ok(card.rows.every((row) => row.button && row.height >= 48) && card.skip.height >= 48, `${at}: 48px targets`);
       assert.ok(card.rows.every((row) => row.right - row.left > (card.right - card.left) * 0.85), `${at}: the whole row is the target`);

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { contrast } from "./helpers/colourContrast.js";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { ENV } from "./helpers/lookChecks.js";
 
 // rules_global.wide_v2, run W3 (23 Dec 2026), in real Edge: helper lines, the Settings hints, titles, Home's
 // actions, cards in two columns, Settings panes 82 and 86, one hint on an empty page, the salesperson's centred
@@ -25,6 +26,10 @@ const owedTo = (name, amount, days) => `await recordExpense({ amountPesewas: ${a
 const seeds = {
   empty: START,
   item: `${START}\n  ${BREAD}`,
+  // A new shop, not connected: Home has the setup card with all its rows.
+  setup: `await openFreshShop();
+  await setPreference("hideAmounts", false);
+  await setPreference("sellMode", "items");`,
   suppliers: `${START}\n${owedTo("Late Wholesale", 185000, -4)} ${owedTo("Nana Akosua Frimpomaa-Boateng Wholesale Distributors", 98765432, -120)} ${owedTo("Kofi Traders", 123456789, 25)}`,
   seller: `localStorage.clear(); sessionStorage.clear();
   const shopId = await openFreshShop();
@@ -127,23 +132,42 @@ test("the two hints on Settings are 13px and one line", { skip, timeout: 300_000
   });
 });
 
-test("Home at 768, 1024, 1280 and 1920: Sell two thirds and Money spent one third, one row under the money card", { skip, timeout: 300_000 }, async () => {
-  await withEdgeApp({ seeds, startUp: true }, async (app) => {
-    await open(app, "item", 1280);
-    await app.toHome();
-    await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-actions]")`), "Home");
+// Home with the setup card: the boxes of its first parts and the window.
+const HOME = `(() => {
+  const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+  return { title: document.querySelector("main h1") ? box("main h1") : null, setup: box("[data-setup-card]"), card: box("[data-block]"), sell: box("[data-home-sell]"), spent: box("button[data-home-spent]"), innerHeight };
+})()`;
+const near = (a, b) => Math.abs(a - b) < 1;
+const homeWithSetupCard = async (app, width) => {
+  await open(app, "setup", width);
+  await app.toHome();
+  await waitFor(() => app.evaluate(`!!document.querySelector("[data-setup-card]") && !!document.querySelector("[data-block]")`), `${width}: Home with the setup card`);
+};
+
+test("Home at 768, 1024, 1280 and 1920 with the setup card: title, Sell and Money spent in the window, setup card, money card", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, env: ENV, startUp: true }, async (app) => {
+    await homeWithSetupCard(app, 1280);
     for (const width of [768, 1024, 1280, 1920]) {
       await app.send("Emulation.setDeviceMetricsOverride", { width, height: SIZES[width], deviceScaleFactor: 1, mobile: false });
       await settle(app);
-      const { card, sell, spent } = await app.evaluate(`(() => {
-        const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
-        return { card: box("[data-block]"), sell: box("[data-home-sell]"), spent: box("button[data-home-spent]") };
-      })()`);
-      const near = (a, b) => Math.abs(a - b) < 1;
+      const { title, setup, card, sell, spent, innerHeight } = await app.evaluate(HOME);
       assert.ok(near(sell.top, spent.top) && near(sell.height, spent.height), `${width}: the same top and height`);
       assert.ok(near(sell.width, 2 * spent.width), `${width}: two thirds and one third (${sell.width}, ${spent.width})`);
-      assert.ok(near(sell.top - card.bottom, 16) && near(sell.left, card.left) && near(spent.right, card.right), `${width}: directly under the money card, as wide as it`);
+      assert.ok(title.bottom <= sell.top && sell.top >= 0 && sell.bottom <= innerHeight, `${width}: under the title, fully inside the window (${sell.top} to ${sell.bottom} of ${innerHeight})`);
+      assert.ok(near(setup.top - sell.bottom, 20) && card.top >= setup.bottom, `${width}: then the setup card, then the money card (${sell.bottom}, ${setup.top}, ${setup.bottom}, ${card.top})`);
+      assert.ok(near(sell.left, card.left) && near(spent.right, card.right), `${width}: as wide as the cards`);
     }
+  });
+});
+
+test("Home on the phone at 360 is as it was: setup card, money card, then Sell (a little wider) and Money spent, 56px", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, env: ENV, startUp: true }, async (app) => {
+    await homeWithSetupCard(app, 360);
+    await settle(app);
+    const { setup, card, sell, spent } = await app.evaluate(HOME);
+    assert.ok(setup.bottom <= card.top && card.bottom <= sell.top, `the order (${setup.bottom}, ${card.top}, ${card.bottom}, ${sell.top})`);
+    assert.ok(near(sell.top, spent.top) && near(sell.height, 56) && near(spent.height, 56), "one row, 56px");
+    assert.ok(Math.abs(sell.width / spent.width - 6 / 5) < 0.02, `6 to 5 (${sell.width}, ${spent.width})`);
   });
 });
 

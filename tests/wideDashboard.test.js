@@ -106,16 +106,20 @@ const buttons = (node) => within(node, (child) => child.type === "button");
 const controls = (node) => within(node, (child) => child.type === "button" || child.type === "a");
 const personRows = (node) => within(node, (child) => child.type?.name === "PersonRow");
 
-test("Home D1 at 1280px: title, Money left with Sell and Money spent on row 1; Owed to you on row 2, the table full width below", async () => {
+test("Home D1 at 1280px: title, Sell and Money spent, Money left on row 1; Owed to you on row 2, the table full width below", async () => {
   await seedOwing();
   const app = await open(1280);
   const home = homeNode(app);
   assert.equal(textOf(within(home, (node) => node.type === "h1")[0]), "Home");
   const row1 = byData(home, "data-home-row-1")[0];
-  assert.match(row1.props.className, /\bflex-col\b/, "Money left, then Sell and Money spent under it (wide_v2 L, 23 Dec 2026)");
-  assert.match(byData(row1, "data-home-actions")[0].props.className, /grid-cols-\[minmax\(0,2fr\)_minmax\(0,1fr\)\]/, "Sell two thirds, Money spent one third");
+  // wide_v2 HOME ROW (owner 23 Dec 2026): the actions are directly under the title, before the setup card and row 1.
+  const actions = byData(home, "data-home-actions")[0];
+  assert.match(actions.props.className, /grid-cols-\[minmax\(0,2fr\)_minmax\(0,1fr\)\]/, "Sell two thirds, Money spent one third");
+  const all = [...walk(home)];
+  assert.ok(all.indexOf(actions) < all.indexOf(row1), "Sell and Money spent come before Money left");
   assert.equal(byData(row1, "data-block").length, 1, "Money left is on row 1");
-  assert.ok(byData(row1, "data-home-sell").length === 1 && byData(row1, "data-home-spent").filter((n) => n.type === "button").length === 1);
+  assert.equal(byData(row1, "data-home-sell").length, 0, "Sell is not on row 1");
+  assert.ok(byData(actions, "data-home-sell").length === 1 && byData(actions, "data-home-spent").filter((n) => n.type === "button").length === 1);
   const row2 = byData(home, "data-home-row-2")[0];
   // Wiring 22 Home row 3 (21 Nov 2026): five-digit amounts do not fit beside the Owed card, so the table
   // is full width below it on every wide screen.

@@ -44,8 +44,8 @@ test("wide Home: fits at 768 to 1440, amounts whole, labels on one line, buttons
       const edge = twoCol ? m.rights.tx : m.rights.owed;
       assert.ok(Math.abs(m.actions.r - edge) <= 1 && Math.abs(m.rights.spent - edge) <= 1 && Math.abs(m.rights.tx - edge) <= 1, `${at}: right edges aligned (${JSON.stringify(m.rights)})`);
       if (width >= 1440) assert.ok(twoCol, `${at}: Owed and Today’s transactions side by side`);
-      // wide_v2 L (23 Dec 2026): under the money card at every width, no column beside it.
-      assert.ok(Math.abs(m.actions.t - m.card.b - 16) <= 1 && Math.abs(m.actions.l - m.card.l) <= 1, `${at}: Sell and Money spent 16px under the money card`);
+      // wide_v2 HOME ROW (owner 23 Dec 2026): above the money card at every width, no column beside it.
+      assert.ok(m.card.t - m.actions.b >= 19 && Math.abs(m.actions.l - m.card.l) <= 1, `${at}: Sell and Money spent above the money card (${m.actions.b}, ${m.card.t})`);
       assert.ok(m.amounts.some((a) => a.text === `${screenMoney(1234500)}`), `${at}: the long amount is shown`);
       for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped && a.l >= 0 && a.r <= m.innerWidth && [roleWeight("amount"), roleWeight("amountBig")].includes(Number(a.weight)), `${at}: amount ${a.text} whole, one line, an amount weight (${a.lines}, ${a.clipped}, ${a.weight})`);
       for (const c of m.controls) {
