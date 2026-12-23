@@ -1264,9 +1264,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {!embedded && (
             <>
               <div className="flex-1" />
-              <PosPrimaryButton type="button" onClick={onBack} className="h-[68px] min-h-0 rounded-[20px] text-2xl">
+              {/* sweep_30b point 41: Collect is the one green button of the page. */}
+              <PosSecondaryButton type="button" data-person-done="" onClick={onBack} className="min-h-14! w-full">
                 {t("collect.done")}
-              </PosPrimaryButton>
+              </PosSecondaryButton>
             </>
           )}
         </>

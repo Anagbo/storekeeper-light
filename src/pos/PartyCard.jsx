@@ -174,8 +174,9 @@ export function PartyCard({
 // Name left and amount right on one line, the due tag, then Collect (main) with the icon-only WhatsApp
 // and Call buttons when any number is saved, or "+ Add contact" when none is. The top row opens the
 // detail (43 when late, 29 otherwise: one DebtorDetail route); the buttons never do.
+// collectOutlined (wide Home, sweep_30b point 41): Sell is the page's one green button.
 // `onWhatsApp` gets the click event (the shared reminder check, rules_global.reminders).
-export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, maskedAmount = null, ...rest }) {
+export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, collectOutlined = false, maskedAmount = null, ...rest }) {
   const shown = displayName(name);
   const saved = hasSavedPhone(phone);
   return (
@@ -192,7 +193,7 @@ export function PersonRow({ name, amountPesewas, dueDate, today, wording = "pers
       dueDate={dueDate}
       today={today}
       wording={wording}
-      action={{ label: t("home.collect"), ariaLabel: collectLabel ?? t("home.collectPayment", { name: shown }), icon: Banknote, onClick: onCollect }}
+      action={{ label: t("home.collect"), ariaLabel: collectLabel ?? t("home.collectPayment", { name: shown }), icon: Banknote, outlined: collectOutlined, onClick: onCollect }}
       whatsapp={saved ? { onClick: onWhatsApp, label: t("home.whatsappCustomer", { name: shown }), icon: <WhatsAppIcon size={24} /> } : null}
       phone={phone}
       callAnyNumber

@@ -107,7 +107,7 @@ test("46 Call only with a valid number; never a disabled Call; Pay always; acces
   const payNames = all(tree, (n) => n.type === "button" && /^Pay /.test(n.props["aria-label"] ?? "")).map((n) => n.props["aria-label"]);
   assert.deepEqual(payNames, ["Pay Kofi Wholesale", "Pay Madam Ama", "Pay Bad Number"]);
   const pay = all(tree, (n) => n.type === "button" && n.props["aria-label"] === "Pay Kofi Wholesale")[0];
-  assert.match(cls(pay), /(^|\s)bg-primary(\s|$)/);
+  assert.match(cls(pay), /border-edge-deep! bg-white/, "outlined (sweep_30b point 41)");
   assert.match(cls(pay), /h-\[52px\]/);
   assert.ok(textOf(pay).includes("Pay"));
 });
@@ -253,8 +253,8 @@ test("46 the due date sits under the tag as dd/mm/yyyy (Was due for late ones, n
 });
 
 // Soft look run 3 (rules_global.visual_system point 2): "outlined green" is now the secondary tint (no outline);
-// the rule kept: solid green only for Late and Due in 3 days or less, the lighter look otherwise.
-test("46 Pay is solid green only for Late and Due in 3 days or less, outlined green otherwise", async () => {
+// sweep_30b point 41 (23 Dec 2026): every Pay has it, also Late and Due soon (two green buttons at once before).
+test("46 every Pay is outlined: never two green buttons at once", async () => {
   const tree = (await mount([
     supplier({ name: "Late", nextDueDate: dayOffset(-1), dueStatus: "late" }),
     supplier({ name: "Today", nextDueDate: dayOffset(0), dueStatus: "today" }),
@@ -263,8 +263,7 @@ test("46 Pay is solid green only for Late and Due in 3 days or less, outlined gr
     supplier({ name: "Nodate" })
   ])).tree;
   const pay = (name) => cls(all(tree, (n) => n.type === "button" && n.props["aria-label"] === `Pay ${name}`)[0]);
-  for (const name of ["Late", "Today", "Three"]) assert.match(pay(name), /(^|\s)bg-primary(\s|$)/, name);
-  for (const name of ["Four", "Nodate"]) {
+  for (const name of ["Late", "Today", "Three", "Four", "Nodate"]) {
     assert.match(pay(name), /border-edge-deep! bg-white/, name);
     assert.match(pay(name), /\btext-primary-ink\b/, name);
     assert.ok(!/bg-emerald-900|bg-primary/.test(pay(name)), name);

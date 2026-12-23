@@ -13,7 +13,7 @@ import { NoteInput, PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import MoneyField from "./MoneyField.jsx";
-import { PartyCard, callHrefFor, dueTag } from "./PartyCard.jsx";
+import { PartyCard, callHrefFor } from "./PartyCard.jsx";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosActionBar, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
@@ -422,8 +422,7 @@ export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = nu
           <div data-supplier-grid="" className={`grid min-w-0 gap-3 ${layout.mode === "sidebar" ? "grid-cols-2" : "grid-cols-1"}`}>
           {shownRows.map((supplier) => {
             const name = displayName(supplier.name);
-            // 46: Pay is solid green only for Late and Due in 3 days or less; outlined otherwise.
-            const urgent = ((dueTag(supplier.nextDueDate, { today, wording: "supplier" })?.days ?? Infinity) <= 3);
+            // 46: every Pay is outlined; the tag says who is late (sweep_30b point 41: never two green buttons at once).
             const late = supplier.nextDueDate && supplier.nextDueDate < today;
             const dateText = formatDate(supplier.nextDueDate) ? t(late ? "supplier.wasDue" : "supplier.dueDate", { date: formatDate(supplier.nextDueDate) }) : "";
             return (
@@ -441,7 +440,7 @@ export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = nu
                 wording="supplier"
                 onEdit={onSaveSupplier ? () => setEditing(supplier) : undefined}
                 editLabel={t("supplier.editAria", { name })}
-                action={{ label: t("supplier.pay"), ariaLabel: t("supplier.payAria", { name }), icon: Wallet, outlined: !urgent, onClick: () => { setSelectedSupplier(supplier); setAmount((supplier.balancePesewas / 100).toFixed(2)); setPaidWith("cash"); setError(""); } }}
+                action={{ label: t("supplier.pay"), ariaLabel: t("supplier.payAria", { name }), icon: Wallet, outlined: true, onClick: () => { setSelectedSupplier(supplier); setAmount((supplier.balancePesewas / 100).toFixed(2)); setPaidWith("cash"); setError(""); } }}
                 phone={supplier.phone}
                 callLabel={t("supplier.call", { name })}
               />

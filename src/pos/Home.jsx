@@ -200,6 +200,7 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
           <PersonRow
             data-urgent-debtor=""
             wide={wide}
+            collectOutlined={wide}
             maskedAmount={hidden ? <HiddenAmount /> : null}
             name={entry.debt.customerName}
             amountPesewas={entry.debt.amountPesewas}
