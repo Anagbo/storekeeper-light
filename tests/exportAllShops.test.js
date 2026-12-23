@@ -238,7 +238,7 @@ test("Stock now: the items of the shops of the total, each shop tied to its own 
   assert.equal(sheet.getCell("A2").value, "19 Dec 2026  ·  2 shops  ·  4 items", "today, not the week");
   for (const [name, id] of [["Kejetia", ids.kejetia], ["Adum", ids.adum]]) {
     const { totalPesewas } = await using(id, async (database) => shelfValue(await loadStockBatches({ withCost: true, now: NOW }, database), new Map((await database.products.toArray()).map((item) => [item.id, item.name]))));
-    const inFile = rows.filter(({ Shop }) => Shop === name).reduce((sum, row) => sum + Math.round((row["Value at cost"] ?? 0) * 100), 0);
+    const inFile = rows.filter(({ Shop }) => Shop === name).reduce((sum, row) => sum + Math.round((row["Value at cost"] === "–" ? 0 : row["Value at cost"]) * 100), 0);
     assert.ok(inFile > 0);
     assert.equal(BigInt(inFile), totalPesewas, name);
   }

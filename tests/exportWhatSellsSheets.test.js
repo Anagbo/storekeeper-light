@@ -32,11 +32,11 @@ test("Excel: Daily summary, Sales, Sale lines, Read me, of one read, with totals
   assert.deepEqual(await app.everything(), before, "nothing is written");
   assert.deepEqual(book.worksheets.map(({ name }) => name), ["Daily summary", "Sales", "Sale lines", "Read me"]);
   const [daily, sales, lines] = book.worksheets;
-  assert.deepEqual(valuesOf(sales, "Customer", 3), [null, "Ama Mensah", null]);
+  assert.deepEqual(valuesOf(sales, "Customer", 3), ["–", "Ama Mensah", "–"]);
   assert.deepEqual(valuesOf(sales, "Sold by", 3), ["You", "You", "Kofi Boateng"]);
   assert.deepEqual(valuesOf(sales, "Sales", 4), [20, 50, 7.5, 77.5]);
   assert.deepEqual(valuesOf(lines, "Item", 3), ["Rice", "Sales with no item", "Sales with no item"]);
-  assert.deepEqual(valuesOf(lines, "Profit", 4), [8, null, null, 8]);
+  assert.deepEqual(valuesOf(lines, "Profit", 4), [8, "–", "–", 8]);
   for (const heading of ["Sales", "Cash", "MoMo", "Given on credit"]) assert.equal(valuesOf(sales, heading, 4)[3], valuesOf(daily, heading, 3)[2], heading);
   assert.equal(valuesOf(lines, "Sales", 4)[3], 77.5);
 });

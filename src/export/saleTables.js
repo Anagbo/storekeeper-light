@@ -45,7 +45,7 @@ export const SALE_LINES_TABLE = Object.freeze({
     { key: "unit", heading: "Unit", type: "text" },
     { key: "price", heading: "Price", type: "money" },
     { key: "sales", heading: "Sales", type: "money", total: true },
-    { key: "costOfOne", heading: "Cost for one", type: "money", profit: true, note: "The cost saved with the sale, else the item’s cost now. Empty when no cost is known." },
+    { key: "costOfOne", heading: "Cost for one", type: "money", profit: true, note: "The cost saved with the sale, else the item’s cost now. – when no cost is known." },
     { key: "lineProfit", heading: "Profit", type: "money", total: true, profit: true, note: "Sales less the cost of the goods, for the lines that have a cost. The total is Profit from items (counted) on My money, before Corrected." },
     SOLD_BY,
     CURRENCY_COLUMN

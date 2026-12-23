@@ -9,7 +9,7 @@ import { flagRule, scaleRule } from "./sheetStyles.js";
 //   (its money or count is added up under the table), sumOf (the keys it is the sum of: a formula), scale and flagBelow
 //   (colours, Daily summary only), csv: false (not in the CSV).
 // A report is a table with its rows: { table, rows, shops, profit, from, to }. A row has a value for each key: money in
-// whole pesewas, a quantity in thousandths, a day as "yyyy-mm-dd", null for an empty cell. Every total is a formula
+// whole pesewas, a quantity in thousandths, a day as "yyyy-mm-dd", null where there is no value (writeEntry). Every total is a formula
 // written WITH its result, so a preview that does not calculate still shows the numbers.
 
 export const HEADER_ROW = 4;
@@ -91,6 +91,14 @@ export function writeCell(cell, value, style) {
   cell.style = style;
 }
 
+// A cell of a table with no value or entry shows the dash, as text, so a total or an average passes over it and it is
+// never a zero. Spaces alone are no entry.
+export const NO_ENTRY = "–";
+export function writeEntry(cell, value, style) {
+  const none = value === null || value === undefined || (typeof value === "string" && value.trim() === "");
+  writeCell(cell, none ? NO_ENTRY : value, style);
+}
+
 export function addSheet(book, name, view = {}, pageSetup = {}) {
   return book.addWorksheet(name, {
     views: [{ showGridLines: false, ...view }],
@@ -160,7 +168,7 @@ export function tableSheet(book, report, look, styles) {
   const { table, rows, shops } = report;
   const columns = columnsOf(table, report);
   const at = lettersOf(columns);
-  // A table with no rows keeps one empty line, so its formulas and its filter have a range that is not the heading.
+  // A table with no rows keeps one line, of dashes, so its formulas and its filter have a range that is not the heading.
   const last = HEADER_ROW + Math.max(1, rows.length);
   const sheet = addSheet(book, table.name, { state: "frozen", xSplit: table.frozen, ySplit: HEADER_ROW }, { printTitlesRow: `${HEADER_ROW}:${HEADER_ROW}` });
   textAcross(sheet, 1, titleOf(report, look), styles.title, styles, columns.length);
@@ -169,21 +177,21 @@ export function tableSheet(book, report, look, styles) {
 
   const shopIndex = new Map(shops.map((name, index) => [name, index]));
   const stylesAt = rowStyles(columns, styles);
-  rows.forEach((data, index) => {
+  (rows.length ? rows : [{}]).forEach((data, index) => {
     const number = FIRST_ROW + index;
     const row = sheet.getRow(number);
     if (styles.rowHeight) row.height = styles.rowHeight;
     const { date } = data;
     const cellStyles = stylesAt({
-      shop: shopIndex.get(data.shop),
+      shop: shopIndex.get(data.shop) ?? 0,
       weekend: date !== undefined && isWeekend(date),
       again: date !== undefined && rows[index - 1]?.date === date,
       endOfDay: date !== undefined && rows[index + 1]?.date !== date
     });
     columns.forEach((column, position) => {
       const plain = valueOf(column, data);
-      const value = column.sumOf ? { formula: column.sumOf.map((key) => `${at[key]}${number}`).join("+"), result: plain } : plain;
-      writeCell(row.getCell(position + 1), value, cellStyles[position]);
+      const value = column.sumOf && rows.length ? { formula: column.sumOf.map((key) => `${at[key]}${number}`).join("+"), result: plain } : plain;
+      writeEntry(row.getCell(position + 1), value, cellStyles[position]);
     });
   });
 
@@ -214,12 +222,12 @@ function totalRowUnder(sheet, report, columns, look, styles, last) {
 }
 
 // The colour scale (not in Plain), and the flag of a percentage below a limit, as the cell shows it (rounded: 69.5% is
-// shown as 70% and has no flag), never on an empty cell (a day with no sales).
+// shown as 70% and has no flag), never on a dash (a day with no sales).
 function colourRules(sheet, columns, look, at, last) {
   for (const { key, scale, flagBelow } of columns) {
     const first = `${at[key]}${FIRST_ROW}`;
     const ref = `${first}:${at[key]}${last}`;
     if (scale && look.scale) sheet.addConditionalFormatting({ ref, rules: [scaleRule(look)] });
-    if (flagBelow) sheet.addConditionalFormatting({ ref, rules: [flagRule(look, `AND(${first}<>"",ROUND(${first},2)<${flagBelow})`)] });
+    if (flagBelow) sheet.addConditionalFormatting({ ref, rules: [flagRule(look, `AND(ISNUMBER(${first}),ROUND(${first},2)<${flagBelow})`)] });
   }
 }

@@ -51,7 +51,7 @@ for (const look of ["green", "plain"]) {
       assert.equal(cell(number, "Day").value, row.day);
       assert.equal(cell(number, "Shop").value, row.shop);
       for (const [heading, key] of Object.entries(money)) near(shownIn(cell(number, heading)), row[key] / 100, `${row.date} ${row.shop} ${heading}`);
-      assert.deepEqual([cell(number, "Profit counted on").value, cell(number, "Number of sales").value, cell(number, "Currency").value], [row.countedOn, row.salesCount, "GHS"]);
+      assert.deepEqual([cell(number, "Profit counted on").value, cell(number, "Number of sales").value, cell(number, "Currency").value], [row.countedOn ?? "–", row.salesCount, "GHS"]);
     });
     const last = 4 + report.rows.length;
     const totalRow = look === "plain" ? last + 1 : last + 2;
@@ -101,12 +101,12 @@ for (const look of ["green", "plain"]) {
   });
 }
 
-test("a day with no sales: Profit counted on is empty, never 0", async () => {
+test("a day with no sales: Profit counted on is a dash, never 0", async () => {
   const report = sampleReport();
   const at = report.rows.findIndex((row) => row.countedOn === null);
   assert.ok(at >= 0 && report.rows[at].sales === 0, "the sample has such a day");
   const sheet = (await readBook(await buildWorkbook(report, "plain"))).getWorksheet("Daily summary");
-  assert.equal(sheet.getCell(5 + at, columnOf(sheet, 4, "Profit counted on")).value, null);
+  assert.equal(sheet.getCell(5 + at, columnOf(sheet, 4, "Profit counted on")).value, "–");
 });
 
 test("shop names a spreadsheet could take for a rule are asked for as they are", async () => {

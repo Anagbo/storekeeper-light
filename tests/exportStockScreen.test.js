@@ -33,7 +33,7 @@ for (const width of [undefined, 1280]) {
     const sheet = book.getWorksheet("Stock now");
     assert.deepEqual(headingsOf(sheet, 4), WITH_COST);
     assert.equal(sheet.getCell("A2").value, "19 Dec 2026  ·  Kejetia  ·  2 items");
-    assert.deepEqual(["B5", "D5", "B6", "D6", "H7"].map((cell) => shownIn(sheet.getCell(cell))), ["Rice", 3, "Soap", null, 18]);
+    assert.deepEqual(["B5", "D5", "B6", "D6", "H7"].map((cell) => shownIn(sheet.getCell(cell))), ["Rice", 3, "Soap", "–", 18]);
     assert.equal(headings, WITH_COST.join(","));
     assert.deepEqual(rows, ["Kejetia,Rice,Other,3,Piece,10.00,6.00,18.00,,2026-12-19,GHS", "Kejetia,Soap,Other,,Piece,3.00,,,,,GHS"]);
   });

@@ -77,16 +77,22 @@ export function calculate(book, sheet, formula) {
     assert.equal(column, lastColumn, "one column");
     return Array.from({ length: last - first + 1 }, (_, index) => value(`${column}${+first + index}`, on));
   };
-  const add = (list) => list.reduce((sum, number) => sum + (number ?? 0), 0);
+  // As a spreadsheet: a function over a range passes over text (a dash); + cannot add it.
+  const numbers = (list) => list.filter((entry) => typeof entry === "number");
+  const add = (list) => numbers(list).reduce((sum, number) => sum + number, 0);
+  const plus = (list) => {
+    assert.ok(list.every((entry) => typeof entry === "number"), `+ over a cell that is no number: ${formula} = ${list.join(", ")}`);
+    return add(list);
+  };
   let match;
-  if ((match = /^([A-Z]+\d+)\+([A-Z]+\d+)\+([A-Z]+\d+)$/.exec(formula))) return add(match.slice(1).map((ref) => value(ref)));
+  if ((match = /^([A-Z]+\d+)\+([A-Z]+\d+)\+([A-Z]+\d+)$/.exec(formula))) return plus(match.slice(1).map((ref) => value(ref)));
   if ((match = /^(?:SUBTOTAL\(109,|SUM\()([^,()]+)\)$/.exec(formula))) return add(range(match[1]));
-  if ((match = /^MAX\(([^,()]+)\)$/.exec(formula))) return Math.max(...range(match[1]));
+  if ((match = /^MAX\(([^,()]+)\)$/.exec(formula))) return Math.max(0, ...numbers(range(match[1])));
   if ((match = /^(SUMIFS|_xlfn\.MAXIFS)\(([^,]+),([^,]+),(.+)\)$/.exec(formula))) {
     const wanted = value(/\$A\d+/.exec(match[4])[0]);
     const names = range(match[3]);
     const kept = range(match[2]).filter((_, index) => names[index] === wanted);
-    return match[1] === "SUMIFS" ? add(kept) : Math.max(0, ...kept);
+    return match[1] === "SUMIFS" ? add(kept) : Math.max(0, ...numbers(kept));
   }
   if ((match = /^IF\(([$A-Z\d]+)=0,0,([$A-Z\d]+)\/([$A-Z\d]+)(\*100)?\)$/.exec(formula))) {
     assert.equal(match[1], match[3], "never divides by zero");

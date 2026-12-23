@@ -17,7 +17,7 @@ export const MONEY_SPENT_TABLE = Object.freeze({
     { key: "category", heading: "Category", type: "text" },
     { key: "supplier", heading: "Supplier", type: "text" },
     { key: "note", heading: "Note", type: "text" },
-    { key: "cash", heading: "Cash", type: "money", total: true, note: "Cash and MoMo are both empty when the record does not say how it was paid." },
+    { key: "cash", heading: "Cash", type: "money", total: true, note: "Cash and MoMo both show – when the record does not say how it was paid." },
     { key: "momo", heading: "MoMo", type: "money", total: true },
     { key: "spent", heading: "Money spent", type: "money", total: true, note: "What was paid. It adds up to Money spent on My money for the same days." },
     { key: "enteredBy", heading: "Entered by", type: "text" },

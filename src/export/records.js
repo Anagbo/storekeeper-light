@@ -46,7 +46,7 @@ export function fileNames(shops) {
   });
 }
 
-// Text a person typed, as a cell: safe in a spreadsheet; an empty cell (null) when there is none.
+// Text a person typed, as a cell: safe in a spreadsheet; null when there is none.
 export const textCell = (text) => safeText(String(text ?? "").trim()) || null;
 export const nameCell = (name) => textCell(displayName(name));
 

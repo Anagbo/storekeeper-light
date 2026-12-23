@@ -4,7 +4,7 @@ import { loadExcel } from "./loadExcel.js";
 import { EXPORT_LOOKS, PLAIN_LOOK } from "./looks.js";
 import { readMeSheet } from "./readMeSheet.js";
 import { stylesOf } from "./sheetStyles.js";
-import { addSheet, cedis, FIRST_ROW, headings, letterOf, lettersOf, manyShops, sideBySide, styleFor, sumOf, tableSheet, textAcross, widthOf, writeCell } from "./tableSheet.js";
+import { addSheet, cedis, FIRST_ROW, headings, letterOf, lettersOf, manyShops, sideBySide, styleFor, sumOf, tableSheet, textAcross, widthOf, writeCell, writeEntry } from "./tableSheet.js";
 
 // The Excel file of a screen (docs/handoff/export-standard.md; the colours and Plain's own layout: export-looks.md): one
 // sheet for each table (tableSheet.js), By shop after the Daily summary when there is more than one shop, and Read me.
@@ -63,7 +63,7 @@ function byShopSheet(book, report, styles, { at: daily, last: lastDaily }) {
     if (rowHeight) sheet.getRow(row).height = rowHeight;
     columns.forEach((column, position) => {
       const value = column.from ? { formula: `SUMIFS(${range(column.from)},${range("shop")},${rule})`, result: cedis(figures[column.key]) } : values[column.key];
-      writeCell(sheet.getCell(row, position + 1), value, styleFor(styles.body(column, { shop: index }), column));
+      writeEntry(sheet.getCell(row, position + 1), value, styleFor(styles.body(column, { shop: index }), column));
     });
   });
 

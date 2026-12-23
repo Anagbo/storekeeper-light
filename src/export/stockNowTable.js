@@ -9,7 +9,7 @@ import { subtitleLine } from "./tableSheet.js";
 
 // The table Stock now (the Stock screen, and My money with All shops): one row per item that is not removed, as the stock is at this moment. Value at
 // cost and Days left are the figures of that screen (Money on your shelf and Running out soon), item by item, so the
-// total of the values is its total. An empty cell is "not known", never a zero.
+// total of the values is its total. A dash is "not known", never a zero.
 
 export const STOCK_NOW_TABLE = Object.freeze({
   name: "Stock now",
@@ -21,13 +21,13 @@ export const STOCK_NOW_TABLE = Object.freeze({
     { key: "shop", heading: "Shop", type: "shop" },
     { key: "item", heading: "Item", type: "text" },
     { key: "category", heading: "Category", type: "text" },
-    { key: "inStock", heading: "In stock", type: "quantity", note: "Empty for an item you do not count. Below zero: more was sold than was recorded coming in." },
+    { key: "inStock", heading: "In stock", type: "quantity", note: "– for an item you do not count. Below zero: more was sold than was recorded coming in." },
     { key: "unit", heading: "Unit", type: "text" },
     { key: "price", heading: "Price", type: "money" },
-    { key: "costOfOne", heading: "Cost for one", type: "money", profit: true, note: "The item’s cost now. Empty when no cost is known." },
+    { key: "costOfOne", heading: "Cost for one", type: "money", profit: true, note: "The item’s cost now. – when no cost is known." },
     { key: "value", heading: "Value at cost", type: "money", total: true, profit: true, note: "What the goods here cost you, by what you paid for each delivery. Goods with no cost are not counted. A shop’s total is its Money on your shelf." },
-    { key: "daysLeft", heading: "Days left", type: "count", note: "How long it lasts at the rate it sold in the last 30 days. Empty when there are not enough sales to tell." },
-    { key: "lastSold", heading: "Last sold", type: "date", note: "The day of its last sale. Empty when it was never sold." },
+    { key: "daysLeft", heading: "Days left", type: "count", note: "How long it lasts at the rate it sold in the last 30 days. – when there are not enough sales to tell." },
+    { key: "lastSold", heading: "Last sold", type: "date", note: "The day of its last sale. – when it was never sold." },
     CURRENCY_COLUMN
   ].map(Object.freeze))
 });

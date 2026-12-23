@@ -172,8 +172,8 @@ test("the numbers in the cells: a kilo item, an item with no cost, a stock below
   const report = REPORTS.whatSells[2];
   report.rows.forEach((row, index) => {
     const cells = read(lines, FIRST + index);
-    assert.deepEqual([cells.Item, cells.Quantity, cells.Unit], [row.item, row.quantity === null ? null : row.quantity / 1000, row.unit]);
-    assert.deepEqual([cells["Cost for one"], cells.Profit].map((value) => value === null), [row.costOfOne === null, row.lineProfit === null], "no cost: empty, never 0");
+    assert.deepEqual([cells.Item, cells.Quantity, cells.Unit], [row.item, row.quantity === null ? "–" : row.quantity / 1000, row.unit ?? "–"]);
+    assert.deepEqual([cells["Cost for one"], cells.Profit].map((value) => value === "–"), [row.costOfOne === null, row.lineProfit === null], "no cost: a dash, never 0");
   });
   assert.ok(report.rows.some(({ quantity, unit }) => quantity % 1000 !== 0 && unit === "Kg"));
   assert.ok(report.rows.some(({ item, costOfOne }) => item === "Washing soap" && costOfOne === null));
@@ -182,8 +182,8 @@ test("the numbers in the cells: a kilo item, an item with no cost, a stock below
   const stock = books.stock.getWorksheet("Stock now");
   const items = Object.fromEntries([5, 6, 7, 8].map((row) => [stock.getCell(row, 2).value, read(stock, row)]));
   assert.deepEqual(Object.keys(items), ["Bread", "Cooking oil", "Rice", "Washing soap"], "by category, then item; the removed one is not here");
-  assert.deepEqual([items["Cooking oil"]["In stock"], items["Cooking oil"]["Value at cost"], items["Cooking oil"]["Days left"]], [-1, null, null]);
-  assert.deepEqual([items.Bread["In stock"], items.Bread["Value at cost"], items.Bread["Days left"]], [null, null, null]);
+  assert.deepEqual([items["Cooking oil"]["In stock"], items["Cooking oil"]["Value at cost"], items["Cooking oil"]["Days left"]], [-1, "–", "–"]);
+  assert.deepEqual([items.Bread["In stock"], items.Bread["Value at cost"], items.Bread["Days left"]], ["–", "–", "–"]);
   assert.ok(items.Rice["In stock"] > 0 && items.Rice["Value at cost"] > 0 && items.Rice["Days left"] > 14 && items.Rice["Last sold"] instanceof Date);
 });
 

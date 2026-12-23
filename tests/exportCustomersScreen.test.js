@@ -35,10 +35,10 @@ for (const width of [undefined, 1280]) {
   });
 }
 
-test("a period with nothing spent: the headings and a total of zero", async () => {
+test("a period with nothing spent: the headings, a line of dashes and a total of zero", async () => {
   await app.open("CustomersAndSellers");
   const sheet = (await app.book()).getWorksheet("Money spent");
-  assert.deepEqual(["A5", "A6", "J6"].map((cell) => shownIn(sheet.getCell(cell))), [null, "Total", 0]);
+  assert.deepEqual(["A5", "A6", "J6"].map((cell) => shownIn(sheet.getCell(cell))), ["–", "Total", 0]);
   assert.equal((await app.csv()).length, 1);
 });
 
