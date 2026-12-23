@@ -210,7 +210,7 @@ test("(c) phone: Who is selling (87) and Seller PIN (88) at the start have Sell 
       await app.click("^Kofi Boateng$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-seller-pin-sheet] [data-seller-pin-use]")`), `${width}: 88`);
       await never("88");
-      await app.click("^Back$");
+      await app.click("^Close$"); // named Close since sweep_30b U22 (was Back)
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-who-is-selling]")`), `${width}: 87 again`);
       await app.click("^Close$");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-who-is-selling]")`), `${width}: closed`);
@@ -234,7 +234,7 @@ test("(c) Who is selling (87) and Seller PIN (88) at the start have Sell behind 
       await app.click("^Kofi Boateng$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-seller-pin-use]")`), `${width}: 88`);
       await never("88");
-      await app.click("^Back$");
+      await app.click("^Close$"); // named Close since sweep_30b U22 (was Back)
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-who-is-selling]")`), `${width}: 87 again`);
       await app.click("^Close$");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-who-is-selling]")`), `${width}: closed`);

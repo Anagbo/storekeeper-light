@@ -107,8 +107,8 @@ export default function SellerPin({
   }
 
   const seconds = Math.ceil(waitMs / 1000);
-  // The sheet's one way out was a Back button: it stays the 48px button at the right, with the same accessible name.
-  const header = (title) => <SheetHeader title={title} titleId="seller-pin-title" onClose={onBack} closeLabel={t("items.back")} />;
+  // The sheet's one way out, named Close as on every sheet (sweep_30b U22; it was named Back).
+  const header = (title) => <SheetHeader title={title} titleId="seller-pin-title" onClose={onBack} closeLabel={t("collect.close")} />;
 
   const body = mode === "use" ? (
     <form data-seller-pin-use="" onSubmit={(event) => { event.preventDefault(); if (full) void check(pin); }} className="flex flex-col gap-3" noValidate>

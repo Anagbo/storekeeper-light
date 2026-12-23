@@ -41,7 +41,7 @@ const MEASURE = `(() => {
     overflows: [...dialog.querySelectorAll("*")].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible").length,
     outside: [...dialog.querySelectorAll("*")].filter(visible).map(box).filter((b) => b.l < box(dialog).l - 0.5 || b.r > box(dialog).r + 0.5).length,
     rows: [...dialog.querySelectorAll("li")].map((li) => box(li).h),
-    buttons: [...dialog.querySelectorAll("button")].map((b) => ({ text: b.textContent.trim(), ...box(b) })),
+    buttons: [...dialog.querySelectorAll("button")].map((b) => ({ text: b.textContent.trim(), name: b.getAttribute("aria-label") || b.textContent.trim(), ...box(b) })),
     long: long ? { row: box(long), nameLines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)), amount: box(amount) } : null,
     soldLine: (() => {
       const row = dialog.querySelector("[data-not-counted-row]");
@@ -119,10 +119,10 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       assert.ok(m.dialog.l >= 0 && m.dialog.r <= m.innerWidth + 0.5 && m.dialog.b <= m.innerHeight + 0.5, `${at}: the sheet is on the screen`);
       for (const h of m.rows) assert.ok(h >= 47.5, `${at}: every row is 48px or taller (${h})`);
       for (const b of m.buttons) assert.ok(b.h >= 47.5, `${at}: ${b.text} is 48px or taller`);
-      const close = m.buttons.find((b) => b.text === "Close");
-      assert.ok(close, `${at}: the Close action`);
-      // sweep_30b point 33 (23 Dec 2026): the full width in the wide dialog too (was 240px at most).
-      assert.ok(Math.abs(close.w - m.innerDialogWidth) <= 1, `${at}: Close fills the sheet or the dialog`);
+      // sweep_30b U23 (23 Dec 2026): one Close, the X at the top; no second one at the bottom.
+      const closes = m.buttons.filter((b) => b.name === "Close");
+      assert.equal(closes.length, 1, `${at}: one Close`);
+      assert.ok(closes[0].w >= 47.5 && closes[0].t - m.dialog.t < 40, `${at}: Close is at the top, 48px`);
       if (width === 340) assert.ok(m.long.nameLines >= 2, `${at}: the long name wraps`);
       assert.ok(m.long.amount.r <= m.long.row.r + 0.5 && m.long.amount.l >= m.long.row.l, `${at}: the long name does not push the amount out`);
       if (width >= 1024) {

@@ -290,7 +290,7 @@ test("batch 9 sheets without an Edge run, at 340, 800 and 1280: Who is selling, 
       await sleep(300);
       const pin = await app.evaluate(SHEET_HEADER);
       assert.ok(pin, `${at}: Seller PIN draws the shared SheetHeader`);
-      assert.equal(pin.closeName, "Back", `${at}: the Seller PIN dismiss keeps the name Back`);
+      assert.equal(pin.closeName, "Close", `${at}: the Seller PIN dismiss is named Close (sweep_30b U22, was Back)`);
       assert.equal(pin.overflow, false, `${at}: nothing overflows`);
       if (width === 340) await shoot(app, "batch9-seller-pin-340-after");
 

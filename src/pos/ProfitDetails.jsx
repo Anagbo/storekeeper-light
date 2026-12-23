@@ -83,7 +83,8 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
       >
         {!wide && <SheetHandle />}
         <div className="flex min-w-0 flex-col">
-          <SheetHeader title={t("money.profitDetails")} titleId="profit-details-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeProps={{ "data-close-profit-details-x": "" }} />
+          {/* The one Close, at the top (sweep_30b U23: no second one at the bottom); focus starts on it. */}
+          <SheetHeader title={t("money.profitDetails")} titleId="profit-details-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeRef={closeRef} closeProps={{ "data-close-profit-details": "" }} />
           {period && <p data-profit-details-period="" className="text-[17px] font-body leading-snug text-[#0F172A]">{period}</p>}
         </div>
 
@@ -154,8 +155,6 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
             )}</LimitedList>
           </section>
         )}
-
-        <PosSecondaryButton ref={closeRef} type="button" data-close-profit-details="" onClick={onClose} className="mt-1 w-full">{t("money.profitDetailsClose")}</PosSecondaryButton>
       </section>
     </div>
   );
