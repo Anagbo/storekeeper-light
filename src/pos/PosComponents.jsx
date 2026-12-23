@@ -84,8 +84,6 @@ const PAGE_BASE = "mx-auto box-border min-w-0 max-w-full flex-[1_0_auto] w-full 
 // null); the screens keep calling PosPage and do not read the width.
 export const TaskColumnContext = createContext(null);
 export const TASK_COLUMN_WIDTH_PX = 640;
-// The wider task layout (wide_layout.screens["19 A little at a time"], D10): form and summary side by side.
-export const WIDE_TASK_COLUMN_WIDTH_PX = 1040;
 // The first-run lists 36, 51 and 52 (rules_global.wide_v2 D): a wider panel, its rows in two or three columns.
 export const WIDE_LIST_PANEL_PX = 960;
 export function useTaskColumn() {

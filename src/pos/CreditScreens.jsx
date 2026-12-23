@@ -14,7 +14,7 @@ import { PLAN_ERROR } from "../lib/planErrors.js";
 import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, isValidDateString, localDateString, PAYMENT_FREQUENCIES, prepareInstallmentPlan } from "../utils/installments.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
-import { AddButton, ChoiceChip, TickBadge, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn, WIDE_TASK_COLUMN_WIDTH_PX } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, TickBadge, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
@@ -48,12 +48,12 @@ function CreditAmount({ amountPesewas, wide = false }) {
   // Wide D10 (19): the soft tile (rules_global.soft_tiles), label above a 40px bold neutral amount that
   // shrinks to fit a long figure instead of clipping. The phone (phone sweep, 24 Nov 2026): one soft tile
   // row, label left, amount right, neutral dark, no pink.
-  // 16b b: wide sits on the white summary card (fill only); the phone tile sits on the grey page (hairline).
+  // 16b b: wide sits on the white task panel (fill only); the phone tile sits on the grey page (hairline).
   if (wide) {
     return (
-      <section data-owed-tile="" className={`amount-fit-container min-w-0 ${SOFT_TILE_FILL} px-4 py-3`}>
+      <section data-owed-tile="" className={`amount-fit-container flex min-w-0 flex-col justify-center ${SOFT_TILE_FILL} px-4 py-3`}>
         <p className="text-[17px] font-name text-slate-600">{t("credit.owed")}</p>
-        <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: "min(40px, 11cqi)" }}>{formatGhs(amountPesewas)}</p>
+        <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: "clamp(28px, 11cqi, 40px)" }}>{formatGhs(amountPesewas)}</p>
       </section>
     );
   }
@@ -882,6 +882,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     <>
       {/* Wiring 18 "Reason on 18": the reason carried from 18 (typed, the items or the 53 note), read-only; no row when empty. */}
       {reasonOn19 && (wide ? <div className="col-span-2"><ReasonForRow text={reasonOn19} /></div> : <ReasonForRow text={reasonOn19} />)}
+      {wide && <CreditAmount amountPesewas={maxCreditPesewas} wide />}
       <label className="block">
         <span className="mb-1 block text-lg font-name">{t("credit.howMuchEachTime")}</span>
         <MoneyField
@@ -996,8 +997,8 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
         <DateField min={dayAfter(today)} value={nextDueDate} {...fieldErrorProps(!dateValid, "next-due-date-error")} onChange={(event) => { setNextDueDate(event.target.value); setError(""); onUpdateParams?.({ nextDueDate: event.target.value }); }} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg font-input" />
         {!dateValid && <span id="next-due-date-error" role="alert" className="mt-1 block text-[17px] font-name text-status-red-900">{t("credit.invalidDueDate")}</span>}
       </label>
-      {/* Wide D10: with the parts recorded, the panel is the only content here and it sits in the
-          summary column, so the empty group is left out of the form. */}
+      {/* Wide: with the parts recorded, the panel is the only content here and it sits under the
+          form, so the empty group is left out of the form. */}
       {startToday && !paymentAlreadyMadeToday && !(wide && recordedParts.length > 0 && splitParts.length === 0) && (
         <fieldset className={wide ? "col-span-2" : undefined}>
           <legend className={wide ? "mb-1 text-lg font-name" : "mb-1 text-[17px] font-name"}>{t("credit.firstPaymentMethod")}</legend>
@@ -1047,20 +1048,17 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   );
 
   if (wide) {
-    // Wide D10: Back and the title on top; the form on the left (its fields paired, in the phone's
-    // order) and the summary on the right (Owed, the one Paying today panel); Save plan is in the action bar.
-    // The panel is a container: below about 820px of room (768px rail) the summary stacks under the form.
+    // Wide 19: the one 640px task column (wide_v2, W3, 23 Dec 2026: no summary column that stays empty under
+    // Owed). Owed stands beside How much each time?, the other fields are paired in the phone's order, and the one
+    // Paying today panel ends the form; Save plan is in the action bar.
     return (
-      <PosPage taskWidth={WIDE_TASK_COLUMN_WIDTH_PX} className="flex flex-col gap-4">
+      <PosPage className="flex flex-col gap-4">
         <ScreenHeader title={t("credit.aLittleAtATime")} onBack={onBack} />
-        <div className="@container flex min-w-0 flex-1 flex-col">
-          <div data-d10="" className="grid min-w-0 flex-1 grid-cols-1 gap-6 @min-[820px]:grid-cols-[minmax(0,1fr)_380px]">
-            <div data-d10-form="" className="grid min-w-0 grid-cols-2 content-start gap-x-4 gap-y-4">{form}</div>
-            <div data-d10-summary="" className="flex min-w-0 flex-col gap-3">
-              <CreditAmount amountPesewas={maxCreditPesewas} wide />
-              {payingToday}
-              {notices}
-            </div>
+        <div data-d10="" className="flex min-w-0 flex-col gap-4">
+          <div data-d10-form="" className="grid min-w-0 grid-cols-2 content-start gap-x-4 gap-y-4">{form}</div>
+          <div data-d10-summary="" className="flex min-w-0 flex-col gap-3 empty:hidden">
+            {payingToday}
+            {notices}
           </div>
         </div>
         <PosActionBar reason={saveHint}>{saveButton}</PosActionBar>

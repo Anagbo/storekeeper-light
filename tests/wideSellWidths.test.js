@@ -6,7 +6,7 @@ import { roleWeight } from "./helpers/weights.js";
 
 // Wide 15 (D2, D15) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900, with a sale saved
 // today: the amount GH₵12,345.00 typed on the keyboard is whole on one line, no sideways scroll, no
-// wrapped label, Last sale shown, Next at the bottom of the right column (15 has no payment tiles; the
+// wrapped label, Last sale shown, Next directly under the Items card (15 has no payment tiles; the
 // method is chosen on D9), targets 48px or taller, focus rings visible.
 const SEEDS = { sold: `await setPreference("posSetupCompleted", true); await recordCashSale({ amountPesewas: 800, now: Date.now() - 60000 });` };
 
@@ -23,7 +23,7 @@ const MEASURE = `(() => {
   return {
     innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth, wide: !!document.querySelector("[data-sell-wide]"),
     amount: { text: amount.textContent, lines: lines(amount), clipped: amount.scrollWidth > amount.clientWidth + 0.5, size: getComputedStyle(amount).fontSize, weight: getComputedStyle(amount).fontWeight, ...box(amount) },
-    controls, done, right: right && box(right), small,
+    controls, done, itemsBottom: right && box(right.querySelector("section")).b, small,
     lastSale: document.querySelector("[data-last-sale]")?.textContent ?? "",
     hintGap: (() => { const pad = document.querySelector("[data-amount-keypad]"); const hint = pad.nextElementSibling; return hint ? pad.parentElement.getBoundingClientRect().bottom - hint.getBoundingClientRect().bottom : null; })()
   };
@@ -59,7 +59,8 @@ test("wide Sell at 768, 1024, 1280 and 1440: fits, GH₵12,345.00 whole, labels 
         if (m.innerWidth < 1280 && /^[0-9.]+$|^00$/.test(c.label)) assert.ok(Math.abs(c.h - 80) < 0.5, `${at}: key ${c.label} 80px tall (${c.h})`);
       }
       assert.match(m.lastSale, /^Last sale(?<!GH)₵8\.00 · Cash\d\d:\d\d/, `${at}: Last sale (${m.lastSale})`);
-      assert.ok(Math.abs(m.done.b - (m.right.b - 26 - 8)) < 2, `${at}: Next at the bottom of the right column, the reason line under it`);
+      // wide_v2, W3 (23 Dec 2026): Next directly under the Items card, no longer at the bottom of the column.
+      assert.ok(m.done.t - m.itemsBottom >= 8 && m.done.t - m.itemsBottom <= 48, `${at}: Next directly under the Items card (${m.done.t - m.itemsBottom}px)`);
       assert.ok(m.done.b <= m.innerHeight, `${at}: Next visible without scrolling (${m.done.b} of ${m.innerHeight})`);
       assert.deepEqual(m.small, [], `${at}: all text 17px or larger but the 13px helper lines (wide_v2, 23 Dec 2026)`);
       assert.ok(m.hintGap !== null && Math.abs(m.hintGap) < 1, `${at}: the hint at the bottom of the keypad column (${m.hintGap})`);

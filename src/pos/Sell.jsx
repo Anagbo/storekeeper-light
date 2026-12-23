@@ -156,9 +156,9 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
 
   if (layout.wide) {
     // Wide 15 (D2, D15; wide_layout.screens["15 Sell"]; one_path_select_first 6): left, the amount and a
-    // keypad that fills the height; right, the Items row, the quiet Last sale box, then Next pinned at the
-    // bottom with one line saying why it is disabled. The same controls, labels and handlers as the phone;
-    // only the layout changes.
+    // keypad that fills the height; right, the Items row, Next directly under it (wide_v2, W3) with one
+    // line saying why it is disabled, then the quiet Last sale box. The same controls, labels and handlers as
+    // the phone; only the layout changes.
     return (
       <PosPage wide rail={layout.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
         <ScreenHeader title={t("sell.title")} onBack={onBack} wide />
@@ -181,13 +181,13 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
               </div>
               <p data-items-hint="" className="text-helper font-body text-[#475569]">{itemsHint}</p>
             </section>
-            <LastSaleBox load={loadLastSale} />
-            <div className="mt-auto flex flex-col gap-2 pt-2">
+            <div className="flex flex-col gap-2">
               <PosPrimaryButton type="button" onClick={finish} disabled={nextDisabled} aria-describedby={nextDisabled ? "sell-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-primary-pressed">
                 {finishLabel}
               </PosPrimaryButton>
               <p id="sell-done-why" className="min-h-[26px] text-center text-helper text-slate-600">{nextDisabled ? t("sell.doneWhy") : ""}</p>
             </div>
+            <LastSaleBox load={loadLastSale} />
           </div>
         </div>
       </PosPage>

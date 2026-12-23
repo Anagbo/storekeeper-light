@@ -8,9 +8,8 @@ import { openPosApp } from "./helpers/posAppHarness.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 import { screenMoney } from "./helpers/money.js";
 
-// Wide D10 (wide_layout.screens["19 A little at a time"]): a wider task layout (1040px) with the form on
-// the left and the summary on the right (Owed, exactly one Paying today panel, Save plan at the bottom).
-// The panel and the Owed block are soft tiles; the Still owed row is neutral. Layout only: the same
+// Wide 19 (rules_global.wide_v2, W3, 23 Dec 2026): the one 640px task column, no summary column that stays
+// empty: Owed is the first field's neighbour, exactly one Paying today panel ends the form. The panel and the Owed block are soft tiles; the Still owed row is neutral. Layout only: the same
 // controls and accessible names as the phone (Back moves to the top left of the panel), the same
 // saved records, the draft kept over Back and a sidebar tap. The phone (393) is unchanged.
 
@@ -70,16 +69,15 @@ async function payTodayCash(app) {
   await app.tap(/^Cash$/);
 }
 
-test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary right, one soft Paying today panel, neutral Still owed", async () => {
+test("D10 at 768, 1024, 1280 and 1440: one 640px task column, Owed first in the form, one soft Paying today panel, neutral Still owed", async () => {
   for (const width of WIDTHS) {
     const app = await open(width);
     await to19(app, width);
     await payTodayCash(app);
     const panel = one(app.view.tree, "data-task-column");
     assert.ok(panel, `${width}: task column`);
-    assert.equal(panel.props.style.maxWidth, 1040, `${width}: wider task layout`);
-    const grid = one(panel, "data-d10");
-    assert.match(classOf(grid), /@min-\[820px\]:grid-cols-\[minmax\(0,1fr\)_380px\]/, `${width}: two columns when they fit, stacked otherwise`);
+    assert.equal(panel.props.style.maxWidth, 640, `${width}: the task column of every other form`);
+    assert.doesNotMatch(classOf(one(panel, "data-d10")), /grid/, `${width}: no column beside the form`);
     const form = one(panel, "data-d10-form");
     const summary = one(panel, "data-d10-summary");
     assert.match(classOf(form), /\bgrid-cols-2\b/, `${width}: fields paired`);
@@ -101,9 +99,9 @@ test("D10 at 768, 1024, 1280 and 1440: 1040px task layout, form left, summary ri
     assert.match(classOf(owed), /text-\[#0F172A\]/);
     assert.doesNotMatch(classOf(owed), /rose|status-red|extrabold/, `${width}: neutral Still owed row`);
 
-    const owedTile = one(summary, "data-owed-tile");
-    assert.ok(owedTile, `${width}: Owed at the top of the summary`);
-    assert.equal(nodes(summary).indexOf(owedTile) < nodes(summary).indexOf(paying), true);
+    const owedTile = one(form, "data-owed-tile");
+    assert.ok(owedTile, `${width}: Owed in the form`);
+    assert.ok(nodes(form).indexOf(owedTile) < nodes(form).findIndex((node) => node.type === "label"), `${width}: before the first field`);
     assert.match(classOf(owedTile), /bg-light-tile/);
     assert.match(textOf(owedTile), /Owed(?<!GH)₵8\.00/);
 

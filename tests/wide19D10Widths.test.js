@@ -5,7 +5,7 @@ import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wide D10 (19 A little at a time) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900: Kofi Mensah
 // owes GH₵987,700.00, a GH₵12,345.00 sale on credit makes Owed GH₵1,000,045.00; GH₵12,345.00 paid today
-// in cash. Two columns from 1024 (summary right), stacked at 768; no sideways scroll; no clipped amount;
+// in cash. One 640px column (wide_v2, W3, 23 Dec 2026), Owed beside the first field; no sideways scroll; no clipped amount;
 // one Paying today panel; Save plan in the action bar (wide_v2 B); labels 17px or larger, helper lines
 // 13px (wide_v2, 23 Dec 2026: the shared text-helper class only; none 16px); targets 48px or taller.
 const SEEDS = { kofi: `await setPreference("posSetupCompleted", true); await recordCreditSale({ name: "Kofi Mensah", amountPesewas: 98770000, now: Date.now() - 3 * 86400000 });` };
@@ -32,7 +32,8 @@ const MEASURE = `(() => {
   const bar = panel.querySelector("[data-action-bar=panel]");
   const save = [...bar.querySelectorAll("button")].find((b) => /Save plan/.test(b.textContent));
   const paying = [...document.querySelectorAll("[data-paying-today]")];
-  const owed = summary.querySelector("[data-owed-tile] p:last-child");
+  const owed = form.querySelector("[data-owed-tile] p:last-child");
+  const first = form.querySelector("[data-owed-tile] + label");
   const payingBox = paying[0] && box(paying[0]);
   const amountEdges = paying[0] ? [...paying[0].querySelectorAll("[data-paying-today-amount]")].map((el) => Math.round(el.getBoundingClientRect().right)) : [];
   return {
@@ -40,6 +41,7 @@ const MEASURE = `(() => {
     panel: box(panel), form: box(form), summary: box(summary), save: save && { ...box(save), lines: lines(save) },
     bar: box(bar),
     paying: paying.length, payingInSummary: paying.every((el) => summary.contains(el)), payingBg: paying[0] && getComputedStyle(paying[0]).backgroundColor, payingBorder: paying[0] && getComputedStyle(paying[0]).borderTopWidth, payingBox, amountEdges,
+    tile: box(form.querySelector("[data-owed-tile]")), first: box(first),
     owed: owed && { text: owed.textContent, size: owed.style.fontSize, px: parseFloat(getComputedStyle(owed).fontSize), clipped: owed.scrollWidth > owed.clientWidth + 0.5 },
     controls, texts,
     text: panel.textContent
@@ -79,7 +81,7 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       }
       await app.steps(["^Owe$", "Kofi Mensah", "^Next", "A little at a time"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-d10]")`), `${at}: 19 D10`);
-      await waitFor(() => app.evaluate(`document.querySelector("[data-d10-summary] [data-owed-tile] p:last-child")?.textContent === "${screenMoney(100004500)}"`), `${at}: D10 showing Owed ${screenMoney(100004500)}`);
+      await waitFor(() => app.evaluate(`document.querySelector("[data-d10-form] [data-owed-tile] p:last-child")?.textContent === "${screenMoney(100004500)}"`), `${at}: D10 showing Owed ${screenMoney(100004500)}`);
       await field("How much each time?", "2");
       // The longest Next cycle label: "Next cycle (Every 2 weeks)".
       await app.steps(["^Every 2 weeks$", "^Today$"]);
@@ -89,12 +91,9 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       const m = await app.evaluate(MEASURE);
       assert.ok(m, `${at}: task column`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth})`);
-      assert.ok(m.panel.w <= 1040.5, `${at}: panel 1040px at most (${m.panel.w})`);
-      if (width >= 1024) {
-        assert.ok(m.summary.l >= m.form.r && Math.abs(m.summary.t - m.form.t) < 1, `${at}: summary to the right of the form`);
-      } else {
-        assert.ok(m.summary.t >= m.form.b, `${at}: summary stacked under the form`);
-      }
+      assert.ok(m.panel.w <= 640.5, `${at}: panel 640px at most (${m.panel.w})`);
+      assert.ok(m.first.l >= m.tile.r && Math.abs(m.first.t - m.tile.t) < 1, `${at}: Owed beside How much each time?`);
+      assert.ok(m.summary.t >= m.form.b && Math.abs(m.summary.w - m.form.w) < 1, `${at}: Paying today under the form, as wide as it`);
       assert.equal(m.paying, 1, `${at}: exactly one Paying today panel`);
       assert.ok(m.payingInSummary, `${at}: panel in the summary`);
       assert.equal(m.payingBg, "rgb(241, 245, 249)", `${at}: soft tile`);

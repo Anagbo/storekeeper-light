@@ -220,6 +220,23 @@ test("You owe suppliers at 1024, 1280 and 1920: the tag and the date never touch
   });
 });
 
+test("Sell by amount at 1280 and 1024: Next is directly under the Items card, the last sale after it", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    for (const width of [1280, 1024]) {
+      await open(app, "item", width);
+      await app.sellByAmount();
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-sell-wide]")`), `${width}: 15`);
+      await settle(app);
+      const gap = await app.evaluate(`(() => {
+        const column = document.querySelector("[data-sell-wide] > div:last-child");
+        const next = [...column.querySelectorAll("button")].find((button) => /^Next/.test(button.textContent.trim()));
+        return next.getBoundingClientRect().top - column.querySelector("section").getBoundingClientRect().bottom;
+      })()`);
+      assert.ok(gap >= 8 && gap <= 48, `${width}: ${gap}px between the Items card and Next`);
+    }
+  });
+});
+
 const TITLES = `[...document.querySelectorAll("main h1")].filter((h) => h.getClientRects().length).map((h) => h.textContent.trim())`;
 test("a page is titled as its row in the bar or the sidebar: Items at 360, Items and Sell at 1280", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds, startUp: true }, async (app) => {
