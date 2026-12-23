@@ -81,11 +81,13 @@ test("D9 at 768, 1024, 1280, 1440: the controls of phone 20 and 55 with the same
   // layout_v2 point 8 step b (V2-3): phone 55 is a sheet (a dialog) over 20; its controls are the sheet's.
   // Its Close (the shared sheet header) is phone only too, like the sale sheet's.
   const on55 = names([...walk(phone.view.tree)].find((node) => node.props?.["data-charge-sheet"] !== undefined)).filter((name) => name !== "Close");
-  const expected = [...new Set([...on20, ...on55, "Other amount"])].sort();
+  // wide_v2 H: no Back on wide here. 15 is the first page, and 15, 20 and 55 are one page (Sell).
+  const expected = [...new Set([...on20, ...on55, "Other amount"])].filter((name) => name !== "Back").sort();
   for (const width of WIDTHS) {
     const wide = await open(width);
     await cartOfOne(wide);
     assert.ok(isD9(wide), `${width}: D9`);
+    assert.deepEqual(wide.state.history.map((entry) => entry.current), ["Sell"], `${width}: opened from 15, the first page`);
     assert.deepEqual([...new Set(names(main(wide)))].sort(), expected, `${width}: same controls and names`);
     const text = wide.text();
     for (const words of ["Sell with items", "Find item", "This sale", "Total", "How is it paid?", "Tap an item to add it to the sale."]) assert.ok(text.includes(words), `${width}: ${words}`);
@@ -167,7 +169,7 @@ test("D9 Split payment > Cash 1.00 > Back: D9 keeps the parts; Owe opens 17 with
   assert.deepEqual(app.params.saleItems.map((line) => line.name), ["Cabbage"]);
 });
 
-test("Widened while 55 is open: 55 becomes 20 (no identical entry behind Back), shows D9; Back goes to 15 with the cart kept", async () => {
+test("Widened while 55 is open: 55 becomes 20 (no identical entry behind Back), shows D9 without Back; Sell by amount goes to 15 with the cart kept", async () => {
   const app = await open(393);
   await cartOfOne(app);
   await app.tap(/^Next/);
@@ -179,7 +181,9 @@ test("Widened while 55 is open: 55 becomes 20 (no identical entry behind Back), 
   assert.ok(isD9(app), "D9 on the 20 route");
   await app.tap("More Cabbage");
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Cabbage", 2]]);
-  await app.tap("Back");
+  // wide_v2 H: 20 here is the same page as the first 15, so no Back; the Amount tab is the way to 15.
+  assert.ok(!names(main(app)).includes("Back"), "no Back on wide");
+  await app.tap("Sell by amount");
   assert.equal(app.route, "Sell");
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.deepEqual(app.params.saleItems.map((line) => [line.name, line.quantityMilli / 1000]), [["Cabbage", 2]]);

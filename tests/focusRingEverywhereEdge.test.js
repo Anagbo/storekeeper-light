@@ -54,9 +54,10 @@ test("the shared focus ring shows on at least five control types, at 390 and 128
       await sleep(300);
       await app.evaluate("document.body.focus(); window.scrollTo(0,0)");
       await tabThrough(app, `${width} Review and pay`, 22, seen);
-      await app.click("Back$");
-      await sleep(300);
       if (width === 390) {
+        // Back leaves 55 for the menu walk. At 1280 there is none to press (wide_v2 H: 15 and D9 are the first page).
+        await app.click("Back$");
+        await sleep(300);
         await app.click("^Home$|Home");
         await app.click("Menu");
         await sleep(400);
