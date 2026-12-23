@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildCustomerBalanceReceipt, buildPaymentReceiptFromCollection, getCollectionReceiptText } from "../src/pos/paymentReceipts.js";
 import {
-  buildCustomerBalanceReceipt,
   buildCreditSaleReceipt,
-  buildPaymentReceiptFromCollection,
   buildSaleReceiptFromTransaction,
-  getCollectionReceiptText,
   getSaleReceiptText,
   isReceiptTemplatesEnabled
 } from "../src/pos/receiptTemplates.js";

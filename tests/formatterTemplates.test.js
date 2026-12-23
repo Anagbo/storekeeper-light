@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { buildWhatsAppReminderText } from "../src/utils/whatsapp.js";
 import { buildCollectionReceiptMessage } from "../src/pos/collectionReceipt.js";
-import { buildPaymentReceipt, buildSaleReceipt } from "../src/pos/receiptTemplates.js";
+import { buildPaymentReceipt } from "../src/pos/paymentReceipts.js";
+import { buildSaleReceipt } from "../src/pos/receiptTemplates.js";
 import { posText } from "../src/pos/i18n.js";
 import { screenMoney, SCREEN_SYMBOL, SHARED_SYMBOL } from "./helpers/money.js";
 

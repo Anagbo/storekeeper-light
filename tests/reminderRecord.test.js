@@ -160,7 +160,7 @@ test("receipts never record a reminder: only the shared reminder path writes rem
   ));
   const writers = files("src").filter((path) => /recordReminderSent|reminders\.(add|put|bulkAdd|bulkPut|update)\(/.test(read(path)));
   assert.deepEqual(writers.sort(), ["src/db/reminders.js", "src/pos/ReminderCheck.jsx"]);
-  for (const receipt of ["src/pos/ReceiptActions.jsx", "src/pos/receiptShare.js", "src/pos/receiptTemplates.js", "src/pos/saleReceipt.js", "src/pos/collectionReceipt.js"]) {
+  for (const receipt of ["src/pos/ReceiptActions.jsx", "src/pos/receiptShare.js", "src/pos/receiptTemplates.js", "src/pos/paymentReceipts.js", "src/pos/saleReceipt.js", "src/pos/collectionReceipt.js"]) {
     assert.doesNotMatch(read(receipt), /ReminderCheck|db\/reminders/, `${receipt} does not touch reminders`);
   }
 });

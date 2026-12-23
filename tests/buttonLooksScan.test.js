@@ -109,7 +109,7 @@ const ACTIONS = [
   ["31 See {Name}’s details", "CreditScreens.jsx", "PosSecondaryButton", /"DebtorDetail"/, /t\("credit\.seeDetails"/],
   ["56 Customer already paid me directly", "MoMoScreens.jsx", "PosSecondaryButton", /"MoMoDirect"/, /^Customer already paid me directly$/],
   ["59 Cancel sale", "MoMoScreens.jsx", "PosSecondaryButton", /"Home"/, /^Cancel sale$/],
-  ["63 Set up", "MoMoScreens.jsx", "PosSecondaryButton", /aria-label="Phone request: set up"/, /^Set up$/],
+  ["63 Set up", "MoMoSettings.jsx", "PosSecondaryButton", /aria-label="Phone request: set up"/, /^Set up$/],
   ["45 Show all suppliers", "SupplierScreens.jsx", "PosSecondaryButton", /data-show-all=""/, /t\("expense\.showAllSuppliers"/],
   ["29/43 Correct balance", "DebtCollection.jsx", "PosSecondaryButton", /openCorrection\(\)/, /^Correct balance$/],
   ["29/43 Correct this entry", "DebtCollection.jsx", "PosSecondaryButton", /openCorrection\(debt, true\)/, /^Correct this entry$/],

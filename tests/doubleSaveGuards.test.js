@@ -13,7 +13,7 @@ function section(source, start, end) {
 }
 
 test("D1: screen 62 Received ignores a second tap while saving and shows save errors", () => {
-  const direct = section(momoSource, "MoMoDirect", "PaymentSettings");
+  const direct = section(momoSource, "MoMoDirect", "MoMoPayment");
   assert.match(direct, /const savingRef = useRef\(false\)/);
   // Batch 5b adds "no receiving number" to the same guard.
   // The shared phone's seller question may stand between the guard and the lock (it locks nothing).

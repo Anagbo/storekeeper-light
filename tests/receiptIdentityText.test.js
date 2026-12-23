@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { updateShopState } from "../src/db/shopState.js";
-import {
-  buildCreditSaleReceipt, buildCustomerBalanceReceipt, buildDebtAddedReceipt, buildPaymentReceipt, buildSaleReceiptFromTransaction
-} from "../src/pos/receiptTemplates.js";
+import { buildCustomerBalanceReceipt, buildDebtAddedReceipt, buildPaymentReceipt } from "../src/pos/paymentReceipts.js";
+import { buildCreditSaleReceipt, buildSaleReceiptFromTransaction } from "../src/pos/receiptTemplates.js";
 
 // rules_global.receipt_identity: “Receipt from {shop}”, the address (when filled), the phone (when filled),
 // “Receipt no. {code}-{letter}-{number}” (sales with a number only), then the date and time and the rest

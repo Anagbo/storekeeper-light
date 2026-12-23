@@ -13,7 +13,7 @@ import { LimitedList } from "./LimitedList.jsx";
 import PlanLimitNotice, { PLAN_LIMIT_NOTICE_ID } from "./PlanLimitNotice.jsx";
 import { AddButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
-import { SellerPinOwnerSets } from "./SellerPin.jsx";
+import { SellerPinOwnerSets } from "./SellerPinOwnerSets.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { reachProblem } from "./serverReach.js";
 import { phoneSeenText } from "./staff.js";

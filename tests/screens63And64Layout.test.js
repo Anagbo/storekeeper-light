@@ -19,7 +19,7 @@ async function screen63(env = {}) {
   const error = console.error;
   console.error = () => {};
   try {
-    const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx", env);
+    const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx", env);
     const view = render({ type: PaymentSettings, props: { onBack() {}, onNavigate() {} } });
     return view;
   } finally {
@@ -112,7 +112,7 @@ test("63: Phone request on: the row has Set up on the right and it opens 60", as
   console.error = () => {};
   let opened = null;
   try {
-    const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx", FLAG_ON);
+    const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx", FLAG_ON);
     const view = render({ type: PaymentSettings, props: { onBack() {}, onNavigate: (route) => { opened = route; } } });
     assert.match(textOf(view.tree), /Confirmed by itself\. Fee (?<!GH)₵0\.25 per payment\./);
     assert.doesNotMatch(textOf(view.tree), /Coming soon/);

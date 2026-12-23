@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
-const setup = momoSource.slice(momoSource.indexOf("export function MoMoSetup"), momoSource.indexOf("export function MoMoPayment"));
+const momoSource = readFileSync(new URL("../src/pos/MoMoSettings.jsx", import.meta.url), "utf8");
+const setup = momoSource.slice(momoSource.indexOf("export function MoMoSetup"));
 
 test("E1/B6: screen 60 never overwrites the direct-receive number customers send to", () => {
   assert.ok(setup.length > 0, "MoMoSetup not found");

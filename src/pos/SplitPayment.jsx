@@ -12,7 +12,7 @@ import StillOwedRow from "./StillOwedRow.jsx";
 import { addRemainingToPart, isLockedMomoRow, removePart, setPartAmount } from "./splitTender.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
-import { EventDetail, KeyValueRows } from "./EventRows.jsx";
+import { EventDetail, KeyValueRows } from "./KeyValueRows.jsx";
 
 const METHOD_ICONS = { cash: Banknote, momo: Smartphone, owe: UserRound };
 

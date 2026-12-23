@@ -49,7 +49,7 @@ test("screen 61 shows the Phone request tile disabled with Not available yet", a
 // Screen 63 rendered with the flag off and on (behaviour, not markup): off shows the "Coming soon" tag,
 // no "Set up" button and no "Always: phone request" choice; on shows "Set up" (it opens 60) and no tag.
 async function render63(env) {
-  const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx", env);
+  const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx", env);
   const navigated = [];
   const view = render({ type: PaymentSettings, props: { onBack() {}, onNavigate: (...args) => navigated.push(args) } });
   flushEffects(view);

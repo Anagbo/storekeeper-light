@@ -30,7 +30,7 @@ for (const [exportName, props, words] of [
   ["RemoveLockPin", { onCancel: noop, onDone: noop }, null]
 ]) {
   test(`${exportName}: the title is in the shared SheetHeader, Close has the accessible name Close`, async () => {
-    const module = await loadJsx("src/pos/OwnerLock.jsx");
+    const module = await loadJsx(["ChangeLockPin", "RemoveLockPin"].includes(exportName) ? "src/pos/LockPinSettings.jsx" : "src/pos/OwnerLock.jsx");
     const header = sheetHeader(render({ type: module[exportName], props }).tree);
     if (words) assert.equal(header.words, words);
     assert.ok(header.words.length > 0, "the same words as before");

@@ -36,8 +36,9 @@ test("PosApp renders 63 for the PaymentSettings route and Back returns to the pr
 });
 
 test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Received is then on", async () => {
-  const [{ SettingsProfitTools }, { PaymentSettings, MoMoDirect }] = await Promise.all([
+  const [{ SettingsProfitTools }, { PaymentSettings }, { MoMoDirect }] = await Promise.all([
     loadJsx("src/pos/SettingsScreens.jsx"),
+    loadJsx("src/pos/MoMoSettings.jsx"),
     loadJsx("src/pos/MoMoScreens.jsx")
   ]);
 
@@ -94,7 +95,7 @@ test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Received is
 });
 
 test("a number that is not a Ghana mobile number is not saved", async () => {
-  const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx");
+  const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx");
   let backs = 0;
   const screen = render({ type: PaymentSettings, props: { onBack: () => { backs += 1; }, onNavigate() {} } });
   flushEffects(screen);

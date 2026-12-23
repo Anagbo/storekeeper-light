@@ -22,7 +22,7 @@ const SCREENS = [
 
 for (const [name, title, hasBack] of SCREENS) {
   test(`${name}: the shared header "${title}", ${hasBack ? "Back by its name, no word" : "no Back in it"}`, async () => {
-    const screens = await loadJsx("src/pos/MoMoScreens.jsx");
+    const screens = await loadJsx(["PaymentSettings", "MoMoSetup"].includes(name) ? "src/pos/MoMoSettings.jsx" : "src/pos/MoMoScreens.jsx");
     let backs = 0;
     const view = render({ type: screens[name], props: { params: { amountPesewas: 500 }, onBack: () => { backs += 1; }, onNavigate() {}, onReplace() {} } });
     const header = screenHeader(view.tree);

@@ -86,7 +86,7 @@ test("Add debt saved, receipts flag off: no Send receipt, Copy receipt or add-ph
 });
 
 test("Add debt saved: the receipt text says who, how much was added and what they owe now", async () => {
-  const { buildDebtAddedReceipt } = await loadJsx("src/pos/receiptTemplates.js");
+  const { buildDebtAddedReceipt } = await loadJsx("src/pos/paymentReceipts.js");
   const text = buildDebtAddedReceipt({ shopName: "Shop", customerName: "ama", addedPesewas: 1000, balancePesewas: 4500, reason: "Rice, Water" });
   assert.match(text, /For: Ama/);
   assert.match(text, /Debt added: GH₵10\.00 \(Rice, Water\)/);

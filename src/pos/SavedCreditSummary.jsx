@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { EventDetail, KeyValueRows } from "./EventRows.jsx";
+import { EventDetail, KeyValueRows } from "./KeyValueRows.jsx";
 import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";

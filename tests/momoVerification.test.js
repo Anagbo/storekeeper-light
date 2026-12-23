@@ -9,7 +9,8 @@ import { recordManualDebt } from "../src/db/debtLedger.js";
 import * as momoMapping from "../src/pos/momoMapping.js";
 import { buildSaleReceiptMessage } from "../src/pos/saleReceipt.js";
 import { buildCollectionReceiptMessage } from "../src/pos/collectionReceipt.js";
-import { buildCreditSaleReceipt, getCollectionReceiptText, getSaleReceiptText } from "../src/pos/receiptTemplates.js";
+import { getCollectionReceiptText } from "../src/pos/paymentReceipts.js";
+import { buildCreditSaleReceipt, getSaleReceiptText } from "../src/pos/receiptTemplates.js";
 
 after(async () => {
   db.close();
@@ -143,7 +144,7 @@ test("C2 (owner): receipt templates (VITE_ENABLE_POS_RECEIPTS on) say plain MoMo
 });
 
 test("C2 (owner): receipt builders do not read the merchant-only MoMo label", () => {
-  for (const file of ["saleReceipt.js", "collectionReceipt.js", "receiptTemplates.js"]) {
+  for (const file of ["saleReceipt.js", "collectionReceipt.js", "paymentReceipts.js", "receiptTemplates.js"]) {
     const source = readFileSync(new URL(`../src/pos/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(source, /getMomoDisplayLabel|you confirmed/, file);
   }
@@ -201,7 +202,7 @@ test("K8 and owner wording: 56 says MoMo · you confirmed; 62 asks to check the 
   const payment = momoSource.slice(momoSource.indexOf("export function MoMoPayment"), momoSource.indexOf("export function MoMoWaiting"));
   assert.doesNotMatch(payment, /Not verified/);
   assert.match(payment, /Saved as MoMo · you confirmed\./);
-  const direct = momoSource.slice(momoSource.indexOf("export function MoMoDirect"), momoSource.indexOf("export function PaymentSettings"));
+  const direct = momoSource.slice(momoSource.indexOf("export function MoMoDirect"), momoSource.indexOf("export function MoMoPayment"));
   assert.match(direct, /Check your MoMo balance went up, not only the SMS\./);
 });
 // momoMethod is stored next to momoVerification: "direct" now, "paystack" reserved for verified parts.

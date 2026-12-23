@@ -90,7 +90,7 @@ test("availability is one function: flag on AND a saved payout number", async ()
 async function open63(env, { saved, payout }) {
   await setPreference("momoDefault", saved);
   await setPreference("paystackPayoutNumber", payout);
-  const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx", env);
+  const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx", env);
   const view = render({ type: PaymentSettings, props: { onBack() {}, onNavigate() {} } });
   flushEffects(view);
   await new Promise((resolve) => setTimeout(resolve, 80));
@@ -118,7 +118,7 @@ async function saveOn63(env, { saved, payout, tap, switchNetwork = false }) {
   const { getPreference } = await import("../src/db/preferences.js");
   await setPreference("momoDefault", saved);
   await setPreference("paystackPayoutNumber", payout);
-  const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx", env);
+  const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx", env);
   let backed = false;
   const view = render({ type: PaymentSettings, props: { onBack() { backed = true; }, onNavigate() {} } });
   flushEffects(view);

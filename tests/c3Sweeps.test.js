@@ -48,7 +48,7 @@ async function open(file, name, props) {
 }
 
 test("MoMo number (63) links to its error", async () => {
-  const view = await open("src/pos/MoMoScreens.jsx", "PaymentSettings", { params: { momoSettingsDraft: { enabled: true } } });
+  const view = await open("src/pos/MoMoSettings.jsx", "PaymentSettings", { params: { momoSettingsDraft: { enabled: true } } });
   const field = () => inputs(view.tree).find((node) => node.props["aria-label"] === "My MoMo number");
   type(view, field(), "123");
   assertNotMarked(field());
@@ -167,7 +167,7 @@ test("every field error id is on a line and named by a field", () => {
     "CountStock.jsx": ["count-stock-error"],
     "SupplierScreens.jsx": ["expense-error", "stock-paid-error", "stock-credit-error"],
     "SignInScreens.jsx": ["sign-in-error", "forgot-pin-error", "choose-pin-error"],
-    "ConnectScreens.jsx": ["connect-error", "new-code-error"],
+    "ConnectShop.jsx": ["connect-error", "new-code-error"],
     "StaffScreens.jsx": ["staff-phone-in-use"],
     "SellerPin.jsx": ["seller-pin-wrong", "seller-pin-wait"]
   };

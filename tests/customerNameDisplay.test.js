@@ -6,7 +6,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { setPreference } from "../src/db/preferences.js";
 import { resetBrowserBack } from "../src/pos/browserBack.js";
 import { buildCollectionReceiptMessage } from "../src/pos/collectionReceipt.js";
-import { buildCustomerBalanceReceipt } from "../src/pos/receiptTemplates.js";
+import { buildCustomerBalanceReceipt } from "../src/pos/paymentReceipts.js";
 import { splitPartRows } from "../src/pos/splitTender.js";
 import { createPosTransactionRows, describeTransactionRow } from "../src/pos/transactionFeed.js";
 import { buildWhatsAppReminderText } from "../src/utils/whatsapp.js";

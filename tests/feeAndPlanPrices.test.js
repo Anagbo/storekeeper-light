@@ -39,7 +39,7 @@ test("F3: a bad fee setting gives fee 0, is marked invalid, and keeps Phone requ
 
 test("F3: the fee is still read from configuration, not from a component", () => {
   assert.match(read("src/pos/momoConfig.js"), /VITE_MOMO_PHONE_REQUEST_FEE_PESEWAS/);
-  for (const file of ["MoMoScreens.jsx", "PlanScreens.jsx"]) {
+  for (const file of ["MoMoScreens.jsx", "MoMoSettings.jsx", "PlanScreens.jsx"]) {
     assert.doesNotMatch(read(`src/pos/${file}`), /VITE_MOMO_PHONE_REQUEST_FEE/, file);
   }
 });

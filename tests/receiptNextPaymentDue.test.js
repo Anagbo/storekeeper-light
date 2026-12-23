@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import { buildCollectionReceiptMessage } from "../src/pos/collectionReceipt.js";
 import { receiptDueLines } from "../src/pos/receiptDueLine.js";
 import {
-  buildCreditSaleReceipt,
   buildCustomerBalanceReceipt,
   buildLatestPaymentReceipt,
   buildPaymentReceipt,
   getCollectionReceiptText
-} from "../src/pos/receiptTemplates.js";
+} from "../src/pos/paymentReceipts.js";
+import { buildCreditSaleReceipt } from "../src/pos/receiptTemplates.js";
 import { getPlanPeriodFigures } from "../src/utils/installments.js";
 
 // Wiring 28/30/31 "Collection receipt: next payment and due date" (decided 21 Nov 2026, item 4j).

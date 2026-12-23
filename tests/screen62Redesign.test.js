@@ -146,7 +146,7 @@ test("62: never says Saved, also with a split", async () => {
     assert.doesNotMatch(shown(view.tree), /saved/i);
   }
   const source = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
-  const direct = source.slice(source.indexOf("export function MoMoDirect"), source.indexOf("export function PaymentSettings"));
+  const direct = source.slice(source.indexOf("export function MoMoDirect"), source.indexOf("export function MoMoPayment"));
   assert.doesNotMatch(direct, /Saved as MoMo/);
 });
 

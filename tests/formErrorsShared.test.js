@@ -179,7 +179,7 @@ test("Settings shop name: \"Enter a shop name\" after Save with an empty name, g
 });
 
 test("MoMo settings: a bad MoMo number stays named while bad, goes once it is a Ghana number", async () => {
-  const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx");
+  const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx");
   const view = render({ type: PaymentSettings, props: { params: { momoSettingsDraft: { enabled: true } }, onBack() {}, onNavigate() {}, onUpdateParams() {} } });
   const number = () => inputs(view.tree).find((node) => node.props["aria-label"] === "My MoMo number");
   type(view, number(), "123");

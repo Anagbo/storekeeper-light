@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { buildLatestPaymentReceipt, buildPaymentReceipt, getCollectionReceiptText } from "../src/pos/receiptTemplates.js";
+import { buildLatestPaymentReceipt, buildPaymentReceipt, getCollectionReceiptText } from "../src/pos/paymentReceipts.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { screenMoney, sharedMoney } from "./helpers/money.js";
 

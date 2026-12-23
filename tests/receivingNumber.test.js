@@ -21,12 +21,13 @@ beforeEach(async () => {
 });
 
 const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+const momoSettingsSource = readFileSync(new URL("../src/pos/MoMoSettings.jsx", import.meta.url), "utf8");
 const settingsSource = readFileSync(new URL("../src/pos/SettingsScreens.jsx", import.meta.url), "utf8");
-function section(start, end) {
-  const from = momoSource.indexOf(`export function ${start}`);
-  const to = momoSource.indexOf(`export function ${end}`);
+function section(source, start, end) {
+  const from = source.indexOf(`export function ${start}`);
+  const to = source.indexOf(`export function ${end}`);
   assert.ok(from >= 0 && to > from, `${start} not found`);
-  return momoSource.slice(from, to);
+  return source.slice(from, to);
 }
 async function log() {
   return JSON.parse((await db.settings.get("momoReceivingNumberLog"))?.value ?? "[]");
@@ -88,7 +89,7 @@ test("5b: each change is recorded with old number, new number and time; an uncha
 
 test("5b: screen 63 has the My MoMo number input and the Network selector from the contract", async () => {
   // The rendered screen, with the switch already on (as a draft), not the source text.
-  const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx");
+  const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx");
   const view = render({ type: PaymentSettings, props: { params: { momoSettingsDraft: { enabled: true } }, onBack() {}, onNavigate() {}, onUpdateParams() {} } });
   const number = () => [...walk(view.tree)].find((node) => node.type === "input" && node.props?.["aria-label"] === "My MoMo number");
   assert.ok(number(), "found by its accessible name");
@@ -105,7 +106,7 @@ test("5b: screen 63 has the My MoMo number input and the Network selector from t
 });
 
 test("5b: screen 63 asks for a masked confirmation before saving a new number", () => {
-  const settings = section("PaymentSettings", "MoMoSetup");
+  const settings = section(momoSettingsSource, "PaymentSettings", "MoMoSetup");
   assert.match(settings, /maskPhoneNumber\(/);
   assert.match(settings, /Yes, save/);
   assert.match(settings, /saveReceivingNumber\(/);
@@ -113,7 +114,7 @@ test("5b: screen 63 asks for a masked confirmation before saving a new number", 
 });
 
 test("5b: screen 62 Received stays disabled until a number is set", () => {
-  const direct = section("MoMoDirect", "PaymentSettings");
+  const direct = section(momoSource, "MoMoDirect", "MoMoPayment");
   assert.match(direct, /disabled=\{saving \|\| !settings\.number\}/);
   assert.match(direct, /if \(savingRef\.current \|\| !settings\.number\) return;/);
   // 14 Nov 2026: no text path to Settings; a set-up card with a button that opens 63 instead.

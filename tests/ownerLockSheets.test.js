@@ -13,7 +13,7 @@ const setOnline = (onLine) => Object.defineProperty(globalThis, "navigator", { c
 beforeEach(async () => {
   globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
   setOnline(true);
-  sheets = await loadJsx("src/pos/OwnerLock.jsx");
+  sheets = { ...await loadJsx("src/pos/OwnerLock.jsx"), ...await loadJsx("src/pos/LockPinSettings.jsx") };
 });
 afterEach(() => Object.defineProperty(globalThis, "navigator", realNavigator));
 

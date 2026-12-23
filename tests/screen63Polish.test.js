@@ -8,7 +8,7 @@ async function card63(env) {
   const error = console.error;
   console.error = () => {};
   try {
-    const { PaymentSettings } = await loadJsx("src/pos/MoMoScreens.jsx", env);
+    const { PaymentSettings } = await loadJsx("src/pos/MoMoSettings.jsx", env);
     const view = render({ type: PaymentSettings, props: { onBack() {}, onNavigate() {} } });
     return { view, text: textOf(view.tree) };
   } finally {

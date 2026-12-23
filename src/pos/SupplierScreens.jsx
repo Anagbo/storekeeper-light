@@ -19,7 +19,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 import { useLayoutContext } from "./layout.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
-import { findDuplicatePerson, suppliersWithBalances } from "./duplicatePerson.js";
+import { findDuplicatePerson } from "./duplicatePerson.js";
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
 import SupplierEditor from "./SupplierEditor.jsx";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
@@ -35,6 +35,18 @@ const CATEGORY_LABELS = Object.freeze({
   refund: "expense.category.refund",
   other: "expense.category.other"
 });
+
+// Every supplier, with what the owner owes them now (0 when nothing is open).
+function suppliersWithBalances(suppliers, transactions) {
+  let open = [];
+  try {
+    open = getSupplierBalances(transactions, suppliers);
+  } catch (error) {
+    console.error("Could not work out what is owed to suppliers.", error);
+  }
+  const owed = new Map(open.map((supplier) => [supplier.id, supplier.balancePesewas]));
+  return suppliers.map((supplier) => ({ ...supplier, balancePesewas: owed.get(supplier.id) ?? 0 }));
+}
 
 // Wiring 44/45/46 "Paid with": Cash or MoMo, Cash by default, each with its icon (wide_layout icons
 // rule). One control for the three screens; the choice is stored as paidWith.

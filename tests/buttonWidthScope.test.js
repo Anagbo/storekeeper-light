@@ -44,7 +44,7 @@ const allowed = {
   "LocalRecordsNote.jsx": [
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home local-records notice"]
   ],
-  "MoMoScreens.jsx": [
+  "MoMoSettings.jsx": [
     ['pane ? "max-w-[240px]"', "max-w-[240px]", "wide Settings MoMo payments pane"]
   ],
   "MyMoney.jsx": [
@@ -81,7 +81,7 @@ const allowed = {
   "SellItemsParts.jsx": [
     ["data-sell-tiles-toggle=", "max-w-[240px]", "wide Sell Show more and Show less"]
   ],
-  "SellerPin.jsx": [
+  "SellerPinOwnerSets.jsx": [
     ['staff.cancel")', "max-w-[240px]", "wide owner Seller PIN dialog Cancel"],
     ["data-seller-pin-remove=", "max-w-[240px]", "wide owner Seller PIN dialog Remove"]
   ],

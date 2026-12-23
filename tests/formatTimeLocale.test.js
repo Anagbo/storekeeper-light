@@ -103,6 +103,7 @@ test("no src file shows a time with toLocaleTimeString, toLocaleString, toLocale
 test("every screen and message that shows a time uses formatTime", () => {
   const users = [
     "src/pos/collectionReceipt.js",
+    "src/pos/paymentReceipts.js",
     "src/pos/receiptTemplates.js",
     "src/pos/SaleRecorded.jsx",
     "src/pos/TransactionRow.jsx",

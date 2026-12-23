@@ -75,7 +75,7 @@ test("contrast: the row text and its detail line pass 4.5:1; the old 50% dimming
 
 test("the status row labels keep text-slate-700 and the page keeps text-slate-950 (the colours checked above)", async () => {
   const { readFileSync } = await import("node:fs");
-  const rows = readFileSync(new URL("../src/pos/EventRows.jsx", import.meta.url), "utf8");
+  const rows = readFileSync(new URL("../src/pos/KeyValueRows.jsx", import.meta.url), "utf8");
   const app = readFileSync(new URL("../src/pos/PosApp.jsx", import.meta.url), "utf8");
   // Status rows (17 Nov 2026) use the shared row: grey label (slate-700), dark bold value.
   assert.match(rows, /light: \{ row: "border-edge-mid", label: "text-slate-700" \}/);

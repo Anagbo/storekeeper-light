@@ -1,7 +1,6 @@
 import { db } from "../db/db.js";
 import { nationalNumber } from "../lib/phoneSearch.js";
 import { debtPersonName } from "../lib/debtName.js";
-import { getSupplierBalances } from "../utils/suppliers.js";
 
 // rules_global.duplicate_person (25 Nov 2026): before a new person (customer or supplier) is saved,
 // the name (trimmed, ignoring case) and the phone are checked against everyone already known,
@@ -55,16 +54,4 @@ export async function loadKnownCustomers() {
     byId.set(debt.customerId, person);
   }
   return [...byId.values()];
-}
-
-// Every supplier, with what the owner owes them now (0 when nothing is open).
-export function suppliersWithBalances(suppliers, transactions) {
-  let open = [];
-  try {
-    open = getSupplierBalances(transactions, suppliers);
-  } catch (error) {
-    console.error("Could not work out what is owed to suppliers.", error);
-  }
-  const owed = new Map(open.map((supplier) => [supplier.id, supplier.balancePesewas]));
-  return suppliers.map((supplier) => ({ ...supplier, balancePesewas: owed.get(supplier.id) ?? 0 }));
 }

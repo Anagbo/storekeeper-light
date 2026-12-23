@@ -24,7 +24,7 @@ test("68: no developer text; one You pay row through the formatter, no Fee row",
 
 test("60: no 'Account name will appear after verification' text while nothing verifies names", () => {
   assert.match(wiring.screens["60"].rules[0], /Account name will appear after verification/);
-  assert.doesNotMatch(read("src/pos/MoMoScreens.jsx"), /Account name will appear after verification/);
+  assert.doesNotMatch(read("src/pos/MoMoSettings.jsx"), /Account name will appear after verification/);
 });
 
 test("47: no profit text while the profit switches are deferred", async () => {
