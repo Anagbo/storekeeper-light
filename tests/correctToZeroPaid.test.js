@@ -128,7 +128,7 @@ test("correct to zero: Home, 32, Collect first and the history all agree nobody 
   assert.equal(owedCard(app), undefined, "Home: no Owed card");
   assert.doesNotMatch(shown(app.view.tree), /Collect first|Juju/);
   const list = await owedListText(app);
-  assert.match(list, /No one owes you right now\./, "32: empty wording");
+  assert.match(list, /No debts yet\. Tap Add debt when someone buys on credit\./, "32: empty wording");
   assert.doesNotMatch(list, /Juju/);
 });
 

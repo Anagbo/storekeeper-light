@@ -91,7 +91,7 @@ function assertNoCard(app, where) {
 async function assertEmptyOwedList(app, where) {
   await goToOwedList(app);
   const text = shown(app.view.tree);
-  assert.match(text, /No one owes you right now\./, `${where}: the existing empty wording on 32`);
+  assert.match(text, /No debts yet\. Tap Add debt when someone buys on credit\./, `${where}: the empty line of 32`);
   assert.doesNotMatch(text, /(?<!GH)₵0\.00/, `${where}: no zero row on 32`);
 }
 

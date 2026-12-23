@@ -160,7 +160,7 @@ test("54 single debt with a plan and a reminder, corrected to 0: settled exactly
   await app.goHome();
   assert.doesNotMatch(app.text(), /Still owed to you now|Collect first/, "Home: no Owed card");
   await app.tab("Owed");
-  assert.match(app.text(), /No one owes you right now\./);
+  assert.match(app.text(), /No debts yet\. Tap Add debt when someone buys on credit\./);
   assert.doesNotMatch(app.text(), /Ama|Kofi/);
 
   // 73 shows the correction card.

@@ -206,6 +206,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
           })}
         </StaffList>
         )}</LimitedList>
+        {state.people.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("staff.empty")}</p>}
         <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
         {/* No phone to list (the server leaves old ones out): no PHONES heading and no empty card. */}
         {state.phones.length > 0 && (

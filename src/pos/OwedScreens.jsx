@@ -120,6 +120,9 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   const totalPesewas = !searching && filter === "all" && allOwed.status === "ready" && Number.isSafeInteger(allOwed.pesewas) ? allOwed.pesewas : listedPesewas;
   const isLoading = searching ? searchLoading : firstPage.status === "loading" || customerResult.status === "loading";
   const hasFailed = searching ? searchFailed : firstPage.status === "error" || customerResult.status === "error";
+  // Nobody owes at all: the line that names Add debt, whichever count tile is on. A search with no match, and a
+  // filter with nobody while someone owes, keep their own words.
+  const nobodyOwes = !searching && !isLoading && !hasFailed && !firstPage.hasMore && data?.length === 0;
   // owed_redesign 2: the tile counts come from the people already loaded (the search matches while searching).
   const counts = isLoading || hasFailed ? null : owedFilterCounts(searching ? searchAll : data ?? []);
 
@@ -206,6 +209,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         hasFailed={hasFailed}
         onRetry={() => { setLoadError(""); setReloadKey((key) => key + 1); }}
         customers={visibleCustomers}
+        nobodyOwes={nobodyOwes}
         searching={searching}
         totalPesewas={totalPesewas}
         listProps={listProps}
@@ -235,7 +239,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
             Retry
           </PosSecondaryButton>
         </section>
-      ) : visibleCustomers.length === 0 ? (
+      ) : nobodyOwes ? <NoDebtsYet /> : visibleCustomers.length === 0 ? (
         <section className="rounded-2xl border-2 border-edge-mid bg-white p-6 text-center">
           <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
           {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
@@ -284,6 +288,10 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   );
 }
 
+function NoDebtsYet() {
+  return <p data-empty-hint="" className="text-[17px] font-body">{posText("owed.empty")}</p>;
+}
+
 const FILTERS = [["all", "All"], ["late", "Late"], ["soon", "Due soon"]];
 // The wide focus ring is one rule in styles.css (.pos-app:not([data-layout="phone"])).
 
@@ -317,7 +325,7 @@ function OwedFilterTiles({ filter, setFilter, counts, wide = false }) {
 // D3 on wide layouts. Left (about 400px): the summary card with Add debt, search, the count tiles, the
 // people cards (name, tag and amount only: Collect, WhatsApp and Call are in the detail, same_as_phone (c))
 // and Show more. Right: the selected person (29/43).
-function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, searching, totalPesewas, listProps, selected, onSelect, renderDetail }) {
+function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, nobodyOwes,searching, totalPesewas, listProps, selected, onSelect, renderDetail }) {
   const listed = !isLoading && !hasFailed && customers.length > 0;
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
@@ -339,7 +347,7 @@ function WideOwed({ layout, addDebtButton, filter, setFilter, counts, query, set
               <p className="font-name text-status-red-950">Outstanding balances could not be loaded. Try again.</p>
               <PosSecondaryButton type="button" onClick={onRetry}>Retry</PosSecondaryButton>
             </section>
-          ) : customers.length === 0 ? (
+          ) : nobodyOwes ? <NoDebtsYet /> : customers.length === 0 ? (
             <section data-owed-empty="" className="rounded-2xl border-2 border-edge-mid bg-white p-6 text-center">
               <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
               {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (

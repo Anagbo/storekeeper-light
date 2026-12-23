@@ -238,20 +238,40 @@ test("no match under All, Late and Due soon says No one matches that search.", a
   setLiveQuery(null);
 });
 
-test("with no search the existing empty texts stay", async () => {
+// rules_global.setup_checklist, empty lines (23 Dec 2026).
+const NO_DEBTS_YET = "No debts yet. Tap Add debt when someone buys on credit.";
+test("nobody owes at all: the line that names Add debt, on every filter; a filter or a search with nobody keeps its own words", async () => {
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
-  const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
-  setLiveQuery((_deps, query) => (String(query).includes("search outstanding debts") ? { status: "ready", debts: [] } : String(query).includes("load outstanding debts") ? firstPage : { status: "ready", customers: [] }));
-  const view = render({ type: PeopleWhoOweYou, props: { onBack() {}, onNavigate() {}, onCollect() {}, shopName: "My shop" } });
-  flushEffects(view);
-  view.rerender();
-  assert.ok(textOf(view.tree).includes(EMPTY_ALL));
-  assert.ok(textOf(view.tree).includes("Record a credit sale to see an outstanding balance here."));
-  pick(view, "Late");
-  assert.ok(textOf(view.tree).includes("No late debts right now."));
-  pick(view, "Due soon");
-  assert.ok(textOf(view.tree).includes("No due soon debts right now."));
-  assert.ok(!textOf(view.tree).includes(NO_MATCH));
+  const open = async () => {
+    const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
+    const everyDebt = { status: "ready", debts: await loadAllUnpaidDebts() };
+    const customerResult = { status: "ready", customers: await db.customers.toArray() };
+    setLiveQuery((_deps, query) => (String(query).includes("search outstanding debts") ? everyDebt : String(query).includes("load outstanding debts") ? firstPage : customerResult));
+    const view = render({ type: PeopleWhoOweYou, props: { onBack() {}, onNavigate() {}, onCollect() {}, shopName: "My shop" } });
+    flushEffects(view);
+    view.rerender();
+    return view;
+  };
+  const nobody = await open();
+  for (const filter of ["All", "Late", "Due soon"]) {
+    pick(nobody, filter);
+    const lines = [...walk(nobody.tree)].filter((node) => node.props?.["data-empty-hint"] !== undefined);
+    assert.deepEqual(lines.map((node) => [node.type, textOf(node)]), [["p", NO_DEBTS_YET]], `${filter}: one plain line`);
+    assert.ok(!textOf(nobody.tree).includes(EMPTY_ALL), filter);
+  }
+  pick(nobody, "All");
+  type(nobody, "zzz");
+  assert.ok(textOf(nobody.tree).includes(NO_MATCH));
+  assert.ok(!textOf(nobody.tree).includes(NO_DEBTS_YET), "a search with no match keeps its text");
+
+  await db.debts.add(debt({ id: "far", amountPesewas: 900, dueDate: day(30) }, person({ name: "Efua Far", phone: "0262222222" })));
+  const someone = await open();
+  assert.deepEqual(names(someone), ["Efua Far"]);
+  for (const [filter, words] of [["Late", "No late debts right now."], ["Due soon", "No due soon debts right now."]]) {
+    pick(someone, filter);
+    const text = textOf(someone.tree);
+    assert.ok(text.includes(words) && text.includes(EMPTY_ALL) && !text.includes(NO_DEBTS_YET) && !text.includes(NO_MATCH), filter);
+  }
   setLiveQuery(null);
 });
 

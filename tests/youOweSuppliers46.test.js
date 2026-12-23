@@ -113,7 +113,9 @@ test("46 Call only with a valid number; never a disabled Call; Pay always; acces
 
 test("46 empty state: no summary card", async () => {
   const tree = (await mount([])).tree;
-  assert.ok(textOf(tree).includes("You don’t owe any suppliers."));
+  const lines = all(tree, (n) => n.props["data-empty-hint"] !== undefined);
+  assert.deepEqual(lines.map((n) => [n.type, textOf(n)]), [["p", "No suppliers to pay yet. Tap Stock arrived when you get stock on credit."]]);
+  assert.ok(!all(tree, (n) => typeof n.type === "function" && n.type.name === "PosCard").length, "plain text, no box");
   assert.ok(!textOf(tree).includes("Total you owe"));
   assert.equal(all(tree, (n) => n.props["data-summary"] === "suppliers").length, 0);
 });

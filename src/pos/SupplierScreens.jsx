@@ -13,7 +13,7 @@ import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import MoneyField from "./MoneyField.jsx";
 import { PartyCard, callHrefFor, dueTag } from "./PartyCard.jsx";
-import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosBottomRow, PosCard,PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -399,7 +399,7 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
     <PosPage className="flex max-w-3xl flex-col gap-3">
       <ScreenHeader title={t("supplier.title")} onBack={onBack} />
       {!suppliers ? <p role="status">{t("supplier.loading")}</p> : suppliers.length === 0 ? (
-        <PosCard><p className="font-body">{t("supplier.empty")}</p></PosCard>
+        <p data-empty-hint="" className="text-[17px] font-body">{t("supplier.empty")}</p>
       ) : (
         <>
           {/* D14 / 46: never amber. Wide: on the grey page with no card (as the Total owed on 32); phone: the soft grey tile. */}

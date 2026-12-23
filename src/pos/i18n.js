@@ -148,7 +148,7 @@ const ENGLISH = Object.freeze({
   "expense.stockSavedPaid": "Stock of {total} saved. Paid in full.",
   "supplier.title": "You owe suppliers",
   "supplier.loading": "Loading supplier balances…",
-  "supplier.empty": "You don’t owe any suppliers.",
+  "supplier.empty": "No suppliers to pay yet. Tap Stock arrived when you get stock on credit.",
   "supplier.totalOwed": "Total you owe",
   "supplier.countOne": "1 supplier",
   "supplier.countMany": "{count} suppliers",
@@ -665,6 +665,8 @@ const ENGLISH = Object.freeze({
   "credit.loadFailed": "Customers could not be loaded. Try again.",
   "credit.noMatches": "No customers match that search.",
   "owed.stillOwedNow": "Still owed to you now",
+  // 32 while nobody owes at all (rules_global.setup_checklist, empty lines).
+  "owed.empty": "No debts yet. Tap Add debt when someone buys on credit.",
   "owed.noOneOwes": "No one owes you right now.",
   "owed.noSearchMatches": "No one matches that search.",
   // Wide Owed (32), the right pane with nobody to show (C2a).
@@ -1328,6 +1330,7 @@ const ENGLISH = Object.freeze({
   "staff.salesperson": "Salesperson",
   "staff.roleAndPhone": "{role} · {phone}",
   "staff.add": "Add a salesperson",
+  "staff.empty": "No salesperson yet. Tap Add a salesperson when someone sells for you.",
   "staff.offline": "Connect to the internet to see your staff.",
   "staff.loading": "Loading your staff…",
   "staff.loadFailed": "Your staff could not be loaded. Try again.",
