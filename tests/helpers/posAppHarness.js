@@ -126,7 +126,9 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     // Render, run the effects, let the database and the lazy screens finish. A save in progress
     // holds the phone's back button (browserBack.js), so wait until nothing holds it and the
     // screen has stopped changing; give up after about 20 seconds. Not legacy: a round also is not
-    // stable while a short timer is pending or other work is queued for the next turn.
+    // stable while a short timer is pending or other work is queued for the next turn, or while the
+    // screen says a PIN is being checked: the key calculation (WebCrypto) runs off the event loop, so
+    // nothing is queued for it and the screen stands still until it is done.
     async settle(rounds = 20) {
       let stable = 0;
       let last = "";
@@ -138,7 +140,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
         await (LEGACY_SETTLE || shortTimers.size > 0 ? timerTick() : turnTick());
         const now = `${app.route}|${app.text()}`;
         const saving = (globalThis.__posBrowserBack?.blockers ?? 0) > 0;
-        const busy = !LEGACY_SETTLE && (shortTimers.size > 0 || turnQueued());
+        const busy = !LEGACY_SETTLE && (shortTimers.size > 0 || turnQueued() || now.includes("Checking…"));
         stable = !saving && !busy && now === last ? stable + 1 : 0;
         last = now;
       }
