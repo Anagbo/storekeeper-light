@@ -29,7 +29,7 @@ function ChecklistRow({ row, onNavigate }) {
     );
   }
   return (
-    <button type="button" data-setup-row={row.id} onClick={() => onNavigate(row.route)} className={`${ROW} rounded-lg font-button ${FOCUS}`}>
+    <button type="button" data-setup-row={row.id} onClick={() => onNavigate(row.route)} className={`${ROW} font-button ${FOCUS}`}>
       <span className="min-w-0 break-words">{label}</span>
       <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" className="shrink-0" />
     </button>
