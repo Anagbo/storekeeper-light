@@ -39,6 +39,7 @@ async function dropOldExportFiles() {
   const kept = await cache.keys();
   await Promise.all(kept.filter(({ url }) => !exportFiles.includes(url)).map((request) => cache.delete(request, { ignoreVary: true })));
 }
+
 // D10: a navigation to /api must reach the server, not be answered with the app shell.
 registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/api\//] }));
 registerRoute(
@@ -56,7 +57,8 @@ registerRoute(
 
 // D9: a new service worker waits for the app to be closed. It used to skip waiting on install,
 // which reloaded the page in the middle of a sale and lost the draft. SKIP_WAITING below is
-// kept for a future "Update ready" prompt.
+// kept for a future "Update ready" prompt. Until then the old one keeps all its files, so a screen the open
+// page asks for late (src/pos/lazyScreens.jsx) still comes, of the same version (tests/appUpdateEdge.test.js).
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
   event.waitUntil(dropOldExportFiles());
