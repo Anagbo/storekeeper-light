@@ -11,11 +11,14 @@ const CHOICES = [["numbers", "setup.amountMode"], ["items", "setup.itemsMode"]];
 // reads the same field, so its rows follow.
 export default function SellChoiceRow({ wide = false, onError }) {
   const allowed = useCan("change_shop_settings");
-  const saved = useLiveQuery(() => getPreference("sellMode", "numbers"), []);
-  if (!allowed || !saved) return null;
+  // undefined: not read yet. null: nothing saved (a shop from before the choice), drawn as 21 draws it, and a tap on
+  // either saves it: Sell opens by the saved choice (sellOpening.js).
+  const stored = useLiveQuery(() => getPreference("sellMode"), []);
+  if (!allowed || stored === undefined) return null;
+  const saved = stored ?? "numbers";
   function choose(value) {
     onError("");
-    if (value === saved) return;
+    if (value === stored) return;
     saveSellMode(value).catch((error) => {
       console.error("Could not save how the shop sells.", error);
       onError(t("settings.saveFailed"));

@@ -38,6 +38,36 @@ async function addRice(app) {
   if (app.route === "HowManyItem") await app.tap("Add 1");
 }
 
+test("Just numbers: the keypad opens with the items of the sale in progress; none is dropped, and an emptied cart stays empty", async (t) => {
+  await setPreference("sellMode", "numbers");
+  t.after(() => setPreference("sellMode", "items"));
+  for (const width of [360, 1280]) {
+    resetBrowserBack();
+    const app = await open(t, width);
+    assert.equal(app.route, "Sell", `${width}: opens on the keypad`);
+    await app.keys(["7"]);
+    await app.tap("Sell with items");
+    await addRice(app);
+    await app.tab("Items");
+    await app.tab("Sell");
+    assert.equal(app.route, "Sell", `${width}: the keypad again`);
+    // Rice 4.00 and the typed 7.00.
+    await app.tap(/^Next · (?<!GH)₵11\.00$/);
+    assert.deepEqual(lines(app), ["Other amount 700", "Rice 400"], `${width}: every line goes on to the payment`);
+    await app.phoneBack();
+    await app.tap(/^(Sell with items|Items, \d+ added)$/);
+    // The cart emptied on Items: nothing comes back on the keypad.
+    if (width < 768) await app.tap("Show this sale");
+    await app.tap("Remove Rice");
+    await app.tab("Items");
+    await app.tab("Sell");
+    assert.equal(app.route, "Sell");
+    assert.equal(app.saleDraft.keptDrafts?.SellWithItems, undefined, `${width}: no kept items`);
+    await app.tap(/^Next · (?<!GH)₵7\.00$/);
+    app.unmount();
+  }
+});
+
 test("wide: an amount typed on the keypad is the Other amount line when the sidebar opens Sell on Items again", async (t) => {
   const app = await open(t, 1280);
   assert.equal(app.route, "SellWithItems");
