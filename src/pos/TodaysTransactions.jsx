@@ -108,7 +108,7 @@ function UncountedTransactions({ uncounted }) {
   const { sales = 0, other = 0 } = uncounted ?? {};
   if (!sales && !other) return null;
   return (
-    <div className="text-[17px] text-slate-700">
+    <div className="text-helper text-slate-700">
       {sales > 0 && <p>{sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })}</p>}
       {other > 0 && <p>{other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })}</p>}
     </div>
@@ -121,7 +121,7 @@ function WideTransactions({ onBack, seesSpent, data, filter, setFilter, visibleR
     <PosPage wide rail={rail} className="flex flex-col gap-5 tabular-nums">
       <div className="flex min-w-0 flex-col gap-1">
         <ScreenHeader wide title={t("transactions.title")} onBack={onBack} />
-        <p data-today-date="" className="text-center text-[17px] font-body text-slate-800">{t("transactions.todayDate", { date })}</p>
+        <p data-today-date="" className="text-center text-helper font-body text-slate-800">{t("transactions.todayDate", { date })}</p>
       </div>
       {data.status === "loading" ? (
         <section role="status" aria-label={t("transactions.loading")} className="h-40 animate-pulse rounded-[18px] bg-slate-200" />
@@ -245,7 +245,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
     <PosPage className="flex flex-col gap-3 px-4 sm:px-6 lg:gap-5">
       <div className="flex min-w-0 flex-col gap-1">
         <ScreenHeader title={t("transactions.title")} onBack={tabDestination ? undefined : onBack} />
-        <p data-today-date="" className="text-center text-[17px] font-body text-slate-600">{t("transactions.todayDate", { date: formatDate(range.start) })}</p>
+        <p data-today-date="" className="text-center text-helper font-body text-slate-600">{t("transactions.todayDate", { date: formatDate(range.start) })}</p>
       </div>
 
       {data.status === "loading" ? (

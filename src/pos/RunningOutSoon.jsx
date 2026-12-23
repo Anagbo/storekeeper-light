@@ -16,7 +16,7 @@ export default function RunningOutSoon({ items, names, wide }) {
       name="soon"
       mark="run-out"
       heading={t("runOut.heading")}
-      note={<p data-run-out-note="" className="mt-1 text-[17px] font-body leading-snug text-[#475569]">{t("runOut.note")}</p>}
+      note={<p data-run-out-note="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("runOut.note")}</p>}
       loaded={{ value: true }}
       empty={rows.length ? null : t(enoughData ? "runOut.empty" : "runOut.noData")}
       rows={rows.map((row) => (

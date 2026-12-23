@@ -30,7 +30,7 @@ import { AgainstBefore, HowSalesWerePaid } from "./WhatSellsMoney.jsx";
 // Under them the Daily summary and the sales of the same period as a file (ExportButtons), read and made only when it is
 // asked for.
 
-const HELPER = "text-[17px] font-body leading-snug text-[#475569]";
+const HELPER = "text-helper font-body leading-snug text-[#475569]";
 
 // Every item, the removed ones too. Live, so one that is removed while the screen is open leaves the lists.
 // null when they cannot be read.

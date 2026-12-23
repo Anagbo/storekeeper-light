@@ -6,7 +6,7 @@ import { assertTintFlat } from "./helpers/softLook.js";
 
 // Phone review fixes, part 2 (25 Nov 2026), real Edge at 340 and 390px: the selected looks differ as
 // specified (navy view, mint choice with a tick, solid action), Money spent shows exactly one solid green
-// control, nothing scrolls sideways, helper text is 15px or more, Payment received's helper does not touch
+// control, nothing scrolls sideways, helper text is 13px (wide_v2), Payment received's helper does not touch
 // the dashed button, and Suppliers' Pay is full width when no supplier has a phone.
 
 const SKIP = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
@@ -40,7 +40,8 @@ test("selected states and the Money spent form (340, 390px)", { skip: SKIP, time
       assert.equal(page.solid.length, 1, `${width}: exactly one solid green control (${page.solid})`);
       assert.match(page.solid[0], /^Save/, `${width}: it is Save`);
       assert.ok(page.scroll, `${width}: no sideways scroll`);
-      assert.ok(page.small.every((item) => item.size >= 15), `${width}: helper text is 15px or more`);
+      // Helper lines are 13px (wide_v2, 23 Dec 2026).
+      assert.ok(page.small.every((item) => item.size === 13), `${width}: helper text is 13px`);
       const chips = await app.evaluate(CHIPS);
       const selected = chips.filter((chip) => chip.selected);
       assert.ok(selected.length >= 2, `${width}: Yes and Cash are selected`);
@@ -101,7 +102,7 @@ test("Payment received: the helper does not touch the dashed button; countdown i
           buttons: [...document.querySelectorAll("main button")].map((b) => b.textContent.replace(/\\s+/g, " ").trim()) };
       })()`);
       assert.ok(m.helper && m.add, `${width}: helper and add-phone button are there`);
-      assert.ok(m.helper.size >= 15, `${width}: helper is 15px or more`);
+      assert.equal(m.helper.size, 13, `${width}: helper is 13px`);
       assert.notEqual(m.add.dashed, "dashed", `${width}: the add-phone button is never dashed (point 13)`);
       assert.ok(m.add.top - m.helper.bottom >= 8, `${width}: the helper does not touch the dashed button (${m.add.top - m.helper.bottom}px)`);
       assert.ok(m.buttons.some((text) => /^Undo · \d+s$/.test(text)), `${width}: the countdown is inside Undo (${m.buttons})`);

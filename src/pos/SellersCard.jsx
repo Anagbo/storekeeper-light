@@ -21,7 +21,7 @@ export function SellersCard({ loaded, setting, lockNote }) {
         <CardTitle as="h2">{t("money.salesBySeller")}</CardTitle>
         <LoadLine loaded={loaded} failed={t("details.loadFailed")} />
         {loaded?.value && <>
-          {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+          {setting === true && <p data-amounts-hidden="" className="text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           <LimitedList rows={rows}>{(shownRows) => (
           <ul className="mt-1 flex min-w-0 flex-col divide-y divide-edge">
             {shownRows.map((row) => {
@@ -44,7 +44,7 @@ export function SellersCard({ loaded, setting, lockNote }) {
         {uncountedSales > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedSales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncountedSales })}</p>}
         {uncountedRecords > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedRecords === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncountedRecords })}</p>}
       </PosCard>
-      {lockNote && loaded?.value && <p data-locked-note="" className="px-1 text-[17px] font-body leading-snug text-[#475569]">{t("details.lockedNote")}</p>}
+      {lockNote && loaded?.value && <p data-locked-note="" className="px-1 text-helper font-body leading-snug text-[#475569]">{t("details.lockedNote")}</p>}
     </div>
   );
 }

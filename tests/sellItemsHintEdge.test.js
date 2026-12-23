@@ -22,10 +22,11 @@ test("wide Sell: the Items hint has the helper style of the keyboard hint, at 76
       if (process.env.SHOW_MEASURE) console.log(width, JSON.stringify(m));
       assert.equal(m.label.size, "17px", `${width}: label size`);
       assert.equal(Number(m.label.weight), roleWeight("title"), `${width}: label weight (card title)`);
-      assert.equal(m.hint.size, "17px", `${width}: Items hint size`);
-      assert.equal(m.keyboard.size, "17px", `${width}: keyboard hint size`);
+      // Helper lines are 13px (wide_v2, 23 Dec 2026).
+      assert.equal(m.hint.size, "13px", `${width}: Items hint size`);
+      assert.equal(m.keyboard.size, "13px", `${width}: keyboard hint size`);
       assert.equal(Number(m.hint.weight), roleWeight("body"), `${width}: Items hint weight (body role)`);
-      assert.ok(m.hint.height <= 2 * 17 * 1.6, `${width}: Items hint at most two lines (${m.hint.height}px)`);
+      assert.ok(m.hint.height <= 2 * 13 * 1.6, `${width}: Items hint at most two lines (${m.hint.height}px)`);
       assert.ok(m.hint.top >= m.label.bottom, `${width}: hint sits under the label row`);
       assert.equal(m.hint.color, "rgb(71, 85, 105)", `${width}: helper colour`);
       assert.equal(m.hint.color, m.keyboard.color, `${width}: same hint colour`);

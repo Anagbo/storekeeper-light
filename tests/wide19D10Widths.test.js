@@ -7,7 +7,7 @@ import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 // owes GH₵987,700.00, a GH₵12,345.00 sale on credit makes Owed GH₵1,000,045.00; GH₵12,345.00 paid today
 // in cash. Two columns from 1024 (summary right), stacked at 768; no sideways scroll; no clipped amount;
 // one Paying today panel; Save plan in the action bar (wide_v2 B); labels 17px or larger, helper lines
-// 15px or larger (none 16px); targets 48px or taller.
+// 13px (wide_v2, 23 Dec 2026: the shared text-helper class only; none 16px); targets 48px or taller.
 const SEEDS = { kofi: `await setPreference("posSetupCompleted", true); await recordCreditSale({ name: "Kofi Mensah", amountPesewas: 98770000, now: Date.now() - 3 * 86400000 });` };
 
 const MEASURE = `(() => {
@@ -27,7 +27,7 @@ const MEASURE = `(() => {
     const el = n.parentElement;
     if (!n.textContent.trim() || el.closest("[aria-hidden=true]") || !el.getClientRects().length) continue;
     const cs = getComputedStyle(el);
-    texts.push({ text: n.textContent.trim().slice(0, 40), size: parseFloat(cs.fontSize), clipped: el.scrollWidth > el.clientWidth + 0.5 && cs.overflow !== "visible" });
+    texts.push({ text: n.textContent.trim().slice(0, 40), helper: Boolean(el.closest(".text-helper")), size: parseFloat(cs.fontSize), clipped: el.scrollWidth > el.clientWidth + 0.5 && cs.overflow !== "visible" });
   }
   const bar = panel.querySelector("[data-action-bar=panel]");
   const save = [...bar.querySelectorAll("button")].find((b) => /Save plan/.test(b.textContent));
@@ -115,7 +115,7 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
         assert.ok(c.h >= 48, `${at}: "${c.label}" 48px or taller (${c.h})`);
       }
       assert.deepEqual(m.texts.filter((t) => t.clipped && /(?<!GH)₵/.test(t.text)), [], `${at}: no clipped amount`);
-      assert.deepEqual(m.texts.filter((t) => t.size < 15 || t.size === 16), [], `${at}: no text under 15px or at 16px`);
+      assert.deepEqual(m.texts.filter((t) => (t.helper ? t.size !== 13 : t.size < 15 || t.size === 16)), [], `${at}: helper lines 13px, no other text under 15px or at 16px`);
       for (const label of LABELS_17) {
         const found = m.texts.find((t) => t.text === label);
         assert.ok(found && found.size >= 17, `${at}: "${label}" 17px or larger (${found?.size})`);

@@ -29,7 +29,8 @@ test("21 to 74 and Back at 360 and 1280", { skip, timeout: 600_000 }, async () =
         const h = helper.getBoundingClientRect();
         return { look: button.dataset.look, tall: b.height >= 48, under: h.top >= b.bottom, helper: getComputedStyle(helper).fontSize, sideways: document.documentElement.scrollWidth > innerWidth };
       })()`);
-      assert.deepEqual(placed, { look: "other", tall: true, under: true, helper: "17px", sideways: false }, `${width}: the button and its line`);
+      // Helper lines are 13px (wide_v2, 23 Dec 2026).
+      assert.deepEqual(placed, { look: "other", tall: true, under: true, helper: "13px", sideways: false }, `${width}: the button and its line`);
       await app.evaluate(`document.querySelector("[data-setup-sign-in]").click()`);
       await shows(app, /Forgot your PIN\?/, `${width}: 74`);
       await app.evaluate(`document.querySelector("button[aria-label='Back']").click()`);

@@ -55,7 +55,7 @@ export default function SupplierEditor({ supplier, onClose, onSave }) {
         <span className="mb-1.5 block text-[17px] font-name text-slate-600">{t("expense.supplierName")}</span>
         <TextInput fieldType="supplierName" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} {...fieldErrorProps(formErrors.field === "name", "edit-supplier-error")} className={FIELD} />
       </label>
-      {taken && <p data-duplicate-rename="" role="status" className="text-[17px] font-body text-[#475569]">{t("duplicate.rename")}</p>}
+      {taken && <p data-duplicate-rename="" role="status" className="text-helper font-body text-[#475569]">{t("duplicate.rename")}</p>}
       <label className="block">
         <span className="mb-1.5 block text-[17px] font-name text-slate-600">{t("expense.supplierPhone")}</span>
         <PhoneInput value={phone} onChange={(event) => { setPhone(event.target.value); setError(""); }} {...phoneInputProps(phoneCheck, "edit-supplier-phone-message")} className={phoneCheck.showError ? FIELD.replace("border-slate-500", "border-status-red-900") : FIELD} />

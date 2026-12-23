@@ -410,7 +410,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
         <div key="other-amount" className="flex min-h-12 items-center gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0">
           <span className="min-w-0 flex-1">
             <strong className="block truncate text-[17px] font-name text-slate-900 sm:text-[19px]">{line.name}</strong>
-            <span className="block text-[17px] font-body text-[#475569]">{line.subtitle}</span>
+            <span className="block text-helper font-body text-[#475569]">{line.subtitle}</span>
           </span>
           <b className="ml-auto shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-slate-900 sm:text-[19px]">
             {formatGhs(line.total_amount)}
@@ -492,7 +492,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
           <div className="flex items-start justify-between gap-2">
             <span data-line-name="" className="min-w-[40%] flex-1">
               <strong className="block [overflow-wrap:break-word] text-[19px] font-name text-slate-900">{line.name}</strong>
-              <span className="block text-[17px] text-slate-700">{line.subtitle}</span>
+              <span className="block text-helper text-slate-700">{line.subtitle}</span>
             </span>
             <b className={LINE_AMOUNT}>{formatGhs(line.total_amount)}</b>
           </div>

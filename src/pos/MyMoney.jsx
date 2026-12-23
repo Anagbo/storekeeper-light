@@ -246,21 +246,21 @@ export default function MyMoney({
           const heroEl = (<section data-block="money-left" className={`amount-fit-container ${wide ? WIDE_HERO_CARD : `${SOFT_HERO} px-4 py-3`} ${w("order-1 col-span-2 flex flex-col justify-start gap-2 p-6", "amount-fit-hero")}`}>
             <CardTitle as="p" tone={wide ? undefined : SOFT_HERO_LABEL}>{isButtonPeriod ? t("money.moneyLeft", { period: periodWords }) : t("money.moneyLeftRange", { dates: rangeDates })}</CardTitle>
             <p className={wide ? "whitespace-nowrap text-[56px] font-amount-big leading-tight" : "amount-fit font-amount-big leading-tight"} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(summary.moneyLeft) }}><Amount hidden={hidden} pesewas={summary.moneyLeft} /></p>
-            <p className={`${note("text-[17px] leading-snug")} ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
+            <p className={`text-helper leading-snug ${wide ? "text-[#0F172A]" : SOFT_HERO_LABEL}`}>{t("money.moneyInMinusSpent")}</p>
           </section>);
 
           // Combined money parts 3 and 5: the one note under the total, then a row per shop.
           const shopRowsEl = allShops && (
             <div data-all-shops-rows="" className={`flex min-w-0 flex-col gap-2 ${w("order-2 col-span-2")}`}>
-              <p data-all-shops-note="" className={`px-1 leading-snug text-[#475569] text-[17px]`}>{t("money.allShopsNote")}</p>
+              <p data-all-shops-note="" className="px-1 text-helper leading-snug text-[#475569]">{t("money.allShopsNote")}</p>
               <ShopRows key={`rows|${periodObject.from}|${periodObject.to}`} rows={shownCombined.rows} refresh={refreshing} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
             </div>
           );
 
           const uncountedEl = (uncounted?.sales > 0 || uncounted?.other > 0) && (
             <div className={`flex flex-col gap-0.5 px-1 ${w("order-3 col-span-2")}`}>
-              {uncounted.sales > 0 && <p className="text-[17px] text-slate-700">{uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted.sales })}</p>}
-              {uncounted.other > 0 && <p className="text-[17px] text-slate-700">{uncounted.other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncounted.other })}</p>}
+              {uncounted.sales > 0 && <p className="text-helper text-slate-700">{uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted.sales })}</p>}
+              {uncounted.other > 0 && <p className="text-helper text-slate-700">{uncounted.other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncounted.other })}</p>}
             </div>
           );
 
@@ -299,7 +299,7 @@ export default function MyMoney({
               <Row data-row="cash-left" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashShouldHave} />
               <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
               {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
-              <p className={`${note("text-[17px] leading-snug")} text-slate-700`}>{t("money.shouldHaveLeftCaption")}</p>
+              <p className="text-helper leading-snug text-slate-700">{t("money.shouldHaveLeftCaption")}</p>
             </section>);
 
           // (5) The profit block follows the period: ONE two-card block for one shop and for All shops
@@ -322,7 +322,7 @@ export default function MyMoney({
                   )}
                   {items.countedLines < items.totalLines && (
                     <>
-                      <p className="text-[17px] font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
+                      <p className="text-helper font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
                       {/* Wiring 33 PROFIT COST BUTTON: one shop only, while a current item in the period has no cost. */}
                       {!allShops && report.profitDetails?.canAddCosts && <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>}
                     </>

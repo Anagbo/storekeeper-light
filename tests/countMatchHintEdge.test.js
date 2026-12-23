@@ -29,7 +29,8 @@ test("Count stock: the matching-number hint at 360 and 1280", { skip: browser ? 
       const m = await waitFor(() => app.evaluate(MEASURE), "the hint");
       if (process.env.SHOW_MEASURE) console.log(width, JSON.stringify(m));
       assert.equal(m.text, "These numbers match what you have.", `${width}: text`);
-      assert.equal(m.size, "17px", `${width}: size`);
+      // Helper lines are 13px (wide_v2, 23 Dec 2026).
+      assert.equal(m.size, "13px", `${width}: size`);
       assert.equal(m.color, "rgb(71, 85, 105)", `${width}: helper colour`);
       assert.ok(m.top >= m.rowBottom && m.saveTop >= m.bottom, `${width}: between the list and Save count`);
       assert.equal(m.disabled, true, `${width}: Save count off`);

@@ -474,7 +474,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
             {shopTile}
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
               <span data-side-shop="" className={shopNameClass}>{shopName}</span>
-              {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-[17px] font-body text-slate-700">{dateText}</span>}
+              {!collapsible && <span data-side-date="" className="block whitespace-nowrap text-helper font-body text-slate-700">{dateText}</span>}
             </span>
             {!rail && <ShopChevron size={20} />}
           </button>
@@ -484,8 +484,8 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
             <span className={rail ? "sr-only" : "min-w-0 flex-1"}>
               <span data-side-shop="" className={shopNameClass}>{shopName}</span>
               {owner
-                ? !collapsible && <span data-side-date="" className="block whitespace-nowrap text-[17px] font-body text-slate-700">{dateText}</span>
-                : sellerName && <span data-side-person="" className="block truncate text-[17px] font-body text-slate-700">{sellerName}</span>}
+                ? !collapsible && <span data-side-date="" className="block whitespace-nowrap text-helper font-body text-slate-700">{dateText}</span>
+                : sellerName && <span data-side-person="" className="block truncate text-helper font-body text-slate-700">{sellerName}</span>}
             </span>
           </>
         )}

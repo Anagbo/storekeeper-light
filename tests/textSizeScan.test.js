@@ -6,6 +6,7 @@ import { ALLOW } from "./textSizeAllowList.js";
 // rules_global.helper_size: no text below 17px anywhere in src. It reads every way a size is written there:
 // Tailwind size classes (text-xs, text-sm, text-base, text-[15px], text-[length:...], text-[1rem]), font-size
 // in CSS, fontSize in inline styles and SVG, the floor of a clamp(), and the size text inherits when it has none.
+// The one exception by rule is the helper line, the 13px token text-helper (below and in helperLines.test.js).
 
 const MIN = 17;
 const SRC = new URL("../src/", import.meta.url);
@@ -52,6 +53,17 @@ test("no text in src is below 17px outside the allow-list", () => {
   const loose = [...counts].filter(([key, count]) => count !== allowed.get(key)).map(([key, count]) => `${key} x${count}`);
   assert.deepEqual(loose, [], "make it 17px or larger, or (only a tab label, a chart number or a non-text mark) add it to tests/textSizeAllowList.js");
   assert.deepEqual([...allowed.keys()].filter((key) => !counts.has(key)), [], "allow-list entries with nothing to allow");
+});
+
+// rules_global.wide_v2 HELPER LINE SIZE (owner, 23 Dec 2026): the grey helper lines went from 17px to a fixed 13px,
+// phone and wide. They have ONE token, so the exception stays one place: no build variable, no media query, no second value.
+test("the helper line is one 13px token", () => {
+  const css = code("styles.css");
+  assert.deepEqual([...css.matchAll(/--text-helper:\s*([^;]+);/g)].map(([, value]) => value.trim()), ["13px"]);
+  for (const file of files) {
+    if (file !== "styles.css") assert.doesNotMatch(code(file), /--text-helper/, `${file}: the size is set in styles.css only`);
+    assert.doesNotMatch(code(file), /\w+:text-helper/, `${file}: 13px on phone and wide alike`);
+  }
 });
 
 test("text without a size of its own is 17px", () => {

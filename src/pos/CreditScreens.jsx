@@ -310,7 +310,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.name")}</span>
           <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "name", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
-          <span className="text-[17px] font-body text-[#475569]">{t("credit.nameHint")}</span>
+          <span className="text-helper font-body text-[#475569]">{t("credit.nameHint")}</span>
         </label>
         {duplicate?.by === "name" && question}
         <label className="block">
@@ -322,7 +322,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.ghanaCard")}</span>
           <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} {...fieldErrorProps(formErrors.field === "ghanaCard", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
-          <span className="text-[17px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
+          <span className="text-helper font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
         {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message}</p>}
         {wide ? <PosActionBar><PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton></PosActionBar> : (
@@ -463,7 +463,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
       ))}
       <button type="button" onClick={() => onNavigate("ALittleAtATime", { ...params, ...reasonParams, creditDueChoice: dueChoice })} className={`flex min-h-14 shrink-0 flex-col items-center justify-center rounded-2xl border-[3px] border-transparent ${SECONDARY_TINT} px-4 text-lg font-button leading-tight`}>
         {t("credit.aLittleAtATime")}
-        <span className="text-[17px] font-body text-[#475569]">{t("credit.installmentSubtitle")}</span>
+        <span className="text-helper font-body text-[#475569]">{t("credit.installmentSubtitle")}</span>
       </button>
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       <SaveAttemptNotice saveAttempt={saveAttempt} busy={saving} onTryAgain={() => void save(true)} />
@@ -526,7 +526,7 @@ function RecordedPartRow({ part }) {
           <span className="block truncate">{t(`credit.method.${part.paymentMethod}`)}</span>
           {status && (locked
             ? <span data-row-status="" className="block text-[17px] font-body text-status-green-900">{status}</span>
-            : <span data-row-status="" className="block text-[17px] font-body text-slate-700 [overflow-wrap:anywhere]">{status}</span>)}
+            : <span data-row-status="" className="block text-helper font-body text-slate-700 [overflow-wrap:anywhere]">{status}</span>)}
         </span>
       </span>
       <span data-paying-today-amount="" className="shrink-0 whitespace-nowrap font-amount tabular-nums">{formatGhs(part.amountPesewas)}</span>
@@ -864,13 +864,13 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
       ))}
     </PayingTodayPanel>
   ) : null;
-  // Wide D10: tile labels are 17px; helper lines are 17px too (rules_global.helper_size).
+  // Wide D10: tile labels are 17px; helper lines are text-helper (rules_global.wide_v2).
   const amountMissing = !(Number.isSafeInteger(installmentPesewas) && installmentPesewas > 0);
   const saveButton = (
     <PosPrimaryButton type="button" disabled={saving || !planReady} aria-describedby={amountMissing ? "save-plan-why" : undefined} className={wide ? "min-h-14 w-full" : "h-14"} onClick={() => void savePlan()}>{saving ? t("credit.saving") : t("credit.savePlan")}</PosPrimaryButton>
   );
   // The reason line goes in PosBottomRow's reason slot on the phone (under Save plan, never under Back).
-  const saveHint = amountMissing ? <p id="save-plan-why" data-save-hint="" className="mt-1 text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
+  const saveHint = amountMissing ? <p id="save-plan-why" data-save-hint="" className="mt-1 text-center text-helper font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
   const notices = (
     <>
       {boxError && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{boxError}</p>}
@@ -900,7 +900,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
             }}
             aria-describedby="installment-amount-limit"
           />
-        <span id="installment-amount-limit" className="mt-1 block text-[17px] font-body text-[#475569]">
+        <span id="installment-amount-limit" className="mt-1 block text-helper font-body text-[#475569]">
           {t("credit.installmentMaximum", { amount: formatGhs(maxInstallmentPesewas) })}
         </span>
         {/* Decided 16 Nov 2026: the capped notice is live under the field (not in the box) and goes as
@@ -961,7 +961,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
             onUpdateParams?.(draftUpdates);
           }} className="min-h-14 text-[17px]">{t("credit.nextCycle", { frequency: t(`credit.frequency.${frequency}`) })}</ChoiceChip>
         </div>
-        {alreadyPaidPesewas > 0 && <p id="first-payment-today-why" data-first-payment-why="" className="mt-1 text-[17px] font-body text-[#475569]">{t("credit.alreadyPaidToday", { amount: formatGhs(alreadyPaidPesewas) })}</p>}
+        {alreadyPaidPesewas > 0 && <p id="first-payment-today-why" data-first-payment-why="" className="mt-1 text-helper font-body text-[#475569]">{t("credit.alreadyPaidToday", { amount: formatGhs(alreadyPaidPesewas) })}</p>}
       </fieldset>
       {startToday && !paymentAlreadyMadeToday && (
         <label className="block">
@@ -981,7 +981,7 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
                 setError("");
               }}
             />
-          <span id="today-payment-limit" data-field-reason={recordedParts.length > 0 ? "" : undefined} className="mt-1 block text-[17px] font-body text-[#475569]">
+          <span id="today-payment-limit" data-field-reason={recordedParts.length > 0 ? "" : undefined} className="mt-1 block text-helper font-body text-[#475569]">
             {recordedParts.length > 0
               ? t("credit.alreadyPaidToday", { amount: formatGhs(getPaidPaymentPesewas(recordedParts)) })
               : t("credit.paymentTodayMaximum", { amount: formatGhs(maxCreditPesewas) })}

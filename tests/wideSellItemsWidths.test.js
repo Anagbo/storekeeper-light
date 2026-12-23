@@ -6,7 +6,7 @@ import { screenMoney } from "./helpers/money.js";
 // Wide D9 (20 and 55 on one screen) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900, with a
 // GH₵1,000,000.00 line and a long name in the sale (total GH₵1,000,045.00): no sideways scroll, the total and every line amount
 // whole, no wrapped label (Split payment may take two lines), the four tiles in a 2x2 grid, text 17px
-// or larger (tags 15px), 38 as a centred dialog over D9, focus rings visible.
+// or larger (tags 15px, helper lines 13px since wide_v2, 23 Dec 2026), 38 as a centred dialog over D9, focus rings visible.
 const SEEDS = {
   items: `await setPreference("posSetupCompleted", true);
     await createProduct({ name: "Generator", pricePesewas: 100000000 });
@@ -28,7 +28,7 @@ const MEASURE = `(() => {
   const tiles = ["Cash", "MoMo", "Owe", "Split payment"].map((label) => controls.find((c) => c.label === label));
   const total = document.querySelector("[aria-labelledby=this-sale] output");
   const amounts = [...document.querySelectorAll("[aria-labelledby=this-sale] b")].map((el) => ({ text: el.textContent, lines: lines(el), clipped: el.scrollWidth > el.clientWidth + 0.5 }));
-  const small = [...document.querySelectorAll("main p, main output, main h1, main h2, main b, main strong, main span")].filter((el) => el.getClientRects().length && el.textContent.trim() && !el.closest("[aria-hidden=true], .sr-only") && !el.querySelector("p, span, strong, b"))
+  const small = [...document.querySelectorAll("main p, main output, main h1, main h2, main b, main strong, main span")].filter((el) => el.getClientRects().length && el.textContent.trim() && !el.closest("[aria-hidden=true], .sr-only, .text-helper") && !el.querySelector("p, span, strong, b"))
     .filter((el) => parseFloat(getComputedStyle(el).fontSize) < (el.matches("[data-count-badge]") ? 15 : 17)).map((el) => el.tagName + " " + getComputedStyle(el).fontSize + " " + el.textContent.trim().slice(0, 30));
   const names = [...document.querySelectorAll("[data-line-name]")].filter((el) => el.getClientRects().length).map((el) => {
     const row = el.parentElement.getBoundingClientRect();

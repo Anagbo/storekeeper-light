@@ -34,7 +34,7 @@ export function BusiestTimes({ loaded, wide = false, sideBySide = false }) {
       {loaded?.value && !enough && <p data-empty-hint="" className="mt-2 font-body">{t("busiest.notEnough")}</p>}
       {enough && (
         <>
-          <p data-busiest-weeks="" className="font-body leading-snug text-[#475569]">{t("busiest.weeks", { n: weeks })}</p>
+          <p data-busiest-weeks="" className="text-helper font-body leading-snug text-[#475569]">{t("busiest.weeks", { n: weeks })}</p>
           <div className={`mt-3 grid min-w-0 gap-6 ${sideBySide ? "grid-cols-2" : "grid-cols-1"}`}>
             <CountChart
               name="days"

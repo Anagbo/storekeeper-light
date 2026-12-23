@@ -94,7 +94,8 @@ test("47 after Connect my shop: the owner's name is the main text, the number sm
   assert.ok(phone, "the phone line is there");
   assert.equal(textOf(phone), "024 412 3456");
   const classes = new Set(String(phone.props.className).split(/\s+/));
-  for (const name of ["text-[17px]", "text-[#475569]"]) assert.ok(classes.has(name), `helper style: ${name}`);
+  // Helper lines are 13px (wide_v2, 23 Dec 2026).
+  for (const name of ["text-helper", "text-[#475569]"]) assert.ok(classes.has(name), `helper style: ${name}`);
   assert.equal(weightRole(phone), "body", "helper style: the body weight");
 });
 

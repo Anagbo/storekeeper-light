@@ -60,7 +60,7 @@ function LinkRow({ id, icon: Icon, title, detail, tag, onClick, action = false }
       {Icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-light-icon text-on-light-alt"><Icon size={22} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
         <span id={`${id}-title`} className={`block text-lg ${action ? "font-button" : "font-name"}`}>{title}</span>
-        {detail && <span id={`${id}-detail`} className="block text-[17px] text-slate-700">{detail}</span>}
+        {detail && <span id={`${id}-detail`} className="block text-helper text-slate-700">{detail}</span>}
       </span>
       {tag}
     </button>
@@ -85,7 +85,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick, link
       <Icon size={24} strokeWidth={2.2} aria-hidden="true" className="shrink-0 text-primary-alt" />
       <span className="min-w-0 flex-1">
         <span id={`settings-row-${id}-title`} className="block truncate text-[18px] font-name text-[#0F172A]">{title}</span>
-        <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block break-words text-[17px] text-slate-700">{detail}</span>
+        <span id={`settings-row-${id}-detail`} data-settings-row-detail="" className="block break-words text-helper text-slate-700">{detail}</span>
       </span>
       {tag}
     </button>
@@ -125,12 +125,12 @@ function AccountRows({ onNavigate, wide = false }) {
   if (connected && auth.state === "signedIn") {
     return (
       <div ref={accountRef} data-settings-account="" className={`flex flex-col gap-3 ${pad}`}>
-        {/* The owner's name is the main text; the phone number sits under it in the helper style (15px,
-            #475569), in the shop country's local form (formatPhoneForDisplay). Without a kept name (a
+        {/* The owner's name is the main text; the phone number sits under it in the helper style
+            (text-helper, #475569), in the shop country's local form (formatPhoneForDisplay). Without a kept name (a
             sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
         <div className="min-w-0">
           <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
-          {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-[17px] font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
+          {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-helper font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
         {!locked && <div className={wide ? "flex flex-wrap justify-end gap-2" : "flex flex-col gap-2"}>
           <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={accountButtonWidth}>{t("settings.signOut")}</PosSecondaryButton>
@@ -333,7 +333,7 @@ export function SettingsProfitTools({
         <span className={labelClass}>{t("settings.shopPhone")}</span>
         <PhoneInput id="settings-shop-phone" maxLength={SHOP_PHONE_MAX} value={shopPhone} onChange={(event) => changeShopPhone(event.target.value)} aria-describedby="settings-shop-details-helper" className={`${fieldClass} placeholder:text-slate-500`} />
       </label>
-      <p id="settings-shop-details-helper" data-shop-details-helper="" className="text-[17px] font-body text-[#475569]">{t("settings.shopDetailsHelper")}</p>
+      <p id="settings-shop-details-helper" data-shop-details-helper="" className="text-helper font-body text-[#475569]">{t("settings.shopDetailsHelper")}</p>
     </>
   );
   // “Shop details saved.” directly under Save, inside the Shop card, after a save of name, address or

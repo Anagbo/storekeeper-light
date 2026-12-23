@@ -23,13 +23,13 @@ export default function MoneyOnShelf({ items, names, setting, wide }) {
       mark={MARK}
       heading={t("shelf.heading")}
       note={<>
-        <p className="mt-1 text-[17px] font-body leading-snug text-[#475569]">{t("shelf.atCost")}</p>
+        <p className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("shelf.atCost")}</p>
         <div className={`amount-fit-container ${wide ? "" : "amount-fit-hero"}`}>
           <p data-shelf-total="" className={`font-amount-big leading-tight text-[#0F172A] ${wide ? "whitespace-nowrap text-[56px]" : "amount-fit"}`} style={hidden ? undefined : { fontSize: (wide ? wideHeroSize : phoneHeroSize)(totalPesewas) }}>
             <Amount pesewas={totalPesewas} hidden={hidden} />
           </p>
         </div>
-        {setting === true && <p data-amounts-hidden="" className="mt-1 text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+        {setting === true && <p data-amounts-hidden="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
         {noCostItems > 0 && <p data-shelf-no-cost="" className="mt-1 text-[17px] font-body leading-snug text-[#0F172A]">{noCostItems === 1 ? t("shelf.noCostOne") : t("shelf.noCost", { n: noCostItems })}</p>}
       </>}
       loaded={{ value: true }}

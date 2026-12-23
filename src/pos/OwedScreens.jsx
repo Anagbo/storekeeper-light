@@ -246,7 +246,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
           {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
             <>
               <p className="mt-3 font-body">{posText("owed.noOneOwes")}</p>
-              <p className="mt-1 text-[17px] text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
+              <p className="mt-1 text-helper text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
             </>
           )}
           {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}
@@ -334,7 +334,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
       <div data-owed-top="" className="flex min-w-0 flex-col gap-3">
         <ScreenHeader wide title="Owed" onBack={onBack} />
-        {!isLoading && !hasFailed && <p data-owed-count="" className="text-[17px] text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p>}
+        {!isLoading && !hasFailed && <p data-owed-count="" className="text-helper text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p>}
       </div>
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
         <section data-owed-list="" aria-label={posText("owed.stillOwedNow")} className="flex min-w-0 flex-col gap-4">
@@ -356,7 +356,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
               {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
                 <>
                   <p className="mt-3 font-body">{posText("owed.noOneOwes")}</p>
-                  <p className="mt-1 text-[17px] text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
+                  <p className="mt-1 text-helper text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
                 </>
               )}
               {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}

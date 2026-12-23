@@ -28,7 +28,8 @@ const MEASURE = `(() => {
     const el = n.parentElement;
     if (!n.textContent.trim() || el.closest("[aria-hidden=true]") || !el.getClientRects().length) continue;
     const size = parseFloat(getComputedStyle(el).fontSize);
-    if (size === 16 || size < 15) bad.push(size + "px " + n.textContent.trim().slice(0, 30));
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class, and never another size.
+    if (el.closest(".text-helper") ? size !== 13 : size === 16 || size < 15) bad.push(size + "px " + n.textContent.trim().slice(0, 30));
   }
   // A field's target is its whole label tile.
   const small = [...panel.querySelectorAll("button, input, [role=radio]")].map((b) => (b.tagName === "INPUT" && b.closest("label")) || b).filter((b) => b.getClientRects().length && b.getBoundingClientRect().height < 48).map((b) => (b.getAttribute("aria-label") || b.textContent.trim()) + " " + Math.round(b.getBoundingClientRect().height));

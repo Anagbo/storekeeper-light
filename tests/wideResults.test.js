@@ -90,7 +90,7 @@ for (const screen of ["30", "31", "28"]) {
     const line = [...walk(pair)].find(isLine);
     assert.ok(line, `${screen}: the offline line inside the pair`);
     assert.match(line.props.className, /\bcol-span-full\b/);
-    assert.match(line.props.className, /text-\[17px\]/);
+    assert.match(line.props.className, /\btext-helper\b/, "a 13px helper line (wide_v2, 23 Dec 2026)");
   });
 }
 

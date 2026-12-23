@@ -28,7 +28,7 @@ function ShopRow({ shop, selected, onChoose }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[19px] font-button text-slate-900">{shop.name || (shop.parked ? t("shops.shopOnThisPhone") : t("app.defaultShopName"))}</span>
-        {unsent && <span className="block text-[17px] font-body text-[#475569]">{unsent}</span>}
+        {unsent && <span className="block text-helper font-body text-[#475569]">{unsent}</span>}
       </span>
       {/* Parked shops only (5 Dec 2026): small grey tag at the right. */}
       {shop.parked && <span data-parked-tag="" className="shrink-0"><PosStatusTag large>{t("shops.onThisPhoneOnly")}</PosStatusTag></span>}

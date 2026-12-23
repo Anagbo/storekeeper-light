@@ -225,7 +225,7 @@ function useSeesRowCosts() {
 }
 
 function CostNotSetLine() {
-  return <span data-cost-not-set="" className="text-[17px] font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>;
+  return <span data-cost-not-set="" className="text-helper font-body leading-snug text-[#475569]">{t("items.costNotSet")}</span>;
 }
 
 // The warning has its own full-width line under the name and the price (the row wraps): beside them, in the
@@ -338,7 +338,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         {/* The warning REPLACES the helper line: one line under the field, never both (not in the DOM). */}
         {costWarns
           ? <CostPriceWarning id={hintId} className="mt-2" />
-          : <span id={hintId} data-cost-helper="" className="mt-1 block text-[17px] font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>}
+          : <span id={hintId} data-cost-helper="" className="mt-1 block text-helper font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>}
       </label>;
       })()}
       <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} errorField={formErrors.field} errorId={errorId} />
@@ -543,7 +543,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
       {saving ? t("items.saving") : t("setup.continueCount", { count: selectedCount })}
     </PosPrimaryButton>
   );
-  const reasonLine = nothingTicked && <p id="starter-continue-why" data-field-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("items.tickToAdd")}</p>;
+  const reasonLine = nothingTicked && <p id="starter-continue-why" data-field-reason="" className="text-center text-helper font-body text-[#475569]">{t("items.tickToAdd")}</p>;
   const finishButton = params.setupFlow && <LeaveButton disabled={saving} onClick={() => void finishSetup()}>{t("setup.finish")}</LeaveButton>;
 
   return (
@@ -606,7 +606,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
           )}
         </div>
       )}
-      <p className="text-[17px] text-slate-700">{t("items.priceLater")}</p>
+      <p className="text-helper text-slate-700">{t("items.priceLater")}</p>
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {taskColumn ? <PosActionBar secondary={finishButton} reason={reasonLine}>{continueButton}</PosActionBar> : <>{continueButton}{reasonLine}{finishButton}</>}
     </PosPage>
@@ -742,7 +742,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
           {!items.length && searchText && <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{t("items.starterNoMatch")}</p>}
         </div>
       )}
-      <p className="text-[17px] text-slate-700">{t("items.priceLater")}</p>
+      <p className="text-helper text-slate-700">{t("items.priceLater")}</p>
       {/* The pinned bar. On a page it is sticky inside the page area, so it stays inside the pane and takes
           its own room after the list; with the keyboard up it moves above it, and the margin keeps the
           list's end reachable. In the dialog the list scrolls by itself above it. */}
@@ -752,7 +752,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
         className={`flex shrink-0 flex-col gap-1 border-t border-edge bg-white pt-2 ${dialog ? "" : "safe-bottom sticky bottom-0 z-10 -mx-4 mt-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"}`}
       >
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
-        {needsTick && <p id="starter-add-reason" className={`text-[17px] font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("items.tickToAdd")}</p>}
+        {needsTick && <p id="starter-add-reason" className={`text-helper font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("items.tickToAdd")}</p>}
         <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={needsTick ? "starter-add-reason" : undefined} onClick={() => void addSelected()} className={`h-12 min-h-12! ${wide ? "max-w-[240px] self-end" : ""}`}>
           <span aria-live="polite" aria-atomic="true">{saving ? t("items.saving") : t(selectedCount === 1 ? "items.addOne" : "items.addCount", { count: selectedCount })}</span>
         </PosPrimaryButton>
@@ -835,7 +835,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
         <ScreenHeader wide title={t("items.wideTitle")} onBack={onBack} />
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
         {count !== null ? (
-          <p data-items-count="" className="whitespace-nowrap text-[17px] text-slate-600">
+          <p data-items-count="" className="whitespace-nowrap text-helper text-slate-600">
             {rail ? <>{count}<span className="sr-only"> {t(count === 1 ? "items.countOne" : "items.countMany", { count }).replace(/^\d+ /, "")}</span></> : t(count === 1 ? "items.countOne" : "items.countMany", { count })}
           </p>
         ) : <span />}

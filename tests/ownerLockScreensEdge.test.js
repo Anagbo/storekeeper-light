@@ -32,7 +32,8 @@ const FIT = `(() => {
     page: document.documentElement.scrollWidth <= innerWidth,
     wider: [...sheet.querySelectorAll("*")].filter((el) => el.tagName !== "INPUT" && el.getClientRects().length && el.getBoundingClientRect().right > box.right + 0.5).length,
     small: [...sheet.querySelectorAll("button")].filter((el) => el.getBoundingClientRect().height < 47.5).map((el) => el.textContent),
-    sizes: [...new Set([...sheet.querySelectorAll("h2, p, label, button")].map((el) => getComputedStyle(el).fontSize))].filter((size) => parseFloat(size) < 15 || size === "16px")
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): the shared text-helper class.
+    sizes: [...new Set([...sheet.querySelectorAll("h2, p:not(.text-helper), label, button")].map((el) => getComputedStyle(el).fontSize))].filter((size) => parseFloat(size) < 15 || size === "16px")
   };
 })()`;
 const GOOD = { inside: true, page: true, wider: 0, small: [], sizes: [] };

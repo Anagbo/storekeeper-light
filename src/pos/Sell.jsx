@@ -172,21 +172,21 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
               <output aria-live="polite" className="block min-w-0 whitespace-nowrap text-[#0F172A]" style={{ fontSize: "clamp(28px, 11.5cqi, 56px)", fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(amountPesewas ?? 0)}</output>
             </section>
             <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} fill maxKeyHeight={layout.mode === "rail" ? 80 : undefined} />
-            {!hasSaleItems && <p className="mt-auto text-center text-[17px] font-body text-[#475569]">{t("sell.keyboardHint")}</p>}
+            {!hasSaleItems && <p className="mt-auto text-center text-helper font-body text-[#475569]">{t("sell.keyboardHint")}</p>}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <section className="flex flex-col gap-1 rounded-[20px] border border-edge bg-white px-[17px] py-[15px]">
               <div className="flex items-center justify-between gap-3">
                 <CardTitle as="h2" tight>{t("sell.items")}</CardTitle>
               </div>
-              <p data-items-hint="" className="text-[17px] font-body text-[#475569]">{itemsHint}</p>
+              <p data-items-hint="" className="text-helper font-body text-[#475569]">{itemsHint}</p>
             </section>
             <LastSaleBox load={loadLastSale} />
             <div className="mt-auto flex flex-col gap-2 pt-2">
               <PosPrimaryButton type="button" onClick={finish} disabled={nextDisabled} aria-describedby={nextDisabled ? "sell-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-primary-pressed">
                 {finishLabel}
               </PosPrimaryButton>
-              <p id="sell-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{nextDisabled ? t("sell.doneWhy") : ""}</p>
+              <p id="sell-done-why" className="min-h-[26px] text-center text-helper text-slate-600">{nextDisabled ? t("sell.doneWhy") : ""}</p>
             </div>
           </div>
         </div>
@@ -213,13 +213,13 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
           <p className="text-[17px] font-name text-slate-700">{amountLabel}</p>
           <output aria-live="polite" className="amount-fit font-amount-big">{formatGhs(amountPesewas ?? 0)}</output>
         </PosCard>
-        {payStep && <p data-items-hint="" className="text-[17px] font-body text-[#475569]">{itemsHint}</p>}
+        {payStep && <p data-items-hint="" className="text-helper font-body text-[#475569]">{itemsHint}</p>}
         <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} keyHeight={KEY_HEIGHT_15} />
       </div>
       {/* A disabled button shows its reason (architect, 14 Dec 2026): in the bar, left of Next. */}
       <SellBar
         nextRef={nextRef}
-        left={nextDisabled ? <p id="sell-done-why" className="min-w-0 text-[17px] font-body leading-tight text-[#475569] line-clamp-2">{t("sell.doneWhy")}</p> : null}
+        left={nextDisabled ? <p id="sell-done-why" className="min-w-0 text-helper font-body leading-tight text-[#475569] line-clamp-2">{t("sell.doneWhy")}</p> : null}
         nextLabel={finishLabel}
         nextDisabled={nextDisabled}
         nextDescribedBy={nextDisabled ? "sell-done-why" : undefined}

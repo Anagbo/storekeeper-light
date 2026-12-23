@@ -27,7 +27,7 @@ function MoneyCard({ name, heading, loaded, setting, uncounted, uncountedPayment
       <LoadLine loaded={loaded} failed={t("whatSells.moneyFailed")} />
       {loaded?.value && (
         <>
-          {setting === true && <p data-amounts-hidden="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+          {setting === true && <p data-amounts-hidden="" className="text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           {children}
           {uncounted > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncounted === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted })}</p>}
           {uncountedPayments > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedPayments === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncountedPayments })}</p>}

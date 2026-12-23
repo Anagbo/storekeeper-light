@@ -34,8 +34,9 @@ const CHECK = `(() => {
     page: document.documentElement.scrollWidth <= innerWidth, inside: edge.left >= -0.5 && edge.right <= innerWidth + 0.5 && edge.top >= -0.5 && edge.bottom <= innerHeight + 0.5,
     wider: shown.filter((el) => { const r = el.getBoundingClientRect(); return r.right > edge.right + 0.5 || r.left < edge.left - 0.5; }).map(text),
     small: shown.filter((el) => el.matches("button")).filter((el) => el.getBoundingClientRect().height < 47.5).map(text),
-    // Tags and helper lines may be 15px (the standing rule); anything else under 17px, and any 16px, is a fault.
-    sizes: shown.filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && !el.closest(".sr-only, [aria-hidden=true]")).map((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), what: el.tagName + " " + text(el) })).filter(({ size }) => size < 17 && size !== 15).map(({ size, what }) => size + "px " + what)
+    // Tags may be 15px (the standing rule) and helper lines are 13px (wide_v2, 23 Dec 2026: the shared text-helper
+    // class); anything else under 17px, and any 16px, is a fault.
+    sizes: shown.filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && !el.closest(".sr-only, [aria-hidden=true], .text-helper")).map((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), what: el.tagName + " " + text(el) })).filter(({ size }) => size < 17 && size !== 15).map(({ size, what }) => size + "px " + what)
   };
 })()`;
 

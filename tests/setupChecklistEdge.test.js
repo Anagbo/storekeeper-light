@@ -16,7 +16,8 @@ const CARD = `(() => {
   if (!card) return null;
   const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, right: r.right, height: r.height }; };
   const main = document.querySelector("main");
-  const texts = [...card.querySelectorAll("*")].filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()));
+  // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
+  const texts = [...card.querySelectorAll("*")].filter((el) => !el.closest(".text-helper") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()));
   return {
     title: card.querySelector("h2").textContent, ...box(card),
     rows: [...card.querySelectorAll("[data-setup-row]")].map((row) => ({ ...box(row), button: row.tagName === "BUTTON" })),

@@ -50,8 +50,8 @@ export function ColumnChart({ rows, format, labelAt = [], chartName, hint, text,
   const [listShown, setListShown] = useState(false);
   const [picked, setPicked] = useState(null);
   const listId = useId();
-  // rules_global.helper_size: the lines under the chart are 17px; only the axis labels keep `small`.
-  const helper = "text-[17px] font-body leading-snug text-[#475569]";
+  // The grey lines under the chart are helper lines (text-helper); the axis labels keep `small`.
+  const helper = "text-helper font-body leading-snug text-[#475569]";
   const drawable = rows.length > 1 && rows.length <= MAX_COLUMNS;
   const named = rows.length <= NAMED_COLUMNS;
   const biggest = rows.reduce((max, row) => Math.max(max, row.value), 0);

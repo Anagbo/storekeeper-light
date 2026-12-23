@@ -22,12 +22,12 @@ export function OwedByAge({ loaded, setting, wide }) {
       mark={MARK}
       name="by-age"
       heading={t("details.owedByAge")}
-      note={<p data-oldest-first="" className="mt-1 text-[17px] font-body leading-snug text-[#475569]">{t("details.oldestFirst")}</p>}
+      note={<p data-oldest-first="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("details.oldestFirst")}</p>}
       loaded={loaded}
       failed={t("details.loadFailed")}
       empty={totalPesewas === 0 ? t("owed.noOneOwes") : null}
       above={<>
-        {setting === true && <p data-amounts-hidden="" className="mt-1 text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+        {setting === true && <p data-amounts-hidden="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
         <p data-owed-age-total="" className="mt-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
           <span className="min-w-0 font-name">{t("owed.stillOwedNow")}</span>{" "}
           <strong className="ml-auto whitespace-nowrap text-[20px] font-amount tabular-nums"><Amount pesewas={totalPesewas} hidden={hidden} /></strong>

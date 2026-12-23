@@ -114,7 +114,7 @@ function DeliveryCard({ batch, unit, seesCost, hidden, readingAgain, onCorrect }
       headingId={headingId}
       heading={`${t("deliveries.arrived")} ${formatDate(batch.arrivedAt)}`}
       quantity={formatQuantity(batch.quantityMilli, unit)}
-      note={batch.countedBeforeRecorded && <p data-delivery-after-count="" className="text-[17px] font-body text-[#475569]">{t("deliveries.recordedAfterCount")}</p>}
+      note={batch.countedBeforeRecorded && <p data-delivery-after-count="" className="text-helper font-body text-[#475569]">{t("deliveries.recordedAfterCount")}</p>}
       lines={deliveryLines(batch, unit, seesCost, hidden)}
     >
       {onCorrect && (
@@ -199,7 +199,7 @@ export default function ItemDeliveries({ itemId, onBack }) {
       {(removed || (shown && loaded?.failed)) && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t(removed ? "items.notFound" : "items.loadFailed")}</p>}
       {shown && <p data-deliveries-item="" className="break-words text-[18px] font-name text-[#0F172A]">{item.name}</p>}
       {openFailed && <AuthErrorLine>{t("deliveries.correctFailed")}</AuthErrorLine>}
-      <p data-deliveries-note="" className="text-[17px] font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
+      <p data-deliveries-note="" className="text-helper font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
       {loading && <p role="status" className="rounded-xl bg-light-press p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
       {result && !batches.some(({ source }) => source === "delivery") && <p data-empty-hint="" className="text-[17px] font-body">{t(result.unitChanged ? "deliveries.unitChanged" : "deliveries.empty")}</p>}
       {/* Counting was switched off while it was open: the loader gives nothing. */}

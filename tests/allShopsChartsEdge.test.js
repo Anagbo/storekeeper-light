@@ -78,7 +78,8 @@ const PAGE = `(() => {
     }),
     total: text(byShop.querySelector("[data-row=shops-total]")), totalHeight: box(byShop.querySelector("[data-row=shops-total]")).height,
     hidden: [...document.querySelectorAll("main [data-amounts-hidden]")].length,
-    small: [...byShop.querySelectorAll("*")].filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((el) => ({ text: text(el), size: parseFloat(getComputedStyle(el).fontSize) })).filter(({ size }) => size < 17),
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
+    small: [...byShop.querySelectorAll("*")].filter((el) => !el.closest(".text-helper") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((el) => ({ text: text(el), size: parseFloat(getComputedStyle(el).fontSize) })).filter(({ size }) => size < 17),
     digits: /\\d\\.\\d\\d/.test(document.querySelector("main").innerText)
   };
 })()`;

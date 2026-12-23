@@ -20,7 +20,7 @@ const MEASURE = `(() => {
   const controls = [...document.querySelectorAll("main button, main a[href]")].filter((el) => el.getClientRects().length && !el.hasAttribute("data-person-open") && !el.closest("[data-owed-card] > button") && !el.closest("[data-home-transactions]"))
     .map((el) => ({ label: el.getAttribute("aria-label") || el.textContent.replace(/\\s+/g, " ").trim(), lines: lines(el), overflow: el.scrollWidth > el.clientWidth + 0.5, ...box(el) }));
   const people = [...document.querySelectorAll("[data-urgent-debtor]")].map(box);
-  const small = [...document.querySelectorAll("main *")].filter((el) => el.children.length === 0 && el.textContent.trim() && el.getClientRects().length && !el.closest("table") && parseFloat(getComputedStyle(el).fontSize) < 15).map((el) => el.textContent.trim().slice(0, 20));
+  const small = [...document.querySelectorAll("main *")].filter((el) => el.children.length === 0 && el.textContent.trim() && el.getClientRects().length && !el.closest("table, .text-helper") && parseFloat(getComputedStyle(el).fontSize) < 15).map((el) => el.textContent.trim().slice(0, 20));
   const ed = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().right : null; }; return { rights: { sell: ed("[data-home-sell]"), spent: ed("[data-home-spent]"), actions: ed("[data-home-actions]"), owed: ed("[data-owed-card]"), tx: ed("[data-home-transactions]") }, txL: document.querySelector("[data-home-transactions]")?.getBoundingClientRect().left ?? null, stackB: box(document.querySelector("[data-home-actions]")).b, innerWidth, scrollWidth: document.documentElement.scrollWidth, amounts, controls, people, small, card: box(document.querySelector("[data-block=money-left]")), actions: box(document.querySelector("[data-home-actions]")) };
 })()`;
 
@@ -55,7 +55,7 @@ test("wide Home: fits at 768 to 1440, amounts whole, labels on one line, buttons
         assert.ok(railPair || c.w <= 240.5, `${at}: "${c.label}" at most 240px wide (${c.w})`);
       }
       for (const p of m.people) assert.ok(p.h <= 100, `${at}: a Collect-first person is one compact line (${p.h}px)`);
-      assert.deepEqual(m.small, [], `${at}: no text under 15px`);
+      assert.deepEqual(m.small, [], `${at}: no text under 15px but the 13px helper lines (wide_v2, 23 Dec 2026)`);
     }
   });
 });

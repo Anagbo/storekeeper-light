@@ -101,10 +101,10 @@ export function CopyReceiptButton({ onClick, copied, disabled = false, label = t
 
 // The quiet offline line (wiring "Receipts offline", 14 Nov 2026): it explains Send receipt, so
 // each screen puts it directly under that button (8px, gap-2) and above Copy receipt. Offline only.
-// wide: 17px (wide_layout.design_principles: all text 17px or larger) instead of the phone's 14px.
+// A helper line (rules_global.wide_v2 HELPER LINE SIZE): 13px, phone and wide.
 export function ReceiptOfflineLine({ online, className = "", wide = false }) {
   if (online) return null;
-  return <p role="status" data-receipt-offline="" className={`text-center text-[17px] font-body text-[#475569] ${className}`}>{t("receipt.offline")}</p>;
+  return <p role="status" data-receipt-offline="" className={`text-center text-helper font-body text-[#475569] ${className}`}>{t("receipt.offline")}</p>;
 }
 
 // Shown when Send or Copy could not open; it is about either button, so it sits under Copy receipt.

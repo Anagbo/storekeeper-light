@@ -87,7 +87,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
       <UserRound size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {(name || role) && <span data-account-person="" className="block truncate text-[19px] font-button leading-tight">{name || role}</span>}
-        {name && role && <span data-account-role="" className="block text-[17px] font-body text-[#475569]">{role}</span>}
+        {name && role && <span data-account-role="" className="block text-helper font-body text-[#475569]">{role}</span>}
         <span data-account-shop="" className="block truncate text-[17px] font-name text-slate-900">{shopName}</span>
       </span>
     </>
@@ -121,7 +121,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
               <Icon size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {t(label)}
-                {detail && <>{" "}<span data-account-detail="" className="block text-[17px] font-body leading-snug text-[#475569]">{t(detail)}</span></>}
+                {detail && <>{" "}<span data-account-detail="" className="block text-helper font-body leading-snug text-[#475569]">{t(detail)}</span></>}
               </span>
             </button>
           ))}
@@ -130,7 +130,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
               <LockIcon size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {t(LOCK_ROWS[lockRow].label)}
-                {LOCK_ROWS[lockRow].detail && <>{" "}<span data-account-detail="" className="block text-[17px] font-body leading-snug text-[#475569]">{t(LOCK_ROWS[lockRow].detail)}</span></>}
+                {LOCK_ROWS[lockRow].detail && <>{" "}<span data-account-detail="" className="block text-helper font-body leading-snug text-[#475569]">{t(LOCK_ROWS[lockRow].detail)}</span></>}
               </span>
             </button>
           )}
@@ -142,7 +142,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           )}
           {sharedNote ? (
             // A shared phone has no Sign out here (it would end the session for every seller; Settings keeps it).
-            <p data-account-note="" className="px-4 py-2 text-[17px] font-body text-[#475569]">{t("menu.signOutInSettings")}</p>
+            <p data-account-note="" className="px-4 py-2 text-helper font-body text-[#475569]">{t("menu.signOutInSettings")}</p>
           ) : signedIn && locked ? null : (
             // Locked: no Sign out, which would not unlock the phone (rules_global.owner_lock point 4).
             <button type="button" data-account-row={signedIn ? "sign-out" : "sign-in"} aria-haspopup={signedIn ? "dialog" : undefined} onClick={signedIn ? onSignOut : () => onChoose("SignIn")} className={`${ROW} text-[19px] font-button`}>

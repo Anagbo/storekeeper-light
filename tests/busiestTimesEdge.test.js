@@ -60,7 +60,8 @@ const PAGE = `(() => {
       toggle: { text: text(part.querySelector("[data-list-toggle]")), height: box(part.querySelector("[data-list-toggle]")).height }
     })),
     outside: seen.filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5; }).map((el) => el.outerHTML.slice(0, 120)),
-    small: seen.filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
+    small: seen.filter((el) => !el.closest(".text-helper") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
   };
 })()`;
 const GREEN = "rgb(3, 84, 63)";

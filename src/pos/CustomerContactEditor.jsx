@@ -53,7 +53,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}>
       <section role="dialog" aria-modal="true" aria-labelledby="contact-editor-title" className="safe-bottom max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
         <SheetHeader title={t("contact.title", { name: displayName(customer.name) })} titleId="contact-editor-title" onClose={onClose} closeLabel={t("collect.close")} closeProps={{ disabled: busy }} />
-        <p className="mt-1 text-[17px] text-slate-700">{t("contact.explanation")}</p>
+        <p className="mt-1 text-helper text-slate-700">{t("contact.explanation")}</p>
         <form onSubmit={(event) => void submit(event)} className="mt-4 flex flex-col gap-3">
           <label className="block text-[17px] font-name">
             {t("credit.phone")}
@@ -78,7 +78,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
               {...fieldErrorProps(formErrors.field === "ghanaCard", "contact-error")}
               className="mt-1 h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg font-input"
             />
-            <span className="block text-[17px] font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
+            <span className="block text-helper font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
           {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
           <div className="grid grid-cols-2 gap-2">

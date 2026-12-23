@@ -20,7 +20,8 @@ const MEASURE = `(() => {
     const el = n.parentElement;
     if (!n.textContent.trim() || el.closest("[aria-hidden=true]") || !el.getClientRects().length) continue;
     const cs = getComputedStyle(el), size = parseFloat(cs.fontSize);
-    if (size === 16 || size < 15) bad.push(size + "px " + n.textContent.trim().slice(0, 30));
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class, and never another size.
+    if (el.closest(".text-helper") ? size !== 13 : size === 16 || size < 15) bad.push(size + "px " + n.textContent.trim().slice(0, 30));
     if (/${SCREEN_SYMBOL}/.test(n.textContent) && el.scrollWidth > el.clientWidth + 0.5 && cs.overflow !== "visible") clipped.push(n.textContent.trim());
   }
   const wrapped = [...panel.querySelectorAll("button")].filter((b) => b.getClientRects().length && lines(b) > 1).map((b) => b.getAttribute("aria-label") || b.textContent.trim());

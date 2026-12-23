@@ -78,13 +78,13 @@ export function MyPlan({
         ? <KeyValueRows name="plan-status" className={SOFT_TILE_DIVIDERS}>{status.rows.map((row) => <EventDetail key={row.name} label={row.label} name={row.name}>{row.value}</EventDetail>)}</KeyValueRows>
         : <p className="text-[17px] font-body text-slate-800">{status.line}</p>}
     </section>
-    {status.kind !== "ended" && <p className="text-[17px]">Your sales and records stay safe if a payment is late.</p>}
+    {status.kind !== "ended" && <p className="text-helper font-body text-[#475569]">Your sales and records stay safe if a payment is late.</p>}
     <PosActionBar pane><PosPrimaryButton type="button" onClick={() => setPaying(true)}>Pay now</PosPrimaryButton></PosActionBar>
     <SectionHeading>Payments</SectionHeading>
     {payments.length === 0
       ? <p className="text-[17px]">No payments yet.</p>
       : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="flex flex-col gap-2">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className={`${SOFT_TILE} flex items-center justify-between gap-3 px-4 py-3`}>
-          <div className="min-w-0"><p className="text-[17px] font-name">{planMethodLabel(payment.method)}</p><p className="text-[17px] text-slate-700">{formatDate(payment.createdAt)}</p></div>
+          <div className="min-w-0"><p className="text-[17px] font-name">{planMethodLabel(payment.method)}</p><p className="text-helper text-slate-700">{formatDate(payment.createdAt)}</p></div>
           <div className="flex shrink-0 flex-col items-end gap-1"><span className="whitespace-nowrap text-[17px] font-amount text-[#0F172A]">{formatGhs(payment.amountPesewas)}</span>{planStatusLabel(payment.status) && <PosStatusTag compact large tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag>}</div>
         </div>)}</div>}</LimitedList>}
     {paying && <PlanPayMethod dialog onBack={() => setPaying(false)} onNavigate={onNavigate} />}
@@ -97,7 +97,7 @@ export function MyPlan({
       {status.rows
         ? <KeyValueRows name="plan-status">{status.rows.map((row) => <EventDetail key={row.name} label={row.label} name={row.name}>{row.value}</EventDetail>)}</KeyValueRows>
         : <p className="text-[17px] font-body text-slate-800">{status.line}</p>}
-      {status.kind !== "ended" && <p className="text-[17px] font-body text-[#475569]">Your sales and records stay safe if a payment is late.</p>}
+      {status.kind !== "ended" && <p className="text-helper font-body text-[#475569]">Your sales and records stay safe if a payment is late.</p>}
       <PosPrimaryButton type="button" onClick={() => onNavigate("PlanPayMethod")} className="mt-1 h-14 min-h-0">Pay now</PosPrimaryButton>
     </PosCard>
     <SectionHeading>Payments</SectionHeading>
@@ -105,7 +105,7 @@ export function MyPlan({
       {payments.length === 0
         ? <p className="p-4">No payments yet.</p>
         : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="divide-y divide-edge-soft">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0"><p className="font-name">{planMethodLabel(payment.method)}</p><p className="text-[17px] text-slate-700">{formatDate(payment.createdAt)}</p></div>
+            <div className="min-w-0"><p className="font-name">{planMethodLabel(payment.method)}</p><p className="text-helper text-slate-700">{formatDate(payment.createdAt)}</p></div>
             <div className="flex shrink-0 flex-col items-end gap-1"><span className="whitespace-nowrap font-amount">{formatGhs(payment.amountPesewas)}</span>{planStatusLabel(payment.status) && <PosStatusTag compact tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag>}</div>
           </div>)}</div>}</LimitedList>}
     </PosCard>
@@ -178,7 +178,7 @@ export function PlanPayMoMo({ onBack, onNavigate }) {
   const [code, setCode] = useState("");
   const { saving, save, errorMessage } = useSavePlanPayment(onNavigate);
   useEffect(() => { getPlanPaymentConfiguration().then(setConfig).catch((error) => console.error("Could not load plan payment configuration.", error)); }, []);
-  return <PosPage className="flex flex-col gap-3"><ScreenHeader title="Send to StoreKeeper" onBack={onBack} /><p className="text-lg font-amount">Send {formatGhs(PLAN_CONFIG.amountPesewas)} by MoMo to</p><PosCard readOnly><p className="text-3xl font-amount-big">{formatPhoneForDisplay(config.receivingNumber) || "Receiving number not configured"}</p><p className="text-lg font-name">{PLAN_CONFIG.receivingName}</p></PosCard><p className="font-name">Reference: write your shop phone</p><input data-field-exempt="readOnly" value="" readOnly className="h-14 rounded-xl border border-slate-500 px-3 text-xl font-input" /><label className="font-name">Code from the MoMo message<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>{errorMessage}<PosActionBar reason={<p className="text-[17px] font-body text-[#475569]">We check it and confirm your plan.</p>}><PosPrimaryButton type="button" disabled={!code.trim() || saving} onClick={() => void save({ method: "momo_direct", reference: code })}>I sent it</PosPrimaryButton></PosActionBar></PosPage>;
+  return <PosPage className="flex flex-col gap-3"><ScreenHeader title="Send to StoreKeeper" onBack={onBack} /><p className="text-lg font-amount">Send {formatGhs(PLAN_CONFIG.amountPesewas)} by MoMo to</p><PosCard readOnly><p className="text-3xl font-amount-big">{formatPhoneForDisplay(config.receivingNumber) || "Receiving number not configured"}</p><p className="text-lg font-name">{PLAN_CONFIG.receivingName}</p></PosCard><p className="font-name">Reference: write your shop phone</p><input data-field-exempt="readOnly" value="" readOnly className="h-14 rounded-xl border border-slate-500 px-3 text-xl font-input" /><label className="font-name">Code from the MoMo message<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>{errorMessage}<PosActionBar reason={<p className="text-helper font-body text-[#475569]">We check it and confirm your plan.</p>}><PosPrimaryButton type="button" disabled={!code.trim() || saving} onClick={() => void save({ method: "momo_direct", reference: code })}>I sent it</PosPrimaryButton></PosActionBar></PosPage>;
 }
 
 // What Send request on 68 saves as the plan payment, and what its You pay row shows: the plan price (the
@@ -191,7 +191,7 @@ export function PlanPayPhone({ onBack, onNavigate }) {
   const { saving, save, errorMessage } = useSavePlanPayment(onNavigate);
   useEffect(() => { getPreference("momoReceivingNumber", "").then(setNumber).catch((error) => console.error("Could not load MoMo number.", error)); }, []);
   return <PosPage className="flex flex-col gap-3"><ScreenHeader title="Phone request" onBack={onBack} /><p className="text-2xl font-amount">{formatGhs(PLAN_CONFIG.amountPesewas)}</p>{/* Wiring 68 "Fee and You pay" (20 Nov 2026, until the owner decides who bears the fee): one row, You pay,
-  equal to the plan price that Send request saves as the plan payment (PHONE_PLAN_AMOUNT below); no Fee row. */}<KeyValueRows name="plan-pay"><EventDetail amount label={t("kv.youPay")} name="you-pay">{formatGhs(PHONE_PLAN_AMOUNT)}</EventDetail></KeyValueRows><fieldset><legend className="font-name">Your network</legend><div className="grid grid-cols-3 gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Network ${item}`} aria-pressed={network === item} onClick={() => setNetwork(item)} className={`min-h-14 rounded-xl border-2 font-button ${network === item ? "border-primary bg-light-strong" : "border-slate-700 bg-white"}`}>Network {item}</button>)}</div></fieldset><label className="font-name">Your MoMo number<PhoneInput value={number} onChange={(event) => setNumber(event.target.value)} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>{errorMessage}<PosActionBar reason={<p className="text-[17px] font-body text-[#475569]">Each month you get a new request. It does not renew by itself.</p>}><PosPrimaryButton type="button" disabled={!PHONE_REQUEST_ENABLED || !number.trim() || saving} onClick={() => void save({ method: "momo_paystack", amountPesewas: PHONE_PLAN_AMOUNT })}>Send request</PosPrimaryButton></PosActionBar></PosPage>;
+  equal to the plan price that Send request saves as the plan payment (PHONE_PLAN_AMOUNT below); no Fee row. */}<KeyValueRows name="plan-pay"><EventDetail amount label={t("kv.youPay")} name="you-pay">{formatGhs(PHONE_PLAN_AMOUNT)}</EventDetail></KeyValueRows><fieldset><legend className="font-name">Your network</legend><div className="grid grid-cols-3 gap-2">{NETWORKS.map((item) => <button key={item} type="button" aria-label={`Network ${item}`} aria-pressed={network === item} onClick={() => setNetwork(item)} className={`min-h-14 rounded-xl border-2 font-button ${network === item ? "border-primary bg-light-strong" : "border-slate-700 bg-white"}`}>Network {item}</button>)}</div></fieldset><label className="font-name">Your MoMo number<PhoneInput value={number} onChange={(event) => setNumber(event.target.value)} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>{errorMessage}<PosActionBar reason={<p className="text-helper font-body text-[#475569]">Each month you get a new request. It does not renew by itself.</p>}><PosPrimaryButton type="button" disabled={!PHONE_REQUEST_ENABLED || !number.trim() || saving} onClick={() => void save({ method: "momo_paystack", amountPesewas: PHONE_PLAN_AMOUNT })}>Send request</PosPrimaryButton></PosActionBar></PosPage>;
 }
 
 export function PlanPaymentResult({ params = {}, onNavigate }) {

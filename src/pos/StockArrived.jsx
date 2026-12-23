@@ -203,7 +203,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       <ScreenHeader title={t("stock.arrived")} onBack={wide ? onBack : undefined} backProps={{ disabled: saving }} />
-      <p id="stock-arrived-why" className="text-[17px] font-body text-[#475569]">{t("stock.arrivedHint")}</p>
+      <p id="stock-arrived-why" className="text-helper font-body text-[#475569]">{t("stock.arrivedHint")}</p>
       {result !== undefined && !result.error && counted.length === 0 ? (
         <p data-nothing-counted="" className="text-[17px] font-body">{t("stock.nothingCounted")}</p>
       ) : (
@@ -229,7 +229,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
           ))}
         </section>
       )}
-      {lines.length > 0 && showCost && <p className="text-[17px] font-body text-[#475569]">{t("stock.paidHelper")}</p>}
+      {lines.length > 0 && showCost && <p className="text-helper font-body text-[#475569]">{t("stock.paidHelper")}</p>}
       {(formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">

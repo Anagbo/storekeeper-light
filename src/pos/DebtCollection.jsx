@@ -353,7 +353,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         </div>
 
         <div className="mt-3"><SheetAmount amountPesewas={amountPesewas} /></div>
-        {dueNowLine && <p className="mt-2 text-[17px] font-body text-slate-700">{dueNowLine}</p>}
+        {dueNowLine && <p className="mt-2 text-helper font-body text-slate-700">{dueNowLine}</p>}
         {aboveBalance && <div className="mt-2"><CollectionError id="collect-why">{t("collect.amountTooHigh")}</CollectionError></div>}
         <div className="mt-4">
           <PaymentMethodPicker
@@ -375,7 +375,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} aria-describedby={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined} data-collect-main="" className={`mt-4 h-14 min-h-0 w-full rounded-[20px] text-2xl${wideDialog ? " mx-auto max-w-[240px]" : ""}`}>
           <CollectButtonLabel choice={choice} busy={busy} />
         </PosPrimaryButton>
-        {!busy && !aboveBalance && amountPesewas <= 0 && <p id="collect-why" data-field-reason="" className="mt-2 text-center text-[17px] font-body text-[#475569]">{t("collect.enterAmount")}</p>}
+        {!busy && !aboveBalance && amountPesewas <= 0 && <p id="collect-why" data-field-reason="" className="mt-2 text-center text-helper font-body text-[#475569]">{t("collect.enterAmount")}</p>}
         <PosSecondaryButton type="button" onClick={() => onNavigate("DebtorDetail", { debtId: debt.id, customerName: debt.customerName })} className="mt-2 w-full">
           {t("collect.seeDetails", { name: displayName(debt.customerName) })}
         </PosSecondaryButton>
@@ -540,7 +540,7 @@ function CollectPayPartScreen({ params, onBack, onNavigate, onUpdateParams, onRe
   // rules_global.disabled_control_reason: above the balance the error box is the reason; otherwise the amount line.
   const enterReason = Boolean(debt) && !busy && !aboveBalance && !canReceive;
   const receivedReasonId = !busy && Boolean(debt) && (aboveBalance || !canReceive) ? "collect-why" : undefined;
-  const enterReasonLine = enterReason ? <p id="collect-why" data-field-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("collect.enterAmount")}</p> : null;
+  const enterReasonLine = enterReason ? <p id="collect-why" data-field-reason="" className="text-center text-helper font-body text-[#475569]">{t("collect.enterAmount")}</p> : null;
   const receivedButton = (
     <PosPrimaryButton type="button" disabled={!canReceive || busy} aria-describedby={receivedReasonId} onClick={continueCollect} className={`${wide ? "h-[68px]" : "h-14"} min-h-0 rounded-[20px] text-2xl`}>
       {busy ? t("collect.saving") : <CollectButtonLabel choice={choice} busy={false} />}
@@ -766,10 +766,10 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       {receiptsOn && <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} disabled={!receiptReady} label={copyLabel} ariaLabel={receiptReady ? undefined : t("receipt.copy")} />}
       {receiptsOn && receiptReady && <ReceiptFailedLine failed={actions.failed} />}
       </>}
-      {/* payment_received_layout: one helper line explains the wait (15px, #475569), then one dashed
+      {/* payment_received_layout: one helper line explains the wait (text-helper, #475569), then one dashed
           "+ Add phone number" button 12px under it (the helper never touches the dashed button). */}
       {remainingSeconds > 0 && !undone && (
-        <p data-helper="" role="status" className="mb-1 text-center text-[17px] font-body text-[#475569]">{t(receiptsOn ? "collect.undoThenReceipt" : "collect.undoWindow", { seconds: Math.floor(COLLECTION_UNDO_WINDOW_MS / 1000) })}</p>
+        <p data-helper="" role="status" className="mb-1 text-center text-helper font-body text-[#475569]">{t(receiptsOn ? "collect.undoThenReceipt" : "collect.undoWindow", { seconds: Math.floor(COLLECTION_UNDO_WINDOW_MS / 1000) })}</p>
       )}
       {receiptsOn && !receiptPhone && !undone && (
         <AddButton data-add-phone="" onClick={() => setContactEditorOpen(true)} className="mt-1">
@@ -915,10 +915,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const dueDate = data?.debt?.status === "paid" ? "" : data?.debt?.isInstallmentPlan ? data.debt.nextDueDate : data?.debt?.dueDate;
   const dueLabel = data?.debt && getDebtDueLabel(dueDate);
   const isLate = Boolean(dueLabel?.startsWith("Late "));
-  // Soft tiles (23 Nov 2026): "Last reminder · today 14:05", centred, 15px grey, value bold, 8px under the
+  // Soft tiles (23 Nov 2026): "Last reminder · today 14:05", centred, a grey helper line, value bold, 8px under the
   // WhatsApp reminder button (43: the wide button; 29: under the action row). Hidden when none.
   const lastReminderLine = lastReminder && (
-    <p data-row="last-reminder" className={`${isLate ? "mt-1" : "-mt-1"} ${inRows ? "text-left" : "text-center"} text-[17px] text-slate-600`}>
+    <p data-row="last-reminder" className={`${isLate ? "mt-1" : "-mt-1"} ${inRows ? "text-left" : "text-center"} text-helper text-slate-600`}>
       {t("kv.lastReminder")} · <strong data-last-reminder="" className="font-name">{lastReminder}</strong>
     </p>
   );

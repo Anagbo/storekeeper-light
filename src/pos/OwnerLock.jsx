@@ -199,7 +199,7 @@ export function UnlockPhone({ onCancel, onUnlocked, onForgot, check = unlock, re
         ) : null}
         <div className="flex flex-col">
           <TextLink onClick={onForgot} aria-describedby="owner-lock-forgot">{t("auth.forgotPin")}</TextLink>
-          <p id="owner-lock-forgot" className="text-center text-[17px] font-body text-[#475569]">{online ? t("ownerLock.forgotLine") : t("signOut.offline")}</p>
+          <p id="owner-lock-forgot" className="text-center text-helper font-body text-[#475569]">{online ? t("ownerLock.forgotLine") : t("signOut.offline")}</p>
         </div>
         <CancelButton onClick={onCancel} />
       </form>

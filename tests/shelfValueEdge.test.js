@@ -39,7 +39,8 @@ const MEASURE = (count) => `(() => {
     total: { text: text(total), size: parseFloat(getComputedStyle(total).fontSize), cut: total.scrollWidth > total.clientWidth + 1 },
     noCost: text(card.querySelector("[data-shelf-no-cost]")),
     first: text(rows[0]),
-    small: leaves.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
+    small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
     outside: [...card.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < own.left - 0.5 || b.right > own.right + 0.5 || b.bottom > own.bottom + 0.5; }).map(text),
     outsideRow: rows.flatMap((row) => { const r = box(row); return [...row.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < r.left - 0.5 || b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5; }).map(text); }),
     left: own.left, right: own.right,

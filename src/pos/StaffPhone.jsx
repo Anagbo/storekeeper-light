@@ -279,7 +279,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
 
   return (
     <StaffPage title={heading} onBack={sheet ? close : onBack} busy={busy}>
-      <p data-phone-seen="" className="-mt-2 min-w-0 break-words text-[17px] font-body text-[#475569]">{seenLine}</p>
+      <p data-phone-seen="" className="-mt-2 min-w-0 break-words text-helper font-body text-[#475569]">{seenLine}</p>
       {plan && <PlanLimitNotice title={plan.title} line={plan.line} />}
       {notice && <StaffNotice key={notice} text={notice} added />}
       {failure && sheet?.kind !== "pin" && online && <AuthErrorLine id="shared-phone-failed">{failure}</AuthErrorLine>}
@@ -311,7 +311,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
                   <button type="button" data-seller-open="" data-thin-ring="inset" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || (wide && Boolean(plan))} aria-describedby={offlineReason ?? (wide ? planReason : undefined)}className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-light-page focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed disabled:opacity-60 ${wide ? "px-1" : "px-4"}`}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-[17px] font-name text-[#0F172A]">{name}</span>
-                      <span className="block text-[17px] font-body text-[#475569]">{pinLine}</span>
+                      <span className="block text-helper font-body text-[#475569]">{pinLine}</span>
                     </span>
                     <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
                   </button>
@@ -327,7 +327,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
           </StaffList>
           )}</LimitedList>
           {state.shared && state.sellers.length === 0 && (
-            <p data-shared-empty-note="" className="text-[17px] font-body text-[#475569]">
+            <p data-shared-empty-note="" className="text-helper font-body text-[#475569]">
               {t("sharedPhone.emptyListNote", { name: phone.signedInName ? displayName(phone.signedInName) : t("sharedPhone.signedInPerson") })}
             </p>
           )}

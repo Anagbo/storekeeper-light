@@ -65,8 +65,8 @@ function Row({ title, line, note, tag, onClick, label, chevron = true }) {
           {title && <span className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{title}</span>}
           {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-50 px-2 text-[17px] font-button text-status-green-950">{tag}</span>}
         </span>
-        {line && <span className="block min-w-0 break-words text-[17px] font-body text-[#475569]">{line}</span>}
-        {note && <span data-staff-row-note="" className="block min-w-0 break-words text-[17px] font-body text-[#475569]">{note}</span>}
+        {line && <span className="block min-w-0 break-words text-helper font-body text-[#475569]">{line}</span>}
+        {note && <span data-staff-row-note="" className="block min-w-0 break-words text-helper font-body text-[#475569]">{note}</span>}
       </span>
       {onClick && chevron && <ChevronRight size={22} aria-hidden="true" data-staff-chevron="" className="shrink-0 text-[#475569]" />}
     </>

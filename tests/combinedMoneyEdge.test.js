@@ -71,7 +71,8 @@ test("combined money at 340, 393 and 1280: selector, one hero, rows that fit", {
       // rules_global.all_shops_charts (measured in allShopsChartsEdge.test.js).
       assert.match(m.text, /Sold each day[^]*Sales by shop/, `${at}: the two cards of All shops`);
       assert.ok(m.rowNameSizes.every((size) => size >= 17), `${at}: row names 17px or larger`);
-      if (width >= 1024) assert.ok(m.noteSize >= 17, `${at}: the note is 17px on wide`);
+      // Helper lines are 13px on phone and wide (wide_v2, 23 Dec 2026).
+      assert.equal(m.noteSize, 13, `${at}: the note is a 13px helper line`);
 
       // Hide amounts covers the rows and the total.
       await app.click("Hide amounts|Show amounts");

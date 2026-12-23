@@ -128,7 +128,7 @@ export function SpentMoney({ params = {}, onBack, onNavigate, onUpdateParams, on
       {saving ? t("expense.saving") : t("expense.save")}
     </PosPrimaryButton>
   );
-  const hint = noAmount && <p id="expense-save-why" data-save-hint="" className="text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>;
+  const hint = noAmount && <p id="expense-save-why" data-save-hint="" className="text-center text-helper font-body text-[#475569]">{t("expense.enterAmountHint")}</p>;
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
@@ -292,7 +292,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
       {saving ? t("expense.saving") : t("expense.save")}
     </PosPrimaryButton>
   );
-  const hint = !saving && validPaidAmount && noAmount && <p id="stock-credit-why" data-save-hint="" className="text-center text-[17px] font-body text-[#475569]">{t("expense.enterAmountHint")}</p>;
+  const hint = !saving && validPaidAmount && noAmount && <p id="stock-credit-why" data-save-hint="" className="text-center text-helper font-body text-[#475569]">{t("expense.enterAmountHint")}</p>;
 
   return (
     <PosPage className={`flex max-w-2xl flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
@@ -412,7 +412,7 @@ export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = nu
           <section data-summary="suppliers" className={layout.wide ? "flex items-center justify-between gap-4 px-1" : `${SOFT_TILE} p-4 text-[#0F172A]`}>
             <div className={layout.wide ? "min-w-0" : "flex flex-1 items-baseline justify-between gap-2"}>
               <strong className={`${layout.wide ? "block text-[17px]" : "text-lg"} font-name text-[#334155]`}>{t("supplier.totalOwed")}</strong>
-              <span className={`${layout.wide ? "block text-[17px]" : ""} font-body text-[#334155]`}>{suppliers.length === 1 ? t("supplier.countOne") : t("supplier.countMany", { count: suppliers.length })}</span>
+              <span className={`${layout.wide ? "block" : ""} text-helper font-body text-[#334155]`}>{suppliers.length === 1 ? t("supplier.countOne") : t("supplier.countMany", { count: suppliers.length })}</span>
             </div>
             <p data-supplier-total="" className={`${layout.wide ? "text-[40px]" : "mt-1 text-[28px]"} whitespace-nowrap font-amount-big leading-tight text-[#0F172A]`}>{formatGhs(suppliers.reduce((sum, supplier) => sum + supplier.balancePesewas, 0))}</p>
           </section>

@@ -92,7 +92,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
               </AddButton>
             )}
           </SellTiles>
-          <p className="text-[17px] text-slate-600">{t("sellItems.tapToAdd")}</p>
+          <p className="text-helper text-slate-600">{t("sellItems.tapToAdd")}</p>
         </div>
 
         <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-edge bg-white p-[17px]">
@@ -136,7 +136,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
             <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-primary-pressed">
               {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={30} aria-hidden="true" /> {t("sell.done")}</> : t("credit.next")}
             </PosPrimaryButton>
-            <p id="items-done-why" className="min-h-[26px] text-center text-[17px] text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>
+            <p id="items-done-why" className="min-h-[26px] text-center text-helper text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>
           </div>
         </section>
       </div>

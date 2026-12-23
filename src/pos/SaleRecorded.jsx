@@ -163,7 +163,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         <ScreenHeader title={t(undo.undone ? "saleUndo.undone" : "saleRecorded.title")} wide={wide} titleProps={{ "data-sale-undone": undo.undone ? "" : undefined }} />
         {/* Wide: the one hero number (wide_layout.design_principles, 56px bold 700). */}
         <p data-result-amount="" className={`amount-fit-container ${undo.undone ? "text-[#475569]" : ""} ${wide ? "text-[56px] font-amount-big leading-tight" : "text-4xl font-amount-big"}`}>{formatGhs(details.amountPesewas)}</p>
-        <p className="text-lg text-slate-700">{dateLabel} · {time}</p>
+        <p className="text-helper text-slate-700">{dateLabel} · {time}</p>
       </section>
 
       <PosCard readOnly className="space-y-2">
@@ -171,7 +171,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
           <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">
               <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
-              {item.subtitle && <span className="block text-[17px] font-body text-[#475569]">{item.subtitle}</span>}
+              {item.subtitle && <span className="block text-helper font-body text-[#475569]">{item.subtitle}</span>}
             </span>
             <strong className="shrink-0 font-amount">{formatGhs(item.amountPesewas)}</strong>
           </div>
@@ -208,7 +208,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
                       <span data-owe-label="" className="block whitespace-nowrap">
                         {customerName ? t("saleRecorded.owesLabel", { name: shortName(displayName(customerName)) }) : t("saleRecorded.owedLabel")}
                       </span>
-                      <span data-owe-sub="" className="block text-[17px] font-body text-[#475569]">{t("saleRecorded.fromThisSale")}</span>
+                      <span data-owe-sub="" className="block text-helper font-body text-[#475569]">{t("saleRecorded.fromThisSale")}</span>
                     </span>
                     <strong data-owe-amount="" className="shrink-0 whitespace-nowrap font-amount text-[#0F172A]">{formatGhs(owedPesewas)}</strong>
                   </div>

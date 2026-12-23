@@ -61,7 +61,7 @@ export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoo
                 </span>
               )}
             </span>
-            <span data-row-line="" className="block text-[17px] leading-snug text-[#475569]">{rowLine(row, refresh[row.id], now)}</span>
+            <span data-row-line="" className="block text-helper leading-snug text-[#475569]">{rowLine(row, refresh[row.id], now)}</span>
           </>
         );
         // Soft look run 3 (rules_global.visual_system point 4): a shop row is the 1px #E2E8F0 hairline; 1px more

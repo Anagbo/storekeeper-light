@@ -105,7 +105,7 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
             {t("setup.alreadyUseSignIn").replace(/ (?=\S+$)/, "\u00a0")}
           </PosSecondaryButton>
         )}
-        reason={<p id="setup-sign-in-helper" data-setup-sign-in-helper="" className="text-center text-[17px] font-body text-[#475569]">{t("setup.addedByOwnerHelper")}</p>}
+        reason={<p id="setup-sign-in-helper" data-setup-sign-in-helper="" className="text-center text-helper font-body text-[#475569]">{t("setup.addedByOwnerHelper")}</p>}
       >
         <PosPrimaryButton type="button" disabled={saving || loading || !sellMode || Boolean(error)} onClick={() => void continueSetup()} className="mt-auto h-[68px] rounded-[20px] text-2xl">
           {saving ? t("sell.saving") : t("setup.continue")}
@@ -183,7 +183,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
         <span className="sr-only">{t("setup.findBusiness")}</span>
         <SearchInput thing="business" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
       </label>
-      <p className="text-[17px] text-slate-700">{t("setup.itemsHint")}</p>
+      <p className="text-helper text-slate-700">{t("setup.itemsHint")}</p>
       {searchText ? (
         found.length
           ? <div className="grid grid-cols-2 gap-2">{found.map(tile)}</div>
@@ -214,7 +214,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
   return (
     <PosPage taskWidth={WIDE_LIST_PANEL_PX} className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       <ScreenHeader title={t("setup.moreCategories")} onBack={wide ? onBack : undefined} />
-      <p className="text-[17px] text-slate-700">{t("setup.tapAll")}</p>
+      <p className="text-helper text-slate-700">{t("setup.tapAll")}</p>
       {getMoreCategoryGroups().map(({ group, categories }) => (
         <section key={group} aria-label={group} className="flex flex-col gap-2">
           <SectionHeading>{group}</SectionHeading>

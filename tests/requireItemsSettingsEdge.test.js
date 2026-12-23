@@ -83,7 +83,8 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
           assert.ok(why, `${at}: the reason line exists`);
           assert.equal(why.text, "Add items first.", `${at}: the reason words`);
           assert.ok(why.tied && why.visible && why.below, `${at}: tied, visible and under the row`);
-          assert.equal(why.size, "17px", `${at}: helper size`);
+          // Helper lines are 13px (wide_v2, 23 Dec 2026).
+          assert.equal(why.size, "13px", `${at}: helper size`);
           assert.ok(why.left >= 0 && why.right <= row.innerWidth, `${at}: inside the screen`);
         } else {
           assert.equal(why, null, `${at}: no reason line with an item`);
@@ -97,8 +98,8 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
           assert.equal(row.line, row.cardLine, `${at}: the same line as the other Settings cards`);
         }
         assert.equal(row.lastRowLine, "0px", `${at}: no line under the last row`);
-        // Two lines on the wide pane; at 340 and in the 288px rail pane at 768 the 17px helper wraps to three.
-        const maxLines = visit.width === 340 || visit.width === 768 ? 3 : 2;
+        // At 13px (wide_v2, 23 Dec 2026) two lines everywhere; at 17px it took three at 340 and at 768.
+        const maxLines = 2;
         assert.ok(row.helpLines <= maxLines, `${at}: helper fits in ${maxLines} lines (${row.helpLines}, row ${row.rowRight - row.rowLeft}px)`);
         assert.equal(row.helpClipped, false, `${at}: helper not clipped`);
         assert.ok(row.rowHeight >= 48, `${at}: row is a 48px target (${row.rowHeight})`);

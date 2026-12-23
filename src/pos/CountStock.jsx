@@ -39,7 +39,7 @@ function CountRow({ product, entry, busy, onChange, errorShown }) {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="min-w-0 flex-1 basis-28">
           <strong className="block break-words text-lg font-name leading-tight">{product.name}</strong>
-          <span className="block text-[17px] font-body text-[#475569]">{t("stock.weHave", { quantity: formatQuantity(onHandOf(product), product.unit) })}</span>
+          <span className="block text-helper font-body text-[#475569]">{t("stock.weHave", { quantity: formatQuantity(onHandOf(product), product.unit) })}</span>
         </span>
         {difference !== 0 && (
           <span data-difference="" className="shrink-0 whitespace-nowrap rounded-[10px] bg-status-amber-soft px-2 py-0.5 text-[17px] font-button tabular-nums text-status-brown ring-2 ring-inset ring-status-amber">
@@ -130,7 +130,7 @@ export default function CountStock({ onBack, onSaved }) {
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("stock.count")} onBack={onBack} backProps={{ disabled: saving }} />
-      <p id="count-stock-why" className="text-[17px] font-body text-[#475569]">{t("stock.countHint")}</p>
+      <p id="count-stock-why" className="text-helper font-body text-[#475569]">{t("stock.countHint")}</p>
       {result === undefined ? (
         <p role="status">{t("items.loading")}</p>
       ) : result.error ? (

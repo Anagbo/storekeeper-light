@@ -44,7 +44,7 @@ export default function SetupChecklistCard({ checklist, onNavigate, wide = false
   return (
     <section data-setup-card="" aria-labelledby="setup-card-title" className={`flex min-w-0 flex-col rounded-[18px] border border-edge bg-white pb-1 ${wide ? "px-[21px] pt-[17px]" : "px-[17px] pt-[15px]"}`}>
       <CardTitle as="h2" id="setup-card-title">{t("setupCard.title")}</CardTitle>
-      <p data-setup-progress="" className="text-[17px] font-body text-[#475569]">{t("setupCard.progress", { done, total })}</p>
+      <p data-setup-progress="" className="text-helper font-body text-[#475569]">{t("setupCard.progress", { done, total })}</p>
       <div className="mt-1 divide-y divide-edge">
         {rows.map((row) => <ChecklistRow key={row.id} row={row} onNavigate={onNavigate} />)}
       </div>

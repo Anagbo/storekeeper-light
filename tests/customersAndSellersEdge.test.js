@@ -41,7 +41,8 @@ const PAGE = `(() => {
         barHeight: bar ? box(bar).height : null, colour: fill && getComputedStyle(fill).backgroundColor };
     }),
     outside: inside.filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline"; }).map(text),
-    small: leaves.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
+    small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
     buttons: [...document.querySelectorAll("main button")].filter((b) => b.offsetParent && !b.closest("[data-periods]")).map((b) => ({ name: b.getAttribute("aria-label") || text(b), height: box(b).height }))
   };
 })()`;

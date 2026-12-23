@@ -51,7 +51,7 @@ test("Settings Shop card: address, phone and helper fit at 340, 360 and 393", { 
       assert.equal(m.phoneValue, "024 412 3456", "the saved phone fills the field");
       assert.equal(m.helperText, "Shown on your receipts.");
       assert.ok(m.helperVisible && m.helper.top >= m.phone.bottom, `${width}px: the helper is visible under the fields`);
-      assert.equal(m.helperFont, "17px");
+      assert.equal(m.helperFont, "13px", "helper lines are 13px (wide_v2, 23 Dec 2026)");
       assert.equal(m.helperColor, "rgb(71, 85, 105)");
     }
   });

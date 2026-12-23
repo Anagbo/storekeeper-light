@@ -68,7 +68,7 @@ for (const layoutMode of ["phone", "sidebar"]) {
       assert.match(field.props.className, /\bh-1[24]\b/, "48px or taller");
     }
     assert.equal(address.props.placeholder ?? "", "", "the address has no example text");
-    assert.match(byId(view.tree, "settings-shop-details-helper").props.className, /text-\[17px\].*text-\[#475569\]/, "helper style");
+    assert.match(byId(view.tree, "settings-shop-details-helper").props.className, /\btext-helper\b.*text-\[#475569\]/, "helper style, 13px (wide_v2, 23 Dec 2026)");
     assert.equal(nodes(view.tree, (node) => node.type === "button" && textOf(node).trim() === "Save").length, 1, "one Save for the card");
   });
 
@@ -106,8 +106,14 @@ for (const layoutMode of ["phone", "sidebar"]) {
       assert.match(line.props.className, /text-\[17px\]/, "17px, never 16px");
       const form = nodes(view.tree, (node) => node.type === "form")[0];
       const kids = [form.props.children].flat(Infinity).filter((kid) => kid && typeof kid === "object");
-      assert.equal(kids.at(-1), line, "inside the Shop card's form, last");
-      assert.equal(kids.at(-2), saveButton(view.tree), "directly under Save");
+      // Wide (wide_v2 B): Save is in the pane's action bar, the form's last part, and the message is that bar's own line.
+      if (layoutMode === "phone") {
+        assert.equal(kids.at(-1), line, "inside the Shop card's form, last");
+        assert.equal(kids.at(-2), saveButton(view.tree), "directly under Save");
+      } else {
+        const inBar = (wanted) => nodes(kids.at(-1), (node) => node === wanted).length === 1;
+        assert.ok(inBar(line) && inBar(saveButton(view.tree)), "in the Shop card's form, in its last part, the action bar with Save");
+      }
       assert.doesNotMatch(textOf(view.tree), /Shop name saved\./, "the old line is gone");
     });
   }

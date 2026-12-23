@@ -86,7 +86,8 @@ const FIT = `(() => {
   return {
     sideways: document.documentElement.scrollWidth > innerWidth,
     out: parts.filter((el) => { const r = el.getBoundingClientRect(); return r.left < card.left - 0.5 || r.right > card.right + 0.5 || r.bottom > card.bottom + 0.5; }).length,
-    small: parts.filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 17).map((el) => el.textContent),
+    // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
+    small: parts.filter((el) => !el.closest(".text-helper") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 17).map((el) => el.textContent),
     low: [...row.querySelectorAll("button")].filter((el) => el.getBoundingClientRect().height < 48).map((el) => el.textContent),
     overlaps: !!(list && under && under.top < list.bottom)
   };

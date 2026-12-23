@@ -47,5 +47,5 @@ export function PhoneFieldMessage({ id, check, hint = "" }) {
     return <span id={id} role="alert" data-phone-error="" className="mt-1 block text-[17px] font-name text-status-red-900">{check.error}</span>;
   }
   if (!hint) return <span id={id} hidden />;
-  return <span id={id} className="mt-1 block text-[17px] font-body text-[#475569]">{hint}</span>;
+  return <span id={id} className="mt-1 block text-helper font-body text-[#475569]">{hint}</span>;
 }

@@ -32,7 +32,7 @@ test("21: Already have an account? Sign in is an outlined button with one grey l
   assert.match(button.props.className, /\bw-full\b/);
   const helper = byData(app.view.tree, "data-setup-sign-in-helper");
   assert.equal(textOf(helper), "Added by a shop owner? Use the number and temporary PIN they gave you.");
-  assert.match(helper.props.className, /text-\[17px\]/);
+  assert.match(helper.props.className, /\btext-helper\b/, "a 13px helper line (wide_v2, 23 Dec 2026)");
   assert.match(helper.props.className, /text-\[#475569\]/);
   assert.equal(button.props["aria-describedby"], helper.props.id, "the line describes the button");
   const order = nodes(app.view.tree).map((node) => (node === button ? "button" : node === helper ? "helper" : node.type === "button" && textOf(node) === "Continue" ? "continue" : null)).filter(Boolean);

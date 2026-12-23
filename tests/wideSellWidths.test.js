@@ -19,7 +19,7 @@ const MEASURE = `(() => {
   const controls = [...document.querySelectorAll("main button")].filter((el) => el.getClientRects().length).map((el) => ({ label: name(el), lines: lines(el), overflow: el.scrollWidth > el.clientWidth + 0.5, ...box(el) }));
   const done = controls.find((c) => /^Next · /.test(c.label));
   const right = document.querySelector("[data-sell-wide] > div:last-child");
-  const small = [...document.querySelectorAll("main p, main output, main h1, main b, main span")].filter((el) => el.getClientRects().length && el.textContent.trim() && !el.closest("[aria-hidden=true]")).filter((el) => { const cs = getComputedStyle(el); const px = parseFloat(cs.fontSize); const helper = el.tagName === "P" && px >= 15 && cs.fontWeight === "400" && cs.color === "rgb(71, 85, 105)"; return px < 17 && !helper; }).map((el) => el.tagName + " " + getComputedStyle(el).fontSize + " " + el.textContent.trim().slice(0, 30));
+  const small = [...document.querySelectorAll("main p, main output, main h1, main b, main span")].filter((el) => el.getClientRects().length && el.textContent.trim() && !el.closest("[aria-hidden=true], .text-helper")).filter((el) => parseFloat(getComputedStyle(el).fontSize) < 17).map((el) => el.tagName + " " + getComputedStyle(el).fontSize + " " + el.textContent.trim().slice(0, 30));
   return {
     innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth, wide: !!document.querySelector("[data-sell-wide]"),
     amount: { text: amount.textContent, lines: lines(amount), clipped: amount.scrollWidth > amount.clientWidth + 0.5, size: getComputedStyle(amount).fontSize, weight: getComputedStyle(amount).fontWeight, ...box(amount) },
@@ -61,7 +61,7 @@ test("wide Sell at 768, 1024, 1280 and 1440: fits, GH₵12,345.00 whole, labels 
       assert.match(m.lastSale, /^Last sale(?<!GH)₵8\.00 · Cash\d\d:\d\d/, `${at}: Last sale (${m.lastSale})`);
       assert.ok(Math.abs(m.done.b - (m.right.b - 26 - 8)) < 2, `${at}: Next at the bottom of the right column, the reason line under it`);
       assert.ok(m.done.b <= m.innerHeight, `${at}: Next visible without scrolling (${m.done.b} of ${m.innerHeight})`);
-      assert.deepEqual(m.small, [], `${at}: all text 17px or larger`);
+      assert.deepEqual(m.small, [], `${at}: all text 17px or larger but the 13px helper lines (wide_v2, 23 Dec 2026)`);
       assert.ok(m.hintGap !== null && Math.abs(m.hintGap) < 1, `${at}: the hint at the bottom of the keypad column (${m.hintGap})`);
       await key("Tab");
       const rings = await app.evaluate(FOCUS);

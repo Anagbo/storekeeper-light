@@ -56,10 +56,9 @@ test("15 on the one path at 340, 360, 393 and 1280: no tiles, Next with its reas
       assert.ok(m.next.top >= 0 && m.next.bottom <= m.innerHeight + 0.5, `${label}: Next is on screen (${m.next.top}-${m.next.bottom} of ${m.innerHeight})`);
       assert.ok(m.why, `${label}: the reason line shows`);
       assert.equal(m.why.text, "Type an amount first.");
-      if (!wide) {
-        assert.equal(m.why.size, 17, `${label}: the reason line is the 17px helper`);
-        assert.equal(m.why.color, "rgb(71, 85, 105)", `${label}: #475569`);
-      } else assert.ok(m.why.size >= 17, `${label}: the reason line is 17px or larger`);
+      // Helper lines are 13px on phone and wide (wide_v2, 23 Dec 2026).
+      assert.equal(m.why.size, 13, `${label}: the reason line is the 13px helper`);
+      if (!wide) assert.equal(m.why.color, "rgb(71, 85, 105)", `${label}: #475569`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${label}: nothing scrolls sideways`);
 
       await app.steps(["^5$"]);

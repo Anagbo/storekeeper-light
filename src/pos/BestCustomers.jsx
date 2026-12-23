@@ -20,11 +20,11 @@ export function BestCustomers({ loaded, setting, wide }) {
       mark={MARK}
       name="paid-most"
       heading={t("details.paidMost")}
-      note={<p data-only-credit="" className="mt-1 text-[17px] font-body leading-snug text-[#475569]">{t("details.onlyCredit")}</p>}
+      note={<p data-only-credit="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("details.onlyCredit")}</p>}
       loaded={loaded}
       failed={t("details.loadFailed")}
       empty={rows && !rows.length ? t("details.noPayments") : null}
-      above={setting === true && <p data-amounts-hidden="" className="mt-1 text-[17px] font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+      above={setting === true && <p data-amounts-hidden="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
       rows={rows?.map(({ customerId, name, pesewas, lastVisitAt }) => (
         <FactRow
           key={customerId}

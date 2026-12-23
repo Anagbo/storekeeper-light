@@ -100,7 +100,8 @@ test("29 and 43 at 340, 360 and 393px: the Last reminder row fits on one line be
       assert.doesNotMatch(result.text, /Last reminder|No reminder sent yet/, `${where}: no reminder text`);
       continue;
     }
-    assert.equal(result.fontSize, 17, `${where}: 17px`);
+    // Helper lines are 13px (wide_v2, 23 Dec 2026).
+    assert.equal(result.fontSize, 13, `${where}: 13px`);
     assert.equal(result.align, "center", `${where}: centred`);
     assert.equal(Number(result.valueWeight), roleWeight("name"), `${where}: the value is the name weight`);
     if (result.page.startsWith("43")) assert.ok(result.buttonBottom !== null && Math.abs(result.top - result.buttonBottom - 8) <= 1.5, `${where}: 8px under the WhatsApp reminder button`);

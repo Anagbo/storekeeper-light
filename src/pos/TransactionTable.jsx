@@ -174,7 +174,7 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
                 <td data-cell="what" className="min-w-0 p-2 font-name leading-snug [overflow-wrap:break-word]">
                   <WhatText text={view.title} masked={maskedAmount} />
                   {!personColumn && view.person && !supplierNamedBelow && <span data-cell="person" className="block font-name text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
-                  {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block font-body text-slate-600">{compactLine(row, amount)}</span>}
+                  {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block text-helper font-body text-slate-600">{compactLine(row, amount)}</span>}
                   {!compact && (view.details.length > 0 || hasSoldByTag(row)) && (
                     <span data-cell="chips" className="mt-1 flex flex-wrap gap-1.5">
                       {view.details.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} nowrap={!rail} wordWrap={rail} />)}

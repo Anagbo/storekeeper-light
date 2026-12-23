@@ -163,8 +163,8 @@ function Uncounted({ data }) {
   if (sales <= 0 && other <= 0) return null;
   return (
     <div data-uncounted="">
-      {sales > 0 && <p className="text-[17px] text-slate-700">{sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })}</p>}
-      {other > 0 && <p className="text-[17px] text-slate-700">{other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })}</p>}
+      {sales > 0 && <p className="text-helper text-slate-700">{sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: sales })}</p>}
+      {other > 0 && <p className="text-helper text-slate-700">{other === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: other })}</p>}
     </div>
   );
 }
@@ -187,7 +187,7 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
         <span className="min-w-0">
           <CardTitle as="span" tight className="block leading-normal!">{t("home.owedToYou")}</CardTitle>
           <b data-owed-total="" className={`block whitespace-nowrap leading-tight text-[#0F172A] ${wide ? "text-[40px] font-amount-big" : "text-[30px] font-amount-big"}`}><Amount hidden={hidden} pesewas={data.debtPesewas} /></b>
-          {owedPeople > 0 && <span data-owed-count="" className={`mt-0.5 block text-slate-600 text-[17px]`}>{owedCountLine}</span>}
+          {owedPeople > 0 && <span data-owed-count="" className="mt-0.5 block text-helper text-slate-600">{owedCountLine}</span>}
         </span>
         <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
       </button>
@@ -324,7 +324,7 @@ function useMeasuredWidth() {
 }
 
 // Today's transactions in the narrow (one third) column: one compact line per row, same rows and
-// formatting as the table. Left: what it was (bold) with the time and the person in 15px grey; right: the
+// formatting as the table. Left: what it was (bold) with the time and the person as a grey helper line; right: the
 // money in (green, +) with what went on credit under it, or the money spent (neutral, −).
 function CompactTransactionRow({ row, hidden, measure = false }) {
   const view = describeWideRow(row);
@@ -337,14 +337,14 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
     <li {...(measure ? {} : { "data-wide-row": "", "data-home-row": "", "data-home-compact-row": "", "data-row-kind": row.kind, "data-row-id": row.id })} className="flex items-start justify-between gap-3 border-b border-edge-soft py-1.5 last:border-b-0">
       <span className="min-w-0">
         <span data-cell="what" className="block text-[17px] font-name leading-tight [overflow-wrap:break-word]"><WhatText text={view.title} masked={hidden ? <HiddenAmount /> : null} /></span>
-        <span data-cell="when" className="block text-[17px] leading-tight text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time>{view.person ? ` · ${view.person}` : ""}</span>
-        {line && <span data-cell="what-line2" className="block text-[17px] leading-tight text-slate-600">{line}</span>}
+        <span data-cell="when" className="block text-helper leading-tight text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time>{view.person ? ` · ${view.person}` : ""}</span>
+        {line && <span data-cell="what-line2" className="block text-helper leading-tight text-slate-600">{line}</span>}
       </span>
       <span className="shrink-0 text-right">
         {moneyIn && <span data-cell="money-in" className="block whitespace-nowrap text-[17px] font-amount text-status-money-in">+{amount(view.moneyInPesewas)}</span>}
         {spent && <span data-cell="spent" className="block whitespace-nowrap text-[17px] font-amount text-[#0F172A]">−{amount(view.spentPesewas)}</span>}
         {credit && <span data-cell="owed" className="block whitespace-nowrap text-[17px] font-amount text-[#0F172A]">{amount(view.owedPesewas)}</span>}
-        {moneyIn && view.owedPesewas > 0 && <span data-cell="on-credit" className="block whitespace-nowrap text-[17px] leading-snug text-slate-600">{t("home.onCreditLine", { amount: "{amount}" }).split("{amount}").flatMap((part, index) => (index === 0 ? [part] : [<Fragment key={index}>{amount(view.owedPesewas)}</Fragment>, part]))}</span>}
+        {moneyIn && view.owedPesewas > 0 && <span data-cell="on-credit" className="block whitespace-nowrap text-helper leading-snug text-slate-600">{t("home.onCreditLine", { amount: "{amount}" }).split("{amount}").flatMap((part, index) => (index === 0 ? [part] : [<Fragment key={index}>{amount(view.owedPesewas)}</Fragment>, part]))}</span>}
       </span>
     </li>
   );
@@ -469,7 +469,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       <div className="flex min-w-0 flex-col gap-1">
         <ScreenHeader title={t("home.title")} wide />
         {/* The rail has no room for the date under the shop name (D6): it sits on a row under the header. */}
-        {!sidebar && <p data-home-date="" className="text-center text-[17px] font-body text-slate-600">{formatWeekdayDate(range.start)}</p>}
+        {!sidebar && <p data-home-date="" className="text-center text-helper font-body text-slate-600">{formatWeekdayDate(range.start)}</p>}
       </div>
       {topNote}
       {noticeLine}

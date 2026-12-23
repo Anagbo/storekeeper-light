@@ -28,7 +28,7 @@ export default function SavedCreditSummary({ name, owesPesewas, subline, beforeP
         <div className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-status-green-900 text-white"><Check size={44} aria-hidden="true" /></div>
         <ScreenHeader title={t("credit.saved")} wide={wide} />
         <p data-saved-owes="" className="mt-1 min-w-0 text-2xl font-amount leading-tight text-[#0F172A] [overflow-wrap:anywhere] sm:text-4xl">{t("credit.customerOwes", { name, amount: formatGhs(owesPesewas) })}</p>
-        {subline && <p data-saved-subline="" className="mt-1 text-[17px] text-slate-700">{subline}</p>}
+        {subline && <p data-saved-subline="" className="mt-1 text-helper text-slate-700">{subline}</p>}
       </div>
       {/* The soft card (rules_global.soft_tiles: a read-only block is the soft tile, #F1F5F9, no border,
           #E2E8F0 row dividers). */}

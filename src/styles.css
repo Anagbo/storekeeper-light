@@ -46,6 +46,14 @@
   --font-weight-input: 500;      /* text typed into fields */
 }
 
+/* rules_global.wide_v2 HELPER LINE SIZE (owner, 23 Dec 2026): the ONE size of every grey helper line (the line under a
+   row label, a title, a field or an amount), phone and wide: class text-helper. Fixed, no build variable. Row titles,
+   labels, list names and body text stay 17px. The grey itself (#475569, slate-600, slate-700) is at least 4.5:1 on
+   white, on the light card fills and on the tinted tiles (tests/helperLines.test.js measures it). */
+@theme {
+  --text-helper: 13px;
+}
+
 /* The palette roles (src/theme/palettes.js, the `default` palette: the same names and values). Tailwind makes
    bg-primary, text-on-primary, border-edge and so on of them. static: every variable is written, also one no class
    uses yet. A colour is changed in palettes.js and here together; tests/palettes.test.js compares the two. */

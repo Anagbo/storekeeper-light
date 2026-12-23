@@ -38,8 +38,8 @@ const FIT = (root, box = root) => `(() => {
     wider: shown.filter((el) => { const r = el.getBoundingClientRect(); return r.right > edge.right + 0.5 || r.left < edge.left - 0.5; }).map(text),
     small: shown.filter((el) => el.matches("button, [data-money-field]") || (el.matches("input") && !el.closest("[data-money-field]"))).filter((el) => el.getBoundingClientRect().height < 47.5).map(text),
     cut: shown.filter((el) => el.matches("button, input") && el.scrollWidth > el.clientWidth + 1).map((el) => text(el) + " " + el.scrollWidth + " in " + el.clientWidth),
-    // Only what has text of its own.
-    sizes: [...new Set(shown.filter((el) => el.value || [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((el) => parseFloat(getComputedStyle(el).fontSize)))].filter((size) => size < 17)
+    // Only what has text of its own. Helper lines are 13px (wide_v2, 23 Dec 2026): the shared text-helper class.
+    sizes: [...new Set(shown.filter((el) => !el.closest(".text-helper")).filter((el) => el.value || [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((el) => parseFloat(getComputedStyle(el).fontSize)))].filter((size) => size < 17)
   };
 })()`;
 const GOOD = { page: true, inside: true, wider: [], small: [], cut: [], sizes: [] };
