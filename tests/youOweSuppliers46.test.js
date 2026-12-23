@@ -16,10 +16,10 @@ const dayOffset = (days) => {
 };
 const supplier = (over) => ({ id: over.name, phone: "", balancePesewas: 10000, nextDueDate: "", ...over });
 
-async function mount(suppliers) {
+async function mount(suppliers, props = {}) {
   const { YouOweSuppliers } = await loadJsx("src/pos/SupplierScreens.jsx");
   setLiveQuery(() => suppliers);
-  const view = render({ type: YouOweSuppliers, props: { onBack() {}, onPay() {} } });
+  const view = render({ type: YouOweSuppliers, props: { onBack() {}, onPay() {}, ...props } });
   // Five cards first (rules_global.list_limit): these cases look at every card, so Show more until all show.
   for (;;) {
     const more = [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["data-show-more"] !== undefined);
@@ -111,8 +111,14 @@ test("46 Call only with a valid number; never a disabled Call; Pay always; acces
   assert.ok(textOf(pay).includes("Pay"));
 });
 
-test("46 empty state: no summary card", async () => {
-  const tree = (await mount([])).tree;
+test("46 empty state: no summary card; the Stock arrived button the line names, and it is not there once someone is owed", async () => {
+  const opened = [];
+  const tree = (await mount([], { onNavigate: (route) => opened.push(route) })).tree;
+  const buttons = all(tree, (n) => n.type === "button" && n.props["data-empty-stock-arrived"] !== undefined);
+  assert.deepEqual(buttons.map((n) => [textOf(n), n.props["data-look"]]), [["Stock arrived", "other"]]);
+  buttons[0].props.onClick();
+  assert.deepEqual(opened, ["StockArrived"]);
+  assert.equal(all((await mount([supplier({ name: "Kofi Wholesale" })])).tree, (n) => n.props["data-empty-stock-arrived"] !== undefined).length, 0);
   const lines = all(tree, (n) => n.props["data-empty-hint"] !== undefined);
   assert.deepEqual(lines.map((n) => [n.type, textOf(n)]), [["p", "No suppliers to pay yet. Tap Stock arrived when you get stock on credit."]]);
   assert.ok(!all(tree, (n) => typeof n.type === "function" && n.type.name === "PosCard").length, "plain text, no box");

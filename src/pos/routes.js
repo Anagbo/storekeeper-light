@@ -213,6 +213,9 @@ export const POS_LINKS = Object.freeze([
   { from: "StockOnCredit", action: "back", to: "SpentMoney" },
   { from: "StockOnCredit", action: "save", to: "Home" },
   { from: "YouOweSuppliers", action: "back", to: "MyMoney" },
+  // Nobody to pay: the button under the empty line; Back on Stock arrived returns to 46.
+  { from: "YouOweSuppliers", action: "stockArrived", to: "StockArrived" },
+  { from: "StockArrived", action: "back", to: "YouOweSuppliers", via: "history" },
   // via: "history" = Back goes to the previous screen; `to` is the usual one.
   { from: "SettingsProfitTools", action: "back", to: "Home", via: "history" },
   { from: "SettingsProfitTools", action: "momoPayments", to: "PaymentSettings" },

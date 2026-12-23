@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // rules_global.setup_checklist, EMPTY LINES, in real Edge at 340px: 32 with nobody owing, 46 with nobody to pay and 82
-// with no salesperson show one plain 17px line, with no box, where the list would be; the button it names is on 32 and 82.
+// with no salesperson show one plain 17px line, with no box, where the list would be, and the button it names is on the screen.
 // SETUP_SHOTS_DIR=<folder> saves the pictures.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.SETUP_SHOTS_DIR;
@@ -51,9 +51,18 @@ const LINE = `(() => {
 
 const LINES = {
   owed: ["No debts yet. Tap Add debt when someone buys on credit.", "Add debt"],
-  suppliers: ["No suppliers to pay yet. Tap Stock arrived when you get stock on credit.", null],
+  suppliers: ["No suppliers to pay yet. Tap Stock arrived when you get stock on credit.", "Stock arrived"],
   staff: ["No salesperson yet. Tap Add a salesperson when someone sells for you.", "Add a salesperson"]
 };
+
+const title = (app, text) => waitFor(() => app.evaluate(`[...document.querySelectorAll("main h1")].some((h) => h.textContent.trim() === ${JSON.stringify(text)})`), `the screen ${text}`);
+
+async function shot(app, name, width) {
+  if (!SHOTS) return;
+  await sleep(200);
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(`${SHOTS}/empty-${name}-${width}.png`, Buffer.from(data, "base64"));
+}
 
 test("340px: the empty lines of 32, 46 and 82", { skip, timeout: 180_000 }, async () => {
   await withEdgeApp({ seeds }, async (app) => {
@@ -63,12 +72,32 @@ test("340px: the empty lines of 32, 46 and 82", { skip, timeout: 180_000 }, asyn
       assert.equal(line.text, words);
       assert.deepEqual([line.tag, line.size, line.boxed, line.sideways], ["P", "17px", false, false], `${seed}: plain text, 17px, no box, no sideways scroll`);
       assert.ok(line.left >= 0 && line.right <= line.innerWidth, `${seed}: inside the screen`);
-      if (button) assert.ok(line.buttons.includes(button), `${seed}: the button it names (${line.buttons.join(", ")})`);
-      if (SHOTS) {
-        await sleep(200);
-        const { data } = await app.send("Page.captureScreenshot", { format: "png" });
-        writeFileSync(`${SHOTS}/empty-${seed}-340.png`, Buffer.from(data, "base64"));
-      }
+      assert.ok(line.buttons.includes(button), `${seed}: the button it names (${line.buttons.join(", ")})`);
+      await shot(app, seed, 340);
+    }
+  });
+});
+
+test("46 with nobody to pay, 340 and 1280px: Stock arrived under the line opens Stock arrived, and Back returns to 46", { skip, timeout: 180_000 }, async () => {
+  await withEdgeApp({ seeds }, async (app) => {
+    for (const [width, height] of [[340, 740], [1280, 800]]) {
+      await app.open("suppliers", width, height);
+      const line = await waitFor(() => app.evaluate(LINE), `${width}px: the empty line`);
+      assert.deepEqual([line.text, line.size, line.sideways], [LINES.suppliers[0], "17px", false], `${width}px`);
+      const button = await app.evaluate(`(() => {
+        const button = document.querySelector("[data-empty-stock-arrived]");
+        const r = button.getBoundingClientRect();
+        const text = document.querySelector("main [data-empty-hint]").getBoundingClientRect();
+        return { text: button.textContent, look: button.dataset.look, width: r.width, height: r.height, right: r.right, below: r.top >= text.bottom, left: Math.abs(r.left - text.left) < 1, size: parseFloat(getComputedStyle(button).fontSize) };
+      })()`);
+      assert.deepEqual([button.text, button.look, button.below, button.left], ["Stock arrived", "other", true, true], `${width}px: the secondary look, under the line`);
+      assert.ok(button.height >= 48 && button.size >= 17 && button.right <= width && (width < 1024 || button.width <= 240), `${width}px: ${JSON.stringify(button)}`);
+      await shot(app, "suppliers", width);
+      await app.click("^Stock arrived$");
+      await title(app, "Stock arrived");
+      await app.click("^Back$");
+      await title(app, "You owe suppliers");
+      assert.equal((await waitFor(() => app.evaluate(LINE), `${width}px: 46 again`)).text, LINES.suppliers[0]);
     }
   });
 });

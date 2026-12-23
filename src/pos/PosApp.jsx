@@ -1300,7 +1300,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.StockOnCredit ? (
     <StockOnCredit params={routeState.params} onBack={navigateBack} onUpdateParams={updateCurrentParams} onSaveExpense={saveStockExpense} />
   ) : route === POS_ROUTES.YouOweSuppliers ? (
-    <YouOweSuppliers onBack={navigateBack} onPay={paySupplier} onSaveSupplier={can("record_expenses") ? saveSupplier : null} />
+    <YouOweSuppliers onBack={navigateBack} onNavigate={navigate} onPay={paySupplier} onSaveSupplier={can("record_expenses") ? saveSupplier : null} />
   ) : route === POS_ROUTES.StockArrived ? (
     <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.CountStock ? (

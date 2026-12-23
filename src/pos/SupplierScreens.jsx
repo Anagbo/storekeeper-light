@@ -5,6 +5,7 @@ import { db } from "../db/db.js";
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatGhs, toPesewas } from "../lib/money.js";
+import { useCan } from "../sync/role.js";
 import { localDateString } from "../utils/installments.js";
 import { getSupplierBalances, orderSuppliersByRecentUse, orderSuppliersByUrgency, SUPPLIER_CATEGORIES } from "../utils/suppliers.js";
 import { FieldHint } from "./AuthForm.jsx";
@@ -359,7 +360,8 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
 }
 
 
-export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
+export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = null }) {
+  const receivesStock = useCan("receive_stock");
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [editing, setEditing] = useState(null);
   const wideDialog = useWideDialogs();
@@ -399,7 +401,11 @@ export function YouOweSuppliers({ onBack, onPay, onSaveSupplier = null }) {
     <PosPage className="flex max-w-3xl flex-col gap-3">
       <ScreenHeader title={t("supplier.title")} onBack={onBack} />
       {!suppliers ? <p role="status">{t("supplier.loading")}</p> : suppliers.length === 0 ? (
-        <p data-empty-hint="" className="text-[17px] font-body">{t("supplier.empty")}</p>
+        <>
+          <p data-empty-hint="" className="text-[17px] font-body">{t("supplier.empty")}</p>
+          {/* The button the line names, for whoever may use it. */}
+          {receivesStock && <PosSecondaryButton type="button" data-empty-stock-arrived="" onClick={() => onNavigate("StockArrived")} className={layout.wide ? "w-full max-w-[240px]" : "w-full"}>{t("stock.arrived")}</PosSecondaryButton>}
+        </>
       ) : (
         <>
           {/* D14 / 46: never amber. Wide: on the grey page with no card (as the Total owed on 32); phone: the soft grey tile. */}

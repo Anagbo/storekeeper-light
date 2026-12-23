@@ -109,6 +109,9 @@ const allowed = {
     ["data-seller-add-open=", "max-w-[240px]", "wide Phone add salesperson action"],
     ["data-phone-remove-zone=", "max-w-[240px]", "wide Phone remove action"]
   ],
+  "SupplierScreens.jsx": [
+    ["data-empty-stock-arrived=", "max-w-[240px]", "wide You owe suppliers empty state, Stock arrived"]
+  ],
   "StaffScreens.jsx": [
     ["data-server-try-again=", "max-w-[240px]", "wide staff or phone unreachability retry"],
     ["data-staff-sign-in=", "max-w-[240px]", "wide Staff and devices sign-in action"],
