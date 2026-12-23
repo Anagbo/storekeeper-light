@@ -34,7 +34,9 @@ test("the source: the wide parts draw no own Back, heading or title text", () =>
     assert.doesNotMatch(source, /\bfont-title\b/, `${file}: no own title text`);
   }
   assert.match(code("pos/SellWithItemsWide.jsx"), /<ScreenHeader wide title=\{t\("sellItems\.title"\)\} onBack=\{onBack\}/);
-  assert.match(code("pos/ItemScreens.jsx"), /<ScreenHeader wide title=\{t\("items\.wideTitle"\)\} \/>/);
+  // Back on the wide Items page: only when the setup card on Home opened it.
+  assert.match(code("pos/ItemScreens.jsx"), /<ScreenHeader wide title=\{t\("items\.wideTitle"\)\} onBack=\{onBack\} \/>/);
+  assert.match(code("pos/ItemScreens.jsx"), /<ItemsWide [^>]*onBack=\{params\.fromSetup \? onBack : undefined\}/);
   assert.match(code("pos/ItemScreens.jsx"), /<CardTitle as="h2" id="item-pane-title"/);
   assert.match(code("pos/OwedScreens.jsx"), /<ScreenHeader wide title="Owed" \/>/);
   assert.match(code("pos/TodaysTransactions.jsx"), /<ScreenHeader wide title=\{t\("transactions\.title"\)\} \/>/);
