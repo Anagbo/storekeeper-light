@@ -103,6 +103,8 @@ test("itemized sales route from Sell into a selectable item cart", () => {
   assert.ok(POS_LINKS.some((link) => link.from === "ReviewAndPay" && link.action === "owe" && link.to === "WhoOwesYou"));
   assert.ok(POS_LINKS.some((link) => link.from === "ReviewAndPay" && link.action === "done" && link.to === "SaleRecorded"));
   assert.equal(posText("sellItems.title"), "Sell with items");
+  // wide_v2 E: 39 is named Items everywhere (owner 23 Dec 2026).
+  assert.equal(posText("stock.nothingCounted"), "You are not counting any items yet. Open an item in Items and turn on Count how many I have.");
   assert.equal(posText("review.title"), "Review and charge");
 });
 

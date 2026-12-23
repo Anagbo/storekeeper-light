@@ -193,7 +193,7 @@ const ENGLISH = Object.freeze({
   "stock.noneInFilter": "No items here right now.",
   "stock.arrivedHint": "Tap what you got today.",
   "stock.tileNameArrived": "{name}, {price}, {count} arrived",
-  "stock.nothingCounted": "You are not counting any items yet. Open an item in My items and turn on Count how many I have.",
+  "stock.nothingCounted": "You are not counting any items yet. Open an item in Items and turn on Count how many I have.",
   "stock.paidForOne": "Paid for one",
   "stock.arrivedOn": "Arrived on",
   "stock.newPrice": "New selling price",
