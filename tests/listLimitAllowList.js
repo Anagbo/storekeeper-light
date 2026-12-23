@@ -74,6 +74,7 @@ export const ALLOW = {
   "PosComponents.jsx bottom": "sidebar rows",
   "ReviewAndPay.jsx paymentChoices": "choices",
   "SellWithItemsWide.jsx paymentChoices": "choices",
+  "SellChoiceRow.jsx CHOICES": "choices",
   "SettingsScreens.jsx sections": "settings menu",
   "SetupChecklistCard.jsx rows": "the steps of setting up a shop, five at most",
   "StaffScreens.jsx otherShops": "which shops a new salesperson works in",
