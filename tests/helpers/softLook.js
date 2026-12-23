@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 // The soft look (rules_global.visual_system, 17 Dec 2026), asserted through computed style in real Edge:
 //   1. no 2px dark border at rest on a control (a transparent border is fine: it keeps the size when the
 //      control is selected and gets its 2px dark-green border);
-//   2. a secondary control is white with a 1px #CBD5E1 hairline and #064E3B text (16b a, 17 Dec 2026: the
+//   2. a secondary control is white with a 1px #94A3B8 line and #064E3B text (16b a, 17 Dec 2026: the
 //      owner chose white over the earlier pale green tint #EEF5F0, which is no longer used for any control);
 //   3. a focus ring is present on focus.
 // Tests that used to assert "border-2 border-[#0F172A]" on a button, chip or tile call these instead.
@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 
 export const TINT_BG = "rgb(255, 255, 255)";
 export const TINT_TEXT = "rgb(6, 78, 59)";
-export const SECONDARY_LINE = "rgb(203, 213, 225)";
+export const SECONDARY_LINE = "rgb(148, 163, 184)"; // sweep_30b point 1 (23 Dec 2026); was #CBD5E1
 export const OLD_TINT_BG = "rgb(238, 245, 240)";
 export const READ_ONLY_TILE_BG = "rgb(241, 245, 249)";
 export const DISABLED_BG = "rgb(226, 232, 240)";
@@ -65,7 +65,7 @@ export function assertSecondaryTint(look, label) {
   for (const s of SIDES) {
     const side = look[s.toLowerCase()];
     assert.equal(side.width, 1, `${label}: a 1px hairline (${s} ${side.width}px)`);
-    assert.equal(side.color, SECONDARY_LINE, `${label}: the #CBD5E1 hairline (${s} ${side.color})`);
+    assert.equal(side.color, SECONDARY_LINE, `${label}: the #94A3B8 line (${s} ${side.color})`);
   }
   assertNoDarkBorderAtRest(look, label);
 }

@@ -258,7 +258,7 @@ test("Money spent is the shared outlined dark other button on the phone and on w
     const spent = byData(homeNode(app), "data-home-spent").find((n) => n.type === "button");
     assert.equal(spent.props["data-look"], "other", String(width));
     // Soft look (17 Dec 2026): the shared secondary tint, no dark outline.
-    assert.match(spent.props.className, /border-edge-strong! bg-white/); // 16b a: white with the hairline
+    assert.match(spent.props.className, /border-edge-deep! bg-white/); // 16b a: white with the hairline
     assert.doesNotMatch(spent.props.className, /0F172A|border-2/);
     assert.doesNotMatch(spent.props.className, /amber|bg-emerald|bg-primary/);
     assert.equal(buttonName(spent), "Money spent");

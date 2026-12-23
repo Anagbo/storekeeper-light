@@ -206,8 +206,8 @@ test("Send again is the strong primary button; Not now is the grey leave look", 
   assert.match(inSheet(view, "Send again").props.className, /(^|\s)bg-primary(\s|$)/);
   assert.match(inSheet(view, "Send again").props.className, /(^|\s)text-on-primary(\s|$)/);
   // Soft look (17 Dec 2026): Not now is the secondary tint, not white and not an outline; grey is for disabled only.
-  assert.match(inSheet(view, "Not now").props.className, /border-edge-strong! bg-white/); // 16b a: white with the hairline
-  // 16b a: white again, but with the 1px #CBD5E1 hairline, never the old 2px grey outline.
+  assert.match(inSheet(view, "Not now").props.className, /border-edge-deep! bg-white/); // 16b a: white with the hairline
+  // 16b a: white again, but with the 1px #94A3B8 line, never the old 2px grey outline.
   assert.doesNotMatch(inSheet(view, "Not now").props.className, /border-2|border-\[#64748B\]/);
   // rules_global.button_system.leave (17 Nov 2026): the shared LeaveButton, as tall as Send again.
   assert.equal(inSheet(view, "Not now").props["data-look"], "leave");

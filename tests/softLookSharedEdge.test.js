@@ -8,7 +8,7 @@ import {
 } from "./helpers/softLook.js";
 
 // The soft look in the SHARED components (rules_global.visual_system, 17 Dec 2026), real Edge, computed style:
-// secondary controls (Menu, Back, unselected chips and payment tiles) are white with a 1px #CBD5E1 hairline
+// secondary controls (Menu, Back, unselected chips and payment tiles) are white with a 1px #94A3B8 line
 // and #064E3B text (16b a; was the tint #EEF5F0) and no dark 2px border at rest; the one primary button is filled with no outline; a selected
 // chip or tile keeps its 2px dark-green border and its tick; every one shows a focus ring; and the read-only
 // "Paying today" panel on 19 (soft tile, white rows) is exactly as before.
@@ -108,7 +108,7 @@ test("19 A little at a time: the Paying today panel and its white rows look exac
         assert.deepEqual(row.padding, ["8px", "12px", "8px", "12px"], `${width}: ${selector} keeps its padding`);
         assert.equal(row.top.width, 0, `${width}: ${selector} has no border`);
       }
-      // Nothing inside the read-only panel has the secondary (tappable) look: white with the 1px #CBD5E1 line.
+      // Nothing inside the read-only panel has the secondary (tappable) look: white with the 1px #94A3B8 line.
       const tinted = await app.evaluate(`[...document.querySelectorAll("[data-paying-today], [data-paying-today] *")].filter((el) => { const cs = getComputedStyle(el); return cs.backgroundColor === ${JSON.stringify(TINT_BG)} && cs.borderTopWidth === "1px" && cs.borderTopColor === ${JSON.stringify(SECONDARY_LINE)}; }).length`);
       assert.equal(tinted, 0, `${width}: nothing inside the read-only panel has the secondary look`);
     }

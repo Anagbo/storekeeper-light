@@ -257,10 +257,10 @@ test("group 6, Home, Today's transactions and Sell with items: cards and rows ar
         assert.ok(look.height >= 48, at(`${label} keeps 48px`));
       }
       const bin = await app.evaluate(lookOf("button[aria-label='Remove Bread']"));
-      // 16b a: the secondary look is white with the 1px #CBD5E1 hairline (was the tint, no line).
+      // 16b a: the secondary look is white with the 1px #94A3B8 line (was the tint, no line).
       assert.equal(bin.bg, "rgb(255, 255, 255)", at("Remove: the secondary white"));
       assert.equal(bin.top.width, 1, at("Remove: the 1px hairline, no dark outline"));
-      assert.equal(bin.top.color, "rgb(203, 213, 225)", at("Remove: the #CBD5E1 hairline"));
+      assert.equal(bin.top.color, "rgb(148, 163, 184)", at("Remove: the #94A3B8 line"));
       assertNoHeavyBorders(await heavy(app), at("20 the sale sheet"), (hit) => KEPT(hit) || SALE_ROW(hit));
       // 15 Sell by amount: the Items | Amount switch, the unselected side is the tint.
       await app.open("shop", width, 800);

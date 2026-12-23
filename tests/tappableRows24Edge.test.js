@@ -7,7 +7,7 @@ import { ENV } from "./helpers/lookChecks.js";
 
 // layout_v2 point 11 (V2-4) TAPPABLE ROWS ON 24, real Edge at 340x667 and 360x740 (phone only): the row of a cash
 // sale, a merchant-confirmed MoMo sale or a Cash + MoMo split is one button, the whole row, 56px or taller, white
-// with the 1px #CBD5E1 hairline and no chevron; it opens 30 in view mode (no New sale) and Back returns to 24 where
+// with the 1px #94A3B8 line and no chevron; it opens 30 in view mode (no New sale) and Back returns to 24 where
 // it was scrolled. Every other row (credit, part payment, money spent) looks as today and is not a button.
 const SKIP = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SIZES = [[340, 667], [360, 740]];
@@ -79,7 +79,7 @@ test("24 on the phone: cash, MoMo and Cash + MoMo rows are whole-row buttons (56
       assert.equal(rows.plain.length, 3, at("three rows as today: credit, part payment, money spent"));
       for (const row of rows.open) {
         assert.ok(row.height >= 55.5, at(`${row.text}: 56px or taller (${row.height})`));
-        assert.deepEqual([row.bg, row.border, row.borderWidth], ["rgb(255, 255, 255)", "rgb(203, 213, 225)", "1px"], at(`${row.text}: white with the hairline`));
+        assert.deepEqual([row.bg, row.border, row.borderWidth], ["rgb(255, 255, 255)", "rgb(148, 163, 184)", "1px"], at(`${row.text}: white with the hairline`));
         assert.equal(row.chevron, false, at(`${row.text}: no chevron`));
       }
       for (const row of rows.plain) assert.equal(row.button, false, at(`${row.text}: not a button`));

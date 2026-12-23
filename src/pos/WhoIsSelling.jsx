@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { posText as t } from "./i18n.js";
 import { SheetHeader } from "./ScreenHeader.jsx";
+import { SECONDARY_FILL } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 
 // Wiring 87 Who is selling? (shared phone, approved 5 Dec 2026): a bottom sheet on phone, the same list
@@ -18,7 +19,7 @@ function PersonRow({ seller, onChoose }) {
       disabled={!ready}
       aria-describedby={ready ? undefined : reasonId}
       onClick={() => onChoose(seller)}
-      className={`flex min-h-[64px] w-full flex-col justify-center rounded-2xl border-2 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${ready ? "border-edge-mid bg-white" : "cursor-not-allowed border-slate-200 bg-slate-50"}`}
+      className={`flex min-h-[64px] w-full flex-col justify-center rounded-2xl border-2 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${ready ? SECONDARY_FILL : "cursor-not-allowed border-slate-200 bg-slate-50"}`}
     >
       <span className={`block break-words text-[19px] font-button ${ready ? "text-slate-900" : "text-slate-500"}`}>{seller.name}</span>
       {!ready && <span id={reasonId} className="block text-helper font-body text-[#475569]">{t("whoSelling.noPin")}</span>}

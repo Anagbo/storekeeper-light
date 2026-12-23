@@ -13,12 +13,12 @@ export const SOFT_TILE_DIVIDERS = "[&>div]:border-edge";
 export const SOFT_TILE_CHIP = "bg-light-tile";
 // The secondary look (rules_global.visual_system 16b a, 17 Dec 2026, the owner chose white): the fill,
 // line and text of every tappable secondary control (secondary and Back buttons, Menu, unselected chips and
-// payment tiles). White #FFFFFF with a 1px #CBD5E1 hairline, so it shows on the grey page and on a white
+// payment tiles). White #FFFFFF with a 1px #94A3B8 line (sweep_30b point 1; was #CBD5E1), so it shows on the grey page and on a white
 // card alike; text #064E3B, bold as before. No dark outline. The one place this look is written.
 // The hairline is important (!) on purpose: many controls keep a 2px or 3px transparent frame so the
 // selected state (2px dark-green border) does not move them; at rest the 1px line wins over that frame
 // without each call site restructuring its widths. With border-box the outer size is unchanged.
-export const SECONDARY_FILL = "border! border-edge-strong! bg-white";
+export const SECONDARY_FILL = "border! border-edge-deep! bg-white";
 export const SECONDARY_TINT = `${SECONDARY_FILL} text-primary-ink`;
 // The Sell item tile avatar (rules_global.visual_system point 7, 17 Dec 2026): a 34px circle in a light
 // green tint with the item's letter in #064E3B. The only colour added in run 2.

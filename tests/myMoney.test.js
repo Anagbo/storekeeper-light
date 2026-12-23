@@ -274,8 +274,8 @@ test("3.11: the two debt tiles are white pressed buttons with a border, no colou
   assert.deepEqual(navigations.map((entry) => entry[0]), ["PeopleWhoOweYou", "YouOweSuppliers"]);
   // Soft look run 3 (rules_global.visual_system point 2): a tappable tile is the secondary tint with no outline
   // (was white with a 2px slate-300 border); still a real pressed button, no coloured edge, neutral amounts.
-  // 16b a (17 Dec 2026): the secondary look is white with the 1px #CBD5E1 hairline (was the tint #EEF5F0).
-  assert.match(owed.props.className, /border! border-edge-strong! bg-white text-primary-ink/);
+  // 16b a (17 Dec 2026): the secondary look is white with the 1px #94A3B8 line (was the tint #EEF5F0).
+  assert.match(owed.props.className, /border! border-edge-deep! bg-white text-primary-ink/);
   assert.doesNotMatch(owed.props.className, /border-l-/, "no coloured left edge (24 Nov 2026)");
   for (const node of [...walk(owed)].filter((child) => typeof child.props?.className === "string")) assert.doesNotMatch(node.props.className, /text-(rose|amber|status)-/, "neutral amount");
 });
@@ -294,9 +294,9 @@ test("3.11: only Money left is a soft tile on the phone (Where your money should
     assert.doesNotMatch(node.props.className.replace(/(^|\s)border border-edge(?=\s|$)/, " "), /(^|\s)border|text-white|text-on-primary/);
   }
   // Soft look run 3: the two debt tiles are buttons, so the secondary look; the read-only cards stay white.
-  // 16b a: the secondary look is white too, told apart by its 1px #CBD5E1 hairline.
+  // 16b a: the secondary look is white too, told apart by its 1px #94A3B8 line.
   for (const card of cards.filter((node) => !soft.includes(node))) {
-    assert.match(card.props.className, isDebtTile(card) ? /border-edge-strong! bg-white/ : /bg-white/, `card is white (tile: the secondary look): ${textOf(card).slice(0, 30)}`);
+    assert.match(card.props.className, isDebtTile(card) ? /border-edge-deep! bg-white/ : /bg-white/, `card is white (tile: the secondary look): ${textOf(card).slice(0, 30)}`);
     assert.doesNotMatch(card.props.className, /bg-(rose|amber|green|emerald)-\d+|bg-primary|bg-status-/);
   }
 });

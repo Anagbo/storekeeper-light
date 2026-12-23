@@ -68,7 +68,7 @@ test("20 + New item: full width with an even tile count (0, 2, 4, search with no
     assert.ok(button.right <= result.width && button.left >= 0, `${at}: + New item inside the screen`);
     assert.equal(button.borderStyle, "solid", `${at}: never dashed (point 13)`);
     // visual_system 13 and 16b (17 Dec 2026): the add look is gone; + New item is a secondary button (white,
-    // the 1px #CBD5E1 hairline, dark-green text). Its size rules below are unchanged.
+    // the 1px #94A3B8 line, dark-green text). Its size rules below are unchanged.
     assertTintFlat(button, `${at}: + New item`);
     const rowWidth = grid.width - grid.paddingLeft - grid.paddingRight;
     if (tiles.length % 2 === 0) {

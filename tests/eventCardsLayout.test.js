@@ -108,7 +108,7 @@ test("What happened cards on 29, 43 and 73 at 340, 360 and 393px: title row, the
       assert.ok(action, `${where}: Get signature is shown`);
       assert.equal(action.text, "Get signature", `${where}: the label is exactly Get signature, no "+"`);
       assert.equal(action.look, "add", `${where}: the add look`);
-      // Point 13: never dashed. 16b a (17 Dec 2026): the secondary white with the 1px #CBD5E1 hairline
+      // Point 13: never dashed. 16b a (17 Dec 2026): the secondary white with the 1px #94A3B8 line
       // (was the tint #EEF5F0 with a clear 2px frame).
       assert.equal(action.border, "solid 1px", `${where}: a solid 1px hairline, never dashed`);
       assert.equal(action.background, "rgb(255, 255, 255)", `${where}: the secondary white`);

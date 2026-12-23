@@ -48,7 +48,7 @@ test("22: Hide amounts masks customer amounts; Money spent is the outlined dark 
       assert.deepEqual(m.labelAmounts, [], `${at}: no amount in an accessible name while hidden`);
       assert.ok(m.masked >= 3, `${at}: masked figures (${m.masked})`);
       assert.equal(m.spent.lines, 1, `${at}: Money spent on one line`);
-      // 16b a: the secondary look is white with a 1px #CBD5E1 hairline, never a dark outline.
+      // 16b a: the secondary look is white with a 1px #94A3B8 line, never a dark outline.
       assert.equal(parseFloat(m.spent.border), 1, `${at}: the 1px hairline, no dark outline`);
       assert.equal(m.spent.bg, TINT_BG, `${at}: the secondary white fill`);
       assert.equal(m.spent.color, TINT_TEXT, `${at}: dark-green text`);

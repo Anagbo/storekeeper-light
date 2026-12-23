@@ -82,7 +82,7 @@ test("PartyCard: Call only with a valid phone number, never a greyed disabled Ca
   assert.match(cls(valid[0]), /h-\[52px\]/);
   // Soft look run 3 (rules_global.visual_system point 2): Call is a secondary button, the tint (was the 2px dark
   // outline); it is still a real, enabled 52px link.
-  assert.match(cls(valid[0]), /border-edge-strong! bg-white/); // 16b a: white with the hairline (was the tint)
+  assert.match(cls(valid[0]), /border-edge-deep! bg-white/); // 16b a: white with the hairline (was the tint)
   assert.doesNotMatch(cls(valid[0]), /border-\[#0F172A\]/);
   for (const phone of ["", "12", undefined, "not a number"]) {
     const tree = card(phone);

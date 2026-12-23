@@ -171,8 +171,8 @@ async function measureSignInFooter(app, expectedText = OFFLINE_HELPER) {
         dividerWidth: parseFloat(dividerStyle.borderTopWidth),
         dividerColor: dividerStyle.borderTopColor,
         reconnect: box(reconnect),
-        // 16b a: the secondary look is white with a 1px #CBD5E1 hairline (was the tint #EEF5F0); never a 2px outline.
-        tinted: buttonStyle.backgroundColor === "rgb(255, 255, 255)" && parseFloat(buttonStyle.borderTopWidth) === 1 && buttonStyle.borderTopColor === "rgb(203, 213, 225)",
+        // 16b a: the secondary look is white with a 1px #94A3B8 line (was the tint #EEF5F0); never a 2px outline.
+        tinted: buttonStyle.backgroundColor === "rgb(255, 255, 255)" && parseFloat(buttonStyle.borderTopWidth) === 1 && buttonStyle.borderTopColor === "rgb(148, 163, 184)",
         centered: buttonStyle.justifyContent === "center" && buttonStyle.textAlign === "center"
       }
     };

@@ -154,11 +154,11 @@ test("every pad: keys 1 to 9 and the same last row of four keys '. 0 00 Delete'"
     const [, first] = rows[0];
     assert.deepEqual(first.map((key) => key.text || key.label), [".", "0", "00", posText("pad.delete")]);
     // Soft look run 3 (rules_global.visual_system points 4 and 10): digit keys are white with the 1px #E2E8F0 hairline
-    // (was a 2px slate outline) and Delete is the secondary look (16b a: white with the #CBD5E1 hairline; it was the
+    // (was a 2px slate outline) and Delete is the secondary look (16b a: white with the #94A3B8 hairline; it was the
     // pale green tint, and grey before that: grey now means disabled).
     // The rule kept: Delete differs from the other keys only in its fill and line.
-    assert.equal(new Set(first.map((key) => key.className.replace(/border border-edge bg-white text-slate-950|border! border-edge-strong! bg-white text-primary-ink/, ""))).size, 2, "Delete differs only in its fill and line");
-    assert.match(first[3].className, /border-edge-strong! bg-white/, "Delete is the secondary look (16b a: white, #CBD5E1 hairline)");
+    assert.equal(new Set(first.map((key) => key.className.replace(/border border-edge bg-white text-slate-950|border! border-edge-deep! bg-white text-primary-ink/, ""))).size, 2, "Delete differs only in its fill and line");
+    assert.match(first[3].className, /border-edge-deep! bg-white/, "Delete is the secondary look (16b a: white, #94A3B8 hairline)");
     for (const [name, row] of rows) assert.deepEqual(row, first, `${name}: the last row is identical`);
   } finally {
     setLiveQuery(null);
@@ -214,9 +214,9 @@ test("every pad at 340, 360 and 393px: the last row is four equal keys on one li
       assert.equal(key.height, result.digitHeight, `${where}: ${key.text} is as tall as the digit keys`);
     }
     // 16b a (17 Dec 2026): Delete is the secondary look, white like the digit keys; it still differs from them by
-    // its #CBD5E1 line (digits #E2E8F0) and its dark-green icon (digits #0F172A text).
+    // its #94A3B8 line (digits #E2E8F0) and its dark-green icon (digits #0F172A text).
     assert.equal(keys[3].bg, "rgb(255, 255, 255)", `${where}: Delete is the secondary white`);
-    assert.equal(keys[3].line, "rgb(203, 213, 225)", `${where}: Delete has the #CBD5E1 line`);
+    assert.equal(keys[3].line, "rgb(148, 163, 184)", `${where}: Delete has the #94A3B8 line`);
     assert.notEqual(keys[3].line, keys[0].line, `${where}: Delete's line differs from a digit key's`);
     assert.notEqual(keys[3].color, keys[0].color, `${where}: Delete's colour differs from a digit key's`);
   }

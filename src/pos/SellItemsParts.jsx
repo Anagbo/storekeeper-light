@@ -29,7 +29,7 @@ import { useCan } from "../sync/role.js";
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the
 // item tiles with Find item, and the sale lines. Same markup, labels and handlers on every width.
 
-// The − + keys are the secondary look (16b a: white, 1px #CBD5E1 hairline); the bin keeps its red icon on the
+// The − + keys are the secondary look (white, 1px #94A3B8 line); the bin keeps its red icon on the
 // same white and hairline. No dark outline, same 48px.
 const STEP_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;
 const BIN_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_FILL} text-status-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;

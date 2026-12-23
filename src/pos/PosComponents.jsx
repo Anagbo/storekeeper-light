@@ -12,7 +12,7 @@ import { displayName } from "../lib/displayName.js";
 import MenuAccount, { accountName } from "./MenuAccount.jsx";
 import { useSellerList } from "./sellingAsHooks.js";
 import { switchSeller } from "../sync/sellingAs.js";
-import { AVATAR_TINT, SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
+import { AVATAR_TINT, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { LOCK_ROWS } from "./useLockRow.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
@@ -445,7 +445,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   // Sidebar mode only (layout.js decides): a 48px button folds the sidebar into the 84px rail (same rail
   // component and styles) and back. Expanded it ends the brand row; folded it sits under the logo.
   const toggle = collapsible && onToggleCollapse ? (
-    <button type="button" data-side-toggle="" onClick={onToggleCollapse} aria-expanded={!collapsed} aria-label={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} title={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-edge-strong bg-white text-slate-900 hover:bg-light-press focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]">
+    <button type="button" data-side-toggle="" onClick={onToggleCollapse} aria-expanded={!collapsed} aria-label={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} title={collapsed ? t("nav.expandMenu") : t("nav.collapseMenu")} className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${SECONDARY_FILL} text-slate-900 hover:bg-light-press focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]`}>
       <PanelLeft size={26} strokeWidth={2.2} aria-hidden="true" />
     </button>
   ) : null;

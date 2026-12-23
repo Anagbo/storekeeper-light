@@ -20,7 +20,7 @@ const AMOUNT_TONES = {
 // One row: title and amount on line 1, chips and time on line 2.
 // TAPPABLE ROWS (layout_v2 point 11, V2-4; it replaces wiring 24 "Rows are not buttons" on the phone): a cash sale, a
 // merchant-confirmed MoMo sale or a Cash + MoMo split (row.viewable) is ONE button, the whole row (56px or more), with
-// the tappable look of a row (white, the 1px #CBD5E1 hairline of the secondary look, no chevron), that opens 30 in
+// the tappable look of a row (white, the 1px #94A3B8 line of the secondary look, no chevron), that opens 30 in
 // view mode. Every other row (credit sales, part payments, payments, money spent, debts, corrections) looks as today
 // and is not a button: no chevron, no hover, not focusable. Wide (the table) has no tappable rows.
 // An undone cash sale (rules_global.undo_cash_sale point 7) is the same button with every word muted (#475569), the

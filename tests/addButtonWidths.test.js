@@ -70,7 +70,7 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
           const what = `${label}: "${expected.text}"`;
           // Point 13 (17 Dec 2026): never dashed. Protected: every add button has one consistent frame (a 2px frame,
           // transparent at rest so the size never changes) and the same corners and height.
-          // 16b a (17 Dec 2026): at rest the frame is the 1px #CBD5E1 hairline of the white secondary look; the
+          // 16b a (17 Dec 2026): at rest the frame is the 1px #94A3B8 line of the white secondary look; the
           // outer size is still the same (border-box). Never dashed.
           assert.match(c.border, /^solid 1px /, `${what}: a solid 1px frame, never dashed`);
           if (expected.disabled) {
@@ -79,7 +79,7 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
             const off = await app.evaluate(`[...document.querySelectorAll('[data-look="add"]')].filter((b) => b.textContent.trim() === ${JSON.stringify(expected.text)}).map((b) => b.disabled && b.getAttribute("aria-disabled") === "true")`);
             assert.deepEqual(off, [true], `${what}: disabled and aria-disabled`);
           } else {
-            assert.equal(c.border.replace(/^solid 1px /, ""), "rgb(203, 213, 225)", `${what}: the #CBD5E1 hairline at rest`);
+            assert.equal(c.border.replace(/^solid 1px /, ""), "rgb(148, 163, 184)", `${what}: the #94A3B8 line at rest (sweep_30b point 1)`);
           }
           assert.equal(c.radius, expected.radius ?? "14px", `${what}: ${expected.radius ?? "14px"} corners`);
           if (expected.sameRadiusAs) {

@@ -24,7 +24,7 @@ import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
 import StockUndoStrip from "./StockUndoStrip.jsx";
-import { SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
+import { SECONDARY_FILL, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
 import { DeliveriesRow } from "./ItemDeliveries.jsx";
 import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
@@ -887,7 +887,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
                     data-item-row={item.id}
                     aria-current={current ? "true" : undefined}
                     onOpen={() => choose(item.id)}
-                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : `border-2 border-edge-mid bg-white ${edits ? "hover:bg-light-page" : ""}`}`}
+                    className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl px-3 text-left ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : edits ? `${SECONDARY_FILL} hover:bg-light-page` : "border-2 border-edge-mid bg-white"}`}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>

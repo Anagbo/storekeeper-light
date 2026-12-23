@@ -199,7 +199,7 @@ test("46 Pay sheet: Record payment (green) and Cancel (outlined) are both full w
   assert.match(cls(record), /(^|\s)bg-primary(\s|$)/);
   // Soft look run 3 (rules_global.visual_system point 2): Cancel is a secondary button, the tint with no outline
   // (was white with a 2px dark outline); still a real button, not plain text, and clearly not the green action.
-  assert.match(cls(cancel), /border-edge-strong! bg-white/); // 16b a: white with the hairline
+  assert.match(cls(cancel), /border-edge-deep! bg-white/); // 16b a: white with the hairline
   assert.doesNotMatch(cls(cancel), /border-2|bg-emerald-900|bg-primary/);
 });
 
@@ -262,7 +262,7 @@ test("46 Pay is solid green only for Late and Due in 3 days or less, outlined gr
   const pay = (name) => cls(all(tree, (n) => n.type === "button" && n.props["aria-label"] === `Pay ${name}`)[0]);
   for (const name of ["Late", "Today", "Three"]) assert.match(pay(name), /(^|\s)bg-primary(\s|$)/, name);
   for (const name of ["Four", "Nodate"]) {
-    assert.match(pay(name), /border-edge-strong! bg-white/, name);
+    assert.match(pay(name), /border-edge-deep! bg-white/, name);
     assert.match(pay(name), /\btext-primary-ink\b/, name);
     assert.ok(!/bg-emerald-900|bg-primary/.test(pay(name)), name);
   }

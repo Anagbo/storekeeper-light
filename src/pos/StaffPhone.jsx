@@ -19,6 +19,7 @@ import { reachProblem } from "./serverReach.js";
 import { phoneSeenText } from "./staff.js";
 import { loadPhone, phoneChangeFailure, phoneLoadFailure, phonePlanNotice } from "./staffPhone.js";
 import { ServerUnreachable, StaffCard, StaffColumns, StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
+import { SECONDARY_DISABLED, SECONDARY_FILL } from "./softTile.js";
 import SwitchRow from "./SwitchRow.jsx";
 import { useOnline } from "./useOnline.js";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
@@ -226,7 +227,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
         {ready && state.others.length === 0 && <p className="text-[17px] font-body text-[#475569]">{t("sharedPhone.nobodyToAdd")}</p>}
         <div className="flex flex-col gap-2">
           {ready && state.others.map((person) => (
-            <button key={person.userId} type="button" data-seller-add={person.userId} onClick={() => void add(person)} disabled={addOff} aria-describedby={offlineReason} className="flex min-h-16 w-full items-center rounded-2xl border-2 border-edge-mid bg-white px-4 py-2 text-left text-[17px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed disabled:opacity-50">
+            <button key={person.userId} type="button" data-seller-add={person.userId} onClick={() => void add(person)} disabled={addOff} aria-describedby={offlineReason} className={`flex min-h-16 w-full items-center rounded-2xl ${SECONDARY_FILL} px-4 py-2 text-left text-[17px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`}>
               <span className="min-w-0 break-words">{displayName(person.name)}</span>
             </button>
           ))}
