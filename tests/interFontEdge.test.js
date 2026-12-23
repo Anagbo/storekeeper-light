@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildApp, createSite } from "./helpers/builtApp.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
@@ -43,6 +44,19 @@ test("Inter draws ₵ and ’ (not the fallback font)", { skip: browser ? false 
       }
     }
   });
+});
+
+// Read from the source: in Edge the last of two faces with the same sign is the one used, so a sign left in latin-ext too
+// would only show when the order of the faces changes.
+test("the currency signs are in the currency file's range and in no other", () => {
+  const faces = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8").match(/@font-face \{[^}]*\}/g);
+  const ranges = Object.fromEntries(faces.map((face) => [/(inter-[a-z-]+)-wght/.exec(face)[1], /unicode-range: ([^;]+);/.exec(face)[1].split(", ")]));
+  assert.deepEqual(Object.keys(ranges).sort(), ["inter-currency", "inter-latin", "inter-latin-ext"]);
+  assert.deepEqual(ranges["inter-currency"], ["U+20A0-20AB", "U+20AD-20C4"]);
+  const spans = (name) => ranges[name].map((range) => range.slice(2).split("-").map((code) => parseInt(code, 16))).map(([from, to = from]) => [from, to]);
+  for (const name of ["inter-latin", "inter-latin-ext"]) {
+    assert.deepEqual(spans(name).filter(([from, to]) => spans("inter-currency").some(([first, last]) => from <= last && to >= first)), [], name);
+  }
 });
 
 const shopWith = (more) => `
