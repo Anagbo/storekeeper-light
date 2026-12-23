@@ -6,7 +6,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
 import { getPreference, setPreference } from "../src/db/preferences.js";
 import { POS_LINKS, POS_ROUTES, backRoute, createRouteState, pushRoute } from "../src/pos/routes.js";
-import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
 import { findBack } from "./helpers/screenHeader.js";
 import { sale as saleRow } from "./helpers/builders.js";
@@ -99,7 +99,10 @@ test("47: Shop name has Save beside it, disabled until the name changed and is n
 });
 
 test("47: the owner's switches are Show estimated profit and Salespersons must add items; no Sound and voice feedback switch", async () => {
+  // The second switch is drawn once the setting and the items are read; these render tests have no live database.
+  setLiveQuery((deps, query) => (/hasItems/.test(String(query)) ? { on: false, hasItems: true } : undefined));
   const { view } = await mountSettings();
+  setLiveQuery(null);
   const list = switches(view.tree);
   assert.deepEqual(list.map((node) => node.props.id), ["settings-profit", "settings-require-items"], "the profit switch, then the sell_items_first switch");
   assert.deepEqual(list.map((node) => node.props["aria-label"] ?? null).filter(Boolean).length, 0, "named by its visible label");

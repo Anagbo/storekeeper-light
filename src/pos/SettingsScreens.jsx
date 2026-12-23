@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { getShopRecord, saveShopName as saveShopRecordName, SHOP_ADDRESS_MAX, SHOP_PHONE_MAX, updateShopFields } from "../db/shops.js";
-import { hasSellableProduct } from "../db/products.js";
-import { useLiveQuery } from "dexie-react-hooks";
-import { useRequireItems } from "./useRequireItems.js";
+import { useRequireItemsSwitch } from "./useRequireItems.js";
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
@@ -185,8 +183,7 @@ export function SettingsProfitTools({
   // The profit switch is also view_profit: a plan without profit (Free) has no Preferences group at all.
   const seesProfit = useCan("view_profit");
   const owner = useIsOwner();
-  const requireItems = useRequireItems();
-  const hasItems = useLiveQuery(hasSellableProduct, [], false);
+  const requireItems = useRequireItemsSwitch();
   // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several (manage_shops).
   const { canAdd } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
@@ -211,16 +208,17 @@ export function SettingsProfitTools({
   const [saved, setSaved] = useState(false);
   // rules_global.disabled_control_reason: the helper line keeps saying what the switch does; with no item in
   // the shop the reason “Add items first.” is its own line under the row, tied with aria-describedby.
-  const requireItemsRow = owner && (
+  // The row is drawn once the setting and the items are known: before that it would say Add items first. to a shop with items.
+  const requireItemsRow = owner && requireItems && (
     <div>
       <SwitchRow wide={wide} id="settings-require-items"
         label={t("settings.requireItems")} helper={t("settings.requireItemsHelp")}
-        describedBy={hasItems ? undefined : "settings-require-items-why"}
-        checked={requireItems} disabled={!hasItems} onChange={(event) => {
+        describedBy={requireItems.hasItems ? undefined : "settings-require-items-why"}
+        checked={requireItems.on} disabled={!requireItems.hasItems} onChange={(event) => {
           setError("");
           return updateShopFields({ requireItems: event.target.checked }).catch(() => setError(t("settings.saveFailed")));
         }} />
-      {!hasItems && <div className={wide ? "pb-2" : "px-4 pb-3"}><FieldHint id="settings-require-items-why">{t("settings.addItemsFirst")}</FieldHint></div>}
+      {!requireItems.hasItems && <div className={wide ? "pb-2" : "px-4 pb-3"}><FieldHint id="settings-require-items-why">{t("settings.addItemsFirst")}</FieldHint></div>}
     </div>
   );
   // rules_global.form_errors: shown after Save with an empty name, gone at the first letter.
