@@ -274,7 +274,7 @@ export function MoMoWaiting({ params = {}, onCancel }) {
       <button type="button" disabled={secondsRemaining > 0 || !PHONE_REQUEST_ENABLED} onClick={() => { setExpiresAt(Date.now() + MOMO_WAIT_SECONDS * 1000); setNow(Date.now()); }} className={`min-h-14 rounded-2xl ${SECONDARY_TINT} px-2 font-button ${SECONDARY_DISABLED}`}>Resend request</button>
       <button type="button" onClick={onCancel} className="min-h-14 rounded-2xl border-2 border-status-red-900 bg-white px-2 font-button text-status-red-900">Cancel request</button>
     </div>
-    <p className="text-center text-helper text-slate-700">Nothing is recorded until Paystack confirms the payment.</p>
+    <p className="text-center text-[17px] font-body text-[#0F172A]">Nothing is recorded until Paystack confirms the payment.</p>
   </PosPage>;
 }
 
@@ -287,7 +287,7 @@ export function MoMoCode({ params = {}, onBack, onNavigate }) {
     <label className="font-name">Code<TextInput fieldType="freeText" hint="code" value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>
     {/* L3: the code stays in this screen's own state. It is not copied into the route params,
         where it would sit in the history. The backend call will send it from here. */}
-    <PosActionBar reason={<p className="text-helper text-slate-700">Code not arriving? Go back and send the request again.</p>}>
+    <PosActionBar reason={<p className="text-[17px] font-body text-[#0F172A]">Code not arriving? Go back and send the request again.</p>}>
       <PosPrimaryButton type="button" disabled={!code.trim()} onClick={() => onNavigate("MoMoWaiting", params)}>Submit code</PosPrimaryButton>
     </PosActionBar>
   </PosPage>;

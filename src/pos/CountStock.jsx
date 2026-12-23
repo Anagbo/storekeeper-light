@@ -130,7 +130,7 @@ export default function CountStock({ onBack, onSaved }) {
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("stock.count")} onBack={onBack} backProps={{ disabled: saving }} />
-      <p id="count-stock-why" className="text-helper font-body text-[#475569]">{t("stock.countHint")}</p>
+      <p id="count-stock-why" className="text-[17px] font-body text-[#0F172A]">{t("stock.countHint")}</p>
       {result === undefined ? (
         <p role="status">{t("items.loading")}</p>
       ) : result.error ? (

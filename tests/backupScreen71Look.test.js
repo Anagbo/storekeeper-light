@@ -95,8 +95,8 @@ test("71 look (phone): boxed sections, heading and text sizes, gap between secti
     // rules_global.screen_hierarchy: the title above the box is the shared section heading.
     assert.notEqual(heading.props["data-section-heading"], undefined, "the shared SectionHeading");
     assert.match(cls(heading), /text-\[22px\]/);
-    // Helper lines are 13px (wide_v2, 23 Dec 2026): the shared text-helper class, the same grey.
-    assert.match(cls(all(card, (n) => n.type === "p")[0]), /\btext-helper\b[^"]*text-\[#475569\]/);
+    // sweep_30b point 27 (23 Dec 2026): what a card does is normal 17px text in the body colour, not a 13px helper line.
+    assert.match(cls(all(card, (n) => n.type === "p")[0]), /\btext-\[17px\] font-body text-\[#0F172A\]/);
   }
   const wrapper = all(tree, (n) => /gap-\[14px\]/.test(cls(n)));
   assert.ok(wrapper.length >= 1, "14px gap around the two sections");

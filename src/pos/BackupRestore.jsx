@@ -23,7 +23,8 @@ function CardIcon({ name, path }) {
     </svg>
   );
 }
-const textClass = "text-helper text-[#475569]";
+// What the page does and what to keep private: normal text, not a helper line (sweep_30b point 27).
+const textClass = "text-[17px] font-body text-[#0F172A]";
 // Soft look run 3: Save a backup is the filled green, Restore the tint, neither with an outline; disabled is the grey.
 const buttonBase = `flex h-14 w-full items-center justify-center rounded-2xl border-2 px-4 text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring border-transparent ${SECONDARY_DISABLED}`;
 

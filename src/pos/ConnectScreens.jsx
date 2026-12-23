@@ -153,7 +153,7 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
 
   // Wide: the note is above the action bar at the bottom of the panel.
   const wide = Boolean(useTaskColumn());
-  const note = <AuthHelper>{t("auth.lostBoth")}</AuthHelper>;
+  const note = <p data-auth-helper="" className="text-center text-[17px] font-body text-[#0F172A]">{t("auth.lostBoth")}</p>;
   return (
     <AuthPage title={t("auth.recoveryTitle")}>
       <IntroTile strong={t("auth.recoveryIntroStrong")} after={t("auth.recoveryIntroAfter")} />

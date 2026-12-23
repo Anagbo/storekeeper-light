@@ -258,7 +258,7 @@ export default function MyMoney({
           // Combined money parts 3 and 5: the one note under the total, then a row per shop.
           const shopRowsEl = allShops && (
             <div data-all-shops-rows="" className={`flex min-w-0 flex-col gap-2 ${w("order-2 col-span-2")}`}>
-              <p data-all-shops-note="" className="px-1 text-helper leading-snug text-[#475569]">{t("money.allShopsNote")}</p>
+              <p data-all-shops-note="" className="px-1 text-[17px] font-body leading-snug text-[#0F172A]">{t("money.allShopsNote")}</p>
               <ShopRows key={`rows|${periodObject.from}|${periodObject.to}`} rows={shownCombined.rows} refresh={refreshing} hidden={hidden} wide={wide} now={now} onChoose={chooseShopRow} />
             </div>
           );
