@@ -342,6 +342,10 @@ button {
   justify-content: flex-end;
   gap: 12px;
 }
+/* Wiring 40 ACTION ORDER: at least 16px between Delete item and Save. */
+[data-action-buttons]:has(> [data-delete-item]) {
+  gap: 16px;
+}
 [data-action-buttons] > button {
   flex: none;
   width: auto;

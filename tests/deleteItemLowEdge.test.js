@@ -87,13 +87,14 @@ test("40 in Edge at 340x640 and 390x844: Save is before Delete item; Delete item
   });
 });
 
-test("40 in Edge on the wide pane: Save is before Delete item in the page, Delete item left and Save right, 16px or more apart", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+// wide_v2 B: the action bar has the secondary first in the page, so Tab goes from left to right as the eye does.
+test("40 in Edge on the wide pane: Delete item left and Save right, in that order in the page, 16px or more apart", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("items", 1280, 800);
     await app.click("^Items$");
     await app.click("^Sugar");
     const m = await waitFor(() => app.evaluate(MEASURE_40), "the wide Edit item buttons");
-    assert.equal(m.saveFirstInDom, true, "Save is before Delete item in the page");
+    assert.equal(m.saveFirstInDom, false, "Delete item is before Save in the page: Tab order is the reading order");
     assert.ok(m.del.r <= m.save.l, "Delete item is left of Save");
     assert.ok(m.save.l - m.del.r >= 15.5, `at least 16px apart (${m.save.l - m.del.r})`);
   });
