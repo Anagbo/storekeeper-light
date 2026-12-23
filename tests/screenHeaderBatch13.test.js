@@ -33,9 +33,10 @@ test("the source: the wide parts draw no own Back, heading or title text", () =>
     assert.doesNotMatch(source, /<h[1-3]\b/, `${file}: no own heading`);
     assert.doesNotMatch(source, /\bfont-title\b/, `${file}: no own title text`);
   }
-  assert.match(code("pos/SellWithItemsWide.jsx"), /<ScreenHeader wide title=\{t\("sellItems\.title"\)\} onBack=\{onBack\}/);
+  // wide_v2 E (23 Dec 2026): 20 and 39 are titled as their row in the sidebar, Sell and Items.
+  assert.match(code("pos/SellWithItemsWide.jsx"), /<ScreenHeader wide title=\{t\("sell\.title"\)\} onBack=\{onBack\}/);
   // wide_v2 H: every wide page hands its Back over; the shell's one rule says whether it shows (wideBackRule.test.js).
-  assert.match(code("pos/ItemScreens.jsx"), /<ScreenHeader wide title=\{t\("items\.wideTitle"\)\} onBack=\{onBack\} \/>/);
+  assert.match(code("pos/ItemScreens.jsx"), /<ScreenHeader wide title=\{t\("items\.title"\)\} onBack=\{onBack\} \/>/);
   assert.match(code("pos/ItemScreens.jsx"), /<ItemsWide [^>]*onBack=\{onBack\}/);
   assert.match(code("pos/ItemScreens.jsx"), /<CardTitle as="h2" id="item-pane-title"/);
   assert.match(code("pos/OwedScreens.jsx"), /<ScreenHeader wide title="Owed" onBack=\{onBack\} \/>/);
