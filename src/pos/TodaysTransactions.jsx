@@ -6,7 +6,7 @@ import { aliasesOf } from "../db/accountAliases.js";
 import { getMeta } from "../db/meta.js";
 import { currentActorId } from "../db/envelope.js";
 import { getShopState } from "../db/shopState.js";
-import { formatDate, formatTime } from "../lib/formatDate.js";
+import { formatDate } from "../lib/formatDate.js";
 import {
   formatGhs,
   getFinancialTransactions,
@@ -22,14 +22,14 @@ import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { isOwner, useCan } from "../sync/role.js";
 import { askSellerFirst, chosenSeller } from "../sync/sellingAs.js";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
-import { createPosTransactionRows, describeTransactionRow, filterPosTransactionRows, hasMoreThanOneSeller, recordsOfPerson, withoutMoneySpent, withSellerNames, withSellerTags } from "./transactionFeed.js";
+import { createPosTransactionRows, filterPosTransactionRows, hasMoreThanOneSeller, recordsOfPerson, withoutMoneySpent, withSellerNames, withSellerTags } from "./transactionFeed.js";
 import { rememberedSaleSellers } from "../db/saleSellers.js";
 import { refreshStaffNamesIfDue, rememberedStaffNames } from "./staffNames.js";
 import { useOnline } from "./useOnline.js";
-import { Chip, hasSoldByTag, SoldByTag, sumWideRows, TransactionTable, WhatText } from "./TransactionTable.jsx";
-import { HiddenAmount } from "./HiddenAmount.jsx";
+import { sumWideRows, TransactionTable } from "./TransactionTable.jsx";
+import { TransactionRow } from "./TransactionRow.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
-import { SECONDARY_FILL, SOFT_TILE } from "./softTile.js";
+import { SOFT_TILE } from "./softTile.js";
 
 // Summary tiles (rules_global.soft_tiles, 24 Nov 2026, phone and wide): Money in, Spent and Given on
 // credit are soft tiles (#F1F5F9, no border, no coloured edge, dark text). Each label has a small neutral
@@ -66,70 +66,6 @@ const FILTERS = ["all", "sold", "spent", "credit", "mine"];
 const filtersFor = (seesSpent) => (seesSpent ? FILTERS : FILTERS.filter((value) => value !== "spent"));
 // The Spent and Given on credit amounts: 22px bold, smaller only when the tile is too narrow for it.
 const TILE_AMOUNT = "whitespace-nowrap text-[length:max(17px,min(22px,14.3cqi))] font-amount leading-tight";
-
-// Amount colours (wiring 24): money in green with +, spent amber-brown with −, credit-only dark red
-// with no sign (nothing was received).
-const AMOUNT_TONES = {
-  in: { className: "text-status-money-in", sign: "+" },
-  spent: { className: "text-[#0F172A]", sign: "−" },
-  credit: { className: "text-[#0F172A]", sign: "" },
-  neutral: { className: "text-slate-800", sign: "" },
-  undone: { className: "", sign: "" }
-};
-
-// One row: title and amount on line 1, chips and time on line 2.
-// TAPPABLE ROWS (layout_v2 point 11, V2-4; it replaces wiring 24 "Rows are not buttons" on the phone): a cash sale, a
-// merchant-confirmed MoMo sale or a Cash + MoMo split (row.viewable) is ONE button, the whole row (56px or more), with
-// the tappable look of a row (white, the 1px #CBD5E1 hairline of the secondary look, no chevron), that opens 30 in
-// view mode. Every other row (credit sales, part payments, payments, money spent, debts, corrections) looks as today
-// and is not a button: no chevron, no hover, not focusable. Wide (the table) has no tappable rows.
-// An undone cash sale (rules_global.undo_cash_sale point 7) is the same button with every word muted (#475569), the
-// Undone chip and its amount with no sign; it still opens Details.
-// hidden (Home's Latest card, rules_global.home_layout point 5, with Hide amounts on): every amount of the row (the
-// amount, an amount in the title or a chip) is the masked form, and no accessible name carries a number.
-export function TransactionRow({ row, onOpen, hidden = false }) {
-  const view = describeTransactionRow(row);
-  const tone = AMOUNT_TONES[view.tone] ?? AMOUNT_TONES.neutral;
-  const label = view.ariaLabel && !hidden ? `${view.ariaLabel}. ${formatTime(row.timestamp)}` : undefined;
-  const masked = hidden ? <HiddenAmount /> : null;
-  const lines = (
-    <>
-      <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <b data-row-title="" className="min-w-0 text-lg font-name leading-tight [overflow-wrap:anywhere]">{hidden ? <WhatText text={view.title} masked={masked} /> : view.title}</b>
-        <b data-row-amount="" className={`shrink-0 whitespace-nowrap text-[22px] font-amount leading-tight ${tone.className}`}>{hidden ? <>{tone.sign}{masked}</> : `${tone.sign}${formatGhs(view.amountPesewas)}`}</b>
-      </div>
-      <div className="flex min-w-0 items-end justify-between gap-2">
-        <span className="flex min-w-0 flex-wrap gap-1.5">
-          {view.chips.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} masked={masked} />)}
-          {hasSoldByTag(row) && <SoldByTag name={row.soldByName} />}
-        </span>
-        <time className="shrink-0 whitespace-nowrap text-[17px] font-body text-slate-800" dateTime={new Date(row.timestamp).toISOString()}>
-          {formatTime(row.timestamp)}
-        </time>
-      </div>
-    </>
-  );
-  if (row.viewable && onOpen) {
-    return (
-      <div role="listitem" data-row-tone={view.tone} className="min-w-0">
-        <button
-          type="button"
-          data-row-open=""
-          aria-label={label}
-          onClick={() => onOpen(row.id)}
-          className={`flex min-h-14 w-full min-w-0 flex-col gap-1.5 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left ${row.undone ? "text-[#475569]" : "text-[#0F172A]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
-        >
-          {lines}
-        </button>
-      </div>
-    );
-  }
-  return (
-    <article role="listitem" aria-label={label} data-row-tone={view.tone} className="flex min-w-0 flex-col gap-1.5 rounded-[18px] border border-edge bg-white px-[15px] py-[11px]">
-      {lines}
-    </article>
-  );
-}
 
 // ---- Wide layout (wiring 24, D4): three cards, the filters, then one table. Wide only; the phone is unchanged. ----
 

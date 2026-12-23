@@ -212,7 +212,7 @@ test("24: rows are not buttons (no chevron, not focusable)", async () => {
     assert.equal(all(row, (n) => n.type === "button" || n.type === "a").length, 0);
     assert.doesNotMatch(cls(row), /hover:|cursor-pointer/);
   }
-  assert.doesNotMatch(readFileSync(new URL("../src/pos/TodaysTransactions.jsx", import.meta.url), "utf8"), /ChevronRight/);
+  for (const file of ["TodaysTransactions.jsx", "TransactionRow.jsx"]) assert.doesNotMatch(readFileSync(new URL(`../src/pos/${file}`, import.meta.url), "utf8"), /ChevronRight/, file);
 });
 
 // Stock bought on credit (wiring 24, decided 11 Nov 2026). The supplier is stored as "kofi

@@ -62,7 +62,6 @@ import AccessLost, { useAccessLost } from "./AccessLost.jsx";
 import LocalRecordsNote from "./LocalRecordsNote.jsx";
 import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
 import { ConnectShop, ReconnectShop, RecoveryCode } from "./ConnectScreens.jsx";
-import NotSent from "./NotSent.jsx";
 import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
@@ -70,7 +69,6 @@ import Home from "./Home.jsx";
 import AccountSheet from "./AccountSheet.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
 import WhatsAppOfflineSheet from "./WhatsAppOfflineSheet.jsx";
-import TodaysTransactions from "./TodaysTransactions.jsx";
 import { posText as t } from "./i18n.js";
 import { spentSavedNotice, stockSavedNotice } from "./expenseNotice.js";
 import { PosBottomNav, PosHeader, PosPage, PosSideNav, TaskColumnContext } from "./PosComponents.jsx";
@@ -143,6 +141,8 @@ const CustomerRecordView = lazyScreen("people", "CustomerRecordView");
 const SpentMoney = lazyScreen("people", "SpentMoney");
 const StockOnCredit = lazyScreen("people", "StockOnCredit");
 const YouOweSuppliers = lazyScreen("people", "YouOweSuppliers");
+const TodaysTransactions = lazyScreen("records", "TodaysTransactions");
+const NotSent = lazyScreen("records", "NotSent");
 
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
 // 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.

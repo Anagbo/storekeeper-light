@@ -77,7 +77,7 @@ export const ALLOW = {
   "StaffScreens.jsx otherShops": "which shops a new salesperson works in",
   "StaffScreens.jsx details": "the facts of one phone",
   "SupplierScreens.jsx SUPPLIER_CATEGORIES": "choices",
-  "TodaysTransactions.jsx view.chips": "the tags of one row",
+  "TransactionRow.jsx view.chips": "the tags of one row",
   "TodaysTransactions.jsx filtersFor(seesSpent)": "filters",
   "TransactionTable.jsx view.details": "the tags of one row",
   "TransactionTable.jsx String(text).split(AMOUNT_IN_TEXT)": "the words of one line",

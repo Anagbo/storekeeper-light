@@ -11,7 +11,8 @@ export const screenLoaders = {
   money: () => import("./MyMoney.jsx"),
   settings: () => import("./settingsGroup.js"),
   items: () => import("./itemsGroup.js"),
-  people: () => import("./peopleGroup.js")
+  people: () => import("./peopleGroup.js"),
+  records: () => import("./recordsGroup.js")
 };
 
 const files = new Map();

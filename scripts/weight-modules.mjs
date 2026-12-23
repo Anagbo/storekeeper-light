@@ -1,11 +1,11 @@
-// A Vite plugin that prints the 40 biggest modules of each chunk, to see what a chunk is made of. Off unless asked for:
+// A Vite plugin that prints the 100 biggest modules of each chunk, to see what a chunk is made of. Off unless asked for:
 //   $env:WEIGHT_MODULES = "1"; npm.cmd run build
 // The sizes are of each module's own code in the chunk before it is made small, gzipped alone, so they add up to more
 // than the chunk: they say what is big, not how big the chunk is.
 import { relative } from "node:path";
 import { gzipSync } from "node:zlib";
 
-const SHOWN = 40;
+const SHOWN = 100;
 
 export function weightModules() {
   return {

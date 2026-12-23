@@ -72,7 +72,7 @@ test("no screen writes its own red, amber, WhatsApp or online shade", () => {
 // these. [what, file, the text that finds the line, the class]
 const PLACES = [
   ["money in on Home", "src/pos/Home.jsx", 'data-cell="money-in" className=', "text-status-money-in"],
-  ["money in on 24", "src/pos/TodaysTransactions.jsx", 'sign: "+"', "text-status-money-in"],
+  ["money in on 24", "src/pos/TransactionRow.jsx", 'sign: "+"', "text-status-money-in"],
   ["money in in the wide table", "src/pos/TransactionTable.jsx", 'sign: "+"', "text-status-money-in"],
   ["debts paid on Money", "src/pos/MyMoney.jsx", 'data-row="debts-paid"', "text-status-green-900"],
   ["the tick of Payment received", "src/pos/DebtCollection.jsx", "data-check-circle=", "bg-status-green-900"],

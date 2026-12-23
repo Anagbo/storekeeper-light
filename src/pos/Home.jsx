@@ -33,7 +33,7 @@ import { phoneHeroSize, SOFT_HERO, SOFT_HERO_EYE, SOFT_HERO_LABEL, WIDE_HERO } f
 import { useCan } from "../sync/role.js";
 import { createPosTransactionRows, withoutMoneySpent } from "./transactionFeed.js";
 import { compactLine, describeWideRow, TransactionTable, WhatText } from "./TransactionTable.jsx";
-import { TransactionRow } from "./TodaysTransactions.jsx";
+import { TransactionRow } from "./TransactionRow.jsx";
 
 // The quiet "not counted" line counts only the skipped records that fall in the period Home shows
 // (today); a reversal from another day that the totals query also reads is not counted here.
