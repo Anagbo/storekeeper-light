@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import { db } from "../src/db/db.js";
-import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { waitFor } from "./helpers/waitFor.js";
 import { weightRole } from "./helpers/weights.js";
 import { findBack } from "./helpers/screenHeader.js";
 
@@ -153,7 +154,11 @@ test("47 rows: Backup and restore has the second line Save or restore your recor
 
 test("47 rows: the shop and preference rows have no icons", async () => {
   const { view } = await mountSettings();
-  const preferences = nodes(view.tree, (node) => node.type === "label" && /Show estimated profit/.test(textOf(node)));
+  const found = () => nodes(view.tree, (node) => node.type === "label" && /Show estimated profit/.test(textOf(node)));
+  // The row is drawn once the switch's saved value is read.
+  flushEffects(view);
+  await waitFor(() => { view.rerender(); return found().length > 0; }, "the profit row");
+  const preferences = found();
   assert.equal(preferences.length, 1, "one preference row");
   for (const label of preferences) assert.equal(nodes(label, (node) => node.type === "svg").length, 0);
 });

@@ -201,8 +201,9 @@ export function SettingsProfitTools({
   const [phoneDraft, setPhoneDraft] = useState(params.shopPhoneDraft ?? null);
   const address = addressDraft ?? savedDetails.address;
   const shopPhone = phoneDraft ?? savedDetails.phone;
-  // One switch hides the Estimated profit card on My money (33). It is on by default.
-  const [showProfit, setShowProfit] = useState(true);
+  // One switch hides the Estimated profit card on My money (33). It is on by default. null until the saved value is
+  // read: the row is not drawn before that, so a switch saved as off is never drawn on.
+  const [showProfit, setShowProfit] = useState(null);
   const [momoSetUp, setMomoSetUp] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -407,7 +408,7 @@ export function SettingsProfitTools({
             <CardTitle id="settings-preferences">{t("settings.groupPreferences")}</CardTitle>
             {/* The thin row line of the phone's Settings cards between the two switches. */}
             <div data-preferences-rows="" className="divide-y divide-edge-soft">
-              {seesProfit && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
+              {seesProfit && showProfit !== null && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
               {requireItemsRow}
               <ColoursRow wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
               <ExcelLookRow wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
@@ -461,7 +462,7 @@ export function SettingsProfitTools({
 
       {(seesProfit || owner) && (
         <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
-          {seesProfit && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
+          {seesProfit && showProfit !== null && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
           {requireItemsRow}
           <ColoursRow subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
           <ExcelLookRow subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />

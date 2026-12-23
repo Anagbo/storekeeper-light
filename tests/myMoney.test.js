@@ -15,7 +15,7 @@ import {
   loadAverageWeeklyProfit,
   summarizeMyMoney
 } from "../src/pos/myMoneyReport.js";
-import { findButton, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { waitFor } from "./helpers/waitFor.js";
 import { sale } from "./helpers/builders.js";
 
@@ -316,7 +316,11 @@ test("3.11: amounts come from the formatter, not typed in the screen", () => {
 test("3.11: Settings has one switch that hides the profit card; it is on by default and is saved", async () => {
   const { SettingsProfitTools } = await loadJsx("src/pos/SettingsScreens.jsx");
   const view = render({ type: SettingsProfitTools, props: { shopName: "My shop", onShopNameChange() {}, onBack() {}, onOpenBackup() {}, onOpenMomoSettings() {}, onOpenPlan() {}, onOpenSubscription() {} } });
-  const switches = [...walk(view.tree)].filter((node) => node.type === "input" && node.props.role === "switch" && node.props.id === "settings-profit");
+  const found = () => [...walk(view.tree)].filter((node) => node.type === "input" && node.props.role === "switch" && node.props.id === "settings-profit");
+  assert.equal(found().length, 0, "not drawn before the saved value is read");
+  flushEffects(view);
+  await waitFor(() => { view.rerender(); return found().length > 0; }, "the profit switch");
+  const switches = found();
   assert.equal(switches.length, 1, "one switch for the profit card (the other switch is Sound)");
   assert.equal(switches[0].props.checked, true, "shown by default");
   assert.match(textOf(view.tree), /Show estimated profit/);

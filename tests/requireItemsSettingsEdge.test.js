@@ -74,7 +74,8 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
         // is its own line under the row, tied to the switch.
         const helper = "A salesperson cannot sell by amount only. You still can.";
         // The row comes with its own file and once the setting and the items are read: wait for it, then it must be right at once.
-        const row = await waitFor(async () => { const r = await app.evaluate(ROW); return r?.help === helper && r; }, `${at}: the row with “${helper}”`);
+        // On pilot also for the profit switch above it, which is drawn once its own saved value is read.
+        const row = await waitFor(async () => { const r = await app.evaluate(ROW); return r?.help === helper && (r.profit || !seed.startsWith("pilot")) && r; }, `${at}: the row with “${helper}”`);
         assert.equal(row.disabled, empty, `${at}: disabled only without items`);
         const on = seed.endsWith("On");
         const why = await app.evaluate(`(() => { const input = document.getElementById("settings-require-items"); const reason = document.getElementById("settings-require-items-why"); if (!reason) return null; const r = reason.getBoundingClientRect(); return { text: reason.innerText.trim(), tied: input.getAttribute("aria-describedby").includes("settings-require-items-why"), visible: Boolean(reason.offsetParent), left: r.left, right: r.right, below: r.top >= input.closest("label").getBoundingClientRect().bottom - 0.5, size: getComputedStyle(reason).fontSize }; })()`);

@@ -60,6 +60,11 @@ async function mountSettings(overrides) {
 const nodes = (tree, predicate) => [...walk(tree)].filter(predicate);
 const headings = (tree) => nodes(tree, (node) => node.type === "h2").map((node) => textOf(node).trim());
 const switches = (tree) => nodes(tree, (node) => node.type === "input" && node.props.role === "switch");
+// The profit switch is drawn once its saved value is read.
+async function profitDrawn(view) {
+  flushEffects(view);
+  await waitFor(() => { view.rerender(); return switches(view.tree).some((node) => node.props.id === "settings-profit"); }, "the profit switch");
+}
 const shopInput = (tree) => nodes(tree, (node) => node.type === "input" && node.props.type !== "checkbox" && node.props.type !== "file")[0];
 const saveButton = (tree) => nodes(tree, (node) => node.type === "button" && textOf(node).trim() === "Save")[0];
 const row = (tree, title) => nodes(tree, (node) => node.type === "button" && textOf(node).includes(title)).at(-1);
@@ -102,6 +107,7 @@ test("47: the owner's switches are Show estimated profit and Salespersons must a
   // The second switch is drawn once the setting and the items are read; these render tests have no live database.
   setLiveQuery((deps, query) => (/hasItems/.test(String(query)) ? { on: false, hasItems: true } : undefined));
   const { view } = await mountSettings();
+  await profitDrawn(view);
   setLiveQuery(null);
   const list = switches(view.tree);
   assert.deepEqual(list.map((node) => node.props.id), ["settings-profit", "settings-require-items"], "the profit switch, then the sell_items_first switch");
@@ -117,6 +123,7 @@ test("47: the owner's switches are Show estimated profit and Salespersons must a
 
 test("47: the profit switch toggles and is saved", async () => {
   const { view } = await mountSettings();
+  await profitDrawn(view);
   const [profit] = switches(view.tree);
   assert.equal(profit.props.checked, true);
   assert.equal(profit.props["aria-checked"], true);
