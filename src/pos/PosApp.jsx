@@ -173,6 +173,9 @@ function getSavedShopName() {
 // The screens before anyone has signed in (74, 77, 78): wide shows no navigation rows on them.
 const SIGN_IN_ROUTES = new Set([POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin]);
 
+// The pages that open Collect (25): on wide the one it was opened from stays behind it.
+const COLLECT_OPENERS = new Set([POS_ROUTES.Home, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.DebtorDetail]);
+
 // visual_system point 16: every screen, phone and wide, sits on the one page background (theme.css paints
 // the token on .pos-app; white since 20 Dec 2026); no screen sets its own.
 // wide_layout.page_types.task_column: every sale, collect, plan, MoMo, supplier, spent-money,
@@ -255,8 +258,12 @@ export default function PosApp() {
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
   const blocked = !screenAllowed(routeState, useCanCheck(), useIsLocked());
   useEffect(() => { if (blocked) commit(startRouteState()); }, [blocked]);
+  // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
+  const layout = useLayout();
   // layout_v2 point 2: a start on Sell (startRoot) becomes 20 when the shop has a sellable item, else 15.
   // 'Who is selling' stays where it is: entering Sell with items asks first on a shared phone.
+  // On wide 20 opens and 87 asks over it (wide_v2 I: the page is behind the dialog, never the loading line). Closed
+  // with nobody chosen, every save on 20 asks again.
   useEffect(() => {
     if (storedRouteState.current !== POS_ROUTES.Sell || storedRouteState.params[START_ROOT] !== true) return undefined;
     let active = true;
@@ -269,11 +276,16 @@ export default function PosApp() {
     }
     hasSellableProduct().then((withItems) => {
       if (!active || routeRef.current !== origin) return;
+      if (withItems && layout.wide) {
+        enter(true);
+        askSellerFirst(null);
+        return;
+      }
       if (withItems && askSellerFirst(() => enter(true))) return;
       enter(withItems);
     }, () => enter(false));
     return () => { active = false; };
-  }, [storedRouteState]);
+  }, [storedRouteState, layout.wide]);
   // Every module a save loads on demand is requested once the shop opens, so no save, sale or
   // payment starts the first network request for its writer.
   useEffect(() => {
@@ -473,8 +485,6 @@ export default function PosApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const menuWasOpen = useRef(false);
-  // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
-  const layout = useLayout();
   wideRef.current = layout.wide;
   const typingOnSell = useTypingOnSellShown();
   // layout_v2 point 9 (V2-4): the strip after a sale, kept in the sale-draft store.
@@ -906,7 +916,14 @@ export default function PosApp() {
     await withSaveModule("suppliers", ({ updateSupplier }) => updateSupplier(details));
   }
 
-  const route = routeState.current;
+  // The page that is drawn: the screen showing, except on wide while Collect (25) is open. There 25 is a dialog
+  // (collectDialog below) and the page behind it is the page it was opened from (rules_global.wide_v2 I): Home, Owed or
+  // 29, the same element in the same place, so it keeps its scroll and what was typed in it.
+  const collectOnWide = layout.wide && routeState.current === POS_ROUTES.CollectPayment;
+  const collectOpener = collectOnWide ? screenBelow(routeState) : null;
+  const pageState = !collectOnWide ? routeState
+    : COLLECT_OPENERS.has(collectOpener?.current) ? collectOpener : createRouteState(POS_ROUTES.Home);
+  const route = pageState.current;
   const reconnecting = route === POS_ROUTES.ReconnectShop;
   const hidePhoneHeader = route === POS_ROUTES.SignIn || reconnecting;
   const showResend = !accessLost && !hidePhoneHeader && route !== POS_ROUTES.ChoosePin;
@@ -1255,7 +1272,7 @@ export default function PosApp() {
     />
   ) : route === POS_ROUTES.DebtorDetail ? (
     <DebtorDetail
-      params={routeState.params}
+      params={pageState.params}
       onBack={navigateBack}
       onNavigate={navigate}
       shopName={shopName}
@@ -1269,8 +1286,9 @@ export default function PosApp() {
       shopName={shopName}
       onCollect={(debt) => navigate(POS_ROUTES.CollectPayment, { debtId: debt.id, customerName: debt.customerName })}
       layout={layout}
-      params={routeState.params}
-      onUpdateParams={updateCurrentParams}
+      params={pageState.params}
+      // Behind Collect the params on screen are the sheet's, not Owed's.
+      onUpdateParams={pageState === routeState ? updateCurrentParams : undefined}
       // D3: the selected person, the 29/43 screen itself in a pane (no Back, no Done); every action
       // goes where the phone screen sends it.
       renderDetail={(person) => (
@@ -1368,6 +1386,21 @@ export default function PosApp() {
     <PlannedScreen route={route} params={routeState.params} onBack={navigateBack} onOpenBackup={() => navigate(POS_ROUTES.BackupRestore)} />
   );
 
+  // 25 on wide, over the page it was opened from: Close, Escape and the scrim go back to that page.
+  const collectDialog = collectOnWide && setupReady && !blocked ? (
+    <PosErrorBoundary key={`collect:${pickRemount}`} onBack={navigateBack}>
+      <Suspense fallback={null}>
+        <CollectPayment
+          params={routeState.params}
+          onClose={navigateBack}
+          onNavigate={navigate}
+          onUpdateParams={updateCurrentParams}
+          onRecordCollection={saveDebtCollection}
+        />
+      </Suspense>
+    </PosErrorBoundary>
+  ) : null;
+
   const page = (
     <PosErrorBoundary key={`${route}:${pickRemount}`} onBack={navigateBack}>
       <Suspense fallback={<PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}>
@@ -1430,9 +1463,10 @@ export default function PosApp() {
           </div>
           {layout.wide ? (
             <div data-wide-content="" className="mx-auto flex w-full min-w-0 flex-[1_0_auto] flex-col" style={{ maxWidth: WIDE_CONTENT_MAX_PX }}>
-              <PageBackContext.Provider value={wideBackShown(routeState)}>
+              <PageBackContext.Provider value={wideBackShown(pageState)}>
                 <TaskColumnContext.Provider value={taskColumn ? layout.mode : null}>{page}</TaskColumnContext.Provider>
               </PageBackContext.Provider>
+              {collectDialog}
             </div>
           ) : page}
         </div>

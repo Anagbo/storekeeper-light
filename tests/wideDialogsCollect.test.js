@@ -85,16 +85,44 @@ test("25 Collect on wide (768, 1280) is a WideDialog with the phone sheet's cont
   }
 });
 
-test("25 on wide: Escape and a click on the scrim are Close (Home)", async () => {
+// rules_global.wide_v2 I: the page behind a dialog is the page it was opened from, and closing goes back to it.
+const drawn = (app, name) => nodes(app.view.tree).some((node) => node.type?.name === name);
+test("25 on wide, opened from Home: Home stays behind; Escape and a click on the scrim go back to it", async () => {
   const app = await open(1280);
+  for (const close of [() => pressKey("Escape"), () => scrimClick(app)]) {
+    await open25(app);
+    assert.ok(drawn(app, "Home"), "Home is behind");
+    close();
+    await app.settle();
+    assert.equal(app.route, "Home");
+    assert.equal(sheet(app, "collect-title"), null);
+  }
+});
+
+test("25 on wide, opened from Owed: Owed stays behind with its header as it was, never Home; closing goes back to it", async () => {
+  for (const width of [768, 1280]) {
+    const app = await open(width);
+    for (const close of [() => pressKey("Escape"), () => scrimClick(app)]) {
+      if (app.route !== "PeopleWhoOweYou") await app.side("PeopleWhoOweYou");
+      const before = nodes(app.view.tree).filter((node) => node.type === "h1").map((node) => textOf(node));
+      await app.tap(/^Collect/);
+      assert.equal(app.route, "CollectPayment");
+      assert.ok(sheet(app, "collect-title"), `${width}: the dialog`);
+      assert.equal(drawn(app, "Home"), false, `${width}: not Home`);
+      assert.deepEqual(nodes(app.view.tree).filter((node) => node.type === "h1").map((node) => textOf(node)), before, `${width}: Owed is behind`);
+      close();
+      await app.settle();
+      assert.equal(app.route, "PeopleWhoOweYou", `${width}: back on Owed`);
+      assert.equal(sheet(app, "collect-title"), null);
+    }
+  }
+});
+
+test("25 on the phone is unchanged: Home behind it, and Close goes to the start", async () => {
+  const app = await open();
   await open25(app);
-  pressKey("Escape");
-  await app.settle();
-  app.expectAtStart("Close on 25 goes to the start (layout_v2 point 12)");
-  assert.equal(sheet(app, "collect-title"), null);
-  await open25(app);
-  scrimClick(app);
-  await app.settle();
+  assert.ok(drawn(app, "Home"));
+  await app.tap("Close");
   app.expectAtStart("Close on 25 goes to the start (layout_v2 point 12)");
 });
 
