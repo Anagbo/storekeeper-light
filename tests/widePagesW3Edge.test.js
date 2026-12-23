@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { contrast } from "./helpers/colourContrast.js";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// rules_global.wide_v2, run W3 (23 Dec 2026), in real Edge: the Settings hints.
+// rules_global.wide_v2, run W3 (23 Dec 2026), in real Edge: helper lines, the Settings hints, titles, Home's
+// actions, cards in two columns, Settings panes 82 and 86, one hint on an empty page, the salesperson's centred
+// pages, Next on 15 and the dates on 46. At 1280x720 and 1024x768, and on the phone at 360 where the rule is the same.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 const SIZES = { 340: 667, 360: 740, 768: 1024, 1024: 768, 1280: 720, 1920: 1080 };
@@ -22,7 +25,7 @@ const owedTo = (name, amount, days) => `await recordExpense({ amountPesewas: ${a
 const seeds = {
   empty: START,
   item: `${START}\n  ${BREAD}`,
-  suppliers: `${START}\n  ${owedTo("Late Wholesale", 185000, -4)} ${owedTo("Nana Akosua Frimpomaa-Boateng Wholesale Distributors", 98765432, -120)} ${owedTo("Kofi Traders", 123456789, 25)}`,
+  suppliers: `${START}\n${owedTo("Late Wholesale", 185000, -4)} ${owedTo("Nana Akosua Frimpomaa-Boateng Wholesale Distributors", 98765432, -120)} ${owedTo("Kofi Traders", 123456789, 25)}`,
   seller: `localStorage.clear(); sessionStorage.clear();
   const shopId = await openFreshShop();
   ${BREAD}
@@ -47,6 +50,47 @@ async function settings(app, width) {
   await waitFor(() => app.evaluate(`document.querySelectorAll("[data-look-hint]").length === 2`), "the two hints");
   await settle(app);
 }
+
+// The helper lines in view: size, colour and the fill behind each, as #RRGGBB (a canvas reads any colour form).
+const HELPERS = `(() => {
+  const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const rgba = (colour) => { context.clearRect(0, 0, 1, 1); context.fillStyle = colour; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data]; };
+  const hex = (colour) => "#" + rgba(colour).slice(0, 3).map((part) => part.toString(16).padStart(2, "0")).join("");
+  const fill = (el) => { for (let node = el; node; node = node.parentElement) { const colour = getComputedStyle(node).backgroundColor; if (rgba(colour)[3] === 255) return hex(colour); } return "#ffffff"; };
+  return [...document.querySelectorAll(".text-helper")].filter((el) => el.getClientRects().length && el.textContent.trim() && !el.closest(".sr-only"))
+    .map((el) => ({ text: el.textContent.trim().slice(0, 40), size: getComputedStyle(el).fontSize, colour: hex(getComputedStyle(el).color), fill: fill(el) }));
+})()`;
+test("helper lines on six screens at 360, 1280 and 1024 are 13px and 4.5:1 or more on what is behind them", { skip, timeout: 600_000 }, async () => {
+  const shows = (title) => `[...document.querySelectorAll("main h1")].some((h) => h.textContent.trim() === ${JSON.stringify(title)})`;
+  const SCREENS = [
+    ["15 Sell by amount", (app) => app.sellByAmount(), `!!document.querySelector("main output")`],
+    ["41 New item", (app) => app.steps(["tab:Items", "New item$"]), `!!document.querySelector("[data-cost-helper]")`],
+    ["44 Money spent", (app) => app.steps(["tab:Home", "^Money spent"]), shows("Money spent")],
+    ["33 My money", (app) => app.tab("Money"), shows("My money")],
+    ["46 You owe suppliers", (app) => app.steps(["tab:Money", "See list|^You owe"]), `document.querySelectorAll("[data-supplier]").length === 3`],
+    ["47 Settings", (app, width) => settings(app, width), `document.querySelectorAll("[data-look-hint]").length === 2`]
+  ];
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    let lowest = { ratio: 21 };
+    for (const width of [360, 1280, 1024]) {
+      for (const [name, go, ready] of SCREENS) {
+        await open(app, "suppliers", width);
+        await go(app, width);
+        await waitFor(() => app.evaluate(ready), `${width}: ${name}`);
+        await settle(app);
+        const lines = await app.evaluate(HELPERS);
+        assert.ok(lines.length > 0, `${width}: ${name}: it has a helper line`);
+        for (const { text, size, colour, fill } of lines) {
+          assert.equal(size, "13px", `${width}: ${name}: “${text}”`);
+          const ratio = contrast(colour, fill);
+          assert.ok(ratio >= 4.5, `${width}: ${name}: “${text}” ${colour} on ${fill} is ${ratio.toFixed(2)}:1`);
+          if (ratio < lowest.ratio) lowest = { ratio, colour, fill, text };
+        }
+      }
+    }
+    console.log(`lowest contrast ${lowest.ratio.toFixed(2)}:1, ${lowest.colour} on ${lowest.fill}: ${lowest.text}`);
+  });
+});
 
 // A hint in its real place with these words: the lines it takes, the width of its words and of its place.
 const HINT = (id, words) => `(() => {
