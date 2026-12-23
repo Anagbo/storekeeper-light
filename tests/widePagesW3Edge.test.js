@@ -90,6 +90,31 @@ test("Home at 768, 1024, 1280 and 1920: Sell two thirds and Money spent one thir
   });
 });
 
+// The cards of an analysis screen: two columns from 1024px, the first card of each at the same top.
+const COLUMNS = `(() => {
+  const cards = [...document.querySelectorAll("[data-money-cards] > *")].filter((el) => el.getClientRects().length).map((el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) }; });
+  const main = document.querySelector("main");
+  return { cards, sideways: main.scrollWidth - main.clientWidth };
+})()`;
+test("What sells and Customers and sellers at 1280 and 1024: the cards in two columns", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    for (const width of [1280, 1024]) {
+      for (const name of ["What sells", "Customers and sellers"]) {
+        await open(app, "item", width);
+        await app.click("^More details$");
+        await app.click(`^${name}$`);
+        await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent.trim() === ${JSON.stringify(name)} && document.querySelectorAll("[data-money-cards] > *").length > 1`), `${width}: ${name}`);
+        await settle(app);
+        const { cards, sideways } = await app.evaluate(COLUMNS);
+        const [first, second] = cards;
+        assert.ok(first.top === second.top && second.left > first.right, `${width}: ${name}: the second card is beside the first`);
+        assert.equal(new Set(cards.map(({ left }) => left)).size, 2, `${width}: ${name}: two columns`);
+        assert.ok(sideways <= 0, `${width}: ${name}: no sideways scroll`);
+      }
+    }
+  });
+});
+
 const TITLES = `[...document.querySelectorAll("main h1")].filter((h) => h.getClientRects().length).map((h) => h.textContent.trim())`;
 test("a page is titled as its row in the bar or the sidebar: Items at 360, Items and Sell at 1280", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds, startUp: true }, async (app) => {

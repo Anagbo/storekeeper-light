@@ -114,9 +114,9 @@ test("My money: the Where your money should be total equals the hero amount (Thi
 });
 
 // rules_global.blended_profit build decision 1 (15 Dec 2026) replaced the hero and profit pairing of row 1:
-// Money left spans row 1, and the profit block comes under the money cards (here N 0: Estimated profit
-// alone, across the row).
-test("My money wide: Money left spans row 1 and Estimated profit alone spans the row under the money cards at 1024 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+// Money left spans row 1. rules_global.wide_v2 F (23 Dec 2026): under it two columns of cards: Money in, Money spent
+// and Where your money should be at the left, the profit (here N 0: Estimated profit alone) and the balances at the right.
+test("My money wide: Money left spans row 1; under it the money cards at the left and the profit at the right, at 1024 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[1024, 768], [1280, 800]]) {
       await openMyMoney(app, width, height);
@@ -130,10 +130,10 @@ test("My money wide: Money left spans row 1 and Estimated profit alone spans the
         };
       })()`);
       const at = `${width}px`;
-      assert.ok(Math.abs(m.hero.left - m.moneyIn.left) <= 1 && Math.abs(m.hero.right - m.shouldHave.right) <= 1, `${at}: Money left across row 1`);
+      assert.ok(Math.abs(m.hero.left - m.moneyIn.left) <= 1 && Math.abs(m.hero.right - m.profit.right) <= 1, `${at}: Money left across row 1`);
       assert.ok(m.moneyIn.top >= m.hero.bottom, `${at}: the money cards under Money left`);
-      assert.ok(m.profit.top >= m.shouldHave.bottom, `${at}: the profit card under the money cards`);
-      assert.ok(Math.abs(m.profit.left - m.moneyIn.left) <= 1 && Math.abs(m.profit.right - m.shouldHave.right) <= 1, `${at}: Estimated profit alone spans the row`);
+      assert.ok(Math.abs(m.shouldHave.left - m.moneyIn.left) <= 1 && m.shouldHave.top > m.moneyIn.bottom, `${at}: Where your money should be in the left column`);
+      assert.ok(Math.abs(m.profit.top - m.moneyIn.top) <= 1 && m.profit.left > m.moneyIn.right, `${at}: Estimated profit starts the right column`);
     }
   });
 });

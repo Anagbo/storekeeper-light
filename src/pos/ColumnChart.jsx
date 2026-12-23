@@ -13,7 +13,7 @@ const MAX_COLUMNS = 31;
 export const NAMED_COLUMNS = 7;
 
 // The plain rows, one per column (name, value): the Show as a list view, and what screen readers get.
-function RowListRows({ rows, format, text, id, className = "" }) {
+export function RowListRows({ rows, format, text, id, className = "" }) {
   return (
     <ul id={id} data-day-list="" className={`flex min-w-0 flex-col ${className}`}>
       {rows.map((row) => (

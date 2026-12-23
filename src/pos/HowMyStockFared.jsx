@@ -7,7 +7,7 @@ import { loadHideAmounts } from "../db/preferences.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { formatDate } from "../lib/formatDate.js";
 import { formatQuantity } from "../lib/quantity.js";
-import { ExportButtons } from "./ExportButtons.jsx";
+import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { posText as t } from "./i18n.js";
 import { profitLine, quantityLines, salesLine } from "./ItemDeliveries.jsx";
 import { useLayoutContext } from "./layout.js";
@@ -23,7 +23,8 @@ import { useStockBatches } from "./useStockBatches.js";
 // rules_global.analysis_screens point 3 and stock_leftovers point 1: the Stock screen of More details: Money on your
 // shelf (only for a person who may see costs), Running out soon, then How my stock fared. Owner only, as More
 // details. The period chooses the deliveries by the day they arrived; their figures are as of now, so another
-// period reads nothing again. Last, the stock of now as a file (ExportButtons), read and made only when it is asked for.
+// period reads nothing again. Last (wide: beside the title), the stock of now as a file (ExportButtons), read and made only
+// when it is asked for.
 
 const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -82,12 +83,14 @@ function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
 }
 
 // The deliveries of the period (rules_global.list_limit). start: how many were showing when a row was opened, for Back.
-function DeliveryList({ rows, start, seesCost, hidden, wide, onOpen }) {
+// columns: the deliveries in two columns, newest first from left to right.
+function DeliveryList({ rows, start, seesCost, hidden, wide, columns, onOpen }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <LimitedList rows={rows} start={start} rowSelector="[data-stock-row]" describedBy="stock-fared-heading">{(shownRows, shown) => (
-        shownRows.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />)
-      )}</LimitedList>
+      <LimitedList rows={rows} start={start} rowSelector="[data-stock-row]" describedBy="stock-fared-heading">{(shownRows, shown) => {
+        const cards = shownRows.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />);
+        return columns ? <div className="grid min-w-0 grid-cols-2 gap-4">{cards}</div> : cards;
+      }}</LimitedList>
     </div>
   );
 }
@@ -96,7 +99,7 @@ function DeliveryList({ rows, start, seesCost, hidden, wide, onOpen }) {
 const loadItemNames = async () => (await db.products.toArray()).filter((item) => !isDeleted(item)).map(({ id, name }) => [id, name]);
 
 export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpdateParams }) {
-  const { wide, wideMyMoney } = useLayoutContext();
+  const { wide, wideMyMoney, mode } = useLayoutContext();
   const shown = useClosesForOtherSeller(onBack);
   const period = usePeriodChoice(params);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -120,22 +123,28 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
     onUpdateParams({ moneyChoice: period.choice, stockPage: { periodKey, shownRows } });
     onNavigate("ItemDeliveries", { itemId });
   }
+  const exportButtons = shown ? <ExportButtons screen="stock" wide={wide} /> : null;
 
   return (
-    <PosPage className="flex flex-col gap-3">
-      <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} />
-      {items && names && loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
-      {items && names && <RunningOutSoon items={items} names={names} wide={wide} />}
+    <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-3"}`}>
+      <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} right={wide ? exportButtons : null} rightWidth={EXPORT_WIDTH_PX} />
+      {/* Wide (wide_v2 F): the two cards beside each other; a card that is alone has the whole width. */}
+      {items && names && (
+        <div data-stock-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2 [&>*:only-child]:col-span-2" : "grid-cols-1"}`}>
+          {loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
+          <RunningOutSoon items={items} names={names} wide={wide} />
+        </div>
+      )}
       <SectionHeading id="stock-fared-heading">{t("stockFared.heading")}</SectionHeading>
-      <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} className={wide ? "w-full max-w-[420px]" : ""} />
+      <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} inRow={wide} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <p data-deliveries-note="" className="text-helper font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
       {failed && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t("items.loadFailed")}</p>}
       {!rows && !failed && <p role="status" className="rounded-xl bg-light-press p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
       {rows?.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("stockFared.empty")}</p>}
       {rows?.length > 0 && <DeliveryList key={periodKey} rows={rows} start={params.stockPage?.periodKey === periodKey ? params.stockPage.shownRows : undefined}
-        seesCost={loaded.seesCost} hidden={hidden} wide={wide} onOpen={open} />}
-      {shown && <ExportButtons screen="stock" wide={wide} />}
+        seesCost={loaded.seesCost} hidden={hidden} wide={wide} columns={wideMyMoney} onOpen={open} />}
+      {!wide && exportButtons}
     </PosPage>
   );
 }

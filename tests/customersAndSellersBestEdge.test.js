@@ -36,7 +36,7 @@ const PAGE = (count) => `(() => {
   const note = box(card.querySelector("[data-only-credit]"));
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth, noteGap: note.top - title.bottom,
-    bottom: own.bottom, spendingTop: box(document.querySelector('[data-money-card="spending"]')).top,
+    bottom: own.bottom, right: own.right, spendingLeft: box(document.querySelector('[data-money-card="spending"]')).left, spendingTop: box(document.querySelector('[data-money-card="spending"]')).top,
     rows: [...card.querySelectorAll("[data-customers-row]")].map((row) => {
       const name = row.querySelector("[data-row-name]");
       const facts = [...row.querySelectorAll("[data-row-fact]")];
@@ -74,11 +74,13 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         assert.deepEqual(page.small, [], `${at}: no text under 17px`);
         assert.equal(page.phone, false, `${at}: no phone number in the page`);
         assert.ok(page.noteGap >= 0 && page.noteGap <= 8, `${at}: who is listed stands directly under the title (${page.noteGap})`);
-        assert.ok(page.bottom <= page.spendingTop, `${at}: above the spending card`);
+        // rules_global.wide_v2 F (23 Dec 2026): two columns on wide, the customers left and the spending right.
+        assert.ok(width === 1280 ? page.right < page.spendingLeft : page.bottom <= page.spendingTop, `${at}: above the spending card, wide at its left`);
         for (const row of page.rows) {
           assert.ok(row.height >= 48, `${at}: ${row.name} is 48px or taller (${row.height})`);
           assert.ok(row.oneLine, `${at}: the amount and the date of ${row.name} do not break`);
-          if (width === 1280) assert.ok(row.beside, `${at}: ${row.name} and its facts on one line`);
+          // Half the page has no room for a name, an amount and a date on one line: the facts are under the name.
+          if (width === 1280) assert.ok(!row.beside, `${at}: the facts of ${row.name} under the name`);
         }
         return page;
       };

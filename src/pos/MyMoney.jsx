@@ -23,7 +23,7 @@ import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED, showShopRow } from "./combinedMoney.js";
 import { ShopDropdown, ShopRows, shopLabel } from "./MyMoneyShops.jsx";
-import { ExportButtons } from "./ExportButtons.jsx";
+import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { MoreDetailsRow } from "./MoreDetails.jsx";
 import { currentShopName } from "../db/shops.js";
 import { switchShop } from "../sync/shopSwitch.js";
@@ -199,7 +199,13 @@ export default function MyMoney({
       titleProps={{ id: shopsInfo.combine ? "my-money-title" : undefined }}
       onBack={onBack}
       wide={layout.wide}
-      right={<HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT}`} />}
+      rightWidth={layout.wide && ready && allShops ? EXPORT_WIDTH_PX + 12 + 48 : undefined}
+      right={<>
+        {/* rules_global.export_standard, DAILY SUMMARY BUILD DECISIONS 4: under All shops the file has every shop of the
+            total; the open shop's own file is on What sells. Wide (wide_v2 F): beside the title; the phone has it last. */}
+        {layout.wide && ready && allShops && <ExportButtons screen="allShops" period={periodObject} combined={shopsInfo} wide className="mr-3" />}
+        <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT}`} />
+      </>}
     />
   );
   // Wiring 33 SALES BY SELLER: owners only (a salesperson has no view_reports and never reaches 33);
@@ -224,9 +230,9 @@ export default function MyMoney({
   const showSellers = Boolean(sellers && sellers.nameCount >= 2);
 
   return (
-    // Wide layout (D7): the title bar across the page and the period, shop and Other dates controls on a row
-    // under it; Money left across; the three cards Money in, Money spent and Where your money should be in
-    // one row; then the profit block and the two balance tiles. Same content and order of reading as the phone.
+    // Wide layout (D7, wide_v2 F): the title bar across the page and the period, shop and Other dates controls on a
+    // row under it; Money left across; the money, profit and balance cards in two columns; the chart across; the
+    // two breakdowns in two columns. Same content and order of reading as the phone.
     <PosPage wide={layout.wide} rail={layout.mode === "rail"} style={layout.wide ? undefined : { paddingTop: 10 }} className={`${w("grid min-h-0 grid-cols-2 content-start items-stretch gap-5", "flex flex-col gap-2.5")} ${layout.wide ? "tabular-nums" : ""}`}>
       <div data-wide-header="" className={`flex min-w-0 flex-col ${w("col-span-2 gap-4", "gap-2.5")}`}>
       {titleRow}
@@ -305,11 +311,11 @@ export default function MyMoney({
           // (5) The profit block follows the period: ONE two-card block for one shop and for All shops
           // (rules_global.blended_profit, build decision 1). "Profit from items (counted)" only when at
           // least one line is counted (N of M; an unknown cost never zero), then Estimated profit. On wide
-          // the block is a row of two equal cards under the money cards; Estimated profit alone spans it.
+          // its cards stand under each other in the right column (wide_v2 F).
           // One shop: the N of M line opens Profit details. All shops: it is not tappable (Profit details
           // is one shop's).
           const profitEl = profitBlock && (
-            <div data-all-shops-profit={allShops ? "" : undefined} data-profit-block="" className={`grid min-w-0 ${w(`order-5 col-span-2 items-stretch gap-6 ${items ? "grid-cols-2" : "grid-cols-1"}`, "gap-2.5")}`}>
+            <div data-all-shops-profit={allShops ? "" : undefined} data-profit-block="" className={`grid min-w-0 ${w("gap-5", "gap-2.5")}`}>
               {items && (
                 <section data-card={allShops ? "profit-items" : "profit"} data-profit-view="items" className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-1")} ${card}`}>
                   <CardTitle as="p">{t("money.profitFromItems")}</CardTitle>
@@ -360,16 +366,18 @@ export default function MyMoney({
           // (6) Balances right now: they do not change with the period. Not in All shops (part 2): they,
           // Where the money went and Sales by seller belong to one shop.
           const tilesEl = !allShops && (
-          <div data-tiles="" className={`grid min-w-0 grid-cols-2 ${w("order-5 col-span-2 gap-6", "gap-2")}`}>
+          <div data-tiles="" className={`grid min-w-0 ${w("grid-cols-1 gap-5", "grid-cols-2 gap-2")}`}>
             {[
               ["PeopleWhoOweYou", "money.owedToYou", report.debtPesewas, "money.seeWho"],
               ["YouOweSuppliers", "money.supplierBalances", report.supplierBalancePesewas, "money.seeList"]
             ].map(([route, label, pesewas, link]) => wide ? (
-              // Wide (D7): a white card with the label, the amount and a full-width 52px outlined button; the whole card opens the screen too.
+              // Wide (D7, wide_v2 F): a white card with the label, then the amount and a 160px outlined button beside it (under it when they do not fit); the whole card opens the screen too.
               <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border border-edge bg-white p-[25px] text-slate-950">
                 <CardTitle as="span">{t(label)}</CardTitle>
+                <span className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <span className={`block ${WIDE_AMOUNT}`}><Amount hidden={hidden} pesewas={pesewas} /></span>
-                <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className={`h-[52px] w-full rounded-[14px] ${SECONDARY_TINT} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>{t(link)}</button>
+                <button type="button" aria-label={`${t(link)}: ${t(label)}`} onClick={(event) => { event.stopPropagation(); onNavigate(route); }} className={`h-[52px] w-40 shrink-0 rounded-[14px] ${SECONDARY_TINT} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>{t(link)}</button>
+                </span>
               </div>
             ) : (
               // Wiring 33 BACK FROM OWED AND SUPPLIERS: on the phone, Back from 32 or 46 returns here (routes.js
@@ -409,13 +417,19 @@ export default function MyMoney({
           {shownCombined.salesByShop && <SalesByShop key={`shops|${periodObject.from}|${periodObject.to}`} breakdown={shownCombined.salesByShop} hidden={hidden} wide={wide} className={w("order-7 col-span-2 w-full max-w-[640px]")} />}
           </>);
 
-          // Wide keeps today's My money: the three method cards in one row, no headings.
+          // Wide (wide_v2 F and K): the cards in two columns, the left one first, no headings; a card is wide enough
+          // for its title on one line. Where your money should be ends the left column when the right one has both
+          // the profit and the balances; with only one of them it starts the right column, so the two end closer.
+          const shouldLeft = Boolean(profitEl && tilesEl);
           if (wide) {
             return (
               <>
                 {heroEl}{shopRowsEl}{uncountedEl}
-                <div data-method-cards="" className="grid min-w-0 order-4 col-span-2 grid-cols-3 gap-6">{moneyInCard}{moneySpentCard}{shouldCard}</div>
-                {profitEl}{detailsSheet}{tilesEl}{moreEl}{allShopsChartsEl}
+                <div data-money-columns="" className="order-4 col-span-2 grid min-w-0 grid-cols-2 items-start gap-5">
+                  <div data-method-cards="" className="flex min-w-0 flex-col gap-5">{moneyInCard}{moneySpentCard}{shouldLeft && shouldCard}</div>
+                  <div className="flex min-w-0 flex-col gap-5">{!shouldLeft && shouldCard}{profitEl}{tilesEl}</div>
+                </div>
+                {detailsSheet}{moreEl}{allShopsChartsEl}
               </>
             );
           }
@@ -434,9 +448,7 @@ export default function MyMoney({
       {/* rules_global.analysis_screens point 1: the last row of the page. Its screens are of the open shop,
           so it is not under All shops. */}
       {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={`${layout.wide ? "max-w-[420px]" : ""} ${w("order-8 col-span-2")}`} />}
-      {/* rules_global.export_standard, DAILY SUMMARY BUILD DECISIONS 4: under All shops the file has every shop of the
-          total; the open shop's own file is on What sells. */}
-      {ready && allShops && <ExportButtons screen="allShops" period={periodObject} combined={shopsInfo} wide={layout.wide} className={w("order-8 col-span-2")} />}
+      {!layout.wide && ready && allShops && <ExportButtons screen="allShops" period={periodObject} combined={shopsInfo} />}
     </PosPage>
   );
 }

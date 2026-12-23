@@ -118,7 +118,9 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
       for (const button of stock.buttons) {
         const least = ["Today", "This week", "This month"].includes(button.text) ? 44 : 48;
         assert.ok(button.height >= least, `${at}: ${button.text} is ${least}px or taller (${button.height})`);
-        if (width > 340) assert.ok(button.width <= 640, `${at}: ${button.text} stays in the 640px column (${button.width})`);
+        // rules_global.wide_v2 F (23 Dec 2026): the page is wide. From 1024px a delivery is one of two columns; at 800 it
+        // is the page's one column (676px beside the rail).
+        if (width > 340) assert.ok(button.width <= (width === 1280 ? 600 : 680), `${at}: ${button.text} stays in its column (${button.width})`);
       }
 
       await tap(app, "[data-stock-row]", `${at}: the first row`);

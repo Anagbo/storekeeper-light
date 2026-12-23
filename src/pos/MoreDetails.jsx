@@ -11,11 +11,12 @@ import { SECONDARY_TINT } from "./softTile.js";
 // the row in the Menu (account sheet, sidebar). Owner only: view_reports, and on a shared phone nobody else
 // chosen on 87.
 
-const ROW = `flex min-h-14 w-full shrink-0 items-center gap-2 rounded-2xl ${SECONDARY_TINT} px-4 text-left text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`;
+const ROW = `flex w-full shrink-0 items-center gap-2 rounded-2xl ${SECONDARY_TINT} px-4 text-left text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`;
 
-function Row({ label, className = "", ...props }) {
+// tall: a card of More details on wide (96px).
+function Row({ label, tall = false, className = "", ...props }) {
   return (
-    <button type="button" {...props} className={`${ROW} ${className}`}>
+    <button type="button" {...props} className={`${ROW} ${tall ? "min-h-24" : "min-h-14"} ${className}`}>
       <span className="min-w-0 flex-1">{label}</span>
       <ChevronRight size={22} aria-hidden="true" className="shrink-0" />
     </button>
@@ -34,12 +35,14 @@ export function MoreDetailsRow({ onOpen, className = "" }) {
 const GROUPS = [["WhatSells", "details.whatSells"], ["HowMyStockFared", "details.stock"], ["CustomersAndSellers", "details.customers"]];
 
 export default function MoreDetails({ onBack, onNavigate }) {
-  const { wide } = useLayoutContext();
+  const { wide, wideMyMoney, mode } = useLayoutContext();
   const shown = useClosesForOtherSeller(onBack);
+  const groups = shown && GROUPS.map(([route, label]) => <Row key={route} data-details-group={route} label={t(label)} onClick={() => onNavigate(route)} tall={wide} />);
   return (
-    <PosPage className="flex flex-col gap-3">
+    // Wide (wide_v2 F): three cards in one row from 1024px, two columns below it.
+    <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-6" : "gap-3"}`}>
       <ScreenHeader title={t("details.title")} onBack={onBack} wide={wide} />
-      {shown && GROUPS.map(([route, label]) => <Row key={route} data-details-group={route} label={t(label)} onClick={() => onNavigate(route)} />)}
+      {wide ? <div data-details-cards="" className={`grid min-w-0 gap-4 ${wideMyMoney ? "grid-cols-3" : "grid-cols-2"}`}>{groups}</div> : groups}
     </PosPage>
   );
 }

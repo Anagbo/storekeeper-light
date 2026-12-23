@@ -408,7 +408,7 @@ const WIDE_MEASURE = `(frame, win, doc) => {
 
 // Since 21 Nov 2026 the layout is decided by layout.js and passed down (no lg: classes): each width is
 // rendered with the layout PosApp would pass at that width, then measured in a frame of that width.
-test("33 wide (D7) at 1024, 1280 and 1440px: selector under the title, Money left across row 1, three cards in one row, then the profit block; 768px keeps the phone layout", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {
+test("33 wide (D7) at 1024, 1280 and 1440px: selector under the title, Money left across row 1, the money cards left and the profit block right; 768px keeps the phone layout", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)" }, async () => {
   const css = await appCss();
   const results = [];
   for (const width of [768, 1024, 1280, 1440]) {
@@ -430,18 +430,16 @@ test("33 wide (D7) at 1024, 1280 and 1440px: selector under the title, Money lef
     assert.ok(r.periods.top >= r.title.bottom, `${where}: selector under the title`);
     assert.ok(r.periods.top < r.moneyLeft.top, `${where}: selector at the top`);
     assert.equal(r.periods.left, r.moneyIn.left, `${where}: selector starts at the row's left`);
-    // rules_global.blended_profit build decision 1 (15 Dec 2026): Money left is the whole of row 1; the
-    // profit block (here Estimated profit alone, N 0, across the row) comes under the three money cards.
+    // rules_global.wide_v2 F (23 Dec 2026): Money left is the whole of row 1, then two columns: the three money
+    // cards at the left, the profit block and the balance tiles at the right.
     assert.equal(r.moneyLeft.left, r.moneyIn.left, `${where}: Money left starts at the row's left`);
-    assert.equal(r.moneyLeft.right, r.shouldHave.right, `${where}: Money left across the full row`);
-    assert.equal(r.moneyIn.top, r.moneySpent.top, `${where}: one row`);
-    assert.equal(r.moneySpent.top, r.shouldHave.top, `${where}: one row`);
-    assert.ok(r.moneyIn.right <= r.moneySpent.left && r.moneySpent.right <= r.shouldHave.left, `${where}: Money in, Money spent, Where your money should be`);
-    assert.ok(Math.abs(r.moneyIn.width - r.shouldHave.width) <= 1, `${where}: equal cards`);
+    assert.equal(r.moneyLeft.right, r.profit.right, `${where}: Money left across the full row`);
     assert.ok(r.moneyIn.top >= r.moneyLeft.bottom, `${where}: the cards under the first row`);
-    assert.ok(r.profit.top >= r.shouldHave.bottom, `${where}: the profit block under the money cards`);
-    assert.deepEqual([r.profit.left, r.profit.right], [r.moneyIn.left, r.shouldHave.right], `${where}: Estimated profit alone spans the row`);
-    assert.ok(r.tiles.top >= r.profit.bottom, `${where}: the balance tiles last`);
+    assert.deepEqual([r.moneySpent.left, r.shouldHave.left], [r.moneyIn.left, r.moneyIn.left], `${where}: the money cards in the left column`);
+    assert.ok(r.moneyIn.bottom <= r.moneySpent.top && r.moneySpent.bottom <= r.shouldHave.top, `${where}: Money in, Money spent, Where your money should be`);
+    assert.ok(r.moneyIn.right <= r.profit.left && r.profit.top === r.moneyIn.top, `${where}: the profit block starts the right column`);
+    assert.ok(Math.abs(r.moneyIn.width - r.profit.width) <= 1, `${where}: equal columns`);
+    assert.ok(r.tiles.top >= r.profit.bottom && r.tiles.left === r.profit.left, `${where}: the balance tiles last`);
   }
 });
 

@@ -46,7 +46,10 @@ export const HEADER_STATE = `(() => {
 const SLOT = 48;
 const GAP = 12;
 
-/** Asserts the header rule on HEADER_STATE and returns how the title sits: "centred", "left" or "wrapped". */
+/**
+ * Asserts the header rule on HEADER_STATE and returns how the title sits: "centred", "left" or "wrapped". With Excel and
+ * CSV in the right slot (rules_global.wide_v2 F) a title too long to be centred stands right before them: "beside".
+ */
 export function checkHeader(state, at, { back = true } = {}) {
   assert.ok(state, `${at}: the shared header`);
   assert.equal(state.overflow, false, `${at}: nothing overflows`);
@@ -63,14 +66,21 @@ export function checkHeader(state, at, { back = true } = {}) {
     assert.ok(state.text.right <= state.right.left + 0.5, `${at}: the title does not touch the right button`);
   }
   // With neither Back nor a right button both spacers give way equally, so a title stays centred up to the full bar.
-  const centredRoom = back || state.right ? state.bar.width - 2 * (SLOT + GAP) : state.bar.width;
+  const files = state.right?.width > 200;
+  const slot = files ? state.right.width : SLOT;
+  const centredRoom = back || state.right ? state.bar.width - 2 * (slot + GAP) : state.bar.width;
   // The empty right spacer gives its room to a long title; a real button does not (nor does its gap).
-  const leftRoom = state.bar.width - (back ? SLOT + GAP : 0) - (state.right ? SLOT + GAP : 0);
+  const leftRoom = state.bar.width - (back ? SLOT + GAP : 0) - (state.right ? slot + GAP : 0);
   if (state.natural <= centredRoom) {
     assert.equal(state.lines, 1, `${at}: one line`);
     const off = (state.text.left + state.text.right) / 2 - (state.bar.left + state.bar.right) / 2;
     assert.ok(Math.abs(off) <= 1, `${at}: centred in the bar (${off}px off)`);
     return "centred";
+  }
+  if (files && state.natural <= leftRoom) {
+    assert.equal(state.lines, 1, `${at}: one line beside the files`);
+    assert.ok(Math.abs(state.text.right - (state.right.left - GAP)) <= 1, `${at}: as near the middle as it can`);
+    return "beside";
   }
   const start = back ? state.back.right + GAP : state.bar.left;
   for (const left of state.text.lefts) assert.ok(Math.abs(left - start) <= 1, `${at}: starts right after Back (${left}, not ${start})`);

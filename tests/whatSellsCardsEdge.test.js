@@ -103,7 +103,8 @@ test("both cards in Edge at 340, 800 and 1280: they fit with the longest amounts
         // Period picker, the two cards, Best sellers, Not sold in 30 days.
         const [before, paid] = page.cards;
         assert.deepEqual([before.name, paid.name], ["before", "paid"], at);
-        assert.ok(page.periods <= before.top && Math.max(before.bottom, paid.bottom) <= page.lists[0] && page.lists[0] < page.lists[1], `${at}: the order`);
+        // rules_global.wide_v2 F (23 Dec 2026): from 1024px the two lists are beside each other too.
+        assert.ok(page.periods <= before.top && Math.max(before.bottom, paid.bottom) <= page.lists[0] && (width === 1280 ? page.lists[0] === page.lists[1] : page.lists[0] < page.lists[1]), `${at}: the order`);
         assert.equal(before.padding, paid.padding, at);
         if (width === 1280) {
           assert.ok(Math.abs(before.top - paid.top) < 1 && Math.abs(before.height - paid.height) < 1 && before.right < paid.left, `${at}: side by side, equal height`);

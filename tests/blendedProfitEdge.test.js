@@ -6,7 +6,7 @@ import { screenMoney } from "./helpers/money.js";
 
 // rules_global.blended_profit (33, one shop) in real Edge at 340, 360, 393, 1024 and 1280: the two-card block
 // (Profit from items (counted) and Estimated profit) fits, nothing overflows, and on wide the two cards are
-// equal and side by side under the money cards. Large amounts on purpose.
+// under each other in the right column, beside the money cards (wide_v2 F). Large amounts on purpose.
 // S 121,233.00 (two counted lines 101,233.00 and a typed sale 20,000.00), Pc 19,233.00, other costs 500.00:
 // roundHalfUp(19,233.00 × 121,233.00 / 101,233.00) − 500.00 = 22,532.75 (blended; stock bought not used).
 const SEEDS = { blended: `await setPreference("posSetupCompleted", true);
@@ -59,17 +59,15 @@ test("Blended profit: the two-card block fits at 340, 360, 393, 1024 and 1280", 
       assert.ok(m.countsHeight >= 48, `${at}: the N of M line is a 48px target (${m.countsHeight})`);
       assert.match(m.itemsText, /^Profit from items \(counted\)/);
       assert.equal(m.estimatedText, `Estimated profit ${ESTIMATED}`, `${at}: blended, no sum line`);
-      assert.ok(m.items.top >= m.shouldHave.bottom && m.estimated.top >= m.shouldHave.bottom, `${at}: under the money cards`);
+      assert.ok(m.estimated.top >= m.items.bottom, `${at}: stacked, counted first`);
+      assert.ok(Math.abs(m.items.width - m.estimated.width) <= 1, `${at}: same width`);
       if (width < 1024) {
-        assert.ok(m.estimated.top >= m.items.bottom, `${at}: stacked, counted first`);
-        assert.ok(Math.abs(m.items.width - m.estimated.width) <= 1, `${at}: same width`);
+        assert.ok(m.items.top >= m.shouldHave.bottom, `${at}: under the money cards`);
         continue;
       }
-      assert.ok(Math.abs(m.items.top - m.estimated.top) <= 1, `${at}: side by side`);
-      assert.ok(Math.abs(m.items.height - m.estimated.height) <= 1, `${at}: equal height (${m.items.height}, ${m.estimated.height})`);
-      assert.ok(Math.abs(m.items.width - m.estimated.width) <= 1, `${at}: equal width`);
-      assert.ok(m.items.right <= m.estimated.left, `${at}: counted on the left`);
-      assert.ok(Math.abs(m.items.left - m.moneyIn.left) <= 1 && Math.abs(m.estimated.right - m.shouldHave.right) <= 1, `${at}: the block spans the row`);
+      // rules_global.wide_v2 F (23 Dec 2026): the two cards start the right column, beside the money cards.
+      assert.ok(Math.abs(m.items.top - m.moneyIn.top) <= 1 && m.items.left >= m.moneyIn.right, `${at}: beside Money in`);
+      assert.ok(Math.abs(m.items.width - m.moneyIn.width) <= 1, `${at}: two equal columns`);
     }
   });
 });

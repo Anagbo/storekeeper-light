@@ -30,6 +30,7 @@ const allowed = {
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home local-records notice"]
   ],
   "MyMoney.jsx": [
+    ["t(link)}: ${t(label)}", "w-40", "wide My money See who and See list, beside the amount (wide_v2 F)"],
     ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"],
     ['wide ? "w-[240px] shrink-0"', "w-[240px]", "wide My money shop dropdown (money_controls)"],
     ['wide ? "w-[240px] shrink-0"', "max-w-[240px]", "rail My money shop dropdown (money_controls)"]

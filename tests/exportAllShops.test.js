@@ -9,8 +9,9 @@ import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { shelfValue } from "../src/utils/shelfValue.js";
 import { product, sale, saleLine, stockEvent } from "./helpers/builders.js";
+import { fileControls } from "./helpers/exportApp.js";
 import { allTexts, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
-import { textOf, walk } from "./helpers/renderJsx.js";
+import { walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
 import { chooseShop } from "./helpers/shopDropdown.js";
 
@@ -115,13 +116,12 @@ async function everything() {
 }
 
 for (const width of [undefined, 1280]) {
-  test(`${width ? "wide" : "phone"}: the buttons are the last of My money while All shops is chosen, and only then`, async () => {
+  test(`${width ? "wide: the buttons are beside the title" : "phone: the buttons are the last"} of My money while All shops is chosen, and only then`, async () => {
     await fiveShops();
     await openMyMoney({ width });
     assert.equal(button("xlsx"), undefined, "the open shop's page");
     await chooseAll();
-    const main = [...walk(app.view.tree)].find((node) => node.type === "main");
-    assert.deepEqual([...walk(main)].filter((node) => node.type === "button").slice(-2).map(textOf), ["Excel", "CSV"]);
+    assert.deepEqual(fileControls(app.view.tree, Boolean(width)), ["Excel", "CSV"]);
     chooseShop(app.view, ids.kejetia);
     await app.settle();
     assert.equal(button("xlsx"), undefined, "the open shop's page again");

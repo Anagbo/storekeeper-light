@@ -50,15 +50,16 @@ const BUTTONS = `(() => {
   const controls = [...main.querySelectorAll("button, a[href]")].filter((el) => el.offsetParent);
   const line = root.querySelector("[role=alert]");
   return {
-    buttons, sideways: document.documentElement.scrollWidth > innerWidth, last: controls.slice(-2).every((el) => root.contains(el)),
+    buttons, sideways: document.documentElement.scrollWidth > innerWidth, last: controls.slice(-2).every((el) => root.contains(el)), inHeader: !!root.closest("[data-header-right]"),
     line: line && { text: line.textContent, size: getComputedStyle(line).fontSize, over: line.scrollWidth > line.clientWidth, under: line.getBoundingClientRect().top >= buttons[0].top + buttons[0].height }
   };
 })()`;
 const LIBRARY_LOADS = `performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(${JSON.stringify(EXCEL_FILE)})).length`;
 const TODAY = `(() => { const now = new Date(); return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-"); })()`;
 
-function checkButtons({ buttons, sideways, last }, width, at) {
-  assert.deepEqual([sideways, last, buttons.map(({ text }) => text)], [false, true, ["Excel", "CSV"]], at);
+// The phone has them last on the screen; wide beside the title (rules_global.wide_v2 F, 23 Dec 2026).
+function checkButtons({ buttons, sideways, last, inHeader }, width, at) {
+  assert.deepEqual([sideways, last, inHeader, buttons.map(({ text }) => text)], [false, width !== 1280, width === 1280, ["Excel", "CSV"]], at);
   for (const { text, size, height, over, out, reached, width: wide, top } of buttons) {
     assert.deepEqual([size, height, over, out, reached, top], ["17px", 56, false, false, true, buttons[0].top], `${at}: ${text}`);
     if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);

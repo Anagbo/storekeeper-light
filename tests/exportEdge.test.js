@@ -56,13 +56,14 @@ const BUTTONS = `(() => {
     return { text: el.textContent, size: getComputedStyle(el).fontSize, height: r.height, width: r.width, top: r.top, x, y, over: el.scrollWidth > el.clientWidth, reached: el.contains(document.elementFromPoint(x, y)) };
   });
   const cards = [...document.querySelectorAll("main [data-card], main [data-shop-row]")].map((el) => el.getBoundingClientRect().bottom);
-  return { found, buttons, last: cards.every((bottom) => bottom <= root.getBoundingClientRect().top) };
+  return { found, buttons, inHeader: !!root.closest("[data-header-right]"), last: cards.every((bottom) => bottom <= root.getBoundingClientRect().top) };
 })()`;
 function checkButtons({ found, buttons }, width, at) {
   assert.deepEqual(found, GOOD, at);
   assert.deepEqual(buttons.map(({ text }) => text), ["Excel", "CSV"], at);
   for (const { text, size, height: tall, over, reached, width: wide, top } of buttons) {
     assert.deepEqual([size, tall, over, reached, top], ["17px", 56, false, true, buttons[0].top], `${at}: ${text}`);
+    // 120px each beside the title on wide.
     if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);
   }
 }
@@ -131,12 +132,12 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
         await app.menuRow("Settings");
         return waitFor(() => app.evaluate(ROW), `${name}: the Excel look row`);
       };
-      assert.deepEqual(await settings("owner"), { found: GOOD, disabled: false, text: "Excel look Ocean", low: [], options: [] }, "closed");
+      assert.deepEqual(await settings("owner"), { found: GOOD, disabled: false, text: "Excel look The colours of the Excel files you download. Ocean", low: [], options: [] }, "closed");
       await app.evaluate(`(document.querySelector("[data-export-look-dropdown]").click(), true)`);
       const open = await waitFor(async () => { const row = await app.evaluate(ROW); return row.options.length ? row : null; }, "the open list");
       assert.deepEqual([open.found, open.low, open.options], [GOOD, [], ["Green", "Ocean", "Sunset", "Berry", "Slate", "Sand", "Charcoal", "Plain"]], "open");
       // ENV has subscriptions on, so the locked row has My plan too.
-      assert.deepEqual(await settings("locked"), { found: GOOD, disabled: true, text: "Excel look Plain Your plan does not include this. My plan", low: [], options: [] }, "locked");
+      assert.deepEqual(await settings("locked"), { found: GOOD, disabled: true, text: "Excel look The colours of the Excel files you download. Plain Your plan does not include this. My plan", low: [], options: [] }, "locked");
 
       // My money: the same two buttons under everything else, only while All shops is chosen; a file of both shops.
       for (const [width, height] of [[340, 740], [1280, 800]]) {
@@ -149,7 +150,8 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
         await app.click("^All shops$");
         const page = await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`);
         checkButtons(page, width, at);
-        assert.equal(page.last, true, `${at}: under every card and row`);
+        // rules_global.wide_v2 F (23 Dec 2026): beside the title on wide.
+        assert.deepEqual([page.last, page.inHeader], width === 1280 ? [false, true] : [true, false], `${at}: under every card and row; wide beside the title`);
         const today = await app.evaluate(TODAY);
         const csv = await tapForFile(app, page.buttons[1], join(folder, `all-csv-${width}`), ".csv");
         assert.equal(csv.name, `Daily summary ${today} to ${today}.csv`, at);

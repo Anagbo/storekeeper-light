@@ -46,6 +46,7 @@ const MEASURE = (count) => `(() => {
     left: own.left, right: own.right,
     rowHeight: Math.min(...rows.map((row) => box(row).height)),
     more: more ? { height: box(more).height, width: box(more).width } : null,
+    beside: own.right < box(document.querySelector("[data-run-out-list]")).left && own.top === box(document.querySelector("[data-run-out-list]")).top,
     above: own.bottom <= box(document.querySelector("[data-run-out-list]")).top
   };
 })()`;
@@ -74,7 +75,8 @@ test("the card Money on your shelf in Edge at 340, 800 and 1280", { skip: browse
         assert.deepEqual(card.outsideRow, [], `${at}: nothing outside its row`);
         assert.deepEqual(card.small, [], `${at}: no text under 17px`);
         assert.ok(card.rowHeight >= 48, `${at}: rows are 48px or taller (${card.rowHeight})`);
-        assert.equal(card.above, true, `${at}: above Running out soon`);
+        // rules_global.wide_v2 F (23 Dec 2026): from 1024px the two cards are beside each other.
+        assert.ok(width === 1280 ? card.beside : card.above, `${at}: above Running out soon, wide at its left`);
         assert.equal(card.total.text, TOTAL, at);
         assert.equal(card.total.cut, false, `${at}: the total is not cut`);
         assert.ok(card.total.size >= 24 && card.total.size <= 56, `${at}: the total is the big number (${card.total.size}px)`);

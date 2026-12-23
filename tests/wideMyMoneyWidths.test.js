@@ -41,9 +41,9 @@ test("wide My money: fits at 768 to 1440, amounts whole, same card headers, size
       assert.equal(Number(m.heroWeight), roleWeight("amountBig"), `${at}: hero amount-big (700)`);
       for (const c of m.cards) {
         assert.ok(c, `${at}: three cards`);
-        // screen_hierarchy: the card title is CardTitle, weight 700 (tight on wide: 17px). At 700 the longest title
-        // (What you should have left) wraps to two lines in a third of 1024: a title wraps, never cut (CardTitle).
-        assert.ok(c.titleLines <= 2 && !c.titleCut, `${at}: ${c.id} title on one or two lines, not cut (${c.titleLines}, ${c.titleCut})`);
+        // screen_hierarchy: the card title is CardTitle, weight 700 (tight on wide: 17px). rules_global.wide_v2 F and K
+        // (23 Dec 2026): in two columns every title is on one line (it wrapped in a third of the page).
+        assert.ok(c.titleLines === 1 && !c.titleCut, `${at}: ${c.id} title on one line, not cut (${c.titleLines}, ${c.titleCut})`);
         assert.deepEqual([c.titleSize, c.titleWeight, c.totalSize, c.totalWeight, c.below, c.leftAligned], [17, String(roleWeight("title")), 24, String(roleWeight("amount")), true, true], `${at}: ${c.id} header (${c.text})`);
       }
       for (const s of m.see) assert.deepEqual([s.size, s.weight, s.deco], [17, String(roleWeight("button")), "none"], `${at}: See who / See list`);

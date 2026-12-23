@@ -114,11 +114,13 @@ test("phone: with the profit switch off the Profit heading goes with its card", 
   assert.equal([...walk(view.tree)].some((node) => node.props?.["data-card"] === "profit"), false);
 });
 
-test("wide keeps today's My money: no section headings, the three cards in one row", async () => {
+// rules_global.wide_v2 F and K (23 Dec 2026): two columns of cards. Without a profit card Where your money should be
+// starts the right column.
+test("wide: no section headings, the cards in two columns, the left one first", async () => {
   await seed();
   const view = await open(getLayout(1280));
   assert.deepEqual(headings(view.tree), []);
-  const row = [...walk(view.tree)].find((node) => node.props?.["data-method-cards"] !== undefined);
-  assert.ok(row, "the method-cards row is there");
-  assert.deepEqual(cardsIn(row), ["money-in", "money-spent", "should-have-left"]);
+  const marked = (name) => [...walk(view.tree)].find((node) => node.props?.[name] !== undefined);
+  assert.deepEqual(cardsIn(marked("data-method-cards")), ["money-in", "money-spent"]);
+  assert.deepEqual(cardsIn(marked("data-money-columns")), ["money-in", "money-spent", "should-have-left", "tiles"]);
 });

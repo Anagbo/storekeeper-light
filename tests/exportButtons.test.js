@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
+import { fileControls } from "./helpers/exportApp.js";
 import { allTexts, fillOf, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
@@ -67,8 +68,7 @@ for (const width of [undefined, 1280]) {
   test(`${width ? "wide" : "phone"}: CSV: the days the screen shows, and the button waits while the file is made`, async () => {
     await shop();
     await open({ width });
-    const main = [...walk(app.view.tree)].find((node) => node.type === "main");
-    assert.deepEqual([...walk(main)].filter((node) => node.type === "button").slice(-2).map(textOf), ["Excel", "CSV"], "the last two controls of the page");
+    assert.deepEqual(fileControls(app.view.tree, Boolean(width)), ["Excel", "CSV"], "the last two controls of the page; on wide beside the title (rules_global.wide_v2 F)");
     assert.deepEqual(await save("csv"), [true, "CSV", false]);
     assert.equal(button("csv").props.disabled, false);
     assert.deepEqual(files.map(({ name, blob }) => [name, blob.type]), [["Daily summary 2026-12-17 to 2026-12-18.csv", "text/csv;charset=utf-8"]]);

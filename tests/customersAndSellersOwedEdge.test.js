@@ -96,7 +96,8 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         for (const row of page.rows) {
           assert.ok(row.height >= 48, `${at}: ${row.name} is 48px or taller (${row.height})`);
           assert.ok(row.oneLine, `${at}: the amount and the date of ${row.name} do not break`);
-          if (width === 1280) assert.ok(row.beside, `${at}: ${row.name} and its facts on one line`);
+          // rules_global.wide_v2 F (23 Dec 2026): in a card of half the page the facts are under the name.
+          if (width === 1280) assert.ok(!row.beside, `${at}: the facts of ${row.name} under the name`);
         }
         return page;
       };

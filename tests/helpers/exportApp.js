@@ -11,6 +11,14 @@ export const DAYS = { kind: "custom", custom: { from: "2026-12-17", to: "2026-12
 export const at = (text) => new Date(text).getTime();
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 
+export function fileControls(tree, wide) {
+  const nodes = [...walk(tree)];
+  const place = nodes.find((node) => (wide ? node.props?.["data-header-right"] !== undefined : node.type === "main"));
+  const names = [...walk(place)].filter((node) => node.type === "button").map(textOf);
+  // My money on wide: the eye (an icon, no words) stays at the end of the header.
+  return (wide ? names.filter(Boolean) : names).slice(-2);
+}
+
 export async function exportApp() {
   mock.timers.enable({ apis: ["Date"], now: NOW });
   const { m, shopId } = await freshShop();
@@ -41,11 +49,9 @@ export async function exportApp() {
       await goTo(app, route, { moneyChoice: choice });
     },
     text: () => app.text(),
-    // The names of the last controls of the page.
-    lastControls(count) {
-      const main = [...walk(app.view.tree)].find((node) => node.type === "main");
-      return [...walk(main)].filter((node) => node.type === "button").slice(-count).map(textOf);
-    },
+    // The names of the two controls where the files are: the last ones of the page on the phone, the ones beside the
+    // title on wide (rules_global.wide_v2 F, 23 Dec 2026).
+    fileControls: (wide) => fileControls(app.view.tree, wide),
     async save(format) {
       await button(format).props.onClick();
       await app.settle();

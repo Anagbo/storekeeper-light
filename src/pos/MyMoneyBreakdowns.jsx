@@ -1,6 +1,6 @@
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
-import { ColumnChart, NAMED_COLUMNS } from "./ColumnChart.jsx";
+import { ColumnChart, NAMED_COLUMNS, RowListRows } from "./ColumnChart.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { shopLabel } from "./MyMoneyShops.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
@@ -64,6 +64,10 @@ function thinLabels(days) {
 export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
   const days = daily?.days ?? [];
   const label = days.length <= NAMED_COLUMNS ? formatWeekdayShort : formatDayOfMonth;
+  const rows = days.map(({ day, pesewas }) => ({ key: day, label: label(day), listName: formatWeekdayDayMonth(day), value: pesewas }));
+  // One day (Today, Yesterday) has no chart to draw: on wide the card shows the day's own row at once, or the line for
+  // no sales, never an empty chart card (wide_v2 F). The phone keeps Show as a list.
+  const oneDay = wide && !hidden && rows.length === 1;
   return (
     // relative: the screen-reader day list (sr-only, position absolute) is placed in the card, not
     // against the page, where it made the whole document taller than the window.
@@ -72,16 +76,20 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
         <CardTitle as={wide ? "h2" : "h3"}>{t("money.soldEachDay")}</CardTitle>
         <p className={HELPER}>{t("money.soldEachDayLine")}</p>
       </div>
-      <ColumnChart
-        rows={days.map(({ day, pesewas }) => ({ key: day, label: label(day), listName: formatWeekdayDayMonth(day), value: pesewas }))}
-        format={formatGhs}
-        labelAt={thinLabels(days)}
-        chartName={t("money.soldEachDayChart")}
-        hint={t("money.tapBar")}
-        text={rowText(wide)}
-        wide={wide}
-        hidden={hidden}
-      />
+      {oneDay && rows[0].value === 0 ? <p data-empty-hint="" className={`${rowText(wide)} font-body text-[#475569]`}>{t("whatSells.bestEmpty")}</p>
+        : oneDay ? <RowListRows rows={rows} format={formatGhs} text={rowText(wide)} />
+        : (
+          <ColumnChart
+            rows={rows}
+            format={formatGhs}
+            labelAt={thinLabels(days)}
+            chartName={t("money.soldEachDayChart")}
+            hint={t("money.tapBar")}
+            text={rowText(wide)}
+            wide={wide}
+            hidden={hidden}
+          />
+        )}
     </section>
   );
 }

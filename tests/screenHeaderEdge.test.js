@@ -116,7 +116,7 @@ test("My money at 340, 800 and 1280: the shared header, section headings over th
         assert.ok(title.size >= 17 && title.size < 22, `${at} ${title.text}: 17px or larger, under the section heading (${title.size})`);
         assert.ok(title.inCard, `${at} ${title.text}: inside its card`);
       }
-      // D7's three cards in a row: no title is cut, and from 1280 each is on one line, so the three totals line up.
+      // D7's three money cards (wide_v2 F: the left column): no title is cut, and from 1280 each is on one line.
       for (const title of state.methodTitles) {
         assert.equal(title.cut, false, `${at} ${title.text}: not cut`);
         if (width >= 1280) assert.equal(title.height, state.methodTitles[0].height, `${at} ${title.text}: one line`);
