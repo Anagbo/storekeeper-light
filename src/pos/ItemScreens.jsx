@@ -833,7 +833,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
       <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-col gap-3">
         <ScreenHeader wide title={t("items.title")} onBack={onBack} />
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 ${edits ? "" : "mx-auto w-full max-w-[640px]"}`}>
         {count !== null ? (
           <p data-items-count="" className="whitespace-nowrap text-helper text-slate-600">
             {rail ? <>{count}<span className="sr-only"> {t(count === 1 ? "items.countOne" : "items.countMany", { count }).replace(/^\d+ /, "")}</span></> : t(count === 1 ? "items.countOne" : "items.countMany", { count })}
@@ -858,8 +858,9 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
         </div>
         </div>
       </div>
-      {!edits && <ViewOnlyNote className="max-w-[640px] shrink-0" />}
-      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
+      {!edits && <ViewOnlyNote className="mx-auto w-full max-w-[640px] shrink-0" />}
+      {/* wide_v2 G: view only is one 640px list, centred in the content area. */}
+      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 gap-6 ${edits ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
         <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
           <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
@@ -915,8 +916,9 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
             <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} />
           ) : isRecordId(selected) ? (
             <EditItem key={`${selected}:${paneVersion}`} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} onDeliveries={() => askFirst(() => onNavigate("ItemDeliveries", { itemId: selected }))} />
-          ) : (
-            // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner.
+          ) : products.length > 0 && (
+            // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner. With no
+            // items the list has the one hint (wide_v2 G).
             <p data-items-choose="" className="px-2 py-6 text-[19px] font-body text-[#334155]">{t("items.choose")}</p>
           )}
         </div>}

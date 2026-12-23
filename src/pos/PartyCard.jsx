@@ -107,13 +107,14 @@ export function PartyCard({
   // after the name, centred with it and the amount; it drops under the name only when the two do not fit.
   // The amount keeps its own column, so it never moves under the name. A date (46) has its own line.
   // A dropped tag stays on one line: in a narrow name column it runs on under the amount (below it, gap-y-3).
-  // `wide` (22 Home wide) and `cardWide` (46 wide) keep the name with its tag below.
+  // `wide` (22 Home wide) and `cardWide` (46 wide) keep the name with its tag below, both in the name's column, so
+  // the tag and the date never run into the amount (wide_v2 K): the date drops under the tag without room.
   const inline = !wide && !cardWide;
   const nameText = `line-clamp-2 min-w-0 break-words ${cardWide ? "text-[21px]" : "text-[19px]"} leading-tight font-name`;
   // screen_hierarchy (i): a person or supplier name in a card is not a heading.
   const nameSpan = <span data-party-name="" className={inline ? `max-w-full ${nameText}` : `col-start-1 row-start-1 ${nameText}`}>{shown}</span>;
   const tagLine = dueDate && (
-    <div data-party-tag="" className={inline ? "flex shrink-0 whitespace-nowrap" :`${wide ? "col-start-1" : "col-span-full"} row-start-2 mt-1.5 whitespace-nowrap ${dateText ? "flex flex-wrap items-center gap-x-3 gap-y-1" : ""}`}>
+    <div data-party-tag="" className={inline ? "flex shrink-0 whitespace-nowrap" :`col-start-1 row-start-2 mt-1.5 min-w-0 whitespace-nowrap ${dateText ? "flex flex-wrap items-center gap-x-3 gap-y-1" : ""}`}>
       <DueTag dueDate={dueDate} today={today} wording={wording} large={wide || cardWide} />
       {!inline && dateText && <span data-party-date="" className="text-helper font-body text-slate-600">{dateText}</span>}
     </div>

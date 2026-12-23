@@ -349,7 +349,7 @@ export function SettingsProfitTools({
     return wide ? (
       <PosPage wide rail={layoutMode === "rail"} className="flex flex-col gap-5">
         <ScreenHeader wide title={t("settings.title")} onBack={onBack} />
-        <div className="w-full max-w-[640px]">
+        <div className="mx-auto w-full max-w-[640px]">
           <SettingsPaneContext.Provider value={layoutMode}>
             <SettingsPane id="shop" title={t("settings.groupAccount")}><AccountRows wide onNavigate={onNavigate} /></SettingsPane>
           </SettingsPaneContext.Provider>

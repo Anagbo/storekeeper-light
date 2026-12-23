@@ -394,10 +394,11 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
             </>
           )}
         </section>
-        <section data-owed-detail="" aria-label={selected ? displayName(selected.customerName) : "Selected person"} className="min-w-0 rounded-[20px] border border-edge bg-white p-5">
+        {/* wide_v2 G: nobody owes, one hint: the list's. The pane stays for a person just paid in full. */}
+        {(selected || !nobodyOwes) && <section data-owed-detail="" aria-label={selected ? displayName(selected.customerName) : "Selected person"} className="min-w-0 rounded-[20px] border border-edge bg-white p-5">
           {selected ? renderDetail({ customerId: selected.customerId, customerName: selected.customerName, debtId: selected.representativeDebtId })
             : !isLoading && !hasFailed && <p data-owed-pick="" className="text-[17px] font-body text-[#475569]">{posText("owed.pickPerson")}</p>}
-        </section>
+        </section>}
       </div>
     </PosPage>
   );

@@ -17,7 +17,20 @@ const START = `localStorage.clear(); sessionStorage.clear();
   await rememberShopAccounts([shopId], { userId: "u-1", role: "owner", ...plan }, { replace: true });
   await (await import("./src/sync/auth.js")).loadAuth();`;
 
-const seeds = { empty: START, item: `${START}\n  await createProduct({ name: "Bread", pricePesewas: 1500 });` };
+const BREAD = `await createProduct({ name: "Bread", pricePesewas: 1500 });`;
+const owedTo = (name, amount, days) => `await recordExpense({ amountPesewas: ${amount}, paidAmountPesewas: 0, category: "stock", newSupplier: { name: ${JSON.stringify(name)}, phone: "" }, paidWith: "cash", payBy: new Date(Date.now() + ${days} * 86400000).toISOString().slice(0, 10), now: Date.now() - 86400000 * 40 });`;
+const seeds = {
+  empty: START,
+  item: `${START}\n  ${BREAD}`,
+  suppliers: `${START}\n  ${owedTo("Late Wholesale", 185000, -4)} ${owedTo("Nana Akosua Frimpomaa-Boateng Wholesale Distributors", 98765432, -120)} ${owedTo("Kofi Traders", 123456789, 25)}`,
+  seller: `localStorage.clear(); sessionStorage.clear();
+  const shopId = await openFreshShop();
+  ${BREAD}
+  const { appDb } = await import("./src/db/appDb.js");
+  await appDb.meta.put({ key: "auth", refreshToken: "r-1", refreshExpiresAt: Date.now() + 9e8, userId: "u-2", role: "salesperson", shopIds: [shopId], phone: "+233208765432", name: "Kofi" });
+  await rememberShopAccounts([shopId], { userId: "u-2", role: "salesperson" }, { replace: true });
+  await (await import("./src/sync/auth.js")).loadAuth();`
+};
 
 const settle = async (app) => {
   await sleep(300);
@@ -136,6 +149,72 @@ test("Staff and devices and Add a shop at 1280 and 1024: panes, the Settings lis
           };
         })()`);
         assert.deepEqual(seen, { title: ["Settings"], rows: ["shop", "momo", "backup", "staff", "add-shop"], current: [id], beside: true, back: 0 }, `${width}: ${name}`);
+      }
+    }
+  });
+});
+
+// Every line of words on the page that says what to do or that there is nothing yet.
+const HINT_LINES = `[...document.querySelectorAll("main [data-empty-hint], main [data-items-choose], main [data-owed-pick], main [data-empty]")].filter((el) => el.getClientRects().length).map((el) => el.textContent.trim())`;
+test("an empty shop at 1280 and 1024: Items, Owed, Today’s transactions and You owe suppliers have one hint", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    for (const width of [1280, 1024]) {
+      await open(app, "empty", width);
+      for (const [row, ready] of [["^Items$", "[data-items-columns]"], ["^Owed$", "[data-owed-columns]"], ["^Today’s transactions$", "[data-today-date]"]]) {
+        await app.click(row);
+        await waitFor(() => app.evaluate(`!!document.querySelector(${JSON.stringify(ready)}) && ${HINT_LINES}.length > 0`), `${width}: ${row}`);
+        await settle(app);
+        const lines = await app.evaluate(HINT_LINES);
+        assert.equal(lines.length, 1, `${width}: ${row}: ${lines.join(" | ")}`);
+      }
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-owed-detail]")`), false);
+      await app.click("^My money$");
+      await app.click("See list|^You owe");
+      await waitFor(() => app.evaluate(`/You owe suppliers/.test(document.querySelector("main h1")?.textContent) && ${HINT_LINES}.length > 0`), `${width}: 46`);
+      assert.equal((await app.evaluate(HINT_LINES)).length, 1, `${width}: 46`);
+    }
+    // With an item the pane says what to do, as before.
+    await open(app, "item", 1280);
+    await app.click("^Items$");
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-choose]")`), "39 with an item: the pane’s line");
+  });
+});
+
+test("a salesperson’s Items and Settings at 1280 and 1024: one 640px column in the middle of the page", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    for (const width of [1280, 1024]) {
+      await open(app, "seller", width);
+      for (const [row, selector] of [["^Items$", "[data-items-list]"], ["^Settings$", "[data-settings-pane=shop]"]]) {
+        await app.click(row);
+        await waitFor(() => app.evaluate(`!!document.querySelector(${JSON.stringify(selector)})`), `${width}: ${row}`);
+        await settle(app);
+        const seen = await app.evaluate(`(() => {
+          const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+          const header = document.querySelector("main [data-header-bar]").getBoundingClientRect();
+          return { width: box.width, off: box.left + box.width / 2 - (header.left + header.width / 2) };
+        })()`);
+        assert.ok(Math.abs(seen.width - 640) < 1 && Math.abs(seen.off) < 1, `${width}: ${row}: ${JSON.stringify(seen)}`);
+      }
+    }
+  });
+});
+
+test("You owe suppliers at 1024, 1280 and 1920: the tag and the date never touch the amount", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    for (const width of [1024, 1280, 1920]) {
+      await open(app, "suppliers", width);
+      await app.click("^My money$");
+      await app.click("See list|^You owe");
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-supplier]").length === 3`), `${width}: the suppliers`);
+      await settle(app);
+      const cards = await app.evaluate(`[...document.querySelectorAll("[data-supplier]")].map((card) => {
+        const words = (selector) => { const range = document.createRange(); range.selectNodeContents(card.querySelector(selector)); return range.getBoundingClientRect(); };
+        const amount = words("[data-party-amount]");
+        return { name: card.dataset.supplier, date: card.querySelector("[data-party-date]").textContent, gaps: ["[data-party-name]", "[data-party-tag]", "[data-party-date]"].map((selector) => Math.round(amount.left - words(selector).right)) };
+      })`);
+      for (const card of cards) {
+        assert.match(card.date, /\d{2}\/\d{2}\/\d{4}$/, `${width}: ${card.name}: its date`);
+        assert.ok(card.gaps.every((gap) => gap >= 8), `${width}: ${card.name}: name, tag and date end before the amount: ${card.gaps}`);
       }
     }
   });
