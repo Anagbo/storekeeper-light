@@ -594,7 +594,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
             );
           }) : (
             <>
-              {rows([...visibleCore, ...visibleMore].map(renderItem))}
+              {rows(<>{visibleCore.map(renderItem)}{visibleMore.map(renderItem)}</>)}
               {isSetup && !showMore && hiddenMore.length > 0 && (
                 <PosActionBar pane={taskColumn}><PosSecondaryButton type="button" onClick={() => setShowMore(true)}>{t("items.showMore", { count: hiddenMore.length })}</PosSecondaryButton></PosActionBar>
               )}
