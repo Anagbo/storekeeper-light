@@ -7,8 +7,9 @@ import { getShopRecord, loadShopName, saveShopName } from "../src/db/shops.js";
 import { readFileSync } from "node:fs";
 import { pulledThingFromWire, thingFromWire, thingToWire } from "../src/sync/wire.js";
 import { useTestShop } from "./helpers/backupShop.js";
-import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
+import { drawSettings } from "./helpers/settingsPage.js";
 
 // rules_global.receipt_identity (15 Dec 2026): in Settings 47, the Shop card has two optional fields
 // under the shop name, Shop address and Shop phone number, with the helper “Shown on your receipts.”;
@@ -33,13 +34,8 @@ const saveButton = (tree) => nodes(tree, (node) => node.type === "button" && tex
 async function mountSettings(props = {}) {
   const { SettingsProfitTools } = await loadJsx("src/pos/SettingsScreens.jsx");
   const view = render({ type: SettingsProfitTools, props: { shopName: "Test Shop", savedShopName: "Test Shop", onShopNameChange() {}, onBack() {}, onNavigate() {}, ...props } });
-  flushEffects(view, { tracked: true });
-  await settle();
-  view.rerender();
-  return view;
+  return drawSettings(view);
 }
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 async function type(view, id, value) {
   byId(view.tree, id).props.onChange({ target: { value } });

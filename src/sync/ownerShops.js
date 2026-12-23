@@ -48,16 +48,19 @@ export async function loadOwnerShops({ currentId = getShopState().shopId, accoun
   return { owner, shops: withUnsent, canSwitch: manages && withUnsent.length >= 2, canAdd: manages };
 }
 
-const EMPTY = Object.freeze({ owner: false, shops: [], canSwitch: false, canAdd: false });
+const EMPTY = Object.freeze({ owner: false, shops: [], canSwitch: false, canAdd: false, read: false });
 
 // Screens: the owner's shops, read again when the accounts, the open shop or the owner lock change, and
-// on `reload`.
+// on `reload`. read: the first answer is there (also when it could not be read), for a page that waits for it.
 export function useOwnerShops(reload = 0) {
   const [state, setState] = useState(EMPTY);
   useEffect(() => {
     let live = true;
     const read = () => {
-      loadOwnerShops().then((next) => { if (live) setState(next); }, (error) => console.warn("The shops could not be read.", error));
+      loadOwnerShops().then((next) => { if (live) setState({ ...next, read: true }); }, (error) => {
+        console.warn("The shops could not be read.", error);
+        if (live) setState((last) => ({ ...last, read: true }));
+      });
     };
     read();
     // The owner lock too: canSwitch and canAdd are kept here, so a lock must work them out again.

@@ -45,12 +45,14 @@ subscribeAuth((auth) => {
 
 const shopIdOf = () => getShopState().shopId;
 
-// { connected, auth } for the open shop; connected is null until known.
+// { connected, auth } for the open shop; connected is null until known. read: the device answered, or could not
+// (then connected stays null): a page that waits for the answer does not wait for ever.
 export function useShopConnection() {
   const shopId = useSyncExternalStore(subscribeShop, shopIdOf);
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const [version, setVersion] = useState(0);
   const [connected, setConnected] = useState(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const bump = () => setVersion((count) => count + 1);
     listeners.add(bump);
@@ -60,10 +62,13 @@ export function useShopConnection() {
     let live = true;
     isShopConnected(shopId, auth)
       .then((value) => { if (live) setConnected(value); })
-      .catch((error) => console.warn("Could not read whether the shop is connected.", error));
+      .catch((error) => {
+        console.warn("Could not read whether the shop is connected.", error);
+        if (live) setFailed(true);
+      });
     return () => { live = false; };
   }, [shopId, auth, version]);
-  return { connected, auth, shopId };
+  return { connected, auth, shopId, read: connected !== null || failed };
 }
 
 // Whether the Home notice shows now: after the first sale, at most once a week (it stays for the

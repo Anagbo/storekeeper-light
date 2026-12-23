@@ -78,8 +78,16 @@ export const jsxDEV = jsx;
 // what the test returns from setLiveQuery(handler) for that query's deps.
 export function useLiveQuery(query, deps, defaultValue) {
   const value = shared.liveQuery?.(deps ?? [], query);
-  return value === undefined ? defaultValue : value;
+  if (value !== undefined) return value;
+  return SETTINGS_ANSWERS.find(([words]) => words.test(String(query)))?.[1] ?? defaultValue;
 }
+// Settings (47) draws its rows once every answer is read (sweep_30b point 25): a test that says nothing about them gets
+// the answers of an ordinary shop with items and nothing chosen.
+const SETTINGS_ANSWERS = [
+  [/\[record, hasItems\]/, { on: false, hasItems: true }],
+  [/function readSellChoice\d*\(/, { stored: null, shown: "items" }],
+  [/function getShopLooks\d*\(/, { appPalette: null, exportLook: null }]
+];
 export function setLiveQuery(handler) { shared.liveQuery = handler; }
 const React = { Component, lazy, Suspense, useState, useReducer, useRef, useEffect, useLayoutEffect, useInsertionEffect, useMemo, useCallback, useId, useTransition, useDeferredValue, useSyncExternalStore, createContext, useContext, memo, forwardRef, Fragment, StrictMode, createElement };
 export default React;

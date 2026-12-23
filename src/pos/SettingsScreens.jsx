@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight, Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { getShopRecord, saveShopName as saveShopRecordName, SHOP_ADDRESS_MAX, SHOP_PHONE_MAX, updateShopFields } from "../db/shops.js";
@@ -28,6 +29,9 @@ import { StaffAndDevices } from "./StaffScreens.jsx";
 import ColoursRow from "./ColoursRow.jsx";
 import ExcelLookRow from "./ExcelLookRow.jsx";
 import SellChoiceRow from "./SellChoiceRow.jsx";
+import { readSellChoice } from "./sellOpening.js";
+import { useShopPaletteKey } from "./ShopPalette.jsx";
+import { useExportLook } from "./useExportLook.js";
 import SwitchRow from "./SwitchRow.jsx";
 import { FieldHint } from "./AuthForm.jsx";
 import { SETTINGS_CARD, SettingsPane, SettingsPaneContext } from "./SettingsPane.jsx";
@@ -96,9 +100,9 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick }) {
 // Wiring 47 (sign-in mock, 30 Nov 2026), in the Shop group on the phone and the Shop pane on wide:
 // not connected, Connect my shop (75) and Sign in (74); connected and signed in, Signed in as {name} with
 // Sign out and (owner) New recovery code, which asks for the PIN, then opens 76; connected but signed
-// out, Sign in (74).
-function AccountRows({ onNavigate, wide = false }) {
-  const { connected, auth } = useShopConnection();
+// out, Sign in (74). connection: useShopConnection, read by the page.
+function AccountRows({ connection, onNavigate, wide = false }) {
+  const { connected, auth } = connection;
   const owner = useIsOwner();
   const locked = useIsLocked();
   const [asking, setAsking] = useState(false);
@@ -186,9 +190,14 @@ export function SettingsProfitTools({
   // The profit switch is also view_profit: a plan without profit (Free) has no Preferences group at all.
   const seesProfit = useCan("view_profit");
   const owner = useIsOwner();
+  // What the rows show, read here and not in the rows: the page waits for all of it at once (see `ready`).
+  const connection = useShopConnection();
   const requireItems = useRequireItemsSwitch();
+  const sellChoice = useLiveQuery(readSellChoice, []);
+  const paletteKey = useShopPaletteKey();
+  const exportLook = useExportLook();
   // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several (manage_shops).
-  const { canAdd } = useOwnerShops();
+  const { canAdd, read: shopsRead } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
   // placeholder. A caller that only passes shopName (the name in the header) starts with that name.
   const startingName = savedShopName ?? shopName;
@@ -205,14 +214,15 @@ export function SettingsProfitTools({
   const address = addressDraft ?? savedDetails.address;
   const shopPhone = phoneDraft ?? savedDetails.phone;
   // One switch hides the Estimated profit card on My money (33). It is on by default. null until the saved value is
-  // read: the row is not drawn before that, so a switch saved as off is never drawn on.
+  // read, or when it could not be: the row is not drawn then, so a switch saved as off is never drawn on.
   const [showProfit, setShowProfit] = useState(null);
+  // The profit switch, the MoMo number and the shop details have answered (or could not).
+  const [storedRead, setStoredRead] = useState(false);
   const [momoSetUp, setMomoSetUp] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   // rules_global.disabled_control_reason: the helper line keeps saying what the switch does; with no item in
   // the shop the reason “Add items first.” is its own line under the row, tied with aria-describedby.
-  // The row is drawn once the setting and the items are known: before that it would say Add items first. to a shop with items.
   const requireItemsRow = owner && requireItems && (
     <div>
       <SwitchRow wide={wide} id="settings-require-items"
@@ -237,13 +247,15 @@ export function SettingsProfitTools({
   }, [startingName]);
   useEffect(() => {
     let active = true;
-    getPreference(SHOW_PROFIT_PREFERENCE, true)
-      .then((value) => { if (active) setShowProfit(value !== false); })
-      .catch((loadError) => console.error("Could not load the profit setting.", loadError));
-    loadMomoSetUp(() => active);
-    getShopRecord()
-      .then((record) => { if (active) setSavedDetails(shopDetailsOf(record)); })
-      .catch((loadError) => console.error("Could not load the shop details.", loadError));
+    Promise.all([
+      getPreference(SHOW_PROFIT_PREFERENCE, true)
+        .then((value) => { if (active) setShowProfit(value !== false); })
+        .catch((loadError) => console.error("Could not load the profit setting.", loadError)),
+      loadMomoSetUp(() => active),
+      getShopRecord()
+        .then((record) => { if (active) setSavedDetails(shopDetailsOf(record)); })
+        .catch((loadError) => console.error("Could not load the shop details.", loadError))
+    ]).then(() => { if (active) setStoredRead(true); });
     return () => { active = false; };
   }, []);
   // rules_global.receipt_identity SAVED MESSAGE: the line under Save is brought into view when it
@@ -253,7 +265,7 @@ export function SettingsProfitTools({
     if (saved) savedLine.current?.scrollIntoView?.({ block: "nearest" });
   }, [saved]);
   function loadMomoSetUp(stillActive = () => true) {
-    getMerchantMomoSettings()
+    return getMerchantMomoSettings()
       .then((settings) => { if (stillActive()) setMomoSetUp(Boolean(settings.number)); })
       .catch((loadError) => console.error("Could not load the MoMo settings.", loadError));
   }
@@ -322,6 +334,11 @@ export function SettingsProfitTools({
     onUpdateParams?.({ shopPhoneDraft: value });
     setSaved(false);
   }
+  // sweep_30b point 25: one wait for the whole page. Its title is drawn at once and every row in one go when each
+  // answer it shows is read, so no row comes late and moves the ones under it.
+  const ready = connection.read && (!changesSettings || (storedRead && shopsRead && sellChoice
+    && (!owner || (requireItems && (!connection.shopId || (paletteKey && exportLook))))));
+
   // The two optional fields and their helper, the same on phone and wide (labels and names kept).
   const labelClass = wide ? "block text-[17px] font-name" : "mb-1 block text-[17px] font-name";
   const fieldClass = wide ? "h-14 w-full rounded-xl border border-slate-500 px-3 text-lg" : "h-12 w-full rounded-xl border border-slate-500 px-3 text-lg placeholder:text-slate-500";
@@ -344,6 +361,14 @@ export function SettingsProfitTools({
     <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-status-green-900">{t("settings.shopDetailsSaved")}</p>
   );
 
+  if (!ready) {
+    return (
+      <PosPage wide={wide} rail={layoutMode === "rail"} className={`flex flex-col ${wide ? "gap-5" : "gap-3"}`}>
+        <ScreenHeader wide={wide} title={t("settings.title")} onBack={onBack} />
+      </PosPage>
+    );
+  }
+
   // Without change_shop_settings (a salesperson): only sign-in and sign-out; no shop name, profit, MoMo,
   // plan or backup.
   if (!changesSettings) {
@@ -352,14 +377,14 @@ export function SettingsProfitTools({
         <ScreenHeader wide title={t("settings.title")} onBack={onBack} />
         <div className="mx-auto w-full max-w-[640px]">
           <SettingsPaneContext.Provider value={layoutMode}>
-            <SettingsPane id="shop" title={t("settings.groupAccount")}><AccountRows wide onNavigate={onNavigate} /></SettingsPane>
+            <SettingsPane id="shop" title={t("settings.groupAccount")}><AccountRows connection={connection} wide onNavigate={onNavigate} /></SettingsPane>
           </SettingsPaneContext.Provider>
         </div>
       </PosPage>
     ) : (
       <PosPage className="flex flex-col gap-3">
         <ScreenHeader title={t("settings.title")} onBack={onBack} />
-        <SettingsGroup id="settings-shop" title={t("settings.groupAccount")}><AccountRows onNavigate={onNavigate} /></SettingsGroup>
+        <SettingsGroup id="settings-shop" title={t("settings.groupAccount")}><AccountRows connection={connection} onNavigate={onNavigate} /></SettingsGroup>
         {/* rules_global.settings_spacing: 24px above Done (the page's 12px gap and 12px more) and below it. */}
         <PosPrimaryButton type="button" data-settings-done="" onClick={onBack} className="mt-3 mb-3">{t("credit.done")}</PosPrimaryButton>
       </PosPage>
@@ -413,18 +438,18 @@ export function SettingsProfitTools({
         </form>
         {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{shopNameErrors.message || error}</p>}
         <div className="border-t-2 border-edge pt-2">
-          <AccountRows wide onNavigate={onNavigate} />
+          <AccountRows connection={connection} wide onNavigate={onNavigate} />
         </div>
         {(seesProfit || owner) && (
           <div className="border-t-2 border-edge pt-4">
             <CardTitle id="settings-preferences">{t("settings.groupPreferences")}</CardTitle>
             {/* The thin row line of the phone's Settings cards between the two switches. */}
             <div data-preferences-rows="" className="divide-y divide-edge-soft">
-              <SellChoiceRow wide onError={setError} />
+              <SellChoiceRow choice={sellChoice} wide onError={setError} />
               {seesProfit && showProfit !== null && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
               {requireItemsRow}
-              <ColoursRow wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
-              <ExcelLookRow wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
+              <ColoursRow shown={paletteKey} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
+              <ExcelLookRow shown={exportLook} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
             </div>
           </div>
         )}
@@ -468,16 +493,16 @@ export function SettingsProfitTools({
           </button>
           {shopSavedLine}
         </form>
-        <AccountRows onNavigate={onNavigate} />
+        <AccountRows connection={connection} onNavigate={onNavigate} />
       </SettingsGroup>
 
       {(seesProfit || owner) && (
         <SettingsGroup id="settings-preferences" title={t("settings.groupPreferences")}>
-          <SellChoiceRow onError={setError} />
+          <SellChoiceRow choice={sellChoice} onError={setError} />
           {seesProfit && showProfit !== null && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
           {requireItemsRow}
-          <ColoursRow subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
-          <ExcelLookRow subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
+          <ColoursRow shown={paletteKey} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
+          <ExcelLookRow shown={exportLook} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
         </SettingsGroup>
       )}
 

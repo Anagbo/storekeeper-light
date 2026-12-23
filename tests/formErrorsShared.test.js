@@ -10,6 +10,7 @@ import { openPosApp } from "./helpers/posAppHarness.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor } from "./helpers/builders.js";
 import { screenMoney } from "./helpers/money.js";
+import { drawSettings } from "./helpers/settingsPage.js";
 
 // Wiring rules_global.form_errors (decided 16 Nov 2026) and 34 "Error on 34": on every form with an
 // error box a message appears only after the main button is tapped with a problem, names only what
@@ -171,6 +172,7 @@ test("Split editor (16 and 27): \"Enter an amount ... left to pay\" stays while 
 test("Settings shop name: \"Enter a shop name\" after Save with an empty name, gone at the first letter", async () => {
   const { SettingsProfitTools } = await loadJsx("src/pos/SettingsScreens.jsx");
   const view = render({ type: SettingsProfitTools, props: { shopName: "Ama Shop", params: { shopNameDraft: "" }, onShopNameChange() {}, onBack() {}, onUpdateParams() {} } });
+  await drawSettings(view);
   assert.deepEqual(alerts(view.tree), []);
   submit(view);
   assert.deepEqual(alerts(view.tree), ["Enter a shop name before saving."]);

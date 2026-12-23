@@ -6,6 +6,7 @@ import { db } from "../src/db/db.js";
 import { getMerchantMomoSettings } from "../src/pos/momoConfig.js";
 import { POS_ROUTES, backRoute, createRouteState, pushRoute } from "../src/pos/routes.js";
 import { findButton, flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { drawSettings } from "./helpers/settingsPage.js";
 
 // 47 Settings -> "MoMo payments" -> 63 -> number -> confirm -> saved -> back on 47, and then 62's
 // Received turns on. (47 opened a route that PosApp never rendered, so the merchant saw
@@ -52,6 +53,7 @@ test("47 MoMo payments opens 63; saving a number goes back to 47; 62 Received is
     shopName: "My shop", onShopNameChange() {}, onBack() {}, onOpenBackup() {},
     onOpenMomoSettings: () => navigate(POS_ROUTES.PaymentSettings), onOpenPlan() {}, onOpenSubscription() {}
   } });
+  await drawSettings(settings);
   findButton(settings.tree, "MoMo payments", { substring: true }).props.onClick();
   assert.equal(state.current, POS_ROUTES.PaymentSettings);
 

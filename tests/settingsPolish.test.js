@@ -7,6 +7,7 @@ import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx
 import { waitFor } from "./helpers/waitFor.js";
 import { weightRole } from "./helpers/weights.js";
 import { findBack } from "./helpers/screenHeader.js";
+import { drawSettings } from "./helpers/settingsPage.js";
 
 // Wiring 47 (polish): Save is grey until the name changes then green; the Shop name field starts with
 // the saved name (or shows My shop as a grey placeholder); the Payments and plan and Your records rows
@@ -26,6 +27,7 @@ async function mountSettings(overrides = {}) {
     shopName: "My shop", onShopNameChange: (name) => saved.push(name), onBack() {}, onOpenBackup() {}, onOpenMomoSettings() {}, onOpenPlan() {},
     subscriptionEnabled: true, hasActiveSubscription: true, subscriptionExpiry: "2026-12-05T00:00:00.000Z", ...overrides
   } });
+  await drawSettings(view);
   return { view, saved };
 }
 const shopInput = (tree) => nodes(tree, (node) => node.type === "input" && node.props.maxLength === 60)[0];
@@ -129,8 +131,10 @@ test("47 rows: MoMo payments, My plan and Backup and restore each have a small g
   const expected = { "MoMo payments": "smartphone", "My plan": "credit-card", "Backup and restore": "database" };
   for (const [title, icon] of Object.entries(expected)) {
     const button = row(view.tree, title);
-    const svgs = nodes(button, (node) => node.type === "svg");
+    const svgs = nodes(button, (node) => node.type === "svg" && node.props["data-row-arrow"] === undefined);
     assert.equal(svgs.length, 1, `${title} has one icon`);
+    // sweep_30b point 43 (23 Dec 2026): a row that opens a screen has the arrow at its right end.
+    assert.notEqual([...walk(button)].filter((node) => node.type === "svg").at(-1).props["data-row-arrow"], undefined, `${title}: the arrow`);
     assert.match(svgs[0].props.className ?? "", new RegExp(`lucide-${icon}`), `${title}: ${icon}`);
     assert.equal(svgs[0].props["aria-hidden"], "true");
     const holder = nodes(button, (node) => node.type === "span" && /\btext-on-light-alt\b/.test(node.props.className ?? "") && nodes(node, (child) => child.type === "svg").length === 1)[0];

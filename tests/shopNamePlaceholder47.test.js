@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { fieldPlaceholder } from "../src/pos/fieldPlaceholder.js";
 import { PLACEHOLDER_EXCEPTIONS } from "../src/pos/fieldRules.js";
 import { loadJsx, render, walk } from "./helpers/renderJsx.js";
+import { drawSettings } from "./helpers/settingsPage.js";
 
 // rules_global.field_placeholders, exception (decided 1 Dec 2026) and the rule on 47: the Shop name field
 // in Settings shows the default "My shop" as its grey placeholder while no name was saved, never "For
@@ -27,6 +28,7 @@ test("the exception is listed once and served by the shared placeholder function
 async function shopNameField(props) {
   const { SettingsProfitTools } = await loadJsx("src/pos/SettingsScreens.jsx");
   const view = render({ type: SettingsProfitTools, props: { shopName: "My shop", onShopNameChange() {}, onBack() {}, onNavigate() {}, ...props } });
+  await drawSettings(view);
   return [...walk(view.tree)].find((node) => node.type === "input" && node.props["data-field-type"] === "shopName");
 }
 

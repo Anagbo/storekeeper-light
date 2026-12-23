@@ -11,6 +11,7 @@ import { waitFor } from "./helpers/waitFor.js";
 import { findBack } from "./helpers/screenHeader.js";
 import { sale as saleRow } from "./helpers/builders.js";
 import { BACKUP_FORMAT_VERSION } from "../src/utils/backup.js";
+import { drawSettings } from "./helpers/settingsPage.js";
 
 // Brief 3.13, wiring screens 47 (Settings) and 71 (Backup and restore): layout only. Four groups,
 // switches, a My plan row, and Backup and restore as a normal route screen with a confirmation.
@@ -54,7 +55,7 @@ function settingsProps(overrides = {}) {
 async function mountSettings(overrides) {
   const { SettingsProfitTools } = await loadJsx("src/pos/SettingsScreens.jsx");
   const { props, calls } = settingsProps(overrides);
-  const view = render({ type: SettingsProfitTools, props });
+  const view = await drawSettings(render({ type: SettingsProfitTools, props }));
   return { view, calls };
 }
 const nodes = (tree, predicate) => [...walk(tree)].filter(predicate);
