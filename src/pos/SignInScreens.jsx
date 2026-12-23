@@ -10,7 +10,7 @@ import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, Intro
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
-import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosActionBar, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
 
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
@@ -101,6 +101,26 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   const wrong = failure?.kind === "wrong";
   const owner = wrong ? failure.reconnect : null;
   const disabledReason = busy ? "auth.signingIn" : !ready ? "auth.signInRequired" : null;
+  // Wide: the rest of the page is above the action bar, which ends the form at the bottom of the panel.
+  const wide = Boolean(useTaskColumn());
+  const reasonLine = disabledReason && <FieldHint id="sign-in-reason">{t(disabledReason)}</FieldHint>;
+  const rest = (
+    <>
+      <TextLink onClick={() => onNavigate("ForgotPin", { phone })}>{t("auth.forgotPin")}</TextLink>
+      <div className="flex flex-col gap-3">
+        <AuthHelper>{t("auth.noInternetHelper")}</AuthHelper>
+        {owner && (
+          <section aria-labelledby="reconnect-offer-title" className="flex flex-col gap-2 border-t border-edge pt-2.5">
+            <CardTitle as="h2" id="reconnect-offer-title">{t("auth.reconnectOfferTitle")}</CardTitle>
+            <p className="text-[17px] font-body text-[#475569]">{t("auth.reconnectOfferBody")}</p>
+            <PosActionBar pane={wide}>
+              <PosSecondaryButton type="button" className="min-h-12! w-full" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>
+            </PosActionBar>
+          </section>
+        )}
+      </div>
+    </>
+  );
   return (
     <AuthPage title={t("auth.signInTitle")} onBack={onBack}>
       <IntroTile strong={t("auth.signInIntroStrong")} after={t("auth.signInIntroAfter")} />
@@ -110,20 +130,12 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         {again && <FieldHint>{t("auth.signInAgainTemporary")}</FieldHint>}
         {/* B1: someone removed from the shop gets the same wrong-PIN answer, so the line says what to do. */}
         <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" wrongNote="auth.removedAskOwner" wrongExtraNote={owner ? undefined : "auth.resetAskOwner"} />
-        {disabledReason && <FieldHint id="sign-in-reason">{t(disabledReason)}</FieldHint>}
-        <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>
+        {wide ? rest : reasonLine}
+        <PosActionBar reason={wide ? reasonLine : null}>
+          <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>
+        </PosActionBar>
       </form>
-      <TextLink onClick={() => onNavigate("ForgotPin", { phone })}>{t("auth.forgotPin")}</TextLink>
-      <div className="flex flex-col gap-3">
-        <AuthHelper>{t("auth.noInternetHelper")}</AuthHelper>
-        {owner && (
-          <section aria-labelledby="reconnect-offer-title" className="flex flex-col gap-2 border-t border-edge pt-2.5">
-            <CardTitle as="h2" id="reconnect-offer-title">{t("auth.reconnectOfferTitle")}</CardTitle>
-            <p className="text-[17px] font-body text-[#475569]">{t("auth.reconnectOfferBody")}</p>
-            <PosSecondaryButton type="button" className="min-h-12! w-full" onClick={() => onNavigate("ReconnectShop", { owner })}>{t("auth.reconnectTitle")}</PosSecondaryButton>
-          </section>
-        )}
-      </div>
+      {!wide && rest}
     </AuthPage>
   );
 }
@@ -191,7 +203,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
         {mismatch ? <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>
           : codeShort && <FieldHint>{t("auth.recoveryCodeShort")}</FieldHint>}
         <AuthFailureLine failure={failure} id="forgot-pin-error" refused="auth.refused.pin" />
-        <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.setNewPin")}</PosPrimaryButton>
+        <PosActionBar><PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.setNewPin")}</PosPrimaryButton></PosActionBar>
       </form>
     </AuthPage>
   );
@@ -281,6 +293,9 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
 
   const change = (setter) => (value) => { setter(value); setFailure(null); };
   const signOutButton = <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="shrink-0">{t("settings.signOut")}</PosSecondaryButton>;
+  // Wide: the note is above the action bar at the bottom of the panel.
+  const wide = Boolean(useTaskColumn());
+  const note = <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>;
   return (
     <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>
       <IntroTile before={t("auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
@@ -292,9 +307,10 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
           : sameAsTemporary && <FieldHint>{t("auth.pinSameAsTemporary")}</FieldHint>}
         {busy && <FieldHint>{t("auth.savingPin")}</FieldHint>}
         <AuthFailureLine failure={failure} id="choose-pin-error" refused="auth.refused.pin" fieldKeys={{ newPin: "auth.chooseDifferentPin" }} />
-        <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.saveMyPin")}</PosPrimaryButton>
+        {wide && note}
+        <PosActionBar><PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.saveMyPin")}</PosPrimaryButton></PosActionBar>
       </form>
-      <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>
+      {!wide && note}
     </AuthPage>
   );
 }

@@ -7,21 +7,22 @@ import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { posText as t } from "./i18n.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPage, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { fieldErrorProps } from "./formErrors.js";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 
 // The shared layout of the sign-in screens (74 to 79, sign-in mock 30 Nov 2026): a title row (Back
-// only where the wiring has one), then one column. No bottom bar. On wide screens the same column is
-// centred in the content area, 480px at most (layout only; the phone controls and names stay).
-export const AUTH_COLUMN_MAX_PX = 480;
+// only where the wiring has one), then one column. No bottom bar. On wide screens the column is the task
+// column's white 640px panel (rules_global.wide_v2 D), its buttons in the panel's action bar.
+const AUTH_COLUMN_MAX_PX = 480;
 
 // The optional header action stays compact beside the title when there is no Back button.
 export function AuthPage({ title, onBack, action = null, children }) {
+  const taskColumn = useTaskColumn();
   return (
     <PosPage className="flex flex-col">
-      <div data-auth-column="" className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: AUTH_COLUMN_MAX_PX }}>
+      <div data-auth-column="" className="mx-auto flex w-full min-w-0 flex-col gap-4" style={taskColumn ? undefined : { maxWidth: AUTH_COLUMN_MAX_PX }}>
         <ScreenHeader title={title} onBack={onBack} right={action} className="min-h-[52px]" />
         {children}
       </div>

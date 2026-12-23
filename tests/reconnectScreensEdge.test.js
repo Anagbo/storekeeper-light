@@ -9,6 +9,8 @@ const VIEWPORTS = [[340, 640], [393, 852], [768, 1024], [1024, 768], [1280, 800]
 const OFFLINE_HELPER = "No internet? Selling still works. Sign in when you are online.";
 const OFFER_TITLE = "Was your shop’s server reset?";
 const OFFER_BODY = "Your records are safe on this phone. You can connect the shop again.";
+// Nothing sticks out of the form: on wide the frame is the white panel (its action bar reaches the panel's edges).
+const FRAME_FITS = `((frame) => frame.scrollWidth <= frame.clientWidth)(column.closest("[data-task-column]") ?? column)`;
 const OWNER_SEED = `
   const id = await openFreshShop();
   const { rememberOwner } = await import("./src/db/rememberedOwner.js");
@@ -82,8 +84,16 @@ async function checkSignInWidth(app, message, viewportWidth) {
     const form = document.querySelector("[data-auth-column] form");
     if (!form?.querySelector(${JSON.stringify(message)})) return null;
     const submit = form.querySelector('button[type="submit"]');
-    return { pixels: form.getBoundingClientRect().width - submit.getBoundingClientRect().width };
+    const formBox = form.getBoundingClientRect();
+    const box = submit.getBoundingClientRect();
+    return { pixels: formBox.width - box.width, width: box.width, right: formBox.right - box.right };
   })()`), `Sign in form with ${message}`);
+  // Wide (wide_v2 C, D): 240px at the right of the panel's action bar.
+  if (viewportWidth >= 768) {
+    assert.ok(Math.abs(widthDifference.width - 240) <= 1, `Sign in is 240px at ${viewportWidth}px with ${message} (${widthDifference.width})`);
+    assert.ok(Math.abs(widthDifference.right) <= 1, `Sign in is at the right at ${viewportWidth}px with ${message}`);
+    return;
+  }
   assert.ok(Math.abs(widthDifference.pixels) <= 1, `Sign in fills the form at ${viewportWidth}px with ${message}`);
 }
 
@@ -106,7 +116,9 @@ async function checkFormLayout(app, { screen, title, action, content, width }) {
       buttonHeight: actionBox.height,
       widthDifference: actionBox.width - (innerRight - innerLeft),
       leftDifference: actionBox.left - innerLeft,
-      fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
+      buttonWidth: actionBox.width,
+      rightDifference: actionBox.right - innerRight,
+      fits: ${FRAME_FITS} && document.documentElement.scrollWidth <= innerWidth &&
         controls.every((el) => {
           const { left, right } = el.getBoundingClientRect();
           return left >= -0.5 && right <= innerWidth + 0.5;
@@ -114,8 +126,14 @@ async function checkFormLayout(app, { screen, title, action, content, width }) {
     };
   })()`), `${screen} form and ${content}`);
   const at = `${screen} at ${width}px`;
-  assert.ok(Math.abs(layout.widthDifference) <= 1, `${at}: button width differs by ${layout.widthDifference}px`);
-  assert.ok(Math.abs(layout.leftDifference) <= 1, `${at}: button starts ${layout.leftDifference}px from the column`);
+  if (width >= 768) {
+    // wide_v2 C, D: 240px, wider only for its words, at the right.
+    assert.ok(layout.buttonWidth >= 239.5 && layout.buttonWidth <= 300, `${at}: button is ${layout.buttonWidth}px`);
+    assert.ok(Math.abs(layout.rightDifference) <= 1, `${at}: button ends ${layout.rightDifference}px from the column`);
+  } else {
+    assert.ok(Math.abs(layout.widthDifference) <= 1, `${at}: button width differs by ${layout.widthDifference}px`);
+    assert.ok(Math.abs(layout.leftDifference) <= 1, `${at}: button starts ${layout.leftDifference}px from the column`);
+  }
   assert.ok(layout.buttonHeight >= 48, `${at}: 48px button target`);
   assert.equal(layout.fits, true, `${at}: no sideways overflow`);
 }
@@ -144,7 +162,7 @@ async function measureSignInFooter(app, expectedText = OFFLINE_HELPER) {
     return {
       signIn: box(signIn), forgot: box(forgot), helper: box(helper), innerHeight,
       solidButtons: column.querySelectorAll('[data-look="main"]').length,
-      fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
+      fits: ${FRAME_FITS} && document.documentElement.scrollWidth <= innerWidth &&
         (!offer || offer.scrollWidth <= offer.clientWidth),
       offer: offer && {
         title: title.textContent,
@@ -161,14 +179,15 @@ async function measureSignInFooter(app, expectedText = OFFLINE_HELPER) {
   })()`), expectedText);
 }
 
-test("74 puts the reconnect offer below the helper and both buttons fill the form at all five widths", edge, async () => {
+test("74 puts the reconnect offer below the helper; both buttons fill the form on the phone and are 240px at the right on wide", edge, async () => {
   await withEdgeApp({ seeds: { owner: OWNER_SEED } }, async (app) => {
     for (const [width, height] of VIEWPORTS) {
       await wrongSignIn(app, width, height);
       await checkFormLayout(app, { screen: 74, title: "Sign in", action: "Sign in", content: OFFER_BODY, width });
       const { signIn, forgot, helper, offer, solidButtons, fits, innerHeight } = await measureSignInFooter(app, OFFER_BODY);
       assert.equal(offer?.title, OFFER_TITLE, `${width}px: reconnect heading`);
-      assert.ok(signIn.bottom <= forgot.top && forgot.bottom <= helper.top, `${width}px: Sign in, Forgot, helper`);
+      // Wide: Sign in ends the panel, in its action bar, so it comes after them.
+      assert.ok(forgot.bottom <= helper.top && (width >= 768 ? signIn.top >= offer.reconnect.bottom || signIn.bottom <= innerHeight : signIn.bottom <= forgot.top), `${width}px: Sign in, Forgot, helper`);
       assert.ok(Math.abs(offer.top - helper.bottom - 12) <= 0.5, `${width}px: 12px above the divider`);
       assert.equal(offer.dividerWidth, 1, `${width}px: 1px divider`);
       assert.equal(offer.dividerColor, "rgb(226, 232, 240)", `${width}px: divider color`);
@@ -198,7 +217,7 @@ test("74 keeps the helper directly below Forgot your PIN? after a wrong answer f
   });
 });
 
-test("75, 77 and 78 main buttons fill their form columns at 340, 393, 768, 1024 and 1280px", edge, async () => {
+test("75, 77 and 78 main buttons fill the form at 340 and 393px and are 240px at the right at 768, 1024 and 1280px", edge, async () => {
   await withEdgeApp({ seeds: { fresh: FRESH_SEED, temporaryPin: TEMP_PIN_SEED } }, async (app) => {
     for (const [width, height] of VIEWPORTS) {
       await app.open("fresh", width, height);
@@ -237,7 +256,7 @@ test("93 fits phone, rail and wide, returns to Sign in, and opens the start (Sel
           namePrefilled: column.querySelector('input[autocapitalize="words"]').value === "Ama Mensah",
           readOnlyTiles: column.querySelectorAll("dd").length,
           targets: controls.every((node) => node.getBoundingClientRect().height >= 48),
-          fits: column.scrollWidth <= column.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
+          fits: ${FRAME_FITS} && document.documentElement.scrollWidth <= innerWidth &&
             controls.every((node) => {
               const { left, right } = node.getBoundingClientRect();
               return left >= 0 && right <= innerWidth;

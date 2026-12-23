@@ -88,7 +88,13 @@ function checkScreen(m, at, { mainText, back }) {
   for (const target of m.targets) assert.ok(target.h >= 48 - 0.5, `${at}: "${target.name}" is ${target.h}px tall`);
   for (const target of m.targets) assert.ok(target.l >= -0.5 && target.r <= m.innerWidth + 0.5, `${at}: "${target.name}" inside the window`);
   assert.deepEqual(m.overlaps, [], `${at}: nothing overlaps`);
-  assert.ok(m.column.w <= 480 + 0.5, `${at}: the form column is 480px at most (${m.column.w})`);
+  // Wide (wide_v2 D): the form fills the inside of the 640px panel; its main button is 240px at the right.
+  const wide = m.innerWidth >= 768;
+  assert.ok(m.column.w <= (wide ? 582 : 480) + 0.5, `${at}: the form column fits the phone column or the panel (${m.column.w})`);
+  if (wide) {
+    assert.ok(Math.abs(m.main.w - 240) <= 0.5, `${at}: ${mainText} is 240px (${m.main.w})`);
+    assert.ok(Math.abs(m.main.r - m.column.r) <= 0.5, `${at}: ${mainText} is at the right`);
+  }
   assert.equal(m.hasBack, back, `${at}: Back ${back ? "shown" : "not shown"}`);
 }
 

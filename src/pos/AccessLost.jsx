@@ -6,7 +6,7 @@ import { getAuthState } from "../sync/auth.js";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { StandaloneLayout } from "./layout.js";
-import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosActionBar, PosPrimaryButton, PosSecondaryButton, TaskColumnContext, TaskPanel } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { gotNoAnswer, reachProblem } from "./serverReach.js";
 import { SOFT_TILE } from "./softTile.js";
@@ -21,7 +21,7 @@ import { useOnline } from "./useOnline.js";
 //   moved_shop: title, line, the unsent note for the old shop, Continue in {shop} (primary) and Try
 //   again (outlined: one primary action per screen). No Sign out.
 // The unsent sales are never wiped: the note says how many stay on this phone. Wide changes the
-// layout only (a centred column; buttons at their natural width, side by side).
+// layout only (the white 640px panel with its action bar, wide_v2 D).
 
 const nothing = () => {};
 
@@ -128,26 +128,36 @@ export function AccessLostScreen({ lost, onSignIn = nothing, tryAgain = tryAgain
     <StandaloneLayout>
       {(layout) => {
         const wide = layout.wide;
-        // Wide: never stretched (rules_global.wide_layout.design_principles): 240px at most, side by side.
-        const buttonSize = wide ? "w-full max-w-60" : "w-full";
         const tryAgainLabel = busy === "tryAgain" ? t("accessLost.checking") : t("accessLost.tryAgain");
         const primary = moved ? (
-          <PosPrimaryButton type="button" data-access-lost-continue="" disabled={Boolean(busy)} aria-describedby={message ? "access-lost-message" : undefined} onClick={() => void onContinue()} className={buttonSize}>
+          <PosPrimaryButton type="button" data-access-lost-continue="" disabled={Boolean(busy)} aria-describedby={message ? "access-lost-message" : undefined} onClick={() => void onContinue()}>
             {busy === "continue" ? t("accessLost.opening", { shop: newShop }) : t("accessLost.continueIn", { shop: newShop })}
           </PosPrimaryButton>
         ) : (
-          <PosPrimaryButton type="button" data-access-lost-try-again="" disabled={Boolean(busy)} aria-describedby={message ? "access-lost-message" : undefined} onClick={() => void onTryAgain()} className={buttonSize}>
+          <PosPrimaryButton type="button" data-access-lost-try-again="" disabled={Boolean(busy)} aria-describedby={message ? "access-lost-message" : undefined} onClick={() => void onTryAgain()}>
             {tryAgainLabel}
           </PosPrimaryButton>
         );
         const secondary = moved ? (
-          <PosSecondaryButton type="button" data-access-lost-try-again="" disabled={Boolean(busy)} onClick={() => void onTryAgain()} className={`min-h-12 ${buttonSize}`}>
+          <PosSecondaryButton type="button" data-access-lost-try-again="" disabled={Boolean(busy)} onClick={() => void onTryAgain()} className="min-h-12 w-full">
             {tryAgainLabel}
           </PosSecondaryButton>
         ) : (
-          <PosSecondaryButton type="button" data-access-lost-sign-out="" disabled={Boolean(busy)} onClick={() => void onSignOut()} className={`min-h-12 ${buttonSize}`}>
+          <PosSecondaryButton type="button" data-access-lost-sign-out="" disabled={Boolean(busy)} onClick={() => void onSignOut()} className="min-h-12 w-full">
             {busy === "signOut" ? t("accessLost.signingOut") : t("accessLost.signOut")}
           </PosSecondaryButton>
+        );
+        const words = (
+          <>
+            <ScreenHeader title={title} wide={wide} titleProps={{ id: "access-lost-title", ref: headingRef, tabIndex: -1 }} />
+            <p data-access-lost-line="" className="text-[17px] font-body text-[#0F172A]">{line}</p>
+            {note && <p data-access-lost-unsent={unsent} className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#0F172A]`}>{note}</p>}
+            {/* Why the last button did not finish; the buttons wait (with their own label) while one runs. */}
+            {/* Two lines are always kept for it, so the buttons never move when it appears. */}
+            <div data-access-lost-slot="" className="min-h-[52px] leading-[26px]">
+              {message && <p id="access-lost-message" role="status" data-access-lost-message="" className="text-[17px] font-body leading-[26px] text-[#0F172A]">{message}</p>}
+            </div>
+          </>
         );
         return (
           <main
@@ -157,20 +167,25 @@ export function AccessLostScreen({ lost, onSignIn = nothing, tryAgain = tryAgain
             className="pos-app fixed inset-0 z-[70] overflow-y-auto text-[#0F172A]"
             style={POS_THEME.cssVariables}
           >
-            <div className={`safe-bottom mx-auto flex min-h-full w-full flex-col gap-4 ${wide ? "max-w-[560px] justify-center px-8 py-12" : "max-w-md px-6 py-10"}`}>
-              <ScreenHeader title={title} wide={wide} titleProps={{ id: "access-lost-title", ref: headingRef, tabIndex: -1 }} />
-              <p data-access-lost-line="" className="text-[17px] font-body text-[#0F172A]">{line}</p>
-              {note && <p data-access-lost-unsent={unsent} className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#0F172A]`}>{note}</p>}
-              {/* Why the last button did not finish; the buttons wait (with their own label) while one runs. */}
-              {/* Two lines are always kept for it, so the buttons never move when it appears. */}
-              <div data-access-lost-slot="" className="min-h-[52px] leading-[26px]">
-                {message && <p id="access-lost-message" role="status" data-access-lost-message="" className="text-[17px] font-body leading-[26px] text-[#0F172A]">{message}</p>}
+            {wide ? (
+              // The task column's panel and action bar (rules_global.wide_v2 D), in the middle of the window.
+              <TaskColumnContext.Provider value={layout.mode}>
+                <div className="flex min-h-full flex-col justify-center px-8 py-12">
+                  <TaskPanel className="gap-4">
+                    {words}
+                    <PosActionBar secondary={secondary}>{primary}</PosActionBar>
+                  </TaskPanel>
+                </div>
+              </TaskColumnContext.Provider>
+            ) : (
+              <div className="safe-bottom mx-auto flex min-h-full w-full max-w-md flex-col gap-4 px-6 py-10">
+                {words}
+                <div className="mt-2 flex flex-col gap-3">
+                  {primary}
+                  {secondary}
+                </div>
               </div>
-              <div className={wide ? "mt-2 flex flex-wrap gap-3" : "mt-2 flex flex-col gap-3"}>
-                {primary}
-                {secondary}
-              </div>
-            </div>
+            )}
           </main>
         );
       }}

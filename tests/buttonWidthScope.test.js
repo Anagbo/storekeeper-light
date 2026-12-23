@@ -8,9 +8,6 @@ const sourceRoot = fileURLToPath(new URL("../src/", import.meta.url));
 
 // Each entry identifies one cap or fixed-width equivalent and where it is allowed.
 const allowed = {
-  "AccessLost.jsx": [
-    ["const buttonSize = wide ?", "max-w-60", "wide access-lost actions"]
-  ],
   "LookRow.jsx": [
     ['wide ? "w-full max-w-[240px]"', "max-w-[240px]", "wide Settings Colours and Excel look dropdowns and their My plan"]
   ],
@@ -43,11 +40,6 @@ const allowed = {
   ],
   "MyMoneyDates.jsx": [
     ['wide ? "max-w-[240px]"', "max-w-[240px]", "wide Other dates dialog"]
-  ],
-  "NotSent.jsx": [
-    ['mode === "phone" ? "w-full"', "max-w-[240px]", "wide Not sent actions"],
-    ["const buttonWidth = useButtonWidth()", "useButtonWidth", "Not sent wide cards"],
-    ["const buttonWidth = useButtonWidth()", "useButtonWidth", "Not sent wide empty state"]
   ],
   "OwedScreens.jsx": [
     // owed_redesign (20 Dec 2026): the summary skeletons went with the summary card moving to the top; Add debt
@@ -135,7 +127,7 @@ function widthCaps(line) {
       : Number(spacing) * 4;
     return pixels >= 160 && pixels <= 240;
   }).map(([token]) => token);
-  const helper = /\b(ITEM_DIALOG_BUTTON|useButtonWidth)\b/g;
+  const helper = /\b(ITEM_DIALOG_BUTTON)\b/g;
   for (const [name] of line.matchAll(helper)) {
     if (!line.trimStart().startsWith("import ") && !line.includes(`const ${name} =`)) caps.push(name);
   }

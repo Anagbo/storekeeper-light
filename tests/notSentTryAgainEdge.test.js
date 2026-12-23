@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // A2: Not sent (79) in real Edge at 360, 768 and 1280: a refused sale has Try again; pressed, it says
-// Sending… (disabled) while the server does not answer. Both stay 48px or taller, inside the 480px
-// column and the window, with no sideways scroll. On wide the button is 160 to 240px; on the phone it
-// fills the card.
+// Sending… (disabled) while the server does not answer. Both stay 48px or taller, inside the
+// column (on wide the 640px panel) and the window, with no sideways scroll. On wide the button is 160 to
+// 240px; on the phone it fills the card.
 
 const SEEDS = {
   refused: `
@@ -44,7 +44,8 @@ function check(m, at, text, disabled) {
   assert.equal(m.button.disabled, disabled, `${at}: disabled ${disabled}`);
   assert.ok(m.button.h >= 48 - 0.5, `${at}: 48px or taller (${m.button.h})`);
   assert.ok(m.button.l >= m.column.l - 0.5 && m.button.r <= m.column.r + 0.5, `${at}: inside the column`);
-  assert.ok(m.column.w <= 480 + 0.5, `${at}: the column is 480px at most (${m.column.w})`);
+  // Wide (wide_v2 D): the column is the inside of the 640px panel.
+  assert.ok(m.column.w <= (m.innerWidth < 768 ? 480 : 582) + 0.5, `${at}: the column fits the phone column or the panel (${m.column.w})`);
   assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
   if (m.innerWidth < 768) assert.ok(Math.abs(m.button.w - m.cardContent) <= 1, `${at}: fills the card (${m.button.w} of ${m.cardContent})`);
   else assert.ok(m.button.w >= 160 - 0.5 && m.button.w <= 240 + 0.5, `${at}: 160 to 240px (${m.button.w})`);

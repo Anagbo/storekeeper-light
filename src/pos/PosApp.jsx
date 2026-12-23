@@ -194,7 +194,9 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
   POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone, POS_ROUTES.AddShop,
-  POS_ROUTES.NotSent
+  POS_ROUTES.NotSent,
+  // wide_v2 D: the sign-in family is in the same panel.
+  POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin, POS_ROUTES.ConnectShop, POS_ROUTES.RecoveryCode, POS_ROUTES.ReconnectShop
 ]);
 
 // Wide D13: the Settings section each of 63, 64 and 71 is drawn in.

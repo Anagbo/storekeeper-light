@@ -385,7 +385,8 @@ test("92 in the browser at 360 and 1280px: full-screen, the unsent note, 48px bu
       assert.equal(look.note, "2 sales are not sent yet. They stay on this phone.");
       assert.ok(look.cover.width >= width - 1 && look.cover.height >= height - 1, `${width}: covers the screen`);
       assert.equal(look.menu, false, `${width}: no menu reachable`);
-      assert.deepEqual(look.buttons.map((b) => b.text), ["Try again", "Sign out"]);
+      // Wide (wide_v2 C, D): the action bar, Sign out at the left of Try again.
+      assert.deepEqual(look.buttons.map((b) => b.text), width >= 768 ? ["Sign out", "Try again"] : ["Try again", "Sign out"]);
       for (const b of look.buttons) {
         assert.ok(b.height >= 48, `${width}: ${b.text} 48px tall (${b.height})`);
         if (width >= 768) assert.ok(b.width <= 240, `${width}: ${b.text} not stretched (${b.width})`);

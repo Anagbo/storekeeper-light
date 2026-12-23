@@ -10,7 +10,7 @@ import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin } from "./PinField.jsx";
 import { CopyReceiptButton, useCopiedFlag } from "./ReceiptActions.jsx";
-import { PosPrimaryButton } from "./PosComponents.jsx";
+import { PosActionBar, PosPrimaryButton, useTaskColumn } from "./PosComponents.jsx";
 import { SOFT_TILE } from "./softTile.js";
 
 // Sign-in screens 93 (Reconnect my shop) and 76 (Your recovery code) (sign-in mock, 30 Nov 2026); 75 (Connect my shop)
@@ -64,6 +64,10 @@ export function ReconnectShop({ owner, onBack, onReconnected }) {
 
   const change = (setter) => (value) => { setter(value); setFailure(null); };
   const country = COUNTRIES[owner.country]?.name ?? owner.country;
+  // Wide: the note is above the action bar at the bottom of the panel, the reason under the button.
+  const wide = Boolean(useTaskColumn());
+  const note = <AuthHelper>{t("auth.reconnectSelling")}</AuthHelper>;
+  const reasonLine = disabledReason && <FieldHint id="reconnect-reason">{t(disabledReason)}</FieldHint>;
   return (
     <AuthPage title={t("auth.reconnectTitle")} onBack={() => { if (!submitting.current) onBack(); }}>
       <IntroTile strong={t("auth.reconnectIntroStrong")} after={t("auth.reconnectIntroAfter")} />
@@ -74,13 +78,15 @@ export function ReconnectShop({ owner, onBack, onReconnected }) {
         <PinField label={t("auth.choosePin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin")} describedBy={refusedField(failure, "pin") ? "reconnect-error" : undefined} />
         <PinField label={t("auth.choosePinAgain")} value={again} onChange={change(setAgain)} />
         <AuthFailureLine failure={failure} id="reconnect-error" refused="auth.phoneNotReady" onSignIn={failure?.kind === "shopHasAccount" ? onBack : undefined} />
-        {disabledReason && <FieldHint id="reconnect-reason">{t(disabledReason)}</FieldHint>}
-        <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "reconnect-reason" : undefined}>
-          {busy && <LoaderCircle aria-hidden="true" size={18} className="shrink-0 motion-safe:animate-spin" />}
-          {t("auth.reconnectTitle")}
-        </PosPrimaryButton>
+        {wide ? note : reasonLine}
+        <PosActionBar reason={wide ? reasonLine : null}>
+          <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "reconnect-reason" : undefined}>
+            {busy && <LoaderCircle aria-hidden="true" size={18} className="shrink-0 motion-safe:animate-spin" />}
+            {t("auth.reconnectTitle")}
+          </PosPrimaryButton>
+        </PosActionBar>
       </form>
-      <AuthHelper>{t("auth.reconnectSelling")}</AuthHelper>
+      {!wide && note}
     </AuthPage>
   );
 }
@@ -145,12 +151,15 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
     onDone();
   }
 
+  // Wide: the note is above the action bar at the bottom of the panel.
+  const wide = Boolean(useTaskColumn());
+  const note = <AuthHelper>{t("auth.lostBoth")}</AuthHelper>;
   return (
     <AuthPage title={t("auth.recoveryTitle")}>
       <IntroTile strong={t("auth.recoveryIntroStrong")} after={t("auth.recoveryIntroAfter")} />
       {notSignedIn && <AuthErrorLine id="recovery-not-signed-in">{t("auth.recoveredPhoneUsedByOther")}</AuthErrorLine>}
       <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-amount-big tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
-      <CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} />
+      <PosActionBar pane={wide}><CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} /></PosActionBar>
       {copyFailed && <p role="status" data-copy-failed="" className="text-[17px] font-body text-[#475569]">{t("auth.copyCodeFailed")}</p>}
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-name text-[#0F172A]">
         <input data-field-exempt="checkbox" type="checkbox" checked={written} onChange={(event) => setWritten(event.target.checked)} className="peer sr-only" />
@@ -159,8 +168,9 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
         </span>
         {t("auth.writtenDown")}
       </label>
-      <PosPrimaryButton type="button" disabled={!written} onClick={done}>{t("credit.done")}</PosPrimaryButton>
-      <AuthHelper>{t("auth.lostBoth")}</AuthHelper>
+      {wide && note}
+      <PosActionBar><PosPrimaryButton type="button" disabled={!written} onClick={done}>{t("credit.done")}</PosPrimaryButton></PosActionBar>
+      {!wide && note}
     </AuthPage>
   );
 }

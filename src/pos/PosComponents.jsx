@@ -94,18 +94,24 @@ export function useTaskColumn() {
 // The task column panel and PosCard both use it.
 const CARD_LOOK = "border border-edge bg-white";
 const PHONE_PAGE_BOX =/^(?:[a-z]+:)*!?(?:p[xytrbl]?|m[xy]?|max-w|overflow(?:-[xy])?)-\S+$/;
-function TaskColumnPage({ mode, className, style, width = TASK_COLUMN_WIDTH_PX, children }) {
+// The white centred panel by itself, for a page that PosPage does not draw (92, over the whole window).
+export function TaskPanel({ className = "", style, width = TASK_COLUMN_WIDTH_PX, children }) {
+  return (
+    <div
+      data-task-column=""
+      style={{ ...style, maxWidth: width, padding: "26px 28px" }}
+      className={`mx-auto box-border flex w-full min-w-0 flex-col rounded-[24px] ${CARD_LOOK} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+function TaskColumnPage({ mode, className, style, width, children }) {
   const kept = className.split(/\s+/).filter((token) => token && !PHONE_PAGE_BOX.test(token)).join(" ");
   return (
     // Not a scroll box of its own: the page area scrolls, so the action bar sticks to the bottom of the window.
     <main data-task-column-page="" className={`${PAGE_BASE} overflow-x-clip! overflow-y-visible! ${mode === "rail" ? "px-5" : "px-8"} pb-10 pt-8`}>
-      <div
-        data-task-column=""
-        style={{ ...style, maxWidth: width, padding: "26px 28px" }}
-        className={`mx-auto box-border flex w-full min-w-0 flex-col rounded-[24px] ${CARD_LOOK} ${kept}`}
-      >
-        {children}
-      </div>
+      <TaskPanel className={kept} style={style} width={width}>{children}</TaskPanel>
     </main>
   );
 }

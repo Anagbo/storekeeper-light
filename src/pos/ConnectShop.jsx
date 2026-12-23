@@ -79,10 +79,12 @@ export function ConnectShop({ onBack, onNavigate }) {
         {pinsDiffer(pin, again) && <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>}
         <AuthFailureLine failure={failure} id="connect-error" refused="auth.refused.connect" onSignIn={() => onNavigate("SignIn", { phone })} />
         {busy && <FieldHint id="connect-reason">{t("auth.reconnecting")}</FieldHint>}
-        <PosPrimaryButton type="submit" disabled={!ready || busy} aria-describedby={busy ? "connect-reason" : undefined}>
-          {busy && <LoaderCircle aria-hidden="true" size={18} className="shrink-0 motion-safe:animate-spin" />}
-          {t("auth.connect")}
-        </PosPrimaryButton>
+        <PosActionBar>
+          <PosPrimaryButton type="submit" disabled={!ready || busy} aria-describedby={busy ? "connect-reason" : undefined}>
+            {busy && <LoaderCircle aria-hidden="true" size={18} className="shrink-0 motion-safe:animate-spin" />}
+            {t("auth.connect")}
+          </PosPrimaryButton>
+        </PosActionBar>
       </form>
     </AuthPage>
   );
