@@ -473,8 +473,9 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
         {!sidebar && <p data-home-date="" className="text-center text-helper font-body text-slate-600">{formatWeekdayDate(range.start)}</p>}
       </div>
       {/* rules_global.wide_v2 HOME ROW (owner 23 Dec 2026): Sell and Money spent directly under the title, above the setup
-          card, so they are in the window at once; they do not wait for the figures. */}
-      <div data-home-actions="" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
+          card, so they are in the window at once; they do not wait for the figures. The same width and height; Sell is the
+          primary look, Money spent the secondary. Without record_expenses Sell keeps its half. */}
+      <div data-home-actions="" className="grid grid-cols-2 gap-4">
         <SellButton wide onNavigate={onNavigate} className="h-24" />
         {recordsSpent && <SpentButton wide onNavigate={onNavigate} className="h-24 whitespace-nowrap" />}
       </div>

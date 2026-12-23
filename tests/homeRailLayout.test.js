@@ -4,7 +4,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Wiring 22 D6 (22 Nov 2026), real Edge on the rail (768 and 1024): Sell and Money spent share the row
-// (two thirds and one third, 16px gutter, equal height, no gap); the table shows the person as a grey 17px line under the
+// (half each, 16px gutter, equal height, no gap); the table shows the person as a grey 17px line under the
 // title, on Home and on 24; no amount is clipped.
 
 const head = `await setPreference("posSetupCompleted", true); await setPreference("hideAmounts", false);`;
@@ -41,8 +41,8 @@ test("22 and 24 on the rail: Sell and Money spent fill the row; the person is a 
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
       assert.ok(Math.abs(m.sell.l - m.actions.l) < 1 && Math.abs(m.spent.r - m.actions.r) < 1, `${at}: the pair fills the row`);
       assert.ok(Math.abs(m.spent.l - m.sell.r - 16) < 1, `${at}: 16px gutter (${m.spent.l - m.sell.r})`);
-      // wide_v2 L (23 Dec 2026): two thirds and one third, no longer half each.
-      assert.ok(Math.abs(m.sell.w - 2 * m.spent.w) < 1 && Math.abs(m.sell.h - m.spent.h) < 1 && Math.abs(m.sell.t - m.spent.t) < 1, `${at}: two thirds and one third, one height`);
+      // wide_v2 HOME ROW (owner 23 Dec 2026): half each.
+      assert.ok(Math.abs(m.sell.w - m.spent.w) < 1 && Math.abs(m.sell.h - m.spent.h) < 1 && Math.abs(m.sell.t - m.spent.t) < 1, `${at}: the same width and height`);
       assert.ok(!m.th.includes("Person"), `${at}: no Person column on the rail`);
       const names = m.lines.map((l) => l.text);
       assert.ok(names.includes("Esi Owusu"), `: person line on Home (${names})`);

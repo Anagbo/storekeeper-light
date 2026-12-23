@@ -152,7 +152,7 @@ test("Home at 768, 1024, 1280 and 1920 with the setup card: title, Sell and Mone
       await settle(app);
       const { title, setup, card, sell, spent, innerHeight } = await app.evaluate(HOME);
       assert.ok(near(sell.top, spent.top) && near(sell.height, spent.height), `${width}: the same top and height`);
-      assert.ok(near(sell.width, 2 * spent.width), `${width}: two thirds and one third (${sell.width}, ${spent.width})`);
+      assert.ok(Math.abs(sell.width - spent.width) <= 2, `${width}: the same width (${sell.width}, ${spent.width})`);
       assert.ok(title.bottom <= sell.top && sell.top >= 0 && sell.bottom <= innerHeight, `${width}: under the title, fully inside the window (${sell.top} to ${sell.bottom} of ${innerHeight})`);
       assert.ok(near(setup.top - sell.bottom, 20) && card.top >= setup.bottom, `${width}: then the setup card, then the money card (${sell.bottom}, ${setup.top}, ${setup.bottom}, ${card.top})`);
       assert.ok(near(sell.left, card.left) && near(spent.right, card.right), `${width}: as wide as the cards`);

@@ -114,7 +114,7 @@ test("Home D1 at 1280px: title, Sell and Money spent, Money left on row 1; Owed 
   const row1 = byData(home, "data-home-row-1")[0];
   // wide_v2 HOME ROW (owner 23 Dec 2026): the actions are directly under the title, before the setup card and row 1.
   const actions = byData(home, "data-home-actions")[0];
-  assert.match(actions.props.className, /grid-cols-\[minmax\(0,2fr\)_minmax\(0,1fr\)\]/, "Sell two thirds, Money spent one third");
+  assert.match(actions.props.className, /\bgrid-cols-2\b/, "Sell and Money spent are the same width");
   const all = [...walk(home)];
   assert.ok(all.indexOf(actions) < all.indexOf(row1), "Sell and Money spent come before Money left");
   assert.equal(byData(row1, "data-block").length, 1, "Money left is on row 1");
@@ -287,8 +287,8 @@ test("Home on the rail (768 to 1279, D6): the date beside the title, Money left 
   const home = homeNode(app);
   assert.ok(byData(home, "data-home-date").length === 1, "the date beside the title");
   assert.match(byData(home, "data-home-row-1")[0].props.className, /\bflex-col\b/);
-  // wide_v2 L (23 Dec 2026): two thirds and one third here too; the words stay on one line (wideHomeWidths).
-  assert.match(byData(home, "data-home-actions")[0].props.className, /grid-cols-\[minmax\(0,2fr\)_minmax\(0,1fr\)\]/);
+  // wide_v2 HOME ROW (owner 23 Dec 2026): half and half here too; the words stay on one line (wideHomeWidths).
+  assert.match(byData(home, "data-home-actions")[0].props.className, /\bgrid-cols-2\b/);
   assert.match(byData(home, "data-home-row-2")[0].props.className, /\bflex-col\b/);
   assert.equal(personRows(home).length, 2);
 });
