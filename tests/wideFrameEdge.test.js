@@ -65,6 +65,7 @@ const FRAME = `(() => {
     mode: nav.getAttribute("data-side-nav"), window: innerHeight, navRight: nav.getBoundingClientRect().right,
     scrolls: scroller.scrollHeight - scroller.clientHeight, sideways: scroller.scrollWidth - scroller.clientWidth,
     controls: [...nav.querySelectorAll("button")].filter(shown).map(place),
+    rows: [...nav.querySelectorAll("[data-side-row], [data-side-lock]")].filter(shown).map(place),
     status: [...nav.querySelectorAll("[role=status], [data-sync-chip]")].filter(shown).map(place)
   };
 })()`;
@@ -87,6 +88,8 @@ test("(a) the sidebar in its worst state: every row and the status are inside th
         assert.ok(part.left >= -0.5 && part.right <= frame.navRight + 0.5, `${at}: ${part.name} is inside the sidebar`);
       }
       for (const row of frame.controls) assert.ok(row.height >= 47.5, `${at}: ${row.name} is 48px or taller (${row.height})`);
+      assert.equal(frame.rows.length, 9, `${at}: eight pages and Lock`);
+      for (const row of frame.rows) assert.ok(row.height <= 48.5, `${at}: ${row.name} is one line, 48px (${row.height})`);
       assert.equal(frame.scrolls, 0, `${at}: nothing is hidden below`);
       assert.equal(frame.sideways, 0, `${at}: nothing goes sideways`);
     }
