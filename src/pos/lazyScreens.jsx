@@ -28,12 +28,14 @@ function loadFile(group) {
 }
 
 // A screen of a group, drawn like any other component. React.lazy keeps a failure for ever, so a failed one is dropped
-// and the next time the screen is drawn a new one asks again. Once the file is here the screen is drawn at once.
+// (askAgain) and the next time the screen is drawn a new one asks again. PosErrorBoundary drops it when it shows the
+// failure, not before: React draws a screen that never came to the page from its start again, and with the failure
+// already gone that would ask, fail and ask without end. Once the file is here the screen is drawn at once.
 export function lazyScreen(group, name) {
   let waiting = null;
+  const askAgain = () => { waiting = null; };
   const ask = () => lazy(() => loadFile(group).then((file) => ({ default: file[name] }), (error) => {
-    waiting = null;
-    throw error;
+    throw Object.assign(error, { askAgain });
   }));
   function LazyScreen(props) {
     // Chosen once while the screen is open: another component in its place would start it again and lose what it holds.

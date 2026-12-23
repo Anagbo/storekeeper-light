@@ -17,6 +17,8 @@ export default class PosErrorBoundary extends Component {
   // The detail goes to the console for developers; the merchant sees only the plain message.
   componentDidCatch(error, info) {
     console.error("A POS screen failed to render.", error, info?.componentStack);
+    // A file that did not arrive (lazyScreens.jsx): the failure is shown now, so the next try may ask for it again.
+    error?.askAgain?.();
   }
 
   render() {
