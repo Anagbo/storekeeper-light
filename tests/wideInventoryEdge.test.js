@@ -719,7 +719,7 @@ const SETTINGS_AND_ACCOUNT = [
   { n: "35", name: "what-do-you-sell", shops: ["emptyfirst"], go: (on) => on.steps(["^With items", "^Continue$"]), see: title("/What do you sell/") },
   { n: "51", name: "more-categories", shops: ["emptyfirst"], go: (on) => on.steps(["^With items", "^Continue$", "^More categories$"]), see: title("/More categories/") },
   { n: "36", name: "your-starter-list", shops: ["emptyfirst"], go: (on) => on.steps(["^With items", "^Continue$", "^Provisions shop", "^Continue"]), see: title("/starter list|Your/i") },
-  { n: "52", name: "your-starter-list-grouped", shops: ["emptyfirst"], go: (on) => on.steps(["^With items", "^Continue$", "^Provisions shop", "^Hair and beauty", "^Continue"]), see: title("/starter list|Your/i") },
+  { n: "52", name: "your-starter-list-grouped", shops: ["emptyfirst"], go: (on) => on.steps(["^With items", "^Continue$", "^Provisions shop", "^Food and drinks", "^Fresh produce", "^Hair and beauty", "^Continue"]), see: `document.querySelectorAll("[data-starter-rows]").length > 1 || innerWidth < 768 && ${title("/starter list|Your/i")}` },
   { n: "LK1", name: "set-your-lock-pin", shops: DATA, go: (on) => lockRow(on, "lock"), see: `document.querySelector("[role=dialog][aria-labelledby=owner-lock-title]")` },
   { n: "LK2", name: "enter-your-lock-pin", shops: DATA, saves: true, go: async (on) => {
     await lockRow(on, "lock");
@@ -752,6 +752,7 @@ const SALESPERSON = [
   { n: "47", name: "seller-settings", shops: SELLER, go: setting() },
   { n: "91", name: "records-from-before-note", shops: ["dataparked"], go: async (on) => { await on.app.toSell(); on.path.push("Sell"); } },
   { n: "87", name: "who-is-selling", shops: ["datashared"], go: whoIsSelling, see: `document.querySelector("[data-who-is-selling]")` },
+  { n: "87", name: "who-is-selling-at-the-start", shops: ["datashared"], keepPage: true, see: `document.querySelector("[data-who-is-selling]")` },
   { n: "88", name: "seller-pin-use", shops: ["datashared"], go: async (on) => { await whoIsSelling(on); await on.tap("^Kofi Boateng$"); }, see: `document.querySelector("[data-seller-pin-use]")` },
   { n: "88", name: "seller-pin-change", shops: ["datashared"], go: async (on) => { await whoIsSelling(on); await on.tap("^Kofi Boateng$"); await on.type("4821", "[data-seller-pin-use] [data-pin-field] input"); }, see: `document.querySelector("[data-seller-pin-change]")` }
 ];
