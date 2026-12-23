@@ -6,7 +6,7 @@ import { TINT_BG } from "./helpers/softLook.js";
 import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Items polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar), and the phone at 390:
-// title Items (phone My items); Save (240px, at the right) and Delete item inside the pane, 12px apart; + New item solid green and pressed while its form is open; field text 17px or more;
+// title Items (phone My items); Save (240px, at the right) and Delete item inside the pane, 12px apart; + New item solid green, secondary while a form is open; field text 17px or more;
 // the starter dialog has Close (icon-only since back_button) and keeps its action visible while the list scrolls by itself.
 const LONG = "Extra long item name that keeps going to test the wide form pane ".repeat(2).trim().slice(0, 80);
 const SEEDS = { items: `await setPreference("posSetupCompleted", true); await createProduct({ name: ${JSON.stringify(LONG)}, pricePesewas: 123456 }); await createProduct({ name: "Bread", pricePesewas: 500 });` };
@@ -25,7 +25,7 @@ const PANE = `(() => {
 const TOP = `(() => {
   const btn = (re) => [...document.querySelectorAll("[data-items-top] button")].find((b) => re.test(b.getAttribute("aria-label") || b.textContent.trim()));
   const nw = btn(/New item/), st = btn(/starter list|Starter list/i);
-  const s = (b) => { const c = getComputedStyle(b); return { bg: c.backgroundColor, border: c.borderTopColor, pressed: b.getAttribute("aria-pressed"), shadow: c.boxShadow, label: b.textContent.trim() }; };
+  const s = (b) => { const c = getComputedStyle(b); return { bg: c.backgroundColor, border: c.borderTopColor, pressed: b.getAttribute("aria-pressed"), look: b.dataset.look, focused: document.activeElement === b, label: b.textContent.trim() }; };
   const save = document.querySelector("[data-items-pane] button[type=submit]");
   return { saveBg: save ? getComputedStyle(save).backgroundColor : null, title: document.querySelector("h1")?.textContent.trim(), newItem: s(nw), starter: s(st) };
 })()`;
@@ -49,7 +49,13 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
       await app.open("items", width, height);
       await app.click("^Items$");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-row]").length === 2`), `${at}: rows`);
-      assert.equal((await app.evaluate(TOP)).title, "Items", `${at}: wide title Items`);
+      const closed = await app.evaluate(TOP);
+      assert.equal(closed.title, "Items", `${at}: wide title Items`);
+      assert.equal(closed.newItem.look, "main", `${at}: New item is the solid green button while no form is open`);
+      await app.evaluate(`[...document.querySelectorAll("[data-items-top] button")].find((b) => /New item/.test(b.textContent)).focus()`);
+      await app.click("New item$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane]")`), `${at}: the New item form`);
+      assert.equal((await app.evaluate(TOP)).newItem.focused, true, `${at}: the same button, now secondary, keeps its focus`);
       await app.click("^Extra long");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane]")`), `${at}: form`);
       await sleep(300);
@@ -63,16 +69,16 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
       assert.ok(m.scroll, `${at}: no sideways scroll`);
       for (const size of [...m.inputs, m.prefix]) assert.ok(size >= 17, `${at}: field text 17px or more (${JSON.stringify([m.inputs, m.prefix])})`);
 
-      // New item: solid green, and pressed while its form is open.
-      const before = await app.evaluate(TOP);
-      assert.equal(before.newItem.bg, before.saveBg, `${at}: New item has the solid green of the primary button (${before.newItem.bg})`);
-      assert.ok(!/rgba?(255, 255, 255|, 0)$/.test(before.newItem.bg), `${at}: New item is filled`);
-      assert.ok(before.starter.bg === TINT_BG && before.starter.border !== "rgb(15, 23, 42)" && before.starter.pressed === null, `${at}: starter button is a tint button, no dark outline`);
+      // wide_v2 J: while a form is open only its Save is green; New item is a secondary button like the starter list's.
+      const editing = await app.evaluate(TOP);
+      assert.ok(editing.newItem.bg === TINT_BG && editing.newItem.bg !== editing.saveBg, `${at}: New item is not green beside an open form (${editing.newItem.bg})`);
+      assert.equal(editing.newItem.pressed, "false", `${at}: New item not pressed`);
+      assert.ok(editing.starter.bg === TINT_BG && editing.starter.border !== "rgb(15, 23, 42)" && editing.starter.pressed === null, `${at}: starter button is a tint button, no dark outline`);
       await app.click("New item$");
       await sleep(200);
       const active = await app.evaluate(TOP);
       assert.equal(active.newItem.pressed, "true", `${at}: New item pressed`);
-      assert.ok(active.newItem.bg !== before.newItem.bg || active.newItem.shadow !== "none", `${at}: pressed look is visible`);
+      assert.equal(active.newItem.bg, TINT_BG, `${at}: New item stays secondary while its own form is open`);
 
       // The starter dialog: Close, action visible, the list scrolls inside.
       await app.click("tarter list");

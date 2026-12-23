@@ -811,6 +811,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
   const rail = mode !== "sidebar";
   const selected = edits ? params.itemsSelected : undefined;
+  const formOpen = selected === "new" || isRecordId(selected);
   const ready = Boolean(result) && !result.error;
   const count = ready ? products.length : null;
   const select = (next) => { setJustSaved(null); onUpdateParams?.({ itemsSelected: next }); };
@@ -848,8 +849,12 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
           {edits && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
             {rail ? t("items.starterShort") : t("items.starterList")}
           </PosSecondaryButton>}
-          {/* Wide: + New item is the one solid green primary button; while its form is open it keeps a darker, ringed pressed look. */}
-          {edits && <PosPrimaryButton type="button" aria-pressed={selected === "new"} onClick={() => choose("new")} className={`min-h-[52px]! w-auto! max-w-60 whitespace-nowrap ${selected === "new" ? "bg-primary-pressed! ring-4 ring-light-ring" : ""}`}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>}
+          {/* Wide: + New item is the one solid green primary button; while a form is open Save is, and New item is a
+              secondary one (rules_global.wide_v2 J). Called, not a tag: the same button stays, with its focus. */}
+          {edits && (formOpen ? PosSecondaryButton : PosPrimaryButton)({
+            type: "button", "aria-pressed": selected === "new", onClick: () => choose("new"), className: "min-h-[52px]! w-auto! max-w-60 whitespace-nowrap",
+            children: <><span aria-hidden="true">+</span> {t("items.new")}</>
+          })}
         </div>
         </div>
       </div>

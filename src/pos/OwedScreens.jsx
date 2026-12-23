@@ -181,9 +181,9 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   }
 
   // Salesperson limits: a debt that is not a sale is the owner's to add. owed_redesign 1: inside the summary
-  // card, the card's full width and 56px (240px at most on wide, button_width_scope C).
+  // card, the card's full width and 56px (as wide as its words on wide, wide_v2 C).
   const addDebtButton = useCan("add_manual_debt") && (
-    <AddButton onClick={openAddDebt} className={wide ? "min-h-14! max-w-[240px]" : "min-h-14!"}>Add debt</AddButton>
+    <AddButton onClick={openAddDebt} className={wide ? "min-h-14! w-auto! px-6!" : "min-h-14!"}>Add debt</AddButton>
   );
 
   // D3: the person shown on the right. The chosen one while listed; otherwise the first listed person.

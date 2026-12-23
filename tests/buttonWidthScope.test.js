@@ -41,11 +41,6 @@ const allowed = {
   "MyMoneyDates.jsx": [
     ['wide ? "max-w-[240px]"', "max-w-[240px]", "wide Other dates dialog"]
   ],
-  "OwedScreens.jsx": [
-    // owed_redesign (20 Dec 2026): the summary skeletons went with the summary card moving to the top; Add debt
-    // sits inside the summary card, the card's width on the phone, 240px at most on wide.
-    ["onClick={openAddDebt}", "max-w-[240px]", "wide Owed Add debt in the summary card (owed_redesign 1)"]
-  ],
   "OwnerLock.jsx": [
     ['staff.cancel")', "max-w-[240px]", "wide owner lock dialogs Cancel"]
   ],
@@ -70,6 +65,7 @@ const allowed = {
     ["const size =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
   ],
   "DebtCollection.jsx": [
+    ["const COLLECT_WIDTH", "w-60", "wide Owed pane Collect (wide_v2 C)"],
     ["data-collect-main=", "max-w-[240px]", "wide Collect sheet Received, centred (owed_redesign)"]
   ],
   "SetupScreens.jsx": [
