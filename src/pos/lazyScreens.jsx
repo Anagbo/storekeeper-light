@@ -8,6 +8,7 @@ import { lazy, useState } from "react";
 // Group → its file. The one list of them.
 export const screenLoaders = {
   analysis: () => import("./analysisScreens.js"),
+  money: () => import("./MyMoney.jsx"),
   collect: () => import("./DebtCollection.jsx")
 };
 
