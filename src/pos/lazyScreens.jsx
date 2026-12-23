@@ -9,6 +9,7 @@ import { lazy, useState } from "react";
 export const screenLoaders = {
   analysis: () => import("./analysisScreens.js"),
   money: () => import("./MyMoney.jsx"),
+  settings: () => import("./settingsGroup.js"),
   collect: () => import("./DebtCollection.jsx")
 };
 
