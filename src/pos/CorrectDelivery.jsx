@@ -112,7 +112,7 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected, onR
         {reason && <FieldHint id="correct-delivery-why">{reason}</FieldHint>}
         <div ref={saveRef} className="flex scroll-mb-4 flex-col gap-3">
           <PosPrimaryButton type="button" data-correct-save="" disabled={saving || !ready} aria-describedby={failed ? "correct-delivery-failed" : reason ? "correct-delivery-why" : undefined} onClick={() => void save()}>{saving ? t("items.saving") : t("items.save")}</PosPrimaryButton>
-          <PosSecondaryButton type="button" disabled={saving} onClick={close} className={`w-full${wide ? " max-w-[240px] self-center" : ""}`}>{t("staff.cancel")}</PosSecondaryButton>
+          <PosSecondaryButton type="button" disabled={saving} onClick={close} className="w-full">{t("staff.cancel")}</PosSecondaryButton>
         </div>
       </div>
     </LockSheet>

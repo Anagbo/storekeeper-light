@@ -753,7 +753,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
       >
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
         {needsTick && <p id="starter-add-reason" className={`text-helper font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("items.tickToAdd")}</p>}
-        <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={needsTick ? "starter-add-reason" : undefined} onClick={() => void addSelected()} className={`h-12 min-h-12! ${wide ? "max-w-[240px] self-end" : ""}`}>
+        <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={needsTick ? "starter-add-reason" : undefined} onClick={() => void addSelected()} className={`h-12 min-h-12! ${wide && !dialog ? "max-w-[240px] self-end" : ""}`}>
           <span aria-live="polite" aria-atomic="true">{saving ? t("items.saving") : t(selectedCount === 1 ? "items.addOne" : "items.addCount", { count: selectedCount })}</span>
         </PosPrimaryButton>
       </div>

@@ -12,7 +12,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { PhoneInput } from "./fields.jsx";
 import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 
 export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParams, onPaneSaved }) {
   const taskColumn = useTaskColumn();
@@ -97,10 +97,10 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   // WideDialog over the pane or the task column; Escape and the scrim are Change, focus goes back to Save.
   const confirmBody = <>
     <p id="momo-confirm-question" role="alert" className="text-lg font-name">Customers will send money to {maskPhoneNumber(normalizedNumber)} ({settings.network}). Is this your number?</p>
-    <div className="mt-2 grid grid-cols-2 gap-2">
+    <DialogButtons className="mt-2">
       <PosPrimaryButton type="button" onClick={() => void save()}><Check size={24} aria-hidden="true" />Yes, save</PosPrimaryButton>
       <PosSecondaryButton type="button" onClick={() => setConfirming(false)}>Change</PosSecondaryButton>
-    </div>
+    </DialogButtons>
   </>;
   const maskedLine = enabled && (normalizedNumber ?? settings.number) ? `Customers will send to ${maskPhoneNumber(normalizedNumber ?? settings.number)} · ${settings.network}` : "";
   const tapOptions = [["ask", "Ask me each time"], ["direct", "Always: customer sends to my number"], ...(PHONE_REQUEST_ENABLED ? [["phone", "Always: phone request"]] : [])];

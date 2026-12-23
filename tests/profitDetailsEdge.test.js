@@ -121,8 +121,8 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       for (const b of m.buttons) assert.ok(b.h >= 47.5, `${at}: ${b.text} is 48px or taller`);
       const close = m.buttons.find((b) => b.text === "Close");
       assert.ok(close, `${at}: the Close action`);
-      if (width < 1024) assert.ok(Math.abs(close.w - m.innerDialogWidth) <= 1, `${at}: Close fills the sheet`);
-      else assert.ok(close.w <= 240.5, `${at}: Close is at most 240px in the dialog`);
+      // sweep_30b point 33 (23 Dec 2026): the full width in the wide dialog too (was 240px at most).
+      assert.ok(Math.abs(close.w - m.innerDialogWidth) <= 1, `${at}: Close fills the sheet or the dialog`);
       if (width === 340) assert.ok(m.long.nameLines >= 2, `${at}: the long name wraps`);
       assert.ok(m.long.amount.r <= m.long.row.r + 0.5 && m.long.amount.l >= m.long.row.l, `${at}: the long name does not push the amount out`);
       if (width >= 1024) {

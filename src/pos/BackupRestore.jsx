@@ -4,7 +4,7 @@ import { posText as t } from "./i18n.js";
 import { PosActionBar, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
@@ -163,10 +163,10 @@ export default function BackupRestore({ onBack }) {
           <CardTitle as="h2" id="backup-confirm-title">{t("backup.confirmTitle")}</CardTitle>
           <p className="text-[17px] font-body">{pending.count === 1 ? t("backup.foundOne") : t("backup.foundMany", { count: pending.count })}</p>
           <p className="text-[17px] text-slate-800">{t("backup.confirmBody")}</p>
-          <div className="grid grid-cols-2 gap-2">
+          <DialogButtons>
             <PosSecondaryButton type="button" onClick={() => void restore()} disabled={busy}>{t("backup.restore")}</PosSecondaryButton>
             <PosSecondaryButton type="button" autoFocus onClick={() => setPending(null)} disabled={busy}>{t("backup.cancel")}</PosSecondaryButton>
-          </div>
+          </DialogButtons>
           </>
         );
         // wide_layout.page_types.dialog: on wide the restore confirm is the shared WideDialog over 71;

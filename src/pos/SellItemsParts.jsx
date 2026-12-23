@@ -265,10 +265,8 @@ export function ItemSearch({ query, onChange, onFocusChange }) {
 // Without edit_items (a salesperson) nobody sets a price or adds an item: on Sell a tile without a price
 // is off ("No price yet") and there is no + New item. On Stock arrived no price is needed, so its tiles
 // stay on.
-// The colours of a tile in the sale (fill and border), and its dark green text. The summary row of 20
-// reuses them (wiring 20 rule 9 (6) ROW LOOK).
-export const SELECTED_TILE_COLOURS = "border-primary bg-light-tab";
-export const SELECTED_TILE_TEXT = "text-on-light-tab";
+// The colours of a tile in the sale (fill and border).
+const SELECTED_TILE_COLOURS = "border-primary bg-light-tab";
 
 const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, badgeSign, tight, className }) {
   const unitPrice = itemPricePesewas(product);
@@ -282,7 +280,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
     : t("sellItems.tileName", { name: product.name, price: priceText });
   const left = stockText(product);
   const off = !edits && !hasPrice && !inSaleLine && badgeSign === "×";
-  // tight (the phone Sell grid): the price and the chip take the name's line height and no gap, so 17px text still
+  // tight (the phone grids, Sell and Stock arrived): the price and the chip take the name's line height and no gap, so 17px text still
   // gives a tile of about 62px. No avatar at any phone width (owner, 22 Dec 2026): it only repeats the first letter
   // of the name and takes the room a price and its chip need to share one line.
   // Wide Sell and Stock arrived keep their spacing and the avatar.

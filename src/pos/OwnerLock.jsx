@@ -45,8 +45,7 @@ export function LockSheet({ titleId, mark = "data-owner-lock-sheet", onClose, ch
 }
 
 export function CancelButton(props) {
-  const wide = useWideDialogs();
-  return <PosSecondaryButton type="button" {...props} className={`w-full${wide ? " max-w-[240px] self-center" : ""}`}>{t("staff.cancel")}</PosSecondaryButton>;
+  return <PosSecondaryButton type="button" {...props} className="w-full">{t("staff.cancel")}</PosSecondaryButton>;
 }
 
 // Lock was tapped with a PIN already set and the phone did not lock: a line over the top of the page, where the

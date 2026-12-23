@@ -189,7 +189,8 @@ function OwedCard({ data, hidden, urgent, onNavigate, onWhatsApp, wide }) {
           <b data-owed-total="" className={`block whitespace-nowrap leading-tight text-[#0F172A] ${wide ? "text-[40px] font-amount-big" : "text-[30px] font-amount-big"}`}><Amount hidden={hidden} pesewas={data.debtPesewas} /></b>
           {owedPeople > 0 && <span data-owed-count="" className="mt-0.5 block text-helper text-slate-600">{owedCountLine}</span>}
         </span>
-        <span data-owed-see-all="" className={`inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
+        {/* On the line of the card's title (sweep_30b point 38): 48px high, the title's line is 26px, so 11px up. */}
+        <span data-owed-see-all="" className={`-mt-[11px] inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] text-primary font-button`}>{t("home.seeAll")}</span>
       </button>
       <div className="h-px bg-edge-soft" />
       <CardTitle tight className="leading-normal!">{t("home.collectFirst")}</CardTitle>
@@ -266,7 +267,7 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
 function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = false, narrow = false }) {
   return (
     <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-edge bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
-      <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-primary-ring`}>
+      <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-primary-ring`}>
         <CardTitle as="span" tight data-home-transactions-title="" className="truncate">{t("home.transactionsLink")}</CardTitle>
         <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
       </button>

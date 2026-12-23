@@ -236,8 +236,8 @@ export default function SplitPayment({
           />
           {draftErrors.message && <p id="split-draft-error" role="alert" className="font-name text-status-red-900">{draftErrors.message}</p>}
           <div className="grid grid-cols-2 gap-2">
-            <PosSecondaryButton type="button" onClick={() => { setDraft(null); draftErrors.clear(); }}>{t("credit.cancel")}</PosSecondaryButton>
             <PosPrimaryButton type="button" onClick={() => confirmDraft()}>{t("split.save")}</PosPrimaryButton>
+            <PosSecondaryButton type="button" onClick={() => { setDraft(null); draftErrors.clear(); }}>{t("credit.cancel")}</PosSecondaryButton>
           </div>
         </section>
       )}

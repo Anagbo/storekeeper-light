@@ -7,7 +7,8 @@ import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage } from "./PosComponents.jsx";
 import SellBar from "./SellBar.jsx";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, OwnerNeedsItems, SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT, SellTiles, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, OwnerNeedsItems, SellTiles, useSellCart } from "./SellItemsParts.jsx";
+import { SECONDARY_TINT } from "./softTile.js";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { useTypingOnSell } from "./typingOnSell.js";
@@ -71,7 +72,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   // the total is Next · {total} right beside it (at 340px the bar has about 100px for the words, so the count and
   // the total do not both fit; measured 18 Dec 2026). With nothing in the sale only Next's reason line. With lines
   // but Next off (a salesperson's sale with only an Other amount line) the summary shows the reason line instead of
-  // the count, and still opens the sheet. Never a second row.
+  // the count, and still opens the sheet. Never a second row. It opens something, so it has the secondary look (white,
+  // the thin line), never the selected one (rules_global.sweep_30b point 10).
   // SALE SHEET: on the phone the lines live in the sheet only, opened from the summary in the bar.
   // While it is open the tiles and Find item are dimmed and inert; the bar stays usable.
   const reasonLine = <span id="items-next-why" className="line-clamp-2 min-w-0 text-helper font-body leading-tight text-[#475569]">{t("sellItems.addItemToContinue")}</span>;
@@ -84,7 +86,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       aria-haspopup="dialog"
       aria-expanded={showSheet}
       onClick={() => setSheetOpen(true)}
-      className={`flex h-14 w-full min-w-0 items-center justify-between gap-1 rounded-[14px] border-2 ${SELECTED_TILE_COLOURS} pl-3 pr-2 text-left ${SELECTED_TILE_TEXT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
+      className={`flex h-14 w-full min-w-0 items-center justify-between gap-1 rounded-[14px] ${SECONDARY_TINT} pl-3 pr-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
     >
       {nextReason ? reasonLine : <span data-sale-summary-count="" className="line-clamp-2 min-w-0 text-[17px] font-button leading-tight">{t(count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count })}</span>}
       <ChevronUp size={24} aria-hidden="true" className="shrink-0" />

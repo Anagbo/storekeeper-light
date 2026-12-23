@@ -9,6 +9,7 @@ import { displayName } from "../lib/displayName.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { SheetHeader } from "./ScreenHeader.jsx";
+import { DialogButtons } from "./WideDialog.jsx";
 
 export default function CustomerContactEditor({ customer, onClose, onSave }) {
   const [phone, setPhone] = useState(customer.phone ?? "");
@@ -81,10 +82,10 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
             <span className="block text-helper font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
           {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-          <div className="grid grid-cols-2 gap-2">
-            <PosSecondaryButton type="button" disabled={busy} onClick={onClose}>{t("credit.cancel")}</PosSecondaryButton>
+          <DialogButtons>
             <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>
-          </div>
+            <PosSecondaryButton type="button" disabled={busy} onClick={onClose}>{t("credit.cancel")}</PosSecondaryButton>
+          </DialogButtons>
         </form>
       </section>
     </div>

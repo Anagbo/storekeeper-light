@@ -27,9 +27,6 @@ function DialogBody({ children }) {
   return <div className="flex flex-col gap-3">{children}</div>;
 }
 
-// The dialogs over D9 keep a compact action. Standalone forms use the full column.
-const ITEM_DIALOG_BUTTON = "max-w-[240px] self-center";
-
 export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
   const product = params.product;
@@ -74,7 +71,7 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
   const bottomRow = !dialog && !wide;
   const title = t("setup.priceTitle", { name: product?.name ?? "" });
   const saveButton = (
-    <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className={bottomRow ? "h-14 min-h-0" : `mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
+    <PosPrimaryButton type="button" disabled={saving || !product} onClick={() => void savePrice()} className={bottomRow ? "h-14 min-h-0" : "mt-auto"}>{saving ? t("items.saving") : t("sellItems.savePrice")}</PosPrimaryButton>
   );
 
   return (
@@ -168,7 +165,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const bottomRow = !dialog && !wide;
   const title = t(quantityTitleKey(product), { name: product?.name ?? "" });
   const addButton = (
-    <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className={bottomRow ? "h-14 min-h-0" : `mt-auto ${dialog ? ITEM_DIALOG_BUTTON : ""}`}>{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
+    <PosPrimaryButton type="button" disabled={!product} onClick={addToSale} className={bottomRow ? "h-14 min-h-0" : "mt-auto"}>{t("setup.addQuantity", { quantity: `${quantityText(quantityMilli)}${typedUnit}` })}</PosPrimaryButton>
   );
 
   return (

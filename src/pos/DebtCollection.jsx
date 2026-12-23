@@ -32,7 +32,7 @@ import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.
 import { AddButton, ChoiceChip, OptionCard, PaymentTile, TickBadge, PosActionBar, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { isSaveOutcomeUnknown } from "../lib/saveAttempt.js";
@@ -48,7 +48,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { useCan } from "../sync/role.js";
 import MoneyField from "./MoneyField.jsx";
 import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
-import { SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
+import { fittedAmountSize, SECONDARY_DISABLED, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
 
 // rules_global.visual_system (run 3): the action buttons keep their 2px frame, transparent, so every button keeps
 // its size. Collect is the one filled dark-green button (no outline); Reminder and Call are the tint; a disabled
@@ -372,7 +372,7 @@ function CollectionSheet({ debt, params = {}, onClose, onNavigate, onUpdateParam
         </div>
         <CollectionError>{error}</CollectionError>
         <SaveAttemptNotice saveAttempt={saveAttempt} busy={busy} onTryAgain={() => void receivePayment()} />
-        <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} aria-describedby={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined} data-collect-main="" className={`mt-4 h-14 min-h-0 w-full rounded-[20px] text-2xl${wideDialog ? " mx-auto max-w-[240px]" : ""}`}>
+        <PosPrimaryButton type="button" onClick={continueCollect} disabled={busy || amountPesewas <= 0 || aboveBalance} aria-describedby={!busy && (aboveBalance || amountPesewas <= 0) ? "collect-why" : undefined} data-collect-main="" className={`mt-4 h-14 min-h-0 w-full rounded-[20px] text-2xl`}>
           <CollectButtonLabel choice={choice} busy={busy} />
         </PosPrimaryButton>
         {!busy && !aboveBalance && amountPesewas <= 0 && <p id="collect-why" data-field-reason="" className="mt-2 text-center text-helper font-body text-[#475569]">{t("collect.enterAmount")}</p>}
@@ -1078,7 +1078,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           {/* 16b b: the hairline on the grey page only; in the white wide pane (embedded) the fill alone. */}
           <section data-balance-card="" className={`amount-fit-container min-w-0 ${embedded ? SOFT_TILE_FILL : SOFT_TILE} px-4 py-3`}>
             <p className="text-[17px] font-name text-slate-600 [overflow-wrap:anywhere]">{t("collect.balanceOwed", { name: displayName(data.name) })}</p>
-            <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: "40px" }}>{data.balancePesewas > 0 ? formatGhs(data.balancePesewas) : t("collect.nothingOwed")}</p>
+            <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: data.balancePesewas > 0 ? fittedAmountSize(data.balancePesewas, 40) : "40px" }}>{data.balancePesewas > 0 ? formatGhs(data.balancePesewas) : t("collect.nothingOwed")}</p>
             {dueLine
               ? <p className="mt-1 font-name text-slate-900">{dueLine}</p>
               : dueLabel?.startsWith("Late ") && <p className="mt-1 font-name text-slate-900">{dueLabel}</p>}
@@ -1336,10 +1336,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-status-amber-50 p-3 text-[17px] font-body text-status-amber-950">{correctionTargetGuidance}</p>}
               <p className="text-[17px] text-slate-800">No cash moves. Use Collect for money received.</p>
               {(correctionErrors.message || correctionError) && <p id={correctionErrors.message ? "correction-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{correctionErrors.message || correctionError}</p>}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <DialogButtons stacked>
                 <PosPrimaryButton type="submit" disabled={!correctionCanSave || !correctionHasSingleDebtTarget}>{correctionSaving ? "Saving…" : "Save correction"}</PosPrimaryButton>
                 <PosSecondaryButton type="button" onClick={() => setCorrectionOpen(false)} disabled={correctionSaving}>Cancel</PosSecondaryButton>
-              </div>
+              </DialogButtons>
             </form>
           </>
         );

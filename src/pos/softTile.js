@@ -42,7 +42,12 @@ export function phoneHeroSize(pesewas) {
 // The wide hero amount: 56px (the one hero number), smaller only when a long figure would run past
 // a narrow card (wide My money beside the profit card).
 export function wideHeroSize(pesewas) {
-  return `min(56px, ${fitCqi(pesewas)})`;
+  return fittedAmountSize(pesewas, 56);
+}
+// An amount of `px` pixels that gets smaller only when it would not fit its .amount-fit-container, so it is never cut
+// (the balance on 29/43).
+export function fittedAmountSize(pesewas, px) {
+  return `min(${px}px, ${fitCqi(pesewas)})`;
 }
 // Wide Home hero (rules_global.soft_tiles, 24 Nov 2026): on the grey wide page the hero is a white card
 // with a 2px #CBD5E1 border and 20px radius; the Money in and Spent chips inside are #F1F5F9.

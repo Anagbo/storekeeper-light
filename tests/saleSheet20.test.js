@@ -58,14 +58,15 @@ test("the summary: count of lines, singular for one, 56px, named Show this sale,
   }
 });
 
-test("ROW LOOK (14 Dec 2026): the row looks like a tile in the sale, with the Next label's weight", async () => {
-  const { SELECTED_TILE_COLOURS, SELECTED_TILE_TEXT } = await loadJsx("src/pos/SellItemsParts.jsx");
+// sweep_30b point 10 (23 Dec 2026): white with the thin line, as every secondary button. Was: the look of a tile in the sale.
+test("ROW LOOK: the row is a white button with the thin line, with the Next label's weight", async () => {
+  const { SECONDARY_TINT } = await loadJsx("src/pos/softTile.js");
   const { view } = await show({ saleItems: [BREAD, RICE] });
   const row = find(view.tree, "data-sale-summary");
   // V2-2: 56px (h-14) beside Next; the weight token is on the count words inside it.
-  for (const name of `${SELECTED_TILE_COLOURS} ${SELECTED_TILE_TEXT} border-2 rounded-[14px] h-14`.split(" ")) assert.ok(classes(row).includes(name), name);
+  for (const name of `${SECONDARY_TINT} rounded-[14px] h-14`.split(" ")) assert.ok(classes(row).includes(name), name);
   assert.ok(classes(find(row, "data-sale-summary-count")).includes("font-button"), "the count words have the Next label's weight token");
-  for (const name of ["bg-white", "border-edge-mid", "text-[#0F172A]"]) assert.ok(!classes(row).includes(name), `no longer ${name}`);
+  for (const name of ["bg-light", "border-2", "border-primary-alt", "text-[#0F172A]"]) assert.ok(!classes(row).includes(name), `no longer ${name}`);
   const next = [...walk(view.tree)].find((node) => node.props?.["data-look"] === "main");
   assert.ok(classes(next).includes("font-button"), "the Next label has the same weight token");
 });
@@ -281,7 +282,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
       assert.match(await text(NEXT), /Next · (GH)?₵10\.00/);
       await noOverflow(`${at} row`);
 
-      // ROW LOOK (14 Dec 2026): the real styles of the row against a tile in the sale and the Next label.
+      // ROW LOOK (sweep_30b point 10): the real styles of the row: white, the thin line, and the Next label's weight.
       const look = await app.evaluate(`(() => {
         const row = ${ROW}, tile = document.querySelector('[data-item-tile="Bread"]'), next = ${NEXT}, bar = document.querySelector("[data-next-bar]");
         const back = [...bar.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Back").length;
@@ -292,11 +293,11 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
           left: r.left - barBox.left - parseFloat(barStyle.paddingLeft), right: r.right, nextLeft: next.getBoundingClientRect().left,
           back, overflow: row.scrollWidth > row.clientWidth };
       })()`);
-      assert.equal(look.background, look.tileBackground, `${at}: the row has the fill of a tile in the sale`);
-      assert.equal(look.border, look.tileBorder, `${at}: the row has the border colour of a tile in the sale`);
-      assert.equal(look.borderWidth, "2px", `${at}: 2px border`);
-      assert.equal(look.color, look.tileBorder, `${at}: dark green text`);
-      assert.equal(look.chevron, look.tileBorder, `${at}: dark green chevron`);
+      assert.equal(look.background, "rgb(255, 255, 255)", `${at}: the row is white`);
+      assert.notEqual(look.border, look.tileBorder, `${at}: not the border of a tile in the sale`);
+      assert.equal(look.borderWidth, "1px", `${at}: the thin line`);
+      assert.equal(look.color, "rgb(6, 78, 59)", `${at}: dark green text`);
+      assert.equal(look.chevron, look.color, `${at}: dark green chevron`);
       assert.equal(look.weight, look.nextWeight, `${at}: the weight of the Next label`);
       const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).slice(0, 3).map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
       const [light, dark] = [lum(look.background), lum(look.color)].sort((a, b) => b - a);
@@ -323,6 +324,8 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
       assert.equal(steps.length, 12);
       for (const h of steps) assert.ok(h >= 47.5, `${at}: 48px targets`);
       await noOverflow(`${at} sheet`);
+      // sweep_30b point 10: no shadow of the sheet on the bar.
+      assert.equal(await app.evaluate(`getComputedStyle(${SHEET}).boxShadow`), "none", `${at}: no shadow on the bar`);
 
       // More, Less and the bin in the sheet: the tile badges and the Next total follow.
       await app.click("^More Bread$");

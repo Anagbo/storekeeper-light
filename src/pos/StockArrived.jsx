@@ -209,7 +209,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       ) : (
         <>
           <ItemSearch query={query} onChange={setQuery} />
-          <ItemTiles cart={tileCart} products={products} result={result} normalizedQuery={normalizedQuery} onChoose={tap} badgeSign="+" gridClassName={wide ? "grid auto-rows-fr grid-cols-3 gap-2" : undefined} />
+          <ItemTiles cart={tileCart} products={products} result={result} normalizedQuery={normalizedQuery} onChoose={tap} badgeSign="+" tight={!wide} gridClassName={wide ? "grid auto-rows-fr grid-cols-3 gap-2" : undefined} />
         </>
       )}
       {lines.length > 0 && (

@@ -160,13 +160,10 @@ test("Collect sheet at 340, 800 and 1280: option cards with the selected look, R
       assert.deepEqual(s.heading, { text: "How are they paying?", size: 20 }, `${at}: the 20px question heading`);
       assert.deepEqual(s.cards.map((c) => c.label), ["Cash", "MoMo", "Split payment"]);
       assert.ok(s.scrollWidth <= s.innerWidth, `${at}: no sideways scroll`);
-      // Received 56px: the sheet's full width on the phone, 240px centred on wide.
+      // Received 56px, the full width of the sheet and of the wide dialog (sweep_30b point 33, 23 Dec 2026; was 240px centred on wide).
       assert.ok(Math.abs(s.main.h - 56) < 0.6, `${at}: Received 56px (${s.main.h})`);
       assert.match(s.main.text, /Received$/);
-      if (wide) {
-        assert.ok(s.main.w <= 240.5, `${at}: Received 240px at most (${s.main.w})`);
-        assert.ok(Math.abs((s.main.l + s.main.r) / 2 - (s.choices.l + s.choices.r) / 2) < 1.5, `${at}: Received centred`);
-      } else assert.ok(Math.abs(s.main.w - s.choices.w) <= 1, `${at}: Received the sheet's width (${s.main.w} of ${s.choices.w})`);
+      assert.ok(Math.abs(s.main.w - s.choices.w) <= 1, `${at}: Received the sheet's width (${s.main.w} of ${s.choices.w})`);
       for (const label of ["Cash", "MoMo", "Split payment"]) {
         if (label !== "Cash") {
           await app.evaluate(`[...document.querySelectorAll("[data-collect-choices] [data-option-card]")].find((c) => c.querySelector("[data-option-label]").textContent === ${JSON.stringify(label)}).click(), true`);

@@ -177,7 +177,8 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
                   {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block text-helper font-body text-slate-600">{compactLine(row, amount)}</span>}
                   {!compact && (view.details.length > 0 || hasSoldByTag(row)) && (
                     <span data-cell="chips" className="mt-1 flex flex-wrap gap-1.5">
-                      {view.details.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} nowrap={!rail} wordWrap={rail} />)}
+                      {/* A "You owe {Supplier}" chip holds a name of any length, so it wraps inside the cell at every width. */}
+                      {view.details.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} nowrap={!rail && chip.kind !== "person"} wordWrap={rail || chip.kind === "person"} />)}
                       {hasSoldByTag(row) && <SoldByTag name={row.soldByName} />}
                     </span>
                   )}

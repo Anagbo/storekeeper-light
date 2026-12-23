@@ -142,7 +142,7 @@ test("Pick dates: date limits, a line for a wrong pick, and a full-width phone a
     assert.equal(field(name).props.max, today, "never after today");
   }
   const show = byData(view, "data-show-dates");
-  assert.doesNotMatch(show.props.className, /max-w-/);
+  assert.doesNotMatch(show.props.className ?? "", /max-w-/);
   assert.notEqual(show.props.disabled, true, "the button stays enabled");
 
   // Empty: pressing shows the line and does not apply.

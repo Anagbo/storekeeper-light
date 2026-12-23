@@ -42,9 +42,9 @@ export function SellerPinOwnerSets({ name, online, busy, error = "", wideDialog 
       <div ref={saveRef} data-seller-pin-save="" className="scroll-mb-4">
         <PosPrimaryButton type="submit" disabled={!ready || !online || busy || Boolean(planLine)}>{busy ? t("sharedPhone.saving") : t("sharedPhone.pinSave")}</PosPrimaryButton>
       </div>
-      <PosSecondaryButton type="button" onClick={onCancel} disabled={busy} className={`w-full${wideDialog ? " max-w-[240px] self-center" : ""}`}>{t("staff.cancel")}</PosSecondaryButton>
+      <PosSecondaryButton type="button" onClick={onCancel} disabled={busy} className="w-full">{t("staff.cancel")}</PosSecondaryButton>
       {onRemove && (
-        <PosSecondaryButton type="button" tone="danger" data-seller-pin-remove="" onClick={onRemove} disabled={busy || !online} aria-describedby={wideDialog ? undefined : offlineId} className={`mt-2 w-full${wideDialog ? " max-w-[240px] self-center" : ""}`}>
+        <PosSecondaryButton type="button" tone="danger" data-seller-pin-remove="" onClick={onRemove} disabled={busy || !online} aria-describedby={wideDialog ? undefined : offlineId} className="mt-2 w-full">
           {t("sharedPhone.removeFromPhone")}
         </PosSecondaryButton>
       )}

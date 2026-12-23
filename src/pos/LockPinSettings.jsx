@@ -11,6 +11,7 @@ import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SheetHeader } from "./ScreenHeader.jsx";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
+import { DialogButtons } from "./WideDialog.jsx";
 
 // "Your lock PIN", asked before anything changes, with the wrong tries and the wait of Unlock. `run(pin)` does the
 // change (src/sync/ownerLock.js) and answers ok, wrong or wait; a failed save changes nothing and says so.
@@ -108,10 +109,10 @@ export function RemoveLockPin({ onCancel, onDone, remove = removeLockPin, readWa
         {yours.field}
         {yours.failedLine}
         {busy ? <FieldHint>{t("sellerPin.checking")}</FieldHint> : reason && !blockedBy && <FieldHint id="owner-lock-reason">{reason}</FieldHint>}
-        <div ref={buttonsRef} className="grid scroll-mb-4 grid-cols-2 gap-2">
-          <PosSecondaryButton type="button" onClick={cancel} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        <DialogButtons buttonsRef={buttonsRef} className="scroll-mb-4">
           <PosSecondaryButton type="submit" tone="danger" disabled={!ready || busy} aria-describedby={blockedBy ?? (reason ? "owner-lock-reason" : undefined)}>{t("ownerLock.removePin")}</PosSecondaryButton>
-        </div>
+          <PosSecondaryButton type="button" onClick={cancel} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        </DialogButtons>
       </form>
     </LockSheet>
   );
@@ -137,7 +138,7 @@ export function LockPinSettings({ auth, wide = false, buttonClass = "" }) {
   if (!shown) return null;
   return (
     <>
-      <div className={wide ? "flex flex-wrap justify-end gap-2" : "flex flex-col gap-2"}>
+      <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
         <PosSecondaryButton type="button" data-lock-pin-open="change" aria-haspopup="dialog" onClick={() => setSheet("change")} className={buttonClass}>{t("ownerLock.changePin")}</PosSecondaryButton>
         <PosSecondaryButton type="button" data-lock-pin-open="remove" aria-haspopup="dialog" onClick={() => setSheet("remove")} className={buttonClass}>{t("ownerLock.removePin")}</PosSecondaryButton>
       </div>

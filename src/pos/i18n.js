@@ -21,8 +21,7 @@ const ENGLISH = Object.freeze({
   "status.onlineWord": "Online",
   "status.serverUnreachable": "Can’t reach the server",
   "status.savedOnDevice": "Saved on this device",
-  // Below 400px (layout.narrow) the header chips use these; the accessible name keeps the full wording.
-  "status.savedOnDeviceShort": "On this device",
+  // Below 400px (layout.narrow) the waiting chip uses this; the accessible name keeps the full wording.
   "status.waitingShort": "Waiting ({count})",
   "status.nameOnline": "Online. Saved on this phone.",
   "status.nameOffline": "Offline. Saved on this phone.",

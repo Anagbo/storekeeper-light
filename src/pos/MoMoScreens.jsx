@@ -173,7 +173,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
     {isSplitPart && <p className="-mt-1 text-helper font-body text-slate-600">MoMo part of a {formatGhs(splitTotalPesewas)} {partOf}</p>}
     {noNumber ? <section data-card="no-momo-number" className="flex flex-col gap-3 rounded-[18px] border-2 border-status-amber-500 bg-status-amber-50 px-3.5 py-3">
       <CardTitle as="h2" id="momo-no-number-why">Your MoMo number is not set up yet</CardTitle>
-      {setsUp && <PosActionBar pane={wide}><PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[21px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton></PosActionBar>}
+      {setsUp && <PosActionBar pane={wide}><PosPrimaryButton type="button" onClick={() => onSetUpNumber?.()} className="h-[60px] min-h-0 rounded-[18px] text-[18px]"><Smartphone size={26} aria-hidden="true" />Set up MoMo number</PosPrimaryButton></PosActionBar>}
     </section> : <>
     <section className="flex flex-col gap-1.5 rounded-[18px] border border-edge bg-white px-3.5 py-3">
       <div className="flex items-center justify-between gap-2">
@@ -199,7 +199,7 @@ export function MoMoDirect({ params = {}, onBack, onConfirm, onPick, onSetUpNumb
       </ol>
     </section>
     </>}
-    {wide ? <>{notices}<PosActionBar reason={recordedAs}>{receivedButton}</PosActionBar></> : <PosBottomRow onBack={onBack} className="gap-y-1.5 border-t-2 border-edge-mid">{receivedButton}{notices}{recordedAs}</PosBottomRow>}
+    {wide ? <>{notices}<PosActionBar reason={recordedAs}>{receivedButton}</PosActionBar></> : <PosBottomRow onBack={onBack} className="gap-y-1.5">{receivedButton}{notices}{recordedAs}</PosBottomRow>}
   </PosPage>;
 }
 
@@ -237,7 +237,7 @@ export function MoMoPayment({ params = {}, onBack, onNavigate, onUpdateParams })
     <label className="font-name">Customer’s MoMo number<PhoneInput aria-label="Customer’s MoMo number" value={phone} onChange={(event) => { setPhone(event.target.value); onUpdateParams?.({ requestPhone: event.target.value }); }} className="mt-1 h-14 w-full rounded-xl border border-slate-500 px-3 text-xl" /></label>
     <PosActionBar
       secondary={<PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("MoMoDirect", params)}>Customer already paid me directly</PosSecondaryButton>}
-      reason={<p className="-mt-2 text-center text-helper text-slate-700">Saved as MoMo · you confirmed.</p>}
+      secondaryNote={<p className="-mt-2 text-center text-helper text-slate-700">Saved as MoMo · you confirmed.</p>}
     >
       <PosPrimaryButton type="button" disabled={!PHONE_REQUEST_ENABLED} onClick={() => onNavigate(network === "Telecel" ? "MoMoCode" : "MoMoWaiting", { ...params, network, phone })}><Smartphone size={24} aria-hidden="true" />Send request</PosPrimaryButton>
     </PosActionBar>

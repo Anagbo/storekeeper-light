@@ -23,7 +23,7 @@ import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, pho
 import { keepStaffNames } from "./staffNames.js";
 import { reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 
 // 82 to 84 (approved 2 Dec 2026, mock). Owner only: ownerRoutes.js sends a salesperson Home. The open shop
 // only. Everything comes from the server each time; offline a soft grey line says so, never a kept list.
@@ -422,10 +422,10 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       <CardTitle as="h2" id="staff-remove-title" className="break-words">{t("staff.removeAsk", { name })}</CardTitle>
       {/* The wide dialog covers the page's offline line, so it says why Remove is disabled itself. */}
       {wideDialog && !online && <FieldHint>{t("staff.removeOffline", { name })}</FieldHint>}
-      <div className="grid grid-cols-2 gap-2">
-        <PosSecondaryButton type="button" autoFocus onClick={() => setAsking(false)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      <DialogButtons>
         <PosSecondaryButton type="button" tone="danger" data-staff-remove-confirm="" onClick={() => void remove()} disabled={busy || !online}>{busy ? t("staff.removing") : t("staff.removeConfirm")}</PosSecondaryButton>
-      </div>
+        <PosSecondaryButton type="button" autoFocus onClick={() => setAsking(false)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      </DialogButtons>
     </>
   );
   // The move sheet: first the owner's other shops, then the question for the one chosen.
@@ -447,10 +447,10 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
     <>
       <CardTitle as="h2" id="staff-move-title" className="break-words">{t("staff.moveAsk", { name, shop: shopLabel(moving) })}</CardTitle>
       {wideDialog && !online && <FieldHint>{t("staff.moveOffline", { name })}</FieldHint>}
-      <div className="grid grid-cols-2 gap-2">
-        <PosSecondaryButton type="button" autoFocus onClick={() => setMoving(null)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      <DialogButtons>
         <PosPrimaryButton type="button" data-staff-move-confirm="" onClick={() => void moveTo(moving)} disabled={busy || !online}>{busy ? t("staff.moving") : t("staff.moveConfirm")}</PosPrimaryButton>
-      </div>
+        <PosSecondaryButton type="button" autoFocus onClick={() => setMoving(null)} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      </DialogButtons>
     </>
   ) : null;
   const offline = !online;

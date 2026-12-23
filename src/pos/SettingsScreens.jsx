@@ -132,7 +132,7 @@ function AccountRows({ onNavigate, wide = false }) {
           <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
           {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-helper font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
-        {!locked && <div className={wide ? "flex flex-wrap justify-end gap-2" : "flex flex-col gap-2"}>
+        {!locked && <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
           <PosSecondaryButton type="button" aria-haspopup="dialog" onClick={() => setSigningOut(true)} className={accountButtonWidth}>{t("settings.signOut")}</PosSecondaryButton>
           {owner && !asking && (
             <PosSecondaryButton type="button" data-new-code-opener="" onClick={() => setAsking(true)} className={accountButtonWidth}>{t("auth.newRecoveryCode")}</PosSecondaryButton>

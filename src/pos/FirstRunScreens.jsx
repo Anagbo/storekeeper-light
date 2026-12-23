@@ -171,7 +171,7 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
     else onNavigate(shouldGroupStarterList(selected) ? "YourStarterListGrouped" : "YourStarterList", { setupFlow: true, starterCategories: [...selected] });
   }
 
-  // rules_global.button_system.leave: Skip for now is the grey leave look, in its place beside Continue.
+  // rules_global.button_system.leave: Skip for now is the grey leave look, after Continue (sweep_30b point 44).
   const taskColumn = useTaskColumn();
   const skipButton = <LeaveButton disabled={saving} onClick={() => void skipSetup()}>{t("setup.skip")}</LeaveButton>;
   const continueButton = <PosPrimaryButton type="button" disabled={saving || selected.length === 0} onClick={continueToItems}>{t("setup.continueItems")}</PosPrimaryButton>;
@@ -199,8 +199,8 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {taskColumn ? <PosActionBar secondary={skipButton}>{continueButton}</PosActionBar> : (
         <div className="mt-auto grid grid-cols-2 gap-2">
-          {skipButton}
           {continueButton}
+          {skipButton}
         </div>
       )}
     </PosPage>

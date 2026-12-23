@@ -9,6 +9,7 @@ import { SaleLines } from "./SellItemsParts.jsx";
 // without aria-modal. The lines are 20's own SaleLines, unchanged. Built like ProfitDetailsSheet: focus
 // goes to Close, Escape and the phone's Back (useBackHandler) close it; SellWithItems draws the dimmed
 // layer over the tiles, makes them inert and puts focus back on the summary row.
+// No shadow: it would fall on the bar under the sheet (rules_global.sweep_30b point 10); the dimmed layer sets it apart.
 // barRef: the Next bar; the sheet is at most 70% of the screen and never reaches above the page area.
 export default function SaleSheet({ cart, error, barRef, onUpdateCart, onQuantity, onClose }) {
   const closeRef = useRef(null);
@@ -47,7 +48,7 @@ export default function SaleSheet({ cart, error, barRef, onUpdateCart, onQuantit
       role="dialog"
       aria-labelledby="sale-sheet-title"
       data-sale-sheet=""
-      className="absolute inset-x-0 bottom-full flex max-h-[70dvh] min-w-0 flex-col rounded-t-[28px] border-t border-edge bg-white shadow-2xl"
+      className="absolute inset-x-0 bottom-full flex max-h-[70dvh] min-w-0 flex-col rounded-t-[28px] border-t border-edge bg-white"
       style={maxHeight === null ? undefined : { maxHeight }}
     >
       <SheetHeader title={t("sellItems.thisSale")} titleId="sale-sheet-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeRef={closeRef} closeProps={{ "data-close-sale-sheet": "" }} className="px-4 pb-2 pt-3" />

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const sourceRoot = fileURLToPath(new URL("../src/", import.meta.url));
 
 // Each entry identifies one cap or fixed-width equivalent and where it is allowed.
+// sweep_30b point 33 (23 Dec 2026): the buttons of a wide dialog are as wide as the dialog, so no dialog is listed.
 const allowed = {
   "LookRow.jsx": [
     ['wide ? "w-[208px]"', "w-[208px]", "wide Settings Colours and Excel look dropdowns and their My plan (beside the hint, wide_v2)"]
@@ -15,14 +16,13 @@ const allowed = {
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home connect notice"]
   ],
   "CorrectDelivery.jsx": [
-    ["<MoneyField label=", "w-[184px]", "Correct this delivery cost field, not a button"],
-    ['staff.cancel")', "max-w-[240px]", "wide Correct this delivery dialog Cancel"]
+    ["<MoneyField label=", "w-[184px]", "Correct this delivery cost field, not a button"]
   ],
   "ItemDeliveries.jsx": [
     ["data-correct-delivery=", "max-w-[200px]", "wide Deliveries card Correct"]
   ],
   "ItemScreens.jsx": [
-    ['wide ? "max-w-[240px] self-end"', "max-w-[240px]", "wide starter list footer"],
+    ['wide && !dialog ? "max-w-[240px] self-end"', "max-w-[240px]", "wide starter list footer, the page only (sweep_30b point 33)"],
     ["choose(\"new\")", "max-w-60", "wide Items header New item"],
     ["data-new-item=", "max-w-60", "wide My items New item under the header (screen_hierarchy g)"]
   ],
@@ -35,25 +35,12 @@ const allowed = {
     ['wide ? "w-[240px] shrink-0"', "w-[240px]", "wide My money shop dropdown (money_controls)"],
     ['wide ? "w-[240px] shrink-0"', "max-w-[240px]", "rail My money shop dropdown (money_controls)"]
   ],
-  "MyMoneyDates.jsx": [
-    ['wide ? "max-w-[240px]"', "max-w-[240px]", "wide Other dates dialog"]
-  ],
-  "OwnerLock.jsx": [
-    ['staff.cancel")', "max-w-[240px]", "wide owner lock dialogs Cancel"]
-  ],
   "PartyCard.jsx": [
     ['wide ? "h-12 w-40 shrink-0"', "w-40", "wide Home Collect-first row"],
     ['cardWide ? "h-[52px] w-48 shrink-0"', "w-48", "wide supplier card Pay"]
   ],
-  "ProfitDetails.jsx": [
-    ['wide ? "max-w-[240px] self-start"', "max-w-[240px]", "wide Profit details dialog"]
-  ],
   "SellItemsParts.jsx": [
     ["data-sell-tiles-toggle=", "max-w-[240px]", "wide Sell Show more and Show less"]
-  ],
-  "SellerPinOwnerSets.jsx": [
-    ['staff.cancel")', "max-w-[240px]", "wide owner Seller PIN dialog Cancel"],
-    ["data-seller-pin-remove=", "max-w-[240px]", "wide owner Seller PIN dialog Remove"]
   ],
   "SettingsScreens.jsx": [
     ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]
@@ -62,13 +49,7 @@ const allowed = {
     ["const size =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
   ],
   "DebtCollection.jsx": [
-    ["const COLLECT_WIDTH", "w-60", "wide Owed pane Collect (wide_v2 C)"],
-    ["data-collect-main=", "max-w-[240px]", "wide Collect sheet Received, centred (owed_redesign)"]
-  ],
-  "SetupScreens.jsx": [
-    ["const ITEM_DIALOG_BUTTON", "max-w-[240px]", "wide price and quantity dialogs over Sell with items"],
-    ["dialog ? ITEM_DIALOG_BUTTON", "ITEM_DIALOG_BUTTON", "price dialog Save price"],
-    ["dialog ? ITEM_DIALOG_BUTTON", "ITEM_DIALOG_BUTTON", "quantity dialog Add"]
+    ["const COLLECT_WIDTH", "w-60", "wide Owed pane Collect (wide_v2 C)"]
   ],
   "StaffPhone.jsx": [
     ['onNavigate("SignIn")', "max-w-[240px]", "wide Phone sign-in action"],
@@ -120,10 +101,6 @@ function widthCaps(line) {
       : Number(spacing) * 4;
     return pixels >= 160 && pixels <= 240;
   }).map(([token]) => token);
-  const helper = /\b(ITEM_DIALOG_BUTTON)\b/g;
-  for (const [name] of line.matchAll(helper)) {
-    if (!line.trimStart().startsWith("import ") && !line.includes(`const ${name} =`)) caps.push(name);
-  }
   return caps;
 }
 

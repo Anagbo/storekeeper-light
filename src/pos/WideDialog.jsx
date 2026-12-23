@@ -16,6 +16,13 @@ export function useWideDialogs() {
   return useLayoutContext().wide;
 }
 
+// rules_global.sweep_30b points 33 and 44: the buttons of a dialog or a question, the main one FIRST (give the children in
+// that order). Wide: each as wide as the dialog, one under another. Phone: two beside each other, or stacked.
+export function DialogButtons({ stacked = false, buttonsRef, className = "", children }) {
+  const wide = useWideDialogs();
+  return <div ref={buttonsRef} data-dialog-buttons="" className={`${wide || stacked ? "flex flex-col" : "grid grid-cols-2"} gap-2 ${className}`}>{children}</div>;
+}
+
 // The open dialogs, newest last: only the top one answers Escape and Tab.
 const openDialogs = [];
 

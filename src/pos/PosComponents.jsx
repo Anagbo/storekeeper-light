@@ -727,12 +727,13 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
 // sticky. The main button (children) is at the right, the secondary actions to its left, first in the DOM so that Tab
 // follows the eye; the reason line is under them. Every size is in styles.css ([data-action-bar]), never on a screen.
 // On the phone it draws nothing of its own: the main button, the secondary, then the line, as the screen had them.
-export function PosActionBar({ children, secondary = null, reason = null, pane = false }) {
+// secondaryNote: a line about the secondary button only (56), so it is under that button and not under the main one.
+export function PosActionBar({ children, secondary = null, secondaryNote = null, reason = null, pane = false }) {
   const taskColumn = useTaskColumn();
-  if (!taskColumn && !pane) return <>{children}{secondary}{reason}</>;
+  if (!taskColumn && !pane) return <>{children}{secondary}{secondaryNote}{reason}</>;
   return (
     <div data-action-bar={pane ? "pane" : "panel"}>
-      <div data-action-buttons="">{secondary}{children}</div>
+      <div data-action-buttons="">{secondaryNote ? <div data-action-secondary="">{secondary}{secondaryNote}</div> : secondary}{children}</div>
       {reason && <div data-action-reason="">{reason}</div>}
     </div>
   );

@@ -22,7 +22,7 @@ import { ServerUnreachable, StaffCard, StaffColumns, StaffLine, StaffList, Staff
 import SwitchRow from "./SwitchRow.jsx";
 import { useOnline } from "./useOnline.js";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 
 const OFFLINE_ID = "shared-phone-offline";
 const SWITCH_ID = "shared-phone-switch";
@@ -241,10 +241,10 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
       <>
         <CardTitle as="h2" id={sheetTitle} className="break-words">{t("sharedPhone.removeAsk", { name: displayName(sheet.seller.name) })}</CardTitle>
         {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
-        <div className="grid grid-cols-2 gap-2">
-          <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        <DialogButtons>
           <PosSecondaryButton type="button" tone="danger" data-seller-remove-confirm="" onClick={() => void remove(sheet.seller)} disabled={busy || !online} aria-describedby={offlineReason}>{busy ? t("staff.removing") : t("staff.removeConfirm")}</PosSecondaryButton>
-        </div>
+          <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        </DialogButtons>
       </>
     );
   } else if (sheet?.kind === "removePhone") {
@@ -255,10 +255,10 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
         <CardTitle as="h2" id={sheetTitle} className="break-words">{t("sharedPhone.removePhoneAsk")}</CardTitle>
         <p className="text-[17px] font-body text-[#0F172A]">{t("sharedPhone.removePhoneBody", { shop: currentShopName() || t("app.defaultShopName") })}</p>
         {wideDialog && !online && <FieldHint>{t("sharedPhone.offline")}</FieldHint>}
-        <div className="grid grid-cols-2 gap-2">
-          <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        <DialogButtons>
           <PosSecondaryButton type="button" tone="danger" data-phone-remove-confirm="" onClick={() => void removeThisPhone()} disabled={busy || !online} aria-describedby={offlineReason}>{busy ? t("staff.removing") : t("sharedPhone.removePhoneConfirm")}</PosSecondaryButton>
-        </div>
+          <PosSecondaryButton type="button" autoFocus onClick={close} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+        </DialogButtons>
       </>
     );
   } else if (sheet?.kind === "pin") {

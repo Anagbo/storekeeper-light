@@ -316,6 +316,11 @@ button {
   font-size: 17px;
 }
 
+/* rules_global.sweep_30b point 33: in a dialog a list's Show more and Show less fill it too, as every button there. */
+[role="dialog"] [data-list-buttons] > button {
+  max-width: none;
+}
+
 /* rules_global.wide_v2 B and C: the one action bar of the wide forms (PosActionBar). In a panel it is the strip at the
    bottom with a hairline above it: it covers the panel's own padding (26px 28px, PosComponents.jsx) and sticks to the
    bottom of the window while the panel is taller. The main button is 240px, wider only when its words need it; a
@@ -346,7 +351,21 @@ button {
 [data-action-buttons]:has(> [data-delete-item]) {
   gap: 16px;
 }
-[data-action-buttons] > button {
+/* A note that belongs to the secondary button (56) is under that button. */
+[data-action-buttons]:has(> [data-action-secondary]) {
+  align-items: flex-start;
+}
+[data-action-secondary] {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  gap: 6px;
+}
+[data-action-secondary] > p {
+  margin: 0;
+}
+[data-action-buttons] > button,
+[data-action-secondary] > button {
   flex: none;
   width: auto;
   max-width: 100%;

@@ -83,7 +83,7 @@ const measure = (scope, scrolled) => `(() => {
   const area = bar.closest("[data-page-area]");
   const scrolls = area ? area.scrollHeight - area.clientHeight : 0;
   if (area) area.scrollTop = ${scrolled} * scrolls;
-  const buttons = [...bar.querySelectorAll("[data-action-buttons] > button")].filter(shown);
+  const buttons = [...bar.querySelectorAll("[data-action-buttons] > button, [data-action-secondary] > button")].filter(shown);
   const main = buttons.at(-1);
   const at = box(main);
   main.style.minWidth = "0";

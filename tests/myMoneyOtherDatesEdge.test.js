@@ -85,8 +85,8 @@ test("My money Other dates: row, date fields and range chip fit, with full-width
         return layout.show && layout.dateFields ? layout : null;
       }, `${at}: From and To fields and the Show these dates action`);
       checkFits(m, `${at} sheet`);
-      if (width < 768) assert.ok(Math.abs(m.show.width - m.fieldsWidth) <= 1, `${at}: Show these dates fills the sheet`);
-      else assert.ok(m.show.width <= 240.5, `${at}: Show these dates is ${m.show.width}px wide`);
+      // sweep_30b point 33 (23 Dec 2026): the full width in the wide dialog too (was 240px at most).
+      assert.ok(Math.abs(m.show.width - m.fieldsWidth) <= 1, `${at}: Show these dates fills the sheet or the dialog (${m.show.width} of ${m.fieldsWidth})`);
 
       // A range longer than 366 days: the line under the fields; still nothing overflows.
       await app.evaluate(SET_DATES("2024-01-01", "2026-11-01"));

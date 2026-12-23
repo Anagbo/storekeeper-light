@@ -158,7 +158,11 @@ export function RecoveryCode({ onDone, notSignedIn = false, clipboard = globalTh
     <AuthPage title={t("auth.recoveryTitle")}>
       <IntroTile strong={t("auth.recoveryIntroStrong")} after={t("auth.recoveryIntroAfter")} />
       {notSignedIn && <AuthErrorLine id="recovery-not-signed-in">{t("auth.recoveredPhoneUsedByOther")}</AuthErrorLine>}
-      <p data-recovery-code="" className={`${SOFT_TILE} px-4 py-5 text-center font-mono text-[30px] font-amount-big tracking-[0.12em] text-[#0F172A] break-all`}>{code}</p>
+      {/* Always one line (sweep_30b point 30): 30px, smaller only where the letters would not fit the tile. A letter of
+          the widest mono font is 0.6em and the space after it 0.12em. */}
+      <p data-recovery-code="" className={`amount-fit-container ${SOFT_TILE} px-4 py-5 text-center font-mono font-amount-big text-[#0F172A]`}>
+        <span className="block whitespace-nowrap tracking-[0.12em]" style={{ fontSize: `min(30px, ${(100 / ((code?.length || 14) * 0.74)).toFixed(1)}cqi)` }}>{code}</span>
+      </p>
       <PosActionBar pane={wide}><CopyReceiptButton look="other" onClick={() => void copy()} copied={copied} label={t("auth.copyCode")} /></PosActionBar>
       {copyFailed && <p role="status" data-copy-failed="" className="text-[17px] font-body text-[#475569]">{t("auth.copyCodeFailed")}</p>}
       <label data-written-row="" className="flex min-h-12 cursor-pointer items-center gap-3 text-[18px] font-name text-[#0F172A]">

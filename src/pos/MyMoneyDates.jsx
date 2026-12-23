@@ -176,7 +176,7 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
               </label>
             </div>
             {line && <p id="range-problem" role="alert" className="text-[17px] font-name leading-snug text-status-red-900">{line}</p>}
-            <PosPrimaryButton type="button" data-show-dates="" onClick={show} className={wide ? "max-w-[240px]" : ""}>{t("money.showTheseDates")}</PosPrimaryButton>
+            <PosPrimaryButton type="button" data-show-dates="" onClick={show}>{t("money.showTheseDates")}</PosPrimaryButton>
           </div>
         )}
       </section>
