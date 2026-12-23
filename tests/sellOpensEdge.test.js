@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Where Sell opens (rules_global.sell_items_first 2 and wide_v2 “SELL OPENS BY THE SELLING CHOICE”), in real Edge through
@@ -74,8 +74,13 @@ const WATCH = `
   window.__mode = () => now;
   window.__choice = async () => (await db.shop.toArray()).map((record) => record.sellMode ?? null);
   window.__ownerLock = await import("./src/sync/ownerLock.js");
+  // Every choice the Settings row was drawn with since the page was loaded: the chips that are pressed.
+  window.__rows = [];
   document.addEventListener("click", window.__mark, true);
   new MutationObserver(() => {
+    const row = document.querySelector("[data-sell-choice]");
+    const chosen = row && [...row.querySelectorAll('[aria-pressed="true"]')].map((chip) => chip.dataset.sellChoiceValue).join("+");
+    if (row && window.__rows.at(-1) !== chosen) window.__rows.push(chosen);
     const next = mode();
     if (next === now || next === null) return;
     now = next;
@@ -153,6 +158,28 @@ function sellTest(name, run) {
     });
   }
 }
+
+// wide_v2 “AFTER THE SELL CHECK”: with nothing saved the Settings row shows what Sell really does, in every state drawn,
+// and showing it saves nothing. A tap saves, on the choice already shown too.
+sellTest("nothing saved: the Settings row shows where Sell opens, and saves only on a tap", async (app, on) => {
+  for (const [seed, opens, shown] of [["noChoice", "items", "items"], ["noItem", "amount", "numbers"]]) {
+    await on.start(seed, opens);
+    for (const visit of ["first", "again"]) {
+      await on.page("SettingsProfitTools");
+      await on.is(`!!document.querySelector("[data-sell-choice]")`, `${seed}: the row`);
+      await sleep(400);
+      assert.deepEqual(await app.evaluate("window.__rows"), [shown], `${seed}, ${visit}: every choice drawn`);
+      assert.deepEqual(await app.evaluate("window.__choice()"), [null], `${seed}, ${visit}: nothing saved by looking`);
+      if (visit === "first") {
+        if (!on.wide) await app.click("^Back$");
+        await on.page("MyItems");
+      }
+    }
+    await on.press(`[data-sell-choice-value="${shown}"]`);
+    await on.is(`window.__choice().then((saved) => saved.includes("${shown}"))`, `${seed}: saved by the tap`);
+    assert.deepEqual(await app.evaluate("window.__rows"), [shown], `${seed}: the same choice after the tap`);
+  }
+});
 
 // The pages with a Sell row or slot to tap.
 const pages = (wide) => (wide ? ["Home", "MyItems", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "SettingsProfitTools"] : ["Home", "MyItems", "PeopleWhoOweYou", "MyMoney"]);
