@@ -667,7 +667,8 @@ const ENGLISH = Object.freeze({
   "credit.noMatches": "No customers match that search.",
   "owed.stillOwedNow": "Still owed to you now",
   // 32 while nobody owes at all (rules_global.setup_checklist, empty lines).
-  "owed.empty": "No debts yet. Tap Add debt when someone buys on credit.",
+  "owed.empty": "No debts yet.",
+  "owed.emptyAdd": "Tap Add debt when someone buys on credit.",
   "owed.noOneOwes": "No one owes you right now.",
   "owed.noSearchMatches": "No one matches that search.",
   // Wide Owed (32), the right pane with nobody to show (C2a).

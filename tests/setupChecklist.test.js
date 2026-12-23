@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { setupChecklist } from "../src/pos/setupChecklist.js";
-import { becomeRole, freshShop, goTo, openAs, reloadQueries } from "./helpers/roleApp.js";
+import { becomeRole, freshShop, goTo, has, openAs, reloadQueries } from "./helpers/roleApp.js";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // rules_global.setup_checklist, the check that comes with the first load: the rows from facts, the facts read together,
@@ -124,6 +124,21 @@ test("47, Preferences: How do you want to sell? is the choice of 21, saved on th
     assert.doesNotMatch(seller.text(), /How do you want to sell/);
   } finally { seller.restoreConsole(); }
 });
+
+for (const width of [undefined, 1280]) {
+  test(`32 with nobody owing, ${width ?? "phone"}: only a person who may add debts is told to tap Add debt`, async () => {
+    const { m, shopId } = await newShop();
+    for (const [role, words] of [["owner", "No debts yet. Tap Add debt when someone buys on credit."], ["salesperson", "No debts yet."]]) {
+      const app = await openAs(m, shopId, role, { width });
+      try {
+        await goTo(app, "PeopleWhoOweYou");
+        const lines = [...walk(app.view.tree)].filter((node) => node.type === "p" && node.props?.["data-empty-hint"] !== undefined);
+        assert.deepEqual(lines.map(textOf), [words], role);
+        assert.equal(has(app, /Add debt/), role === "owner", `${role}: the button`);
+      } finally { app.restoreConsole(); }
+    }
+  });
+}
 
 // The hook, with the answer of the live query given by the test.
 let restore = () => {};

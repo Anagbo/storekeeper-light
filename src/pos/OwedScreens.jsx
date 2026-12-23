@@ -288,8 +288,10 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   );
 }
 
+// Only a person who has the Add debt button is told to tap it.
 function NoDebtsYet() {
-  return <p data-empty-hint="" className="text-[17px] font-body">{posText("owed.empty")}</p>;
+  const adds = useCan("add_manual_debt");
+  return <p data-empty-hint="" className="text-[17px] font-body">{posText("owed.empty")}{adds && ` ${posText("owed.emptyAdd")}`}</p>;
 }
 
 const FILTERS = [["all", "All"], ["late", "Late"], ["soon", "Due soon"]];

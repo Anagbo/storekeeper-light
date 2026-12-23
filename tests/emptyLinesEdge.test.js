@@ -12,6 +12,8 @@ const SHOTS = process.env.SETUP_SHOTS_DIR;
 const startOn = (route) => `(await import("./src/sync/signInFlow.js")).setStartRoute("${route}");`;
 const seeds = {
   owed: `const shopId = await openFreshShop();\n${startOn("PeopleWhoOweYou")}`,
+  // A salesperson has no Add debt.
+  owedSalesperson: `const shopId = await openFreshShop();\nawait becomeRole(shopId, "salesperson");\n${startOn("PeopleWhoOweYou")}`,
   suppliers: `const shopId = await openFreshShop();\n${startOn("YouOweSuppliers")}`,
   // A signed-in owner whose staff list, from a fake server in the page, holds only the owner.
   staff: `const shopId = await openFreshShop();
@@ -51,6 +53,7 @@ const LINE = `(() => {
 
 const LINES = {
   owed: ["No debts yet. Tap Add debt when someone buys on credit.", "Add debt"],
+  owedSalesperson: ["No debts yet.", null],
   suppliers: ["No suppliers to pay yet. Tap Stock arrived when you get stock on credit.", "Stock arrived"],
   staff: ["No salesperson yet. Tap Add a salesperson when someone sells for you.", "Add a salesperson"]
 };
@@ -72,7 +75,8 @@ test("340px: the empty lines of 32, 46 and 82", { skip, timeout: 180_000 }, asyn
       assert.equal(line.text, words);
       assert.deepEqual([line.tag, line.size, line.boxed, line.sideways], ["P", "17px", false, false], `${seed}: plain text, 17px, no box, no sideways scroll`);
       assert.ok(line.left >= 0 && line.right <= line.innerWidth, `${seed}: inside the screen`);
-      assert.ok(line.buttons.includes(button), `${seed}: the button it names (${line.buttons.join(", ")})`);
+      if (button) assert.ok(line.buttons.includes(button), `${seed}: the button it names (${line.buttons.join(", ")})`);
+      else assert.ok(!line.buttons.includes("Add debt"), `${seed}: no Add debt, so the line names none`);
       await shot(app, seed, 340);
     }
   });
