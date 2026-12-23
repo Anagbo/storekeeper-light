@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { test } from "node:test";
+import { browser, sleep, waitFor } from "./helpers/edgeApp.js";
+import { cardsDrawn, drawn, onHome, toHome, until, WIDTHS, withSetupShops } from "./helpers/setupCardEdge.js";
+
+// rules_global.setup_checklist in real Edge at 340 and 1280px: the owner's setup card at the top of Home, its rows, the
+// screens they open and Back, what ticks and changes them, and “Skip for now”, also after a reload. Every state ever drawn
+// is recorded, not only the last. The shops that never have the card: setupChecklistNeverEdge.test.js.
+// SETUP_SHOTS_DIR=<folder> saves the pictures.
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const SHOTS = process.env.SETUP_SHOTS_DIR;
+
+const CARD = `(() => {
+  const card = document.querySelector("[data-setup-card]");
+  if (!card) return null;
+  const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, right: r.right, height: r.height }; };
+  const main = document.querySelector("main");
+  const texts = [...card.querySelectorAll("*")].filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()));
+  return {
+    title: card.querySelector("h2").textContent, ...box(card),
+    rows: [...card.querySelectorAll("[data-setup-row]")].map((row) => ({ ...box(row), button: row.tagName === "BUTTON" })),
+    skip: { ...box(card.querySelector("[data-setup-skip]")), text: card.querySelector("[data-setup-skip]").textContent },
+    smallest: Math.min(...texts.map((el) => parseFloat(getComputedStyle(el).fontSize))),
+    above: [...main.querySelectorAll("[data-block], [data-home-actions], [data-home-row-1]")].every((el) => card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
+    gridLeft: box(main.querySelector("[data-home-row-1]") ?? main.querySelector("[data-block]")).left,
+    gridRight: box(main.querySelector("[data-home-row-1]") ?? main.querySelector("[data-block]")).right,
+    wider: [...card.querySelectorAll("*")].filter((el) => el.getBoundingClientRect().right > innerWidth + 0.5 || (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline")).length,
+    innerWidth, sideways: document.documentElement.scrollWidth > innerWidth
+  };
+})()`;
+
+const title = (app, text) => waitFor(() => app.evaluate(`[...document.querySelectorAll("main h1")].some((h) => h.textContent.trim() === ${JSON.stringify(text)})`), `the screen ${text}`);
+
+async function shot(app, name, width) {
+  if (!SHOTS) return;
+  await app.evaluate("(document.activeElement?.blur(), true)");
+  await sleep(200);
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(`${SHOTS}/${name}-${width}.png`, Buffer.from(data, "base64"));
+}
+
+// My items (39) is titled “Items” on wide.
+const itemsTitle = (width) => (width >= 1024 ? "Items" : "My items");
+const openRows = (width) => [["^Add items$", itemsTitle(width)], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"], ["^Add a salesperson$", "Add a salesperson"]];
+
+for (const [width, height] of WIDTHS) {
+  test(`${width}px: the card, its rows and Back, what ticks and changes them, the selling choice, Skip for now and a reload`, { skip, timeout: 240_000 }, async () => {
+    await withSetupShops(async (app) => {
+      const at = `${width}px`;
+      await app.open("newItems", width, height);
+      await toHome(app);
+      const NEW_SHOP = "0 of 3 done | Add items | Receive MoMo payments | Connect my shop | Add a salesperson";
+      await until(app, NEW_SHOP, `${at}: a new shop With items`);
+      await sleep(400);
+      assert.deepEqual(await cardsDrawn(app), [NEW_SHOP], `${at}: never another card`);
+
+      const card = await app.evaluate(CARD);
+      assert.equal(card.title, "Set up your shop");
+      assert.equal(card.skip.text, "Skip for now");
+      assert.ok(card.above, `${at}: first on Home`);
+      assert.ok(Math.abs(card.left - card.gridLeft) < 1 && Math.abs(card.right - card.gridRight) < 1, `${at}: full width, as the grid under it`);
+      assert.ok(card.rows.every((row) => row.button && row.height >= 48) && card.skip.height >= 48, `${at}: 48px targets`);
+      assert.ok(card.rows.every((row) => row.right - row.left > (card.right - card.left) * 0.85), `${at}: the whole row is the target`);
+      assert.ok(card.smallest >= 17, `${at}: 17px or more`);
+      assert.deepEqual([card.wider, card.sideways], [0, false], `${at}: nothing overflows`);
+      await shot(app, "card-new-shop", width);
+
+      for (const [row, opens] of openRows(width)) {
+        await app.click(row);
+        await title(app, opens);
+        await app.evaluate("history.back()");
+        await onHome(app);
+        await until(app, NEW_SHOP, `${at}: back from ${opens}`);
+      }
+      assert.deepEqual([...new Set(await cardsDrawn(app))], [NEW_SHOP], `${at}: only this card, on every return`);
+
+      await app.evaluate(`__do.item("Rice", 1500)`);
+      const PRICED = "1 of 3 done | Add items (Done) | Receive MoMo payments | Connect my shop | Add a salesperson";
+      await until(app, PRICED, `${at}: an item with a price`);
+      const ticked = await app.evaluate(CARD);
+      assert.deepEqual(ticked.rows.map((row) => row.button), [false, true, true, true], `${at}: a done row opens nothing`);
+      assert.ok(ticked.rows.every((row) => row.height >= 48));
+      await app.evaluate(`__do.item("Milo", null)`);
+      await app.evaluate(`__do.item("Sugar", null)`);
+      const TWO_PRICES = "1 of 4 done | Add items (Done) | Set a price for 2 items | Receive MoMo payments | Connect my shop | Add a salesperson";
+      await until(app, TWO_PRICES, `${at}: two items with no price`);
+      const full = await app.evaluate(CARD);
+      assert.deepEqual([full.wider, full.sideways], [0, false], `${at}: nothing overflows`);
+      await shot(app, "card-partly-done", width);
+      await app.click("^Set a price for 2 items$");
+      await title(app, itemsTitle(width));
+      await app.evaluate("history.back()");
+      await until(app, TWO_PRICES, `${at}: back from the prices`);
+      await app.evaluate(`Promise.all([__do.price("Milo", 500), __do.price("Sugar", 700)]).then(() => true)`);
+      await until(app, PRICED, `${at}: every item has a price`);
+
+      await app.evaluate(`__do.mode("numbers")`);
+      await until(app, "0 of 2 done | Receive MoMo payments | Connect my shop | Add a salesperson", `${at}: Just numbers has no item rows`);
+      await app.evaluate(`__do.mode("items")`);
+      await until(app, PRICED, `${at}: With items again`);
+
+      await drawn(app);
+      await app.click("^Skip for now$");
+      await until(app, "Home", `${at}: the card is gone`);
+      await app.reload();
+      await toHome(app);
+      await sleep(700);
+      assert.deepEqual([...new Set(await drawn(app))], ["Home"], `${at}: still gone after a reload, never drawn`);
+    });
+  });
+}
