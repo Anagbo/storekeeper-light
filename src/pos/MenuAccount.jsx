@@ -16,6 +16,11 @@ export function accountName(auth, owner, locked) {
   return displayName(auth.name ?? "") || (owner && !locked && auth.phone ? formatPhoneForDisplay(auth.phone) : "");
 }
 
+// What the account button shows of it: the first name; a phone number stays whole.
+export function accountFirstName(name) {
+  return /^[+\d]/.test(name) ? name : name.split(/\s+/)[0];
+}
+
 // The role line of the account sheet and of this block. On a locked phone the owner's role is the marker Locked with
 // a lock (rules_global.owner_lock point 4). stacked: the rail, where the word is under the lock.
 export function AccountRole({ owner, locked, stacked = false }) {

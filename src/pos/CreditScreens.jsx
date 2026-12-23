@@ -448,7 +448,7 @@ function WhenWillTheyPay({ params, onBack, onNavigate, onUpdateParams, onReturnT
           {recentReasons.length > 0 && (
             <div role="group" aria-label={t("credit.recentReasons")} data-recent-reasons="" className="flex flex-wrap gap-x-2 gap-y-1.5">
               {recentReasons.map((recent) => (
-                <ChoiceChip key={recent} data-reason-chip="" selected={reasonChipSelected(reason, recent)} onClick={() => changeReason(toggleReasonChip(reason, recent))} className="h-10! min-h-10! max-w-full px-3.5 text-[17px] font-button">
+                <ChoiceChip key={recent} data-reason-chip="" selected={reasonChipSelected(reason, recent)} onClick={() => changeReason(toggleReasonChip(reason, recent))} className="max-w-full px-3.5 text-[17px] font-button">
                   <span className="min-w-0 truncate">{recent}</span>
                 </ChoiceChip>
               ))}

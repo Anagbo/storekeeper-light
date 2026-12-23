@@ -166,7 +166,7 @@ export default function SplitPayment({
                   disabled={busy}
                   aria-label={t("split.remove", { method: name })}
                   onClick={() => { const next = removePart(parts, part); if (next) commitParts(next); }}
-                  className={`grid h-12 w-11 shrink-0 place-items-center rounded-xl ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}
+                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${SECONDARY_TINT} ${SECONDARY_DISABLED}`}
                 >
                   <X size={22} aria-hidden="true" />
                 </button>}

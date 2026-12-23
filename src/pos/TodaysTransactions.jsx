@@ -264,7 +264,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
       ) : data.status === "error" ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
           <p className="font-name text-status-red-950">{t("transactions.loadFailed")}</p>
-          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="min-h-11 rounded-xl border-2 border-status-red-900 bg-white px-4 font-button text-status-red-900">
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="min-h-12 rounded-xl border-2 border-status-red-900 bg-white px-4 font-button text-status-red-900">
             {t("transactions.retry")}
           </button>
         </section>

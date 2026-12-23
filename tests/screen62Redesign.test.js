@@ -117,12 +117,12 @@ test("62: the amount is the hero at 42px through formatGhs; the number at 34px; 
   assert.equal(nodes(steps).filter((node) => node.type === "ol").length, 1, "numbered list");
 });
 
-test("62: accessible names Back, Copy number, Received; Copy is 44px; Received is 56px (phone row) with the money icon", async () => {
+test("62: accessible names Back, Copy number, Received; Copy is 48px (sweep_30b point 45, was 44px); Received is 56px (phone row) with the money icon", async () => {
   const view = await render62(SINGLE);
   assert.ok(byLabel(view.tree, "Back"));
   const copy = byLabel(view.tree, "Copy number");
   assert.ok(copy);
-  assert.match(classOf(copy), /min-h-11|h-11|min-h-\[44px\]|h-\[44px\]/);
+  assert.match(classOf(copy), /\bmin-h-12\b/);
   assert.equal(textOf(copy).trim(), "Copy");
   const received = findButton(view.tree, "Received");
   assert.match(classOf(received), /\bh-14\b/);

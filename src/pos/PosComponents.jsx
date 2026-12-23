@@ -9,7 +9,7 @@ import { useIsLocked } from "../sync/ownerLock.js";
 import { useCanCheck, useIsOwner } from "../sync/role.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { displayName } from "../lib/displayName.js";
-import MenuAccount, { accountName } from "./MenuAccount.jsx";
+import MenuAccount, { accountFirstName, accountName } from "./MenuAccount.jsx";
 import { useSellerList } from "./sellingAsHooks.js";
 import { switchSeller } from "../sync/sellingAs.js";
 import { AVATAR_TINT, DISABLED_LOOK, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
@@ -139,8 +139,9 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // another shape, never colour alone. The calm states (all fine, syncing, On this device) get no strip, only
 // the header shape. The status is always in words for a screen reader; a tap opens the full status as before
 // (the Not sent chip opens 79).
-// The account button: the three-lines icon and the signed-in person's name; with nobody signed in only the
-// icon, named Menu. 48px or more. It opens the account sheet (AccountSheet.jsx), which replaces the drawer 23.
+// The account button: the three-lines icon and the signed-in person's first name (sweep_30b point 7; the full name
+// is its accessible name and on the account sheet); with nobody signed in only the icon, named Menu. 48px or more.
+// It opens the account sheet (AccountSheet.jsx), which replaces the drawer 23.
 // Its side padding is 1px less than 8/12px because the secondary look's 1px hairline (16b a) sits inside the
 // width: the button stays exactly as wide as before, so the shop name keeps every pixel.
 export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
@@ -203,7 +204,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         {!hideMenu && (
           <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" />
-            {accountLabel && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{accountLabel}</span>}
+            {accountLabel && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{accountFirstName(accountLabel)}</span>}
           </button>
         )}
       </div>
@@ -213,6 +214,8 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
       // full width; a tap opens the full status as the dot did (the Not sent chip opens 79). It sits in the
       // page column between the sticky header and the page area, so it scrolls with nothing and pushes the
       // content down only while it shows. Not colour alone: the header carries the shape, the strip the words.
+      // sweep_30b point 45: the tap area is 48px (the ::after: 4px of the header's edge above, 16px of the page's own
+      // top padding below); the look stays 28px.
       <button
         type="button"
         data-sync-strip={attention.key}
@@ -220,7 +223,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         onClick={attention.onOpen}
         aria-label={attention.label}
         aria-disabled={(locked && attention.chip === "notSent") || undefined}
-        className={`box-border flex h-7 w-full flex-none items-center border-b px-4 text-left text-[17px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
+        className={`relative z-[31] box-border flex h-7 w-full flex-none items-center border-b px-4 after:absolute after:inset-x-0 after:-bottom-[17px] after:-top-1 after:content-[''] text-left text-[17px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
