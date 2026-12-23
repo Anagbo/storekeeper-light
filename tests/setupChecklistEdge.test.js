@@ -78,6 +78,18 @@ async function chooseInSettings(app, width, saved, next) {
   await onHome(app);
 }
 
+// Back in the header of the screen that shows, or null.
+const BACK = `(() => {
+  const back = [...document.querySelectorAll("main [data-header-bar] button[aria-label=Back]")].find((button) => button.offsetParent);
+  if (!back) return null;
+  const r = back.getBoundingClientRect();
+  return { width: r.width, height: r.height, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth };
+})()`;
+async function pressBack(app, at) {
+  assert.deepEqual(await app.evaluate(BACK), { width: 48, height: 48, inside: true }, `${at}: Back shows`);
+  await app.click("^Back$");
+}
+
 // My items (39) is titled “Items” on wide.
 const itemsTitle = (width) => (width >= 1024 ? "Items" : "My items");
 const openRows = (width) => [["^Add items$", itemsTitle(width)], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"]];
@@ -105,11 +117,15 @@ for (const [width, height] of WIDTHS) {
       await shot(app, "card-new-shop", width);
 
       for (const [row, opens] of openRows(width)) {
-        await app.click(row);
-        await title(app, opens);
-        await app.evaluate("history.back()");
-        await onHome(app);
-        await until(app, NEW_SHOP, `${at}: back from ${opens}`);
+        // The screen's own Back, then the device's.
+        for (const back of [() => pressBack(app, `${at}: ${opens}`), () => app.evaluate("history.back()")]) {
+          await app.click(row);
+          await title(app, opens);
+          if (opens === itemsTitle(width)) await shot(app, "items-from-setup", width);
+          await back();
+          await onHome(app);
+          await until(app, NEW_SHOP, `${at}: back from ${opens}`);
+        }
       }
       assert.deepEqual([...new Set(await cardsDrawn(app))], [NEW_SHOP], `${at}: only this card, on every return`);
 
@@ -129,8 +145,16 @@ for (const [width, height] of WIDTHS) {
       await shot(app, "card-partly-done", width);
       await app.click("^Set a price for 2 items$");
       await title(app, itemsTitle(width));
-      await app.evaluate("history.back()");
+      await pressBack(app, `${at}: the prices`);
       await until(app, TWO_PRICES, `${at}: back from the prices`);
+      if (width >= 1024) {
+        // From the sidebar the same page has no Back, as before.
+        await app.tab("Items");
+        await title(app, itemsTitle(width));
+        assert.equal(await app.evaluate(BACK), null, `${at}: Items from the sidebar`);
+        await app.toHome();
+        await onHome(app);
+      }
       await app.evaluate(`Promise.all([__do.price("Milo", 500), __do.price("Sugar", 700)]).then(() => true)`);
       await until(app, PRICED, `${at}: every item has a price`);
 
@@ -155,7 +179,7 @@ for (const [width, height] of WIDTHS) {
       await until(app, CONNECTED, `${at}: a connected shop`);
       await app.click("^Add a salesperson$");
       await title(app, "Add a salesperson");
-      await app.evaluate("history.back()");
+      await pressBack(app, `${at}: Add a salesperson`);
       await onHome(app);
       await until(app, CONNECTED, `${at}: back from Add a salesperson`);
       assert.deepEqual([...new Set(await cardsDrawn(app))], [CONNECTED], `${at}: never another card`);

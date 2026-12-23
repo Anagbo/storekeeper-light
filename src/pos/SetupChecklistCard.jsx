@@ -14,7 +14,10 @@ const LABELS = {
   staff: () => t("staff.add")
 };
 
-const ROW = "flex min-h-12 w-full min-w-0 items-center justify-between gap-3 py-2 text-left text-[18px] leading-tight";
+// The opened screen shows Back to Home at every width, also the wide Items page, which has none from the sidebar.
+const FROM_SETUP = Object.freeze({ fromSetup: true });
+
+const ROW ="flex min-h-12 w-full min-w-0 items-center justify-between gap-3 py-2 text-left text-[18px] leading-tight";
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 
 function ChecklistRow({ row, onNavigate }) {
@@ -29,7 +32,7 @@ function ChecklistRow({ row, onNavigate }) {
     );
   }
   return (
-    <button type="button" data-setup-row={row.id} onClick={() => onNavigate(row.route)} className={`${ROW} font-button ${FOCUS}`}>
+    <button type="button" data-setup-row={row.id} onClick={() => onNavigate(row.route, FROM_SETUP)} className={`${ROW} font-button ${FOCUS}`}>
       <span className="min-w-0 break-words">{label}</span>
       <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" className="shrink-0" />
     </button>

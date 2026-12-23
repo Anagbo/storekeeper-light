@@ -783,7 +783,8 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 // Unsaved changes: another row, New item, Back or another page (useLeaveGuard) with values that
 // differ from the saved ones asks the leave question first; with nothing changed it just goes.
 // Without edit_items (a salesperson) the list is view only: no pane, no New item, no starter list.
-function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
+// onBack: only when the setup card on Home opened the page (params.fromSetup); a list with detail has no Back otherwise.
+function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const edits = useCan("edit_items");
   const seesCost = useSeesRowCosts();
   const counts = useCan("count_stock");
@@ -825,7 +826,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
   return (
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
       <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-col gap-3">
-        <ScreenHeader wide title={t("items.wideTitle")} />
+        <ScreenHeader wide title={t("items.wideTitle")} onBack={onBack} />
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
         {count !== null ? (
           <p data-items-count="" className="whitespace-nowrap text-[17px] text-slate-600">
@@ -928,7 +929,7 @@ function ItemsWide({ mode, params, onNavigate, onUpdateParams }) {
 }
 
 export default function ItemScreens({ route, params = {}, onBack, onNavigate, onReturnToItems, onCompleteSetup, onUpdateParams, wide = false, layoutMode = "phone" }) {
-  if (wide && route === "MyItems") return <ItemsWide mode={layoutMode} params={params} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
+  if (wide && route === "MyItems") return <ItemsWide mode={layoutMode} params={params} onBack={params.fromSetup ? onBack : undefined} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "MyItems") return <MyItems params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "NewItem") return <ItemEditor onBack={onBack} onSave={createProduct} onNavigate={onNavigate} setupFlow={params.setupFlow === true} onCompleteSetup={onCompleteSetup} />;
   // Wide: 40 and 42 become 39 with the item selected (PosApp); nothing is drawn for the moment between.
