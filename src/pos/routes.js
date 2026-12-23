@@ -293,6 +293,10 @@ export const POS_LINKS = Object.freeze([
   // Entry points: 21 "Already have an account? Sign in", the Home 22 notice, Settings 47 rows.
   { from: "HowDoYouWantToSell", action: "signIn", to: "SignIn" },
   { from: "Home", action: "connectShop", to: "ConnectShop" },
+  // The rows of the setup card on Home (rules_global.setup_checklist); Connect my shop is the row above.
+  { from: "Home", action: "setupItems", to: "MyItems" },
+  { from: "Home", action: "setupMomo", to: "MoMoSetup" },
+  { from: "Home", action: "setupSalesperson", to: "AddSalesperson" },
   { from: "SettingsProfitTools", action: "connectShop", to: "ConnectShop" },
   { from: "SettingsProfitTools", action: "signIn", to: "SignIn" },
   // 82 Staff and devices (owner only): from the Settings row; Back returns there.

@@ -354,7 +354,8 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
 // Wide (D1 on the sidebar, D6 on the rail): the same pieces in cards; only one strong green block
 // (Money left; Sell is a button).
 // transactionsPlacement: where the phone shows Today’s transactions (VITE_HOME_TRANSACTIONS, src/config/homeTransactions.js).
-export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null, transactionsPlacement = homeTransactionsPlacement() }) {
+// setupCard: the owner's setup card (rules_global.setup_checklist, SetupChecklistSlot.jsx), first on Home, full width.
+export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null, setupCard = null,transactionsPlacement = homeTransactionsPlacement() }) {
   const seesToday = useCan("view_today");
   const seesSpent = useCan("view_today_spent");
   // The Money spent button opens Spent money (record_expenses).
@@ -435,6 +436,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 px-4 sm:px-6">
         {topNote}
         {noticeLine}
+        {setupCard}
         {!data ? loading : (
           <>
             {/* rules_global.home_layout points 1 to 4: the Today card, the actions row, Needs attention (only when
@@ -471,6 +473,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       </div>
       {topNote}
       {noticeLine}
+      {setupCard}
       {!data ? loading : (
         <>
           <div data-home-row-1="" className={sidebar ? "grid grid-cols-[minmax(0,1fr)_240px] gap-4" : "flex flex-col gap-5"}>

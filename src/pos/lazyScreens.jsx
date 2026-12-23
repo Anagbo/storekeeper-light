@@ -3,7 +3,7 @@
 // screen only after its lock and permission check, so a person who may not open it never asks for its file.
 // While the file arrives, the Suspense of PosApp shows "Loading this screen…" in the page area; if it does not arrive,
 // PosErrorBoundary shows "Could not load this. Try again." and Try again asks for the file once more.
-import { lazy, useState } from "react";
+import { lazy, useEffect, useState } from "react";
 
 // Group → its file. The one list of them.
 export const screenLoaders = {
@@ -13,7 +13,8 @@ export const screenLoaders = {
   items: () => import("./itemsGroup.js"),
   people: () => import("./peopleGroup.js"),
   records: () => import("./recordsGroup.js"),
-  signIn: () => import("./signInGroup.js")
+  signIn: () => import("./signInGroup.js"),
+  setupCard: () => import("./SetupChecklistCard.jsx")
 };
 
 const files = new Map();
@@ -45,4 +46,19 @@ export function lazyScreen(group, name) {
   }
   Object.defineProperty(LazyScreen, "name", { value: name });
   return LazyScreen;
+}
+
+// A part of a screen that is already showing (the setup card on Home): asked for only while it is wanted, null until it
+// is here. The screen never waits for it, and one that does not arrive is left out; the next visit asks again.
+export function useLazyPart(group, name, wanted) {
+  const [, setArrived] = useState(false);
+  const Part = files.get(group)?.[name] ?? null;
+  const missing = wanted && Part === null;
+  useEffect(() => {
+    if (!missing) return undefined;
+    let live = true;
+    loadFile(group).then(() => { if (live) setArrived(true); }, (error) => console.warn(error.message));
+    return () => { live = false; };
+  }, [missing, group]);
+  return wanted ? Part : null;
 }

@@ -42,6 +42,22 @@ test("the start asks for no lazy file, and neither does a person who may not ope
   } finally { close(); }
 });
 
+// rules_global.setup_checklist: the card on Home is a file of its own, asked for by an owner with something left to set up.
+test("the setup card's file: never asked for on a salesperson's Home, asked for once on the owner's", async () => {
+  for (const [role, asked] of [["salesperson", []], ["owner", ["setupCard"]]]) {
+    const { app, watch, close } = await opened(role);
+    try {
+      assert.deepEqual(watch.asked, [], `${role}: not at the start`);
+      await app.goHome();
+      assert.deepEqual(watch.asked, asked, `${role}: Home`);
+      assert.equal(/Set up your shop/.test(app.text()), role === "owner");
+      await app.toSell();
+      await app.goHome();
+      assert.deepEqual(watch.asked, asked, `${role}: not again`);
+    } finally { close(); }
+  }
+});
+
 test("a start on a screen the person may not open: the check comes before its file is asked for", async () => {
   const { app, watch, close } = await opened("salesperson", { route: "WhatSells", params: {} });
   try {

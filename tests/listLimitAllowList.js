@@ -75,6 +75,7 @@ export const ALLOW = {
   "ReviewAndPay.jsx paymentChoices": "choices",
   "SellWithItemsWide.jsx paymentChoices": "choices",
   "SettingsScreens.jsx sections": "settings menu",
+  "SetupChecklistCard.jsx rows": "the steps of setting up a shop, five at most",
   "StaffScreens.jsx otherShops": "which shops a new salesperson works in",
   "StaffScreens.jsx details": "the facts of one phone",
   "SupplierScreens.jsx SUPPLIER_CATEGORIES": "choices",

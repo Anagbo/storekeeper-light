@@ -100,6 +100,7 @@ import { PHONE_REQUEST_ENABLED, getMerchantMomoSettings } from "./momoConfig.js"
 import { MoMoChoice,MoMoCode, MoMoDirect, MoMoNotCompleted, MoMoPayment, MoMoWaiting } from "./MoMoScreens.jsx";
 import { nameWithQuantity } from "../lib/quantity.js";
 import { lazyScreen } from "./lazyScreens.jsx";
+import SetupChecklistSlot from "./SetupChecklistSlot.jsx";
 import { firstScreenShown } from "../firstScreen.js";
 import { useKeepExportFile } from "../export/keepExportFile.js";
 
@@ -990,6 +991,7 @@ export default function PosApp() {
       shopName={shopName}
       layout={layout}
       topNote={<LocalRecordsNote wide={layout.wide} />}
+      setupCard={<SetupChecklistSlot onNavigate={navigate} wide={layout.wide} />}
     />
   ) : route === POS_ROUTES.HowDoYouWantToSell ? (
     <HowDoYouWantToSell onNavigate={navigate} onCompleteSetup={completePosSetup} />
@@ -1215,7 +1217,7 @@ export default function PosApp() {
     />
   ) : isCollectSheet ? (
     <>
-      <Home onNavigate={navigate} notice={notice} shopName={shopName} layout={layout} topNote={<LocalRecordsNote wide={layout.wide} />} />
+      <Home onNavigate={navigate} notice={notice} shopName={shopName} layout={layout} topNote={<LocalRecordsNote wide={layout.wide} />} setupCard={<SetupChecklistSlot onNavigate={navigate} wide={layout.wide} />} />
       <CollectPayment
         params={routeState.params}
         onClose={goToStart}

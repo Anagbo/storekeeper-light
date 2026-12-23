@@ -72,6 +72,12 @@ const ENGLISH = Object.freeze({
   "home.seeAll": "See all",
   "home.moreSeeAll": "+{count} more · See all",
   "home.title": "Home",
+  // The owner's setup card on Home (rules_global.setup_checklist, words confirmed 23 Dec 2026). Its other words are
+  // sell.addItems, auth.connect, staff.add, setup.done and setup.skip.
+  "setupCard.title": "Set up your shop",
+  "setupCard.progress": "{done} of {total} done",
+  "setupCard.setPrices": "Set a price for {n} items",
+  "setupCard.receiveMomo": "Receive MoMo payments",
   "home.signedInAs": "Signed in as {name}.",
   "home.signedIn": "Signed in.",
   "home.signedOut": "Signed out.",

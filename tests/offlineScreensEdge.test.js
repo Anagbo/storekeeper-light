@@ -23,7 +23,8 @@ const GROUPS = {
   peopleGroup: async (app) => { await app.tab("Owed"); await app.shows("Add debt$"); },
   recordsGroup: async (app) => { await app.menuRow("Today"); await mainHas(app, "Today’s transactions"); },
   settingsGroup: async (app) => { await app.menuRow("Settings"); await mainHas(app, "Shop name", "Settings"); },
-  signInGroup: async (app) => { await app.menuRow("Sign in"); await mainHas(app, "Forgot your PIN?", "Sign in"); }
+  signInGroup: async (app) => { await app.menuRow("Sign in"); await mainHas(app, "Forgot your PIN?", "Sign in"); },
+  SetupChecklistCard: async (app) => { await app.tab("Home"); await mainHas(app, "Set up your shop", "Home, with the setup card"); }
 };
 // The files of groups this page asked for.
 const ASKED = `performance.getEntriesByType("resource").map(({ name }) => /\\/assets\\/(${Object.keys(GROUPS).join("|")})-[^/]+\\.js$/.exec(name)?.[1]).filter(Boolean)`;
