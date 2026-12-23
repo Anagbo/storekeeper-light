@@ -34,7 +34,7 @@ test("the start asks for no lazy file, and neither does a person who may not ope
   const { app, watch, close } = await opened("salesperson");
   try {
     assert.deepEqual(watch.asked, [], "nothing ahead of time");
-    for (const route of ["WhatSells", "MoreDetails", "ItemDeliveries", "MyMoney", "StaffAndDevices", "BackupRestore", "MyPlan", "AddShop", "NewItem", "CountStock"]) {
+    for (const route of ["WhatSells", "MoreDetails", "ItemDeliveries", "MyMoney", "StaffAndDevices", "BackupRestore", "MyPlan", "AddShop", "NewItem", "CountStock", "SpentMoney", "YouOweSuppliers"]) {
       await goTo(app, route, { itemId: "x" });
       app.expectAtStart(`${route} is not opened`);
     }
